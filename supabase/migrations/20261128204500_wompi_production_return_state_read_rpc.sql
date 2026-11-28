@@ -28,7 +28,7 @@ DECLARE
   v_expired_status_count integer;
   v_past_expiry_count integer;
   v_bad_reservation_ttl_count integer;
-  v_has_other_active_attempt boolean := false;
+  v_has_other_blocking_attempt boolean := false;
   v_reservation_started_at timestamptz;
   v_reservation_expires_at timestamptz;
   v_order_cart jsonb;
@@ -226,16 +226,29 @@ BEGIN
   -- Candidate retry requires a provider-verified terminal transaction (the
   -- Edge checks Wompi), agreement across order/attempt/lock, a still-live
   -- original request/lock/reservation, exact cart+phone ownership, no other
-  -- active attempt and no manual/reconciliation flags. This never extends TTL.
+  -- active attempt or unresolved reconciliation. This never extends TTL.
   SELECT EXISTS (
-    SELECT 1 FROM public.storefront_wompi_payment_attempts other
+    SELECT 1
+      FROM public.storefront_wompi_payment_attempts other
+      LEFT JOIN public.orders other_order ON other_order.reference=other.order_reference
+      LEFT JOIN public.storefront_wompi_checkout_locks other_lock ON other_lock.reference=other.order_reference
      WHERE other.attempt_reference<>v_attempt.attempt_reference
        AND other.environment='prod'
-       AND other.cart_hash=v_attempt.cart_hash
-       AND other.customer_phone_hash=v_attempt.customer_phone_hash
-       AND other.status IN ('INITIATED','PENDING','APPROVED','APPROVED_LATE')
+       AND (
+         other.checkout_request_id=p_request_id
+         OR other.order_reference=p_reference
+         OR (other.cart_hash=v_attempt.cart_hash
+             AND other.customer_phone_hash=v_attempt.customer_phone_hash)
+       )
+       AND (
+         other.status IN ('INITIATED','PENDING','APPROVED','APPROVED_LATE')
+         OR other.manual_disposition IS NOT NULL
+         OR coalesce(other_order.wompi_reconciliation_required,false)
+         OR coalesce(other_order.coupon_reconciliation_required,false)
+         OR coalesce(other_lock.reconciliation_required,false)
+       )
      LIMIT 1
-  ) INTO v_has_other_active_attempt;
+  ) INTO v_has_other_blocking_attempt;
 
   RETURN jsonb_build_object(
     'success',true,
@@ -252,7 +265,7 @@ BEGIN
       AND NOT coalesce(v_order.wompi_reconciliation_required,false)
       AND NOT coalesce(v_order.coupon_reconciliation_required,false)
       AND NOT coalesce(v_lock.reconciliation_required,false)
-      AND NOT v_has_other_active_attempt
+      AND NOT v_has_other_blocking_attempt
       AND v_reservation_state='ACTIVE'
       AND v_reservation_expires_at>v_now
       AND v_request.expires_at>v_now
@@ -289,6 +302,9 @@ BEGIN
   );
 END;
 $function$;
+
+-- Pin the SECURITY DEFINER execution role to the helper's verified owner.
+ALTER FUNCTION public.read_storefront_wompi_return_state(uuid,text,text,text) OWNER TO postgres;
 
 REVOKE ALL ON FUNCTION public.read_storefront_wompi_return_state(uuid,text,text,text)
   FROM PUBLIC,anon,authenticated,service_role;

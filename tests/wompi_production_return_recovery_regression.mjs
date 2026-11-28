@@ -146,10 +146,13 @@ providerOverride = {};
 // Map all relevant provider/local states and verify the exact amount/currency binding.
 setStatuses('PENDING');
 result = await call('query_return_state'); assert.equal(result.body.state, 'PENDING');
+safeToRetryPersisted = true;
+result = await call('query_return_state'); assert.equal(result.body.state, 'PENDING'); assert.equal(result.body.safeToRetry, false);
 setStatuses('APPROVED');
 result = await call('query_return_state'); assert.equal(result.body.state, 'APPROVED');
 assert.equal(result.body.safeToRetry, false);
 setStatuses('APPROVED', { late: true });
+safeToRetryPersisted = true;
 result = await call('query_return_state'); assert.equal(result.body.state, 'APPROVED_LATE');
 assert.equal(result.body.safeToRetry, false);
 for (const state of ['DECLINED', 'ERROR', 'VOIDED']) {
@@ -158,6 +161,13 @@ for (const state of ['DECLINED', 'ERROR', 'VOIDED']) {
   assert.equal(result.body.state, state);
   assert.equal(result.body.safeToRetry, true, `${state} may only expose a retry after ledger and original reservation checks`);
 }
+// A reconciliation flag must veto even a stale/incorrect RPC retry=true result.
+setStatuses('DECLINED');
+safeToRetryPersisted = true;
+reconciliationRequired = true;
+result = await call('query_return_state');
+assert.equal(result.body.state, 'AMBIGUOUS');
+assert.equal(result.body.safeToRetry, false);
 // Expired reservation cannot become retryable even with a terminal provider result.
 setStatuses('DECLINED');
 reservationState = 'EXPIRED'; reservationExpiresAt = Date.now() - 1000; requestExpiresAt = reservationExpiresAt; lockExpiresAt = reservationExpiresAt;
@@ -181,9 +191,13 @@ assert.equal(mutatingEffects, 1, 'the local idempotency model applies the simula
 // Production frontend contract: production endpoint only, no persistent phone, bound URL cleanup, original TTL, fail-closed entry points.
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../supabase/migrations/20261128204500_wompi_production_return_state_read_rpc.sql', import.meta.url), 'utf8');
+const webhook = await readFile(new URL('../supabase/functions/wompi-webhook/index.ts', import.meta.url), 'utf8');
 assert.match(html, /const SUPABASE_URL="https:\/\/hnlbbtnfmbnbkcgegufa\.supabase\.co"/);
 assert.match(html, /const WOMPI_SIGNATURE_ENDPOINT=SUPABASE_URL\+"\/functions\/v1\/wompi-create-checkout"/);
 assert.doesNotMatch(html, /SUPABASE_SERVICE_ROLE_KEY|WOMPI_PRIVATE_KEY/);
+assert.match(webhook, /const supportedStatuses = new Set\(\["PENDING", "APPROVED", "DECLINED", "VOIDED", "ERROR"\]\)/);
+assert.match(webhook, /transition\.late_approval === true[\s\S]*?status: "APPROVED_LATE", reconciliationRequired: true/);
+assert.match(webhook, /if \(\["DECLINED", "VOIDED", "ERROR"\]\.includes\(storedStatus\) && status !== "APPROVED"\)/);
 assert.match(html, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
 assert.match(html, /action:'reconcile_return_state',environment:'prod'/);
 assert.match(html, /transaction_id:String\(record\.returnTransactionId\|\|''\)/);
@@ -199,12 +213,21 @@ assert.match(html, /selectedPayment\(\)==='Contra entrega'/);
 assert.doesNotMatch(html, /localStorage\.setItem\([^\n]*(?:customerPhone|wompiRecoveryPhone)/i);
 assert.match(migration, /CREATE FUNCTION public\.read_storefront_wompi_return_state/);
 assert.match(migration, /SECURITY DEFINER[\s\S]*?SET search_path TO 'pg_catalog','public','pg_temp'/);
+assert.match(migration, /ALTER FUNCTION public\.read_storefront_wompi_return_state\(uuid,text,text,text\) OWNER TO postgres/);
 assert.match(migration, /REVOKE ALL ON FUNCTION public\.read_storefront_wompi_return_state\(uuid,text,text,text\)\s+FROM PUBLIC,anon,authenticated,service_role/);
 assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.read_storefront_wompi_return_state\(uuid,text,text,text\)\s+TO service_role/);
+assert.match(migration, /other\.checkout_request_id=p_request_id/);
+assert.match(migration, /other\.order_reference=p_reference/);
+assert.match(migration, /other\.status IN \('INITIATED','PENDING','APPROVED','APPROVED_LATE'\)/);
+assert.match(migration, /other\.manual_disposition IS NOT NULL/);
+assert.match(migration, /other_order\.wompi_reconciliation_required/);
+assert.match(migration, /other_order\.coupon_reconciliation_required/);
+assert.match(migration, /other_lock\.reconciliation_required/);
+assert.match(migration, /AND NOT v_has_other_blocking_attempt/);
 assert.match(migration, /expires_at>ir\.created_at\+interval '10 minutes'\+interval '1 second'/);
 assert.doesNotMatch(migration, /\b(?:INSERT|UPDATE|DELETE|TRUNCATE)\s+(?:INTO\s+)?public\./i);
 assert.doesNotMatch(migration, /\bFOR\s+UPDATE\b/i);
 const pageshow = html.slice(html.indexOf("window.addEventListener('pageshow'"), html.indexOf("async function payWithWompi", html.indexOf("window.addEventListener('pageshow'")));
 assert.doesNotMatch(pageshow, /checkoutModal[^\n]*classList\.add\(['"]open/);
 
-console.log('PASS wompi_production_return_recovery_regression: consulta Production GET autenticada por transaction_id, vinculaciones de referencia/importe/COP, estados PENDING/APPROVED/APPROVED_LATE/DECLINED/ERROR/VOIDED, discrepancias en AMBIGUOUS, reserva original de 600s, reconciliación repetida con efecto idempotente simulado, contrato frontend Production y permisos mínimos/solo lectura de migración estáticamente revisados. Todo en mocks locales; sin conexión Supabase/Wompi, sin SQL ejecutado.');
+console.log('PASS wompi_production_return_recovery_regression: Production GET por transaction_id, estados del webhook/checkout/RPC, owner SECURITY DEFINER y helper ACL estáticos, bloqueo de reintentos por intento pendiente/APPROVED_LATE/conciliación/reserva expirada, reserva de 600s e idempotencia simulada. Mocks locales; sin conexión Supabase/Wompi ni ejecución SQL.');

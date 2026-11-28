@@ -13,7 +13,7 @@ Fecha de inspección: 2026-11-28. Las consultas remotas ejecutadas durante esta 
 
 - Production no contiene `public.read_storefront_wompi_return_state(uuid,text,text,text)`.
 - Sandbox sí contiene la RPC. Sus permisos efectivos comprobados por `pg_proc` y `has_function_privilege`: `SECURITY DEFINER`, `search_path=pg_catalog, public, pg_temp`; `EXECUTE` solo para `service_role`; `PUBLIC`, `anon` y `authenticated` sin ejecución.
-- Production ya tiene `public._storefront_coupon_normalized_phone(text)` como `SECURITY DEFINER` con `search_path=pg_catalog, public, pg_temp`; no tiene ejecución directa para `PUBLIC`, `anon`, `authenticated` ni `service_role`. Puede usarse desde la nueva RPC definer-owned, sujeto a comprobar propietario/ejecución en revisión SQL.
+- Production ya tiene `public._storefront_coupon_normalized_phone(text)` como `SECURITY DEFINER` con `search_path=pg_catalog, public, pg_temp`; su owner efectivo es `postgres` y ese owner sí puede ejecutarla. `service_role` no tiene ejecución directa; la llamada desde la RPC se autoriza por el owner de la RPC bajo `SECURITY DEFINER`.
 - La Edge checkout Production v46 rechaza actualmente toda acción distinta de `cancel_request`, por lo que el `query_return_state` que espera la página no tiene handler Production.
 - El checkout Production local ya consulta `get_online_payment_status` y rechaza nuevas sesiones cuando la bandera es `false`; ese guard existente se conserva.
 - El webhook Production usa GET autenticado a `https://production.wompi.co/v1/transactions/{transaction_id}` y, tras validar el proveedor, usa el ledger y el pipeline idempotente del webhook.
@@ -68,3 +68,38 @@ La trazabilidad de las inspecciones de solo lectura permanece en el historial de
 ## Límites de validación
 
 No hay `psql`, `pg_isready`, Docker ni Deno disponibles en este entorno. La migración Production que se prepara es candidata local; no está aplicada ni ejecutada contra una base PostgreSQL. La evidencia de pruebas locales no equivale a una validación SQL real ni a una prueba contra Wompi Production.
+
+## Revisión focalizada de owner y permisos (solo lectura)
+
+En Supabase Production (`hnlbbtnfmbnbkcgegufa`), una consulta `SELECT` limitada al catálogo `pg_proc`/`pg_roles` devolvió para `_storefront_coupon_normalized_phone(p_phone text)`: `sql_executor=postgres`, `owner_role=postgres`, `SECURITY DEFINER=true`, `search_path=pg_catalog, public, pg_temp`, ACL `{postgres=X/postgres}`, ejecución efectiva para el owner y `postgres` = `true`, ejecución directa para `service_role` = `false`. El catálogo no mostró `read_storefront_wompi_return_state`; esta RPC sigue siendo candidata y no está desplegada.
+
+Consulta reproducible usada (solo lectura):
+
+```sql
+SELECT current_user::text AS sql_executor,
+       p.proname,
+       pg_get_function_identity_arguments(p.oid) AS arguments,
+       owner_role.rolname AS owner_role,
+       p.prosecdef AS security_definer,
+       p.proconfig AS function_settings,
+       p.proacl::text AS acl,
+       has_function_privilege(owner_role.oid, p.oid, 'EXECUTE') AS owner_effective_execute,
+       has_function_privilege('postgres', p.oid, 'EXECUTE') AS postgres_effective_execute,
+       has_function_privilege('service_role', p.oid, 'EXECUTE') AS service_role_effective_execute
+FROM pg_proc p
+JOIN pg_namespace n ON n.oid = p.pronamespace
+JOIN pg_roles owner_role ON owner_role.oid = p.proowner
+WHERE n.nspname = 'public'
+  AND p.proname IN ('_storefront_coupon_normalized_phone', 'read_storefront_wompi_return_state')
+  AND p.pronargs = 1
+  AND p.proargtypes[0] = 'text'::regtype
+LIMIT 5;
+```
+
+La migración candidata fija explícitamente `OWNER TO postgres`. En el contexto `SECURITY DEFINER`, la llamada anidada al helper se autoriza con los permisos efectivos de `postgres`, no con los permisos directos de `service_role`; la RPC externa mantiene `EXECUTE` solo para `service_role`. Esto demuestra la ruta de autorización por catálogo, no una ejecución de la RPC candidata: no se aplicó ni ejecutó la migración.
+
+## Compatibilidad de estados y barreras de reintento
+
+El webhook acepta los estados oficiales `PENDING`, `APPROVED`, `DECLINED`, `ERROR` y `VOIDED`. `APPROVED_LATE` no es un estado que Wompi envíe como estado oficial: lo produce la transición local cuando una aprobación llega tarde, y el webhook la registra para conciliación sin consumir inventario. La RPC candidata y el checkout aceptan `APPROVED_LATE` como estado del ledger; el checkout lo devuelve como tal y no habilita reintento. `DECLINED`, `ERROR` y `VOIDED` coinciden entre proveedor, webhook, ledger y checkout, pero solo pueden permitir reintento si la transacción y los identificadores enlazados coinciden, no hay banderas de conciliación y siguen vigentes la reserva, solicitud y lock originales.
+
+La condición `safeToRetry` bloquea otros intentos Production pendientes, aprobados o aprobados tarde vinculados al mismo `checkout_request_id` o referencia de pedido, aun si difieren el carrito o el hash del teléfono; conserva el bloqueo conservador para el mismo carrito/teléfono y añade disposiciones manuales y banderas de conciliación de pedido/lock. Una reserva vencida sigue impidiendo el reintento. La regresión focalizada comprueba estos estados, el veto ante conciliación pendiente y las condiciones SQL estáticas; sigue siendo una prueba con mocks, no ejecución SQL real.
