@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'sandbox/**'
+      - 'tests/wompi_expiry_reconciler_regression.mjs'
       - 'supabase/migrations/**'
       - 'tests/wompi_request_cancellation_scratch.sql'
       - 'tests/wompi_request_cancellation_scratch_setup.sql'
@@ -43,6 +44,8 @@ jobs:
         run: node tests/wompi_return_reload_policy_regression.mjs
       - name: Wompi expired-lock manual recovery
         run: node tests/wompi_expired_lock_manual_recovery_regression.mjs
+      - name: Wompi expiry reconciler identity guard
+        run: node tests/wompi_expiry_reconciler_regression.mjs
 
   wompi-scratch:
     runs-on: ubuntu-latest
