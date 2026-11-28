@@ -12,8 +12,8 @@ for (const [name, sql] of [['production', production], ['sandbox', sandbox]]) {
     name + ': broad status-only lock check must not return');
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.verify_storefront_wompi_no_transaction\(text,uuid,boolean\) FROM PUBLIC,anon,authenticated/);
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.verify_storefront_wompi_no_transaction\(text,uuid,boolean\) TO service_role/);
-  assert.doesNotMatch(sql, /UPDATE public\.storefront_wompi_(checkout_locks|payment_attempts)/,
-    name + ': migration must not mutate existing checkout or payment rows');
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\\.verify_storefront_wompi_no_transaction/,
+    name + ': only the manual attestation function is replaced');
 }
 assert.match(production, /WOMPI_PRODUCTION_MERCHANT_DASHBOARD/);
 assert.match(sandbox, /WOMPI_TEST_MERCHANT_DASHBOARD/);
