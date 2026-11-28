@@ -1725,6 +1725,13 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 @media(prefers-reduced-motion:reduce){.footerFeature,.floatingPromoWidget,.floatingPromoAction{animation:none!important;transition:none!important}.footerFeature:hover,.floatingPromoAction:hover{transform:none}}
 </style>
 <style id="commercial-attribute-styles">.commercialBadges{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0}.commercialBadge{display:inline-flex;align-items:center;border:1px solid #e7d7cf;border-radius:999px;padding:4px 9px;background:#fff8f2;color:#663c36;font-size:11px;font-weight:750;line-height:1.2}.commercialBadge:first-child{background:#f8edf2}.commercialOldPrice{display:inline-block;margin-right:7px;color:#736b69;font-size:.82em;font-weight:600}.commercialPromoPrice{color:#a20c31}.detailPrice .commercialOldPrice{font-size:.76em}.detailPrice .commercialPromoPrice{font-weight:800}.detailRelatedPrice .commercialOldPrice{font-size:.8em}.commercialBadgeRow:empty{display:none}</style>
+
+<style id="sirevya-wompi-return-phone-only-action">
+/* En la recuperación solo se pide el teléfono y se conserva el botón que consulta el pago. */
+.checkoutModal.wompiRecoveryPhoneOnly .checkoutActions{display:grid!important;grid-template-columns:1fr!important}
+.checkoutModal.wompiRecoveryPhoneOnly .checkoutActions .checkoutCancel{display:none!important}
+.checkoutModal.wompiRecoveryPhoneOnly .checkoutActions #checkoutConfirmBtn{display:block!important;width:100%!important}
+</style>
 </head>
 <body>
 <header class="top">
@@ -5583,7 +5590,20 @@ async function recoverWompiCheckoutState(){
    const reservation=findReservationRecordByReference(record.reference);
    const reservationStillActive=data.reservationState==='ACTIVE'&&serverReservationExpiry>Date.now()&&!!reservation&&Number(reservation.startedAt)===reservationStartedAt&&Date.now()-Number(reservation.startedAt)<=WOMPI_RESERVATION_TTL;
    const checkoutMatchesReservation=reservationStillActive&&Array.isArray(checkoutCart)&&reservationItemsMatch(reservation.items,checkoutCart);
-   if(checkoutMatchesReservation){wompiReturnRecoveryPending=true;openRecoveredWompiCheckoutIfReady()}
+   // Solo reabrir el checkout completo cuando el servidor haya confirmado
+   // un intento terminal y un reintento seguro dentro de la reserva original.
+   // Un pago aprobado/pendiente/ambiguo nunca debe mostrar otra vez el formulario.
+   if(checkoutMatchesReservation&&status==='TERMINAL'&&safeToRetry){wompiReturnRecoveryPending=true;openRecoveredWompiCheckoutIfReady()}
+   else if($('checkoutModal')?.classList.contains('open')&&$('checkoutModal').classList.contains('wompiRecoveryPhoneOnly')){
+    const note=$('checkoutPaymentNote');
+    if(note){
+     note.textContent=status==='APPROVED'?'Wompi confirmó el pago anterior. No vuelvas a pagar. Estamos esperando la conciliación del pedido.':
+      status==='APPROVED_LATE'?'Wompi confirmó un pago después del vencimiento de la reserva. No vuelvas a pagar; el pedido requiere revisión.':
+      status==='PENDING'?'El pago sigue pendiente en Wompi. No vuelvas a pagar; consulta nuevamente cuando el proveedor actualice el estado.':
+      status==='TERMINAL'?'El intento terminó, pero la reserva original no permite reintentar de forma segura. No se iniciará otro cobro.':
+      'No pudimos confirmar un estado definitivo. No se iniciará otro cobro; el pedido requiere revisión.';
+    }
+   }
 	   if(status==='AMBIGUOUS'&&verifiedTransactionId&&['APPROVED','DECLINED','ERROR','VOIDED'].includes(String(data.providerStatus||'').toUpperCase()))showToast(`Wompi verificó ${String(data.providerStatus).toUpperCase()}, pero Sirevya todavía requiere confirmación del webhook/conciliación. No se actualizará ni surtirá el pedido desde el navegador y no se iniciará otro pago.`,{type:'error',duration:18000});
 	   else if(status==='AMBIGUOUS')showToast('El intento anterior sigue sin resolución verificable. Se conservó la referencia y el tiempo original de la reserva; no se iniciará otro pago.',{type:'error',duration:18000});
    else if(status==='APPROVED_LATE')showToast('El pago anterior aparece aprobado después del vencimiento de la reserva. Requiere conciliación; no se iniciará otro cobro.',{type:'error',duration:18000});
@@ -5630,8 +5650,17 @@ window.addEventListener('pageshow',event=>{
  const redirectIdCaptured=captureWompiRedirectTransactionId();
  const returnedFromHostedCheckout=event.persisted&&!!getActiveReservationReference()&&Array.isArray(checkoutCart)&&checkoutCart.length>0;
  if(redirectIdCaptured||returnedFromHostedCheckout){
+  // Safari/Chrome can restore the entire checkout DOM from BFCache. Never reuse
+  // its old phone value or leave the full payment form visible after returning
+  // from Wompi: require a fresh phone confirmation before querying the server.
+  const phoneInput=$('customerPhone');
+  if(phoneInput)phoneInput.value='';
+  if(returnedFromHostedCheckout&&!redirectIdCaptured){
+   const modal=$('checkoutModal');
+   if(modal?.classList.contains('open'))modal.classList.add('wompiRecoveryPhoneOnly');
+  }
   wompiReturnRecoveryPending=true;
-  if(redirectIdCaptured)showToast('Regresaste desde Wompi. Estamos verificando el pago y la misma reserva antes de continuar.',{type:'info',duration:12000});
+  if(redirectIdCaptured)showToast('Regresaste desde Wompi. Verifica el teléfono usado en el checkout para consultar el resultado, sin iniciar otro pago.',{type:'info',duration:12000});
   void recoverWompiCheckoutState();
  }
  window.__sirevyaWompiInProgress=false;
