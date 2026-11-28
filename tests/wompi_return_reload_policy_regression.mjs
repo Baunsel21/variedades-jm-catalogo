@@ -89,4 +89,16 @@ assert.match(html, /action:'reconcile_return_state',[\s\S]*?reference:record\.re
 assert.match(html, /url\.searchParams\.set\('sirevya_checkout_request_id',[\s\S]*?url\.searchParams\.set\('sirevya_reference',[\s\S]*?url\.searchParams\.set\('sirevya_attempt_reference'/);
 assert.match(html, /entryPath\.toLowerCase\(\)==='\/sandbox\/'\|\|entryPath\.toLowerCase\(\)==='\/sandbox\/index\.html'/);
 assert.doesNotMatch(html, /navigator\.serviceWorker\.register\('\/sw\.js'/);
+const pendingPhoneGuardMigration = readFileSync(new URL('../supabase/migrations/20261128193000_sandbox_filter_pending_wompi_orders_by_phone.sql', import.meta.url), 'utf8');
+assert.match(pendingPhoneGuardMigration, /upper\\(coalesce\\(o\\.payment_status, ''\\)\\) = 'PENDING'/, 'El webhook solo debe ver órdenes realmente pendientes del mismo teléfono');
+assert.match(pendingPhoneGuardMigration, /revoke all on function public\\.list_pending_wompi_orders_for_phone\\(text\\) from public/i);
+assert.match(pendingPhoneGuardMigration, /grant execute on function public\\.list_pending_wompi_orders_for_phone\\(text\\) to service_role/i);
+
+const oneTimeRecoveryMigration = readFileSync(new URL('../supabase/migrations/20261128200000_sandbox_recover_verified_approved_payment_once.sql', import.meta.url), 'utf8');
+assert.match(oneTimeRecoveryMigration, /processing_state='provider_verified'/, 'La recuperación exige prueba de Wompi verificada por servidor');
+assert.match(oneTimeRecoveryMigration, /v_reservation\\.expires_at<=v_inbox\\.provider_verified_at/, 'La reserva debe haber estado vigente cuando Wompi confirmó el pago');
+assert.match(oneTimeRecoveryMigration, /v_other_pending>0/, 'No debe recuperar si existe otra orden realmente pendiente del comprador');
+assert.match(oneTimeRecoveryMigration, /v_product\\.code<>'SBX-WOMPI-001'/, 'La recuperación debe estar limitada al producto Sandbox autorizado');
+assert.match(oneTimeRecoveryMigration, /grant execute on function public\\.recover_storefront_wompi_approved_payment_once_sandbox\\(\\) to service_role/i);
+
 console.log('PASS wompi_return_reload_policy_regression: pago vuelve con ID Wompi vinculado y conserva misma reserva; recarga genérica no restaura; TTL 600 s se mantiene.');
