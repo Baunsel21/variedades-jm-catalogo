@@ -65,7 +65,12 @@ function copAmount(value: unknown): number | null {
 }
 
 const COUPON_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const RETURN_UUID_PATTERN = COUPON_UUID_PATTERN;
 const COUPON_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{0,63}$/;
+function hasInternalServiceAuthorization(req: Request, serviceRoleKey: string): boolean {
+  return req.headers.get("apikey") === serviceRoleKey ||
+    req.headers.get("authorization") === `Bearer ${serviceRoleKey}`;
+}
 
 async function confirmCouponRedemption(args: {
   supabaseUrl: string;
@@ -326,6 +331,77 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (!eventSecret || !privateKey || !supabaseUrl || !serviceRoleKey) {
       console.error("Missing Wompi/Supabase webhook configuration.");
       return json({ error: "Configuración del webhook incompleta." }, 500);
+    }
+
+    if (event?.action === "reconcile_verified_transaction") {
+      if (!hasInternalServiceAuthorization(req, serviceRoleKey)) {
+        return json({ error: "La reconciliación interna requiere autenticación de servicio." }, 401);
+      }
+      const transactionId = String(event?.transaction_id ?? "").trim();
+      const reference = String(event?.reference ?? "").trim();
+      const checkoutRequestId = String(event?.checkout_request_id ?? "").trim();
+      const attemptReference = String(event?.attempt_reference ?? "").trim();
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(transactionId) ||
+          !/^JMRES-[A-Z0-9-]{20,120}$/.test(reference) || !RETURN_UUID_PATTERN.test(checkoutRequestId) ||
+          !/^SW-[A-F0-9]{32}$/.test(attemptReference)) {
+        return json({ error: "La identidad de la conciliación no es válida." }, 400);
+      }
+      let providerResponse: Response;
+      try {
+        providerResponse = await fetch(`https://production.wompi.co/v1/transactions/${encodeURIComponent(transactionId)}`, {
+          method: "GET", headers: { Authorization: `Bearer ${privateKey}`, Accept: "application/json" },
+        });
+      } catch {
+        return json({ error: "No se pudo consultar la transacción autenticada de Wompi." }, 502);
+      }
+      if (!providerResponse.ok) return json({ error: "Wompi no confirmó la transacción para conciliar." }, 502);
+      const providerPayload = await responseJson(providerResponse);
+      const verified = providerPayload?.data;
+      const verifiedId = String(verified?.id ?? "").trim();
+      const verifiedReference = String(verified?.reference ?? "").trim();
+      const verifiedCurrency = String(verified?.currency ?? "").trim().toUpperCase();
+      const verifiedAmount = Number(verified?.amount_in_cents ?? verified?.amountInCents);
+      const verifiedStatus = String(verified?.status ?? "").trim().toUpperCase();
+      if (verifiedId !== transactionId || verifiedReference !== attemptReference || verifiedCurrency !== "COP" ||
+          !Number.isSafeInteger(verifiedAmount) || verifiedAmount <= 0 ||
+          !["PENDING", "APPROVED", "DECLINED", "ERROR", "VOIDED"].includes(verifiedStatus)) {
+        return json({ error: "La transacción autenticada no coincide con la solicitud de conciliación." }, 409);
+      }
+      const attemptUrl = new URL(`${supabaseUrl}/rest/v1/storefront_wompi_payment_attempts`);
+      attemptUrl.searchParams.set("attempt_reference", `eq.${attemptReference}`);
+      attemptUrl.searchParams.set("wompi_reference", `eq.${attemptReference}`);
+      attemptUrl.searchParams.set("order_reference", `eq.${reference}`);
+      attemptUrl.searchParams.set("checkout_request_id", `eq.${checkoutRequestId}`);
+      attemptUrl.searchParams.set("environment", "eq.prod");
+      attemptUrl.searchParams.set("currency", "eq.COP");
+      attemptUrl.searchParams.set("amount_in_cents", `eq.${verifiedAmount}`);
+      attemptUrl.searchParams.set("is_legacy", "eq.false");
+      attemptUrl.searchParams.set("select", "attempt_reference,wompi_reference,is_legacy,order_reference,checkout_request_id,amount_in_cents,currency,environment,transaction_id");
+      attemptUrl.searchParams.set("limit", "2");
+      let attemptResponse: Response;
+      try { attemptResponse = await fetch(attemptUrl.toString(), { headers: supabaseHeaders(serviceRoleKey) }); }
+      catch { return json({ error: "No se pudo verificar el intento persistido para conciliar." }, 503); }
+      if (!attemptResponse.ok) return json({ error: "No se pudo verificar el intento persistido para conciliar." }, 503);
+      const attemptRows = await responseJson(attemptResponse);
+      if (!Array.isArray(attemptRows) || attemptRows.length !== 1 ||
+          String(attemptRows[0]?.attempt_reference ?? "") !== attemptReference ||
+          String(attemptRows[0]?.wompi_reference ?? "") !== attemptReference ||
+          String(attemptRows[0]?.order_reference ?? "") !== reference ||
+          String(attemptRows[0]?.checkout_request_id ?? "") !== checkoutRequestId ||
+          Number(attemptRows[0]?.amount_in_cents) !== verifiedAmount ||
+          String(attemptRows[0]?.currency ?? "").toUpperCase() !== "COP" ||
+          String(attemptRows[0]?.environment ?? "").toLowerCase() !== "prod" ||
+          attemptRows[0]?.is_legacy !== false ||
+          (attemptRows[0]?.transaction_id && String(attemptRows[0].transaction_id) !== transactionId)) {
+        return json({ error: "El intento persistido no es único o no coincide con la transacción verificada." }, 409);
+      }
+      const timestamp = Date.now();
+      const properties = ["transaction.id", "transaction.status", "transaction.amount_in_cents"];
+      const checksum = await sha256Hex(`${verifiedId}${verifiedStatus}${verifiedAmount}${timestamp}${eventSecret}`);
+      event = { event: "transaction.updated", environment: "prod", timestamp,
+        data: { transaction: { id: verifiedId, reference: verifiedReference,
+          amount_in_cents: verifiedAmount, currency: verifiedCurrency, status: verifiedStatus } },
+        signature: { properties, checksum } };
     }
 
     const properties = event?.signature?.properties;
