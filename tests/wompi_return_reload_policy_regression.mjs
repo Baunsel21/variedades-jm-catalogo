@@ -76,6 +76,7 @@ assert.match(html, /render\(\);if\(wompiReturnRecoveryPending\)void recoverWompi
 assert.match(html, /openRecoveredWompiCheckoutIfReady\(\{phoneOnly:true\}\)/, 'La verificación del teléfono no debe abrir el checkout completo');
 assert.ok(html.includes('.checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>label[for="customerPhone"]') && html.includes('.checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>#customerPhone'), 'El modo de recuperación solo muestra el campo de teléfono');
 assert.match(html, /No necesitas completar otro pedido ni realizar otro pago/);
+assert.match(html, /#toast\{z-index:10000!important\}/, 'Los avisos deben quedar por encima del modal de checkout');
 assert.match(html, /classList\.remove\('open','wompiRecoveryPhoneOnly'\)/, 'Cerrar la recuperación debe limpiar el modo especial');
 assert.match(html, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
 assert.match(html, /action:'reconcile_return_state',[\s\S]*?reference:record\.reference,[\s\S]*?checkout_request_id:record\.requestId,[\s\S]*?attempt_reference:attemptReference,[\s\S]*?transaction_id:String\(record\.returnTransactionId\|\|''\)/);
