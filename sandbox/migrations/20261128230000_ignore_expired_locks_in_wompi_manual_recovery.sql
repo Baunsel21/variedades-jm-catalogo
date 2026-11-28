@@ -1,4 +1,4 @@
--- Sandbox-only parity fix; preserve TEST environment checks and audit source.
+-- Sandbox-only parity fix; preserve TEST environment checks and WOMPI_TEST_MERCHANT_DASHBOARD audit source.
 -- Expired active/grace locks do not block manual attestation; pending locks still do.
 BEGIN;
 DO $migration$
