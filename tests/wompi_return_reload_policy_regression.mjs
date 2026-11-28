@@ -73,6 +73,10 @@ assert.match(pageshow, /if\(redirectIdCaptured\|\|returnedFromHostedCheckout\)\{
 assert.match(pageshow, /event\.persisted&&!!getActiveReservationReference\(\)/);
 assert.equal((pageshow.match(/recoverWompiCheckoutState\(\)/g) || []).length, 1);
 assert.match(html, /render\(\);if\(wompiReturnRecoveryPending\)void recoverWompiCheckoutState\(\);/);
+assert.match(html, /openRecoveredWompiCheckoutIfReady\(\{phoneOnly:true\}\)/, 'La verificación del teléfono no debe abrir el checkout completo');
+assert.match(html, /wompiRecoveryPhoneOnly[\\s\\S]*?checkoutGrid>label\\[for="customerPhone"\\][\\s\\S]*?checkoutGrid>#customerPhone/, 'El modo de recuperación solo muestra el campo de teléfono');
+assert.match(html, /No necesitas completar otro pedido ni realizar otro pago/);
+assert.match(html, /classList\.remove\('open','wompiRecoveryPhoneOnly'\)/, 'Cerrar la recuperación debe limpiar el modo especial');
 assert.match(html, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
 assert.match(html, /action:'reconcile_return_state',[\s\S]*?reference:record\.reference,[\s\S]*?checkout_request_id:record\.requestId,[\s\S]*?attempt_reference:attemptReference,[\s\S]*?transaction_id:String\(record\.returnTransactionId\|\|''\)/);
 assert.match(html, /url\.searchParams\.set\('sirevya_checkout_request_id',[\s\S]*?url\.searchParams\.set\('sirevya_reference',[\s\S]*?url\.searchParams\.set\('sirevya_attempt_reference'/);
