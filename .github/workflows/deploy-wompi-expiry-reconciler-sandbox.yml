@@ -1,0 +1,76 @@
+name: Deploy Wompi expiry reconciler Sandbox
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-sandbox-wompi-expiry-reconciler
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: sirevya-supabase-sandbox
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: xfrxvpzmderenmudegqt
+      FUNCTION_SLUG: wompi-expiry-reconciler
+    steps:
+      - name: Check out exact selected main commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify Sandbox-only source and identity guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -n "${SUPABASE_ACCESS_TOKEN:-}"
+          test "$SUPABASE_PROJECT_REF" = "xfrxvpzmderenmudegqt"
+          test "$FUNCTION_SLUG" = "wompi-expiry-reconciler"
+          function_file="sandbox/functions/${FUNCTION_SLUG}/index.ts"
+          test -s "$function_file"
+          grep -Fq 'WOMPI_PRIVATE_KEY_TEST' "$function_file"
+          grep -Fq 'https://sandbox.wompi.co/v1/transactions/' "$function_file"
+          grep -Fq 'String(provider.reference ?? "") !== expectedWompiReference' "$function_file"
+          ! grep -Fq 'https://production.wompi.co' "$function_file"
+          sha256sum "$function_file"
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 2.67.1
+      - name: Deploy only Sandbox expiry reconciler
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p supabase
+          cat > supabase/config.toml <<EOF
+          project_id = "${SUPABASE_PROJECT_REF}"
+          [functions.${FUNCTION_SLUG}]
+          verify_jwt = false
+          EOF
+          supabase functions deploy "$FUNCTION_SLUG" \
+            --project-ref "$SUPABASE_PROJECT_REF" \
+            --no-verify-jwt \
+            --use-api
+      - name: Verify deployed Sandbox source byte-for-byte
+        shell: bash
+        run: |
+          set -euo pipefail
+          remote_dir="$(mktemp -d)"
+          trap 'rm -rf "$remote_dir"' EXIT
+          mkdir -p "$remote_dir/supabase/functions"
+          cat > "$remote_dir/supabase/config.toml" <<EOF
+          project_id = "${SUPABASE_PROJECT_REF}"
+          EOF
+          (cd "$remote_dir" && supabase functions download "$FUNCTION_SLUG" --project-ref "$SUPABASE_PROJECT_REF" --use-api)
+          cmp --silent "sandbox/functions/$FUNCTION_SLUG/index.ts" "$remote_dir/supabase/functions/$FUNCTION_SLUG/index.ts"
+          echo 'Sandbox reconciler source matches the selected commit byte-for-byte.'
