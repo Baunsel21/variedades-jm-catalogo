@@ -66,4 +66,10 @@ if [[ "$successes" != "1" || "$denials" != "1" ]]; then echo "FAIL: publish fenc
 after_qty="$(db_psql -X -A -t -v ON_ERROR_STOP=1 -d "$DB" -c "SELECT quantity FROM public.products WHERE id='11111111-1111-4111-8111-111111111111';")"
 final_state="$(db_psql -X -A -t -v ON_ERROR_STOP=1 -d "$DB" -c "SELECT (SELECT state FROM public.storefront_wompi_checkout_requests WHERE request_id='$publish_req')||'|'||(SELECT count(*) FROM public.orders WHERE reference='$publish_ref')||'|'||(SELECT count(*) FROM public.inventory_reservations WHERE reference='$publish_ref' AND lower(status)='active' AND expires_at>now());")"
 if [[ "$before_qty" != "$after_qty" || "$final_state" != "published|1|1" ]]; then echo "FAIL: final order/reservation/quantity invariant failed ($final_state, qty=$before_qty/$after_qty)." >&2; exit 1; fi
-printf 'PASS: PostgreSQL 17 scratch; exact catalog-derived production RPC/schema baseline; candidate migration compiled; request/cancellation/recovery, cross-request reservation isolation, concurrency and one-shot publish passed; Wompi coupon prepare/resume retained one order/hold/redemption/attempt; no-coupon COD is idempotent; coupon COD now persists original subtotal and is idempotent; inventory quantity unchanged; database dropped.\n'
+
+# Apply the terminal-retry candidate only inside this disposable PostgreSQL scratch DB,
+# after the baseline request/cancellation migration and coupon subtotal fix.
+db_psql -d "$DB" -f supabase/migrations/20261128235600_wompi_terminal_retry_original_reservation.sql > /tmp/sirevya_wompi_terminal_retry_migration.log 2>&1 || { tail -120 /tmp/sirevya_wompi_terminal_retry_migration.log; exit 1; }
+db_psql -d "$DB" -f tests/wompi_terminal_retry_original_reservation_scratch.sql
+
+printf 'PASS: PostgreSQL 17 scratch; exact catalog-derived production RPC/schema baseline; request/cancellation migration and terminal-retry candidate compiled; active original reservation retained without TTL renewal; post-expiry verified retry creates one new 600-second hold; terminal-state, replay, active-attempt, reconciliation, order, reservation and inventory invariants passed; existing Wompi/COD regressions passed; disposable database dropped.\n'
