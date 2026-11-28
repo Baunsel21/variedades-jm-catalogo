@@ -1,106 +1,33 @@
-# Entorno aislado de Wompi Sandbox para Sirevya
+# Wompi Sandbox: reconciliador de vencimientos
 
-**Estado:** preparado; pruebas reales bloqueadas por falta de un proyecto Supabase Sandbox y credenciales de prueba separadas.
+## Estado verificado
 
-**Commit de referencia:** `71d65aa`
+El proyecto Supabase Sandbox de Sirevya es `xfrxvpzmderenmudegqt`. La Edge Function `wompi-expiry-reconciler` está activa y su cron `wompi-expiry-reconciler-sandbox` la ejecuta cada minuto. Usa exclusivamente `WOMPI_PRIVATE_KEY_TEST`, la API `https://sandbox.wompi.co/v1` y el secreto de scheduler guardado en Vault.
 
-## Resultado del preflight
+El reconciliador procesa hasta 25 locks vencidos por ejecución. Para cada lock busca el último intento y protege los que no tienen `transaction_id`; solo consulta a Wompi cuando existe un ID asociado y el intento está marcado como ambiente `test` y moneda COP.
 
-El conector Supabase autorizado solo muestra un proyecto, `hnlbbtnfmbnbkcgegufa`, que corresponde a la producción de Sirevya. No existe actualmente un proyecto Supabase Sandbox separado visible para esta sesión.
+## Corrección de identidad requerida
 
-No se modificó la configuración de producción. `online_payments_enabled` permanece desactivado y no se cambiaron secretos, funciones ni credenciales de producción.
+Antes de resolver un intento, el reconciliador debe comprobar conjuntamente:
 
-El código de las funciones ya separa el ambiente mediante `WOMPI_ENVIRONMENT`:
+- El ID devuelto por Wompi coincide con el ID consultado.
+- La referencia externa devuelta por Wompi coincide exactamente con `storefront_wompi_payment_attempts.wompi_reference`.
+- Moneda COP e importe en centavos coinciden con el intento.
+- El intento pertenece al ambiente `test`.
+- La llamada se hace únicamente al endpoint Sandbox.
 
-- `test` usa `https://sandbox.wompi.co/v1` en el webhook.
-- Cualquier otro valor válido no permitido se rechaza; `prod` usa el endpoint de producción.
-- La función de checkout selecciona `WOMPI_INTEGRITY_SECRET_TEST` cuando el ambiente es `test`.
-- El webhook selecciona `WOMPI_EVENT_SECRET_TEST` y `WOMPI_PRIVATE_KEY_TEST` cuando el ambiente es `test`.
+Una discrepancia debe dejar el intento sin resolver y sin liberar reserva. El cambio de código se versiona en `sandbox/functions/wompi-expiry-reconciler/index.ts` y se valida con `tests/wompi_expiry_reconciler_regression.mjs`.
 
-## Aislamiento requerido
+## Despliegue
 
-El Sandbox no debe ser otra configuración temporal dentro del proyecto productivo. Debe utilizar:
+El workflow manual `Deploy Wompi expiry reconciler Sandbox` está limitado al proyecto `xfrxvpzmderenmudegqt` y a la rama `main`. Descarga de nuevo la función después del despliegue y compara el archivo remoto byte por byte con el commit desplegado.
 
-1. Un proyecto Supabase separado, con su propia URL, anon/publishable key, base de datos, migraciones y Edge Functions.
-2. Una URL de eventos Wompi distinta para Sandbox:
-   `https://<sandbox-project-ref>.supabase.co/functions/v1/wompi-webhook`
-3. Una publicación frontend de pruebas que use la llave pública `pub_test_...` y el endpoint de checkout del proyecto Sandbox.
-4. Datos sintéticos y un catálogo de prueba. No debe leer ni escribir `orders`, inventario, reservas o clientes de producción.
-5. Variables y secretos almacenados solo en el proyecto Sandbox. Nunca deben copiarse a Git, HTML público, registros o mensajes.
+Este reconciliador no debe copiarse a Producción ni adaptarse a llaves de producción como parte de esta corrección. Producción requiere diseño, revisión de datos y autorización independiente.
 
-Wompi documenta que Sandbox y Producción son ambientes independientes, con llaves y URLs diferentes. Sandbox usa `https://sandbox.wompi.co/v1`; Producción usa `https://production.wompi.co/v1`.
+## Seguridad operativa
 
-## Variables necesarias en las Edge Functions Sandbox
-
-Configurar únicamente en el proyecto Sandbox:
-
-```text
-SUPABASE_URL=<URL del proyecto Sandbox>
-SUPABASE_SECRET_KEYS=<JSON secreto del proyecto Sandbox>
-# Alternativa heredada solo si el proyecto no usa secret keys nuevas:
-SUPABASE_SERVICE_ROLE_KEY=<service role de Sandbox>
-
-WOMPI_ENVIRONMENT=test
-WOMPI_INTEGRITY_SECRET_TEST=<secreto test_integrity_...>
-WOMPI_EVENT_SECRET_TEST=<secreto test_events_...>
-WOMPI_PRIVATE_KEY_TEST=<llave privada prv_test_...>
-```
-
-La función de checkout no necesita el secreto de eventos. El webhook no necesita el secreto de integridad. Separarlos reduce el alcance de cada función.
-
-En el frontend Sandbox se configura solamente:
-
-```text
-SUPABASE_URL=<URL Sandbox>
-SUPABASE_ANON_KEY=<clave pública de Supabase Sandbox>
-WOMPI_PUBLIC_KEY=pub_test_...
-```
-
-No se debe colocar `WOMPI_PRIVATE_KEY_TEST`, `WOMPI_EVENT_SECRET_TEST` ni `WOMPI_INTEGRITY_SECRET_TEST` en HTML, JavaScript público, query strings o variables expuestas al navegador.
-
-## Pruebas reales pendientes
-
-Cuando el proyecto Sandbox y sus credenciales estén disponibles, ejecutar en este orden:
-
-1. Tarjeta aprobada: `4242 4242 4242 4242`.
-2. Tarjeta declinada: `4111 1111 1111 1111`.
-3. Un checkout abandonado que permanezca `PENDING` y expire por TTL.
-4. Reintento con la misma referencia y con una referencia nueva.
-5. Reenvío del mismo evento `transaction.updated` para comprobar idempotencia.
-6. Error de API o de reserva para comprobar liberación y conciliación.
-7. Verificación de que una aprobación descuenta inventario una sola vez y guarda `transaction_id`.
-8. Verificación de que `DECLINED`, `VOIDED` y `ERROR` no marcan el pedido como pagado y liberan las reservas.
-
-Wompi también documenta datos de prueba para Nequi y PSE. Deben usarse solo dentro del comercio Sandbox y no deben mezclarse con producción.
-
-## Evidencia que debe conservarse
-
-Por cada caso registrar únicamente identificadores de prueba y estados, nunca nombres, teléfonos, documentos ni secretos:
-
-- referencia sintética;
-- identificador de transacción Sandbox;
-- estado esperado y estado recibido;
-- respuesta HTTP del webhook;
-- `payment_status` antes y después;
-- estado de reserva antes y después;
-- cantidad de movimientos de inventario;
-- resultado de la segunda notificación duplicada;
-- timestamp y commit de la prueba.
-
-## Bloqueos actuales
-
-No es seguro ejecutar una prueba real todavía porque falta:
-
-- proyecto Supabase Sandbox separado;
-- migraciones y Edge Functions desplegadas en ese proyecto;
-- URL de eventos Sandbox configurada en el comercio Wompi de pruebas;
-- llaves `pub_test_`, `prv_test_`, `test_events_` y `test_integrity_` entregadas mediante el gestor de secretos, sin compartirlas en chat;
-- frontend de pruebas apuntando al proyecto Sandbox.
-
-No se debe habilitar `online_payments_enabled` en producción para resolver ninguno de estos bloqueos.
-
-## Fuentes oficiales
-
-- [Ambientes y llaves de Wompi](https://docs.wompi.co/docs/colombia/ambientes-y-llaves/)
-- [Datos de prueba en Sandbox](https://docs.wompi.co/docs/colombia/datos-de-prueba-en-sandbox/)
-- [Eventos y webhooks de Wompi](https://docs.wompi.co/docs/colombia/eventos/)
+- No procesar intentos sin `transaction_id` por antigüedad solamente.
+- No registrar secretos ni datos personales.
+- No cambiar estados manualmente para limpiar pedidos antiguos.
+- No habilitar pagos online en Producción para probar Sandbox.
+- Los pedidos históricos ambiguos de Producción requieren revisión independiente en el panel de Wompi Producción.
