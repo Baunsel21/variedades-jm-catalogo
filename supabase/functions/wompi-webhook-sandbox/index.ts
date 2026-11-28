@@ -336,6 +336,75 @@ async function markInventoryReconciliationResolved(args: {
   }
 }
 
+async function captureSignedWompiEvent(args: {
+  supabaseUrl: string;
+  serviceRoleKey: string;
+  transactionId: string;
+  wompiReference: string;
+  attemptReference?: string;
+  orderReference?: string;
+  checkoutRequestId?: string;
+  providerStatus: string;
+  amountInCents: number;
+  currency: string;
+  environment: string;
+  eventTimestamp: string;
+  signatureChecksum: string;
+}): Promise<string | null> {
+  const eventKey = await sha256Hex([
+    args.transactionId, args.wompiReference, args.providerStatus,
+    String(args.amountInCents), args.currency, args.environment,
+    args.eventTimestamp, args.signatureChecksum.toLowerCase(),
+  ].join("\n"));
+  try {
+    const url = new URL(`${args.supabaseUrl}/rest/v1/storefront_wompi_webhook_inbox`);
+    url.searchParams.set("on_conflict", "event_key");
+    const response = await fetch(url.toString(), {
+      method: "POST",
+      headers: { ...supabaseHeaders(args.serviceRoleKey), Prefer: "resolution=ignore-duplicates,return=minimal" },
+      body: JSON.stringify({
+        event_key: eventKey,
+        transaction_id: args.transactionId,
+        wompi_reference: args.wompiReference,
+        attempt_reference: args.attemptReference ?? null,
+        order_reference: args.orderReference ?? null,
+        checkout_request_id: args.checkoutRequestId ?? null,
+        provider_status: args.providerStatus,
+        amount_in_cents: args.amountInCents,
+        currency: args.currency,
+        environment: args.environment,
+        event_timestamp: args.eventTimestamp,
+        signature_checksum: args.signatureChecksum.toLowerCase(),
+        processing_state: args.attemptReference ? "bound" : "captured",
+      }),
+    });
+    return response.ok ? eventKey : null;
+  } catch {
+    return null;
+  }
+}
+
+async function updateWompiWebhookInbox(
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  eventKey: string,
+  patch: Record<string, unknown>,
+): Promise<boolean> {
+  try {
+    const url = new URL(`${supabaseUrl}/rest/v1/storefront_wompi_webhook_inbox`);
+    url.searchParams.set("event_key", `eq.${eventKey}`);
+    if (patch.processing_state !== "processed") url.searchParams.set("processing_state", "neq.processed");
+    const response = await fetch(url.toString(), {
+      method: "PATCH",
+      headers: { ...supabaseHeaders(serviceRoleKey), Prefer: "return=minimal" },
+      body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Método no permitido." }, 405);
@@ -343,6 +412,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   try {
     let event: any;
     try { event = await req.json(); } catch { return json({ error: "El cuerpo del evento no es JSON válido." }, 400); }
+    const internalReconciliation = event?.action === "reconcile_verified_transaction";
     // Wompi documents a separate event URL and an explicit environment field for
     // each environment. This handler is Sandbox-only and never selects credentials
     // or endpoints from the incoming event.
@@ -357,62 +427,165 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const privateKey = Deno.env.get("WOMPI_PRIVATE_KEY_TEST");
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceRoleKey = getSupabaseServiceKey();
-    if (!eventSecret || !privateKey || !supabaseUrl || !serviceRoleKey) {
+    if ((!internalReconciliation && !eventSecret) || !privateKey || !supabaseUrl || !serviceRoleKey) {
       console.error("Missing Wompi/Supabase webhook configuration.");
       return json({ error: "Configuración del webhook incompleta." }, 500);
     }
 
-    const properties = event?.signature?.properties;
-    const receivedChecksum = req.headers.get("X-Event-Checksum") ?? event?.signature?.checksum;
-    const timestamp = event?.timestamp;
-    if (!Array.isArray(properties) || properties.length === 0 || properties.length > 50 || !receivedChecksum || timestamp === undefined || timestamp === null) {
-      return json({ error: "Evento sin datos de firma suficientes." }, 400);
-    }
-    if (event?.event === "transaction.updated") {
-      // These key fields must be integrity-signed; reference/currency are additionally
-      // validated against the authenticated transaction API response below.
-      const requiredSignedProperties = ["transaction.id", "transaction.status", "transaction.amount_in_cents"];
-      if (!requiredSignedProperties.every((required) => properties.includes(required))) {
-        return json({ error: "La firma no incluye las propiedades críticas de la transacción." }, 401);
+    let transactionId = "";
+    let eventReference = "";
+    let eventCurrency = "";
+    let eventAmount = Number.NaN;
+    let eventInboxKey: string | null = null;
+    let earlyAttemptRows: any[] | null = null;
+    let internalBinding: { reference: string; checkoutRequestId: string; attemptReference: string } | null = null;
+    if (internalReconciliation) {
+      const apiKey = req.headers.get("apikey") ?? "";
+      const authorization = req.headers.get("authorization") ?? "";
+      const isNewSecretKey = serviceRoleKey.startsWith("sb_secret_");
+      const authorized = apiKey === serviceRoleKey &&
+        (isNewSecretKey ? authorization === "" : authorization === `Bearer ${serviceRoleKey}`);
+      if (!authorized) return json({ error: "La conciliación interna requiere autenticación server-to-server." }, 401);
+      if (eventEnvironment !== expectedEnvironment) return json({ error: "El ambiente de conciliación no es Sandbox." }, 400);
+      const reference = String(event?.reference ?? "").trim();
+      const checkoutRequestId = String(event?.checkout_request_id ?? "").trim();
+      const attemptReference = String(event?.attempt_reference ?? "").trim();
+      transactionId = String(event?.transaction_id ?? "").trim();
+      if (!/^(?:SBX-[A-Z0-9]{32}|JMRES-[A-Z0-9-]{20,120})$/.test(reference) ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(checkoutRequestId) ||
+          !/^SW-[A-F0-9]{32}$/.test(attemptReference) || !/^[A-Za-z0-9_-]{1,128}$/.test(transactionId)) {
+        return json({ error: "La solicitud interna de conciliación no tiene vínculos válidos." }, 400);
       }
-    }
-    let signaturePayload = "";
-    for (const property of properties) {
-      if (typeof property !== "string" || !property || property.length > 200) return json({ error: "Propiedad de firma no válida." }, 400);
-      const value = getNestedValue(event?.data, property);
-      if (value === undefined || value === null) return json({ error: "Falta un dato incluido en la firma." }, 400);
-      signaturePayload += String(value);
-    }
-    signaturePayload += String(timestamp) + eventSecret;
-    const calculatedChecksum = await sha256Hex(signaturePayload);
-    if (calculatedChecksum.toLowerCase() !== String(receivedChecksum).trim().toLowerCase()) {
-      console.error("Se rechazó un evento Wompi con checksum inválido.");
-      return json({ error: "Firma de evento inválida." }, 401);
-    }
+      internalBinding = { reference, checkoutRequestId, attemptReference };
+    } else {
+      const properties = event?.signature?.properties;
+      const receivedChecksum = req.headers.get("X-Event-Checksum") ?? event?.signature?.checksum;
+      const timestamp = event?.timestamp;
+      if (!Array.isArray(properties) || properties.length === 0 || properties.length > 50 || !receivedChecksum || timestamp === undefined || timestamp === null) {
+        return json({ error: "Evento sin datos de firma suficientes." }, 400);
+      }
+      if (event?.event === "transaction.updated") {
+        // These key fields must be integrity-signed; reference/currency are additionally
+        // validated against the authenticated transaction API response below.
+        const requiredSignedProperties = ["transaction.id", "transaction.status", "transaction.amount_in_cents"];
+        if (!requiredSignedProperties.every((required) => properties.includes(required))) {
+          return json({ error: "La firma no incluye las propiedades críticas de la transacción." }, 401);
+        }
+      }
+      let signaturePayload = "";
+      for (const property of properties) {
+        if (typeof property !== "string" || !property || property.length > 200) return json({ error: "Propiedad de firma no válida." }, 400);
+        const value = getNestedValue(event?.data, property);
+        if (value === undefined || value === null) return json({ error: "Falta un dato incluido en la firma." }, 400);
+        signaturePayload += String(value);
+      }
+      signaturePayload += String(timestamp) + eventSecret;
+      const calculatedChecksum = await sha256Hex(signaturePayload);
+      if (calculatedChecksum.toLowerCase() !== String(receivedChecksum).trim().toLowerCase()) {
+        console.error("Se rechazó un evento Wompi con checksum inválido.");
+        return json({ error: "Firma de evento inválida." }, 401);
+      }
 
-    if (event?.event !== "transaction.updated") {
-      // Events for other resources do not alter storefront orders.
-      return json({ received: true, ignored: true, reason: "Tipo de evento no procesado." });
-    }
+      if (event?.event !== "transaction.updated") {
+        // Events for other resources do not alter storefront orders.
+        return json({ received: true, ignored: true, reason: "Tipo de evento no procesado." });
+      }
 
-    const eventTransaction = event?.data?.transaction;
-    const transactionId = String(eventTransaction?.id ?? "").trim();
-    const eventReference = String(eventTransaction?.reference ?? "").trim();
-    const eventCurrency = String(eventTransaction?.currency ?? "").toUpperCase();
-    const eventAmount = Number(eventTransaction?.amount_in_cents ?? eventTransaction?.amountInCents);
-    if (!transactionId || transactionId.length > 120 || !eventReference || eventReference.length > 120 || eventCurrency !== "COP" || !Number.isSafeInteger(eventAmount) || eventAmount <= 0) {
-      return json({ error: "La transacción no contiene identificador, referencia, monto o moneda válidos." }, 400);
+      const eventTransaction = event?.data?.transaction;
+      transactionId = String(eventTransaction?.id ?? "").trim();
+      eventReference = String(eventTransaction?.reference ?? "").trim();
+      eventCurrency = String(eventTransaction?.currency ?? "").toUpperCase();
+      eventAmount = Number(eventTransaction?.amount_in_cents ?? eventTransaction?.amountInCents);
+      const signedProviderStatus = String(eventTransaction?.status ?? "").trim().toUpperCase();
+      if (!/^[A-Za-z0-9_-]{1,120}$/.test(transactionId) || !/^[A-Za-z0-9_-]{1,120}$/.test(eventReference) ||
+          eventCurrency !== "COP" || !Number.isSafeInteger(eventAmount) || eventAmount <= 0 ||
+          !/^[A-Z_]{1,40}$/.test(signedProviderStatus) || String(timestamp).length > 64 ||
+          !/^[0-9a-f]{64}$/i.test(String(receivedChecksum).trim())) {
+        return json({ error: "La transacción no contiene identificador, referencia, monto o moneda válidos." }, 400);
+      }
+
+      let attemptBinding: { attemptReference: string; orderReference: string; checkoutRequestId: string } | null = null;
+      if (/^SW-[A-F0-9]{32}$/.test(eventReference)) {
+        const earlyAttemptUrl = new URL(`${supabaseUrl}/rest/v1/storefront_wompi_payment_attempts`);
+        earlyAttemptUrl.searchParams.set("attempt_reference", `eq.${eventReference}`);
+        earlyAttemptUrl.searchParams.set("select", "attempt_reference,wompi_reference,is_legacy,order_reference,checkout_request_id,amount_in_cents,currency,environment,transaction_id");
+        earlyAttemptUrl.searchParams.set("limit", "2");
+        let earlyAttemptResponse: Response;
+        try {
+          earlyAttemptResponse = await fetch(earlyAttemptUrl.toString(), { headers: supabaseHeaders(serviceRoleKey) });
+        } catch {
+          return json({ error: "No se pudo verificar el vínculo del intento firmado antes de registrar su ID." }, 503);
+        }
+        if (!earlyAttemptResponse.ok) return json({ error: "No se pudo verificar el vínculo del intento firmado antes de registrar su ID." }, 503);
+        const rows = await responseJson(earlyAttemptResponse);
+        const row = Array.isArray(rows) && rows.length === 1 ? rows[0] : null;
+        const orderReference = String(row?.order_reference ?? "");
+        const checkoutRequestId = String(row?.checkout_request_id ?? "");
+        if (!row || String(row.attempt_reference ?? "") !== eventReference ||
+            String(row.wompi_reference ?? "") !== eventReference || row.is_legacy === true ||
+            Number(row.amount_in_cents) !== eventAmount || String(row.currency ?? "").toUpperCase() !== eventCurrency ||
+            String(row.environment ?? "").toLowerCase() !== expectedEnvironment ||
+            !/^(?:SBX-[A-Z0-9]{32}|JMRES-[A-Z0-9-]{20,120})$/.test(orderReference) ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(checkoutRequestId)) {
+          console.error("El evento firmado no coincide con un vínculo único del ledger Sandbox.", { transactionId });
+          return json({ error: "La referencia firmada no identifica un único intento Sandbox compatible." }, 409);
+        }
+        earlyAttemptRows = rows;
+        attemptBinding = { attemptReference: eventReference, orderReference, checkoutRequestId };
+      }
+
+      eventInboxKey = await captureSignedWompiEvent({
+        supabaseUrl,
+        serviceRoleKey,
+        transactionId,
+        wompiReference: eventReference,
+        attemptReference: attemptBinding?.attemptReference,
+        orderReference: attemptBinding?.orderReference,
+        checkoutRequestId: attemptBinding?.checkoutRequestId,
+        providerStatus: signedProviderStatus,
+        amountInCents: eventAmount,
+        currency: eventCurrency,
+        environment: expectedEnvironment,
+        eventTimestamp: String(timestamp),
+        signatureChecksum: String(receivedChecksum).trim(),
+      });
+      if (!eventInboxKey) {
+        console.error("No se pudo persistir el ID del evento firmado antes de consultar Wompi.", { transactionId });
+        return json({ error: "No se pudo registrar el evento firmado; Wompi debe reintentarlo." }, 503);
+      }
+      const linkedTransactionId = String(earlyAttemptRows?.[0]?.transaction_id ?? "").trim();
+      if (linkedTransactionId && linkedTransactionId !== transactionId) {
+        await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
+          processing_state: "review", last_error_code: "WOMPI_ATTEMPT_TRANSACTION_CONFLICT",
+        });
+        console.error("El ID firmado contradice el transaction_id ya vinculado; no se sobrescribió el ledger.", { transactionId });
+        return json({ error: "El intento ya está vinculado a otra transacción; el evento requiere revisión." }, 409);
+      }
     }
 
     // The checksum properties supplied by Wompi can vary and may not include reference
     // or currency. Verify the transaction independently with Wompi's authenticated API
     // before trusting these fields or updating the order.
     const wompiBaseUrl = "https://sandbox.wompi.co/v1";
-    const wompiResponse = await fetch(`${wompiBaseUrl}/transactions/${encodeURIComponent(transactionId)}`, {
-      method: "GET",
-      headers: { Authorization: `Bearer ${privateKey}`, Accept: "application/json" },
-    });
+    let wompiResponse: Response;
+    try {
+      wompiResponse = await fetch(`${wompiBaseUrl}/transactions/${encodeURIComponent(transactionId)}`, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${privateKey}`, Accept: "application/json" },
+      });
+    } catch (error) {
+      if (eventInboxKey) await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
+        processing_state: "retryable", last_error_code: "WOMPI_API_UNAVAILABLE",
+      });
+      console.error("No se pudo consultar la API autenticada de Wompi; el ID del evento permanece en el inbox Sandbox.", {
+        transactionId, error: error instanceof Error ? error.message : "unknown",
+      });
+      return json({ error: "No se pudo verificar la transacción con Wompi; se reintentará el evento." }, 502);
+    }
     if (!wompiResponse.ok) {
+      if (eventInboxKey) await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
+        processing_state: "retryable", last_error_code: `WOMPI_API_HTTP_${wompiResponse.status}`,
+      });
       console.error("No se pudo verificar la transacción con la API autenticada de Wompi.", { httpStatus: wompiResponse.status });
       return json({ error: "No se pudo verificar la transacción con Wompi; se reintentará el evento." }, 502);
     }
@@ -424,13 +597,41 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const confirmedAmount = Number(confirmed?.amount_in_cents ?? confirmed?.amountInCents);
     let status = String(confirmed?.status ?? "").toUpperCase();
 
-    if (confirmedId !== transactionId || confirmedReference !== eventReference || confirmedCurrency !== "COP" || confirmedCurrency !== eventCurrency || !Number.isSafeInteger(confirmedAmount) || confirmedAmount <= 0 || confirmedAmount !== eventAmount) {
+    if (internalReconciliation) {
+      if (confirmedId !== transactionId || !confirmedReference || confirmedCurrency !== "COP" ||
+          !Number.isSafeInteger(confirmedAmount) || confirmedAmount <= 0) {
+        return json({ error: "La consulta autenticada de Wompi no devolvió una transacción Sandbox válida." }, 409);
+      }
+      // Internal reconciliation uses only the independently fetched provider data;
+      // it does not create or emulate a Wompi event.
+      eventReference = confirmedReference;
+      eventCurrency = confirmedCurrency;
+      eventAmount = confirmedAmount;
+    } else if (confirmedId !== transactionId || confirmedReference !== eventReference || confirmedCurrency !== "COP" || confirmedCurrency !== eventCurrency || !Number.isSafeInteger(confirmedAmount) || confirmedAmount <= 0 || confirmedAmount !== eventAmount) {
+      if (eventInboxKey) await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
+        processing_state: "review", last_error_code: "WOMPI_PROVIDER_EVENT_MISMATCH",
+      });
       console.error("Los datos del evento no coinciden con la consulta autenticada de Wompi.", { transactionId });
       return json({ error: "Los datos de la transacción no coinciden con Wompi." }, 409);
     }
     const supportedStatuses = new Set(["PENDING", "APPROVED", "DECLINED", "VOIDED", "ERROR"]);
     if (!supportedStatuses.has(status)) {
+      if (eventInboxKey) await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
+        processing_state: "ignored", provider_status: status, provider_verified_at: new Date().toISOString(),
+        last_error_code: "WOMPI_PROVIDER_STATUS_UNSUPPORTED",
+      });
+      if (internalReconciliation) return json({ received: false, ignored: true, reason: "Estado actual de transacción no soportado." }, 409);
       return json({ received: true, ignored: true, reason: "Estado actual de transacción no soportado." });
+    }
+    if (eventInboxKey) {
+      const inboxVerified = await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
+        processing_state: "provider_verified", provider_status: status,
+        provider_verified_at: new Date().toISOString(), last_error_code: null,
+      });
+      if (!inboxVerified) {
+        console.error("Wompi confirmó el evento, pero no se pudo avanzar su estado en el inbox durable.", { transactionId });
+        return json({ error: "El evento quedó capturado, pero su verificación no se pudo registrar; se reintentará." }, 503);
+      }
     }
 
     // Resolve a current SW reference by its internal key. Legacy transactions
@@ -439,19 +640,22 @@ Deno.serve(async (req: Request): Promise<Response> => {
     let orderReference = confirmedReference;
     let attemptReference: string | null = null;
     const isNewAttemptReference = /^SW-[A-F0-9]{32}$/.test(confirmedReference);
-    const attemptUrl = new URL(`${supabaseUrl}/rest/v1/storefront_wompi_payment_attempts`);
-    if (isNewAttemptReference) {
-      attemptUrl.searchParams.set("attempt_reference", `eq.${confirmedReference}`);
-    } else {
-      attemptUrl.searchParams.set("wompi_reference", `eq.${confirmedReference}`);
-      attemptUrl.searchParams.set("transaction_id", `eq.${confirmedId}`);
-      attemptUrl.searchParams.set("is_legacy", "eq.true");
+    let attemptRows = earlyAttemptRows;
+    if (!attemptRows) {
+      const attemptUrl = new URL(`${supabaseUrl}/rest/v1/storefront_wompi_payment_attempts`);
+      if (isNewAttemptReference) {
+        attemptUrl.searchParams.set("attempt_reference", `eq.${confirmedReference}`);
+      } else {
+        attemptUrl.searchParams.set("wompi_reference", `eq.${confirmedReference}`);
+        attemptUrl.searchParams.set("transaction_id", `eq.${confirmedId}`);
+        attemptUrl.searchParams.set("is_legacy", "eq.true");
+      }
+      attemptUrl.searchParams.set("select", "attempt_reference,wompi_reference,is_legacy,order_reference,checkout_request_id,amount_in_cents,currency,environment,transaction_id");
+      attemptUrl.searchParams.set("limit", "2");
+      const attemptLookup = await fetch(attemptUrl.toString(), { headers: supabaseHeaders(serviceRoleKey) });
+      if (!attemptLookup.ok) return json({ error: "No se pudo verificar el historial del intento Wompi." }, 503);
+      attemptRows = await responseJson(attemptLookup);
     }
-    attemptUrl.searchParams.set("select", "attempt_reference,wompi_reference,is_legacy,order_reference,amount_in_cents,currency,environment,transaction_id");
-    attemptUrl.searchParams.set("limit", "2");
-    const attemptLookup = await fetch(attemptUrl.toString(), { headers: supabaseHeaders(serviceRoleKey) });
-    if (!attemptLookup.ok) return json({ error: "No se pudo verificar el historial del intento Wompi." }, 503);
-    const attemptRows = await responseJson(attemptLookup);
     if (!Array.isArray(attemptRows) || attemptRows.length > 1) {
       return json({ error: "El historial no identifica un intento Wompi único." }, 409);
     }
@@ -477,6 +681,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
       orderReference = String(attemptRow.order_reference ?? "");
       attemptReference = String(attemptRow.attempt_reference ?? "");
       const isLegacyAttempt = attemptRow.is_legacy === true;
+      if (internalReconciliation && (isLegacyAttempt || !internalBinding ||
+          orderReference !== internalBinding.reference || attemptReference !== internalBinding.attemptReference ||
+          String(attemptRow.checkout_request_id ?? "") !== internalBinding.checkoutRequestId)) {
+        return json({ error: "El intento consultado no coincide con el vínculo owner-bound de la solicitud." }, 409);
+      }
       if (!/^[A-Za-z0-9_-]{1,120}$/.test(orderReference) || !/^SW-[A-F0-9]{32}$/.test(attemptReference) ||
           String(attemptRow.wompi_reference ?? "") !== confirmedReference || isLegacyAttempt === isNewAttemptReference ||
           Number(attemptRow.amount_in_cents) !== confirmedAmount || String(attemptRow.currency ?? "").toUpperCase() !== "COP" ||
@@ -494,6 +703,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
       });
       const transition = rpcObject(await responseJson(transitionResponse));
       if (!transitionResponse.ok || transition?.success !== true || String(transition.order_reference ?? "") !== orderReference) {
+        if (eventInboxKey) await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
+          processing_state: "retryable", last_error_code: "WOMPI_ATTEMPT_TRANSITION_FAILED",
+        });
         console.error("No se pudo registrar de forma segura la transición del intento Wompi.", { httpStatus: transitionResponse.status, code: transition?.code });
         return json({ error: "No se pudo registrar el estado verificado del intento Wompi; el evento se reintentará." }, 502);
       }
@@ -505,11 +717,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
           details: { late_attempt_approval: true, attempt_reference: attemptReference, legacy_attempt: isLegacyAttempt },
           orderAlreadyMarked: true,
         });
+        if (eventInboxKey) await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
+          processing_state: reconciliationStored ? "processed" : "review",
+          last_error_code: reconciliationStored ? null : "LATE_APPROVAL_RECONCILIATION_FAILED",
+          processed_at: reconciliationStored ? new Date().toISOString() : null,
+        });
         return json({ received: reconciliationStored, reference: orderReference, attemptReference,
           status: "APPROVED_LATE", reconciliationRequired: true, reconciliationStored,
           reason: "La aprobación quedó aislada para conciliación; no se modificó inventario ni cupón." }, reconciliationStored ? 200 : 502);
       }
       if (transition.is_current !== true) {
+        if (eventInboxKey) await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
+          processing_state: "processed", processed_at: new Date().toISOString(), last_error_code: null,
+        });
         return json({ received: true, reference: orderReference, attemptReference,
           status: String(transition.status ?? status), ignored: true,
           reason: "El intento ya no es el vigente; no se modificaron pedido, inventario ni cupón." }, 200);
@@ -996,6 +1216,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
           transactionId: confirmedId,
         });
       }
+    }
+    if (eventInboxKey) {
+      const inboxProcessed = await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
+        processing_state: "processed", processed_at: new Date().toISOString(), last_error_code: null,
+      });
+      if (!inboxProcessed) console.error("El pedido se procesó, pero el inbox no pudo registrar el cierre del evento; conserva la captura durable.", { transactionId: confirmedId });
     }
     console.log("Evento Wompi procesado.", { reference: orderReference, transactionId: confirmedId, status, inventoryProcessed, couponReconciliationRequired, environment: expectedEnvironment });
     return json({ received: true, reference: orderReference, transactionId: confirmedId, status, inventoryProcessed, reconciliationRequired: couponReconciliationRequired, couponReconciliationRequired });
