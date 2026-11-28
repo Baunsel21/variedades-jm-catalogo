@@ -7,6 +7,9 @@ on:
       - 'sandbox/**'
       - 'tests/wompi_expiry_reconciler_regression.mjs'
       - 'tests/admin_account_uncovered_races_regression.mjs'
+      - 'tests/category_reorder_scratch_setup.sql'
+      - 'tests/category_reorder_scratch_regression.sql'
+      - 'tests/run_category_reorder_scratch.sh'
       - 'supabase/migrations/**'
       - 'tests/wompi_request_cancellation_scratch.sql'
       - 'tests/wompi_request_cancellation_scratch_setup.sql'
@@ -23,6 +26,9 @@ on:
       - 'tests/wompi_request_cancellation_scratch.sql'
       - 'tests/wompi_request_cancellation_scratch_setup.sql'
       - 'tests/run_wompi_request_cancellation_scratch.sh'
+      - 'tests/category_reorder_scratch_setup.sql'
+      - 'tests/category_reorder_scratch_regression.sql'
+      - 'tests/run_category_reorder_scratch.sh'
       - 'tests/wompi_expired_lock_manual_recovery_regression.mjs'
       - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/wompi_return_reload_policy_regression.mjs'
@@ -72,6 +78,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
+      - name: Run isolated PostgreSQL 17 category reorder regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_category_reorder_scratch.sh
       - name: Run isolated PostgreSQL 17 Wompi and COD regression
         env:
           SCRATCH_PGHOST: 127.0.0.1
