@@ -1,0 +1,33 @@
+name: Sirevya Sandbox regressions
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'sandbox/**'
+      - 'tests/catalog_navigation_history_regression.mjs'
+      - 'tests/wompi_return_reload_policy_regression.mjs'
+      - '.github/workflows/sandbox-regressions.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'sandbox/**'
+      - 'tests/catalog_navigation_history_regression.mjs'
+      - 'tests/wompi_return_reload_policy_regression.mjs'
+      - '.github/workflows/sandbox-regressions.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Catalog navigation history
+        run: node tests/catalog_navigation_history_regression.mjs
+      - name: Wompi return and reload policy
+        run: node tests/wompi_return_reload_policy_regression.mjs

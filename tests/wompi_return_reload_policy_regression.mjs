@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const html = readFileSync(new URL('../sandbox/index.html', import.meta.url), 'utf8');
+function extractFunction(source, name) {
+  const marker = `function ${name}(`;
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, `No se encontró ${marker}`);
+  const open = source.indexOf('{', source.indexOf(')', start));
+  let depth = 0, quote = '', escaped = false;
+  for (let i = open; i < source.length; i += 1) {
+    const ch = source[i];
+    if (quote) { if (escaped) escaped = false; else if (ch === '\\') escaped = true; else if (ch === quote) quote = ''; continue; }
+    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+    if (ch === '{') depth += 1;
+    else if (ch === '}' && --depth === 0) return source.slice(start, i + 1);
+  }
+  assert.fail(`No se encontró el cierre de ${name}`);
+}
+
+const requestId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const reference = `SBX-${'A'.repeat(32)}`;
+const attemptReference = `SW-${'B'.repeat(32)}`;
+const transactionId = '01-1531231271-19365';
+const storageKey = 'jm_wompi_checkout_requests_v1';
+const record = { requestId, reference, attemptReference, status: 'published', updatedAt: Date.now() };
+const data = new Map([[storageKey, JSON.stringify([record])]]);
+const replaceCalls = [];
+const localStorage = {
+  getItem: key => data.has(key) ? data.get(key) : null,
+  setItem: (key, value) => data.set(key, String(value)),
+  removeItem: key => data.delete(key),
+};
+const returnUrl = new URL('https://sirevya.com.co/sandbox/?campaign=summer');
+returnUrl.searchParams.set('id', transactionId);
+returnUrl.searchParams.set('sirevya_checkout_request_id', requestId);
+returnUrl.searchParams.set('sirevya_reference', reference);
+returnUrl.searchParams.set('sirevya_attempt_reference', attemptReference);
+const window = {
+  location: { href: returnUrl.href },
+  history: { state: { kept: true }, replaceState: (_state, _title, href) => replaceCalls.push(href) },
+};
+const context = vm.createContext({
+  localStorage, window, Date, URL,
+  WOMPI_CHECKOUT_REQUESTS_KEY: storageKey,
+  WOMPI_RETURN_LOOKBACK_MS: 30 * 60 * 1000,
+  WOMPI_RETURN_TRANSACTION_ID_PATTERN: /^[A-Za-z0-9_-]{1,128}$/,
+});
+for (const name of ['readWompiCheckoutRequestRecords', 'writeWompiCheckoutRequestRecords', 'storeWompiCheckoutRequestRecord', 'captureWompiRedirectTransactionId']) {
+  vm.runInContext(extractFunction(html, name), context);
+}
+assert.equal(context.captureWompiRedirectTransactionId(), true);
+const saved = JSON.parse(data.get(storageKey))[0];
+assert.equal(saved.returnTransactionId, transactionId);
+assert.equal(saved.reference, reference);
+assert.equal(saved.requestId, requestId);
+assert.equal(saved.attemptReference, attemptReference);
+assert.equal(replaceCalls.length, 1);
+const cleanedUrl = new URL(replaceCalls[0]);
+assert.equal(cleanedUrl.searchParams.get('campaign'), 'summer');
+assert.equal(cleanedUrl.searchParams.has('id'), false);
+assert.equal(cleanedUrl.searchParams.has('sirevya_reference'), false);
+
+// Generic reload no longer restores a saved reservation or auto-opens checkout.
+assert.doesNotMatch(html, /restoreCheckoutFromReservation/);
+assert.doesNotMatch(html, /WOMPI_RETURN_NOTICE_KEY|consumeWompiReturnNotice|markWompiReturnNotice/);
+const pageshowStart = html.indexOf("window.addEventListener('pageshow',event=>{");
+assert.notEqual(pageshowStart, -1);
+const pageshowEnd = html.indexOf('\n});', pageshowStart);
+const pageshow = html.slice(pageshowStart, pageshowEnd + 4);
+assert.match(pageshow, /if\(redirectIdCaptured\|\|returnedFromHostedCheckout\)\{[\s\S]*?void recoverWompiCheckoutState\(\);[\s\S]*?\}/);
+assert.match(pageshow, /event\.persisted&&!!getActiveReservationReference\(\)/);
+assert.equal((pageshow.match(/recoverWompiCheckoutState\(\)/g) || []).length, 1);
+assert.match(html, /render\(\);if\(wompiReturnRecoveryPending\)void recoverWompiCheckoutState\(\);/);
+assert.match(html, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
+assert.match(html, /action:'reconcile_return_state',[\s\S]*?reference:record\.reference,[\s\S]*?checkout_request_id:record\.requestId,[\s\S]*?attempt_reference:attemptReference,[\s\S]*?transaction_id:String\(record\.returnTransactionId\|\|''\)/);
+assert.match(html, /url\.searchParams\.set\('sirevya_checkout_request_id',[\s\S]*?url\.searchParams\.set\('sirevya_reference',[\s\S]*?url\.searchParams\.set\('sirevya_attempt_reference'/);
+assert.match(html, /entryPath\.toLowerCase\(\)==='\/sandbox\/'\|\|entryPath\.toLowerCase\(\)==='\/sandbox\/index\.html'/);
+assert.doesNotMatch(html, /navigator\.serviceWorker\.register\('\/sw\.js'/);
+console.log('PASS wompi_return_reload_policy_regression: pago vuelve con ID Wompi vinculado y conserva misma reserva; recarga genérica no restaura; TTL 600 s se mantiene.');
