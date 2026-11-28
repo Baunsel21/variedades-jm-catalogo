@@ -496,31 +496,44 @@ BEGIN
     'reservations',(SELECT count(*) FROM public.inventory_reservations),
     'redemptions',(SELECT count(*) FROM public.storefront_coupon_redemptions),
     'stock',(SELECT quantity FROM public.products WHERE id='11111111-1111-4111-8111-111111111111'));
-  v_cod_error:=NULL; v_cod_sqlstate:=NULL;
-  BEGIN
-    v_result:=public.create_contra_delivery_order_with_coupon(
-      'SCRATCH-COD-WITHCOUPON-0001','Synthetic Coupon Buyer','1234567890','3000000002','scratch@example.test',
-      'Cali','Scratch Address','Scratch Neighborhood',
-      jsonb_build_array(jsonb_build_object('id','11111111-1111-4111-8111-111111111111','qty',1,'color','','size','')),
-      'SCRATCH10',round((v_quote->>'total')::numeric,0),round((v_quote->>'discount_total')::numeric,0),
-      round((v_quote->>'coupon_discount_total')::numeric,0));
-    RAISE EXCEPTION 'FAIL: expected the captured production COD coupon incompatibility was not reproduced';
-  EXCEPTION WHEN undefined_column THEN
-    GET STACKED DIAGNOSTICS v_cod_error=MESSAGE_TEXT,v_cod_sqlstate=RETURNED_SQLSTATE;
-  END;
-  IF v_cod_sqlstate<>'42703' OR v_cod_error NOT ILIKE '%original_subtotal%' THEN
-    RAISE EXCEPTION 'FAIL: unexpected COD coupon result: SQLSTATE %, message %',v_cod_sqlstate,v_cod_error;
+  v_result:=public.create_contra_delivery_order_with_coupon(
+    'SCRATCH-COD-WITHCOUPON-0001','Synthetic Coupon Buyer','1234567890','3000000002','scratch@example.test',
+    'Cali','Scratch Address','Scratch Neighborhood',
+    jsonb_build_array(jsonb_build_object('id','11111111-1111-4111-8111-111111111111','qty',1,'color','','size','')),
+    'SCRATCH10',round((v_quote->>'total')::numeric,0),round((v_quote->>'discount_total')::numeric,0),
+    round((v_quote->>'coupon_discount_total')::numeric,0));
+  IF coalesce((v_result->>'success')::boolean,false) IS DISTINCT FROM true
+     OR coalesce((v_result->>'duplicate')::boolean,false)
+     OR (SELECT count(*) FROM public.web_orders WHERE client_reference='SCRATCH-COD-WITHCOUPON-0001' AND payment_method='Contra entrega')<>1
+     OR (SELECT subtotal FROM public.web_orders WHERE client_reference='SCRATCH-COD-WITHCOUPON-0001')<>2000
+     OR (SELECT total FROM public.web_orders WHERE client_reference='SCRATCH-COD-WITHCOUPON-0001')<>1800
+     OR (SELECT coupon_discount_total FROM public.web_orders WHERE client_reference='SCRATCH-COD-WITHCOUPON-0001')<>200
+     OR (SELECT count(*) FROM public.storefront_coupon_redemptions WHERE channel='cod' AND reference='SCRATCH-COD-WITHCOUPON-0001' AND status='redeemed')<>1
+     OR (SELECT quantity FROM public.products WHERE id='11111111-1111-4111-8111-111111111111')<>5 THEN
+    RAISE EXCEPTION 'FAIL: COD coupon RPC did not create one correctly priced order, persist original subtotal, redeem one coupon, and preserve stock: %',v_result;
   END IF;
-  IF v2 IS DISTINCT FROM jsonb_build_object(
-       'web_orders',(SELECT count(*) FROM public.web_orders),
-       'reservations',(SELECT count(*) FROM public.inventory_reservations),
-       'redemptions',(SELECT count(*) FROM public.storefront_coupon_redemptions),
-       'stock',(SELECT quantity FROM public.products WHERE id='11111111-1111-4111-8111-111111111111'))
-     OR EXISTS (SELECT 1 FROM public.web_orders WHERE client_reference='SCRATCH-COD-WITHCOUPON-0001') THEN
-    RAISE EXCEPTION 'FAIL: failed coupon COD subtransaction left order/reservation/redemption or changed stock';
+  SELECT inventory_reference INTO v_inventory_ref FROM public.web_orders WHERE client_reference='SCRATCH-COD-WITHCOUPON-0001';
+  IF v_inventory_ref IS NULL
+     OR (SELECT count(*) FROM public.inventory_reservations WHERE reference=v_inventory_ref AND lower(status)='active' AND expires_at>now())<>1 THEN
+    RAISE EXCEPTION 'FAIL: COD coupon RPC did not create exactly one active inventory hold';
   END IF;
-  RAISE NOTICE 'KNOWN BASELINE ISSUE: production coupon COD RPC references missing web_orders.original_subtotal (SQLSTATE 42703); transaction rolled back with zero order/reservation/redemption delta.';
+  v2:=public.create_contra_delivery_order_with_coupon(
+    'SCRATCH-COD-WITHCOUPON-0001','Synthetic Coupon Buyer','1234567890','3000000002','scratch@example.test',
+    'Cali','Scratch Address','Scratch Neighborhood',
+    jsonb_build_array(jsonb_build_object('id','11111111-1111-4111-8111-111111111111','qty',1,'color','','size','')),
+    'SCRATCH10',round((v_quote->>'total')::numeric,0),round((v_quote->>'discount_total')::numeric,0),
+    round((v_quote->>'coupon_discount_total')::numeric,0));
+  IF coalesce((v2->>'success')::boolean,false) IS DISTINCT FROM true OR v2->>'duplicate'<>'true'
+     OR (SELECT count(*) FROM public.web_orders WHERE client_reference='SCRATCH-COD-WITHCOUPON-0001')<>1
+     OR (SELECT count(*) FROM public.storefront_coupon_redemptions WHERE channel='cod' AND reference='SCRATCH-COD-WITHCOUPON-0001' AND status='redeemed')<>1
+     OR (SELECT count(*) FROM public.inventory_reservations WHERE reference=v_inventory_ref AND lower(status)='active' AND expires_at>now())<>1
+     OR (SELECT quantity FROM public.products WHERE id='11111111-1111-4111-8111-111111111111')<>5 THEN
+    RAISE EXCEPTION 'FAIL: duplicate coupon COD call created another order/hold/redemption or changed stock: %',v2;
+  END IF;
+  DELETE FROM public.storefront_coupon_redemptions WHERE channel='cod' AND reference='SCRATCH-COD-WITHCOUPON-0001';
+  DELETE FROM public.inventory_reservations WHERE reference=v_inventory_ref;
+  DELETE FROM public.web_orders WHERE client_reference='SCRATCH-COD-WITHCOUPON-0001';
 
-  RAISE NOTICE 'PASS: cancel releases only its own hold and preserves another request order/lock/reservation; response loss recovers same order/reservation; pending and approved payments survive late cancellation; cancel-before-publish blocks late signature; publish is one-shot; manual audit/renewal is safe; late webhooks quarantined; Wompi coupon prepare/resume keeps one order, hold, redemption and attempt; no-coupon COD idempotent with stock unchanged; coupon COD baseline failure isolated and fully rolled back.';
+  RAISE NOTICE 'PASS: cancel releases only its own hold and preserves another request order/lock/reservation; response loss recovers same order/reservation; pending and approved payments survive late cancellation; cancel-before-publish blocks late signature; publish is one-shot; manual audit/renewal is safe; late webhooks quarantined; Wompi coupon prepare/resume keeps one order, hold, redemption and attempt; no-coupon COD idempotent with stock unchanged; coupon COD creates one correctly priced order, persists original subtotal, redeems one coupon and is idempotent.';
 END
 $test$;
