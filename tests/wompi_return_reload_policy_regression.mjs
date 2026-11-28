@@ -74,8 +74,8 @@ assert.match(pageshow, /const phoneInput=\$\('customerPhone'\);[\s\S]*?phoneInpu
 assert.match(pageshow, /wompiRecoveryPhoneOnly/);
 assert.match(html, /checkoutMatchesReservation&&status==='TERMINAL'&&safeToRetry/, 'Solo un intento terminal con reintento seguro puede reabrir el checkout completo');
 assert.match(html, /status==='APPROVED'\?'Wompi confirmó el pago anterior/);
-assert.match(html, /\.checkoutModal\.wompiRecoveryPhoneOnly \.checkoutActions\{display:grid!important;grid-template-columns:1fr!important\}/, 'La vista de recuperación debe conservar visible el botón para verificar');
-assert.match(html, /\.checkoutModal\.wompiRecoveryPhoneOnly \.checkoutActions \.checkoutCancel\{display:none!important\}/);
+assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutBox>.checkoutActions{display:grid!important;grid-template-columns:1fr!important}'), 'El botón de verificación debe vencer la regla que oculta las acciones del checkout completo');
+assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutActions .checkoutCancel{display:none!important}'));
 assert.match(pageshow, /event\.persisted&&!!getActiveReservationReference\(\)/);
 assert.equal((pageshow.match(/recoverWompiCheckoutState\(\)/g) || []).length, 1);
 assert.match(html, /render\(\);if\(wompiReturnRecoveryPending\)void recoverWompiCheckoutState\(\);/);
