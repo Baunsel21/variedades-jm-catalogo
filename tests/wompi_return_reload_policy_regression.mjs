@@ -90,7 +90,7 @@ assert.match(html, /url\.searchParams\.set\('sirevya_checkout_request_id',[\s\S]
 assert.match(html, /entryPath\.toLowerCase\(\)==='\/sandbox\/'\|\|entryPath\.toLowerCase\(\)==='\/sandbox\/index\.html'/);
 assert.doesNotMatch(html, /navigator\.serviceWorker\.register\('\/sw\.js'/);
 const pendingPhoneGuardMigration = readFileSync(new URL('../supabase/migrations/20261128193000_sandbox_filter_pending_wompi_orders_by_phone.sql', import.meta.url), 'utf8');
-assert.match(pendingPhoneGuardMigration, /upper\\(coalesce\\(o\\.payment_status, ''\\)\\) = 'PENDING'/, 'El webhook solo debe ver órdenes realmente pendientes del mismo teléfono');
+assert.ok(pendingPhoneGuardMigration.includes("and upper(coalesce(o.payment_status, '')) = 'PENDING'"), 'El webhook solo debe ver órdenes realmente pendientes del mismo teléfono');
 assert.match(pendingPhoneGuardMigration, /revoke all on function public\\.list_pending_wompi_orders_for_phone\\(text\\) from public/i);
 assert.match(pendingPhoneGuardMigration, /grant execute on function public\\.list_pending_wompi_orders_for_phone\\(text\\) to service_role/i);
 
