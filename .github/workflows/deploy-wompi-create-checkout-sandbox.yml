@@ -15,8 +15,6 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Sandbox-only environment; the secret must be configured in this environment.
-    # The fixed project ref below is Sandbox; production is never targeted.
     environment:
       name: sirevya-supabase-sandbox
     env:
@@ -42,7 +40,9 @@ jobs:
           test -s "$function_dir/index.ts"
           test -s "$function_dir/cedula.mjs"
           test -s "$function_dir/attempt-history.mjs"
-          test "$(find "$function_dir" -type f -printf '%P\n' | LC_ALL=C sort)" = 
+          printf '%s\n' attempt-history.mjs cedula.mjs index.ts > expected-bundle.txt
+          find "$function_dir" -type f -printf '%P\n' | LC_ALL=C sort > actual-bundle.txt
+          diff -u expected-bundle.txt actual-bundle.txt
           grep -Eq 'expired_session_recovery|renew_storefront_wompi_expired_session' "$function_dir/index.ts"
           grep -Eq 'WOMPI_INTEGRITY_SECRET_TEST' "$function_dir/index.ts"
           grep -Eq 'reconcile_return_state' "$function_dir/index.ts"
@@ -79,46 +79,11 @@ jobs:
           (cd "$remote_dir" && supabase functions download "$FUNCTION_SLUG" --project-ref "$SUPABASE_PROJECT_REF" --use-api)
           expected="supabase/functions/${FUNCTION_SLUG}"
           actual="$remote_dir/supabase/functions/${FUNCTION_SLUG}"
-          test "$(find "$expected" -type f -printf '%P\n' | LC_ALL=C sort)" = "$(find "$actual" -type f -printf '%P\n' | LC_ALL=C sort)"
-          for f in index.ts cedula.mjs attempt-history.mjs; do cmp --silent "$expected/$f" "$actual/$f"; done
+          find "$expected" -type f -printf '%P\n' | LC_ALL=C sort > expected-bundle.txt
+          find "$actual" -type f -printf '%P\n' | LC_ALL=C sort > actual-bundle.txt
+          diff -u expected-bundle.txt actual-bundle.txt
+          for f in index.ts cedula.mjs attempt-history.mjs; do
+            cmp --silent "$expected/$f" "$actual/$f"
+          done
           sha256sum "$expected/index.ts" "$actual/index.ts" "$expected/cedula.mjs" "$actual/cedula.mjs" "$expected/attempt-history.mjs" "$actual/attempt-history.mjs"
-          echo 'Sandbox source matches the selected commit byte-for-byte.'
-attempt-history.mjs\ncedula.mjs\nindex.ts'
-          grep -Eq 'expired_session_recovery|renew_storefront_wompi_expired_session' "$function_dir/index.ts"
-          grep -Eq 'WOMPI_INTEGRITY_SECRET_TEST' "$function_dir/index.ts"
-          sha256sum "$function_dir/index.ts" "$function_dir/cedula.mjs"
-      - name: Install pinned Supabase CLI
-        uses: supabase/setup-cli@v3
-        with:
-          version: 2.67.1
-      - name: Deploy only the Sandbox checkout function
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p supabase
-          cat > supabase/config.toml <<EOF
-          project_id = "${SUPABASE_PROJECT_REF}"
-          [functions.${FUNCTION_SLUG}]
-          verify_jwt = false
-          EOF
-          supabase functions deploy "$FUNCTION_SLUG" \
-            --project-ref "$SUPABASE_PROJECT_REF" \
-            --no-verify-jwt \
-            --use-api
-      - name: Download and compare the deployed source
-        shell: bash
-        run: |
-          set -euo pipefail
-          remote_dir="$(mktemp -d)"
-          trap 'rm -rf "$remote_dir"' EXIT
-          mkdir -p "$remote_dir/supabase/functions"
-          cat > "$remote_dir/supabase/config.toml" <<EOF
-          project_id = "${SUPABASE_PROJECT_REF}"
-          EOF
-          (cd "$remote_dir" && supabase functions download "$FUNCTION_SLUG" --project-ref "$SUPABASE_PROJECT_REF" --use-api)
-          expected="supabase/functions/${FUNCTION_SLUG}"
-          actual="$remote_dir/supabase/functions/${FUNCTION_SLUG}"
-          test "$(find "$expected" -type f -printf '%P\n' | LC_ALL=C sort)" = "$(find "$actual" -type f -printf '%P\n' | LC_ALL=C sort)"
-          for f in index.ts cedula.mjs; do cmp --silent "$expected/$f" "$actual/$f"; done
-          sha256sum "$expected/index.ts" "$actual/index.ts" "$expected/cedula.mjs" "$actual/cedula.mjs"
           echo 'Sandbox source matches the selected commit byte-for-byte.'
