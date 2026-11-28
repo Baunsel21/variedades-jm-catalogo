@@ -56,6 +56,7 @@ const brandSave = run(extract('saveBrand'), {
     businessName: { value: 'Marca de A' },
     businessIcon: { files: [{ size: 100, name: 'brand.png' }] },
   }[id] || null),
+  isLegacyIcoBrandFile: () => false,
   uploadImageToR2: (_path, _file, isCurrent) => { assert.equal(isCurrent(), true); uploadStarted.resolve(); return uploadResult.promise; },
   publicWorkerImage: value => `/local/${value}`, storeAdminBrandCache() { localWrites++; },
   localStorage: { setItem() { localWrites++; } }, applyBrand() { brandApplyCalls++; },
