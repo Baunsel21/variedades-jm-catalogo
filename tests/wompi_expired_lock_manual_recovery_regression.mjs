@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const production = readFileSync(new URL('../supabase/migrations/20261128230000_ignore_expired_locks_in_wompi_manual_recovery.sql', import.meta.url), 'utf8');
 const sandbox = readFileSync(new URL('../sandbox/migrations/20261128230000_ignore_expired_locks_in_wompi_manual_recovery.sql', import.meta.url), 'utf8');
+const codCoupon = readFileSync(new URL('../supabase/migrations/20261128233000_fix_cod_coupon_original_subtotal_column.sql', import.meta.url), 'utf8');
 
 for (const [name, sql] of [['production', production], ['sandbox', sandbox]]) {
   assert.match(sql, /l\.status='pending' OR \(l\.status IN \('active','terminal_grace'\) AND l\.expires_at>now\(\)\)/,
@@ -16,4 +17,8 @@ for (const [name, sql] of [['production', production], ['sandbox', sandbox]]) {
 }
 assert.match(production, /WOMPI_PRODUCTION_MERCHANT_DASHBOARD/);
 assert.match(sandbox, /WOMPI_TEST_MERCHANT_DASHBOARD/);
+assert.match(codCoupon, /SET subtotal=round\(\(v_quote->>'original_subtotal'\)::numeric,0\)/,
+  'COD coupon must persist the original subtotal using the existing web_orders.subtotal column');
+assert.doesNotMatch(codCoupon, /SET original_subtotal=/,
+  'COD coupon migration must not reference the nonexistent web_orders.original_subtotal column');
 console.log('PASS Wompi expired-lock manual recovery: pending locks remain blocking; expired active/grace locks are ignored; privileges remain service_role-only; no existing checkout/payment rows are rewritten; environment-specific attestation sources are preserved.');
