@@ -24,7 +24,7 @@ Deno.serve(async (req: Request) => {
   for (const lock of locks.slice(0, MAX_BATCH)) {
     const reference = String(lock?.reference ?? ""); if (!/^[A-Za-z0-9_-]{1,120}$/.test(reference)) continue;
     const attemptsUrl = new URL(`${supabaseUrl}/rest/v1/storefront_wompi_payment_attempts`);
-    attemptsUrl.searchParams.set("order_reference", `eq.${reference}`); attemptsUrl.searchParams.set("order", "attempt_number.desc"); attemptsUrl.searchParams.set("select", "attempt_reference,status,transaction_id,amount_in_cents,currency,environment,attempt_number"); attemptsUrl.searchParams.set("limit", "1");
+    attemptsUrl.searchParams.set("order_reference", `eq.${reference}`); attemptsUrl.searchParams.set("order", "attempt_number.desc"); attemptsUrl.searchParams.set("select", "attempt_reference,wompi_reference,status,transaction_id,amount_in_cents,currency,environment,attempt_number"); attemptsUrl.searchParams.set("limit", "1");
     const attemptsResponse = await fetch(attemptsUrl, { headers: serviceHeaders(serviceKey) });
     if (!attemptsResponse.ok) { results.push({ reference, action: "attempt_read_failed", status: attemptsResponse.status }); continue; }
     const attempts = await bodyJson(attemptsResponse); const attempt = Array.isArray(attempts) ? attempts[0] : null; const attemptReference = String(attempt?.attempt_reference ?? ""); const tx = String(attempt?.transaction_id ?? "").trim();
