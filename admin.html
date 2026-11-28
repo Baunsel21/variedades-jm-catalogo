@@ -4018,21 +4018,15 @@ async function reorderCategory(index,delta){
  const orderedRows=reordered.map(name=>recordByName.get(String(name).trim().toLocaleLowerCase('es'))).filter(Boolean);
  if(orderedRows.length!==reordered.length){
    alert('No se pudo cambiar el orden de forma segura porque una o más categorías no tienen registro en la tabla categories. Recarga las categorías y vuelve a intentarlo.');
-   return;
+   return false;
  }
- const originalSortOrders=new Map(orderedRows.map(row=>[String(row.id),row.sort_order]));
  categoryOrderSaving=true;renderCategoryManager();
  try{
-   // Espaciado estable para sort_order; la página pública ya consulta esta columna.
-   for(let i=0;i<orderedRows.length;i++){
-     if(!isCurrent())return false;
-     const row=orderedRows[i];
-     const result=await sb.from('categories').update({sort_order:(i+1)*100}).eq('id',row.id).select('id').maybeSingle();
-     if(!isCurrent())return false;
-     if(result.error)throw result.error;
-     if(!result.data?.id)throw new Error('Supabase no confirmó el cambio de orden de la categoría "'+row.name+'". Revisa los permisos de edición de categories.');
-   }
+   const result=await sb.rpc('admin_reorder_categories',{p_category_ids:orderedRows.map(row=>row.id)});
    if(!isCurrent())return false;
+   if(result.error)throw result.error;
+   const data=Array.isArray(result.data)?result.data[0]:result.data;
+   if(!data?.success)throw new Error(data?.message||'Supabase no confirmó el nuevo orden de categorías.');
    categorias=reordered;saveCategoriesLocal();
    await loadCategoriesFromTable();
    if(!isCurrent())return false;
@@ -4041,15 +4035,9 @@ async function reorderCategory(index,delta){
  }catch(error){
    if(!isCurrent())return false;
    console.error('No se pudo guardar el orden de categorías:',error);
-   // Si falló a mitad del guardado, intentar restaurar los valores originales para
-   // evitar dejar la categoría ordenada solo parcialmente.
-   for(const row of orderedRows){
-     if(!isCurrent())return false;
-     try{await sb.from('categories').update({sort_order:originalSortOrders.get(String(row.id))}).eq('id',row.id);if(!isCurrent())return false}catch(rollbackError){if(!isCurrent())return false;console.warn('No se pudo restaurar sort_order de',row.name,rollbackError)}
-   }
    await loadCategoriesFromTable();
    if(!isCurrent())return false;
-   alert('No se pudo guardar el orden de categorías. Se intentó restaurar el orden anterior y se volvió a cargar el estado disponible. Detalle: '+(error?.message||String(error)));
+   alert('No se pudo guardar el orden de categorías. No se aplicaron cambios parciales. Detalle: '+(error?.message||String(error)));
    return false;
  }finally{
    if(isCurrent()){categoryOrderSaving=false;renderCategoryManager()}
