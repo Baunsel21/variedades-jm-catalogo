@@ -13,6 +13,9 @@ on:
       - 'tests/run_checkout_cedula_scratch.sh'
       - 'tests/checkout_cedula_local_regression.sql'
       - 'tests/fixtures/checkout_cedula_schema.sql'
+      - 'tests/run_order_tracking_audit_scratch.sh'
+      - 'tests/fixtures/order_tracking_audit_schema.sql'
+      - 'tests/order_tracking_audit_local_regression.sql'
       - 'supabase/migrations/**'
       - 'tests/wompi_request_cancellation_scratch.sql'
       - 'tests/wompi_request_cancellation_scratch_setup.sql'
@@ -95,6 +98,13 @@ jobs:
           SCRATCH_PGUSER: postgres
           SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_checkout_cedula_scratch.sh
+      - name: Run isolated PostgreSQL 17 order tracking and audit regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_order_tracking_audit_scratch.sh
       - name: Run isolated PostgreSQL 17 Wompi and COD regression
         env:
           SCRATCH_PGHOST: 127.0.0.1
