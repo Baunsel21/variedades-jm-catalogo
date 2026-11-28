@@ -160,13 +160,13 @@ assert.equal(categorySelect.value, 'B-category');
 assert.equal(categoryLoads, 0);
 assert.equal(categoryToasts, 0);
 
-// Reordenamiento: detener la secuencia al cambiar de usuario y no hacer rollback/render con B.
+// Reordenamiento atómico: una sola RPC; una respuesta tardía de A no actualiza el estado de B.
 const reorderStarted = deferred(), reorderWrite = deferred();
-let reorderContext, reorderWrites = 0, reorderLocalSaves = 0, reorderRenders = 0;
+let reorderContext, reorderRpcCalls = 0, reorderLocalSaves = 0, reorderRenders = 0;
 const categoryRows = [{ id: 'cat-1', name: 'Uno', sort_order: 100 }, { id: 'cat-2', name: 'Dos', sort_order: 200 }];
 const reorderCategory = run(extract('reorderCategory'), {
   ...authGlobals('A', 60), categoryOrderSaving: false, categorias: ['Uno', 'Dos'], categoryRecords: categoryRows,
-  sb: { from: () => ({ update() { return { eq() { reorderWrites++; reorderStarted.resolve(); return { select() { return { maybeSingle: () => reorderWrite.promise }; } }; } }; } }) },
+  sb: { rpc(name,args) { assert.equal(name,'admin_reorder_categories'); assert.deepEqual(Array.from(args.p_category_ids),['cat-2','cat-1']); reorderRpcCalls++; reorderStarted.resolve(); return reorderWrite.promise; } },
   renderCategoryManager() { reorderRenders++; }, saveCategoriesLocal() { reorderLocalSaves++; },
   loadCategoriesFromTable: async () => [], toast() {}, alert() {}, console: consoleStub,
 });
@@ -174,11 +174,11 @@ reorderContext = reorderCategory; authState.value = reorderCategory;
 const reorderPending = reorderCategory.reorderCategory(0, 1);
 await reorderStarted.promise;
 switchToB(reorderCategory);
-reorderCategory.categoryOrderSaving = false; // estado restablecido por lockAdminPanel para B
+reorderCategory.categoryOrderSaving = false;
 reorderCategory.categorias = ['B-category'];
-reorderWrite.resolve({ data: { id: 'cat-2' }, error: null });
+reorderWrite.resolve({ data: { success: true }, error: null });
 assert.equal(await reorderPending, false);
-assert.equal(reorderWrites, 1, 'No se envían más actualizaciones ni rollback con la cuenta B.');
+assert.equal(reorderRpcCalls, 1, 'El reordenamiento se envía como una única transacción RPC.');
 assert.equal(reorderLocalSaves, 0);
 assert.deepEqual(Array.from(reorderCategory.categorias), ['B-category']);
 
