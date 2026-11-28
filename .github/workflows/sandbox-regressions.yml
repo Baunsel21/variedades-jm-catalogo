@@ -6,7 +6,9 @@ on:
     paths:
       - 'sandbox/**'
       - 'supabase/migrations/**'
-      - 'tests/wompi_request_cancellation_scratch_regression.sql'
+      - 'tests/wompi_request_cancellation_scratch.sql'
+      - 'tests/wompi_request_cancellation_scratch_setup.sql'
+      - 'tests/run_wompi_request_cancellation_scratch.sh'
       - 'tests/wompi_expired_lock_manual_recovery_regression.mjs'
       - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/wompi_return_reload_policy_regression.mjs'
@@ -16,7 +18,9 @@ on:
     paths:
       - 'sandbox/**'
       - 'supabase/migrations/**'
-      - 'tests/wompi_request_cancellation_scratch_regression.sql'
+      - 'tests/wompi_request_cancellation_scratch.sql'
+      - 'tests/wompi_request_cancellation_scratch_setup.sql'
+      - 'tests/run_wompi_request_cancellation_scratch.sh'
       - 'tests/wompi_expired_lock_manual_recovery_regression.mjs'
       - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/wompi_return_reload_policy_regression.mjs'
@@ -39,3 +43,33 @@ jobs:
         run: node tests/wompi_return_reload_policy_regression.mjs
       - name: Wompi expired-lock manual recovery
         run: node tests/wompi_expired_lock_manual_recovery_regression.mjs
+
+  wompi-scratch:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sirevya_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Run isolated PostgreSQL 17 Wompi and COD regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_wompi_request_cancellation_scratch.sh
