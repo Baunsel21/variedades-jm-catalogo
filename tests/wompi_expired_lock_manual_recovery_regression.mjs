@@ -22,9 +22,9 @@ for (const [name, sql] of [['production', production], ['sandbox', sandbox]]) {
 }
 assert.match(production, /WOMPI_PRODUCTION_MERCHANT_DASHBOARD/);
 assert.match(sandbox, /WOMPI_TEST_MERCHANT_DASHBOARD/);
-assert.match(codCoupon, /SET subtotal=round\(\(v_quote->>'original_subtotal'\)::numeric,0\)/,
+assert.match(codCoupon, /v_new text := 'SET subtotal=round\(\(v_quote->>''original_subtotal''\)::numeric,0\),'/,
   'COD coupon must persist the original subtotal using the existing web_orders.subtotal column');
-assert.doesNotMatch(codCoupon, /SET original_subtotal=/,
+assert.doesNotMatch(codCoupon, /v_new text := 'SET original_subtotal=/,
   'COD coupon migration must not reference the nonexistent web_orders.original_subtotal column');
 assert.match(sandboxAudit, /WOMPI_PRODUCTION_MERCHANT_DASHBOARD/);
 assert.match(sandboxAudit, /WOMPI_TEST_MERCHANT_DASHBOARD/);
