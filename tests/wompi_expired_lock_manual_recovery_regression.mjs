@@ -14,9 +14,9 @@ for (const [name, sql] of [['production', production], ['sandbox', sandbox]]) {
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.verify_storefront_wompi_no_transaction\(text,uuid,boolean\) FROM PUBLIC,anon,authenticated/);
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.verify_storefront_wompi_no_transaction\(text,uuid,boolean\) TO service_role/);
   if (name === 'production') {
-    assert.match(sql, /CREATE OR REPLACE FUNCTION public\\.verify_storefront_wompi_no_transaction/);
+    assert.match(sql, /CREATE OR REPLACE FUNCTION public\.verify_storefront_wompi_no_transaction/);
   } else {
-    assert.match(sql, /EXECUTE replace\\(v_definition,v_old,v_new\\)/,
+    assert.match(sql, /EXECUTE replace\(v_definition,v_old,v_new\)/,
       'sandbox migration must preserve the existing TEST-specific function body');
   }
 }
