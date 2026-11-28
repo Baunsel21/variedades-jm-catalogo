@@ -1,0 +1,308 @@
+\set ON_ERROR_STOP on
+
+DO $catalog_contract$
+DECLARE
+  v_oid oid;
+  v_owner text;
+  v_security_definer boolean;
+  v_volatile "char";
+  v_config text[];
+  v_acl aclitem[];
+BEGIN
+  SELECT p.oid,pg_catalog.pg_get_userbyid(p.proowner),p.prosecdef,p.provolatile,p.proconfig,p.proacl
+    INTO v_oid,v_owner,v_security_definer,v_volatile,v_config,v_acl
+    FROM pg_catalog.pg_proc p
+    JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+   WHERE n.nspname='public'
+     AND p.proname='read_storefront_wompi_return_state'
+     AND p.pronargs=4
+     AND p.proargtypes[0]='uuid'::regtype
+     AND p.proargtypes[1]='text'::regtype
+     AND p.proargtypes[2]='text'::regtype
+     AND p.proargtypes[3]='text'::regtype;
+  IF v_oid IS NULL THEN RAISE EXCEPTION 'RPC candidata no creada'; END IF;
+  IF v_owner IS DISTINCT FROM 'postgres' THEN RAISE EXCEPTION 'owner incorrecto: %',v_owner; END IF;
+  IF v_security_definer IS DISTINCT FROM true THEN RAISE EXCEPTION 'RPC no es SECURITY DEFINER'; END IF;
+  IF v_volatile IS DISTINCT FROM 's' THEN RAISE EXCEPTION 'RPC no es STABLE/read-only'; END IF;
+  IF NOT ('search_path=pg_catalog, public, pg_temp'=ANY(coalesce(v_config,ARRAY[]::text[]))) THEN
+    RAISE EXCEPTION 'search_path inseguro/inesperado: %',v_config;
+  END IF;
+  IF NOT pg_catalog.has_function_privilege('service_role',v_oid,'EXECUTE') THEN
+    RAISE EXCEPTION 'service_role no tiene EXECUTE en RPC';
+  END IF;
+  IF pg_catalog.has_function_privilege('anon',v_oid,'EXECUTE')
+     OR pg_catalog.has_function_privilege('authenticated',v_oid,'EXECUTE') THEN
+    RAISE EXCEPTION 'RPC concede EXECUTE fuera de service_role';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.aclexplode(v_acl) AS grant_entry
+     WHERE grant_entry.privilege_type='EXECUTE'
+       AND grant_entry.grantee NOT IN (
+         (SELECT oid FROM pg_catalog.pg_roles WHERE rolname='postgres'),
+         (SELECT oid FROM pg_catalog.pg_roles WHERE rolname='service_role')
+       )
+  ) THEN
+    RAISE EXCEPTION 'ACL de la RPC contiene otro destinatario EXECUTE: %',v_acl;
+  END IF;
+  IF NOT pg_catalog.has_function_privilege('postgres','public._storefront_coupon_normalized_phone(text)','EXECUTE') THEN
+    RAISE EXCEPTION 'postgres no puede ejecutar helper de teléfono';
+  END IF;
+  IF pg_catalog.has_function_privilege('service_role','public._storefront_coupon_normalized_phone(text)','EXECUTE') THEN
+    RAISE EXCEPTION 'service_role tiene permiso directo inesperado sobre helper';
+  END IF;
+END;
+$catalog_contract$;
+
+CREATE TEMP TABLE _wompi_state_before ON COMMIT PRESERVE ROWS AS
+SELECT jsonb_build_object(
+  'orders',(SELECT coalesce(jsonb_agg(to_jsonb(o) ORDER BY o.reference),'[]'::jsonb) FROM public.orders o),
+  'products',(SELECT coalesce(jsonb_agg(to_jsonb(p) ORDER BY p.id),'[]'::jsonb) FROM public.products p),
+  'inventory_reservations',(SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY r.id),'[]'::jsonb) FROM public.inventory_reservations r),
+  'requests',(SELECT coalesce(jsonb_agg(to_jsonb(q) ORDER BY q.request_id),'[]'::jsonb) FROM public.storefront_wompi_checkout_requests q),
+  'attempts',(SELECT coalesce(jsonb_agg(to_jsonb(a) ORDER BY a.attempt_reference),'[]'::jsonb) FROM public.storefront_wompi_payment_attempts a),
+  'locks',(SELECT coalesce(jsonb_agg(to_jsonb(l) ORDER BY l.reference),'[]'::jsonb) FROM public.storefront_wompi_checkout_locks l),
+  'coupons',(SELECT coalesce(jsonb_agg(to_jsonb(c) ORDER BY c.id),'[]'::jsonb) FROM public.storefront_coupons c),
+  'coupon_redemptions',(SELECT coalesce(jsonb_agg(to_jsonb(c) ORDER BY c.id),'[]'::jsonb) FROM public.storefront_coupon_redemptions c)
+) AS snapshot;
+
+BEGIN TRANSACTION ISOLATION LEVEL READ COMMITTED READ ONLY;
+SET LOCAL ROLE service_role;
+DO $rpc_behavior$
+DECLARE
+  c record;
+  v_result jsonb;
+  v_request_id uuid;
+  v_reference text;
+  v_attempt_reference text;
+  v_phone_hash text;
+BEGIN
+  IF current_user IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'RPC test must execute as service_role, actual=%',current_user;
+  END IF;
+  IF current_setting('transaction_read_only') IS DISTINCT FROM 'on' THEN
+    RAISE EXCEPTION 'RPC test transaction is not READ ONLY';
+  END IF;
+
+  -- The qualifying terminal states may retry only with a still-live original
+  -- request/lock/reservation and matching transaction IDs; other states cannot.
+  FOR c IN
+    SELECT * FROM (VALUES
+      (1,'DECLINED',true,'ACTIVE'),
+      (2,'ERROR',true,'ACTIVE'),
+      (3,'VOIDED',true,'ACTIVE'),
+      (4,'PENDING',false,'ACTIVE'),
+      (5,'APPROVED',false,'CONVERTED'),
+      (6,'APPROVED_LATE',false,'ACTIVE'),
+      (16,'INITIATED',false,'ACTIVE')
+    ) AS expected(n,status,safe_to_retry,reservation_state)
+  LOOP
+    v_request_id := format('10000000-0000-4000-8000-%s',lpad(c.n::text,12,'0'))::uuid;
+    v_reference := format('JMRES-SCRATCH-RETURN-STATE-%s',lpad(c.n::text,4,'0'));
+    v_attempt_reference := 'SW-'||upper(replace(v_request_id::text,'-',''));
+    v_phone_hash := CASE c.n
+      WHEN 1 THEN 'd073dd6208f76179423b603e44fd2f5e5cd82b8507dac3ba2ceb2b3de3300cff'
+      WHEN 2 THEN 'd6259ed3f72a8f9ce7b1fc9bdbf3af20c04321f06d5f58616f09fd445282c3f0'
+      WHEN 3 THEN 'cd77dbd1dd926d790794f8f0d99bcebef132bdd2ed42d2ee67ccc2cf9d961252'
+      WHEN 4 THEN '0566bdf3211c82c54d3c01bcb83d7419ac6bb6d9b1c485e7c291dcfe0332130c'
+      WHEN 5 THEN 'de9e160d30f3bec851391df3a64b9a0235c3009bceaaf9378c490a7d2e3e1024'
+      WHEN 6 THEN '82c8bf8373b02994e08562aa83a8063eab7adc28c296a80cd72f751a1eebf65c'
+      WHEN 16 THEN '6f8c325d7553bb3aa63cdffeca6797b4f60c74a8b797dae2ee0c18c397c46196'
+    END;
+    v_result := public.read_storefront_wompi_return_state(
+      v_request_id,v_reference,v_attempt_reference,v_phone_hash
+    );
+    IF v_result->>'success' IS DISTINCT FROM 'true'
+       OR v_result->'attempt'->>'status' IS DISTINCT FROM c.status
+       OR v_result->'reservation'->>'state' IS DISTINCT FROM c.reservation_state
+       OR v_result->>'safeToRetry' IS DISTINCT FROM c.safe_to_retry::text THEN
+      RAISE EXCEPTION 'Matriz de estado falló (n=%, esperado=%, retry=%): %',
+        c.n,c.status,c.safe_to_retry,v_result;
+    END IF;
+    IF v_result->>'reference' IS DISTINCT FROM v_reference
+       OR v_result->>'checkoutRequestId' IS DISTINCT FROM v_request_id::text
+       OR v_result->>'attemptReference' IS DISTINCT FROM v_attempt_reference THEN
+      RAISE EXCEPTION 'RPC devolvió vínculos inconsistentes (n=%): %',c.n,v_result;
+    END IF;
+    IF c.n=6 AND (
+      v_result->'order'->>'paymentStatus' IS DISTINCT FROM 'PENDING'
+      OR v_result->'order'->>'wompiReconciliationRequired' IS DISTINCT FROM 'true'
+      OR v_result->'lock'->>'reconciliationRequired' IS DISTINCT FROM 'true'
+    ) THEN
+      RAISE EXCEPTION 'APPROVED_LATE no permanece bloqueado para conciliación: %',v_result;
+    END IF;
+    IF c.n=1 AND (
+      (v_result->'reservation'->>'expiresAt')::timestamptz-
+        (v_result->'reservation'->>'startedAt')::timestamptz <> interval '10 minutes'
+    ) THEN
+      RAISE EXCEPTION 'La reserva original no conserva TTL/start/end de 600 segundos: %',v_result->'reservation';
+    END IF;
+  END LOOP;
+
+  -- Malformed selectors are rejected before lookup.
+  v_result := public.read_storefront_wompi_return_state(
+    NULL,'JMRES-SCRATCH-RETURN-STATE-0001','SW-10000000000040008000000000000001',
+    'd073dd6208f76179423b603e44fd2f5e5cd82b8507dac3ba2ceb2b3de3300cff'
+  );
+  IF v_result->>'code' IS DISTINCT FROM 'WOMPI_RETURN_STATE_INPUT_INVALID' THEN
+    RAISE EXCEPTION 'request_id nulo no rechazado: %',v_result;
+  END IF;
+  v_result := public.read_storefront_wompi_return_state(
+    '10000000-0000-4000-8000-000000000001','invalid reference',
+    'SW-10000000000040008000000000000001',
+    'd073dd6208f76179423b603e44fd2f5e5cd82b8507dac3ba2ceb2b3de3300cff'
+  );
+  IF v_result->>'code' IS DISTINCT FROM 'WOMPI_RETURN_STATE_INPUT_INVALID' THEN
+    RAISE EXCEPTION 'reference con formato inválido no rechazada: %',v_result;
+  END IF;
+  v_result := public.read_storefront_wompi_return_state(
+    '10000000-0000-4000-8000-000000000001','JMRES-SCRATCH-RETURN-STATE-0001',
+    'SW-NOT-A-VALID-ATTEMPT-REFERENCE','d073dd6208f76179423b603e44fd2f5e5cd82b8507dac3ba2ceb2b3de3300cff'
+  );
+  IF v_result->>'code' IS DISTINCT FROM 'WOMPI_RETURN_STATE_INPUT_INVALID' THEN
+    RAISE EXCEPTION 'attempt_reference con formato inválido no rechazada: %',v_result;
+  END IF;
+
+  -- Well-formed but mismatched reference, attempt, and phone hash are generic
+  -- session-unverified responses and never expose another session's details.
+  v_result := public.read_storefront_wompi_return_state(
+    '10000000-0000-4000-8000-000000000001','JMRES-SCRATCH-RETURN-STATE-9999',
+    'SW-10000000000040008000000000000001',
+    'd073dd6208f76179423b603e44fd2f5e5cd82b8507dac3ba2ceb2b3de3300cff'
+  );
+  IF v_result->>'code' IS DISTINCT FROM 'WOMPI_RETURN_SESSION_UNVERIFIED' THEN
+    RAISE EXCEPTION 'reference discordante no quedó sin verificar: %',v_result;
+  END IF;
+  v_result := public.read_storefront_wompi_return_state(
+    '10000000-0000-4000-8000-000000000001','JMRES-SCRATCH-RETURN-STATE-0001',
+    'SW-10000000000040008000000000000002',
+    'd073dd6208f76179423b603e44fd2f5e5cd82b8507dac3ba2ceb2b3de3300cff'
+  );
+  IF v_result->>'code' IS DISTINCT FROM 'WOMPI_RETURN_SESSION_UNVERIFIED' THEN
+    RAISE EXCEPTION 'attempt discordante no quedó sin verificar: %',v_result;
+  END IF;
+  v_result := public.read_storefront_wompi_return_state(
+    '10000000-0000-4000-8000-000000000001','JMRES-SCRATCH-RETURN-STATE-0001',
+    'SW-10000000000040008000000000000001',
+    'd6259ed3f72a8f9ce7b1fc9bdbf3af20c04321f06d5f58616f09fd445282c3f0'
+  );
+  IF v_result->>'code' IS DISTINCT FROM 'WOMPI_RETURN_SESSION_UNVERIFIED' THEN
+    RAISE EXCEPTION 'hash de teléfono incorrecto no quedó sin verificar: %',v_result;
+  END IF;
+
+  v_result := public.read_storefront_wompi_return_state(
+    '10000000-0000-4000-8000-000000000008','JMRES-SCRATCH-RETURN-STATE-0008',
+    'SW-10000000000040008000000000000008',
+    'cf17fbd5f0d7dcdeb8ebfb4fa913b0bc7cb518c97213e3f6be39994f711ac6d2'
+  );
+  IF v_result->>'code' IS DISTINCT FROM 'WOMPI_RETURN_ORDER_UNVERIFIED' THEN
+    RAISE EXCEPTION 'pedido discordante no fue rechazado: %',v_result;
+  END IF;
+  v_result := public.read_storefront_wompi_return_state(
+    '10000000-0000-4000-8000-000000000009','JMRES-SCRATCH-RETURN-STATE-0009',
+    'SW-10000000000040008000000000000009',
+    '6e407e0e2f82994cfb808ef7c13a58adc00cc6c323837bd0ec9ed379eeba0df5'
+  );
+  IF v_result->>'code' IS DISTINCT FROM 'WOMPI_RETURN_RESERVATION_MISMATCH' THEN
+    RAISE EXCEPTION 'reserva discordante no fue rechazada: %',v_result;
+  END IF;
+
+  -- Original reservation expiry is read, not treated as a terminal provider
+  -- result; it is returned as EXPIRED and cannot make retry safe.
+  v_result := public.read_storefront_wompi_return_state(
+    '10000000-0000-4000-8000-000000000007','JMRES-SCRATCH-RETURN-STATE-0007',
+    'SW-10000000000040008000000000000007',
+    '65dce15efcc4d6723545fe14052bf6803141c0237d5b576732bc35b23ea435a5'
+  );
+  IF v_result->>'success' IS DISTINCT FROM 'true'
+     OR v_result->'reservation'->>'state' IS DISTINCT FROM 'EXPIRED'
+     OR v_result->>'safeToRetry' IS DISTINCT FROM 'false'
+     OR (v_result->>'requestExpiresAt')::timestamptz<=now()
+     OR (v_result->'lock'->>'expiresAt')::timestamptz<=now() THEN
+    RAISE EXCEPTION 'reserva vencida no bloqueó retry por sí sola o quedó mal representada: %',v_result;
+  END IF;
+
+  v_result := public.read_storefront_wompi_return_state(
+    '10000000-0000-4000-8000-000000000018','JMRES-SCRATCH-RETURN-STATE-0018',
+    'SW-10000000000040008000000000000018',
+    '5083c40379b41da277e81589f825fe2f31122b550ce7bc1a56d5c7c85f58733c'
+  );
+  IF v_result->>'success' IS DISTINCT FROM 'true'
+     OR v_result->'reservation'->>'state' IS DISTINCT FROM 'ACTIVE'
+     OR v_result->>'safeToRetry' IS DISTINCT FROM 'false'
+     OR (v_result->>'requestExpiresAt')::timestamptz>now()
+     OR (v_result->'lock'->>'expiresAt')::timestamptz<=now() THEN
+    RAISE EXCEPTION 'request vencido no bloqueó retry de manera aislada: %',v_result;
+  END IF;
+
+  v_result := public.read_storefront_wompi_return_state(
+    '10000000-0000-4000-8000-000000000019','JMRES-SCRATCH-RETURN-STATE-0019',
+    'SW-10000000000040008000000000000019',
+    'a76ddd7286bbfd7c009998adbe10eb297a8e638f23f9fab9efca74c88582b8e1'
+  );
+  IF v_result->>'success' IS DISTINCT FROM 'true'
+     OR v_result->'reservation'->>'state' IS DISTINCT FROM 'ACTIVE'
+     OR v_result->>'safeToRetry' IS DISTINCT FROM 'false'
+     OR (v_result->>'requestExpiresAt')::timestamptz<=now()
+     OR (v_result->'lock'->>'expiresAt')::timestamptz>now() THEN
+    RAISE EXCEPTION 'lock vencido no bloqueó retry de manera aislada: %',v_result;
+  END IF;
+
+  -- A second pending attempt for the same request/reference blocks the otherwise
+  -- eligible DECLINED attempt.
+  v_result := public.read_storefront_wompi_return_state(
+    '10000000-0000-4000-8000-000000000010','JMRES-SCRATCH-RETURN-STATE-0010',
+    'SW-10000000000040008000000000000010',
+    'ad2b4e3269b2a6651f1235ba771acb8d21a622eee631206581e4566b65888253'
+  );
+  IF v_result->>'success' IS DISTINCT FROM 'true' OR v_result->>'safeToRetry' IS DISTINCT FROM 'false' THEN
+    RAISE EXCEPTION 'segundo intento activo no bloqueó retry: %',v_result;
+  END IF;
+
+  -- Current-order reconciliation flags, current lock reconciliation,
+  -- other-order reconciliation, other-lock reconciliation, and manual
+  -- disposition each independently veto retry.
+  FOR c IN SELECT * FROM (VALUES
+    (11,'72f72c55afc58b177ca101b98c16b1dfa2b90f16c5619bfaa34cae0c90960fd3'),
+    (12,'8ac4f9a7dc186b511cfb234d9bc12760db031af06811aa9206b435582e3ee489'),
+    (13,'9aad21f8f8592aa9d9af5e506009d398b6f4729436329f7102a344876b7e9037'),
+    (14,'0d3deb1b26515c0b5c53c837c2b9777041e8bbfa5deb7d1dbe9cce1b0fb0ceae'),
+    (15,'f7e2dd1882cb4e27982b26096de5018371645d3ec3cb3ad6fb4648e3daaa6537'),
+    (17,'b59769cb9052f6a39b8fea36e8dc68007a4c73283a1bf5e5846be63769f66fa5')
+  ) AS vetoes(n,phone_hash)
+  LOOP
+    v_request_id := format('10000000-0000-4000-8000-%s',lpad(c.n::text,12,'0'))::uuid;
+    v_reference := format('JMRES-SCRATCH-RETURN-STATE-%s',lpad(c.n::text,4,'0'));
+    v_attempt_reference := 'SW-'||upper(replace(v_request_id::text,'-',''));
+    v_result := public.read_storefront_wompi_return_state(
+      v_request_id,v_reference,v_attempt_reference,c.phone_hash
+    );
+    IF v_result->>'success' IS DISTINCT FROM 'true' OR v_result->>'safeToRetry' IS DISTINCT FROM 'false' THEN
+      RAISE EXCEPTION 'barrera de conciliación/manual no bloqueó retry (n=%): %',c.n,v_result;
+    END IF;
+  END LOOP;
+END;
+$rpc_behavior$;
+COMMIT;
+
+CREATE TEMP TABLE _wompi_state_after ON COMMIT PRESERVE ROWS AS
+SELECT jsonb_build_object(
+  'orders',(SELECT coalesce(jsonb_agg(to_jsonb(o) ORDER BY o.reference),'[]'::jsonb) FROM public.orders o),
+  'products',(SELECT coalesce(jsonb_agg(to_jsonb(p) ORDER BY p.id),'[]'::jsonb) FROM public.products p),
+  'inventory_reservations',(SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY r.id),'[]'::jsonb) FROM public.inventory_reservations r),
+  'requests',(SELECT coalesce(jsonb_agg(to_jsonb(q) ORDER BY q.request_id),'[]'::jsonb) FROM public.storefront_wompi_checkout_requests q),
+  'attempts',(SELECT coalesce(jsonb_agg(to_jsonb(a) ORDER BY a.attempt_reference),'[]'::jsonb) FROM public.storefront_wompi_payment_attempts a),
+  'locks',(SELECT coalesce(jsonb_agg(to_jsonb(l) ORDER BY l.reference),'[]'::jsonb) FROM public.storefront_wompi_checkout_locks l),
+  'coupons',(SELECT coalesce(jsonb_agg(to_jsonb(c) ORDER BY c.id),'[]'::jsonb) FROM public.storefront_coupons c),
+  'coupon_redemptions',(SELECT coalesce(jsonb_agg(to_jsonb(c) ORDER BY c.id),'[]'::jsonb) FROM public.storefront_coupon_redemptions c)
+) AS snapshot;
+
+DO $no_writes$
+BEGIN
+  IF (SELECT snapshot FROM _wompi_state_before)
+     IS DISTINCT FROM (SELECT snapshot FROM _wompi_state_after) THEN
+    RAISE EXCEPTION 'RPC modificó pedidos, inventario, reservas, solicitudes/intentos/locks o canarios de cupones';
+  END IF;
+END;
+$no_writes$;
+
+SELECT 'PASS: RPC metadatos/roles/estados/vínculos/reintentos/reserva TTL 600s; sin escrituras sobre pedidos, stock, reservas ni cupones.' AS result;
