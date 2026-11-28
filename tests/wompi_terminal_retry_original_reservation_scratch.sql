@@ -256,9 +256,11 @@ BEGIN
       CONTINUE;
     END IF;
 
-    v_result := public.advance_storefront_wompi_checkout_request(
-      v_retry_request_id, v_snapshot_hash, 'retry_lock',
-      jsonb_build_object('p_customer_phone',v_phone,'p_cart_hash',v_cart_hash,'p_minutes',10));
+    IF c.case_number NOT BETWEEN 8 AND 12 THEN
+      v_result := public.advance_storefront_wompi_checkout_request(
+        v_retry_request_id, v_snapshot_hash, 'retry_lock',
+        jsonb_build_object('p_customer_phone',v_phone,'p_cart_hash',v_cart_hash,'p_minutes',10));
+    END IF;
 
     IF c.reconciliation_block THEN
       IF coalesce((v_result->>'success')::boolean, false)
