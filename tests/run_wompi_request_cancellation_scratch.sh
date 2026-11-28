@@ -2,25 +2,37 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-if ! command -v pg_lsclusters >/dev/null 2>&1 || ! command -v psql >/dev/null 2>&1; then
-  echo "FAIL: se requiere PostgreSQL local 17 y psql." >&2
+if ! command -v psql >/dev/null 2>&1; then
+  echo "FAIL: se requiere el cliente psql." >&2
   exit 2
 fi
-port="$(pg_lsclusters --no-header | awk '$1==17 && $4=="online" { print $3; exit }')"
-if [[ -z "$port" ]]; then echo "FAIL: no hay clúster PostgreSQL 17 local online." >&2; exit 2; fi
 DB="sirevya_wompi_request_scratch_${RANDOM}_$(date +%s)"
-cleanup() { sudo -u postgres dropdb -p "$port" --if-exists "$DB" >/dev/null 2>&1 || true; }
+if [[ -n "${SCRATCH_PGHOST:-}" ]]; then
+  PGHOST="$SCRATCH_PGHOST"; PGPORT="${SCRATCH_PGPORT:-5432}"; PGUSER="${SCRATCH_PGUSER:-postgres}"
+  export PGHOST PGPORT PGUSER PGPASSWORD="${SCRATCH_PGPASSWORD:-}"
+  db_psql() { psql -X -v ON_ERROR_STOP=1 "$@"; }
+  db_create() { psql -X -v ON_ERROR_STOP=1 -d postgres -c "CREATE DATABASE \"$DB\""; }
+  db_drop() { psql -X -v ON_ERROR_STOP=1 -d postgres -c "DROP DATABASE IF EXISTS \"$DB\"" >/dev/null 2>&1 || true; }
+else
+  if ! command -v pg_lsclusters >/dev/null 2>&1; then echo "FAIL: se requiere PostgreSQL local 17 o SCRATCH_PGHOST." >&2; exit 2; fi
+  port="$(pg_lsclusters --no-header | awk '$1==17 && $4=="online" { print $3; exit }')"
+  if [[ -z "$port" ]]; then echo "FAIL: no hay clúster PostgreSQL 17 local online." >&2; exit 2; fi
+  db_psql() { sudo -u postgres psql -X -v ON_ERROR_STOP=1 -p "$port" "$@"; }
+  db_create() { sudo -u postgres createdb -p "$port" "$DB"; }
+  db_drop() { sudo -u postgres dropdb -p "$port" --if-exists "$DB" >/dev/null 2>&1 || true; }
+fi
+cleanup() { db_drop; }
 trap cleanup EXIT
-sudo -u postgres createdb -p "$port" "$DB"
-sudo -u postgres psql -X -v ON_ERROR_STOP=1 -p "$port" -d "$DB" -f tests/wompi_request_cancellation_scratch_setup.sql >/tmp/sirevya_wompi_prod_rpc_setup.log 2>&1 || { tail -100 /tmp/sirevya_wompi_prod_rpc_setup.log; exit 1; }
-sudo -u postgres psql -X -v ON_ERROR_STOP=1 -p "$port" -d "$DB" -f supabase/migrations/20261116070000_wompi_request_cancellation_manual_recovery.sql >/tmp/sirevya_wompi_candidate_migration.log 2>&1 || { tail -120 /tmp/sirevya_wompi_candidate_migration.log; exit 1; }
-sudo -u postgres psql -X -v ON_ERROR_STOP=1 -p "$port" -d "$DB" -f supabase/migrations/20261128233000_fix_cod_coupon_original_subtotal_column.sql >/tmp/sirevya_cod_coupon_fix.log 2>&1 || { tail -100 /tmp/sirevya_cod_coupon_fix.log; exit 1; }
-sudo -u postgres psql -X -v ON_ERROR_STOP=1 -p "$port" -d "$DB" -f tests/wompi_request_cancellation_scratch_regression.sql
+db_create
+db_psql -d "$DB" -f tests/wompi_request_cancellation_scratch_setup.sql >/tmp/sirevya_wompi_prod_rpc_setup.log 2>&1 || { tail -100 /tmp/sirevya_wompi_prod_rpc_setup.log; exit 1; }
+db_psql -d "$DB" -f supabase/migrations/20261116070000_wompi_request_cancellation_manual_recovery.sql >/tmp/sirevya_wompi_candidate_migration.log 2>&1 || { tail -120 /tmp/sirevya_wompi_candidate_migration.log; exit 1; }
+db_psql -d "$DB" -f supabase/migrations/20261128233000_fix_cod_coupon_original_subtotal_column.sql >/tmp/sirevya_cod_coupon_fix.log 2>&1 || { tail -100 /tmp/sirevya_cod_coupon_fix.log; exit 1; }
+db_psql -d "$DB" -f tests/wompi_request_cancellation_scratch_regression.sql
 
 # Two simultaneous starts with one UUID must converge on the same request row.
 tmp1="$(mktemp)"; tmp2="$(mktemp)"
 sql="SELECT public.start_storefront_wompi_checkout_request('40000000-0000-4000-8000-000000000004','SCRATCH-CONCURRENT',repeat('d',64),repeat('e',64),repeat('f',64));"
-sudo -u postgres psql -X -A -t -v ON_ERROR_STOP=1 -p "$port" -d "$DB" -c "$sql" >"$tmp1" & pid1=$!
+db_psql -A -t -d "$DB" -c "$sql" >"$tmp1" & pid1=$!
 sudo -u postgres psql -X -A -t -v ON_ERROR_STOP=1 -p "$port" -d "$DB" -c "$sql" >"$tmp2" & pid2=$!
 wait "$pid1"; wait "$pid2"
 if ! grep -q '"success": true' "$tmp1" || ! grep -q '"success": true' "$tmp2"; then cat "$tmp1" "$tmp2" >&2; exit 1; fi
