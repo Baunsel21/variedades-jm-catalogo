@@ -67,7 +67,9 @@ La trazabilidad de las inspecciones de solo lectura permanece en el historial de
 
 ## Límites de validación
 
-No hay `psql`, `pg_isready`, Docker ni Deno disponibles en este entorno. La migración Production que se prepara es candidata local; no está aplicada ni ejecutada contra una base PostgreSQL. La evidencia de pruebas locales no equivale a una validación SQL real ni a una prueba contra Wompi Production.
+El sandbox local de esta sesión no dispone de `psql` ni Docker. La validación SQL de la RPC sí se ejecutó en GitHub Actions contra un servicio PostgreSQL 17 efímero (run [46192711747](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/46192711747)). Esa ejecución aplica la migración solo en su base scratch sintética; no la aplica, despliega ni valida por conexión contra Supabase Production, ni consulta Wompi.
+
+La migración Production sigue siendo candidata: no se aplicó en Supabase, no hubo cambios remotos, pagos, escrituras ni cambios de configuración. La prueba SQL real demuestra el comportamiento del candidato frente al subconjunto de esquema reproducido desde el catálogo previamente inspeccionado y las migraciones versionadas, no sustituye un preflight independiente del esquema remoto al momento de un eventual despliegue.
 
 ## Revisión focalizada de owner y permisos (solo lectura)
 
@@ -96,10 +98,21 @@ WHERE n.nspname = 'public'
 LIMIT 5;
 ```
 
-La migración candidata fija explícitamente `OWNER TO postgres`. En el contexto `SECURITY DEFINER`, la llamada anidada al helper se autoriza con los permisos efectivos de `postgres`, no con los permisos directos de `service_role`; la RPC externa mantiene `EXECUTE` solo para `service_role`. Esto demuestra la ruta de autorización por catálogo, no una ejecución de la RPC candidata: no se aplicó ni ejecutó la migración.
+La migración candidata fija explícitamente `OWNER TO postgres`. En el contexto `SECURITY DEFINER`, la llamada anidada al helper se autoriza con los permisos efectivos de `postgres`, no con los permisos directos de `service_role`; la RPC externa mantiene `EXECUTE` solo para `service_role`. La ejecución bajo `service_role` en la prueba scratch documentada abajo confirma este recorrido con el helper sin permiso directo para el caller; nunca se aplicó ni ejecutó contra Production.
 
 ## Compatibilidad de estados y barreras de reintento
 
 El webhook acepta los estados oficiales `PENDING`, `APPROVED`, `DECLINED`, `ERROR` y `VOIDED`. `APPROVED_LATE` no es un estado que Wompi envíe como estado oficial: lo produce la transición local cuando una aprobación llega tarde, y el webhook la registra para conciliación sin consumir inventario. La RPC candidata y el checkout aceptan `APPROVED_LATE` como estado del ledger; el checkout lo devuelve como tal y no habilita reintento. `DECLINED`, `ERROR` y `VOIDED` coinciden entre proveedor, webhook, ledger y checkout, pero solo pueden permitir reintento si la transacción y los identificadores enlazados coinciden, no hay banderas de conciliación y siguen vigentes la reserva, solicitud y lock originales.
 
-La condición `safeToRetry` bloquea otros intentos Production pendientes, aprobados o aprobados tarde vinculados al mismo `checkout_request_id` o referencia de pedido, aun si difieren el carrito o el hash del teléfono; conserva el bloqueo conservador para el mismo carrito/teléfono y añade disposiciones manuales y banderas de conciliación de pedido/lock. Una reserva vencida sigue impidiendo el reintento. La regresión focalizada comprueba estos estados, el veto ante conciliación pendiente y las condiciones SQL estáticas; sigue siendo una prueba con mocks, no ejecución SQL real.
+La condición `safeToRetry` bloquea otros intentos Production pendientes, aprobados o aprobados tarde vinculados al mismo `checkout_request_id` o referencia de pedido, aun si difieren el carrito o el hash del teléfono; conserva el bloqueo conservador para el mismo carrito/teléfono y añade disposiciones manuales y banderas de conciliación de pedido/lock. Una reserva vencida sigue impidiendo el reintento. La regresión focalizada Node.js comprueba estos estados y condiciones SQL estáticas mediante mocks; la prueba SQL real separada está documentada a continuación.
+
+## Prueba SQL específica de la migración candidata
+
+- El commit `c63dc13` añadió un workflow dedicado, `.github/workflows/wompi-production-return-state-rpc-scratch.yml`, con `postgres:17`; no reutiliza el job `wompi-scratch` que omite esta migración ni repite las regresiones existentes.
+- GitHub Actions run [46192711747](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/46192711747), job [Apply candidate RPC in isolated PostgreSQL 17](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/46192711747/job/141126937046), concluyó `success` sobre SHA `c63dc1338ef3feec60e9e9f1b581c605a0569f0d`.
+- El runner crea una base desechable y fail-closed a loopback, instala solo los roles `postgres`, `anon`, `authenticated`, `service_role`, las tablas/columnas/restricciones mínimas, `pgcrypto` y el helper sintético; aplica únicamente `20261128204500_wompi_production_return_state_read_rpc.sql` y elimina la base al finalizar. No contiene URL, token ni credenciales de Supabase/Wompi.
+- PASS verificado por catálogo y ejecución: `SECURITY DEFINER`, `search_path` fijo, owner `postgres`, ACL de `EXECUTE` de la RPC solo para `service_role`; el helper queda ejecutable por `postgres` pero no directamente por `service_role`; la RPC sí corre como `service_role`, y `anon`/`authenticated` reciben `permission denied`.
+- PASS: sesión válida; teléfono, referencia e intento discordantes/malformados; pedido y reserva que no coinciden; estados `INITIATED`, `PENDING`, `APPROVED`, `APPROVED_LATE`, `DECLINED`, `ERROR` y `VOIDED`; reserva activa y vencida; `safeToRetry` permitido para terminales elegibles y bloqueado por intento activo, conciliación pendiente, disposición manual, solicitud vencida, lock vencido o reserva vencida. Se verifica que la reserva original conserva exactamente 600 segundos.
+- PASS de no escritura: llamadas bajo `service_role` dentro de una transacción `READ ONLY`, con snapshots antes/después de pedidos, stock, reservas, solicitudes, intentos, locks y canarios de cupones/redenciones; no hubo diferencias. El resultado del job fue: `PASS: RPC metadatos/roles/estados/vínculos/reintentos/reserva TTL 600s; sin escrituras sobre pedidos, stock, reservas ni cupones.`
+
+La ejecución es una prueba SQL real en PostgreSQL 17 aislado con datos sintéticos, no una prueba con mocks. No demuestra conectividad ni ejecución contra Supabase Production o Wompi; checkout, webhook y la migración candidata no cambiaron en este commit, y no hubo despliegue, aplicación remota ni fusión.
