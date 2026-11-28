@@ -10,7 +10,8 @@ on:
       - 'tests/wompi_expired_lock_manual_recovery_regression.mjs'
       - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/wompi_return_reload_policy_regression.mjs'
-      - '.github/workflows/sandbox-regressions.yml'  push:
+      - '.github/workflows/sandbox-regressions.yml'
+  push:
     branches: [main]
     paths:
       - 'sandbox/**'
@@ -20,7 +21,6 @@ on:
       - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/wompi_return_reload_policy_regression.mjs'
       - '.github/workflows/sandbox-regressions.yml'
-
 
 permissions:
   contents: read
