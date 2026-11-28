@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const production = readFileSync(new URL('../supabase/migrations/20261128230000_ignore_expired_locks_in_wompi_manual_recovery.sql', import.meta.url), 'utf8');
+const sandbox = readFileSync(new URL('../sandbox/migrations/20261128230000_ignore_expired_locks_in_wompi_manual_recovery.sql', import.meta.url), 'utf8');
+
+for (const [name, sql] of [['production', production], ['sandbox', sandbox]]) {
+  assert.match(sql, /l\.status='pending' OR \(l\.status IN \('active','terminal_grace'\) AND l\.expires_at>now\(\)\)/,
+    name + ': pending locks remain blocking while active/grace locks must be unexpired');
+  assert.doesNotMatch(sql, /l\.status IN \('active','pending','terminal_grace'\)\) THEN/,
+    name + ': broad status-only lock check must not return');
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.verify_storefront_wompi_no_transaction\(text,uuid,boolean\) FROM PUBLIC,anon,authenticated/);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.verify_storefront_wompi_no_transaction\(text,uuid,boolean\) TO service_role/);
+  assert.doesNotMatch(sql, /UPDATE public\.storefront_wompi_(checkout_locks|payment_attempts)/,
+    name + ': migration must not mutate existing checkout or payment rows');
+}
+assert.match(production, /WOMPI_PRODUCTION_MERCHANT_DASHBOARD/);
+assert.match(sandbox, /WOMPI_TEST_MERCHANT_DASHBOARD/);
+console.log('PASS Wompi expired-lock manual recovery: pending locks remain blocking; expired active/grace locks are ignored; privileges remain service_role-only; no existing checkout/payment rows are rewritten; environment-specific attestation sources are preserved.');
