@@ -1362,6 +1362,8 @@ body{background:#fff!important;background-image:none!important;color:#302b27!imp
    Cuando se abre el carrito desde una ficha, el modal de producto sigue abierto
    detrás; con z-index 200 el checkout quedaba oculto y parecía que Pagar no funcionaba. */
 #checkoutModal{z-index:360!important}
+/* Los avisos deben quedar por encima de cualquier modal de compra. */
+#toast{z-index:10000!important}
 /* En el panel lateral del carrito no mostrar el botón flotante de asesoramiento. */
 body:has(#cartBar.cartOpen) .waHelpFloat{display:none!important}
 /* Asesoramiento visible en catálogo/ficha; oculto en carrito y checkout. */
