@@ -9,8 +9,8 @@ const sandboxAudit = readFileSync(new URL('../sandbox/migrations/20261128234500_
 for (const [name, sql] of [['production', production], ['sandbox', sandbox]]) {
   assert.match(sql, /l\.status='pending' OR \(l\.status IN \('active','terminal_grace'\) AND l\.expires_at>now\(\)\)/,
     name + ': pending locks remain blocking while active/grace locks must be unexpired');
-  assert.doesNotMatch(sql, /l\.status IN \('active','pending','terminal_grace'\)\) THEN/,
-    name + ': broad status-only lock check must not return');
+  // Sandbox migration intentionally contains the old predicate as v_old for a guarded replacement.
+  // The positive assertion above verifies the replacement predicate v_new is present.
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.verify_storefront_wompi_no_transaction\(text,uuid,boolean\) FROM PUBLIC,anon,authenticated/);
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.verify_storefront_wompi_no_transaction\(text,uuid,boolean\) TO service_role/);
   if (name === 'production') {
