@@ -293,6 +293,7 @@ function humanStatus(value, fallback = "") {
     NEW: "Nuevo", NUEVO: "Nuevo", PROCESSING: "En preparación", PREPARANDO: "En preparación",
     SHIPPED: "Enviado", ENVIADO: "Enviado", IN_TRANSIT: "En tránsito", EN_TRANSITO: "En tránsito",
     DELIVERED: "Entregado", ENTREGADO: "Entregado", ENTREGADA: "Entregado",
+    ACTIVE: "Activa", RESERVED: "Reservada", RELEASED: "Liberada", EXPIRED: "Vencida", CONVERTED: "Convertida",
   };
   return labels[status] || safeSingleLine(value || fallback, 32);
 }
@@ -437,7 +438,7 @@ export function formatTelegramNotification(row) {
     if (payment) lines.push(`Estado de pago: ${humanStatus(payment)}`);
     if (order) lines.push(`Estado del pedido: ${humanStatus(order)}`);
     if (amount) lines.push(`Total: ${amount}`);
-    if (status) lines.push(`Estado: ${status}`);
+    if (status) lines.push(`Estado: ${humanStatus(status)}`);
     if (reservationReference && reservationReference !== orderReference) {
       lines.push(`Ref. interna de reserva: ${reservationReference}`);
     }
@@ -454,7 +455,7 @@ export function formatTelegramNotification(row) {
     if (trackingNumber) lines.push(`Guía: ${trackingNumber}`);
     if (phone) lines.push(`Teléfono: ${phone}`);
     if (deliveryAddress) lines.push(`Dirección: ${deliveryAddress}`);
-    if (method) lines.push(`Medio: ${method}`);
+    if (method) lines.push(`Medio: ${humanPaymentMethod(method)}`);
     if (amount) lines.push(`Total: ${amount}`);
   } else if (eventType === "order.cancelled") {
     const status = safeSingleLine(payload.order_status, 32);
