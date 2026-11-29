@@ -71,7 +71,7 @@ run_sql "$SCHEDULER_REGRESSION"
 
 # Second disposable database: prove the base migration also succeeds when the
 # optional inventory_movements source table is absent (as in Sandbox).
-db_psql -d postgres -c "CREATE DATABASE \\"$DB_NO_MOVEMENTS\\""
+sudo -u postgres createdb --port="$PGPORT" "$DB_NO_MOVEMENTS"
 sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 --port="$PGPORT" -d "$DB_NO_MOVEMENTS" < "$FIXTURE"
 sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 --port="$PGPORT" -d "$DB_NO_MOVEMENTS" -c "DROP TABLE public.inventory_movements"
 sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 --port="$PGPORT" -d "$DB_NO_MOVEMENTS" < "$MIGRATION"
