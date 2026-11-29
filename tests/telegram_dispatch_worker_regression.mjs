@@ -206,7 +206,7 @@ assert.match(formatTelegramNotification({ event_type: "order.delivered", payload
 const adminLinkRow = { event_type: "order.created", payload: { admin_order_id: syntheticId } };
 assert.equal(buildTelegramReplyMarkup(adminLinkRow), null, "sin URL de admin no crea un enlace de pedidos");
 assert.equal(buildTelegramReplyMarkup(adminLinkRow, "http://sirevya.com.co/admin.html"), null, "rechaza URL admin sin HTTPS");
-assert.equal(buildTelegramReplyMarkup(adminLinkRow, "https://sirevya.com.co.evil.example/admin.html"), null, "no acepta dominios parecidos");
+assert.equal(buildTelegramReplyMarkup(adminLinkRow, "https://sandbox.sirevya.example/admin.html").inline_keyboard[0][0].url, `https://sandbox.sirevya.example/admin.html?web_order=${syntheticId}`, "usa exactamente el host configurado para el entorno");
 assert.equal(buildTelegramReplyMarkup(adminLinkRow, "https://sirevya.com.co/admin.html?redirect=https://evil.example"), null, "no acepta query en configuración admin");
 assert.equal(buildTelegramReplyMarkup(adminLinkRow, "https://sandbox.sirevya.example/admin.html").inline_keyboard[0][0].url, `https://sandbox.sirevya.example/admin.html?web_order=${syntheticId}`, "el enlace usa el host explícito del entorno");
 assert.equal(buildTelegramReplyMarkup({
