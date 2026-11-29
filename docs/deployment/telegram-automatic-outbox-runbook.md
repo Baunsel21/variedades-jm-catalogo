@@ -22,6 +22,12 @@ La entrega es at-least-once, no exactly-once: si Telegram acepta un mensaje y se
 
 Apagar el toggle impide nuevos claims; no cancela una llamada que ya reclamó un lote ni una petición pg_net que ya quedó encolada. Marcar el worker como no listo también apaga el toggle, pero una petición en curso puede terminar.
 
+## Enlaces de administración por entorno
+
+El worker no debe construir enlaces de pedidos con un dominio fijo. La URL de administración se configura por despliegue mediante `SIREVYA_ADMIN_URL`, con el valor HTTPS exacto terminado en `/admin.html` del mismo entorno. Si falta o no supera la validación, las notificaciones siguen enviándose, pero se omite el botón **Abrir pedido**. Esto evita que un worker Sandbox redirija al panel de Producción. No usar redirecciones, query strings ni credenciales en esta variable.
+
+Ejemplo de forma (sustituir por el dominio real aprobado del entorno): `https://<dominio-del-entorno>/admin.html`. La configuración de Producción debe verificarse por separado; no se modifica ni se despliega desde este cambio.
+
 ## Configuración aislada de Vault por entorno
 
 La migración base genera únicamente el secreto aleatorio `sirevya_telegram_dispatch_secret`. No crea `sirevya_telegram_project_url`: una URL fija dentro de una migración compartida podría dirigir Sandbox a Producción.
