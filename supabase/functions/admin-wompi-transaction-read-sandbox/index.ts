@@ -3,7 +3,7 @@ const ALLOWED_ORIGIN = "https://sirevya.com.co";
 const WOMPI_SANDBOX_TRANSACTIONS = "https://sandbox.wompi.co/v1/transactions/";
 const TX_PATTERN = /^[A-Za-z0-9_-]{1,120}$/;
 
-function cors(origin) {
+function cors(origin: string | null) {
   if (origin !== ALLOWED_ORIGIN) return {};
   return {
     "Access-Control-Allow-Origin": origin,
@@ -14,7 +14,7 @@ function cors(origin) {
   };
 }
 
-function json(payload, status, origin) {
+function json(payload: Record<string, unknown>, status: number, origin: string | null) {
   return new Response(JSON.stringify(payload), {
     status,
     headers: {
@@ -28,24 +28,24 @@ function json(payload, status, origin) {
 
 const env = (name) => Deno.env.get(name)?.trim() ?? "";
 
-async function fetchJson(url, init) {
+async function fetchJson(url: string, init: RequestInit) {
   const response = await fetch(url, { ...init, signal: AbortSignal.timeout(10000) });
-  let data = null;
+  let data: any = null;
   try { data = await response.json(); } catch { /* never echo raw upstream content */ }
   return { ok: response.ok, status: response.status, data };
 }
 
-function safeText(value, pattern, max = 120) {
+function safeText(value: unknown, pattern: RegExp, max = 120): string | null {
   if (typeof value !== "string" || value.length < 1 || value.length > max || !pattern.test(value)) return null;
   return value;
 }
 
-function safeDate(value) {
+function safeDate(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 64 || !Number.isFinite(Date.parse(value))) return null;
   return value;
 }
 
-export async function handler(request) {
+export async function handler(request: Request): Promise<Response> {
   const origin = request.headers.get("origin");
   if (request.method === "OPTIONS") {
     return origin === ALLOWED_ORIGIN
@@ -86,7 +86,7 @@ export async function handler(request) {
     const isAdmin = admin.ok && (admin.data === true || (Array.isArray(admin.data) && admin.data[0] === true));
     if (!isAdmin) return json({ success: false, code: "STORE_ADMIN_REQUIRED" }, 403, origin);
 
-    let body;
+    let body: any;
     try { body = await request.json(); } catch { return json({ success: false, code: "INVALID_REQUEST" }, 400, origin); }
     const keys = body && typeof body === "object" && !Array.isArray(body) ? Object.keys(body) : [];
     const transactionId = body?.transaction_id;
