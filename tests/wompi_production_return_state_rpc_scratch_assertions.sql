@@ -149,7 +149,7 @@ BEGIN
       (26,'DECLINED',false,true,'EXPIRED')
     ) AS expected(n,status,safe_to_retry,safe_to_renew,reservation_state)
   LOOP
-    v_request_id := format('10000000-0000-4000-8000-%s',lpad(c.n::text,12,'0'))::uuid;
+    v_request_id := format('90000000-0000-4000-8000-%s',lpad(c.n::text,12,'0'))::uuid;
     v_reference := format('JMRES-SCRATCH-RETURN-STATE-%s',lpad(c.n::text,4,'0'));
     v_attempt_reference := 'SW-'||upper(replace(v_request_id::text,'-',''));
     v_phone_hash := CASE c.n
@@ -237,22 +237,22 @@ BEGIN
 
   -- Malformed selectors are rejected before lookup.
   v_result := public.read_storefront_wompi_return_state(
-    NULL,'JMRES-SCRATCH-RETURN-STATE-0001','SW-10000000000040008000000000000001',
+    NULL,'JMRES-SCRATCH-RETURN-STATE-0001','SW-90000000000040008000000000000001',
     'd073dd6208f76179423b603e44fd2f5e5cd82b8507dac3ba2ceb2b3de3300cff'
   );
   IF v_result->>'code' IS DISTINCT FROM 'WOMPI_RETURN_STATE_INPUT_INVALID' THEN
     RAISE EXCEPTION 'request_id nulo no rechazado: %',v_result;
   END IF;
   v_result := public.read_storefront_wompi_return_state(
-    '10000000-0000-4000-8000-000000000001','invalid reference',
-    'SW-10000000000040008000000000000001',
+    '90000000-0000-4000-8000-000000000001','invalid reference',
+    'SW-90000000000040008000000000000001',
     'd073dd6208f76179423b603e44fd2f5e5cd82b8507dac3ba2ceb2b3de3300cff'
   );
   IF v_result->>'code' IS DISTINCT FROM 'WOMPI_RETURN_STATE_INPUT_INVALID' THEN
     RAISE EXCEPTION 'reference con formato inválido no rechazada: %',v_result;
   END IF;
   v_result := public.read_storefront_wompi_return_state(
-    '10000000-0000-4000-8000-000000000001','JMRES-SCRATCH-RETURN-STATE-0001',
+    '90000000-0000-4000-8000-000000000001','JMRES-SCRATCH-RETURN-STATE-0001',
     'SW-NOT-A-VALID-ATTEMPT-REFERENCE','d073dd6208f76179423b603e44fd2f5e5cd82b8507dac3ba2ceb2b3de3300cff'
   );
   IF v_result->>'code' IS DISTINCT FROM 'WOMPI_RETURN_STATE_INPUT_INVALID' THEN
@@ -262,24 +262,24 @@ BEGIN
   -- Well-formed but mismatched reference, attempt, and phone hash are generic
   -- session-unverified responses and never expose another session's details.
   v_result := public.read_storefront_wompi_return_state(
-    '10000000-0000-4000-8000-000000000001','JMRES-SCRATCH-RETURN-STATE-9999',
-    'SW-10000000000040008000000000000001',
+    '90000000-0000-4000-8000-000000000001','JMRES-SCRATCH-RETURN-STATE-9999',
+    'SW-90000000000040008000000000000001',
     'd073dd6208f76179423b603e44fd2f5e5cd82b8507dac3ba2ceb2b3de3300cff'
   );
   IF v_result->>'code' IS DISTINCT FROM 'WOMPI_RETURN_SESSION_UNVERIFIED' THEN
     RAISE EXCEPTION 'reference discordante no quedó sin verificar: %',v_result;
   END IF;
   v_result := public.read_storefront_wompi_return_state(
-    '10000000-0000-4000-8000-000000000001','JMRES-SCRATCH-RETURN-STATE-0001',
-    'SW-10000000000040008000000000000002',
+    '90000000-0000-4000-8000-000000000001','JMRES-SCRATCH-RETURN-STATE-0001',
+    'SW-90000000000040008000000000000002',
     'd073dd6208f76179423b603e44fd2f5e5cd82b8507dac3ba2ceb2b3de3300cff'
   );
   IF v_result->>'code' IS DISTINCT FROM 'WOMPI_RETURN_SESSION_UNVERIFIED' THEN
     RAISE EXCEPTION 'attempt discordante no quedó sin verificar: %',v_result;
   END IF;
   v_result := public.read_storefront_wompi_return_state(
-    '10000000-0000-4000-8000-000000000001','JMRES-SCRATCH-RETURN-STATE-0001',
-    'SW-10000000000040008000000000000001',
+    '90000000-0000-4000-8000-000000000001','JMRES-SCRATCH-RETURN-STATE-0001',
+    'SW-90000000000040008000000000000001',
     'd6259ed3f72a8f9ce7b1fc9bdbf3af20c04321f06d5f58616f09fd445282c3f0'
   );
   IF v_result->>'code' IS DISTINCT FROM 'WOMPI_RETURN_SESSION_UNVERIFIED' THEN
@@ -287,16 +287,16 @@ BEGIN
   END IF;
 
   v_result := public.read_storefront_wompi_return_state(
-    '10000000-0000-4000-8000-000000000008','JMRES-SCRATCH-RETURN-STATE-0008',
-    'SW-10000000000040008000000000000008',
+    '90000000-0000-4000-8000-000000000008','JMRES-SCRATCH-RETURN-STATE-0008',
+    'SW-90000000000040008000000000000008',
     'cf17fbd5f0d7dcdeb8ebfb4fa913b0bc7cb518c97213e3f6be39994f711ac6d2'
   );
   IF v_result->>'code' IS DISTINCT FROM 'WOMPI_RETURN_ORDER_UNVERIFIED' THEN
     RAISE EXCEPTION 'pedido discordante no fue rechazado: %',v_result;
   END IF;
   v_result := public.read_storefront_wompi_return_state(
-    '10000000-0000-4000-8000-000000000009','JMRES-SCRATCH-RETURN-STATE-0009',
-    'SW-10000000000040008000000000000009',
+    '90000000-0000-4000-8000-000000000009','JMRES-SCRATCH-RETURN-STATE-0009',
+    'SW-90000000000040008000000000000009',
     '6e407e0e2f82994cfb808ef7c13a58adc00cc6c323837bd0ec9ed379eeba0df5'
   );
   IF v_result->>'code' IS DISTINCT FROM 'WOMPI_RETURN_RESERVATION_MISMATCH' THEN
@@ -306,8 +306,8 @@ BEGIN
   -- Original reservation expiry is read, not treated as a terminal provider
   -- result; it is returned as EXPIRED and cannot make retry safe.
   v_result := public.read_storefront_wompi_return_state(
-    '10000000-0000-4000-8000-000000000007','JMRES-SCRATCH-RETURN-STATE-0007',
-    'SW-10000000000040008000000000000007',
+    '90000000-0000-4000-8000-000000000007','JMRES-SCRATCH-RETURN-STATE-0007',
+    'SW-90000000000040008000000000000007',
     '65dce15efcc4d6723545fe14052bf6803141c0237d5b576732bc35b23ea435a5'
   );
   IF v_result->>'success' IS DISTINCT FROM 'true'
@@ -319,8 +319,8 @@ BEGIN
   END IF;
 
   v_result := public.read_storefront_wompi_return_state(
-    '10000000-0000-4000-8000-000000000018','JMRES-SCRATCH-RETURN-STATE-0018',
-    'SW-10000000000040008000000000000018',
+    '90000000-0000-4000-8000-000000000018','JMRES-SCRATCH-RETURN-STATE-0018',
+    'SW-90000000000040008000000000000018',
     '5083c40379b41da277e81589f825fe2f31122b550ce7bc1a56d5c7c85f58733c'
   );
   IF v_result->>'success' IS DISTINCT FROM 'true'
@@ -332,8 +332,8 @@ BEGIN
   END IF;
 
   v_result := public.read_storefront_wompi_return_state(
-    '10000000-0000-4000-8000-000000000019','JMRES-SCRATCH-RETURN-STATE-0019',
-    'SW-10000000000040008000000000000019',
+    '90000000-0000-4000-8000-000000000019','JMRES-SCRATCH-RETURN-STATE-0019',
+    'SW-90000000000040008000000000000019',
     'a76ddd7286bbfd7c009998adbe10eb297a8e638f23f9fab9efca74c88582b8e1'
   );
   IF v_result->>'success' IS DISTINCT FROM 'true'
@@ -347,8 +347,8 @@ BEGIN
   -- A second pending attempt for the same request/reference blocks the otherwise
   -- eligible DECLINED attempt.
   v_result := public.read_storefront_wompi_return_state(
-    '10000000-0000-4000-8000-000000000010','JMRES-SCRATCH-RETURN-STATE-0010',
-    'SW-10000000000040008000000000000010',
+    '90000000-0000-4000-8000-000000000010','JMRES-SCRATCH-RETURN-STATE-0010',
+    'SW-90000000000040008000000000000010',
     'ad2b4e3269b2a6651f1235ba771acb8d21a622eee631206581e4566b65888253'
   );
   IF v_result->>'success' IS DISTINCT FROM 'true' OR v_result->>'safeToRetry' IS DISTINCT FROM 'false' THEN
@@ -367,7 +367,7 @@ BEGIN
     (17,'b59769cb9052f6a39b8fea36e8dc68007a4c73283a1bf5e5846be63769f66fa5')
   ) AS vetoes(n,phone_hash)
   LOOP
-    v_request_id := format('10000000-0000-4000-8000-%s',lpad(c.n::text,12,'0'))::uuid;
+    v_request_id := format('90000000-0000-4000-8000-%s',lpad(c.n::text,12,'0'))::uuid;
     v_reference := format('JMRES-SCRATCH-RETURN-STATE-%s',lpad(c.n::text,4,'0'));
     v_attempt_reference := 'SW-'||upper(replace(v_request_id::text,'-',''));
     v_result := public.read_storefront_wompi_return_state(

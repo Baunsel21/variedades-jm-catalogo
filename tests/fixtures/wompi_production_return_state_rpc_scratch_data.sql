@@ -73,7 +73,7 @@ BEGIN
       order_wompi_reconciliation,order_coupon_reconciliation,lock_reconciliation,manual_disposition
     )
   LOOP
-    v_request_id := format('10000000-0000-4000-8000-%s',lpad(c.n::text,12,'0'))::uuid;
+    v_request_id := format('90000000-0000-4000-8000-%s',lpad(c.n::text,12,'0'))::uuid;
     v_reference := format('JMRES-SCRATCH-RETURN-STATE-%s',lpad(c.n::text,4,'0'));
     v_attempt_reference := 'SW-'||upper(replace(v_request_id::text,'-',''));
     v_phone := lpad(c.n::text,10,'0');
@@ -161,7 +161,7 @@ BEGIN
   END LOOP;
 
   -- A second active attempt tied to the expired terminal request vetoes safeToRenew.
-  v_request_id := '10000000-0000-4000-8000-000000000023';
+  v_request_id := '90000000-0000-4000-8000-000000000023';
   v_reference := 'JMRES-SCRATCH-RETURN-STATE-0023';
   v_secondary_attempt_reference := 'SW-20000000000040008000000000000023';
   INSERT INTO public.storefront_wompi_payment_attempts(
@@ -176,7 +176,7 @@ BEGIN
 
   -- A second pending attempt linked to the same request and order must veto retry,
   -- even with intentionally different hashes (synthetic inconsistent/hostile row).
-  v_request_id := '10000000-0000-4000-8000-000000000010';
+  v_request_id := '90000000-0000-4000-8000-000000000010';
   v_reference := 'JMRES-SCRATCH-RETURN-STATE-0010';
   v_secondary_attempt_reference := 'SW-20000000000040008000000000000010';
   INSERT INTO public.storefront_wompi_payment_attempts(
@@ -194,7 +194,7 @@ BEGIN
   FOR c IN
     SELECT * FROM (VALUES (14,true,false),(15,false,true)) AS blockers(n,other_order_reconciliation,other_lock_reconciliation)
   LOOP
-    v_request_id := format('30000000-0000-4000-8000-%s',lpad(c.n::text,12,'0'))::uuid;
+    v_request_id := format('91000000-0000-4000-8000-%s',lpad(c.n::text,12,'0'))::uuid;
     v_reference := format('JMRES-SCRATCH-RETURN-STATE-OTHER-%s',lpad(c.n::text,4,'0'));
     v_secondary_attempt_reference := 'SW-'||upper(replace(v_request_id::text,'-',''));
     v_phone := lpad(c.n::text,10,'0');
