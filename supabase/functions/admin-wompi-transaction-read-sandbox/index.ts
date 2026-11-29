@@ -1,6 +1,6 @@
 const EXPECTED_PROJECT_ID = "xfrxvpzmderenmudegqt";
 const ALLOWED_ORIGIN = "https://xfrxvpzmderenmudegqt.supabase.co";
-const WOMPI_SANDBOX_TRANSACTIONS = "https://sandbox.wompi.co/v1/transactions/";
+const WOMPI_SANDBOX_TRANSACTIONS = "https://api.sandbox.payouts.wompi.co/v1/transactions/";
 const TX_PATTERN = /^[A-Za-z0-9_-]{1,120}$/;
 
 function cors(origin: string | null) {
