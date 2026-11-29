@@ -214,9 +214,11 @@ BEGIN
       'existing_reference',v_lock.reference,'message','Se reutilizará el pedido anterior; no se creará otro pedido para este carrito.');
   END IF;
 
+  -- Keep the verified terminal timestamp through order reuse so mark_existing_order
+  -- can independently enforce max(attempt.terminal_at, lock.terminal_at) + 15 minutes.
   UPDATE public.storefront_wompi_checkout_locks l
      SET status='active',expires_at=v_expires_at,checkout_claimed_at=NULL,
-         transaction_id=NULL,terminal_at=NULL,updated_at=now()
+         transaction_id=NULL,updated_at=now()
    WHERE l.reference=v_lock.reference;
   RETURN jsonb_build_object('success',true,'reference',v_lock.reference,'expires_at',v_expires_at,
     'retry_after_terminal',true,'attempt_number',v_attempt.attempt_number+1);
