@@ -337,7 +337,38 @@ BEGIN
   IF NOT v_found THEN
     IF NOT p_is_new_order OR upper(coalesce(v_order.payment_status,''))<>'PENDING'
        OR nullif(btrim(coalesce(v_order.transaction_id,'')),'') IS NOT NULL
-       OR v_order.created_at<v_now-interval '10 minutes' THEN
+       OR v_order.created_at IS NULL THEN
+      RETURN jsonb_build_object('success',false,'code','WOMPI_ATTEMPT_HISTORY_REQUIRED',
+        'message','No existe un intento verificado que permita reabrir esta orden.');
+    END IF;
+    -- Older unattempted orders are admissible only after the original request
+    -- was explicitly verified as never issued, the 15-minute wait elapsed, and
+    -- that same request owns the fresh active lock/reservation. All other stale
+    -- orders remain blocked by the 10-minute age fence.
+    IF v_order.created_at<v_now-interval '10 minutes' AND NOT EXISTS (
+      SELECT 1
+        FROM public.storefront_wompi_checkout_requests r
+        JOIN public.storefront_wompi_recovery_audit audit
+          ON audit.request_id=r.request_id
+         AND audit.order_reference=r.reference
+         AND audit.attempt_reference IS NULL
+         AND audit.action='NO_ATTEMPT_ISSUED_VERIFIED'
+         AND audit.admin_user_id IS NOT NULL
+         AND audit.attestation_source='WOMPI_PRODUCTION_MERCHANT_DASHBOARD'
+       WHERE r.request_id=v_lock.checkout_request_id
+         AND r.reference=v_reference
+         AND r.state='order_created'
+         AND r.order_created_by_request=true
+         AND r.attempt_reference IS NULL
+         AND r.published_at IS NULL
+         AND r.manual_verified_at IS NOT NULL
+         AND r.manual_verified_at>=v_order.created_at
+         AND r.manual_verified_at+interval '15 minutes'<=v_now
+         AND r.customer_phone_hash=v_phone_hash
+         AND r.cart_hash=lower(p_cart_hash)
+         AND r.expires_at=v_lock.expires_at
+         AND NOT v_lock.reconciliation_required
+    ) THEN
       RETURN jsonb_build_object('success',false,'code','WOMPI_ATTEMPT_HISTORY_REQUIRED',
         'message','No existe un intento verificado que permita reabrir esta orden.');
     END IF;
