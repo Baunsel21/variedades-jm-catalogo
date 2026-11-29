@@ -156,7 +156,7 @@ for (const [rawMethod, label] of [["wompi", "Wompi"], ["pse", "PSE"], ["nequi", 
   assert.match(paymentFormatted, /Estado de pago: Aprobado/);
   assert.match(paymentFormatted, /Estado del pedido: Nuevo/);
 }
-assert.deepEqual(buildTelegramReplyMarkup(orderRow), {
+assert.deepEqual(buildTelegramReplyMarkup(orderRow, env.SIREVYA_ADMIN_URL), {
   inline_keyboard: [[
     { text: "Abrir pedido", url: `https://sirevya.com.co/admin.html?web_order=${syntheticId}` },
     { text: "Contactar cliente", url: "https://wa.me/573001112233" },
