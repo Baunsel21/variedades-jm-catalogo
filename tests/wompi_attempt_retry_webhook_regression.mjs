@@ -60,6 +60,17 @@ globalThis.fetch = async (input, init = {}) => {
     if (url.searchParams.has('order_reference')) return jsonResponse(scenario.knownLedgerRows ?? scenario.attemptRows);
     return jsonResponse(scenario.attemptRows);
   }
+  if (url.pathname === '/rest/v1/rpc/link_storefront_wompi_transaction') {
+    if (scenario.order.transaction_id && scenario.order.transaction_id !== body?.p_transaction_id) {
+      return jsonResponse({ success: false, linked: false, code: 'WOMPI_TRANSACTION_LINK_CONFLICT' }, 409);
+    }
+    scenario.order.transaction_id = body?.p_transaction_id ?? null;
+    return jsonResponse({ success: true, linked: true, reference: body?.p_reference, transaction_id: scenario.order.transaction_id });
+  }
+  if (url.pathname === '/rest/v1/inventory_reservations' && method === 'GET') {
+    if (scenario.reservationLookupStatus !== undefined) return jsonResponse({ error: 'synthetic reservation lookup failure' }, scenario.reservationLookupStatus);
+    return jsonResponse(structuredClone(scenario.reservationRows ?? []));
+  }
   if (url.pathname === '/rest/v1/rpc/transition_storefront_wompi_payment_attempt') {
     return jsonResponse(scenario.transition);
   }
@@ -120,6 +131,10 @@ function makeScenario({ status, reference, attemptReference, transactionId, tran
   const txId = transactionId ?? 'TX-SYNTHETIC-001';
   const amount = 1234500;
   const currentStatus = status ?? 'PENDING';
+  const reservationStartedMs = Date.now() - 30000;
+  const reservationCreatedAt = new Date(reservationStartedMs).toISOString();
+  const reservationExpiresAt = new Date(reservationStartedMs + 600000).toISOString();
+  const attemptCreatedAt = new Date(Date.now() - 29000).toISOString();
   return {
     status: currentStatus,
     wompiReference: isLegacy ? stableReference : attemptRef,
@@ -135,6 +150,7 @@ function makeScenario({ status, reference, attemptReference, transactionId, tran
       currency: 'COP',
       environment: 'prod',
       transaction_id: orderTx,
+      created_at: attemptCreatedAt,
     }],
     transition: transition ?? {
       success: true,
@@ -161,6 +177,8 @@ function makeScenario({ status, reference, attemptReference, transactionId, tran
       coupon_reconciliation_required: false,
       wompi_reconciliation_required: false,
     },
+    reservationRows: [{ product_id: '00000000-0000-4000-8000-000000000001', quantity: 1,
+      color: '', size: '', status: 'active', created_at: reservationCreatedAt, expires_at: reservationExpiresAt }],
   };
 }
 
@@ -209,7 +227,7 @@ for (const status of ['PENDING', 'ERROR', 'DECLINED', 'VOIDED', 'APPROVED']) {
     assert.equal(sideEffects.inventoryRelease, 0);
   } else if (['ERROR', 'DECLINED', 'VOIDED'].includes(status)) {
     assert.equal(scenario.order.payment_status, status);
-    assert.equal(sideEffects.inventoryRelease, 1, `${status} releases only the active reservation once`);
+    assert.equal(sideEffects.inventoryRelease, 0, `${status} must retain the original active reservation until its 600-second expiry`);
     assert.equal(sideEffects.inventoryConfirm, 0);
   } else {
     assert.equal(scenario.order.payment_status, 'APPROVED');
@@ -217,8 +235,49 @@ for (const status of ['PENDING', 'ERROR', 'DECLINED', 'VOIDED', 'APPROVED']) {
     assert.equal(sideEffects.inventoryRelease, 0);
   }
   assert.ok(requests.some(call => call.url.pathname === '/rest/v1/rpc/transition_storefront_wompi_payment_attempt'));
+  assert.ok(requests.some(call => call.url.pathname === '/rest/v1/rpc/link_storefront_wompi_transaction'));
   assert.ok(requests.some(call => call.url.pathname === '/rest/v1/orders' && call.method === 'GET'));
 }
+
+// A terminal result retains the same hold before expiry, releases only after
+// the original expiry, and does not call release again for a repeated event.
+for (const status of ['DECLINED', 'ERROR', 'VOIDED']) {
+  const statusLetter = ({ DECLINED: 'C', ERROR: 'B', VOIDED: 'D' })[status];
+  scenario = makeScenario({ status, transactionId: `TX-${status}-EXPIRED`, attemptReference: `SW-${statusLetter.repeat(32)}` });
+  scenario.attemptRows[0].attempt_reference = scenario.wompiReference;
+  scenario.attemptRows[0].wompi_reference = scenario.wompiReference;
+  const expiredStart = Date.now() - 601000;
+  scenario.reservationRows[0].created_at = new Date(expiredStart).toISOString();
+  scenario.reservationRows[0].expires_at = new Date(expiredStart + 600000).toISOString();
+  requests.length = 0;
+  Object.keys(sideEffects).forEach(key => { sideEffects[key] = 0; });
+  const first = await handlers.webhook(signedRequest());
+  assert.equal(first.status, 200, `${status} may release only after the original reservation expires`);
+  assert.equal(scenario.order.payment_status, status);
+  assert.equal(sideEffects.inventoryRelease, 1, `${status} releases the expired hold exactly once`);
+  const second = await handlers.webhook(signedRequest());
+  assert.equal(second.status, 200, `repeated ${status} event is acknowledged idempotently`);
+  assert.equal(sideEffects.inventoryRelease, 1, `repeated ${status} event must not release inventory twice`);
+}
+
+scenario = makeScenario({ status: 'DECLINED', transactionId: 'TX-TERMINAL-UNKNOWN' });
+scenario.reservationLookupStatus = 503;
+requests.length = 0;
+Object.keys(sideEffects).forEach(key => { sideEffects[key] = 0; });
+const unknownReservation = await handlers.webhook(signedRequest());
+assert.equal(unknownReservation.status, 200, 'uncertain reservation read remains safely processable without releasing stock');
+assert.equal(sideEffects.inventoryRelease, 0, 'uncertain reservation state must fail closed and retain inventory');
+
+scenario = makeScenario({ status: 'ERROR', transactionId: 'TX-TERMINAL-ALREADY-RELEASED' });
+scenario.reservationRows[0].status = 'released';
+const releasedStart = Date.now() - 601000;
+scenario.reservationRows[0].created_at = new Date(releasedStart).toISOString();
+scenario.reservationRows[0].expires_at = new Date(releasedStart + 600000).toISOString();
+requests.length = 0;
+Object.keys(sideEffects).forEach(key => { sideEffects[key] = 0; });
+const alreadyReleased = await handlers.webhook(signedRequest());
+assert.equal(alreadyReleased.status, 200);
+assert.equal(sideEffects.inventoryRelease, 0, 'an already released reservation is not released again');
 
 // Wompi's documented event schema includes an explicit environment field.
 // A missing environment must fail closed before any API/database request.

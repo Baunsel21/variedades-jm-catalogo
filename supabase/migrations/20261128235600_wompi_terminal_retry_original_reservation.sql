@@ -62,6 +62,7 @@ DECLARE
   v_expires_at timestamptz;
   v_reservation_window jsonb;
   v_retry_after timestamptz;
+  v_manual_verified boolean:=false;
 BEGIN
   IF v_reference !~ '^[A-Za-z0-9_-]{1,120}$' OR v_phone !~ '^[0-9]{10}$'
      OR p_cart_hash IS NULL OR p_cart_hash !~ '^[0-9a-fA-F]{64}$'
@@ -92,7 +93,6 @@ BEGIN
    WHERE l.customer_phone_hash=v_phone_hash
      AND l.cart_hash=lower(p_cart_hash)
      AND l.status IN ('terminal_grace','released')
-     AND l.transaction_id IS NOT NULL
    ORDER BY l.terminal_at DESC NULLS LAST,l.updated_at DESC
    LIMIT 1 FOR UPDATE;
   IF NOT FOUND THEN
@@ -108,8 +108,7 @@ BEGIN
   SELECT o.* INTO v_order FROM public.orders o
    WHERE o.reference=v_lock.reference AND lower(o.payment_method)='wompi'
    FOR UPDATE;
-  IF NOT FOUND OR v_order.transaction_id IS DISTINCT FROM v_lock.transaction_id
-     OR upper(coalesce(v_order.payment_status,'')) NOT IN ('ERROR','DECLINED','VOIDED')
+  IF NOT FOUND OR encode(extensions.digest(public._storefront_coupon_normalized_phone(v_order.phone),'sha256'),'hex')<>v_phone_hash
      OR v_order.wompi_reconciliation_required=true OR v_order.coupon_reconciliation_required=true THEN
     RETURN jsonb_build_object('success',false,'code','WOMPI_RECONCILIATION_REQUIRED');
   END IF;
@@ -117,14 +116,27 @@ BEGIN
   SELECT a.* INTO v_attempt FROM public.storefront_wompi_payment_attempts a
    WHERE a.order_reference=v_lock.reference
    ORDER BY a.attempt_number DESC LIMIT 1 FOR UPDATE;
-  IF NOT FOUND OR v_attempt.transaction_id IS DISTINCT FROM v_order.transaction_id
-     OR v_attempt.status IS DISTINCT FROM upper(v_order.payment_status)
-     OR v_attempt.status NOT IN ('ERROR','DECLINED','VOIDED')
-     OR v_attempt.environment<>'prod' OR v_attempt.currency<>'COP'
+  IF NOT FOUND OR v_attempt.environment<>'prod' OR v_attempt.currency<>'COP'
      OR v_attempt.customer_phone_hash<>v_phone_hash
      OR v_attempt.cart_hash<>lower(p_cart_hash)
-     OR v_attempt.amount_in_cents<>round(v_order.total::numeric*100)::bigint
-     OR v_attempt.terminal_at IS NULL THEN
+     OR v_attempt.amount_in_cents<>round(v_order.total::numeric*100)::bigint THEN
+    RETURN jsonb_build_object('success',false,'code','WOMPI_ATTEMPT_HISTORY_REQUIRED');
+  END IF;
+  v_manual_verified:=v_attempt.status='INITIATED'
+    AND v_attempt.transaction_id IS NULL
+    AND v_attempt.manual_disposition='NO_TRANSACTION_VERIFIED'
+    AND v_attempt.manual_verified_at IS NOT NULL;
+  IF v_manual_verified THEN
+    IF v_lock.transaction_id IS NOT NULL OR v_order.transaction_id IS NOT NULL
+       OR upper(coalesce(v_order.payment_status,''))<>'PENDING'
+       OR v_attempt.terminal_at IS NULL THEN
+      RETURN jsonb_build_object('success',false,'code','WOMPI_MANUAL_RECOVERY_STATE_CONFLICT');
+    END IF;
+  ELSIF v_attempt.transaction_id IS NULL OR v_attempt.transaction_id IS DISTINCT FROM v_order.transaction_id
+     OR v_attempt.transaction_id IS DISTINCT FROM v_lock.transaction_id
+     OR v_attempt.status IS DISTINCT FROM upper(v_order.payment_status)
+     OR v_attempt.status NOT IN ('ERROR','DECLINED','VOIDED')
+     OR v_attempt.manual_disposition IS NOT NULL OR v_attempt.terminal_at IS NULL THEN
     RETURN jsonb_build_object('success',false,'code','WOMPI_ATTEMPT_HISTORY_REQUIRED');
   END IF;
 
@@ -134,9 +146,20 @@ BEGIN
   IF NOT FOUND OR v_original_request.attempt_reference IS DISTINCT FROM v_attempt.attempt_reference
      OR v_original_request.cart_hash IS DISTINCT FROM v_lock.cart_hash
      OR v_original_request.customer_phone_hash IS DISTINCT FROM v_phone_hash
-     OR v_original_request.state NOT IN ('published','terminal')
+     OR (NOT v_manual_verified AND v_original_request.state NOT IN ('published','terminal'))
+     OR (v_manual_verified AND (v_original_request.state<>'no_transaction_verified'
+       OR v_original_request.manual_verified_at IS DISTINCT FROM v_attempt.manual_verified_at))
      OR v_original_request.expires_at IS NULL THEN
     RETURN jsonb_build_object('success',false,'code','WOMPI_ORIGINAL_REQUEST_UNVERIFIED');
+  END IF;
+
+  IF v_manual_verified AND (v_attempt.manual_verified_at<greatest(v_attempt.created_at+interval '25 minutes',
+       v_original_request.expires_at+interval '15 minutes')
+       OR NOT EXISTS (SELECT 1 FROM public.storefront_wompi_recovery_audit a
+         WHERE a.request_id=v_attempt.checkout_request_id AND a.order_reference=v_lock.reference
+           AND a.attempt_reference=v_attempt.attempt_reference AND a.action='NO_TRANSACTION_VERIFIED'
+           AND a.admin_user_id IS NOT NULL AND a.attestation_source='WOMPI_PRODUCTION_MERCHANT_DASHBOARD')) THEN
+    RETURN jsonb_build_object('success',false,'code','WOMPI_MANUAL_RECOVERY_AUDIT_REQUIRED');
   END IF;
 
   IF EXISTS (
@@ -146,7 +169,8 @@ BEGIN
   ) THEN
     RETURN jsonb_build_object('success',false,'code','WOMPI_ATTEMPT_HISTORY_REQUIRED');
   END IF;
-  v_retry_after:=greatest(v_lock.terminal_at+interval '15 minutes',v_attempt.terminal_at+interval '15 minutes');
+  v_retry_after:=CASE WHEN v_manual_verified THEN greatest(v_attempt.manual_verified_at,v_attempt.terminal_at,v_lock.terminal_at)+interval '15 minutes'
+    ELSE greatest(v_lock.terminal_at,v_attempt.terminal_at)+interval '15 minutes' END;
   IF v_retry_after>now() THEN
     RETURN jsonb_build_object('success',false,'code','WOMPI_TERMINAL_GRACE',
       'existing_reference',v_lock.reference,'expires_at',v_retry_after);
@@ -223,6 +247,7 @@ DECLARE
   v_lock public.storefront_wompi_checkout_locks%ROWTYPE;
   v_last public.storefront_wompi_payment_attempts%ROWTYPE;
   v_found boolean;
+  v_manual_retry boolean:=false;
   v_attempt_number integer;
   v_attempt_reference text;
   v_now timestamptz:=now();
@@ -322,25 +347,57 @@ BEGIN
       RETURN jsonb_build_object('success',false,'code','WOMPI_REFERENCE_CONFLICT');
     END IF;
     IF v_last.status IN ('INITIATED','PENDING') THEN
-      RETURN jsonb_build_object('success',false,'code',CASE WHEN v_last.status='PENDING' THEN 'WOMPI_TRANSACTION_PENDING' ELSE 'WOMPI_ATTEMPT_UNRESOLVED' END);
+      IF v_last.status='INITIATED' AND v_last.transaction_id IS NULL
+         AND v_last.manual_disposition='NO_TRANSACTION_VERIFIED'
+         AND v_last.manual_verified_at IS NOT NULL
+         AND v_last.terminal_at IS NOT NULL
+         AND v_last.checkout_request_id IS NOT NULL
+         AND v_last.manual_verified_at+interval '15 minutes'<=v_now
+         AND v_last.manual_verified_at>=v_last.created_at+interval '25 minutes'
+         AND coalesce((v_reservation_window->>'valid')::boolean,false)
+         AND coalesce((v_reservation_window->>'expired')::boolean,false)
+         AND upper(coalesce(v_order.payment_status,''))='PENDING' AND v_order.transaction_id IS NULL
+         AND EXISTS (SELECT 1 FROM public.storefront_wompi_checkout_requests r
+           WHERE r.request_id=v_last.checkout_request_id AND r.reference=v_reference
+             AND r.attempt_reference=v_last.attempt_reference AND r.cart_hash=lower(p_cart_hash)
+             AND r.customer_phone_hash=v_phone_hash AND r.state='no_transaction_verified'
+             AND r.manual_verified_at IS NOT DISTINCT FROM v_last.manual_verified_at
+             AND r.expires_at+interval '15 minutes'<=v_last.manual_verified_at)
+         AND EXISTS (SELECT 1 FROM public.storefront_wompi_recovery_audit a
+           WHERE a.request_id=v_last.checkout_request_id AND a.order_reference=v_reference
+             AND a.attempt_reference=v_last.attempt_reference AND a.action='NO_TRANSACTION_VERIFIED'
+             AND a.admin_user_id IS NOT NULL AND a.attestation_source='WOMPI_PRODUCTION_MERCHANT_DASHBOARD')
+         AND NOT EXISTS (SELECT 1 FROM public.storefront_wompi_payment_attempts a
+           WHERE a.order_reference=v_reference AND a.attempt_reference<>v_last.attempt_reference
+             AND (a.status IN ('INITIATED','PENDING','APPROVED','APPROVED_LATE') OR a.manual_disposition IS NOT NULL))
+         AND v_last.environment='prod' AND v_last.currency='COP'
+         AND v_last.customer_phone_hash=v_phone_hash AND v_last.cart_hash=lower(p_cart_hash)
+         AND v_last.amount_in_cents=v_quote_total*100 THEN
+        v_manual_retry:=true;
+      ELSE
+        RETURN jsonb_build_object('success',false,'code',CASE WHEN v_last.status='PENDING' THEN 'WOMPI_TRANSACTION_PENDING' ELSE 'WOMPI_ATTEMPT_UNRESOLVED' END);
+      END IF;
     ELSIF v_last.status IN ('APPROVED','APPROVED_LATE') THEN
       RETURN jsonb_build_object('success',false,'code',CASE WHEN v_last.status='APPROVED' THEN 'WOMPI_ALREADY_APPROVED' ELSE 'WOMPI_RECONCILIATION_REQUIRED' END);
-    ELSIF v_last.status NOT IN ('ERROR','DECLINED','VOIDED') OR v_last.terminal_at IS NULL
-       OR v_last.terminal_at+interval '15 minutes'>v_now
-       OR (v_lock.terminal_at IS NOT NULL AND v_lock.terminal_at+interval '15 minutes'>v_now)
+    END IF;
+    IF NOT v_manual_retry AND (v_last.status NOT IN ('ERROR','DECLINED','VOIDED') OR v_last.terminal_at IS NULL
+       OR v_lock.terminal_at IS NULL
+       OR greatest(v_last.terminal_at,v_lock.terminal_at)+interval '15 minutes'>v_now
        OR (v_original_reservation_active AND v_lock.expires_at IS DISTINCT FROM (v_reservation_window->>'expiresAt')::timestamptz)
        OR v_last.transaction_id IS DISTINCT FROM v_order.transaction_id
+       OR v_last.transaction_id IS DISTINCT FROM v_lock.transaction_id
        OR upper(coalesce(v_order.payment_status,'')) IS DISTINCT FROM v_last.status
+       OR v_last.manual_disposition IS NOT NULL
        OR v_last.environment<>'prod' OR v_last.currency<>'COP'
        OR v_last.amount_in_cents<>v_quote_total*100
-       OR v_last.cart_hash<>lower(p_cart_hash) THEN
+       OR v_last.cart_hash<>lower(p_cart_hash)) THEN
       RETURN jsonb_build_object('success',false,'code','WOMPI_TERMINAL_GRACE');
     END IF;
     v_attempt_number:=v_last.attempt_number+1;
   END IF;
 
   v_attempt_reference:='SW-'||upper(replace(gen_random_uuid()::text,'-',''));
-  IF v_found THEN
+  IF v_found AND NOT v_manual_retry THEN
     UPDATE public.orders SET payment_status='PENDING',transaction_id=NULL,updated_at=v_now
      WHERE reference=v_reference AND transaction_id=v_last.transaction_id
        AND upper(payment_status)=v_last.status;
@@ -454,8 +511,8 @@ BEGIN
            AND v_attempt.customer_phone_hash=v_req.customer_phone_hash AND v_attempt.cart_hash=v_req.cart_hash
            AND v_attempt.amount_in_cents=round(v_order.total::numeric*100)::bigint
            AND v_attempt.terminal_at IS NOT NULL
-           AND v_attempt.terminal_at+interval '15 minutes'<=now()
-           AND (v_lock.terminal_at IS NULL OR v_lock.terminal_at+interval '15 minutes'<=now())
+           AND v_lock.terminal_at IS NOT NULL
+           AND greatest(v_attempt.terminal_at,v_lock.terminal_at)+interval '15 minutes'<=now()
            AND v_attempt.attempt_number=v_latest AND v_attempt.manual_disposition IS NULL
            AND NOT EXISTS (SELECT 1 FROM public.storefront_wompi_payment_attempts a WHERE a.order_reference=v_req.reference
              AND a.attempt_reference<>v_attempt.attempt_reference

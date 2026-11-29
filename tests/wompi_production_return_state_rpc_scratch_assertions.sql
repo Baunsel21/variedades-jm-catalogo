@@ -53,6 +53,40 @@ BEGIN
 END;
 $catalog_contract$;
 
+DO $approved_guard_catalog$
+DECLARE
+  v_oid oid;
+  v_owner text;
+  v_security_definer boolean;
+  v_volatile "char";
+  v_config text[];
+  v_acl aclitem[];
+BEGIN
+  SELECT p.oid,pg_catalog.pg_get_userbyid(p.proowner),p.prosecdef,p.provolatile,p.proconfig,p.proacl
+    INTO v_oid,v_owner,v_security_definer,v_volatile,v_config,v_acl
+    FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+   WHERE n.nspname='public' AND p.proname='list_wompi_checkout_guard_orders_for_phone' AND p.pronargs=1;
+  IF v_oid IS NULL OR v_owner IS DISTINCT FROM 'postgres' OR v_security_definer IS DISTINCT FROM true
+     OR v_volatile IS DISTINCT FROM 's'
+     OR NOT ('search_path=pg_catalog, public, pg_temp'=ANY(coalesce(v_config,ARRAY[]::text[]))) THEN
+    RAISE EXCEPTION 'guard APPROVED owner/SECURITY DEFINER/STABLE/search_path incorrect: %, %, %, %',v_owner,v_security_definer,v_volatile,v_config;
+  END IF;
+  IF NOT pg_catalog.has_function_privilege('service_role',v_oid,'EXECUTE')
+     OR pg_catalog.has_function_privilege('anon',v_oid,'EXECUTE')
+     OR pg_catalog.has_function_privilege('authenticated',v_oid,'EXECUTE') THEN
+    RAISE EXCEPTION 'guard APPROVED no está limitado a service_role';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.aclexplode(v_acl) AS grant_entry
+     WHERE grant_entry.privilege_type='EXECUTE'
+       AND grant_entry.grantee NOT IN (
+         (SELECT oid FROM pg_catalog.pg_roles WHERE rolname='postgres'),
+         (SELECT oid FROM pg_catalog.pg_roles WHERE rolname='service_role')
+       )
+  ) THEN RAISE EXCEPTION 'guard APPROVED ACL contiene otro destinatario EXECUTE: %',v_acl; END IF;
+END;
+$approved_guard_catalog$;
+
 CREATE TEMP TABLE _wompi_state_before ON COMMIT PRESERVE ROWS AS
 SELECT jsonb_build_object(
   'orders',(SELECT coalesce(jsonb_agg(to_jsonb(o) ORDER BY o.reference),'[]'::jsonb) FROM public.orders o),
@@ -75,6 +109,7 @@ DECLARE
   v_reference text;
   v_attempt_reference text;
   v_phone_hash text;
+  v_guard jsonb;
 BEGIN
   IF current_user IS DISTINCT FROM 'service_role' THEN
     RAISE EXCEPTION 'RPC test must execute as service_role, actual=%',current_user;
@@ -83,18 +118,36 @@ BEGIN
     RAISE EXCEPTION 'RPC test transaction is not READ ONLY';
   END IF;
 
-  -- The qualifying terminal states may retry only with a still-live original
-  -- request/lock/reservation and matching transaction IDs; other states cannot.
+  v_guard:=public.list_wompi_checkout_guard_orders_for_phone('0000000005');
+  IF v_guard->>'success' IS DISTINCT FROM 'true'
+     OR jsonb_array_length(v_guard->'orders')<>1
+     OR v_guard->'orders'->0->>'payment_status' IS DISTINCT FROM 'APPROVED' THEN
+    RAISE EXCEPTION 'guard no recuperó la única orden APPROVED del teléfono sintético: %',v_guard;
+  END IF;
+  v_guard:=public.list_wompi_checkout_guard_orders_for_phone('not-a-phone');
+  IF v_guard->>'success' IS DISTINCT FROM 'false' OR v_guard->>'code' IS DISTINCT FROM 'WOMPI_PHONE_INVALID' THEN
+    RAISE EXCEPTION 'guard no rechazó teléfono inválido: %',v_guard;
+  END IF;
+
+  -- Terminal status plus a live original reservation is not enough: the full
+  -- terminal grace must elapse before another payment attempt can be authorized.
   FOR c IN
     SELECT * FROM (VALUES
-      (1,'DECLINED',true,'ACTIVE'),
-      (2,'ERROR',true,'ACTIVE'),
-      (3,'VOIDED',true,'ACTIVE'),
-      (4,'PENDING',false,'ACTIVE'),
-      (5,'APPROVED',false,'CONVERTED'),
-      (6,'APPROVED_LATE',false,'ACTIVE'),
-      (16,'INITIATED',false,'ACTIVE')
-    ) AS expected(n,status,safe_to_retry,reservation_state)
+      (1,'DECLINED',false,false,'ACTIVE'),
+      (2,'ERROR',false,false,'ACTIVE'),
+      (3,'VOIDED',false,false,'ACTIVE'),
+      (4,'PENDING',false,false,'ACTIVE'),
+      (5,'APPROVED',false,false,'CONVERTED'),
+      (6,'APPROVED_LATE',false,false,'ACTIVE'),
+      (16,'INITIATED',false,false,'ACTIVE'),
+      (20,'DECLINED',false,true,'EXPIRED'),
+      (21,'DECLINED',false,false,'EXPIRED'),
+      (22,'DECLINED',false,false,'EXPIRED'),
+      (23,'DECLINED',false,false,'EXPIRED'),
+      (24,'DECLINED',false,false,'EXPIRED'),
+      (25,'DECLINED',false,false,'EXPIRED'),
+      (26,'DECLINED',false,true,'EXPIRED')
+    ) AS expected(n,status,safe_to_retry,safe_to_renew,reservation_state)
   LOOP
     v_request_id := format('10000000-0000-4000-8000-%s',lpad(c.n::text,12,'0'))::uuid;
     v_reference := format('JMRES-SCRATCH-RETURN-STATE-%s',lpad(c.n::text,4,'0'));
@@ -107,6 +160,7 @@ BEGIN
       WHEN 5 THEN 'de9e160d30f3bec851391df3a64b9a0235c3009bceaaf9378c490a7d2e3e1024'
       WHEN 6 THEN '82c8bf8373b02994e08562aa83a8063eab7adc28c296a80cd72f751a1eebf65c'
       WHEN 16 THEN '6f8c325d7553bb3aa63cdffeca6797b4f60c74a8b797dae2ee0c18c397c46196'
+      ELSE encode(extensions.digest(public._storefront_coupon_normalized_phone(lpad(c.n::text,10,'0')),'sha256'),'hex')
     END;
     v_result := public.read_storefront_wompi_return_state(
       v_request_id,v_reference,v_attempt_reference,v_phone_hash
@@ -114,9 +168,10 @@ BEGIN
     IF v_result->>'success' IS DISTINCT FROM 'true'
        OR v_result->'attempt'->>'status' IS DISTINCT FROM c.status
        OR v_result->'reservation'->>'state' IS DISTINCT FROM c.reservation_state
-       OR v_result->>'safeToRetry' IS DISTINCT FROM c.safe_to_retry::text THEN
-      RAISE EXCEPTION 'Matriz de estado falló (n=%, esperado=%, retry=%): %',
-        c.n,c.status,c.safe_to_retry,v_result;
+       OR v_result->>'safeToRetry' IS DISTINCT FROM c.safe_to_retry::text
+       OR v_result->>'safeToRenew' IS DISTINCT FROM c.safe_to_renew::text THEN
+      RAISE EXCEPTION 'Matriz de estado falló (n=%, esperado=%, retry=%, renew=%): %',
+        c.n,c.status,c.safe_to_retry,c.safe_to_renew,v_result;
     END IF;
     IF v_result->>'reference' IS DISTINCT FROM v_reference
        OR v_result->>'checkoutRequestId' IS DISTINCT FROM v_request_id::text
@@ -135,6 +190,48 @@ BEGIN
         (v_result->'reservation'->>'startedAt')::timestamptz <> interval '10 minutes'
     ) THEN
       RAISE EXCEPTION 'La reserva original no conserva TTL/start/end de 600 segundos: %',v_result->'reservation';
+    END IF;
+    IF c.n=20 AND (
+      (v_result->'reservation'->>'expiresAt')::timestamptz-
+        (v_result->'reservation'->>'startedAt')::timestamptz <> interval '10 minutes'
+      OR (v_result->>'requestExpiresAt')::timestamptz>now()
+      OR (v_result->'lock'->>'expiresAt')::timestamptz>now()
+      OR (v_result->'attempt'->>'terminalAt')::timestamptz+interval '15 minutes'>now()
+      OR (v_result->'lock'->>'terminalAt')::timestamptz+interval '15 minutes'>now()
+      OR v_result->>'safeToRenew' IS DISTINCT FROM 'true'
+    ) THEN RAISE EXCEPTION 'safeToRenew no esperó expiración+gracia o alteró el TTL original: %',v_result; END IF;
+    IF c.n IN (1,2,3) AND (
+      v_result->'reservation'->>'state' IS DISTINCT FROM 'ACTIVE'
+      OR (v_result->'attempt'->>'terminalAt')::timestamptz+interval '15 minutes'<=now()
+      OR (v_result->'lock'->>'terminalAt')::timestamptz+interval '15 minutes'<=now()
+      OR v_result->>'safeToRetry' IS DISTINCT FROM 'false'
+    ) THEN RAISE EXCEPTION 'reserva vigente dentro de terminal_grace permitió un reintento: %',v_result; END IF;
+    IF c.n=21 AND (
+      v_result->'reservation'->>'state' IS DISTINCT FROM 'EXPIRED'
+      OR (v_result->'attempt'->>'terminalAt')::timestamptz+interval '15 minutes'<=now()
+      OR v_result->>'safeToRenew' IS DISTINCT FROM 'false'
+    ) THEN RAISE EXCEPTION 'reserva vencida antes del fin de terminal_grace permitió renovación: %',v_result; END IF;
+    IF c.n=24 AND (
+      v_result->'reservation'->>'state' IS DISTINCT FROM 'EXPIRED'
+      OR (v_result->'attempt'->>'terminalAt')::timestamptz+interval '15 minutes'>now()
+      OR (v_result->'lock'->>'expiresAt')::timestamptz<=now()
+      OR v_result->>'safeToRenew' IS DISTINCT FROM 'false'
+    ) THEN RAISE EXCEPTION 'lock anterior vigente permitió renovar aunque la reserva y la gracia vencieron: %',v_result; END IF;
+    IF c.n IN (25,26) AND (
+      (v_result->>'terminalAt')::timestamptz IS DISTINCT FROM greatest(
+        (v_result->'attempt'->>'terminalAt')::timestamptz,
+        (v_result->'lock'->>'terminalAt')::timestamptz)
+      OR (v_result->>'terminalGraceUntil')::timestamptz IS DISTINCT FROM
+        greatest((v_result->'attempt'->>'terminalAt')::timestamptz,
+          (v_result->'lock'->>'terminalAt')::timestamptz)+interval '15 minutes'
+    ) THEN RAISE EXCEPTION 'RPC no expuso max(attempt.terminal_at,lock.terminal_at)+15m para el caso %: %',c.n,v_result; END IF;
+    IF c.n=25 AND (v_result->>'safeToRenew' IS DISTINCT FROM 'false'
+       OR (v_result->>'terminalGraceUntil')::timestamptz<=now()) THEN
+      RAISE EXCEPTION 'timestamp terminal del lock más reciente no bloqueó la renovación por 15 minutos: %',v_result;
+    END IF;
+    IF c.n=26 AND (v_result->>'safeToRenew' IS DISTINCT FROM 'true'
+       OR (v_result->>'terminalGraceUntil')::timestamptz>now()) THEN
+      RAISE EXCEPTION 'gracia canónica vencida no habilitó solo una reserva nueva: %',v_result;
     END IF;
   END LOOP;
 

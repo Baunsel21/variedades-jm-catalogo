@@ -431,4 +431,161 @@ BEGIN
 END;
 $terminal_retry$;
 
+DO $manual_retry$
+DECLARE
+  v_fixture jsonb;
+  v_result jsonb;
+  v_request_id uuid;
+  v_retry_request_id uuid;
+  v_reference text;
+  v_attempt_reference text;
+  v_phone text;
+  v_phone_hash text;
+  v_snapshot_hash text;
+  v_cart_hash text;
+  v_quote jsonb;
+  v_items jsonb;
+  v_original_expiry timestamptz;
+  v_retry_expiry timestamptz;
+  v_stock_before integer;
+  v_orders bigint;
+  v_attempts bigint;
+  v_reservations bigint;
+BEGIN
+  v_stock_before:=(SELECT quantity FROM public.products WHERE id='11111111-1111-4111-8111-111111111111');
+  v_request_id:='76000000-0000-4000-8000-000000000001';
+  v_retry_request_id:='77000000-0000-4000-8000-000000000001';
+  v_reference:='SCRATCH-MANUAL-ACCEPT-001';
+  v_phone:='3000000201';
+  v_fixture:=public.scratch_start_and_prepare(v_request_id,v_reference,v_phone,true);
+  IF coalesce((v_fixture->>'success')::boolean,false) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'FAIL: unable to prepare accepted manual recovery fixture: %',v_fixture;
+  END IF;
+  v_attempt_reference:=v_fixture->>'attempt_reference';
+  v_snapshot_hash:=v_fixture->>'snapshot_hash';
+  v_cart_hash:=v_fixture->>'cart_hash';
+  v_phone_hash:=v_fixture->>'phone_hash';
+  v_quote:=v_fixture->'quote';
+  v_items:=v_fixture->'items';
+  UPDATE public.inventory_reservations SET status='EXPIRED',created_at=now()-interval '61 minutes',
+    expires_at=now()-interval '51 minutes' WHERE reference=v_reference;
+  SELECT expires_at INTO v_original_expiry FROM public.inventory_reservations WHERE reference=v_reference LIMIT 1;
+  UPDATE public.storefront_wompi_payment_attempts SET status='INITIATED',transaction_id=NULL,
+    created_at=now()-interval '60 minutes',terminal_at=now()-interval '16 minutes',verified_at=now()-interval '16 minutes',
+    manual_disposition='NO_TRANSACTION_VERIFIED',manual_verified_at=now()-interval '16 minutes',updated_at=now()
+   WHERE attempt_reference=v_attempt_reference;
+  UPDATE public.orders SET payment_status='PENDING',transaction_id=NULL,updated_at=now() WHERE reference=v_reference;
+  UPDATE public.storefront_wompi_checkout_locks SET status='terminal_grace',transaction_id=NULL,
+    expires_at=now()-interval '51 minutes',terminal_at=now()-interval '16 minutes',checkout_claimed_at=NULL,
+    checkout_request_id=v_request_id,updated_at=now() WHERE reference=v_reference;
+  UPDATE public.storefront_wompi_checkout_requests SET state='no_transaction_verified',
+    expires_at=now()-interval '51 minutes',manual_verified_at=now()-interval '16 minutes',updated_at=now()
+   WHERE request_id=v_request_id;
+  INSERT INTO public.storefront_wompi_recovery_audit(
+    request_id,order_reference,attempt_reference,admin_user_id,action,attestation_source,attested_at
+  ) VALUES (v_request_id,v_reference,v_attempt_reference,'88000000-0000-4000-8000-000000000001',
+    'NO_TRANSACTION_VERIFIED','WOMPI_PRODUCTION_MERCHANT_DASHBOARD',now()-interval '16 minutes');
+
+  v_result:=public.start_storefront_wompi_checkout_request(v_retry_request_id,v_reference,v_snapshot_hash,v_cart_hash,v_phone_hash);
+  IF coalesce((v_result->>'success')::boolean,false) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'FAIL: unable to start retry request for accepted manual recovery: %',v_result;
+  END IF;
+  v_result:=public.advance_storefront_wompi_checkout_request(v_retry_request_id,v_snapshot_hash,'retry_lock',
+    jsonb_build_object('p_customer_phone',v_phone,'p_cart_hash',v_cart_hash,'p_minutes',10));
+  IF coalesce((v_result->>'success')::boolean,false) IS DISTINCT FROM true
+     OR v_result->>'request_state' IS DISTINCT FROM 'lock_active' THEN
+    RAISE EXCEPTION 'FAIL: audited NO_TRANSACTION_VERIFIED path was rejected: %',v_result;
+  END IF;
+  v_retry_expiry:=(v_result->>'expires_at')::timestamptz;
+  IF abs(extract(epoch FROM (v_retry_expiry-now()))-600)>1
+     OR (SELECT expires_at FROM public.inventory_reservations WHERE reference=v_reference LIMIT 1) IS DISTINCT FROM v_original_expiry
+     OR (SELECT count(*) FROM public.orders WHERE reference=v_reference)<>1
+     OR (SELECT count(*) FROM public.storefront_wompi_payment_attempts WHERE order_reference=v_reference)<>1
+     OR (SELECT count(*) FROM public.inventory_reservations WHERE reference=v_reference)<>1
+     OR (SELECT quantity FROM public.products WHERE id='11111111-1111-4111-8111-111111111111')<>v_stock_before THEN
+    RAISE EXCEPTION 'FAIL: accepted manual retry changed old expiry, order, attempt, reservation or inventory before prepare: %',v_result;
+  END IF;
+  v_result:=public.advance_storefront_wompi_checkout_request(v_retry_request_id,v_snapshot_hash,'prepare',
+    jsonb_build_object('p_items',v_items,'p_city','Cali','p_coupon_code','',
+      'p_customer_email','scratch@example.test','p_customer_phone',v_phone,'p_expected_quote',v_quote));
+  IF coalesce((v_result->>'success')::boolean,false) IS DISTINCT FROM true
+     OR (v_result->>'expires_at')::timestamptz IS DISTINCT FROM v_retry_expiry THEN
+    RAISE EXCEPTION 'FAIL: audited manual retry prepare failed or changed the 600-second expiry: %',v_result;
+  END IF;
+  v_result:=public.advance_storefront_wompi_checkout_request(v_retry_request_id,v_snapshot_hash,'claim','{}'::jsonb);
+  IF coalesce((v_result->>'success')::boolean,false) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'FAIL: audited manual retry claim failed: %',v_result;
+  END IF;
+  v_result:=public.advance_storefront_wompi_checkout_request(v_retry_request_id,v_snapshot_hash,'mark_existing_order',
+    jsonb_build_object('p_terminal_retry_verified',true));
+  IF coalesce((v_result->>'success')::boolean,false) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'FAIL: manual retry did not preserve/reuse its pending order: %',v_result;
+  END IF;
+  v_result:=public.advance_storefront_wompi_checkout_request(v_retry_request_id,v_snapshot_hash,'begin_attempt',
+    jsonb_build_object('p_customer_name','Synthetic Scratch Buyer','p_customer_phone',v_phone,'p_city','Cali',
+      'p_address','Scratch Address','p_neighborhood','Scratch','p_expected_quote',v_quote,
+      'p_cart_hash',v_cart_hash,'p_is_new_order',false));
+  IF coalesce((v_result->>'success')::boolean,false) IS DISTINCT FROM true
+     OR (SELECT payment_status FROM public.orders WHERE reference=v_reference) IS DISTINCT FROM 'PENDING'
+     OR (SELECT transaction_id FROM public.orders WHERE reference=v_reference) IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: audited manual retry did not issue a new attempt while preserving the pending order: %',v_result;
+  END IF;
+  SELECT count(*) INTO v_orders FROM public.orders WHERE reference=v_reference;
+  SELECT count(*) INTO v_attempts FROM public.storefront_wompi_payment_attempts WHERE order_reference=v_reference;
+  SELECT count(*) INTO v_reservations FROM public.inventory_reservations WHERE reference=v_reference;
+  IF v_orders<>1 OR v_attempts<>2 OR v_reservations<>2
+     OR (SELECT count(*) FROM public.inventory_reservations WHERE reference=v_reference
+          AND lower(status)='active' AND expires_at>now())<>1
+     OR (SELECT expires_at FROM public.inventory_reservations WHERE reference=v_reference
+          ORDER BY created_at LIMIT 1) IS DISTINCT FROM v_original_expiry
+     OR (SELECT expires_at FROM public.inventory_reservations WHERE reference=v_reference
+          ORDER BY created_at DESC LIMIT 1) IS DISTINCT FROM v_retry_expiry
+     OR (SELECT quantity FROM public.products WHERE id='11111111-1111-4111-8111-111111111111')<>v_stock_before THEN
+    RAISE EXCEPTION 'FAIL: accepted manual retry duplicated order/attempt/reservation or altered inventory; orders %, attempts %, reservations %',
+      v_orders,v_attempts,v_reservations;
+  END IF;
+
+  v_request_id:='76000000-0000-4000-8000-000000000002';
+  v_retry_request_id:='77000000-0000-4000-8000-000000000002';
+  v_reference:='SCRATCH-MANUAL-REJECT-001';
+  v_phone:='3000000202';
+  v_fixture:=public.scratch_start_and_prepare(v_request_id,v_reference,v_phone,true);
+  IF coalesce((v_fixture->>'success')::boolean,false) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'FAIL: unable to prepare rejected manual recovery fixture: %',v_fixture;
+  END IF;
+  v_attempt_reference:=v_fixture->>'attempt_reference';
+  v_snapshot_hash:=v_fixture->>'snapshot_hash';
+  v_cart_hash:=v_fixture->>'cart_hash';
+  v_phone_hash:=v_fixture->>'phone_hash';
+  UPDATE public.inventory_reservations SET status='EXPIRED',created_at=now()-interval '61 minutes',
+    expires_at=now()-interval '51 minutes' WHERE reference=v_reference;
+  UPDATE public.storefront_wompi_payment_attempts SET status='INITIATED',transaction_id=NULL,
+    created_at=now()-interval '60 minutes',terminal_at=now()-interval '16 minutes',verified_at=now()-interval '16 minutes',
+    manual_disposition='NO_TRANSACTION_VERIFIED',manual_verified_at=now()-interval '16 minutes',updated_at=now()
+   WHERE attempt_reference=v_attempt_reference;
+  UPDATE public.orders SET payment_status='PENDING',transaction_id=NULL,updated_at=now() WHERE reference=v_reference;
+  UPDATE public.storefront_wompi_checkout_locks SET status='terminal_grace',transaction_id=NULL,
+    expires_at=now()-interval '51 minutes',terminal_at=now()-interval '16 minutes',checkout_claimed_at=NULL,
+    checkout_request_id=v_request_id,updated_at=now() WHERE reference=v_reference;
+  UPDATE public.storefront_wompi_checkout_requests SET state='no_transaction_verified',
+    expires_at=now()-interval '51 minutes',manual_verified_at=now()-interval '16 minutes',updated_at=now()
+   WHERE request_id=v_request_id;
+  v_result:=public.start_storefront_wompi_checkout_request(v_retry_request_id,v_reference,v_snapshot_hash,v_cart_hash,v_phone_hash);
+  IF coalesce((v_result->>'success')::boolean,false) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'FAIL: unable to start retry request for rejected manual recovery: %',v_result;
+  END IF;
+  v_result:=public.advance_storefront_wompi_checkout_request(v_retry_request_id,v_snapshot_hash,'retry_lock',
+    jsonb_build_object('p_customer_phone',v_phone,'p_cart_hash',v_cart_hash,'p_minutes',10));
+  IF coalesce((v_result->>'success')::boolean,false)
+       OR v_result->>'code' IS DISTINCT FROM 'WOMPI_MANUAL_RECOVERY_AUDIT_REQUIRED'
+     OR (SELECT count(*) FROM public.orders WHERE reference=v_reference)<>1
+     OR (SELECT count(*) FROM public.storefront_wompi_payment_attempts WHERE order_reference=v_reference)<>1
+     OR (SELECT count(*) FROM public.inventory_reservations WHERE reference=v_reference)<>1
+     OR (SELECT status FROM public.storefront_wompi_checkout_locks WHERE reference=v_reference) IS DISTINCT FROM 'terminal_grace'
+     OR (SELECT quantity FROM public.products WHERE id='11111111-1111-4111-8111-111111111111')<>v_stock_before THEN
+    RAISE EXCEPTION 'FAIL: manual recovery without an admin audit was not rejected without side effects: %',v_result;
+  END IF;
+END;
+$manual_retry$;
+
 SELECT 'PASS: terminal_grace blocks both retry-lock and direct begin_attempt while the original 600-second hold is active; after verified terminal grace and full expiry, exactly one independent 600-second hold is created without changing the old expiry; request replay, active-attempt and reconciliation fences preserve one order, one active hold and unchanged inventory.' AS result;

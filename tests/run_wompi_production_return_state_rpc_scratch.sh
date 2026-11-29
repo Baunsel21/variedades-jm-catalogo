@@ -56,8 +56,9 @@ run_sql() {
 }
 
 run_sql tests/fixtures/wompi_production_return_state_rpc_scratch_schema.sql /tmp/wompi_return_state_schema.log
-# This is the only migration applied by this test, and only to the disposable DB.
+# These candidate read RPCs are applied only to the disposable DB.
 run_sql supabase/migrations/20261128204500_wompi_production_return_state_read_rpc.sql /tmp/wompi_return_state_candidate_migration.log
+run_sql supabase/migrations/20261128235500_wompi_checkout_approved_guard.sql /tmp/wompi_checkout_approved_guard_migration.log
 run_sql tests/fixtures/wompi_production_return_state_rpc_scratch_data.sql /tmp/wompi_return_state_data.log
 run_sql tests/wompi_production_return_state_rpc_scratch_assertions.sql /tmp/wompi_return_state_assertions.log
 
@@ -88,5 +89,26 @@ SQL
   rm -f "$log"
 done
 
+for role in anon authenticated; do
+  log="$(mktemp)"
+  if db_psql -d "$DB" >"$log" 2>&1 <<SQL
+SET ROLE $role;
+SELECT public.list_wompi_checkout_guard_orders_for_phone('0000000005');
+SQL
+  then
+    cat "$log" >&2
+    rm -f "$log"
+    echo "FAIL: $role ejecutó indebidamente la RPC de guard APPROVED." >&2
+    exit 1
+  fi
+  if ! grep -Fq 'permission denied for function list_wompi_checkout_guard_orders_for_phone' "$log"; then
+    cat "$log" >&2
+    rm -f "$log"
+    echo "FAIL: la denegación del guard para $role no fue por falta de EXECUTE." >&2
+    exit 1
+  fi
+  rm -f "$log"
+done
+
 cat /tmp/wompi_return_state_assertions.log | tail -3
-printf 'PASS: anon y authenticated reciben permission denied; PostgreSQL 17 temporal eliminado; sin conexión a Supabase/Wompi.\n'
+printf 'PASS: ambas RPC de lectura se ejecutaron únicamente como service_role; anon y authenticated recibieron permission denied; PostgreSQL 17 temporal eliminado; sin conexión a Supabase/Wompi.\n'

@@ -23,10 +23,12 @@ DECLARE
   v_expires_at timestamptz;
   v_attempt_created_at timestamptz;
   v_transaction_id text;
+  v_lock_terminal_at timestamptz;
   v_product_id uuid := '20000000-0000-4000-8000-000000000001';
   v_reservation_product_id uuid;
   v_cart_hash text := repeat('a',64);
   v_snapshot_hash text := repeat('b',64);
+  v_terminal_at timestamptz;
   v_secondary_request_id uuid;
   v_secondary_reference text;
   v_secondary_attempt_reference text;
@@ -52,7 +54,14 @@ BEGIN
       (16,'INITIATED','active',false,false,false,false,false,false,false),
       (17,'DECLINED','active',false,false,false,false,false,false,true),
       (18,'DECLINED','active',false,false,false,false,false,false,false),
-      (19,'DECLINED','active',false,false,false,false,false,false,false)
+      (19,'DECLINED','active',false,false,false,false,false,false,false),
+      (20,'DECLINED','EXPIRED',true,false,false,false,false,false,false),
+      (21,'DECLINED','EXPIRED',true,false,false,false,false,false,false),
+      (22,'DECLINED','EXPIRED',true,false,false,true,false,false,false),
+      (23,'DECLINED','EXPIRED',true,false,false,false,false,false,false),
+      (24,'DECLINED','EXPIRED',true,false,false,false,false,false,false),
+      (25,'DECLINED','EXPIRED',true,false,false,false,false,false,false),
+      (26,'DECLINED','EXPIRED',true,false,false,false,false,false,false)
     ) AS scenarios(
       n,status,reservation_status,is_expired,order_mismatch,reservation_mismatch,
       order_wompi_reconciliation,order_coupon_reconciliation,lock_reconciliation,manual_disposition
@@ -68,6 +77,14 @@ BEGIN
     v_expires_at := v_started_at+interval '10 minutes';
     v_attempt_created_at := CASE WHEN c.is_expired THEN transaction_timestamp()-interval '20 minutes'
                                  ELSE transaction_timestamp()-interval '30 seconds' END;
+    v_terminal_at := CASE WHEN c.status IN ('DECLINED','ERROR','VOIDED')
+      THEN CASE WHEN c.n=21 THEN transaction_timestamp()-interval '14 minutes'
+                WHEN c.n=25 THEN transaction_timestamp()-interval '16 minutes'
+                WHEN c.n=26 THEN transaction_timestamp()-interval '20 minutes'
+                ELSE v_attempt_created_at+interval '1 second' END
+      ELSE NULL END;
+    v_lock_terminal_at := CASE WHEN c.n=25 THEN transaction_timestamp()-interval '10 minutes'
+      WHEN c.n=26 THEN transaction_timestamp()-interval '16 minutes' ELSE v_terminal_at END;
     v_transaction_id := format('TX-SCRATCH-%s',lpad(c.n::text,4,'0'));
     v_reservation_product_id := CASE WHEN c.reservation_mismatch
       THEN '20000000-0000-4000-8000-000000000002'::uuid ELSE v_product_id END;
@@ -103,15 +120,17 @@ BEGIN
     );
 
     INSERT INTO public.storefront_wompi_checkout_locks(
-      reference,customer_phone_hash,cart_hash,status,expires_at,transaction_id,
+      reference,customer_phone_hash,cart_hash,status,expires_at,transaction_id,terminal_at,
       reconciliation_required,checkout_request_id
     ) VALUES (
       v_reference,v_phone_hash,v_cart_hash,
-      CASE WHEN c.n=19 THEN 'expired' ELSE 'active' END,
+      CASE WHEN c.n=24 THEN 'terminal_grace'
+           WHEN c.n IN (19,20,21,22,23,25,26) THEN 'expired' ELSE 'active' END,
       CASE WHEN c.n=7 THEN transaction_timestamp()+interval '10 minutes'
-           WHEN c.n=19 THEN transaction_timestamp()-interval '1 minute'
+           WHEN c.n=24 THEN transaction_timestamp()+interval '5 minutes'
+           WHEN c.n IN (19,20,21,22,23) THEN v_expires_at
            ELSE v_expires_at END,
-      v_transaction_id,c.lock_reconciliation,v_request_id
+      v_transaction_id,v_lock_terminal_at,c.lock_reconciliation,v_request_id
     );
 
     INSERT INTO public.storefront_wompi_payment_attempts(
@@ -121,7 +140,7 @@ BEGIN
     ) VALUES (
       v_attempt_reference,v_attempt_reference,false,v_reference,1,'prod',200000,'COP',
       v_cart_hash,v_phone_hash,c.status,v_transaction_id,v_attempt_created_at,
-      CASE WHEN c.status IN ('DECLINED','ERROR','VOIDED') THEN v_attempt_created_at+interval '1 second' ELSE NULL END,
+      v_terminal_at,
       v_request_id,
       CASE WHEN c.manual_disposition THEN 'NO_TRANSACTION_VERIFIED' ELSE NULL END,
       CASE WHEN c.manual_disposition THEN v_attempt_created_at+interval '1 second' ELSE NULL END
@@ -133,6 +152,20 @@ BEGIN
       v_reservation_product_id,1,v_reference,c.reservation_status,v_expires_at,v_started_at,'',''
     );
   END LOOP;
+
+  -- A second active attempt tied to the expired terminal request vetoes safeToRenew.
+  v_request_id := '10000000-0000-4000-8000-000000000023';
+  v_reference := 'JMRES-SCRATCH-RETURN-STATE-0023';
+  v_secondary_attempt_reference := 'SW-20000000000040008000000000000023';
+  INSERT INTO public.storefront_wompi_payment_attempts(
+    attempt_reference,wompi_reference,is_legacy,order_reference,attempt_number,
+    environment,amount_in_cents,currency,cart_hash,customer_phone_hash,status,
+    transaction_id,checkout_request_id
+  ) VALUES (
+    v_secondary_attempt_reference,v_secondary_attempt_reference,false,v_reference,2,
+    'prod',200000,'COP',repeat('c',64),repeat('d',64),'PENDING',
+    'TX-SCRATCH-OTHER-PENDING-0023',v_request_id
+  );
 
   -- A second pending attempt linked to the same request and order must veto retry,
   -- even with intentionally different hashes (synthetic inconsistent/hostile row).

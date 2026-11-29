@@ -34,6 +34,8 @@ DECLARE
   v_order_cart jsonb;
   v_reservation_cart jsonb;
   v_reservation_state text;
+  v_terminal_at timestamptz;
+  v_terminal_grace_until timestamptz;
   v_now timestamptz := now();
 BEGIN
   IF p_request_id IS NULL
@@ -158,6 +160,10 @@ BEGIN
      OR v_lock.status NOT IN ('active','pending','terminal_grace','completed','expired','released') THEN
     RETURN jsonb_build_object('success',false,'state','AMBIGUOUS','code','WOMPI_RETURN_LOCK_UNVERIFIED');
   END IF;
+  IF v_attempt.terminal_at IS NOT NULL AND v_lock.terminal_at IS NOT NULL THEN
+    v_terminal_at:=greatest(v_attempt.terminal_at,v_lock.terminal_at);
+    v_terminal_grace_until:=v_terminal_at+interval '15 minutes';
+  END IF;
 
   -- The current attempt was issued while its reservation was still valid. This
   -- excludes older, already-expired reservation batches that share the order
@@ -255,6 +261,8 @@ BEGIN
     'reference',v_request.reference,
     'checkoutRequestId',v_request.request_id,
     'attemptReference',v_attempt.attempt_reference,
+    'terminalAt',v_terminal_at,
+    'terminalGraceUntil',v_terminal_grace_until,
     'safeToRetry',(
       v_attempt.status IN ('DECLINED','ERROR','VOIDED')
       AND upper(coalesce(v_order.payment_status,''))=upper(v_attempt.status)
@@ -266,12 +274,34 @@ BEGIN
       AND NOT coalesce(v_order.coupon_reconciliation_required,false)
       AND NOT coalesce(v_lock.reconciliation_required,false)
       AND NOT v_has_other_blocking_attempt
+      AND v_terminal_grace_until IS NOT NULL
+      AND v_terminal_grace_until<=v_now
       AND v_reservation_state='ACTIVE'
       AND v_reservation_expires_at>v_now
       AND v_request.expires_at>v_now
       AND v_lock.expires_at>v_now
       AND v_request.state IN ('published','terminal')
       AND v_lock.status IN ('active','terminal_grace')
+    ),
+    'safeToRenew',(
+      v_attempt.status IN ('DECLINED','ERROR','VOIDED')
+      AND upper(coalesce(v_order.payment_status,''))=upper(v_attempt.status)
+      AND v_attempt.transaction_id IS NOT NULL
+      AND v_order.transaction_id IS NOT DISTINCT FROM v_attempt.transaction_id
+      AND v_lock.transaction_id IS NOT DISTINCT FROM v_attempt.transaction_id
+      AND v_attempt.manual_disposition IS NULL
+      AND NOT coalesce(v_order.wompi_reconciliation_required,false)
+      AND NOT coalesce(v_order.coupon_reconciliation_required,false)
+      AND NOT coalesce(v_lock.reconciliation_required,false)
+      AND NOT v_has_other_blocking_attempt
+      AND v_terminal_grace_until IS NOT NULL
+      AND v_terminal_grace_until<=v_now
+      AND v_reservation_state='EXPIRED'
+      AND v_reservation_expires_at<=v_now
+      AND v_request.expires_at<=v_now
+      AND v_lock.expires_at<=v_now
+      AND v_request.state IN ('published','terminal')
+      AND v_lock.status IN ('terminal_grace','released','expired')
     ),
     'requestState',v_request.state,
     'requestExpiresAt',v_request.expires_at,
@@ -293,6 +323,7 @@ BEGIN
     ),
     'lock',jsonb_build_object(
       'status',upper(v_lock.status),'expiresAt',v_lock.expires_at,
+      'terminalAt',v_lock.terminal_at,
       'transactionId',v_lock.transaction_id,'reconciliationRequired',coalesce(v_lock.reconciliation_required,false)
     ),
     'reservation',jsonb_build_object(
