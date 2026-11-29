@@ -13,6 +13,7 @@ const claimToken = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const dispatchLockToken = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const env = {
   SUPABASE_URL: "https://hnlbbtnfmbnbkcgegufa.supabase.co",
+  SIREVYA_ADMIN_URL: "https://sirevya.com.co/admin.html",
   SUPABASE_SECRET_KEYS: JSON.stringify({ default: serviceKey }),
   TELEGRAM_BOT_TOKEN: botToken,
   TELEGRAM_CHAT_ID: chatId,
@@ -202,6 +203,12 @@ assert.match(trackingText, /Total: /);
 assert.doesNotMatch(trackingText, /aaaaaaaa-aaaa/);
 assert.match(formatTelegramNotification({ event_type: "order.shipped", payload: { order_reference: "JM-042", order_status: "ENVIADO" } }), /Pedido enviado.*Pedido: JM-042.*Estado del pedido: Enviado/s);
 assert.match(formatTelegramNotification({ event_type: "order.delivered", payload: { order_reference: "JM-042", order_status: "ENTREGADO" } }), /Pedido entregado.*Pedido: JM-042.*Estado del pedido: Entregado/s);
+const adminLinkRow = { event_type: "order.created", payload: { admin_order_id: syntheticId } };
+assert.equal(buildTelegramReplyMarkup(adminLinkRow).inline_keyboard, undefined, "sin URL de admin no crea un enlace de pedidos");
+assert.equal(buildTelegramReplyMarkup(adminLinkRow, "http://sirevya.com.co/admin.html"), null, "rechaza URL admin sin HTTPS");
+assert.equal(buildTelegramReplyMarkup(adminLinkRow, "https://sirevya.com.co.evil.example/admin.html"), null, "no acepta dominios parecidos");
+assert.equal(buildTelegramReplyMarkup(adminLinkRow, "https://sirevya.com.co/admin.html?redirect=https://evil.example"), null, "no acepta query en configuración admin");
+assert.equal(buildTelegramReplyMarkup(adminLinkRow, "https://sandbox.sirevya.example/admin.html").inline_keyboard[0][0].url, `https://sandbox.sirevya.example/admin.html?web_order=${syntheticId}`, "el enlace usa el host explícito del entorno");
 assert.equal(buildTelegramReplyMarkup({
   event_type: "order.tracking_created",
   payload: { tracking_url: "javascript:alert(1)", customer_phone: "no-es-un-telefono" },
@@ -463,6 +470,7 @@ assert.equal(formatTelegramNotification({ event_type: "unknown.event", payload: 
   assert.equal(telegramCall.telegramBody.text.includes("private@example.test"), false);
   assert.equal(telegramCall.telegramBody.text.includes(syntheticId), false);
   assert.equal(telegramCall.telegramBody.reply_markup.inline_keyboard[0][0].text, "Abrir pedido");
+  assert.equal(telegramCall.telegramBody.reply_markup.inline_keyboard[0][0].url, `https://sirevya.com.co/admin.html?web_order=${syntheticId}`);
   assert.equal(telegramCall.telegramBody.reply_markup.inline_keyboard[0][1].text, "Contactar cliente");
   assert.equal(calls.some((call) => rpcNameFromUrl(call.url) === "complete_sirevya_telegram_notification"), true);
   const allDiagnostics = JSON.stringify({ loggerEvents, response: result });
