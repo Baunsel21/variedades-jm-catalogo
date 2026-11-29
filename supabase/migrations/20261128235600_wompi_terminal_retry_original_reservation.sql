@@ -416,12 +416,14 @@ BEGIN
     ELSIF v_last.status IN ('APPROVED','APPROVED_LATE') THEN
       RETURN jsonb_build_object('success',false,'code',CASE WHEN v_last.status='APPROVED' THEN 'WOMPI_ALREADY_APPROVED' ELSE 'WOMPI_RECONCILIATION_REQUIRED' END);
     END IF;
+    -- Reopening a terminal lock deliberately clears its transaction_id for the next payment.
+    -- The prior provider transaction remains bound by the terminal attempt and order below.
     IF NOT v_manual_retry AND (v_last.status NOT IN ('ERROR','DECLINED','VOIDED') OR v_last.terminal_at IS NULL
        OR v_lock.terminal_at IS NULL
        OR greatest(v_last.terminal_at,v_lock.terminal_at)+interval '15 minutes'>v_now
        OR (v_original_reservation_active AND v_lock.expires_at IS DISTINCT FROM (v_reservation_window->>'expiresAt')::timestamptz)
+       OR v_last.transaction_id IS NULL
        OR v_last.transaction_id IS DISTINCT FROM v_order.transaction_id
-       OR v_last.transaction_id IS DISTINCT FROM v_lock.transaction_id
        OR upper(coalesce(v_order.payment_status,'')) IS DISTINCT FROM v_last.status
        OR v_last.manual_disposition IS NOT NULL
        OR v_last.environment<>'prod' OR v_last.currency<>'COP'

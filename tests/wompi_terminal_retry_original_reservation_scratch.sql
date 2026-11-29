@@ -326,7 +326,9 @@ BEGIN
        OR v_result->>'request_state' IS DISTINCT FROM 'lock_active'
        OR v_result->>'expires_at' IS NULL
        OR (SELECT l.terminal_at FROM public.storefront_wompi_checkout_locks l
-            WHERE l.reference=v_reference) IS DISTINCT FROM v_terminal_at THEN
+            WHERE l.reference=v_reference) IS DISTINCT FROM v_terminal_at
+       OR (SELECT l.transaction_id FROM public.storefront_wompi_checkout_locks l
+            WHERE l.reference=v_reference) IS NOT NULL THEN
       RAISE EXCEPTION 'FAIL: verified terminal retry lock failed for case %: %', v_case_number, v_result;
     END IF;
     v_retry_expires_at := (v_result->>'expires_at')::timestamptz;
