@@ -1,6 +1,6 @@
 # Activación de notificaciones Telegram en Sandbox (`xfrxvpzmderenmudegqt`)
 
-Esta guía es un complemento operativo de `telegram-automatic-outbox-runbook.md`, aplicable **solo a Sandbox**. No autoriza ni describe cambios en Producción (`hnlbbtnfmbnbkcgegufa`). Ningún paso se ha ejecutado: cada uno requiere una autorización explícita del responsable. La guía no contiene ni debe contener valores secretos.
+Esta guía es un complemento operativo de `telegram-automatic-outbox-runbook.md`, aplicable **solo a Sandbox**. No autoriza ni describe cambios en Producción (`hnlbbtnfmbnbkcgegufa`). El 29-11-2026 se aplicó en Sandbox la base outbox y una migración correctiva pequeña; los toggles siguen desactivados, no hay filas de outbox, cron ni worker, y Producción no se modificó. La guía no contiene ni debe contener valores secretos.
 
 ## Estado verificado (lectura de catálogo y nombres de secretos, 29-11-2026)
 
@@ -12,10 +12,13 @@ Esta guía es un complemento operativo de `telegram-automatic-outbox-runbook.md`
 | `http` | no instalado (no es necesario) |
 | `orders`, `web_orders`, `inventory_reservations`, `products` | existen |
 | `inventory_movements` | **no existe**. La migración lo trata como opcional; la regresión `telegram_optional_inventory_movements_regression` lo cubre. |
-| `sirevya_telegram_outbox`, `sirevya_telegram_notification_settings` | no existen |
-| Vault `sirevya_telegram_dispatch_secret`, `sirevya_telegram_project_url` | ambos nombres ausentes en la consulta de solo lectura a `vault.decrypted_secrets` del proyecto Sandbox. El primero lo generará la migración base; el segundo debe provisionarse antes del scheduler. |
+| `sirevya_telegram_outbox`, `sirevya_telegram_notification_settings` | existen en Sandbox; `enabled=false`, `dispatcher_ready=false`, outbox con 0 filas |
+| Migraciones base/fix Telegram | aplicadas en Sandbox el 29-11-2026; helper verificado con `p_source_table` |
+| Vault `sirevya_telegram_dispatch_secret` | existe; generado automáticamente por la migración base. Su valor no se consultó ni se registra. |
+| Vault `sirevya_telegram_project_url` | ausente en Sandbox. Antes del scheduler debe provisionarse como `https://xfrxvpzmderenmudegqt.supabase.co`. |
 | Edge Function `telegram-dispatch` | no desplegada |
-| Secretos Edge `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | ausentes en la lista de secretos del proyecto Sandbox `xfrxvpzmderenmudegqt`; ambos nombres sí aparecen en Production `hnlbbtnfmbnbkcgegufa` (actualizados el 8 de noviembre). El usuario informa que se configuraron y probaron previamente. No copiar, recrear ni rotar desde Production; el worker Sandbox no puede acceder a secretos de otro proyecto. |
+| Cron `sirevya-telegram-dispatch` | no instalado |
+| Secretos Edge `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | última comprobación visual del 29-11-2026: ausentes en Sandbox y presentes en Production. El worker Sandbox no puede leer secretos de otro proyecto; provisionar en Edge Function Secrets de Sandbox las credenciales existentes desde su fuente segura original, sin crear otro bot ni copiar desde Production. |
 | Secretos Edge Wompi `WOMPI_PRIVATE_KEY_TEST`, `WOMPI_INTEGRITY_SECRET_TEST`, `WOMPI_EVENT_SECRET_TEST` | los tres nombres están presentes en Sandbox. No son credenciales Telegram ni sustituyen los secretos de Telegram. |
 | Secreto Edge `SIREVYA_ADMIN_URL` | no hay evidencia histórica; opcional: si falta, se omite el enlace al pedido. |
 
@@ -28,9 +31,9 @@ Esta guía es un complemento operativo de `telegram-automatic-outbox-runbook.md`
 ## Pasos exactos (cada uno con autorización)
 
 1. **Copia de seguridad / punto de restauración de Sandbox** según el procedimiento habitual.
-2. **Aplicar la migración base** `20261109055000_telegram_notification_outbox.sql` en Sandbox con el flujo de migraciones aprobado. Esto crea las tablas, los triggers observadores (no encolan nada mientras `enabled=false`, porque la función de encolado retorna sin insertar), las RPC y el secreto aleatorio `sirevya_telegram_dispatch_secret`. `enabled=false` y `dispatcher_ready=false` quedan como valores iniciales.
-3. **Provisionar en el Vault de Sandbox** el secreto `sirevya_telegram_project_url` con el valor exacto `https://xfrxvpzmderenmudegqt.supabase.co` (por ejemplo, desde el editor SQL del panel con `vault.create_secret`). No imprimir ni copiar el valor del secreto de dispatch.
-4. **Aplicar el scheduler** `20261109055100_telegram_notification_scheduler.sql`. Así se registra el tick por minuto, que no hace nada mientras `enabled=false`.
+2. **Hecho en Sandbox:** se aplicaron `20261109055000_telegram_notification_outbox.sql` y `20261129222500_sandbox_telegram_enqueue_source_table_fix.sql`. Se verificó que el helper usa `p_source_table`, que ambos toggles siguen `false`, que el outbox contiene 0 filas y que no se creó cron. La prueba aislada `run_telegram_outbox_local.sh` pasó tras incluir la migración correctiva.
+3. **Pendiente antes del scheduler:** provisionar en el Vault de Sandbox `sirevya_telegram_project_url` con el valor exacto `https://xfrxvpzmderenmudegqt.supabase.co`. No imprimir ni copiar el valor del secreto dispatcher.
+4. **No aplicar todavía** el scheduler `20261109055100_telegram_notification_scheduler.sql`: faltan `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en Edge Secrets de Sandbox, y el worker aún no está desplegado. El cron permanece ausente.
 5. **Decidir sobre el payload profesional** `20261111010000_telegram_notifications_professional_payload.sql`. Este payload envía al chat el nombre, teléfono, dirección y productos (PII). Solo se aplica tras la revisión de privacidad y de destinatarios. Si no se aprueba, se omite.
 6. **Secretos Edge Telegram:** la inspección de nombres confirmó que `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` no están en Edge Secrets de Sandbox, aunque sí aparecen en Production. No se pueden reutilizar directamente entre proyectos. No rotarlos ni duplicarlos en Production; para habilitar el worker Sandbox, el responsable debe provisionar en Sandbox las credenciales existentes desde su fuente segura original. `SIREVYA_ADMIN_URL` es opcional; configurarlo solo si se confirma la URL HTTPS exacta del panel admin Sandbox terminada en `/admin.html`. Nunca usar el panel de Producción.
 7. **Desplegar solo `telegram-dispatch`** en Sandbox con `verify_jwt=false`, usando el comando del runbook principal con `SUPABASE_PROJECT_REF=xfrxvpzmderenmudegqt`. Antes, hay que comprobar con `supabase functions deploy --help` que la versión de la CLI acepta `--remote`. Los workflows del repositorio usan `--project-ref` con la CLI que tienen fijada.
