@@ -22,6 +22,14 @@ La entrega es at-least-once, no exactly-once: si Telegram acepta un mensaje y se
 
 Apagar el toggle impide nuevos claims; no cancela una llamada que ya reclamó un lote ni una petición pg_net que ya quedó encolada. Marcar el worker como no listo también apaga el toggle, pero una petición en curso puede terminar.
 
+## Configuración aislada de Vault por entorno
+
+La migración base genera únicamente el secreto aleatorio `sirevya_telegram_dispatch_secret`. No crea `sirevya_telegram_project_url`: una URL fija dentro de una migración compartida podría dirigir Sandbox a Producción.
+
+Antes de aplicar la migración del scheduler, un operador debe provisionar en el Vault del proyecto destino el secreto `sirevya_telegram_project_url` con la URL exacta de ese mismo proyecto. No reutilizar el valor de otro entorno, no guardar la URL de proyecto en el repositorio y no imprimir secretos en logs. El worker compara este valor con `SUPABASE_URL` y rechaza el despacho si no coinciden.
+
+Para Sandbox, el valor debe ser `https://xfrxvpzmderenmudegqt.supabase.co`; para Producción, el valor sería distinto y requiere su propio procedimiento de release aprobado. Esta guía no autoriza cambios en Producción. No habilitar `enabled` ni marcar `dispatcher_ready` hasta completar la validación independiente del worker y de sus secretos Edge.
+
 ## Scheduler elegido y alternativa
 
 La lectura de solo metadatos del proyecto (`hnlbbtnfmbnbkcgegufa`) confirmó `pg_cron` 1.6.4 y Vault 0.3.1 instalados. `pg_net` 0.20.4 está disponible pero no instalado. La migración candidata registra la extensión con `CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions`; sus funciones y la cola usan el namespace `net`. Verifica que el cron job y ambos secretos Vault existan antes de permitir activar el toggle. `scheduler_ready` se vuelve a comprobar en cada claim/tick para detener procesamiento si después se pierde el cron job, la extensión o los secretos.
