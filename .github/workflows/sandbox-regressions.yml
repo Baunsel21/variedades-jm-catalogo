@@ -7,6 +7,7 @@ on:
       - 'sandbox/**'
       - 'tests/run_storefront_city_shipping_scratch.sh'
       - 'tests/fixtures/storefront_city_shipping_local_setup.sql'
+      - 'tests/fixtures/storefront_city_shipping_local_setup.sql'
       - 'tests/storefront_city_shipping_local_regression.sql'
       - 'supabase/migrations/20261108070000_storefront_city_shipping_rules.sql'
       - 'tests/wompi_expiry_reconciler_regression.mjs'
