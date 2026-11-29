@@ -378,11 +378,13 @@ BEGIN
       RETURN jsonb_build_object('success',false,'code','WOMPI_REFERENCE_CONFLICT');
     END IF;
     IF v_last.status IN ('INITIATED','PENDING') THEN
+      -- The explicit no-transaction audit is terminal for retry purposes while
+      -- Wompi's attempt remains INITIATED; manual_verified_at starts its grace.
       IF v_last.status='INITIATED' AND v_last.transaction_id IS NULL
          AND v_last.manual_disposition='NO_TRANSACTION_VERIFIED'
          AND v_last.manual_verified_at IS NOT NULL
-         AND v_last.terminal_at IS NOT NULL
          AND v_last.checkout_request_id IS NOT NULL
+         AND v_lock.checkout_request_id=v_last.checkout_request_id
          AND v_last.manual_verified_at+interval '15 minutes'<=v_now
          AND v_last.manual_verified_at>=v_last.created_at+interval '25 minutes'
          AND coalesce((v_reservation_window->>'valid')::boolean,false)
@@ -391,9 +393,10 @@ BEGIN
          AND EXISTS (SELECT 1 FROM public.storefront_wompi_checkout_requests r
            WHERE r.request_id=v_last.checkout_request_id AND r.reference=v_reference
              AND r.attempt_reference=v_last.attempt_reference AND r.cart_hash=lower(p_cart_hash)
-             AND r.customer_phone_hash=v_phone_hash AND r.state='no_transaction_verified'
+             AND r.customer_phone_hash=v_phone_hash AND r.state='order_created'
+             AND r.order_created_by_request=true
              AND r.manual_verified_at IS NOT DISTINCT FROM v_last.manual_verified_at
-             AND r.expires_at+interval '15 minutes'<=v_last.manual_verified_at)
+             AND r.expires_at=v_lock.expires_at)
          AND EXISTS (SELECT 1 FROM public.storefront_wompi_recovery_audit a
            WHERE a.request_id=v_last.checkout_request_id AND a.order_reference=v_reference
              AND a.attempt_reference=v_last.attempt_reference AND a.action='NO_TRANSACTION_VERIFIED'
