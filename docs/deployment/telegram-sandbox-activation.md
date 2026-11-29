@@ -15,7 +15,8 @@ Esta guía es un complemento operativo de `telegram-automatic-outbox-runbook.md`
 | `sirevya_telegram_outbox`, `sirevya_telegram_notification_settings` | no existen |
 | Vault `sirevya_telegram_dispatch_secret`, `sirevya_telegram_project_url` | no existen |
 | Edge Function `telegram-dispatch` | no desplegada |
-| Secretos Edge `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `SIREVYA_ADMIN_URL` | no verificables con las herramientas de solo lectura usadas; hay que confirmarlos en el panel de secretos Edge de Sandbox |
+| Secretos Edge `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | el usuario informa que fueron configurados previamente y que hubo prueba manual recibida y evento `SENT` del worker v8. No recrear ni rotar. No se pudo verificar su presencia actual ni el proyecto asociado. |
+| Secreto Edge `SIREVYA_ADMIN_URL` | no hay evidencia histórica; opcional: si falta, se omite el enlace al pedido. |
 
 ## Contrato migración ↔ worker (comprobado)
 
@@ -30,7 +31,7 @@ Esta guía es un complemento operativo de `telegram-automatic-outbox-runbook.md`
 3. **Provisionar en el Vault de Sandbox** el secreto `sirevya_telegram_project_url` con el valor exacto `https://xfrxvpzmderenmudegqt.supabase.co` (por ejemplo, desde el editor SQL del panel con `vault.create_secret`). No imprimir ni copiar el valor del secreto de dispatch.
 4. **Aplicar el scheduler** `20261109055100_telegram_notification_scheduler.sql`. Así se registra el tick por minuto, que no hace nada mientras `enabled=false`.
 5. **Decidir sobre el payload profesional** `20261111010000_telegram_notifications_professional_payload.sql`. Este payload envía al chat el nombre, teléfono, dirección y productos (PII). Solo se aplica tras la revisión de privacidad y de destinatarios. Si no se aprueba, se omite.
-6. **Configurar los secretos Edge de Sandbox**: `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` deben ser los de un bot o chat de pruebas, no el chat de Producción. `SIREVYA_ADMIN_URL` debe ser la URL HTTPS del panel admin **de Sandbox** terminada en `/admin.html`. Esa URL debe confirmarla el responsable: no se ha verificado ninguna y no debe usarse la de Producción.
+6. **Reutilizar los secretos Edge existentes** `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` si aparecen en el proyecto Sandbox. El historial aportado confirma su configuración previa y pruebas exitosas: no volver a crearlos, reemplazarlos ni rotarlos. Antes del despacho, comprobar solo sus nombres en Supabase Dashboard → proyecto Sandbox → Project Settings → Edge Functions → Secrets. Si no aparecen allí, no recrearlos sin recuperar primero el proyecto/entorno donde fueron guardados. `SIREVYA_ADMIN_URL` es opcional; configurarlo solo si se confirma la URL HTTPS exacta del panel admin Sandbox terminada en `/admin.html`. Nunca usar el panel de Producción.
 7. **Desplegar solo `telegram-dispatch`** en Sandbox con `verify_jwt=false`, usando el comando del runbook principal con `SUPABASE_PROJECT_REF=xfrxvpzmderenmudegqt`. Antes, hay que comprobar con `supabase functions deploy --help` que la versión de la CLI acepta `--remote`. Los workflows del repositorio usan `--project-ref` con la CLI que tienen fijada.
 8. **Verificar sin enviar**: confirmar que la función está `ACTIVE`, que `verify_jwt=false` y que el SHA es el esperado. Después, consultar el estado como admin: `scheduler_ready` debe ser `true`.
 9. **Marcar el dispatcher como listo** con `set_sirevya_telegram_dispatcher_ready(true)`, ejecutado solo con `service_role` y por el canal de release.
