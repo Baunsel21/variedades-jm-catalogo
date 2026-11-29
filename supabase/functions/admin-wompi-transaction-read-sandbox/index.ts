@@ -1,5 +1,5 @@
 const EXPECTED_PROJECT_ID = "xfrxvpzmderenmudegqt";
-const ALLOWED_ORIGIN = "https://sirevya.com.co";
+const ALLOWED_ORIGIN = "https://xfrxvpzmderenmudegqt.supabase.co";
 const WOMPI_SANDBOX_TRANSACTIONS = "https://sandbox.wompi.co/v1/transactions/";
 const TX_PATTERN = /^[A-Za-z0-9_-]{1,120}$/;
 

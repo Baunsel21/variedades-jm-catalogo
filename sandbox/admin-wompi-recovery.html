@@ -85,7 +85,7 @@
     document.querySelectorAll('button').forEach(button => { button.disabled = true; });
     return;
   }
-  const client = window.supabase.createClient(PROJECT_URL, PUBLISHABLE_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  const client = window.supabase.createClient(PROJECT_URL, PUBLISHABLE_KEY, {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   const setStatus = (value) => { status.textContent = String(value || ''); };
   const orderRef = document.getElementById('orderRef');
   const txId = document.getElementById('txId');

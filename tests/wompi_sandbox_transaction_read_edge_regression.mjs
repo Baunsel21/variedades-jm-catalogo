@@ -10,6 +10,8 @@ import { stripTypeScriptTypes } from "node:module";
 const sourcePath = new URL("../supabase/functions/admin-wompi-transaction-read-sandbox/index.ts", import.meta.url);
 const source = readFileSync(sourcePath, "utf8");
 assert.match(source, /EXPECTED_PROJECT_ID = "xfrxvpzmderenmudegqt"/);
+assert.match(source, /ALLOWED_ORIGIN = "https:\/\/xfrxvpzmderenmudegqt\.supabase\.co"/);
+assert.doesNotMatch(source, /https:\/\/sirevya\.com\.co/);
 assert.match(source, /https:\/\/sandbox\.wompi\.co\/v1\/transactions\//);
 assert.match(source, /WOMPI_PRIVATE_KEY_TEST/);
 assert.match(source, /is_store_admin/);
@@ -32,7 +34,7 @@ globalThis.Deno = { env: { get: (key) => env[key] } };
 const { handler } = await import(pathToFileURL(file).href);
 const ADMIN = "0b0a0c0d-0000-4000-8000-000000000001";
 const TX = "12193743-1794853192-78441";
-const ORIGIN = "https://sirevya.com.co";
+const ORIGIN = "https://xfrxvpzmderenmudegqt.supabase.co";
 let calls, isAdmin, userStatus, provider, throwProvider;
 const res = (status, data) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
 globalThis.fetch = async (url, init = {}) => {
@@ -55,10 +57,16 @@ const request = (body, { origin = ORIGIN, auth = "Bearer " + "t".repeat(40), met
 const noProviderCall = () => assert.ok(!calls.some((call) => call.url.includes("wompi.co")));
 const noWrites = () => assert.ok(!calls.some((call) => /rpc\/(?!is_store_admin)|\/rest\/v1\/(?!rpc\/is_store_admin)/.test(call.url)));
 const baseBody = { transaction_id: TX };
+let response;
 
 // Successful lookup: exactly one fixed-URL Wompi GET and only the read-only admin predicate.
 reset();
-let response = await handler(request(baseBody));
+response = await handler(new Request("https://edge.local/lookup", { method: "OPTIONS", headers: { origin: ORIGIN } }));
+assert.equal(response.status, 200);
+assert.equal(response.headers.get("access-control-allow-origin"), ORIGIN);
+assert.equal(response.headers.get("access-control-allow-methods"), "POST, OPTIONS");
+reset();
+response = await handler(request(baseBody));
 assert.equal(response.status, 200);
 let output = await response.json();
 assert.equal(output.state, "APPROVED");
@@ -104,6 +112,7 @@ assert.equal(response.status, 503); assert.equal(output.state, "TEMPORARY_ERROR"
 
 // Fail closed before contacting Wompi for wrong origin/session/admin/project/key/request/method.
 reset(); response = await handler(request(baseBody, { origin: "https://evil.example" })); assert.equal(response.status, 403); noProviderCall(); noWrites();
+reset(); response = await handler(request(baseBody, { origin: "https://sirevya.com.co" })); assert.equal(response.status, 403); noProviderCall(); noWrites();
 reset(); response = await handler(request(baseBody, { auth: "" })); assert.equal(response.status, 401); noProviderCall(); noWrites();
 reset(); userStatus = 401; response = await handler(request(baseBody)); assert.equal(response.status, 401); assert.equal((await response.json()).code, "ADMIN_SESSION_INVALID"); noProviderCall(); noWrites();
 reset(); isAdmin = false; response = await handler(request(baseBody)); assert.equal(response.status, 403); noProviderCall(); noWrites();
