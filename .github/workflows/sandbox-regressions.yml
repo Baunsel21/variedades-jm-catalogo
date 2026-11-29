@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'sandbox/**'
-      - 'tests/admin_account_uncovered_races_regression.mjs'
+      - 'tests/category_reorder_atomic_regression.mjs'
       - 'tests/category_reorder_scratch_setup.sql'
       - 'tests/category_reorder_scratch_regression.sql'
       - 'tests/run_category_reorder_scratch.sh'
@@ -72,8 +72,8 @@ jobs:
         run: node tests/wompi_attempt_retry_webhook_regression.mjs
       - name: Wompi expiry reconciler identity guard
         run: node tests/wompi_expiry_reconciler_regression.mjs
-      - name: Admin account and category reorder race regression
-        run: node tests/admin_account_uncovered_races_regression.mjs
+      - name: Atomic category reorder regression
+        run: node tests/category_reorder_atomic_regression.mjs
 
   wompi-scratch:
     runs-on: ubuntu-latest
