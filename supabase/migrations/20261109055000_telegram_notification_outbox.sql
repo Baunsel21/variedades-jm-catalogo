@@ -129,15 +129,9 @@ BEGIN
       'Private high-entropy header used only by the scheduled Sirevya Telegram dispatcher'
     );
   END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM vault.secrets WHERE name = 'sirevya_telegram_project_url'
-  ) THEN
-    PERFORM vault.create_secret(
-      'https://hnlbbtnfmbnbkcgegufa.supabase.co',
-      'sirevya_telegram_project_url',
-      'Public Sirevya Supabase URL used by the scheduled Telegram dispatcher'
-    );
-  END IF;
+  -- Deliberately do not seed a project URL here. This migration is shared
+  -- across environments; the project-specific URL must be provisioned
+  -- explicitly in this project's Vault before the scheduler migration runs.
 END
 $vault_seed$;
 
