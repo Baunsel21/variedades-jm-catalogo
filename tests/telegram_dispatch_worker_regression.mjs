@@ -200,8 +200,8 @@ assert.match(trackingText, /Camisa sintética.*Cantidad: 1/);
 assert.doesNotMatch(trackingText, /SKU-10/);
 assert.match(trackingText, /Total: /);
 assert.doesNotMatch(trackingText, /aaaaaaaa-aaaa/);
-assert.match(formatTelegramNotification({ event_type: "order.shipped", payload: { order_reference: "JM-042", order_status: "ENVIADO" } }), /Pedido enviado.*Pedido: JM-042.*ENVIADO/s);
-assert.match(formatTelegramNotification({ event_type: "order.delivered", payload: { order_reference: "JM-042", order_status: "ENTREGADO" } }), /Pedido entregado.*Pedido: JM-042.*ENTREGADO/s);
+assert.match(formatTelegramNotification({ event_type: "order.shipped", payload: { order_reference: "JM-042", order_status: "ENVIADO" } }), /Pedido enviado.*Pedido: JM-042.*Estado del pedido: Enviado/s);
+assert.match(formatTelegramNotification({ event_type: "order.delivered", payload: { order_reference: "JM-042", order_status: "ENTREGADO" } }), /Pedido entregado.*Pedido: JM-042.*Estado del pedido: Entregado/s);
 assert.equal(buildTelegramReplyMarkup({
   event_type: "order.tracking_created",
   payload: { tracking_url: "javascript:alert(1)", customer_phone: "no-es-un-telefono" },
