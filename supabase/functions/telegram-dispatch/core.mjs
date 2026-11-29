@@ -233,7 +233,7 @@ function safeWhatsAppUrl(value) {
 
 function safeAdminUrl(value) {
   const raw = String(value ?? "").trim();
-  if (!raw || raw.length > 2048 || /[\\u0000-\\u0020\\u007f]/.test(raw)) return "";
+  if (!raw || raw.length > 2048 || /[\u0000-\u0020\u007f]/.test(raw)) return "";
   try {
     const url = new URL(raw);
     if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return "";
