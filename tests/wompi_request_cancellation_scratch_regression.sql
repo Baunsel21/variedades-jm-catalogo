@@ -253,9 +253,12 @@ BEGIN
   IF v_result->>'state'<>'published' OR v_result->>'released'<>'false' OR v_result->>'manual_recovery_required'<>'true' THEN
     RAISE EXCEPTION 'FAIL: cancel after signature publication changed or released protected state: %',v_result;
   END IF;
-  UPDATE public.storefront_wompi_payment_attempts SET created_at=now()-interval '40 minutes' WHERE attempt_reference=v_attempt;
-  UPDATE public.storefront_wompi_checkout_requests SET expires_at=now()-interval '20 minutes' WHERE request_id=v_req;
-  UPDATE public.inventory_reservations SET expires_at=now()-interval '1 minute' WHERE reference=v_ref;
+  UPDATE public.storefront_wompi_payment_attempts SET created_at=now()-interval '60 minutes' WHERE attempt_reference=v_attempt;
+  UPDATE public.storefront_wompi_checkout_requests SET created_at=now()-interval '65 minutes',
+    published_at=now()-interval '60 minutes',expires_at=now()-interval '55 minutes' WHERE request_id=v_req;
+  UPDATE public.orders SET created_at=now()-interval '65 minutes' WHERE reference=v_ref;
+  UPDATE public.inventory_reservations SET created_at=now()-interval '65 minutes',
+    expires_at=now()-interval '55 minutes' WHERE reference=v_ref;
   v_result:=public.verify_storefront_wompi_no_transaction(v_attempt,v_admin,true);
   IF coalesce((v_result->>'success')::boolean,false) IS DISTINCT FROM true OR v_result->>'reservation_released'<>'false' THEN
     RAISE EXCEPTION 'FAIL: manual no-transaction attestation failed: %',v_result;
@@ -267,6 +270,8 @@ BEGIN
   END IF;
   UPDATE public.storefront_wompi_payment_attempts SET manual_verified_at=now()-interval '16 minutes' WHERE attempt_reference=v_attempt;
   UPDATE public.storefront_wompi_checkout_requests SET manual_verified_at=now()-interval '16 minutes' WHERE request_id=v_req;
+  UPDATE public.storefront_wompi_recovery_audit SET attested_at=now()-interval '16 minutes'
+   WHERE attempt_reference=v_attempt AND action='NO_TRANSACTION_VERIFIED';
   v2:=public.start_storefront_wompi_checkout_request(v_req,v_ref,v->>'snapshot_hash',v->>'cart_hash',v->>'phone_hash');
   IF v2->>'request_state'<>'started' THEN RAISE EXCEPTION 'FAIL: manually verified attempt did not resume after grace: %',v2; END IF;
   v_result:=public.prepare_storefront_wompi_manual_retry_lock(v_req,v->>'snapshot_hash','Synthetic Scratch Buyer',v_phone,
