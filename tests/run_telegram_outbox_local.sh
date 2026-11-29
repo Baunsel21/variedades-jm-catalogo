@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DB="sirevya_telegram_local_${RANDOM}_$"
+DB="sirevya_telegram_local_${RANDOM}_${BASHPID}"
 DB_NO_MOVEMENTS="${DB}_no_inventory_movements"
 EXTENSION_DIR="$(pg_config --sharedir)/extension"
 PG_VERSION="$(pg_config --version | awk '{print $2}')"
