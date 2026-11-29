@@ -64,6 +64,16 @@ jobs:
         run: node tests/wompi_attempt_retry_webhook_regression.mjs
       - name: Wompi expiry reconciler identity guard
         run: node tests/wompi_expiry_reconciler_regression.mjs
+      - name: Telegram Vault environment isolation
+        run: node tests/telegram_vault_environment_isolation_regression.mjs
+      - name: Telegram dispatcher worker
+        run: node tests/telegram_dispatch_worker_regression.mjs
+      - name: Telegram admin UI
+        run: node tests/telegram_admin_ui_regression.mjs
+      - name: Telegram manual test endpoint
+        run: node tests/telegram_test_edge_regression.mjs
+      - name: Telegram dispatcher deploy configuration
+        run: node tests/telegram_dispatch_deploy_config_regression.mjs
 
   wompi-scratch:
     runs-on: ubuntu-latest
