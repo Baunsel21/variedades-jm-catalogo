@@ -232,12 +232,15 @@ const reservationStatusFormatted = formatTelegramNotification({
 assert.match(reservationStatusFormatted, /Medio: Wompi/);
 assert.match(reservationStatusFormatted, /Estado de pago: Pendiente/);
 assert.match(reservationStatusFormatted, /Estado del pedido: En tránsito/);
+assert.match(reservationStatusFormatted, /Estado: Liberada/);
+assert.doesNotMatch(reservationStatusFormatted, /RELEASED/);
 
 const fulfillmentStatusFormatted = formatTelegramNotification({
   event_type: "order.shipped",
   payload: { order_reference: "SHIP-STATUS-001", order_status: "IN_TRANSIT", payment_method: "pse" },
 });
 assert.match(fulfillmentStatusFormatted, /Estado del pedido: En tránsito/);
+assert.match(fulfillmentStatusFormatted, /Medio: PSE/);
 assert.doesNotMatch(fulfillmentStatusFormatted, /IN_TRANSIT/);
 
 const paymentWithoutContact = formatTelegramNotification({ ...orderRow, event_type: "payment.approved" });
