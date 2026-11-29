@@ -98,6 +98,7 @@ DECLARE
   v_job_id bigint;
   v_lock_token uuid;
   v_next_lock_token uuid;
+  v_project_url text;
 BEGIN
   v_result := public.set_sirevya_telegram_notifications_enabled(true);
   IF v_result->>'code' IS DISTINCT FROM 'DISPATCHER_NOT_READY' OR COALESCE((v_result->>'success')::boolean, true) THEN
@@ -148,6 +149,7 @@ BEGIN
   PERFORM public.sirevya_telegram_schedule_tick();
   SELECT headers, url, body, timeout_milliseconds INTO v_headers, v_url, v_body, v_timeout FROM net.http_request_queue ORDER BY id LIMIT 1;
   SELECT decrypted_secret INTO v_secret FROM vault.decrypted_secrets WHERE name = 'sirevya_telegram_dispatch_secret' ORDER BY created_at DESC LIMIT 1;
+  SELECT decrypted_secret INTO v_project_url FROM vault.decrypted_secrets WHERE name = 'sirevya_telegram_project_url' ORDER BY created_at DESC LIMIT 1;
   IF v_headers->>'x-sirevya-dispatch-secret' IS DISTINCT FROM v_secret THEN
     RAISE EXCEPTION 'dispatcher secret header did not come from Vault';
   END IF;
@@ -155,7 +157,8 @@ BEGIN
      OR public._sirevya_telegram_payload_key_count(v_headers) <> 2 THEN
     RAISE EXCEPTION 'unexpected request headers: %', v_headers;
   END IF;
-  IF v_url IS DISTINCT FROM 'https://hnlbbtnfmbnbkcgegufa.supabase.co/functions/v1/telegram-dispatch'
+  IF v_url IS DISTINCT FROM rtrim(v_project_url, '/') || '/functions/v1/telegram-dispatch'
+     OR v_url LIKE '%hnlbbtnfmbnbkcgegufa%'
      OR v_body->>'action' IS DISTINCT FROM 'dispatch'
      OR public._sirevya_telegram_payload_key_count(v_body) <> 2 THEN
     RAISE EXCEPTION 'unexpected dispatcher URL/body: %, %', v_url, v_body;
