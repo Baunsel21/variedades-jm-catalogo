@@ -169,7 +169,7 @@ assert.deepEqual(buildTelegramReplyMarkup({
     customer_phone: "+57 300 111 2233",
     tracking_url: "https://carrier.example.test/track/SAFE123",
   },
-}), {
+}, env.SIREVYA_ADMIN_URL), {
   inline_keyboard: [[
     { text: "Abrir pedido", url: `https://sirevya.com.co/admin.html?web_order=${syntheticId}` },
     { text: "Rastrear envío", url: "https://carrier.example.test/track/SAFE123" },
