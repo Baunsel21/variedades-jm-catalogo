@@ -1,5 +1,21 @@
 -- Solo para tests/run_storefront_city_shipping_local.sh en un PostgreSQL local temporal.
 -- No contiene datos, credenciales ni configuración de producción.
+-- El PostgreSQL scratch de CI no trae los roles que crea Supabase.
+-- Crearlos aquí mantiene la fixture autónoma y no requiere privilegios externos.
+DO $fixture_roles$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN
+    CREATE ROLE anon NOLOGIN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN
+    CREATE ROLE authenticated NOLOGIN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN
+    CREATE ROLE service_role NOLOGIN;
+  END IF;
+END
+$fixture_roles$;
+
 CREATE SCHEMA auth;
 CREATE TABLE auth.users(id uuid PRIMARY KEY);
 CREATE OR REPLACE FUNCTION auth.uid()
