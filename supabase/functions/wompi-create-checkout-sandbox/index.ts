@@ -668,11 +668,11 @@ async function readSandboxCheckoutState(
 
   const reconciliationRequired = attemptStatus === "APPROVED_LATE" || order?.wompiReconciliationRequired === true ||
     order?.couponReconciliationRequired === true || lock?.reconciliationRequired === true;
-  // The existing retry path requires a 15-minute terminal grace, while the
-  // original reservation/request/lock expire at 10 minutes. Without a separate
-  // server RPC that proves a still-valid original reservation, never advertise
-  // a terminal attempt as safely retryable or extend/reactivate its reservation.
-  const terminalRetrySafe = false;
+  // Only honor database retry flags after the provider lookup by transaction ID
+  // succeeds and the exact terminal status/transaction binding matches below.
+  // This Edge Function never modifies either the original or renewed TTL.
+  const terminalRetrySafe = persisted.safeToRetry === true;
+  const terminalRenewSafe = persisted.safeToRenew === true;
   const reservationEvidence = {
     reservationMatchesOrder: true,
     reservationState,
@@ -712,7 +712,8 @@ async function readSandboxCheckoutState(
     if (attemptStatus === providerStatus && orderStatus === providerStatus && providerTransactionId &&
         providerTransactionId === transactionId && orderTransactionId === transactionId && !reconciliationRequired) {
       return { success: true, state: "TERMINAL", reference, checkoutRequestId, attemptReference,
-        providerStatus, verifiedTransactionId: providerTransactionId, safeToRetry: terminalRetrySafe, safeToRenew: false, ...reservationEvidence };
+        providerStatus, verifiedTransactionId: providerTransactionId,
+        safeToRetry: terminalRetrySafe, safeToRenew: terminalRenewSafe, ...reservationEvidence };
     }
     return { success: true, state: "AMBIGUOUS", reference, checkoutRequestId, attemptReference,
       providerStatus, verifiedTransactionId: providerTransactionId, safeToRetry: false, safeToRenew: false, ...reservationEvidence };
@@ -1393,7 +1394,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (!pendingResponse.ok || pendingResult?.success !== true || !Array.isArray(pendingResult.orders)) {
       return json({ error: "No se pudo comprobar si ya tienes un pago Wompi pendiente. No se inició otro pago." }, 503);
     }
-    const pendingRows = pendingResult.orders;
+    const approvedGuardResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/list_wompi_checkout_guard_orders_for_phone`, {
+      method: "POST",
+      headers: supabaseHeaders(serviceRoleKey),
+      body: JSON.stringify({ p_customer_phone: phone }),
+    });
+    const approvedGuardResult = rpcObject(await readJson(approvedGuardResponse));
+    if (!approvedGuardResponse.ok || approvedGuardResult?.success !== true || !Array.isArray(approvedGuardResult.orders)) {
+      return json({ error: "No se pudo comprobar si ya existe un pago aprobado o en conciliación. No se inició otro pago." }, 503);
+    }
+    // Keep the existing pending-order contract intact; this read-only RPC adds
+    // approved/APPROVED_LATE/reconciliation evidence that the pending RPC omits.
+    const pendingRows = [...pendingResult.orders, ...approvedGuardResult.orders];
     const sameCartRows = pendingRows.filter((row: any) => {
       const rowReference = String(row?.reference ?? "").trim();
       if (!rowReference || rowReference === reference) return true;
@@ -1403,6 +1415,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (sameCartRows.some((row: any) => row?.wompi_reconciliation_required === true || row?.coupon_reconciliation_required === true)) {
       return json({ code: "WOMPI_RECONCILIATION_REQUIRED", canRetryWithNewReference: false,
         error: "Hay un pago de este teléfono que requiere conciliación. No se inició otro cobro." }, 409);
+    }
+    const sameCartApprovedLate = sameCartRows.find((row: any) =>
+      String(row?.payment_status ?? "").trim().toUpperCase() === "APPROVED_LATE"
+    );
+    if (sameCartApprovedLate) {
+      return json({ code: "WOMPI_RECONCILIATION_REQUIRED", canRetryWithNewReference: false,
+        existingReference: String(sameCartApprovedLate.reference ?? ""),
+        error: "Hay un pago aprobado tardíamente que requiere conciliación. No se inició otro cobro." }, 409);
     }
     const sameCartApproved = sameCartRows.find((row: any) => String(row?.payment_status ?? "").toUpperCase() === "APPROVED");
     if (sameCartApproved) {
@@ -1421,7 +1441,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           error: "Este carrito ya tiene un pago aprobado y conciliado. Si deseas comprarlo nuevamente, revisa el desglose y pulsa Confirmar otra vez para autorizar una compra separada." }, 409);
       }
     }
-    const knownPaymentStatuses = new Set(["PENDING", "APPROVED", "ERROR", "DECLINED", "VOIDED"]);
+    const knownPaymentStatuses = new Set(["PENDING", "APPROVED", "APPROVED_LATE", "ERROR", "DECLINED", "VOIDED"]);
     const sameCartUnknown = sameCartRows.find((row: any) => !knownPaymentStatuses.has(String(row?.payment_status ?? "").trim().toUpperCase()));
     if (sameCartUnknown) {
       return json({ code: "WOMPI_ATTEMPT_UNVERIFIED", canRetryWithNewReference: false,

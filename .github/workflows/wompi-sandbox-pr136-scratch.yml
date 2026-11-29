@@ -1,0 +1,54 @@
+name: Wompi Sandbox PR136 PostgreSQL 17 scratch
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261129100000_sandbox_wompi_return_state_read_rpc.sql'
+      - 'supabase/migrations/20261129100100_sandbox_wompi_checkout_approved_guard.sql'
+      - 'supabase/migrations/20261129100200_sandbox_wompi_terminal_retry_original_reservation.sql'
+      - 'supabase/functions/wompi-create-checkout-sandbox/index.ts'
+      - 'sandbox/index.html'
+      - 'tests/fixtures/wompi_sandbox_pr136_*.sql'
+      - 'tests/wompi_sandbox_pr136_*.sql'
+      - 'tests/wompi_sandbox_pr136_*.mjs'
+      - 'tests/run_wompi_sandbox_pr136_scratch.sh'
+      - '.github/workflows/wompi-sandbox-pr136-scratch.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sandbox-pr136-postgres17:
+    name: Sandbox candidate migrations and regressions in isolated PostgreSQL 17
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sirevya_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Check Sandbox frontend and Edge source contracts
+        run: node tests/wompi_sandbox_pr136_edge_frontend_contract_regression.mjs
+      - name: Apply candidate migrations and run synthetic PostgreSQL regressions
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_wompi_sandbox_pr136_scratch.sh
