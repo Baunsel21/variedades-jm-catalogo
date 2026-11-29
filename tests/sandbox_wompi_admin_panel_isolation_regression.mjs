@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const html=readFileSync(new URL('../sandbox/admin-wompi-recovery.html',import.meta.url),'utf8');
+assert.match(html,/const PROJECT_ID = 'xfrxvpzmderenmudegqt'/);
+assert.match(html,/const PROJECT_URL = 'https:\/\/xfrxvpzmderenmudegqt\.supabase\.co'/);
+assert.match(html,/PROJECT_ID !== 'hnlbbtnfmbnbkcgegufa'/);
+assert.match(html,/const FUNCTION_NAME = 'admin-wompi-exceptional-recovery-sandbox'/);
+assert.match(html,/client\.rpc\('is_store_admin'\)/);
+assert.match(html,/confirm_exceptional_recovery:true/);
+assert.match(html,/if\(busy\)return/);
+assert.match(html,/recover\.disabled=busy/);
+assert.match(html,/confirm\('La Edge Function consultará Wompi Sandbox/);
+assert.doesNotMatch(html,/hnlbbtnfmbnbkcgegufa\.supabase\.co/);
+assert.doesNotMatch(html,/wompi-create-checkout|wompi-webhook/);
+console.log('PASS sandbox_wompi_admin_panel_isolation_regression');

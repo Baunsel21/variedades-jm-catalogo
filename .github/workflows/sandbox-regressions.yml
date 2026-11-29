@@ -24,6 +24,7 @@ on:
     branches: [main]
     paths:
       - 'sandbox/**'
+      - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
       - 'supabase/migrations/**'
       - 'tests/wompi_approved_cart_guard_regression.mjs'
       - 'tests/wompi_production_return_recovery_regression.mjs'
@@ -64,6 +65,8 @@ jobs:
         run: node tests/wompi_attempt_retry_webhook_regression.mjs
       - name: Wompi expiry reconciler identity guard
         run: node tests/wompi_expiry_reconciler_regression.mjs
+      - name: Sandbox Wompi admin panel isolation
+        run: node tests/sandbox_wompi_admin_panel_isolation_regression.mjs
 
   wompi-scratch:
     runs-on: ubuntu-latest
