@@ -109,18 +109,20 @@ export async function handler(request: Request): Promise<Response> {
     } catch {
       return json({ success: false, code: "WOMPI_TEMPORARY_ERROR", state: "TEMPORARY_ERROR" }, 503, origin);
     }
+    // Keep provider outcomes in structured data: supabase-js hides non-2xx JSON
+    // behind FunctionsHttpError, which the admin panel cannot render as result data.
     if (provider.status === 404) return json({ success: false, code: "TRANSACTION_NOT_FOUND", state: "NOT_FOUND", provider_http_status: 404 }, 200, origin);
     if (provider.status === 401 || provider.status === 403)
-      return json({ success: false, code: "WOMPI_CREDENTIAL_INVALID", state: "UNAUTHORIZED", provider_http_status: provider.status }, 502, origin);
+      return json({ success: false, code: "WOMPI_CREDENTIAL_INVALID", state: "UNAUTHORIZED", provider_http_status: provider.status }, 200, origin);
     if (provider.status === 429 || provider.status >= 500)
       return json({ success: false, code: "WOMPI_TEMPORARY_ERROR", state: "TEMPORARY_ERROR", provider_http_status: provider.status }, 503, origin);
-    if (!provider.ok) return json({ success: false, code: "WOMPI_UPSTREAM_ERROR", state: "UPSTREAM_ERROR", provider_http_status: provider.status }, 502, origin);
+    if (!provider.ok) return json({ success: false, code: "WOMPI_UPSTREAM_ERROR", state: "UPSTREAM_ERROR", provider_http_status: provider.status }, 200, origin);
 
     const tx = provider.data?.data;
     if (!tx || String(tx.id ?? "") !== transactionId)
-      return json({ success: false, code: "WOMPI_RESPONSE_MISMATCH", state: "UPSTREAM_ERROR", provider_http_status: provider.status }, 502, origin);
+      return json({ success: false, code: "WOMPI_RESPONSE_MISMATCH", state: "UPSTREAM_ERROR", provider_http_status: provider.status }, 200, origin);
     const status = safeText(String(tx.status ?? "").toUpperCase(), /^[A-Z_]{1,32}$/);
-    if (!status) return json({ success: false, code: "WOMPI_RESPONSE_INVALID", state: "UPSTREAM_ERROR", provider_http_status: provider.status }, 502, origin);
+    if (!status) return json({ success: false, code: "WOMPI_RESPONSE_INVALID", state: "UPSTREAM_ERROR", provider_http_status: provider.status }, 200, origin);
     const amount = Number.isSafeInteger(tx.amount_in_cents) ? tx.amount_in_cents : null;
     const currency = safeText(String(tx.currency ?? "").toUpperCase(), /^[A-Z]{3}$/i, 3);
     const reference = safeText(String(tx.reference ?? ""), /^[A-Za-z0-9_-]{1,120}$/);
