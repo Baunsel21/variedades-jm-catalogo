@@ -1,10 +1,17 @@
 const EXPECTED_PROJECT_ID = "xfrxvpzmderenmudegqt";
-const ALLOWED_ORIGIN = "https://xfrxvpzmderenmudegqt.supabase.co";
+const ALLOWED_ORIGINS = new Set<string>([
+  "https://xfrxvpzmderenmudegqt.supabase.co",
+  "https://8765-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer",
+]);
 const WOMPI_SANDBOX_TRANSACTIONS = "https://api.sandbox.payouts.wompi.co/v1/transactions/";
 const TX_PATTERN = /^[A-Za-z0-9_-]{1,120}$/;
 
+function isAllowedOrigin(origin: string | null): origin is string {
+  return origin !== null && ALLOWED_ORIGINS.has(origin);
+}
+
 function cors(origin: string | null) {
-  if (origin !== ALLOWED_ORIGIN) return {};
+  if (!isAllowedOrigin(origin)) return {};
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -48,11 +55,11 @@ function safeDate(value: unknown): string | null {
 export async function handler(request: Request): Promise<Response> {
   const origin = request.headers.get("origin");
   if (request.method === "OPTIONS") {
-    return origin === ALLOWED_ORIGIN
+    return isAllowedOrigin(origin)
       ? new Response("ok", { status: 200, headers: cors(origin) })
       : json({ success: false, code: "ORIGIN_NOT_ALLOWED" }, 403, origin);
   }
-  if (origin !== ALLOWED_ORIGIN) return json({ success: false, code: "ORIGIN_NOT_ALLOWED" }, 403, origin);
+  if (!isAllowedOrigin(origin)) return json({ success: false, code: "ORIGIN_NOT_ALLOWED" }, 403, origin);
   if (request.method !== "POST") return json({ success: false, code: "METHOD_NOT_ALLOWED" }, 405, origin);
 
   try {

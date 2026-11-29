@@ -10,8 +10,11 @@ import { stripTypeScriptTypes } from "node:module";
 const sourcePath = new URL("../supabase/functions/admin-wompi-transaction-read-sandbox/index.ts", import.meta.url);
 const source = readFileSync(sourcePath, "utf8");
 assert.match(source, /EXPECTED_PROJECT_ID = "xfrxvpzmderenmudegqt"/);
-assert.match(source, /ALLOWED_ORIGIN = "https:\/\/xfrxvpzmderenmudegqt\.supabase\.co"/);
+assert.match(source, /ALLOWED_ORIGINS = new Set<string>\(\[/);
+assert.match(source, /"https:\/\/xfrxvpzmderenmudegqt\.supabase\.co"/);
+assert.match(source, /"https:\/\/8765-iruz6enbbvbz3yret8sx2-a320424f\.us3\.manus\.computer"/);
 assert.doesNotMatch(source, /https:\/\/sirevya\.com\.co/);
+assert.doesNotMatch(source, /https:\/\/[^"\s]*\.manus\.space/);
 assert.match(source, /https:\/\/api\.sandbox\.payouts\.wompi\.co\/v1\/transactions\//);
 assert.doesNotMatch(source, /https:\/\/sandbox\.wompi\.co\/v1\/transactions\//);
 assert.match(source, /WOMPI_PRIVATE_KEY_TEST/);
@@ -36,6 +39,7 @@ const { handler } = await import(pathToFileURL(file).href);
 const ADMIN = "0b0a0c0d-0000-4000-8000-000000000001";
 const TX = "12193743-1794853192-78441";
 const ORIGIN = "https://xfrxvpzmderenmudegqt.supabase.co";
+const PANEL_ORIGIN = "https://8765-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer";
 let calls, isAdmin, userStatus, provider, throwProvider;
 const res = (status, data) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
 globalThis.fetch = async (url, init = {}) => {
@@ -67,6 +71,12 @@ assert.equal(response.status, 200);
 assert.equal(response.headers.get("access-control-allow-origin"), ORIGIN);
 assert.equal(response.headers.get("access-control-allow-methods"), "POST, OPTIONS");
 reset();
+response = await handler(new Request("https://edge.local/lookup", { method: "OPTIONS", headers: { origin: PANEL_ORIGIN } }));
+assert.equal(response.status, 200);
+assert.equal(response.headers.get("access-control-allow-origin"), PANEL_ORIGIN);
+assert.equal(response.headers.get("access-control-allow-methods"), "POST, OPTIONS");
+assert.equal(calls.length, 0);
+reset();
 response = await handler(request(baseBody));
 assert.equal(response.status, 200);
 let output = await response.json();
@@ -86,6 +96,15 @@ assert.equal(wompiCall.method, "GET");
 assert.equal(wompiCall.headers.Authorization, "Bearer prv_test_synthetic");
 assert.equal(calls.filter((call) => call.url.includes("wompi.co")).length, 1);
 assert.equal(calls.filter((call) => call.url.endsWith("/rest/v1/rpc/is_store_admin")).length, 1);
+noWrites();
+reset();
+response = await handler(request(baseBody, { origin: PANEL_ORIGIN }));
+assert.equal(response.status, 200);
+assert.equal(response.headers.get("access-control-allow-origin"), PANEL_ORIGIN);
+output = await response.json();
+assert.equal(output.state, "APPROVED");
+assert.equal(output.transaction.id, TX);
+assert.equal(calls.filter((call) => call.url.includes("wompi.co")).length, 1);
 noWrites();
 
 // Provider states are preserved and classified; absence is not a decline.
@@ -114,6 +133,7 @@ assert.equal(response.status, 503); assert.equal(output.state, "TEMPORARY_ERROR"
 // Fail closed before contacting Wompi for wrong origin/session/admin/project/key/request/method.
 reset(); response = await handler(request(baseBody, { origin: "https://evil.example" })); assert.equal(response.status, 403); noProviderCall(); noWrites();
 reset(); response = await handler(request(baseBody, { origin: "https://sirevya.com.co" })); assert.equal(response.status, 403); noProviderCall(); noWrites();
+reset(); response = await handler(request(baseBody, { origin: "https://hnlbbtnfmbnbkcgegufa.supabase.co" })); assert.equal(response.status, 403); noProviderCall(); noWrites();
 reset(); response = await handler(request(baseBody, { auth: "" })); assert.equal(response.status, 401); noProviderCall(); noWrites();
 reset(); userStatus = 401; response = await handler(request(baseBody)); assert.equal(response.status, 401); assert.equal((await response.json()).code, "ADMIN_SESSION_INVALID"); noProviderCall(); noWrites();
 reset(); isAdmin = false; response = await handler(request(baseBody)); assert.equal(response.status, 403); noProviderCall(); noWrites();
