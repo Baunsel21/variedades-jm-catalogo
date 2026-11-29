@@ -103,8 +103,11 @@ BEGIN
     'source',p_provider->>'source','created_at',p_provider->>'created_at',
     'finalized_at',p_provider->>'finalized_at','checked_at',p_provider->>'checked_at');
 
-  -- 2. Serialise with checkout/webhook/recovery paths for the same order and transaction.
-  PERFORM pg_advisory_xact_lock(hashtext('storefront-wompi-reference:'||v_ref));
+  -- 2. Use the exact reference lock held by finalize_inventory_reservation(text).
+  -- The common lock serializes the temporary reservation reactivation with a
+  -- normal webhook/finalize call. All recovery paths acquire reference first,
+  -- then transaction; finalize acquires only this reference lock.
+  PERFORM pg_advisory_xact_lock(hashtext('sirevya-ref:' || v_ref));
   PERFORM pg_advisory_xact_lock(hashtext('wompi-approved-recovery:'||v_tx));
 
   BEGIN
