@@ -104,3 +104,14 @@ jobs:
           SCRATCH_PGUSER: postgres
           SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_wompi_request_cancellation_scratch.sh
+
+  telegram-scratch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install isolated PostgreSQL server
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql postgresql-client
+      - name: Run Telegram outbox, tracking and scheduler PostgreSQL regression
+        run: bash tests/run_telegram_outbox_local.sh
