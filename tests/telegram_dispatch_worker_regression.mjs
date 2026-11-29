@@ -204,7 +204,7 @@ assert.doesNotMatch(trackingText, /aaaaaaaa-aaaa/);
 assert.match(formatTelegramNotification({ event_type: "order.shipped", payload: { order_reference: "JM-042", order_status: "ENVIADO" } }), /Pedido enviado.*Pedido: JM-042.*Estado del pedido: Enviado/s);
 assert.match(formatTelegramNotification({ event_type: "order.delivered", payload: { order_reference: "JM-042", order_status: "ENTREGADO" } }), /Pedido entregado.*Pedido: JM-042.*Estado del pedido: Entregado/s);
 const adminLinkRow = { event_type: "order.created", payload: { admin_order_id: syntheticId } };
-assert.equal(buildTelegramReplyMarkup(adminLinkRow).inline_keyboard, undefined, "sin URL de admin no crea un enlace de pedidos");
+assert.equal(buildTelegramReplyMarkup(adminLinkRow), null, "sin URL de admin no crea un enlace de pedidos");
 assert.equal(buildTelegramReplyMarkup(adminLinkRow, "http://sirevya.com.co/admin.html"), null, "rechaza URL admin sin HTTPS");
 assert.equal(buildTelegramReplyMarkup(adminLinkRow, "https://sirevya.com.co.evil.example/admin.html"), null, "no acepta dominios parecidos");
 assert.equal(buildTelegramReplyMarkup(adminLinkRow, "https://sirevya.com.co/admin.html?redirect=https://evil.example"), null, "no acepta query en configuración admin");
