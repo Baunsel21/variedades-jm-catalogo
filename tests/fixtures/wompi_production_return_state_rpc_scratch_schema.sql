@@ -21,10 +21,10 @@ CREATE SCHEMA IF NOT EXISTS extensions AUTHORIZATION postgres;
 CREATE EXTENSION pgcrypto WITH SCHEMA extensions;
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 
--- Minimal inventory stock sentinel. The candidate RPC must not change it.
+-- Minimal inventory quantity sentinel. The candidate RPC must not change it.
 CREATE TABLE public.products (
   id uuid PRIMARY KEY,
-  stock integer NOT NULL CHECK (stock >= 0)
+  quantity integer NOT NULL CHECK (quantity >= 0)
 );
 
 -- Only the columns consumed by the candidate RPC plus the coupon fields needed
@@ -32,9 +32,13 @@ CREATE TABLE public.products (
 CREATE TABLE public.orders (
   reference text PRIMARY KEY,
   items jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  subtotal bigint NOT NULL DEFAULT 0,
+  shipping bigint NOT NULL DEFAULT 0,
   total bigint NOT NULL,
   payment_method text NOT NULL,
   payment_status text NOT NULL,
+  city text,
   transaction_id text,
   phone text,
   coupon_id uuid,

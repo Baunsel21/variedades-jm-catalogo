@@ -402,4 +402,4 @@ BEGIN
 END;
 $no_writes$;
 
-SELECT 'PASS: RPC metadatos/roles/estados/vínculos/reintentos/reserva TTL 600s; sin escrituras sobre pedidos, stock, reservas ni cupones.' AS result;
+SELECT 'PASS: RPC metadatos/roles/estados/vínculos/reintentos/reserva TTL 600s; sin escrituras sobre pedidos, cantidad de inventario, reservas ni cupones.' AS result;

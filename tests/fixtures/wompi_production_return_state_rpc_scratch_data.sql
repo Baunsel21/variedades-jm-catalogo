@@ -2,7 +2,7 @@
 
 -- Synthetic fixtures only; every identifier starts with SCRATCH and every
 -- phone is an invalid placeholder sequence. No real customer/payment data.
-INSERT INTO public.products(id,stock)
+INSERT INTO public.products(id,quantity)
 VALUES
   ('20000000-0000-4000-8000-000000000001',7),
   ('20000000-0000-4000-8000-000000000002',3);
