@@ -540,6 +540,10 @@ BEGIN
   IF v_orders<>1 OR v_attempts<>2 OR v_reservations<>2
      OR (SELECT count(*) FROM public.inventory_reservations WHERE reference=v_reference
           AND lower(status)='active' AND expires_at>now())<>1
+     OR NOT EXISTS (SELECT 1 FROM public.storefront_wompi_payment_attempts a
+          WHERE a.order_reference=v_reference AND a.attempt_number=2
+            AND a.checkout_request_id=v_retry_request_id AND a.status='INITIATED'
+            AND a.transaction_id IS NULL)
      OR (SELECT expires_at FROM public.inventory_reservations WHERE reference=v_reference
           ORDER BY created_at LIMIT 1) IS DISTINCT FROM v_original_expiry
      OR (SELECT expires_at FROM public.inventory_reservations WHERE reference=v_reference
