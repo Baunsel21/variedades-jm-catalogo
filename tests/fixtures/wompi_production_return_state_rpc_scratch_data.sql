@@ -9,7 +9,7 @@ VALUES
   ('20000000-0000-4000-8000-000000000001','80000000-0000-4000-8000-000000000001','SCRATCH-PROD-1','Synthetic Scratch Product 1',7),
   ('20000000-0000-4000-8000-000000000002','80000000-0000-4000-8000-000000000001','SCRATCH-PROD-2','Synthetic Scratch Product 2',3);
 INSERT INTO public.storefront_coupons(id,code,discount_type,discount_value)
-VALUES ('40000000-0000-4000-8000-000000000001','SCRATCH20','percentage',20);
+VALUES ('40000000-0000-4000-8000-000000000001','SCRATCH20','percent',20);
 INSERT INTO public.storefront_coupon_redemptions(
   id,coupon_id,code,channel,reference,customer_hash,discount_total,status,expires_at,released_attempt_reference
 ) VALUES (
@@ -134,7 +134,8 @@ BEGIN
            WHEN c.n IN (19,20,21,22,23,25,26) THEN 'expired' ELSE 'active' END,
       CASE WHEN c.n=7 THEN transaction_timestamp()+interval '10 minutes'
            WHEN c.n=24 THEN transaction_timestamp()+interval '5 minutes'
-           WHEN c.n IN (19,20,21,22,23) THEN v_expires_at
+           WHEN c.n=19 THEN transaction_timestamp()-interval '1 minute'
+           WHEN c.n IN (20,21,22,23) THEN v_expires_at
            ELSE v_expires_at END,
       v_transaction_id,v_lock_terminal_at,c.lock_reconciliation,v_request_id
     );

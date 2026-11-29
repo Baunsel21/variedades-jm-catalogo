@@ -80,7 +80,12 @@ CREATE TABLE public.storefront_coupons (
   enabled boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  updated_by uuid
+  updated_by uuid,
+  CONSTRAINT storefront_coupons_discount_type_check
+    CHECK (discount_type IN ('percent','fixed_amount')),
+  CONSTRAINT storefront_coupons_discount_value_check
+    CHECK ((discount_type='percent' AND discount_value BETWEEN 1 AND 100)
+      OR (discount_type='fixed_amount' AND discount_value>0))
 );
 CREATE TABLE public.storefront_coupon_redemptions (
   id uuid PRIMARY KEY,
