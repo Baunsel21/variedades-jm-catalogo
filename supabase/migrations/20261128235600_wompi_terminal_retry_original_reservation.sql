@@ -387,7 +387,6 @@ BEGIN
          AND v_last.manual_verified_at IS NOT NULL
          AND v_last.checkout_request_id IS NOT NULL
          AND v_lock.checkout_request_id IS NOT NULL
-         AND v_last.terminal_at IS NOT NULL
          AND greatest(v_last.manual_verified_at,v_last.terminal_at,v_lock.terminal_at)+interval '15 minutes'<=v_now
          AND v_last.manual_verified_at>=v_last.created_at+interval '25 minutes'
          AND coalesce((v_reservation_window->>'valid')::boolean,false)
