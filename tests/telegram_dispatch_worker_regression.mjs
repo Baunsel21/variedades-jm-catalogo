@@ -209,6 +209,30 @@ assert.equal(buildTelegramReplyMarkup({
 for (const trackingUrl of ["https://user:pass@carrier.example.test/track", "https://192.168.1.10/track", "http://carrier.example.test/track"]) {
   assert.equal(buildTelegramReplyMarkup({ event_type: "order.tracking_created", payload: { tracking_url: trackingUrl } }), null, `rechaza destino inseguro: ${trackingUrl}`);
 }
+// Payment, reservation and fulfillment updates use the same Spanish labels as new-order messages.
+const paymentStatusFormatted = formatTelegramNotification({
+  event_type: "payment.approved",
+  payload: { order_reference: "PAY-STATUS-001", payment_method: "contra_entrega", payment_status: "APPROVED", total_cop: 25000 },
+});
+assert.match(paymentStatusFormatted, /Medio: Contraentrega/);
+assert.match(paymentStatusFormatted, /Estado: Aprobado/);
+assert.doesNotMatch(paymentStatusFormatted, /contra_entrega|APPROVED/);
+
+const reservationStatusFormatted = formatTelegramNotification({
+  event_type: "reservation.released",
+  payload: { reference: "RES-STATUS-001", payment_method: "wompi", payment_status: "PENDING", order_status: "IN_TRANSIT", reservation_status: "RELEASED" },
+});
+assert.match(reservationStatusFormatted, /Medio: Wompi/);
+assert.match(reservationStatusFormatted, /Estado de pago: Pendiente/);
+assert.match(reservationStatusFormatted, /Estado del pedido: En tránsito/);
+
+const fulfillmentStatusFormatted = formatTelegramNotification({
+  event_type: "order.shipped",
+  payload: { order_reference: "SHIP-STATUS-001", order_status: "IN_TRANSIT", payment_method: "pse" },
+});
+assert.match(fulfillmentStatusFormatted, /Estado del pedido: En tránsito/);
+assert.doesNotMatch(fulfillmentStatusFormatted, /IN_TRANSIT/);
+
 const paymentWithoutContact = formatTelegramNotification({ ...orderRow, event_type: "payment.approved" });
 assert.doesNotMatch(paymentWithoutContact, /Teléfono:|Dirección:/, "los estados de pago no repiten datos de entrega");
 const reservationFormatted = formatTelegramNotification({
