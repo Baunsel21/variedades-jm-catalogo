@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'sandbox/**'
+      - 'tests/run_storefront_city_shipping_scratch.sh'
+      - 'tests/fixtures/storefront_city_shipping_local_setup.sql'
+      - 'tests/storefront_city_shipping_local_regression.sql'
       - 'tests/wompi_expiry_reconciler_regression.mjs'
       - 'tests/wompi_approved_cart_guard_regression.mjs'
       - 'tests/wompi_production_return_recovery_regression.mjs'
@@ -24,6 +27,9 @@ on:
     branches: [main]
     paths:
       - 'sandbox/**'
+      - 'tests/run_storefront_city_shipping_scratch.sh'
+      - 'tests/fixtures/storefront_city_shipping_local_setup.sql'
+      - 'tests/storefront_city_shipping_local_regression.sql'
       - 'supabase/migrations/**'
       - 'tests/wompi_approved_cart_guard_regression.mjs'
       - 'tests/wompi_production_return_recovery_regression.mjs'
