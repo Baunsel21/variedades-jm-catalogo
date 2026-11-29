@@ -6,6 +6,9 @@ on:
     paths:
       - 'sandbox/**'
       - 'tests/wompi_expiry_reconciler_regression.mjs'
+      - 'tests/fixtures/order_tracking_audit_schema.sql'
+      - 'tests/order_tracking_audit_local_regression.sql'
+      - 'tests/run_order_tracking_audit_scratch.sh'
       - 'tests/wompi_approved_cart_guard_regression.mjs'
       - 'tests/wompi_production_return_recovery_regression.mjs'
       - 'tests/wompi_attempt_retry_webhook_regression.mjs'
@@ -64,6 +67,8 @@ jobs:
         run: node tests/wompi_attempt_retry_webhook_regression.mjs
       - name: Wompi expiry reconciler identity guard
         run: node tests/wompi_expiry_reconciler_regression.mjs
+      - name: Order tracking and audit PostgreSQL 17 regression
+        run: bash tests/run_order_tracking_audit_scratch.sh
 
   wompi-scratch:
     runs-on: ubuntu-latest
