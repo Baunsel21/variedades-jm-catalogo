@@ -231,17 +231,31 @@ function safeWhatsAppUrl(value) {
   return internationalDigits ? `https://wa.me/${internationalDigits}` : "";
 }
 
-export function buildTelegramReplyMarkup(row) {
+function safeAdminUrl(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw || raw.length > 2048 || /[\\u0000-\\u0020\\u007f]/.test(raw)) return "";
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return "";
+    if (url.pathname !== "/admin.html" || !url.hostname || url.hostname === "localhost" || url.hostname.endsWith(".localhost")) return "";
+    return url.origin + url.pathname;
+  } catch {
+    return "";
+  }
+}
+
+export function buildTelegramReplyMarkup(row, adminUrl = "") {
+  const safeAdmin = safeAdminUrl(adminUrl);
   const eventType = String(row?.event_type ?? "");
   const payload = row?.payload && typeof row.payload === "object" && !Array.isArray(row.payload)
     ? row.payload
     : {};
   const buttons = [];
   const orderId = String(payload.admin_order_id ?? "");
-  if (validUuid(orderId) && (eventType === "order.created" || eventType.startsWith("order."))) {
+  if (safeAdmin && validUuid(orderId) && (eventType === "order.created" || eventType.startsWith("order."))) {
     buttons.push({
       text: "Abrir pedido",
-      url: `https://sirevya.com.co/admin.html?web_order=${encodeURIComponent(orderId)}`,
+      url: `${safeAdmin}?web_order=${encodeURIComponent(orderId)}`,
     });
   }
   const trackingUrl = safeTrackingUrl(payload.tracking_url);
@@ -624,7 +638,7 @@ export function createTelegramDispatchHandler({
       let telegramResponse;
       let telegramBody;
       try {
-        const replyMarkup = buildTelegramReplyMarkup(row);
+        const replyMarkup = buildTelegramReplyMarkup(row, envValue(env, "SIREVYA_ADMIN_URL"));
         telegramResponse = await fetcher(`https://api.telegram.org/bot${botToken}/sendMessage`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
