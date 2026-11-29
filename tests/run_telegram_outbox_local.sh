@@ -75,6 +75,6 @@ sudo -u postgres createdb --port="$PGPORT" "$DB_NO_MOVEMENTS"
 sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 --port="$PGPORT" -d "$DB_NO_MOVEMENTS" < "$FIXTURE"
 sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 --port="$PGPORT" -d "$DB_NO_MOVEMENTS" -c "DROP TABLE public.inventory_movements"
 sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 --port="$PGPORT" -d "$DB_NO_MOVEMENTS" < "$MIGRATION"
-sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 --port="$PGPORT" -d "$DB_NO_MOVEMENTS" -f "$ROOT/tests/telegram_optional_inventory_movements_regression.sql"
+sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 --port="$PGPORT" -d "$DB_NO_MOVEMENTS" < "$ROOT/tests/telegram_optional_inventory_movements_regression.sql"
 sudo -u postgres dropdb --if-exists --port="$PGPORT" "$DB_NO_MOVEMENTS" >/dev/null
 printf '%s\n' 'run_telegram_outbox_local: PASS (mock extensions only; no network; temporary DB dropped)'
