@@ -393,20 +393,30 @@ BEGIN
          AND coalesce((v_reservation_window->>'valid')::boolean,false)
          AND coalesce((v_reservation_window->>'expired')::boolean,false)
          AND upper(coalesce(v_order.payment_status,''))='PENDING' AND v_order.transaction_id IS NULL
-         AND EXISTS (SELECT 1 FROM public.storefront_wompi_checkout_requests r
-           WHERE r.request_id=v_last.checkout_request_id AND r.reference=v_reference
-             AND r.attempt_reference=v_last.attempt_reference AND r.cart_hash=lower(p_cart_hash)
-             AND r.customer_phone_hash=v_phone_hash AND r.state='no_transaction_verified'
-             AND r.order_created_by_request=true
-             AND r.manual_verified_at IS NOT DISTINCT FROM v_last.manual_verified_at
-             AND r.expires_at IS NOT NULL
-             AND v_last.manual_verified_at>=r.expires_at+interval '15 minutes')
-         AND EXISTS (SELECT 1 FROM public.storefront_wompi_checkout_requests retry
-           WHERE retry.request_id=v_lock.checkout_request_id
-             AND retry.request_id<>v_last.checkout_request_id AND retry.reference=v_reference
-             AND retry.state='order_created' AND retry.attempt_reference IS NULL
-             AND retry.customer_phone_hash=v_phone_hash AND retry.cart_hash=lower(p_cart_hash)
-             AND retry.expires_at=v_lock.expires_at)
+         AND EXISTS (SELECT 1 FROM public.storefront_wompi_checkout_requests current_retry
+           WHERE current_retry.request_id=v_lock.checkout_request_id AND current_retry.reference=v_reference
+             AND current_retry.state='order_created' AND current_retry.customer_phone_hash=v_phone_hash
+             AND current_retry.cart_hash=lower(p_cart_hash) AND current_retry.expires_at=v_lock.expires_at
+             AND (
+               (current_retry.request_id=v_last.checkout_request_id
+                AND current_retry.attempt_reference=v_last.attempt_reference
+                AND current_retry.order_created_by_request=true
+                AND current_retry.manual_verified_at IS NOT DISTINCT FROM v_last.manual_verified_at
+                AND v_last.manual_verified_at>=(v_reservation_window->>'expiresAt')::timestamptz+interval '15 minutes')
+               OR
+               (current_retry.request_id<>v_last.checkout_request_id
+                AND current_retry.attempt_reference IS NULL
+                AND EXISTS (SELECT 1 FROM public.storefront_wompi_checkout_requests original_request
+                  WHERE original_request.request_id=v_last.checkout_request_id AND original_request.reference=v_reference
+                    AND original_request.attempt_reference=v_last.attempt_reference
+                    AND original_request.cart_hash=lower(p_cart_hash)
+                    AND original_request.customer_phone_hash=v_phone_hash
+                    AND original_request.state='no_transaction_verified'
+                    AND original_request.order_created_by_request=true
+                    AND original_request.manual_verified_at IS NOT DISTINCT FROM v_last.manual_verified_at
+                    AND original_request.expires_at IS NOT NULL
+                    AND v_last.manual_verified_at>=original_request.expires_at+interval '15 minutes'))
+             ))
          AND EXISTS (SELECT 1 FROM public.storefront_wompi_recovery_audit a
            WHERE a.request_id=v_last.checkout_request_id AND a.order_reference=v_reference
              AND a.attempt_reference=v_last.attempt_reference AND a.action='NO_TRANSACTION_VERIFIED'
