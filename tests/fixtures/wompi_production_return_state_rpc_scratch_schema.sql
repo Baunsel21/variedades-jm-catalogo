@@ -70,15 +70,34 @@ CREATE TABLE public.inventory_reservations (
 CREATE TABLE public.storefront_coupons (
   id uuid PRIMARY KEY,
   code text NOT NULL,
-  redeemed_count integer NOT NULL DEFAULT 0
+  discount_type text NOT NULL,
+  discount_value bigint NOT NULL,
+  minimum_subtotal bigint NOT NULL DEFAULT 0,
+  global_limit integer,
+  per_customer_limit integer,
+  starts_at timestamptz,
+  end_at timestamptz,
+  enabled boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  updated_by uuid
 );
 CREATE TABLE public.storefront_coupon_redemptions (
   id uuid PRIMARY KEY,
+  coupon_id uuid NOT NULL REFERENCES public.storefront_coupons(id) ON DELETE RESTRICT,
+  code text NOT NULL,
+  channel text NOT NULL,
   reference text NOT NULL,
-  status text NOT NULL,
+  customer_hash text NOT NULL,
   discount_total bigint NOT NULL,
-  released_attempt_reference text,
-  updated_at timestamptz NOT NULL DEFAULT now()
+  status text NOT NULL DEFAULT 'reserved',
+  expires_at timestamptz NOT NULL,
+  reconciliation_required boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  redeemed_at timestamptz,
+  released_at timestamptz,
+  released_attempt_reference text
 );
 
 CREATE TABLE public.storefront_wompi_checkout_requests (

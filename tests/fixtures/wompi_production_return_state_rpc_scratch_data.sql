@@ -8,10 +8,14 @@ INSERT INTO public.products(id,user_id,code,name,quantity)
 VALUES
   ('20000000-0000-4000-8000-000000000001','80000000-0000-4000-8000-000000000001','SCRATCH-PROD-1','Synthetic Scratch Product 1',7),
   ('20000000-0000-4000-8000-000000000002','80000000-0000-4000-8000-000000000001','SCRATCH-PROD-2','Synthetic Scratch Product 2',3);
-INSERT INTO public.storefront_coupons(id,code,redeemed_count)
-VALUES ('40000000-0000-4000-8000-000000000001','SCRATCH20',0);
-INSERT INTO public.storefront_coupon_redemptions(id,reference,status,discount_total,released_attempt_reference)
-VALUES ('50000000-0000-4000-8000-000000000001','JMRES-SCRATCH-RETURN-STATE-0012','reserved',100,NULL);
+INSERT INTO public.storefront_coupons(id,code,discount_type,discount_value)
+VALUES ('40000000-0000-4000-8000-000000000001','SCRATCH20','percentage',20);
+INSERT INTO public.storefront_coupon_redemptions(
+  id,coupon_id,code,channel,reference,customer_hash,discount_total,status,expires_at,released_attempt_reference
+) VALUES (
+  '50000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001',
+  'SCRATCH20','wompi','JMRES-SCRATCH-RETURN-STATE-0012',repeat('c',64),100,'reserved',now()+interval '10 minutes',NULL
+);
 
 DO $seed$
 DECLARE

@@ -160,7 +160,7 @@ BEGIN
       WHEN 5 THEN 'de9e160d30f3bec851391df3a64b9a0235c3009bceaaf9378c490a7d2e3e1024'
       WHEN 6 THEN '82c8bf8373b02994e08562aa83a8063eab7adc28c296a80cd72f751a1eebf65c'
       WHEN 16 THEN '6f8c325d7553bb3aa63cdffeca6797b4f60c74a8b797dae2ee0c18c397c46196'
-      ELSE encode(extensions.digest(public._storefront_coupon_normalized_phone(lpad(c.n::text,10,'0')),'sha256'),'hex')
+      ELSE encode(extensions.digest(lpad(c.n::text,10,'0'),'sha256'),'hex')
     END;
     v_result := public.read_storefront_wompi_return_state(
       v_request_id,v_reference,v_attempt_reference,v_phone_hash
