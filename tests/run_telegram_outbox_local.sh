@@ -66,4 +66,14 @@ run_sql "$SCHEDULER_MIGRATION"
 run_sql "$SCHEDULER_MIGRATION"
 run_sql "$REGRESSION"
 run_sql "$SCHEDULER_REGRESSION"
+
+# Second disposable database: prove the base migration also succeeds when the
+# optional inventory_movements source table is absent (as in Sandbox).
+DB_NO_MOVEMENTS="${DB}_no_inventory_movements"
+db_psql -d postgres -c "CREATE DATABASE \\"$DB_NO_MOVEMENTS\\""
+sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 --port="$PGPORT" -d "$DB_NO_MOVEMENTS" < "$FIXTURE"
+sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 --port="$PGPORT" -d "$DB_NO_MOVEMENTS" -c "DROP TABLE public.inventory_movements"
+sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 --port="$PGPORT" -d "$DB_NO_MOVEMENTS" < "$MIGRATION"
+sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 --port="$PGPORT" -d "$DB_NO_MOVEMENTS" -f "$ROOT/tests/telegram_optional_inventory_movements_regression.sql"
+sudo -u postgres dropdb --if-exists --port="$PGPORT" "$DB_NO_MOVEMENTS" >/dev/null
 printf '%s\n' 'run_telegram_outbox_local: PASS (mock extensions only; no network; temporary DB dropped)'
