@@ -400,8 +400,8 @@ export function formatTelegramNotification(row) {
   } else if (eventType.startsWith("payment.")) {
     const method = safeSingleLine(payload.payment_method, 40);
     const payment = safeSingleLine(payload.payment_status, 32);
-    if (method) lines.push(`Medio: ${method}`);
-    if (payment) lines.push(`Estado: ${payment}`);
+    if (method) lines.push(`Medio: ${humanPaymentMethod(method)}`);
+    if (payment) lines.push(`Estado: ${humanStatus(payment)}`);
     const amount = formatCop(payload.total_cop);
     if (amount) lines.push(`Total: ${amount}`);
   } else if (eventType.startsWith("inventory.")) {
@@ -419,9 +419,9 @@ export function formatTelegramNotification(row) {
     const payment = safeSingleLine(payload.payment_status, 32);
     const order = safeSingleLine(payload.order_status, 32);
     const amount = formatCop(payload.total_cop);
-    if (method) lines.push(`Medio: ${method}`);
-    if (payment) lines.push(`Estado de pago: ${payment}`);
-    if (order) lines.push(`Estado del pedido: ${order}`);
+    if (method) lines.push(`Medio: ${humanPaymentMethod(method)}`);
+    if (payment) lines.push(`Estado de pago: ${humanStatus(payment)}`);
+    if (order) lines.push(`Estado del pedido: ${humanStatus(order)}`);
     if (amount) lines.push(`Total: ${amount}`);
     if (status) lines.push(`Estado: ${status}`);
     if (reservationReference && reservationReference !== orderReference) {
@@ -435,7 +435,7 @@ export function formatTelegramNotification(row) {
     const deliveryAddress = safeSingleLine(payload.delivery_address, 200);
     const method = safeSingleLine(payload.payment_method, 40);
     const amount = formatCop(payload.total_cop);
-    if (status) lines.push(`Estado del pedido: ${status}`);
+    if (status) lines.push(`Estado del pedido: ${humanStatus(status)}`);
     if (carrier) lines.push(`Transportadora: ${carrier}`);
     if (trackingNumber) lines.push(`Guía: ${trackingNumber}`);
     if (phone) lines.push(`Teléfono: ${phone}`);
@@ -446,8 +446,8 @@ export function formatTelegramNotification(row) {
     const status = safeSingleLine(payload.order_status, 32);
     const method = safeSingleLine(payload.payment_method, 40);
     const amount = formatCop(payload.total_cop);
-    if (method) lines.push(`Medio: ${method}`);
-    if (status) lines.push(`Estado: ${status}`);
+    if (method) lines.push(`Medio: ${humanPaymentMethod(method)}`);
+    if (status) lines.push(`Estado: ${humanStatus(status)}`);
     if (amount) lines.push(`Total: ${amount}`);
   }
 
