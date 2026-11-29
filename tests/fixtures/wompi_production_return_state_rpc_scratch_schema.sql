@@ -19,11 +19,16 @@ $roles$;
 
 CREATE SCHEMA IF NOT EXISTS extensions AUTHORIZATION postgres;
 CREATE EXTENSION pgcrypto WITH SCHEMA extensions;
-GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+CREATE SCHEMA auth;
+CREATE TABLE auth.users(id uuid PRIMARY KEY);
+GRANT USAGE ON SCHEMA public,auth,extensions TO anon,authenticated,service_role;
 
 -- Minimal inventory quantity sentinel. The candidate RPC must not change it.
 CREATE TABLE public.products (
   id uuid PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES auth.users(id),
+  code text NOT NULL,
+  name text NOT NULL,
   quantity integer NOT NULL CHECK (quantity >= 0)
 );
 

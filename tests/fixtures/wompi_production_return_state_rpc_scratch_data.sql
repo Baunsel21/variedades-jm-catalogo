@@ -2,10 +2,12 @@
 
 -- Synthetic fixtures only; every identifier starts with SCRATCH and every
 -- phone is an invalid placeholder sequence. No real customer/payment data.
-INSERT INTO public.products(id,quantity)
+INSERT INTO auth.users(id)
+VALUES ('80000000-0000-4000-8000-000000000001');
+INSERT INTO public.products(id,user_id,code,name,quantity)
 VALUES
-  ('20000000-0000-4000-8000-000000000001',7),
-  ('20000000-0000-4000-8000-000000000002',3);
+  ('20000000-0000-4000-8000-000000000001','80000000-0000-4000-8000-000000000001','SCRATCH-PROD-1','Synthetic Scratch Product 1',7),
+  ('20000000-0000-4000-8000-000000000002','80000000-0000-4000-8000-000000000001','SCRATCH-PROD-2','Synthetic Scratch Product 2',3);
 INSERT INTO public.storefront_coupons(id,code,redeemed_count)
 VALUES ('40000000-0000-4000-8000-000000000001','SCRATCH20',0);
 INSERT INTO public.storefront_coupon_redemptions(id,reference,status,discount_total,released_attempt_reference)
