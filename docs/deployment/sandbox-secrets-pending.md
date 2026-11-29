@@ -4,13 +4,13 @@ Esta guía solo se refiere al proyecto Supabase Sandbox `xfrxvpzmderenmudegqt`. 
 
 ## Recuperación excepcional Wompi
 
-Secret requerido por Edge Function `admin-wompi-exceptional-recovery-sandbox`:
+Secreto requerido por Edge Function `admin-wompi-exceptional-recovery-sandbox`:
 
-- `WOMPI_PRIVATE_KEY_TEST`: llave privada de **pruebas** Wompi. Debe comenzar por `prv_test_`.
+- `WOMPI_PRIVATE_KEY_TEST`: el nombre está presente en Edge Function Secrets del proyecto Sandbox `xfrxvpzmderenmudegqt` (confirmado visualmente el 29-11-2026). También están presentes `WOMPI_INTEGRITY_SECRET_TEST` y `WOMPI_EVENT_SECRET_TEST`. No se leyeron valores; por ello no se verificó el prefijo del valor, que la función valida en servidor antes de usarlo. Los nombres sin sufijo `TEST` también existen en ambos proyectos y no deben confundirse con las credenciales de prueba.
 
 Configurarla en Supabase Dashboard → proyecto `xfrxvpzmderenmudegqt` → Edge Functions → Secrets (o configuración de secretos del proyecto Edge). No pegar ni guardar su valor en este repositorio. La Function solo la usa en servidor para `GET https://sandbox.wompi.co/v1/transactions/{transaction_id}` y no debe sustituirse por una llave `prv_prod_`.
 
-No se ha podido verificar desde las herramientas disponibles si el nombre está configurado. Tras provisionarla, primero comprobar la transacción directamente mediante la Function; no ejecutar la RPC de recuperación antes de contar con estado `APPROVED` actual y coincidencia de referencia, monto, moneda e identidad. El pedido `SBX-3086EB92C2A246DCAB8FB4058717DA11` permanece sin recuperar.
+La verificación de solo lectura de nombres se realizó en la URL del Dashboard cuyo project ID es `xfrxvpzmderenmudegqt`; Production es `hnlbbtnfmbnbkcgegufa`. La etiqueta visual `main PRODUCTION` es el nombre/etiqueta de la rama y no sustituye la comprobación del project ID. Las funciones temporales de consulta disponibles están cerradas (`410`); la función excepcional activa consulta Wompi y luego invoca la RPC de recuperación en la misma petición. Por eso no se invocó: aún no hay una ruta activa que permita verificar una transacción sin riesgo de modificar el pedido. El pedido `SBX-3086EB92C2A246DCAB8FB4058717DA11` permanece sin recuperar.
 
 ## Telegram (PR #141)
 
