@@ -27,6 +27,11 @@ db_create
 db_psql -d "$DB" -f tests/wompi_request_cancellation_scratch_setup.sql >/tmp/sirevya_wompi_prod_rpc_setup.log 2>&1 || { tail -100 /tmp/sirevya_wompi_prod_rpc_setup.log; exit 1; }
 db_psql -d "$DB" -f supabase/migrations/20261116070000_wompi_request_cancellation_manual_recovery.sql >/tmp/sirevya_wompi_candidate_migration.log 2>&1 || { tail -120 /tmp/sirevya_wompi_candidate_migration.log; exit 1; }
 db_psql -d "$DB" -f supabase/migrations/20261128233000_fix_cod_coupon_original_subtotal_column.sql >/tmp/sirevya_cod_coupon_fix.log 2>&1 || { tail -100 /tmp/sirevya_cod_coupon_fix.log; exit 1; }
+db_psql -d "$DB" -f supabase/migrations/20261128204500_wompi_production_return_state_read_rpc.sql >/tmp/sirevya_wompi_return_state_rpc.log 2>&1 || { tail -120 /tmp/sirevya_wompi_return_state_rpc.log; exit 1; }
+db_psql -d "$DB" -f supabase/migrations/20261128235500_wompi_checkout_approved_guard.sql >/tmp/sirevya_wompi_approved_checkout_guard.log 2>&1 || { tail -80 /tmp/sirevya_wompi_approved_checkout_guard.log; exit 1; }
+db_psql -d "$DB" -f supabase/migrations/20261128235600_wompi_terminal_retry_original_reservation.sql >/tmp/sirevya_wompi_terminal_retry_migration.log 2>&1 || { tail -140 /tmp/sirevya_wompi_terminal_retry_migration.log; exit 1; }
+db_psql -d "$DB" -f tests/fixtures/wompi_production_return_state_rpc_scratch_data.sql
+db_psql -d "$DB" -f tests/wompi_production_return_state_rpc_scratch_assertions.sql
 db_psql -d "$DB" -f tests/wompi_request_cancellation_scratch_regression.sql
 
 # Two simultaneous starts with one UUID must converge on the same request row.
@@ -66,4 +71,7 @@ if [[ "$successes" != "1" || "$denials" != "1" ]]; then echo "FAIL: publish fenc
 after_qty="$(db_psql -X -A -t -v ON_ERROR_STOP=1 -d "$DB" -c "SELECT quantity FROM public.products WHERE id='11111111-1111-4111-8111-111111111111';")"
 final_state="$(db_psql -X -A -t -v ON_ERROR_STOP=1 -d "$DB" -c "SELECT (SELECT state FROM public.storefront_wompi_checkout_requests WHERE request_id='$publish_req')||'|'||(SELECT count(*) FROM public.orders WHERE reference='$publish_ref')||'|'||(SELECT count(*) FROM public.inventory_reservations WHERE reference='$publish_ref' AND lower(status)='active' AND expires_at>now());")"
 if [[ "$before_qty" != "$after_qty" || "$final_state" != "published|1|1" ]]; then echo "FAIL: final order/reservation/quantity invariant failed ($final_state, qty=$before_qty/$after_qty)." >&2; exit 1; fi
-printf 'PASS: PostgreSQL 17 scratch; exact catalog-derived production RPC/schema baseline; candidate migration compiled; request/cancellation/recovery, cross-request reservation isolation, concurrency and one-shot publish passed; Wompi coupon prepare/resume retained one order/hold/redemption/attempt; no-coupon COD is idempotent; coupon COD now persists original subtotal and is idempotent; inventory quantity unchanged; database dropped.\n'
+
+db_psql -d "$DB" -f tests/wompi_terminal_retry_original_reservation_scratch.sql
+
+printf 'PASS: PostgreSQL 17 scratch; catalog-derived schema; candidate migrations 204500, 235500 and 235600 applied in order; return-state RPC security/read-only/status matrix, terminal deadline, approved guard, audited manual recovery accepted/rejected, original reservation/600-second TTL, 15-minute grace, retries, idempotency and inventory invariants passed; disposable database dropped.\n'

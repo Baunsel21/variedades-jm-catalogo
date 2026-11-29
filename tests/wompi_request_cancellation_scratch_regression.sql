@@ -61,7 +61,7 @@ DO $test$
 DECLARE v jsonb; v2 jsonb; v_result jsonb; v_ref text; v_req uuid; v_attempt text; v_snapshot text;
   v_cart text; v_phone_hash text; v_phone text; v_quote jsonb; v_items jsonb; v_admin uuid:='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   v_count bigint; v_stock integer; v_table text; v_privilege text; v_function text;
-  v_cod_error text; v_cod_sqlstate text; v_inventory_ref text;
+  v_cod_error text; v_cod_sqlstate text; v_inventory_ref text; v_begin_args jsonb;
   v_candidate_functions text[]:=ARRAY[
     'start_storefront_wompi_checkout_request','advance_storefront_wompi_checkout_request',
     'cancel_storefront_wompi_checkout_request','publish_storefront_wompi_checkout_request',
@@ -220,10 +220,16 @@ BEGIN
   IF coalesce((v_result->>'success')::boolean,false) IS DISTINCT FROM true THEN RAISE EXCEPTION 'FAIL: claim recovered request: %',v_result; END IF;
   v_result:=public.advance_storefront_wompi_checkout_request(v_req,v->>'snapshot_hash','mark_existing_order','{}'::jsonb);
   IF coalesce((v_result->>'success')::boolean,false) IS DISTINCT FROM true THEN RAISE EXCEPTION 'FAIL: existing order link failed: %',v_result; END IF;
-  v_result:=public.advance_storefront_wompi_checkout_request(v_req,v->>'snapshot_hash','begin_attempt',
-    jsonb_build_object('p_customer_name','Synthetic Scratch Buyer','p_customer_phone',v_phone,'p_city','Cali',
-      'p_address','Scratch Address','p_neighborhood','Scratch','p_expected_quote',v_quote,'p_cart_hash',v->>'cart_hash',
-      'p_is_new_order',true,'p_expiration_time',now()+interval '10 minutes','p_amount_in_cents',200000));
+  v_begin_args:=jsonb_build_object('p_customer_name','Synthetic Scratch Buyer','p_customer_phone',v_phone,'p_city','Cali',
+    'p_address','Scratch Address','p_neighborhood','Scratch','p_expected_quote',v_quote,'p_cart_hash',v->>'cart_hash',
+    'p_is_new_order',true,'p_expiration_time',now()+interval '10 minutes','p_amount_in_cents',200000);
+  UPDATE public.storefront_wompi_checkout_requests SET manual_verified_at=NULL WHERE request_id=v_req;
+  v_result:=public.advance_storefront_wompi_checkout_request(v_req,v->>'snapshot_hash','begin_attempt',v_begin_args);
+  IF v_result->>'code' IS DISTINCT FROM 'WOMPI_ATTEMPT_HISTORY_REQUIRED' THEN
+    RAISE EXCEPTION 'FAIL: a stale no-attempt order without the manual attestation was not blocked: %',v_result;
+  END IF;
+  UPDATE public.storefront_wompi_checkout_requests SET manual_verified_at=now()-interval '16 minutes' WHERE request_id=v_req;
+  v_result:=public.advance_storefront_wompi_checkout_request(v_req,v->>'snapshot_hash','begin_attempt',v_begin_args);
   IF coalesce((v_result->>'success')::boolean,false) IS DISTINCT FROM true THEN RAISE EXCEPTION 'FAIL: first verified attempt not issued: %',v_result; END IF;
   v_attempt:=v_result->>'attempt_reference';
   IF (SELECT count(*) FROM public.orders WHERE reference=v_ref)<>1
@@ -247,9 +253,12 @@ BEGIN
   IF v_result->>'state'<>'published' OR v_result->>'released'<>'false' OR v_result->>'manual_recovery_required'<>'true' THEN
     RAISE EXCEPTION 'FAIL: cancel after signature publication changed or released protected state: %',v_result;
   END IF;
-  UPDATE public.storefront_wompi_payment_attempts SET created_at=now()-interval '40 minutes' WHERE attempt_reference=v_attempt;
-  UPDATE public.storefront_wompi_checkout_requests SET expires_at=now()-interval '20 minutes' WHERE request_id=v_req;
-  UPDATE public.inventory_reservations SET expires_at=now()-interval '1 minute' WHERE reference=v_ref;
+  UPDATE public.storefront_wompi_payment_attempts SET created_at=now()-interval '60 minutes' WHERE attempt_reference=v_attempt;
+  UPDATE public.storefront_wompi_checkout_requests SET created_at=now()-interval '65 minutes',
+    published_at=now()-interval '60 minutes',expires_at=now()-interval '55 minutes' WHERE request_id=v_req;
+  UPDATE public.orders SET created_at=now()-interval '65 minutes' WHERE reference=v_ref;
+  UPDATE public.inventory_reservations SET created_at=now()-interval '65 minutes',
+    expires_at=now()-interval '55 minutes' WHERE reference=v_ref;
   v_result:=public.verify_storefront_wompi_no_transaction(v_attempt,v_admin,true);
   IF coalesce((v_result->>'success')::boolean,false) IS DISTINCT FROM true OR v_result->>'reservation_released'<>'false' THEN
     RAISE EXCEPTION 'FAIL: manual no-transaction attestation failed: %',v_result;
@@ -261,6 +270,8 @@ BEGIN
   END IF;
   UPDATE public.storefront_wompi_payment_attempts SET manual_verified_at=now()-interval '16 minutes' WHERE attempt_reference=v_attempt;
   UPDATE public.storefront_wompi_checkout_requests SET manual_verified_at=now()-interval '16 minutes' WHERE request_id=v_req;
+  UPDATE public.storefront_wompi_recovery_audit SET attested_at=now()-interval '16 minutes'
+   WHERE attempt_reference=v_attempt AND action='NO_TRANSACTION_VERIFIED';
   v2:=public.start_storefront_wompi_checkout_request(v_req,v_ref,v->>'snapshot_hash',v->>'cart_hash',v->>'phone_hash');
   IF v2->>'request_state'<>'started' THEN RAISE EXCEPTION 'FAIL: manually verified attempt did not resume after grace: %',v2; END IF;
   v_result:=public.prepare_storefront_wompi_manual_retry_lock(v_req,v->>'snapshot_hash','Synthetic Scratch Buyer',v_phone,

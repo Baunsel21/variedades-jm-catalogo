@@ -33,6 +33,7 @@ type Quote = {
 };
 
 import { parseCheckoutCedula } from "./cedula.mjs";
+import { decideApprovedCartGuard } from "../_shared/wompi_checkout_approved_guard.ts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const COUPON_PATTERN = /^[A-Z0-9][A-Z0-9_-]{0,63}$/;
@@ -275,11 +276,11 @@ async function verifyTerminalOrderHistory(supabaseUrl: string, serviceRoleKey: s
     if (!new Set(["terminal_grace", "released"]).has(String(lock?.status ?? "").toLowerCase()) ||
         String(lock?.transaction_id ?? "").trim() !== transactionId || lock?.reconciliation_required !== false ||
         String(lock?.customer_phone_hash ?? "") !== expectedPhoneHash || String(lock?.cart_hash ?? "").toLowerCase() !== expectedCartHash ||
-        !Number.isFinite(lockTerminalAt) || lockTerminalAt + WOMPI_TERMINAL_GRACE_MS > Date.now()) return false;
+        !Number.isFinite(lockTerminalAt)) return false;
 
     const attemptsUrl = new URL(`${supabaseUrl}/rest/v1/storefront_wompi_payment_attempts`);
     attemptsUrl.searchParams.set("order_reference", `eq.${reference}`);
-    attemptsUrl.searchParams.set("select", "order_reference,attempt_number,attempt_reference,environment,currency,amount_in_cents,status,transaction_id,terminal_at");
+    attemptsUrl.searchParams.set("select", "order_reference,attempt_number,attempt_reference,environment,currency,amount_in_cents,status,transaction_id,terminal_at,created_at");
     attemptsUrl.searchParams.set("order", "attempt_number.asc");
     attemptsUrl.searchParams.set("limit", "101");
     const attemptsResponse = await fetch(attemptsUrl.toString(), { headers: supabaseHeaders(serviceRoleKey) });
@@ -299,15 +300,61 @@ async function verifyTerminalOrderHistory(supabaseUrl: string, serviceRoleKey: s
           !TERMINAL_PAYMENT_STATUSES.has(status) ||
           String(attempt?.environment ?? "").trim().toLowerCase() !== "prod" || String(attempt?.currency ?? "").trim().toUpperCase() !== "COP" ||
           Number(attempt?.amount_in_cents) !== total * 100 || !attemptRef || !attemptTransaction ||
-          !Number.isFinite(terminalAt) || terminalAt + WOMPI_TERMINAL_GRACE_MS > Date.now() ||
+          !Number.isFinite(terminalAt) || !Number.isFinite(Date.parse(String(attempt?.created_at ?? ""))) ||
           seenAttemptRefs.has(attemptRef) || seenTransactions.has(attemptTransaction)) return false;
       expectedAttemptNumber += 1;
       seenAttemptRefs.add(attemptRef);
       seenTransactions.add(attemptTransaction);
     }
     const latestAttempt = attempts[attempts.length - 1];
-    return String(latestAttempt?.transaction_id ?? "").trim() === transactionId &&
-      String(latestAttempt?.status ?? "").trim().toUpperCase() === orderStatus;
+    if (String(latestAttempt?.transaction_id ?? "").trim() !== transactionId ||
+        String(latestAttempt?.status ?? "").trim().toUpperCase() !== orderStatus) return false;
+
+    const reservationsUrl = new URL(`${supabaseUrl}/rest/v1/inventory_reservations`);
+    reservationsUrl.searchParams.set("reference", `eq.${reference}`);
+    reservationsUrl.searchParams.set("select", "product_id,quantity,color,size,status,created_at,expires_at");
+    reservationsUrl.searchParams.set("order", "created_at.asc");
+    reservationsUrl.searchParams.set("limit", "101");
+    const reservationsResponse = await fetch(reservationsUrl.toString(), { headers: supabaseHeaders(serviceRoleKey) });
+    if (!reservationsResponse.ok) return false;
+    const reservations = await readJson(reservationsResponse);
+    if (!Array.isArray(reservations) || reservations.length < 1 || reservations.length > 100) return false;
+
+    for (const attempt of attempts) {
+      const attemptCreatedAt = Date.parse(String(attempt?.created_at ?? ""));
+      const issuedReservationRows = reservations.filter((row: any) => {
+        const createdAt = Date.parse(String(row?.created_at ?? ""));
+        const expiresAt = Date.parse(String(row?.expires_at ?? ""));
+        return Number.isFinite(createdAt) && Number.isFinite(expiresAt) && createdAt <= attemptCreatedAt && expiresAt > attemptCreatedAt;
+      });
+      if (!issuedReservationRows.length || canonicalReturnCart(issuedReservationRows) !== cart ||
+          issuedReservationRows.some((row: any) => {
+            const createdAt = Date.parse(String(row?.created_at ?? ""));
+            const expiresAt = Date.parse(String(row?.expires_at ?? ""));
+            return !Number.isFinite(createdAt) || !Number.isFinite(expiresAt) || expiresAt-createdAt > 600_001;
+          })) return false;
+    }
+
+    const latestCreatedAt = Date.parse(String(latestAttempt?.created_at ?? ""));
+    const latestReservationRows = reservations.filter((row: any) => {
+      const createdAt = Date.parse(String(row?.created_at ?? ""));
+      const expiresAt = Date.parse(String(row?.expires_at ?? ""));
+      return Number.isFinite(createdAt) && Number.isFinite(expiresAt) && createdAt <= latestCreatedAt && expiresAt > latestCreatedAt;
+    });
+    const expiries = latestReservationRows.map((row: any) => Date.parse(String(row?.expires_at ?? ""))).filter(Number.isFinite);
+    const originalReservationActive = latestReservationRows.length > 0 &&
+      latestReservationRows.every((row: any) => {
+        const createdAt = Date.parse(String(row?.created_at ?? ""));
+        const expiresAt = Date.parse(String(row?.expires_at ?? ""));
+        return new Set(["active", "reserved", "pending"]).has(String(row?.status ?? "").toLowerCase()) &&
+          Number.isFinite(createdAt) && Number.isFinite(expiresAt) && expiresAt > Date.now() && expiresAt-createdAt <= 600_001;
+      }) && Math.max(...expiries)-Math.min(...expiries) <= 1000;
+    const terminalHistoryTimes = [lockTerminalAt, ...attempts.map((attempt: any) =>
+      Date.parse(String(attempt?.terminal_at ?? "")))];
+    const terminalHistoryDeadlineMs = terminalHistoryTimes.every(Number.isFinite)
+      ? Math.max(...terminalHistoryTimes) + WOMPI_TERMINAL_GRACE_MS : Number.NaN;
+    const terminalGraceElapsed = Number.isFinite(terminalHistoryDeadlineMs) && terminalHistoryDeadlineMs <= Date.now();
+    return originalReservationActive || terminalGraceElapsed;
   } catch {
     return false;
   }
@@ -438,6 +485,231 @@ async function advanceCheckoutRequest(
   });
 }
 
+function normalizeProductionRecoveryPhone(value: unknown): string {
+  const digits = String(value ?? "").replace(/\D/g, "").slice(-10);
+  return /^\d{10}$/.test(digits) ? digits : "";
+}
+function canonicalReturnCart(value: unknown): string {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 50) return "";
+  const rows: Array<{ id: string; qty: number; color: string; size: string }> = [];
+  for (const raw of value) {
+    const row = raw as any;
+    const id = String(row?.id ?? row?.product_id ?? "").trim().toLowerCase();
+    const qty = Number(row?.qty ?? row?.quantity);
+    const colorRaw = String(row?.color ?? "").trim().toLowerCase();
+    const sizeRaw = String(row?.size ?? "").trim().toLowerCase();
+    if (!UUID_PATTERN.test(id) || !Number.isSafeInteger(qty) || qty < 1 || qty > 100 ||
+        colorRaw.length > 100 || sizeRaw.length > 100) return "";
+    rows.push({ id, qty, color: ["", "sin color"].includes(colorRaw) ? "" : colorRaw,
+      size: ["", "unica", "única"].includes(sizeRaw) ? "" : sizeRaw });
+  }
+  const grouped = new Map<string, { id: string; qty: number; color: string; size: string }>();
+  for (const row of rows) {
+    const key = `${row.id}\u0000${row.color}\u0000${row.size}`;
+    const prior = grouped.get(key);
+    grouped.set(key, { ...row, qty: (prior?.qty ?? 0) + row.qty });
+  }
+  return JSON.stringify([...grouped.values()].sort((a, b) =>
+    a.id.localeCompare(b.id) || a.color.localeCompare(b.color) || a.size.localeCompare(b.size)));
+}
+function ambiguousReturnState(code: string, details: Record<string, unknown> = {}): Record<string, unknown> {
+  console.warn("WOMPI_PRODUCTION_RETURN_STATE_AMBIGUOUS", { code });
+  return { success: false, state: "AMBIGUOUS", code, safeToRetry: false, safeToRenew: false, ...details };
+}
+async function readProductionWompiReturnState(
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  reference: string,
+  checkoutRequestId: string,
+  attemptReference: string,
+  customerPhoneHash: string,
+  candidateTransactionId = "",
+): Promise<Record<string, unknown>> {
+  const lookup = await checkoutRequestRpc(supabaseUrl, serviceRoleKey, "read_storefront_wompi_return_state", {
+    p_request_id: checkoutRequestId,
+    p_reference: reference,
+    p_attempt_reference: attemptReference,
+    p_customer_phone_hash: customerPhoneHash,
+  });
+  const persisted = lookup.result;
+  if (!lookup.responseOk || persisted?.success !== true) {
+    return ambiguousReturnState(String(persisted?.code ?? "WOMPI_RETURN_STATE_UNVERIFIED"));
+  }
+  if (String(persisted.reference ?? "") !== reference || String(persisted.checkoutRequestId ?? "") !== checkoutRequestId ||
+      String(persisted.attemptReference ?? "") !== attemptReference) {
+    return ambiguousReturnState("WOMPI_RETURN_REFERENCE_BINDING_UNVERIFIED");
+  }
+  const order = persisted.order;
+  const attempt = persisted.attempt;
+  const lock = persisted.lock;
+  const reservation = persisted.reservation;
+  const items = Array.isArray(reservation?.items) ? reservation.items : [];
+  const amountInCents = Number(persisted.requestAmountInCents);
+  const attemptAmount = Number(attempt?.amountInCents);
+  const orderTotal = Number(order?.total);
+  const requestState = String(persisted.requestState ?? "");
+  const attemptStatus = String(attempt?.status ?? "").trim().toUpperCase();
+  const orderStatus = String(order?.paymentStatus ?? "").trim().toUpperCase();
+  const reservationState = String(reservation?.state ?? "").trim().toUpperCase();
+  const transactionId = String(attempt?.transactionId ?? "").trim();
+  const orderTransactionId = String(order?.transactionId ?? "").trim();
+  const lockTransactionId = String(lock?.transactionId ?? "").trim();
+  const requestExpiryMs = Date.parse(String(persisted.requestExpiresAt ?? ""));
+  const reservationStartedMs = Date.parse(String(reservation?.startedAt ?? ""));
+  const reservationExpiryMs = Date.parse(String(reservation?.expiresAt ?? ""));
+  const lockExpiryMs = Date.parse(String(lock?.expiresAt ?? ""));
+  const attemptTerminalAtMs = Date.parse(String(attempt?.terminalAt ?? ""));
+  const lockTerminalAtMs = Date.parse(String(lock?.terminalAt ?? ""));
+  const terminalAtMs = Number.isFinite(attemptTerminalAtMs) && Number.isFinite(lockTerminalAtMs)
+    ? Math.max(attemptTerminalAtMs, lockTerminalAtMs) : Number.NaN;
+  const terminalGraceUntilMs = Number.isFinite(terminalAtMs) ? terminalAtMs + WOMPI_TERMINAL_GRACE_MS : Number.NaN;
+  const rpcTerminalAtMs = Date.parse(String(persisted.terminalAt ?? ""));
+  const rpcTerminalGraceUntilMs = Date.parse(String(persisted.terminalGraceUntil ?? ""));
+  const terminalGraceEvidenceConsistent = Number.isFinite(terminalAtMs) && Number.isFinite(terminalGraceUntilMs) &&
+    rpcTerminalAtMs === terminalAtMs && rpcTerminalGraceUntilMs === terminalGraceUntilMs;
+  const environment = String(attempt?.environment ?? "").trim().toLowerCase();
+  const currency = String(attempt?.currency ?? "").trim().toUpperCase();
+  const orderCart = canonicalReturnCart(order?.items);
+  const reservationCart = canonicalReturnCart(items);
+  if (!Number.isSafeInteger(amountInCents) || amountInCents <= 0 || attemptAmount !== amountInCents ||
+      !Number.isSafeInteger(orderTotal) || orderTotal <= 0 || orderTotal * 100 !== amountInCents ||
+      environment !== "prod" || currency !== "COP" || String(order?.reference ?? "") !== reference ||
+      String(attempt?.orderReference ?? "") !== reference || String(attempt?.checkoutRequestId ?? "") !== checkoutRequestId ||
+      String(attempt?.attemptReference ?? "") !== attemptReference ||
+      !["published", "terminal", "manual_recovery_required", "no_transaction_verified"].includes(requestState) ||
+      !["INITIATED", "PENDING", "APPROVED", "DECLINED", "ERROR", "VOIDED", "APPROVED_LATE"].includes(attemptStatus) ||
+      !["PENDING", "APPROVED", "DECLINED", "ERROR", "VOIDED", "APPROVED_LATE"].includes(orderStatus) ||
+      !["ACTIVE", "CONVERTED", "EXPIRED", "OTHER"].includes(reservationState) || reservation?.matchesOrder !== true ||
+      !Number.isFinite(requestExpiryMs) || !Number.isFinite(reservationStartedMs) || !Number.isFinite(reservationExpiryMs) ||
+      !Number.isFinite(lockExpiryMs) || !orderCart || orderCart !== reservationCart) {
+    return ambiguousReturnState("WOMPI_RETURN_STATE_UNVERIFIED");
+  }
+  const suppliedTransactionId = candidateTransactionId.trim();
+  if (suppliedTransactionId && !/^[A-Za-z0-9_-]{1,128}$/.test(suppliedTransactionId)) {
+    return ambiguousReturnState("WOMPI_RETURN_STATE_INPUT_INVALID");
+  }
+  const storedIds = [transactionId, orderTransactionId, lockTransactionId].filter(Boolean);
+  if (suppliedTransactionId && storedIds.some((id) => id !== suppliedTransactionId)) {
+    return ambiguousReturnState("WOMPI_RETURN_PROVIDER_MISMATCH");
+  }
+  const providerLookupId = transactionId || orderTransactionId || lockTransactionId || suppliedTransactionId;
+  const reservationEvidence = {
+    reference, checkoutRequestId, attemptReference,
+    reservationMatchesOrder: true,
+    reservationItems: items,
+    reservationState,
+    reservationStartedAt: String(reservation?.startedAt ?? ""),
+    reservationExpiresAt: String(reservation?.expiresAt ?? ""),
+    requestExpiresAt: String(persisted.requestExpiresAt ?? ""),
+    lockExpiresAt: String(lock?.expiresAt ?? ""),
+    amountInCents,
+    currency,
+    orderStatus,
+    attemptStatus,
+    reconciliationRequired: attemptStatus === "APPROVED_LATE" || order?.wompiReconciliationRequired === true ||
+      order?.couponReconciliationRequired === true || lock?.reconciliationRequired === true,
+    safeToRetry: false,
+    safeToRenew: false,
+    terminalAt: terminalGraceEvidenceConsistent ? String(persisted.terminalAt) : "",
+    terminalGraceUntil: terminalGraceEvidenceConsistent ? String(persisted.terminalGraceUntil) : "",
+  };
+  if (!providerLookupId) {
+    return { success: true, state: "AMBIGUOUS", providerStatus: "TRANSACTION_ID_REQUIRED", ...reservationEvidence };
+  }
+  const privateKey = Deno.env.get("WOMPI_PRIVATE_KEY")?.trim();
+  if (!privateKey) return ambiguousReturnState("WOMPI_RETURN_PROVIDER_CONFIG_UNVERIFIED", reservationEvidence);
+  let providerResponse: Response;
+  try {
+    providerResponse = await fetch(`https://production.wompi.co/v1/transactions/${encodeURIComponent(providerLookupId)}`, {
+      method: "GET", headers: { Authorization: `Bearer ${privateKey}`, Accept: "application/json" },
+    });
+  } catch {
+    return ambiguousReturnState("WOMPI_RETURN_PROVIDER_UNAVAILABLE", reservationEvidence);
+  }
+  if (!providerResponse.ok) return ambiguousReturnState("WOMPI_RETURN_PROVIDER_UNAVAILABLE", { ...reservationEvidence, providerHttpStatus: providerResponse.status });
+  const providerPayload = await readJson(providerResponse);
+  const tx = providerPayload?.data;
+  const providerStatus = String(tx?.status ?? "").trim().toUpperCase();
+  const providerId = String(tx?.id ?? "").trim();
+  const providerReference = String(tx?.reference ?? "").trim();
+  const providerAmount = Number(tx?.amount_in_cents ?? tx?.amountInCents);
+  const providerCurrency = String(tx?.currency ?? "").trim().toUpperCase();
+  if (providerId !== providerLookupId || providerReference !== attemptReference ||
+      providerAmount !== amountInCents || providerCurrency !== "COP") {
+    return ambiguousReturnState("WOMPI_RETURN_PROVIDER_MISMATCH", { ...reservationEvidence, providerStatus: providerStatus || "UNVERIFIED" });
+  }
+  if (storedIds.some((id) => id !== providerId)) {
+    return ambiguousReturnState("WOMPI_RETURN_PROVIDER_MISMATCH", { ...reservationEvidence, providerStatus, verifiedTransactionId: providerId });
+  }
+  const noReconciliation = reservationEvidence.reconciliationRequired !== true;
+  if (providerStatus === "APPROVED" && attemptStatus === "APPROVED_LATE") {
+    return { success: true, state: "APPROVED_LATE", providerStatus, verifiedTransactionId: providerId, ...reservationEvidence };
+  }
+  if (providerStatus === "APPROVED" && attemptStatus === "APPROVED" && orderStatus === "APPROVED" &&
+      transactionId === providerId && orderTransactionId === providerId && noReconciliation && reservationState !== "EXPIRED") {
+    return { success: true, state: "APPROVED", providerStatus, verifiedTransactionId: providerId, ...reservationEvidence };
+  }
+  if (["DECLINED", "ERROR", "VOIDED"].includes(providerStatus) && attemptStatus === providerStatus &&
+      orderStatus === providerStatus && transactionId === providerId && orderTransactionId === providerId &&
+      lockTransactionId === providerId && noReconciliation) {
+    if (!terminalGraceEvidenceConsistent) return ambiguousReturnState("WOMPI_RETURN_TERMINAL_GRACE_UNVERIFIED", reservationEvidence);
+    const terminalGraceElapsed = terminalGraceUntilMs <= Date.now();
+    const safeToRetry = persisted.safeToRetry === true && reservationState === "ACTIVE" &&
+      requestExpiryMs > Date.now() && reservationExpiryMs > Date.now() && lockExpiryMs > Date.now() && terminalGraceElapsed;
+    const safeToRenew = persisted.safeToRenew === true && reservationState === "EXPIRED" &&
+      requestExpiryMs <= Date.now() && reservationExpiryMs <= Date.now() && lockExpiryMs <= Date.now() && terminalGraceElapsed;
+    return { success: true, state: providerStatus, providerStatus, verifiedTransactionId: providerId,
+      ...reservationEvidence, safeToRetry, safeToRenew };
+  }
+  if (providerStatus === "PENDING" && ["INITIATED", "PENDING"].includes(attemptStatus) &&
+      orderStatus === "PENDING" && noReconciliation) {
+    return { success: true, state: "PENDING", providerStatus, verifiedTransactionId: providerId, ...reservationEvidence };
+  }
+  return { success: true, state: "AMBIGUOUS", providerStatus: providerStatus || attemptStatus,
+    verifiedTransactionId: providerId, ...reservationEvidence };
+}
+async function reconcileProductionWompiReturn(args: {
+  supabaseUrl: string; serviceRoleKey: string; reference: string; checkoutRequestId: string;
+  attemptReference: string; customerPhoneHash: string; initialState: any;
+}): Promise<Record<string, unknown>> {
+  const transactionId = String(args.initialState?.verifiedTransactionId ?? "").trim();
+  const providerStatus = String(args.initialState?.providerStatus ?? "").trim().toUpperCase();
+  if (args.initialState?.success !== true || !transactionId ||
+      !["PENDING", "APPROVED", "DECLINED", "ERROR", "VOIDED"].includes(providerStatus)) return args.initialState;
+  if (providerStatus === "APPROVED" && args.initialState?.state === "APPROVED" &&
+      args.initialState?.orderStatus === "APPROVED" && args.initialState?.attemptStatus === "APPROVED" &&
+      args.initialState?.reservationState === "CONVERTED" && args.initialState?.reconciliationRequired !== true &&
+      String(args.initialState?.verifiedTransactionId ?? "") === transactionId) {
+    return { ...args.initialState, reconciliationApplied: true, reconciledProviderStatus: "APPROVED", idempotent: true };
+  }
+  let response: Response;
+  let result: any;
+  try {
+    response = await fetch(`${args.supabaseUrl.replace(/\/+$/, "")}/functions/v1/wompi-webhook`, {
+      method: "POST",
+      headers: supabaseHeaders(args.serviceRoleKey),
+      body: JSON.stringify({ action: "reconcile_verified_transaction", environment: "prod",
+        transaction_id: transactionId, reference: args.reference,
+        checkout_request_id: args.checkoutRequestId, attempt_reference: args.attemptReference }),
+    });
+    result = await readJson(response);
+  } catch {
+    return { ...args.initialState, success: true, state: "AMBIGUOUS", safeToRetry: false, safeToRenew: false,
+      reconciliationRequired: true, code: "WOMPI_RETURN_RECONCILIATION_UNAVAILABLE" };
+  }
+  if (!response.ok || result?.received !== true) {
+    return { ...args.initialState, success: true, state: "AMBIGUOUS", safeToRetry: false, safeToRenew: false,
+      reconciliationRequired: true, code: "WOMPI_RETURN_RECONCILIATION_UNCONFIRMED" };
+  }
+  const refreshed = await readProductionWompiReturnState(args.supabaseUrl, args.serviceRoleKey,
+    args.reference, args.checkoutRequestId, args.attemptReference, args.customerPhoneHash, transactionId);
+  if (refreshed?.success !== true) {
+    return { ...args.initialState, success: true, state: "AMBIGUOUS", safeToRetry: false, safeToRenew: false,
+      reconciliationRequired: true, code: "WOMPI_RETURN_RECONCILIATION_STATE_UNVERIFIED" };
+  }
+  return { ...refreshed, reconciliationApplied: true, reconciledProviderStatus: providerStatus };
+}
+
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Método no permitido." }, 405);
@@ -447,6 +719,31 @@ Deno.serve(async (req: Request): Promise<Response> => {
     let body: any;
     try { body = await req.json(); } catch { return json({ error: "El cuerpo de la solicitud no es JSON válido." }, 400); }
 
+    if (body?.action === "query_return_state" || body?.action === "reconcile_return_state") {
+      const reference = String(body?.reference ?? "").trim();
+      const checkoutRequestId = String(body?.checkout_request_id ?? "").trim();
+      const attemptReference = String(body?.attempt_reference ?? "").trim();
+      const candidateTransactionId = String(body?.transaction_id ?? "").trim();
+      const normalizedPhone = normalizeProductionRecoveryPhone(body?.phone);
+      const requestedEnvironment = String(body?.environment ?? "prod").trim().toLowerCase();
+      if (!/^JMRES-[A-Z0-9-]{20,120}$/.test(reference) || !UUID_PATTERN.test(checkoutRequestId) ||
+          !/^SW-[A-F0-9]{32}$/.test(attemptReference) || !normalizedPhone ||
+          (candidateTransactionId && !/^[A-Za-z0-9_-]{1,128}$/.test(candidateTransactionId))) {
+        return json({ success: false, state: "AMBIGUOUS", code: "WOMPI_RETURN_STATE_INPUT_INVALID", safeToRetry: false, safeToRenew: false }, 400);
+      }
+      if (requestedEnvironment !== "prod" && requestedEnvironment !== "production") {
+        return json({ success: false, state: "AMBIGUOUS", code: "WOMPI_ENVIRONMENT_MISMATCH", safeToRetry: false, safeToRenew: false }, 409);
+      }
+      const supabaseUrl = Deno.env.get("SUPABASE_URL");
+      const serviceRoleKey = getSupabaseServiceKey();
+      if (!supabaseUrl || !serviceRoleKey) return json({ success: false, state: "AMBIGUOUS", code: "WOMPI_RETURN_STATE_UNAVAILABLE", safeToRetry: false, safeToRenew: false }, 503);
+      const phoneHash = await sha256Hex(normalizedPhone);
+      const initialState = await readProductionWompiReturnState(supabaseUrl, serviceRoleKey, reference,
+        checkoutRequestId, attemptReference, phoneHash, candidateTransactionId);
+      if (body?.action === "query_return_state") return json(initialState);
+      return json(await reconcileProductionWompiReturn({ supabaseUrl, serviceRoleKey, reference,
+        checkoutRequestId, attemptReference, customerPhoneHash: phoneHash, initialState }));
+    }
     if (body?.action === "cancel_request") {
       const origin = String(req.headers.get("origin") ?? "").replace(/\/$/, "");
       if (!new Set(["https://sirevya.com.co", "https://www.sirevya.com.co"]).has(origin)) {
@@ -793,6 +1090,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     let forceNewOrderAuthorized = false;
     const userConfirmedSeparateOrder = body?.confirm_new_order_after_terminal_mismatch === true;
     const supersedesReference = String(body?.supersedes_reference ?? "").trim();
+    const approvedOrderConfirmationReference = String(body?.confirm_new_order_after_approved_reference ?? "").trim();
     const initialOrderLookup = await fetchOrderByReference(supabaseUrl, serviceRoleKey, reference);
     if (!initialOrderLookup.ok) return json({ error: "No se pudo verificar si la referencia ya existe." }, 502);
     if (initialOrderLookup.duplicate) {
@@ -951,15 +1249,43 @@ Deno.serve(async (req: Request): Promise<Response> => {
       const rowCart = canonicalCart(row?.items);
       return !rowCart || rowCart === cartForPendingGuard;
     });
-    if (sameCartRows.some((row: any) => row?.wompi_reconciliation_required === true || row?.coupon_reconciliation_required === true)) {
+    const guardResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/list_wompi_checkout_guard_orders_for_phone`, {
+      method: "POST",
+      headers: supabaseHeaders(serviceRoleKey),
+      body: JSON.stringify({ p_customer_phone: phone }),
+    });
+    const guardResult = rpcObject(await readJson(guardResponse));
+    if (!guardResponse.ok || guardResult?.success !== true || !Array.isArray(guardResult.orders)) {
+      return json({ error: "No se pudo comprobar si este carrito ya tiene un pago aprobado o pendiente de conciliación. No se inició otro pago." }, 503);
+    }
+    const sameCartGuardRows = guardResult.orders.filter((row: any) => {
+      const rowReference = String(row?.reference ?? "").trim();
+      if (!rowReference || rowReference === reference) return true;
+      const rowCart = canonicalCart(row?.items);
+      return !rowCart || rowCart === cartForPendingGuard;
+    });
+    if (sameCartRows.some((row: any) => row?.wompi_reconciliation_required === true || row?.coupon_reconciliation_required === true) ||
+        sameCartGuardRows.some((row: any) => row?.wompi_reconciliation_required === true || row?.coupon_reconciliation_required === true)) {
       return json({ code: "WOMPI_RECONCILIATION_REQUIRED", canRetryWithNewReference: false,
         error: "Hay un pago de este teléfono que requiere conciliación. No se inició otro cobro." }, 409);
     }
-    const sameCartApproved = sameCartRows.find((row: any) => String(row?.payment_status ?? "").toUpperCase() === "APPROVED");
-    if (sameCartApproved) {
+    const approvedCartDecision = decideApprovedCartGuard(
+      sameCartGuardRows, reference, approvedOrderConfirmationReference,
+    );
+    if (approvedCartDecision.kind === "already_approved") {
       return json({ code: "WOMPI_ALREADY_APPROVED", canRetryWithNewReference: false,
-        existingReference: String(sameCartApproved.reference ?? ""),
-        error: "Este carrito ya tiene un pago aprobado. No inicies otro cobro." }, 409);
+        existingReference: approvedCartDecision.existingReference,
+        error: "Esta referencia ya tiene un pago aprobado. No se iniciará otro cobro." }, 409);
+    }
+    if (approvedCartDecision.kind === "unverified") {
+      return json({ code: "WOMPI_ATTEMPT_UNVERIFIED", canRetryWithNewReference: false,
+        existingReference: approvedCartDecision.existingReference,
+        error: "Existe una aprobación previa cuyo vínculo no se pudo verificar. No se inició otro cobro." }, 409);
+    }
+    if (approvedCartDecision.kind === "confirmation_required") {
+      return json({ code: "WOMPI_APPROVED_ORDER_CONFIRMATION_REQUIRED", canCreateNewOrder: true,
+        requiresNewReference: true, existingReference: approvedCartDecision.existingReference, quote,
+        error: "Ya existe una compra aprobada con este teléfono y carrito. No se creó otra orden, reserva ni pago. Si es una compra nueva, revisa el carrito y confirma nuevamente; se usará una referencia independiente." }, 409);
     }
     const knownPaymentStatuses = new Set(["PENDING", "APPROVED", "ERROR", "DECLINED", "VOIDED"]);
     const sameCartUnknown = sameCartRows.find((row: any) => !knownPaymentStatuses.has(String(row?.payment_status ?? "").trim().toUpperCase()));

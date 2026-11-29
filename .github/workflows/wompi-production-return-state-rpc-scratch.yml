@@ -1,0 +1,49 @@
+name: Wompi production return-state RPC scratch
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261128204500_wompi_production_return_state_read_rpc.sql'
+      - 'tests/fixtures/wompi_production_return_state_rpc_scratch_schema.sql'
+      - 'tests/fixtures/wompi_production_return_state_rpc_scratch_data.sql'
+      - 'tests/wompi_production_return_state_rpc_scratch_assertions.sql'
+      - 'tests/run_wompi_production_return_state_rpc_scratch.sh'
+      - 'WOMPI_PRODUCTION_RETURN_RECOVERY_EVIDENCE_2026-11-28.md'
+      - '.github/workflows/wompi-production-return-state-rpc-scratch.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wompi-return-state-rpc-scratch:
+    name: Apply candidate RPC in isolated PostgreSQL 17
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sirevya_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply candidate migration and run synthetic contract assertions
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_wompi_production_return_state_rpc_scratch.sh

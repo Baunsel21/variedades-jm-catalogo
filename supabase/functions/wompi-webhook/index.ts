@@ -65,7 +65,12 @@ function copAmount(value: unknown): number | null {
 }
 
 const COUPON_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const RETURN_UUID_PATTERN = COUPON_UUID_PATTERN;
 const COUPON_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{0,63}$/;
+function hasInternalServiceAuthorization(req: Request, serviceRoleKey: string): boolean {
+  return req.headers.get("apikey") === serviceRoleKey ||
+    req.headers.get("authorization") === `Bearer ${serviceRoleKey}`;
+}
 
 async function confirmCouponRedemption(args: {
   supabaseUrl: string;
@@ -117,6 +122,74 @@ async function releaseCouponRedemption(args: {
     };
   } catch {
     return { success: false, httpStatus: null };
+  }
+}
+
+function canonicalTerminalCart(value: unknown): string {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 50) return "";
+  const grouped = new Map<string, { id: string; qty: number; color: string; size: string }>();
+  for (const raw of value) {
+    const row = raw as any;
+    const id = String(row?.id ?? row?.product_id ?? "").trim().toLowerCase();
+    const qty = Number(row?.qty ?? row?.quantity);
+    const colorValue = String(row?.color ?? "").trim().toLowerCase();
+    const sizeValue = String(row?.size ?? "").trim().toLowerCase();
+    if (!COUPON_UUID_PATTERN.test(id) || !Number.isSafeInteger(qty) || qty < 1 || qty > 100) return "";
+    const color = ["", "sin color"].includes(colorValue) ? "" : colorValue;
+    const size = ["", "unica", "única"].includes(sizeValue) ? "" : sizeValue;
+    if (color.length > 100 || size.length > 100) return "";
+    const key = `${id}\u0000${color}\u0000${size}`;
+    const prior = grouped.get(key);
+    grouped.set(key, { id, qty: (prior?.qty ?? 0) + qty, color, size });
+  }
+  return JSON.stringify([...grouped.values()].sort((a, b) =>
+    a.id.localeCompare(b.id) || a.color.localeCompare(b.color) || a.size.localeCompare(b.size)));
+}
+
+async function getTerminalReservationState(args: {
+  supabaseUrl: string;
+  serviceRoleKey: string;
+  reference: string;
+  orderItems: unknown;
+  attemptCreatedAt: string;
+}): Promise<"active" | "expired" | "released" | "unknown"> {
+  try {
+    const attemptCreatedAt = Date.parse(args.attemptCreatedAt);
+    const orderCart = canonicalTerminalCart(args.orderItems);
+    if (!Number.isFinite(attemptCreatedAt) || !orderCart) return "unknown";
+    const url = new URL(`${args.supabaseUrl}/rest/v1/inventory_reservations`);
+    url.searchParams.set("reference", `eq.${args.reference}`);
+    url.searchParams.set("select", "product_id,quantity,color,size,status,created_at,expires_at");
+    url.searchParams.set("order", "created_at.asc");
+    url.searchParams.set("limit", "101");
+    const response = await fetch(url.toString(), { headers: supabaseHeaders(args.serviceRoleKey) });
+    if (!response.ok) return "unknown";
+    const rows = await responseJson(response);
+    if (!Array.isArray(rows) || rows.length > 100) return "unknown";
+    const originalRows = rows.filter((row: any) => {
+      const createdAt = Date.parse(String(row?.created_at ?? ""));
+      const expiresAt = Date.parse(String(row?.expires_at ?? ""));
+      return Number.isFinite(createdAt) && Number.isFinite(expiresAt) && createdAt <= attemptCreatedAt && expiresAt > attemptCreatedAt;
+    });
+    if (!originalRows.length || canonicalTerminalCart(originalRows) !== orderCart) return "unknown";
+    const expiries = originalRows.map((row: any) => Date.parse(String(row.expires_at))).filter(Number.isFinite);
+    const structurallyValid = originalRows.every((row: any) => {
+      const createdAt = Date.parse(String(row.created_at));
+      const expiresAt = Date.parse(String(row.expires_at));
+      return Number.isFinite(createdAt) && Number.isFinite(expiresAt) && expiresAt-createdAt <= 600_001;
+    }) && Math.max(...expiries)-Math.min(...expiries) <= 1000;
+    if (!structurallyValid) return "unknown";
+    const now = Date.now();
+    const originalStatuses = originalRows.map((row: any) => String(row.status ?? "").trim().toLowerCase());
+    const originalExpiries = originalRows.map((row: any) => Date.parse(String(row.expires_at)));
+    if (originalStatuses.every((status: string) => new Set(["released", "expired"]).has(status))) return "released";
+    if (originalStatuses.every((status: string) => new Set(["active", "reserved", "pending"]).has(status)) &&
+        originalExpiries.every((expiresAt: number) => expiresAt > now)) return "active";
+    if (originalStatuses.every((status: string) => new Set(["active", "reserved", "pending"]).has(status)) &&
+        originalExpiries.every((expiresAt: number) => expiresAt <= now)) return "expired";
+    return "unknown";
+  } catch {
+    return "unknown";
   }
 }
 
@@ -328,6 +401,77 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return json({ error: "Configuración del webhook incompleta." }, 500);
     }
 
+    if (event?.action === "reconcile_verified_transaction") {
+      if (!hasInternalServiceAuthorization(req, serviceRoleKey)) {
+        return json({ error: "La reconciliación interna requiere autenticación de servicio." }, 401);
+      }
+      const transactionId = String(event?.transaction_id ?? "").trim();
+      const reference = String(event?.reference ?? "").trim();
+      const checkoutRequestId = String(event?.checkout_request_id ?? "").trim();
+      const attemptReference = String(event?.attempt_reference ?? "").trim();
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(transactionId) ||
+          !/^JMRES-[A-Z0-9-]{20,120}$/.test(reference) || !RETURN_UUID_PATTERN.test(checkoutRequestId) ||
+          !/^SW-[A-F0-9]{32}$/.test(attemptReference)) {
+        return json({ error: "La identidad de la conciliación no es válida." }, 400);
+      }
+      let providerResponse: Response;
+      try {
+        providerResponse = await fetch(`https://production.wompi.co/v1/transactions/${encodeURIComponent(transactionId)}`, {
+          method: "GET", headers: { Authorization: `Bearer ${privateKey}`, Accept: "application/json" },
+        });
+      } catch {
+        return json({ error: "No se pudo consultar la transacción autenticada de Wompi." }, 502);
+      }
+      if (!providerResponse.ok) return json({ error: "Wompi no confirmó la transacción para conciliar." }, 502);
+      const providerPayload = await responseJson(providerResponse);
+      const verified = providerPayload?.data;
+      const verifiedId = String(verified?.id ?? "").trim();
+      const verifiedReference = String(verified?.reference ?? "").trim();
+      const verifiedCurrency = String(verified?.currency ?? "").trim().toUpperCase();
+      const verifiedAmount = Number(verified?.amount_in_cents ?? verified?.amountInCents);
+      const verifiedStatus = String(verified?.status ?? "").trim().toUpperCase();
+      if (verifiedId !== transactionId || verifiedReference !== attemptReference || verifiedCurrency !== "COP" ||
+          !Number.isSafeInteger(verifiedAmount) || verifiedAmount <= 0 ||
+          !["PENDING", "APPROVED", "DECLINED", "ERROR", "VOIDED"].includes(verifiedStatus)) {
+        return json({ error: "La transacción autenticada no coincide con la solicitud de conciliación." }, 409);
+      }
+      const attemptUrl = new URL(`${supabaseUrl}/rest/v1/storefront_wompi_payment_attempts`);
+      attemptUrl.searchParams.set("attempt_reference", `eq.${attemptReference}`);
+      attemptUrl.searchParams.set("wompi_reference", `eq.${attemptReference}`);
+      attemptUrl.searchParams.set("order_reference", `eq.${reference}`);
+      attemptUrl.searchParams.set("checkout_request_id", `eq.${checkoutRequestId}`);
+      attemptUrl.searchParams.set("environment", "eq.prod");
+      attemptUrl.searchParams.set("currency", "eq.COP");
+      attemptUrl.searchParams.set("amount_in_cents", `eq.${verifiedAmount}`);
+      attemptUrl.searchParams.set("is_legacy", "eq.false");
+      attemptUrl.searchParams.set("select", "attempt_reference,wompi_reference,is_legacy,order_reference,checkout_request_id,amount_in_cents,currency,environment,transaction_id,created_at");
+      attemptUrl.searchParams.set("limit", "2");
+      let attemptResponse: Response;
+      try { attemptResponse = await fetch(attemptUrl.toString(), { headers: supabaseHeaders(serviceRoleKey) }); }
+      catch { return json({ error: "No se pudo verificar el intento persistido para conciliar." }, 503); }
+      if (!attemptResponse.ok) return json({ error: "No se pudo verificar el intento persistido para conciliar." }, 503);
+      const attemptRows = await responseJson(attemptResponse);
+      if (!Array.isArray(attemptRows) || attemptRows.length !== 1 ||
+          String(attemptRows[0]?.attempt_reference ?? "") !== attemptReference ||
+          String(attemptRows[0]?.wompi_reference ?? "") !== attemptReference ||
+          String(attemptRows[0]?.order_reference ?? "") !== reference ||
+          String(attemptRows[0]?.checkout_request_id ?? "") !== checkoutRequestId ||
+          Number(attemptRows[0]?.amount_in_cents) !== verifiedAmount ||
+          String(attemptRows[0]?.currency ?? "").toUpperCase() !== "COP" ||
+          String(attemptRows[0]?.environment ?? "").toLowerCase() !== "prod" ||
+          attemptRows[0]?.is_legacy !== false ||
+          (attemptRows[0]?.transaction_id && String(attemptRows[0].transaction_id) !== transactionId)) {
+        return json({ error: "El intento persistido no es único o no coincide con la transacción verificada." }, 409);
+      }
+      const timestamp = Date.now();
+      const properties = ["transaction.id", "transaction.status", "transaction.amount_in_cents"];
+      const checksum = await sha256Hex(`${verifiedId}${verifiedStatus}${verifiedAmount}${timestamp}${eventSecret}`);
+      event = { event: "transaction.updated", environment: "prod", timestamp,
+        data: { transaction: { id: verifiedId, reference: verifiedReference,
+          amount_in_cents: verifiedAmount, currency: verifiedCurrency, status: verifiedStatus } },
+        signature: { properties, checksum } };
+    }
+
     const properties = event?.signature?.properties;
     const receivedChecksum = req.headers.get("X-Event-Checksum") ?? event?.signature?.checksum;
     const timestamp = event?.timestamp;
@@ -413,7 +557,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       attemptUrl.searchParams.set("transaction_id", `eq.${confirmedId}`);
       attemptUrl.searchParams.set("is_legacy", "eq.true");
     }
-    attemptUrl.searchParams.set("select", "attempt_reference,wompi_reference,is_legacy,order_reference,amount_in_cents,currency,environment,transaction_id");
+    attemptUrl.searchParams.set("select", "attempt_reference,wompi_reference,is_legacy,order_reference,amount_in_cents,currency,environment,transaction_id,created_at");
     attemptUrl.searchParams.set("limit", "2");
     const attemptLookup = await fetch(attemptUrl.toString(), { headers: supabaseHeaders(serviceRoleKey) });
     if (!attemptLookup.ok) return json({ error: "No se pudo verificar el historial del intento Wompi." }, 503);
@@ -887,24 +1031,37 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
       inventoryProcessed = true;
     } else if (["DECLINED", "VOIDED", "ERROR"].includes(status)) {
-      const releaseResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/release_inventory_reservation`, {
-        method: "POST",
-        headers: supabaseHeaders(serviceRoleKey),
-        body: JSON.stringify({ p_reference: orderReference }),
+      const reservationState = await getTerminalReservationState({
+        supabaseUrl, serviceRoleKey, reference: orderReference,
+        orderItems: order.items, attemptCreatedAt: String(attemptRow?.created_at ?? ""),
       });
-      if (!releaseResponse.ok) {
-        console.error("No se pudo liberar la reserva de un pago no aprobado; el pedido conservará su estado previo.", { reference: orderReference, status, httpStatus: releaseResponse.status });
-        return json({ error: "No se pudo liberar la reserva de inventario; el pedido conservará su estado previo para permitir el reintento del evento." }, 500);
-      }
-      if (hasCoupon) {
-        const couponRelease = await releaseCouponRedemption({
-          supabaseUrl, serviceRoleKey, reference: orderReference, attemptReference,
+      if (reservationState === "unknown" || reservationState === "active") {
+        // Keep the exact original inventory/coupon hold until its 600-second
+        // expiry. On an inconclusive read, retaining stock is safer than
+        // releasing a live hold or creating a duplicate reservation.
+        if (reservationState === "unknown") console.warn("No se pudo verificar el TTL de la reserva terminal; se conserva hasta su expiración automática.", { reference: orderReference });
+      } else {
+        if (reservationState === "expired") {
+        const releaseResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/release_inventory_reservation`, {
+          method: "POST",
+          headers: supabaseHeaders(serviceRoleKey),
+          body: JSON.stringify({ p_reference: orderReference }),
         });
-        if (!couponRelease.success && couponRelease.code === "COUPON_REDEMPTION_NOT_FOUND") {
-          console.warn("Evento terminal legacy sin ledger de cupón; no hay una reserva de uso que liberar.", { reference: orderReference });
-        } else if (!couponRelease.success) {
-          console.error("No se pudo liberar el cupón de un pago no aprobado; el pedido conservará su estado previo.", { reference: orderReference, status, httpStatus: couponRelease.httpStatus });
-          return json({ error: "No se pudo liberar la reserva del cupón; el pedido conservará su estado previo para permitir el reintento del evento." }, 500);
+        if (!releaseResponse.ok) {
+          console.error("No se pudo liberar la reserva terminal ya vencida; el pedido conservará su estado previo.", { reference: orderReference, status, httpStatus: releaseResponse.status });
+          return json({ error: "No se pudo liberar la reserva vencida; el pedido conservará su estado previo para permitir el reintento del evento." }, 500);
+        }
+        }
+        if (hasCoupon) {
+          const couponRelease = await releaseCouponRedemption({
+            supabaseUrl, serviceRoleKey, reference: orderReference, attemptReference,
+          });
+          if (!couponRelease.success && couponRelease.code === "COUPON_REDEMPTION_NOT_FOUND") {
+            console.warn("Evento terminal legacy sin ledger de cupón; no hay una reserva de uso que liberar.", { reference: orderReference });
+          } else if (!couponRelease.success) {
+            console.error("No se pudo liberar el cupón del pedido terminal vencido; el pedido conservará su estado previo.", { reference: orderReference, status, httpStatus: couponRelease.httpStatus });
+            return json({ error: "No se pudo liberar la reserva del cupón vencida; el pedido conservará su estado previo para permitir el reintento del evento." }, 500);
+          }
         }
       }
       inventoryProcessed = true;

@@ -6,25 +6,37 @@ on:
     paths:
       - 'sandbox/**'
       - 'tests/wompi_expiry_reconciler_regression.mjs'
+      - 'tests/wompi_approved_cart_guard_regression.mjs'
+      - 'tests/wompi_production_return_recovery_regression.mjs'
+      - 'tests/wompi_attempt_retry_webhook_regression.mjs'
       - 'supabase/migrations/**'
       - 'tests/wompi_request_cancellation_scratch.sql'
       - 'tests/wompi_request_cancellation_scratch_setup.sql'
       - 'tests/run_wompi_request_cancellation_scratch.sh'
+      - 'tests/wompi_terminal_retry_original_reservation_scratch.sql'
       - 'tests/wompi_expired_lock_manual_recovery_regression.mjs'
       - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/wompi_return_reload_policy_regression.mjs'
+      - 'tests/fixtures/wompi_production_return_state_rpc_scratch_data.sql'
+      - 'tests/wompi_production_return_state_rpc_scratch_assertions.sql'
       - '.github/workflows/sandbox-regressions.yml'
   push:
     branches: [main]
     paths:
       - 'sandbox/**'
       - 'supabase/migrations/**'
+      - 'tests/wompi_approved_cart_guard_regression.mjs'
+      - 'tests/wompi_production_return_recovery_regression.mjs'
+      - 'tests/wompi_attempt_retry_webhook_regression.mjs'
       - 'tests/wompi_request_cancellation_scratch.sql'
       - 'tests/wompi_request_cancellation_scratch_setup.sql'
       - 'tests/run_wompi_request_cancellation_scratch.sh'
+      - 'tests/wompi_terminal_retry_original_reservation_scratch.sql'
       - 'tests/wompi_expired_lock_manual_recovery_regression.mjs'
       - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/wompi_return_reload_policy_regression.mjs'
+      - 'tests/fixtures/wompi_production_return_state_rpc_scratch_data.sql'
+      - 'tests/wompi_production_return_state_rpc_scratch_assertions.sql'
       - '.github/workflows/sandbox-regressions.yml'
 
 permissions:
@@ -44,6 +56,12 @@ jobs:
         run: node tests/wompi_return_reload_policy_regression.mjs
       - name: Wompi expired-lock manual recovery
         run: node tests/wompi_expired_lock_manual_recovery_regression.mjs
+      - name: Wompi approved-cart duplicate payment guard
+        run: node tests/wompi_approved_cart_guard_regression.mjs
+      - name: Wompi production return recovery contract
+        run: node tests/wompi_production_return_recovery_regression.mjs
+      - name: Wompi attempt retry and webhook regression
+        run: node tests/wompi_attempt_retry_webhook_regression.mjs
       - name: Wompi expiry reconciler identity guard
         run: node tests/wompi_expiry_reconciler_regression.mjs
 
