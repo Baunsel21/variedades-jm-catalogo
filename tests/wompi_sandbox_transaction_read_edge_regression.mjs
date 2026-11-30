@@ -15,8 +15,8 @@ assert.match(source, /"https:\/\/xfrxvpzmderenmudegqt\.supabase\.co"/);
 assert.match(source, /"https:\/\/8765-iruz6enbbvbz3yret8sx2-a320424f\.us3\.manus\.computer"/);
 assert.doesNotMatch(source, /https:\/\/sirevya\.com\.co/);
 assert.doesNotMatch(source, /https:\/\/[^"\s]*\.manus\.space/);
-assert.match(source, /https:\/\/api\.sandbox\.payouts\.wompi\.co\/v1\/transactions\//);
-assert.doesNotMatch(source, /https:\/\/sandbox\.wompi\.co\/v1\/transactions\//);
+assert.match(source, /https:\/\/sandbox\.wompi\.co\/v1\/transactions\//);
+assert.doesNotMatch(source, /https:\/\/api\.sandbox\.payouts\.wompi\.co\/v1\/transactions\//);
 assert.match(source, /WOMPI_PRIVATE_KEY_TEST/);
 assert.match(source, /is_store_admin/);
 assert.doesNotMatch(source, /hnlbbtnfmbnbkcgegufa|production\.wompi\.co|WOMPI_PRIVATE_KEY"/);
@@ -47,7 +47,7 @@ globalThis.fetch = async (url, init = {}) => {
   calls.push({ url, method: init.method ?? "GET", headers: init.headers, body: init.body });
   if (url.endsWith("/auth/v1/user")) return res(userStatus, userStatus === 200 ? { id: ADMIN } : { message: "invalid session" });
   if (url.endsWith("/rest/v1/rpc/is_store_admin")) return res(200, isAdmin);
-  if (url.startsWith("https://api.sandbox.payouts.wompi.co/v1/transactions/")) {
+  if (url.startsWith("https://sandbox.wompi.co/v1/transactions/")) {
     if (throwProvider) throw new Error("synthetic network error");
     return res(provider.status, provider.body);
   }
@@ -90,8 +90,8 @@ assert.equal(output.read_only, true);
 assert.ok(!JSON.stringify(output).includes("prv_test"));
 assert.ok(!JSON.stringify(output).includes("private@example.test"));
 assert.ok(!JSON.stringify(output).includes("payment_method"));
-const wompiCall = calls.find((call) => call.url.startsWith("https://api.sandbox.payouts.wompi.co/"));
-assert.equal(wompiCall.url, "https://api.sandbox.payouts.wompi.co/v1/transactions/" + TX);
+const wompiCall = calls.find((call) => call.url.startsWith("https://sandbox.wompi.co/"));
+assert.equal(wompiCall.url, "https://sandbox.wompi.co/v1/transactions/" + TX);
 assert.equal(wompiCall.method, "GET");
 assert.equal(wompiCall.headers.Authorization, "Bearer prv_test_synthetic");
 assert.equal(calls.filter((call) => call.url.includes("wompi.co")).length, 1);
