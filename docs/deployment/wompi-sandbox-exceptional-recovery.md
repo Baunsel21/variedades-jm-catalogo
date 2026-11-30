@@ -7,7 +7,7 @@ Esta operación existe solo para el proyecto Supabase Sandbox `xfrxvpzmderenmude
 | Componente | Archivo | Función |
 |---|---|---|
 | Migración | `supabase/migrations/20261129130000_sandbox_wompi_exceptional_approved_recovery.sql` | Crea `recover_storefront_wompi_exceptional_approved_sandbox(text,text,jsonb,uuid)` (SECURITY DEFINER, propietario `postgres`, `search_path` fijo, EXECUTE solo `service_role`) y la tabla de evidencia `sandbox_wompi_exceptional_recovery_audit` (RLS, sin acceso para `anon`/`authenticated`, solo lectura para `service_role`). Se niega a ejecutarse si `storefront_wompi_webhook_inbox` no está restringido a `environment='test'`. Es repetible. |
-| Edge Function | `sandbox/functions/admin-wompi-exceptional-recovery-sandbox/index.ts` | Exige sesión de administrador Sandbox (`auth/v1/user` + `is_store_admin()`), origen `https://sirevya.com.co`, proyecto Sandbox y llave `prv_test_`. Consulta `GET https://sandbox.wompi.co/v1/transactions/{transaction_id}` con `WOMPI_PRIVATE_KEY_TEST` y entrega a la RPC solo campos no personales. |
+| Edge Function | `sandbox/functions/admin-wompi-exceptional-recovery-sandbox/index.ts` | Exige sesión de administrador Sandbox (`auth/v1/user` + `is_store_admin()`), orígenes exactos permitidos `https://sirevya.com.co` y el preview privado de esta tarea, proyecto Sandbox y llave `prv_test_`. Consulta `GET https://sandbox.wompi.co/v1/transactions/{transaction_id}` con `WOMPI_PRIVATE_KEY_TEST` y entrega a la RPC solo campos no personales. |
 | Pruebas | `tests/run_wompi_sandbox_exceptional_recovery_scratch.sh`, `tests/wompi_sandbox_exceptional_recovery_assertions.sql`, `tests/fixtures/wompi_sandbox_exceptional_recovery_schema.sql`, `tests/wompi_sandbox_exceptional_recovery_edge_regression.mjs` | PostgreSQL 17 desechable (solo loopback) y Edge con `fetch` simulado. No se conectan a Supabase ni a Wompi. |
 | CI | `.github/workflows/wompi-sandbox-exceptional-recovery-scratch.yml` | Servicio `postgres:17` aislado. |
 
@@ -30,16 +30,33 @@ Si todo coincide, la RPC reactiva de forma transitoria las líneas originales y 
 
 No se modificó ningún mecanismo existente. El finalizador sigue sin procesar `EXPIRED`: la RPC solo reactiva, dentro de su propia transacción bloqueada, las líneas originales ya validadas. La limpieza sigue requiriendo `sirevya.inventory_cleanup_mode='maintenance'` y no toca reservas `CONVERTED`. El reconciliador `wompi-expiry-reconciler` solo examina bloqueos `active`, `terminal_grace` o `expired` vencidos, así que no ve los bloqueos `pending` ni los `completed`. Las pruebas verifican que, tras la recuperación, `finalize`, `confirm`, `cleanup` (en modo mantenimiento) y `release` no producen dobles descuentos, liberaciones ni reservas nuevas.
 
-## Instalación en Sandbox (requiere autorización expresa)
+## Registro de despliegue y recuperación (2026-11-30)
 
-1. Fusionar el PR o seleccionar su commit y aplicar únicamente `20261129130000_sandbox_wompi_exceptional_approved_recovery.sql` en `xfrxvpzmderenmudegqt`. Debe fallar con `Sandbox-only migration refused` en cualquier otro proyecto.
-2. Desplegar `admin-wompi-exceptional-recovery-sandbox` solo en `xfrxvpzmderenmudegqt`, con `verify_jwt=true`. Usa los secretos ya existentes `SUPABASE_URL`, `SUPABASE_ANON_KEY` (o `SUPABASE_PUBLISHABLE_KEY`), `SUPABASE_SERVICE_ROLE_KEY` y `WOMPI_PRIVATE_KEY_TEST`; no se crea ningún secreto nuevo.
-3. Ejecutarla con una sesión de administrador Sandbox:
-   `POST /functions/v1/admin-wompi-exceptional-recovery-sandbox` con el cuerpo `{"transaction_id":"…","order_reference":"…","confirm_exceptional_recovery":true}`.
-4. Revisar `sandbox_wompi_exceptional_recovery_audit` y el registro de conciliación.
+La instalación excepcional se realizó únicamente en Sandbox, después de autorización expresa:
 
-## Caso candidato identificado (no ejecutado)
+- Migración aplicada en el proyecto `xfrxvpzmderenmudegqt`; el historial remoto registra la versión `20261129210613`, nombre `sandbox_wompi_exceptional_recovery_20261129`. El archivo del repositorio se alinea con esa versión para evitar divergencia de historial.
+- Edge Function `admin-wompi-exceptional-recovery-sandbox`: ACTIVE, versión 4, `verify_jwt=true`.
+- Edge Function de consulta de solo lectura `admin-wompi-transaction-read-sandbox`: ACTIVE, versión 6, `verify_jwt=true`.
+- La allowlist CORS de recuperación admite únicamente el storefront canónico y el origen exacto del preview privado utilizado para esta operación. No acepta comodines.
+- CI en el commit de corrección del panel: workflows `Sirevya Sandbox regressions` y `Wompi Sandbox exceptional recovery PostgreSQL 17 scratch` finalizaron en SUCCESS.
 
-Una lectura de Sandbox del 2026-11-29 muestra estos datos. El pedido `SBX-3086EB92C2A246DCAB8FB4058717DA11` tiene el intento `SW-54A2B1427EE042ABA249A43438B1A916` y la transacción `12193743-1794853192-78441`. El intento figura en `APPROVED`, entorno `test`, COP, por 600000 centavos. El pedido está en `PENDING` con `wompi_reconciliation_required=true`. Tiene una sola reserva `EXPIRED` (3 unidades de `SBX-WOMPI-001`, creada antes del intento, con 600 s). El bloqueo de checkout está en `pending` y no hay inbox ni registro de conciliación. Por su forma, el caso cumple las precondiciones de la RPC. Aun así, solo la lectura de Wompi Sandbox por ID, hecha por la Edge con `WOMPI_PRIVATE_KEY_TEST`, puede confirmar el estado, el importe y el `created_at` reales. La recuperación no se ejecutó y requiere autorización.
+### Resultado del caso recuperado
 
-Los cinco intentos antiguos `JMRES-…` sin `transaction_id` no son elegibles: la RPC exige una transacción verificada.
+La recuperación del pedido `SBX-3086EB92C2A246DCAB8FB4058717DA11` se ejecutó una sola vez y quedó verificada en la base de datos Sandbox:
+
+- Wompi Sandbox: transacción `12193743-1794853192-78441`, estado `APPROVED`, moneda COP, importe 600000 centavos.
+- Pedido: `payment_status=APPROVED`, `order_status=NUEVO`, `wompi_reconciliation_required=false`.
+- Reserva original: una fila, 3 unidades, estado `CONVERTED`; se conservó el `expires_at` original.
+- Inventario: 15 antes y 12 después; descuento exacto de 3 unidades.
+- Auditoría: exactamente un registro `RECOVERED`, código `SBX_EXC_RECOVERED`.
+- Ledger de conciliación: `RESOLVED`; checkout terminal y bloqueo `completed`.
+
+**No volver a ejecutar esta recuperación ni repetir el POST.** La fila de auditoría y el estado `CONVERTED` son la evidencia de que ya se completó. Cualquier comprobación posterior debe ser de solo lectura.
+
+### Estado de Producción
+
+No se desplegó ninguna de estas funciones en Producción, no se aplicó esta migración en el proyecto Production `hnlbbtnfmbnbkcgegufa`, no se activaron pagos online y no se modificó el webhook normal de Producción.
+
+### Estado del cambio en GitHub
+
+El PR #142 permanece abierto en Draft para revisión e integración del código y documentación. Los checks SUCCESS no equivalen a aprobación ni a merge. Antes de fusionarlo, revisar el diff final y confirmar que el historial de migraciones local y Sandbox permanezca alineado.
