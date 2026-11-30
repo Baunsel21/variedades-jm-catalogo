@@ -93,6 +93,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
+      - name: Run storefront city shipping PostgreSQL 17 scratch regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_storefront_city_shipping_scratch.sh
       - name: Run isolated PostgreSQL 17 Wompi and COD regression
         env:
           SCRATCH_PGHOST: 127.0.0.1
