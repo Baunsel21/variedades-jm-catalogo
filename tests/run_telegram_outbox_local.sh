@@ -16,7 +16,7 @@ if [[ -z "$PGPORT" ]]; then
 fi
 MOCK_EXT_DIR="$ROOT/tests/fixtures/local_extensions"
 MIGRATION="$ROOT/supabase/migrations/20261109055000_telegram_notification_outbox.sql"
-ENQUEUE_SOURCE_FIX_MIGRATION="$ROOT/supabase/migrations/20261129222500_sandbox_telegram_enqueue_source_table_fix.sql"
+ENQUEUE_SOURCE_FIX_MIGRATION="$ROOT/supabase/migrations/20261129222307_sandbox_telegram_enqueue_source_table_fix_20261129.sql"
 PROFESSIONAL_PAYLOAD_MIGRATION="$ROOT/supabase/migrations/20261111010000_telegram_notifications_professional_payload.sql"
 TRACKING_MIGRATION="$ROOT/supabase/migrations/20261114010000_web_order_tracking_and_change_log.sql"
 SCHEDULER_MIGRATION="$ROOT/supabase/migrations/20261109055100_telegram_notification_scheduler.sql"
