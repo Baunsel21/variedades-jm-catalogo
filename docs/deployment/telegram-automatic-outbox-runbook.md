@@ -8,6 +8,13 @@ El estado exacto del toggle y del marcador `dispatcher_ready` debe consultarse m
 
 La migración candidata `20261111010000_telegram_notifications_professional_payload.sql` agrega el formato profesional de pedidos. El mensaje sintético usa secciones móviles, método de pago normalizado (Wompi, PSE, Nequi o Contraentrega), estado legible, cliente, teléfono, ciudad, dirección, productos con variante/color/talla y cantidades, y resumen de subtotal, envío y total. El formatter no muestra SKU, UUID ni códigos internos. Esta variante sí transporta PII y líneas de compra al chat privado configurado; por eso no se aplica ni se activa en producción sin una decisión explícita de privacidad, revisión del chat y validación del backup/restore. La clave única `order:<id>:created` mantiene un único evento de creación en el outbox; la entrega externa continúa siendo at-least-once y los fallos quedan en `last_error_code`/`last_error_at` para reintento o recuperación.
 
+
+### Revalidación Sandbox — 2026-11-30
+
+La descripción anterior conserva el snapshot histórico del 29-11-2026; no debe leerse como estado vigente. La comprobación de solo lectura del 30-11-2026 confirma que en Sandbox ahora existen `sirevya_telegram_outbox` y `sirevya_telegram_notification_settings`, con `enabled=false`, `dispatcher_ready=false` y 0 filas de outbox. Existen los nombres de ambos secretos Vault (`sirevya_telegram_dispatch_secret` y `sirevya_telegram_project_url`), sin leer ni exponer sus valores. No existe el cron `sirevya-telegram-dispatch` ni aparece una Edge Function `telegram-dispatch` desplegada. Los triggers de captura están instalados; con el toggle apagado no generan notificaciones nuevas.
+
+La última inspección visual documentada de `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en Edge Function Secrets fue el 29-11-2026 y los encontró ausentes en Sandbox. Ese dato no se puede deducir de Vault ni de SQL: verificar únicamente los nombres en Edge Function Secrets de Sandbox antes de activar. No activar scheduler, worker ni toggle mientras falten esos secretos.
+
 ## Componentes
 
 - `sirevya_telegram_outbox` conserva cada evento con clave única de deduplicación, estado, contador de intentos, lease y token de propiedad por claim, fecha del último error y código de error allowlisted. `complete`/`retry` exigen el token vigente y un lease no vencido. No concede acceso directo a roles de cliente.
