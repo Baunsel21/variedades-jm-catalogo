@@ -4,6 +4,12 @@ const html=readFileSync(new URL('../sandbox/admin-wompi-recovery.html',import.me
 assert.match(html,/const PROJECT_ID = 'xfrxvpzmderenmudegqt'/);
 assert.match(html,/const PROJECT_URL = 'https:\/\/xfrxvpzmderenmudegqt\.supabase\.co'/);
 assert.match(html,/PROJECT_ID !== 'hnlbbtnfmbnbkcgegufa'/);
+assert.match(html,/const AUTH_STORAGE_KEY = 'sirevya-sandbox-wompi-recovery-session'/);
+assert.match(html,/persistSession:\s*true/);
+assert.match(html,/autoRefreshToken:\s*true/);
+assert.match(html,/storage:\s*window\.sessionStorage/);
+assert.match(html,/storageKey:\s*AUTH_STORAGE_KEY/);
+assert.match(html,/detectSessionInUrl:\s*false/);
 assert.match(html,/const READ_FUNCTION = 'admin-wompi-transaction-read-sandbox'/);
 assert.match(html,/const RECOVERY_FUNCTION = 'admin-wompi-exceptional-recovery-sandbox'/);
 assert.match(html,/client\.rpc\('is_store_admin'\)/);

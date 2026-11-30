@@ -85,7 +85,17 @@
     document.querySelectorAll('button').forEach(button => { button.disabled = true; });
     return;
   }
-  const client = window.supabase.createClient(PROJECT_URL, PUBLISHABLE_KEY, {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  // Keep the JWT only in this tab so it survives navigation to Wompi and back, but not a new browser session.
+  const AUTH_STORAGE_KEY = 'sirevya-sandbox-wompi-recovery-session';
+  const client = window.supabase.createClient(PROJECT_URL, PUBLISHABLE_KEY, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+      storage: window.sessionStorage,
+      storageKey: AUTH_STORAGE_KEY
+    }
+  });
   const setStatus = (value) => { status.textContent = String(value || ''); };
   const orderRef = document.getElementById('orderRef');
   const txId = document.getElementById('txId');
