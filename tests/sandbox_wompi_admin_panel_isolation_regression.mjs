@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const html=readFileSync(new URL('../sandbox/admin-wompi-recovery.html',import.meta.url),'utf8');
+import { runInNewContext } from 'node:vm';
+
+const html = readFileSync(new URL('../sandbox/admin-wompi-recovery.html', import.meta.url), 'utf8');
 assert.match(html,/const PROJECT_ID = 'xfrxvpzmderenmudegqt'/);
 assert.match(html,/const PROJECT_URL = 'https:\/\/xfrxvpzmderenmudegqt\.supabase\.co'/);
 assert.match(html,/PROJECT_ID !== 'hnlbbtnfmbnbkcgegufa'/);
@@ -19,9 +21,104 @@ assert.match(html,/verified\.state === 'APPROVED'/);
 assert.match(html,/const verificationMatches = verified && verified\.transactionId === transaction && verified\.state === 'APPROVED'/);
 assert.match(html,/confirm_exceptional_recovery:true/);
 assert.match(html,/if \(busy\) return/);
-assert.match(html,/recoverButton\.disabled = busy/);
-assert.match(html,/confirm\('La función volverá a consultar Wompi Sandbox/);
-assert.ok(html.indexOf('client.functions.invoke(READ_FUNCTION') < html.indexOf('client.functions.invoke(RECOVERY_FUNCTION'), 'read-only query must be a separate earlier step');
+assert.match(html,/recoverButton\.disabled = busy \|\| !validOrder \|\| !verificationMatches \|\| !confirmation\.checked/);
+assert.match(html,/<input id="confirm" type="checkbox" required>/);
+assert.match(html,/if \(!confirmation\.checked\) return setStatus\('Confirma la solicitud de recuperación\.'\)/);
+assert.doesNotMatch(html,/\b(?:window\.)?confirm\s*\(/,'no native confirm dialog may block the recovery request');
+const recoveryHandlerStart = html.indexOf("recoverButton.addEventListener('click'");
+const confirmationGuard = html.indexOf("if (!confirmation.checked)", recoveryHandlerStart);
+const recoveryInvoke = html.indexOf('client.functions.invoke(RECOVERY_FUNCTION', recoveryHandlerStart);
+assert.ok(recoveryHandlerStart >= 0 && confirmationGuard > recoveryHandlerStart && recoveryInvoke > confirmationGuard,
+  'the explicit checkbox guard must precede the recovery POST');
+assert.ok(html.indexOf('client.functions.invoke(READ_FUNCTION') < recoveryInvoke,
+  'read-only query must be a separate earlier step');
 assert.doesNotMatch(html,/hnlbbtnfmbnbkcgegufa\.supabase\.co/);
 assert.doesNotMatch(html,/wompi-create-checkout|wompi-webhook/);
-console.log('PASS sandbox_wompi_admin_panel_isolation_regression');
+
+// Execute the actual inline panel script with an isolated fake DOM/client: no network or data writes.
+const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
+  .map(match => match[1]).find(source => source.includes('const PROJECT_ID'));
+assert.ok(script, 'panel inline script found');
+const ids = ['status','loginPanel','actionPanel','verify','recover','verificationPanel','verificationResult',
+  'orderRef','txId','confirm','identity','login','logout','email','password'];
+const elements = new Map();
+function element(id) {
+  const listeners = new Map();
+  const classes = new Set();
+  return {
+    id, value: '', checked: false, disabled: false, textContent: '',
+    classList: {
+      add(name) { classes.add(name); },
+      remove(name) { classes.delete(name); },
+      contains(name) { return classes.has(name); },
+    },
+    addEventListener(type, callback) {
+      const list = listeners.get(type) ?? [];
+      list.push(callback);
+      listeners.set(type, list);
+    },
+    async fire(type) {
+      for (const callback of listeners.get(type) ?? []) await callback({ target: this });
+    },
+  };
+}
+for (const id of ids) elements.set(id, element(id));
+const invoked = [];
+const ORDER = 'SBX-' + 'A'.repeat(32);
+const TX = 'SBXTX-SYNTH-1';
+const READ = 'admin-wompi-transaction-read-sandbox';
+const RECOVERY = 'admin-wompi-exceptional-recovery-sandbox';
+const client = {
+  auth: {
+    async getSession() { return { data: { session: { access_token: 'synthetic-test-session' } }, error: null }; },
+    onAuthStateChange() {},
+    async signInWithPassword() { return { error: null }; },
+    async signOut() { return { error: null }; },
+  },
+  async rpc(name) {
+    assert.equal(name, 'is_store_admin');
+    return { data: true, error: null };
+  },
+  functions: {
+    async invoke(name, options) {
+      invoked.push({ name, options });
+      if (name === READ) return { data: { success: true, read_only: true, state: 'APPROVED',
+        transaction: { id: TX } }, error: null };
+      if (name === RECOVERY) return { data: { success: true, code: 'SBX_EXC_RECOVERED',
+        alreadyProcessed: false, inventoryProcessed: true, providerStatus: 'APPROVED' }, error: null };
+      throw new Error(`unexpected invoke: ${name}`);
+    },
+  },
+};
+const buttons = ['login','verify','logout','recover'].map(id => elements.get(id));
+const document = {
+  getElementById(id) { return elements.get(id); },
+  querySelectorAll(selector) { return selector === 'button' ? buttons : []; },
+};
+const noNativeConfirm = () => { throw new Error('native confirm must never be called'); };
+const window = { supabase: { createClient() { return client; } }, sessionStorage: {}, confirm: noNativeConfirm };
+runInNewContext(script, { window, document, URL, confirm: noNativeConfirm, Promise, console });
+await new Promise(resolve => setImmediate(resolve));
+assert.match(elements.get('identity').textContent,/Administrador autenticado/);
+
+elements.get('orderRef').value = ORDER;
+elements.get('txId').value = TX;
+await elements.get('txId').fire('input');
+await elements.get('verify').fire('click');
+assert.deepEqual(invoked.map(item => item.name), [READ], 'verification uses the read-only function first');
+assert.equal(elements.get('recover').disabled, true, 'recovery stays disabled until explicit checkbox confirmation');
+await elements.get('recover').fire('click');
+assert.deepEqual(invoked.map(item => item.name), [READ], 'unchecked confirmation must not invoke recovery POST');
+assert.match(elements.get('status').textContent,/Confirma la solicitud de recuperación/);
+
+elements.get('confirm').checked = true;
+await elements.get('confirm').fire('change');
+assert.equal(elements.get('recover').disabled, false, 'checked confirmation enables the separate recovery button');
+await elements.get('recover').fire('click');
+assert.deepEqual(invoked.map(item => item.name), [READ, RECOVERY], 'recovery POST occurs only after explicit confirmation');
+assert.deepEqual({ ...invoked[1].options.body }, { transaction_id: TX, order_reference: ORDER, confirm_exceptional_recovery: true });
+assert.equal(elements.get('recover').disabled, true, 'successful submission clears verification and confirmation');
+await elements.get('recover').fire('click');
+assert.equal(invoked.length, 2, 'a second click without fresh verification cannot submit again');
+
+console.log('PASS sandbox_wompi_admin_panel_isolation_regression: strict Sandbox project, persistent session, no native confirm, checkbox-gated single recovery invoke.');

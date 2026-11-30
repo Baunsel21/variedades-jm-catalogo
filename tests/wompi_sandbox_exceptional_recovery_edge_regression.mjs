@@ -61,10 +61,30 @@ const req = (body, { origin = "https://sirevya.com.co", auth = "Bearer " + "t".r
   new Request("https://edge.local/fn", { method, headers: { origin, authorization: auth, "content-type": "application/json" },
     body: method === "POST" ? JSON.stringify(body) : undefined });
 const okBody = { transaction_id: TX, order_reference: REF, confirm_exceptional_recovery: true };
+let r;
+
+// 0. CORS preflight: exact Sandbox origins are allowed; arbitrary origins stay denied.
+for (const origin of ["https://sirevya.com.co", "https://8765-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer"]) {
+  reset();
+  r = await handler(new Request("https://edge.local/fn", { method: "OPTIONS", headers: {
+    origin, "access-control-request-method": "POST", "access-control-request-headers": "authorization, apikey, content-type, x-client-info",
+  } }));
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("Access-Control-Allow-Origin"), origin);
+  assert.equal(r.headers.get("Access-Control-Allow-Methods"), "POST, OPTIONS");
+  assert.equal(calls.length, 0, "preflight must not call Supabase, Wompi or recovery RPC");
+}
+reset();
+r = await handler(new Request("https://edge.local/fn", { method: "OPTIONS", headers: {
+  origin: "https://evil.example", "access-control-request-method": "POST",
+} }));
+assert.equal(r.status, 403);
+assert.equal(r.headers.get("Access-Control-Allow-Origin"), null);
+assert.equal(calls.length, 0, "rejected preflight must have no side effects");
 
 // 1. Happy path: GET by ID to Wompi Sandbox, sanitised evidence to the RPC.
 reset();
-let r = await handler(req(okBody));
+r = await handler(req(okBody));
 assert.equal(r.status, 200);
 let out = await r.json();
 assert.equal(out.code, "SBX_EXC_RECOVERED");

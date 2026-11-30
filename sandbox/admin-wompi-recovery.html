@@ -52,7 +52,7 @@
       <h2>Resultado oficial de Wompi Sandbox</h2>
       <pre id="verificationResult"></pre>
     </section>
-    <label><input id="confirm" type="checkbox"> Confirmo que revisé la respuesta de solo lectura y solicito la recuperación excepcional únicamente en Sandbox.</label>
+    <label><input id="confirm" type="checkbox" required> Confirmo que revisé la respuesta de solo lectura y solicito la recuperación excepcional únicamente en Sandbox.</label>
     <div class="row">
       <button id="recover" class="danger" type="button" disabled>Solicitar recuperación (puede modificar pedido e inventario)</button>
     </div>
@@ -212,7 +212,6 @@
     if (!verified || verified.transactionId !== transaction_id || verified.state !== 'APPROVED') return setStatus('Primero consulta y verifica APPROVED para este mismo ID.');
     if (!/^SBX-[A-Z0-9]{32}$/.test(order_reference) && !/^JMRES-[A-Z0-9-]{20,120}$/.test(order_reference)) return setStatus('Formato de referencia no aceptado.');
     if (!confirmation.checked) return setStatus('Confirma la solicitud de recuperación.');
-    if (!confirm('La función volverá a consultar Wompi Sandbox y, si confirma APPROVED y valida todas las relaciones, podrá modificar el pedido e inventario de Sandbox. ¿Solicitar recuperación?')) return;
     busy = true;
     refreshButtons();
     setStatus('Solicitando la recuperación excepcional en Sandbox…');
