@@ -2,6 +2,13 @@
 
 Esta guía es un complemento operativo de `telegram-automatic-outbox-runbook.md`, aplicable **solo a Sandbox**. No autoriza ni describe cambios en Producción (`hnlbbtnfmbnbkcgegufa`). El 29-11-2026 se aplicó en Sandbox la base outbox y una migración correctiva pequeña; los toggles siguen desactivados, no hay filas de outbox, cron ni worker, y Producción no se modificó. La guía no contiene ni debe contener valores secretos.
 
+
+## Revalidación de estado (lectura de catálogo, 2026-11-30)
+
+Comprobación adicional de solo lectura en Sandbox: `sirevya_telegram_notification_settings` mantiene `enabled=false` y `dispatcher_ready=false`; `sirevya_telegram_outbox` contiene 0 filas; existen ambos nombres de secreto Vault (`sirevya_telegram_dispatch_secret` y `sirevya_telegram_project_url`) sin leer ni exponer sus valores; no existe el cron `sirevya-telegram-dispatch`; no aparece una Edge Function `telegram-dispatch` desplegada. Los triggers de captura están instalados en `orders`, `web_orders`, `web_order_tracking`, `inventory_reservations` y `products`. Como el toggle sigue apagado, esta comprobación no generó ni envió notificaciones.
+
+La existencia de los nombres Vault no demuestra que existan `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en Edge Function Secrets: la última inspección visual documentada de esos dos nombres fue el 29-11-2026 y los encontró ausentes en Sandbox. Antes de cualquier activación, volver a verificar únicamente los nombres en Edge Function Secrets del proyecto Sandbox, sin mostrar ni copiar valores por chat.
+
 ## Estado verificado (lectura de catálogo y nombres de secretos, 29-11-2026)
 
 | Elemento | Estado en Sandbox |
