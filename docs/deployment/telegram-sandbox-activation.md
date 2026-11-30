@@ -38,7 +38,7 @@ La existencia de los nombres Vault no demuestra que existan `TELEGRAM_BOT_TOKEN`
 ## Pasos exactos (cada uno con autorización)
 
 1. **Copia de seguridad / punto de restauración de Sandbox** según el procedimiento habitual.
-2. **Hecho en Sandbox:** se aplicaron `20261109055000_telegram_notification_outbox.sql` y `20261129222500_sandbox_telegram_enqueue_source_table_fix.sql`. Se verificó que el helper usa `p_source_table`, que ambos toggles siguen `false`, que el outbox contiene 0 filas y que no se creó cron. La prueba aislada `run_telegram_outbox_local.sh` pasó tras incluir la migración correctiva.
+2. **Hecho en Sandbox:** se aplicaron `20261109055000_telegram_notification_outbox.sql` y `20261129222307_sandbox_telegram_enqueue_source_table_fix_20261129.sql`. Se verificó que el helper usa `p_source_table`, que ambos toggles siguen `false`, que el outbox contiene 0 filas y que no se creó cron. La prueba aislada `run_telegram_outbox_local.sh` pasó tras incluir la migración correctiva.
 3. **Hecho en Sandbox:** `sirevya_telegram_project_url` se creó en el Vault con `https://xfrxvpzmderenmudegqt.supabase.co`; se verificó la coincidencia exacta sin devolver el valor. El secreto dispatcher existente no se modificó ni se leyó.
 4. **No aplicar todavía** el scheduler `20261109055100_telegram_notification_scheduler.sql`: faltan `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en Edge Secrets de Sandbox, y el worker aún no está desplegado. El cron permanece ausente.
 5. **Decidir sobre el payload profesional** `20261111010000_telegram_notifications_professional_payload.sql`. Este payload envía al chat el nombre, teléfono, dirección y productos (PII). Solo se aplica tras la revisión de privacidad y de destinatarios. Si no se aprueba, se omite.
