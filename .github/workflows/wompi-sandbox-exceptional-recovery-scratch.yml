@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'supabase/migrations/20261129130000_sandbox_wompi_exceptional_approved_recovery.sql'
+      - 'supabase/migrations/20261129210613_sandbox_wompi_exceptional_approved_recovery_20261129.sql'
       - 'sandbox/functions/admin-wompi-exceptional-recovery-sandbox/index.ts'
       - 'sandbox/admin-wompi-recovery.html'
       - 'supabase/functions/admin-wompi-transaction-read-sandbox/index.ts'
