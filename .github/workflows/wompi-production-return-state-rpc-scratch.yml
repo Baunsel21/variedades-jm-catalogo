@@ -5,9 +5,11 @@ on:
     branches: [main]
     paths:
       - 'supabase/migrations/20261128204500_wompi_production_return_state_read_rpc.sql'
+      - 'supabase/migrations/20261201010000_wompi_resume_same_10m_reservation.sql'
       - 'tests/fixtures/wompi_production_return_state_rpc_scratch_schema.sql'
       - 'tests/fixtures/wompi_production_return_state_rpc_scratch_data.sql'
       - 'tests/wompi_production_return_state_rpc_scratch_assertions.sql'
+      - 'tests/run_wompi_production_return_state_rpc_scratch.sh'
       - 'tests/run_wompi_production_return_state_rpc_scratch.sh'
       - 'WOMPI_PRODUCTION_RETURN_RECOVERY_EVIDENCE_2026-11-28.md'
       - '.github/workflows/wompi-production-return-state-rpc-scratch.yml'
