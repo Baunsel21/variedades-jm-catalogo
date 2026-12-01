@@ -5,39 +5,88 @@ on:
     branches: [main]
     paths:
       - 'sandbox/**'
-      - 'tests/wompi_expiry_reconciler_regression.mjs'
-      - 'tests/wompi_approved_cart_guard_regression.mjs'
-      - 'tests/wompi_production_return_recovery_regression.mjs'
-      - 'tests/wompi_attempt_retry_webhook_regression.mjs'
+      - '.github/workflows/sandbox-regressions.yml'
+      - 'admin.html'
+      - 'docs/deployment/telegram-automatic-outbox-runbook.md'
+      - 'supabase/functions/telegram-dispatch/**'
       - 'supabase/migrations/**'
+      - 'tests/admin_account_uncovered_races_regression.mjs'
+      - 'tests/catalog_navigation_history_regression.mjs'
+      - 'tests/category_reorder_atomic_regression.mjs'
+      - 'tests/category_reorder_scratch_regression.sql'
+      - 'tests/category_reorder_scratch_setup.sql'
+      - 'tests/fixtures/order_tracking_audit_schema.sql'
+      - 'tests/fixtures/storefront_city_shipping_local_setup.sql'
+      - 'tests/fixtures/telegram_outbox_schema.sql'
+      - 'tests/fixtures/telegram_scheduler_mock_setup.sql'
+      - 'tests/fixtures/wompi_production_return_state_rpc_scratch_data.sql'
+      - 'tests/order_tracking_audit_local_regression.sql'
+      - 'tests/run_category_reorder_scratch.sh'
+      - 'tests/run_order_tracking_audit_scratch.sh'
+      - 'tests/run_storefront_city_shipping_scratch.sh'
+      - 'tests/run_telegram_outbox_local.sh'
+      - 'tests/run_wompi_request_cancellation_scratch.sh'
+      - 'tests/storefront_city_shipping_local_regression.sql'
+      - 'tests/telegram_admin_ui_regression.mjs'
+      - 'tests/telegram_dispatch_deploy_config_regression.mjs'
+      - 'tests/telegram_dispatch_worker_regression.mjs'
+      - 'tests/telegram_optional_inventory_movements_regression.sql'
+      - 'tests/telegram_scheduler_local_regression.sql'
+      - 'tests/telegram_test_edge_regression.mjs'
+      - 'tests/telegram_vault_environment_isolation_regression.mjs'
+      - 'tests/wompi_approved_cart_guard_regression.mjs'
+      - 'tests/wompi_attempt_retry_webhook_regression.mjs'
+      - 'tests/wompi_expired_lock_manual_recovery_regression.mjs'
+      - 'tests/wompi_expiry_reconciler_regression.mjs'
+      - 'tests/wompi_production_return_recovery_regression.mjs'
+      - 'tests/wompi_production_return_state_rpc_scratch_assertions.sql'
       - 'tests/wompi_request_cancellation_scratch.sql'
       - 'tests/wompi_request_cancellation_scratch_setup.sql'
-      - 'tests/run_wompi_request_cancellation_scratch.sh'
-      - 'tests/wompi_terminal_retry_original_reservation_scratch.sql'
-      - 'tests/wompi_expired_lock_manual_recovery_regression.mjs'
-      - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/wompi_return_reload_policy_regression.mjs'
-      - 'tests/fixtures/wompi_production_return_state_rpc_scratch_data.sql'
-      - 'tests/wompi_production_return_state_rpc_scratch_assertions.sql'
-      - '.github/workflows/sandbox-regressions.yml'
+      - 'tests/wompi_terminal_retry_original_reservation_scratch.sql'
   push:
     branches: [main]
     paths:
       - 'sandbox/**'
+      - '.github/workflows/sandbox-regressions.yml'
+      - 'admin.html'
+      - 'docs/deployment/telegram-automatic-outbox-runbook.md'
+      - 'supabase/functions/telegram-dispatch/**'
       - 'supabase/migrations/**'
+      - 'tests/admin_account_uncovered_races_regression.mjs'
+      - 'tests/catalog_navigation_history_regression.mjs'
+      - 'tests/category_reorder_atomic_regression.mjs'
+      - 'tests/category_reorder_scratch_regression.sql'
+      - 'tests/category_reorder_scratch_setup.sql'
+      - 'tests/fixtures/order_tracking_audit_schema.sql'
+      - 'tests/fixtures/storefront_city_shipping_local_setup.sql'
+      - 'tests/fixtures/telegram_outbox_schema.sql'
+      - 'tests/fixtures/telegram_scheduler_mock_setup.sql'
+      - 'tests/fixtures/wompi_production_return_state_rpc_scratch_data.sql'
+      - 'tests/order_tracking_audit_local_regression.sql'
+      - 'tests/run_category_reorder_scratch.sh'
+      - 'tests/run_order_tracking_audit_scratch.sh'
+      - 'tests/run_storefront_city_shipping_scratch.sh'
+      - 'tests/run_telegram_outbox_local.sh'
+      - 'tests/run_wompi_request_cancellation_scratch.sh'
+      - 'tests/storefront_city_shipping_local_regression.sql'
+      - 'tests/telegram_admin_ui_regression.mjs'
+      - 'tests/telegram_dispatch_deploy_config_regression.mjs'
+      - 'tests/telegram_dispatch_worker_regression.mjs'
+      - 'tests/telegram_optional_inventory_movements_regression.sql'
+      - 'tests/telegram_scheduler_local_regression.sql'
+      - 'tests/telegram_test_edge_regression.mjs'
+      - 'tests/telegram_vault_environment_isolation_regression.mjs'
       - 'tests/wompi_approved_cart_guard_regression.mjs'
-      - 'tests/wompi_production_return_recovery_regression.mjs'
       - 'tests/wompi_attempt_retry_webhook_regression.mjs'
+      - 'tests/wompi_expired_lock_manual_recovery_regression.mjs'
+      - 'tests/wompi_expiry_reconciler_regression.mjs'
+      - 'tests/wompi_production_return_recovery_regression.mjs'
+      - 'tests/wompi_production_return_state_rpc_scratch_assertions.sql'
       - 'tests/wompi_request_cancellation_scratch.sql'
       - 'tests/wompi_request_cancellation_scratch_setup.sql'
-      - 'tests/run_wompi_request_cancellation_scratch.sh'
-      - 'tests/wompi_terminal_retry_original_reservation_scratch.sql'
-      - 'tests/wompi_expired_lock_manual_recovery_regression.mjs'
-      - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/wompi_return_reload_policy_regression.mjs'
-      - 'tests/fixtures/wompi_production_return_state_rpc_scratch_data.sql'
-      - 'tests/wompi_production_return_state_rpc_scratch_assertions.sql'
-      - '.github/workflows/sandbox-regressions.yml'
+      - 'tests/wompi_terminal_retry_original_reservation_scratch.sql'
 
 permissions:
   contents: read
@@ -64,6 +113,18 @@ jobs:
         run: node tests/wompi_attempt_retry_webhook_regression.mjs
       - name: Wompi expiry reconciler identity guard
         run: node tests/wompi_expiry_reconciler_regression.mjs
+      - name: Atomic category reorder regression
+        run: node tests/category_reorder_atomic_regression.mjs
+      - name: Telegram Vault environment isolation
+        run: node tests/telegram_vault_environment_isolation_regression.mjs
+      - name: Telegram dispatcher worker
+        run: node tests/telegram_dispatch_worker_regression.mjs
+      - name: Telegram admin UI
+        run: node tests/telegram_admin_ui_regression.mjs
+      - name: Telegram manual test endpoint
+        run: node tests/telegram_test_edge_regression.mjs
+      - name: Telegram dispatcher deploy configuration
+        run: node tests/telegram_dispatch_deploy_config_regression.mjs
 
   wompi-scratch:
     runs-on: ubuntu-latest
@@ -87,6 +148,27 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
+      - name: Run storefront city shipping PostgreSQL 17 scratch regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_storefront_city_shipping_scratch.sh
+      - name: Run isolated PostgreSQL 17 category reorder regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_category_reorder_scratch.sh
+      - name: Run isolated PostgreSQL 17 order tracking and audit regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_order_tracking_audit_scratch.sh
       - name: Run isolated PostgreSQL 17 Wompi and COD regression
         env:
           SCRATCH_PGHOST: 127.0.0.1
@@ -94,3 +176,14 @@ jobs:
           SCRATCH_PGUSER: postgres
           SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_wompi_request_cancellation_scratch.sh
+
+  telegram-scratch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install isolated PostgreSQL server
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql postgresql-client
+      - name: Run Telegram outbox, tracking and scheduler PostgreSQL regression
+        run: bash tests/run_telegram_outbox_local.sh

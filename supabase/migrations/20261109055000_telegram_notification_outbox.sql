@@ -129,15 +129,9 @@ BEGIN
       'Private high-entropy header used only by the scheduled Sirevya Telegram dispatcher'
     );
   END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM vault.secrets WHERE name = 'sirevya_telegram_project_url'
-  ) THEN
-    PERFORM vault.create_secret(
-      'https://hnlbbtnfmbnbkcgegufa.supabase.co',
-      'sirevya_telegram_project_url',
-      'Public Sirevya Supabase URL used by the scheduled Telegram dispatcher'
-    );
-  END IF;
+  -- Deliberately do not seed a project URL here. This migration is shared
+  -- across environments; the project-specific URL must be provisioned
+  -- explicitly in this project's Vault before the scheduler migration runs.
 END
 $vault_seed$;
 
@@ -424,10 +418,19 @@ AFTER UPDATE OF quantity ON public.products
 FOR EACH ROW WHEN (OLD.quantity IS DISTINCT FROM NEW.quantity)
 EXECUTE FUNCTION public._capture_sirevya_telegram_product_stock_event();
 
-DROP TRIGGER IF EXISTS sirevya_telegram_inventory_movement_event ON public.inventory_movements;
-CREATE TRIGGER sirevya_telegram_inventory_movement_event
-AFTER INSERT ON public.inventory_movements
-FOR EACH ROW EXECUTE FUNCTION public._capture_sirevya_telegram_inventory_movement();
+-- Some Sirevya environments do not have the optional inventory_movements table.
+-- Keep the outbox migration installable there; attach this observer only when the
+-- source table exists. The function remains available for environments that add it later.
+DO $inventory_movement_trigger$
+BEGIN
+  IF to_regclass('public.inventory_movements') IS NOT NULL THEN
+    EXECUTE 'DROP TRIGGER IF EXISTS sirevya_telegram_inventory_movement_event ON public.inventory_movements';
+    EXECUTE 'CREATE TRIGGER sirevya_telegram_inventory_movement_event
+      AFTER INSERT ON public.inventory_movements
+      FOR EACH ROW EXECUTE FUNCTION public._capture_sirevya_telegram_inventory_movement()';
+  END IF;
+END
+$inventory_movement_trigger$;
 
 CREATE OR REPLACE FUNCTION public.get_sirevya_telegram_dispatch_secret()
 RETURNS text

@@ -2,7 +2,7 @@
 
 ## Estado de esta implementación
 
-El código del esquema, el worker Edge y la interfaz admin pasa las pruebas locales sintéticas. En la reconciliación read-only del proyecto Sirevya se observaron `sirevya_telegram_outbox`, sus índices, las funciones de outbox/scheduler y el job cron activo `sirevya-telegram-dispatch`; el outbox observado tenía 21 eventos `sent`, 0 `pending` y 0 `failed`. Esto confirma que la ruta automática ha producido entregas registradas, pero no sustituye una verificación del despliegue Edge, del contenido recibido por el chat ni de cada tipo de evento.
+El código del esquema, el worker Edge y la interfaz admin pasa las pruebas sintéticas. La cifra histórica de 21 eventos `sent`, 0 `pending` y 0 `failed` corresponde a una observación read-only anterior y no debe interpretarse como estado vigente ni como prueba de que todos los entornos estén configurados. En la comprobación del proyecto Sandbox `xfrxvpzmderenmudegqt` del 29 de noviembre de 2026, las tablas `sirevya_telegram_outbox` y `sirevya_telegram_notification_settings`, la función `sirevya_telegram_schedule_tick()` y los secretos Vault `sirevya_telegram_dispatch_secret` / `sirevya_telegram_project_url` no existían; tampoco había cron de Telegram ni worker `telegram-dispatch` desplegado allí. Las tres migraciones Telegram candidatas no estaban aplicadas en Sandbox. Esta diferencia de estado por entorno obliga a verificar cada proyecto por separado antes de cualquier release. No se ha usado esta observación de Sandbox para inferir el estado actual de Producción.
 
 El estado exacto del toggle y del marcador `dispatcher_ready` debe consultarse mediante `get_sirevya_telegram_notification_status()` con una sesión admin; no se infiere desde el contador agregado. El botón `telegram-test` y su función fija/manual permanecen separados. No se deben repetir migraciones ni aplicar DDL por el solo hecho de que una versión falte en `schema_migrations`: los objetos efectivos y el historial deben mantenerse reconciliados por separado.
 
@@ -14,13 +14,27 @@ La migración candidata `20261111010000_telegram_notifications_professional_payl
 - Antes de encolar, el scheduler adquiere atómicamente un lock global de 180 s. El body lleva un UUID de lock (no es un secreto); el worker compara la URL guardada en Vault con su `SUPABASE_URL`, y libera solo el lock con su UUID. Ticks solapados no lanzan otro lote; si el worker cae, el lock vence. El lease de cada fila (600 s) sigue protegiendo `claim`/`complete`/`retry`.
 - Triggers observadores en `orders`, `web_orders`, `inventory_reservations`, `products` e `inventory_movements` capturan creación/cancelación, cambios de pago Wompi, cambios importantes de stock y transiciones de reservas. No sustituyen ni modifican las rutas existentes de pedidos, inventario o Wompi.
 - Los valores numéricos entrantes se convierten fail-open; si un dato inesperado no se puede parsear, el payload omite el importe/cantidad en lugar de abortar la transacción de pedidos o inventario.
-- El payload aplica allowlists, normaliza los métodos de pago y excluye nombres, teléfonos, correos, direcciones, cédulas, notas y líneas de compra.
+- Los payloads de notificación dependen de la migración habilitada: el formato base usa una allowlist reducida y excluye datos personales y líneas de compra; la migración profesional agrega deliberadamente nombre, teléfono, dirección y detalle de productos. Esta última transporta PII al chat privado y requiere revisión explícita de privacidad y destinatarios antes de activarse.
 - `telegram-dispatch` reclama como máximo 5 filas secuenciales con lease de 600 s; su timeout de request pg_net es 120 s y el tiempo límite de cada RPC/envío es 8 s. Completa o programa el reintento con el `claim_token`. Las claves nuevas `sb_secret_*` se envían solamente mediante `apikey`; el JWT `service_role` legacy usa también `Authorization: Bearer`.
 - La consola admin consulta estado/contadores y permite cambiar el toggle solo en `https://sirevya.com.co`, después de validar la sesión admin. La activación exige confirmación, scheduler listo y `dispatcher_ready=true`. Ese último marcador solo lo puede cambiar `service_role` mediante `set_sirevya_telegram_dispatcher_ready`; el usuario admin no puede saltarse el gate desde el navegador. `claim` y el tick revalidan en cada llamada `pg_cron`, `pg_net` y Vault, no solo el booleano guardado.
 
 La entrega es at-least-once, no exactly-once: si Telegram acepta un mensaje y se pierde la confirmación de base de datos, una recuperación podría reenviarlo. La deduplicación evita duplicados al crear eventos; no puede eliminar esa ventana externa de confirmación.
 
 Apagar el toggle impide nuevos claims; no cancela una llamada que ya reclamó un lote ni una petición pg_net que ya quedó encolada. Marcar el worker como no listo también apaga el toggle, pero una petición en curso puede terminar.
+
+## Enlaces de administración por entorno
+
+El worker no debe construir enlaces de pedidos con un dominio fijo. La URL de administración se configura por despliegue mediante `SIREVYA_ADMIN_URL`, con el valor HTTPS exacto terminado en `/admin.html` del mismo entorno. Si falta o no supera la validación, las notificaciones siguen enviándose, pero se omite el botón **Abrir pedido**. Esto evita que un worker Sandbox redirija al panel de Producción. No usar redirecciones, query strings ni credenciales en esta variable.
+
+Ejemplo de forma (sustituir por el dominio real aprobado del entorno): `https://<dominio-del-entorno>/admin.html`. La configuración de Producción debe verificarse por separado; no se modifica ni se despliega desde este cambio.
+
+## Configuración aislada de Vault por entorno
+
+La migración base genera únicamente el secreto aleatorio `sirevya_telegram_dispatch_secret`. No crea `sirevya_telegram_project_url`: una URL fija dentro de una migración compartida podría dirigir Sandbox a Producción.
+
+Antes de aplicar la migración del scheduler, un operador debe provisionar en el Vault del proyecto destino el secreto `sirevya_telegram_project_url` con la URL exacta de ese mismo proyecto. No reutilizar el valor de otro entorno, no guardar la URL de proyecto en el repositorio y no imprimir secretos en logs. El worker compara este valor con `SUPABASE_URL` y rechaza el despacho si no coinciden.
+
+Para Sandbox, el valor debe ser `https://xfrxvpzmderenmudegqt.supabase.co`; para Producción, el valor sería distinto y requiere su propio procedimiento de release aprobado. Esta guía no autoriza cambios en Producción. No habilitar `enabled` ni marcar `dispatcher_ready` hasta completar la validación independiente del worker y de sus secretos Edge.
 
 ## Scheduler elegido y alternativa
 
