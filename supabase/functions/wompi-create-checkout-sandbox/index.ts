@@ -676,7 +676,7 @@ async function readSandboxCheckoutState(
   const terminalRenewSafe = persisted.safeToRenew === true;
   const safeToResume = persisted.safeToResume === true &&
     requestState === "published" && attemptStatus === "INITIATED" && orderStatus === "PENDING" &&
-    !transactionId && !orderTransactionId && !lockTransactionId && !suppliedTransactionId &&
+    !providerLookupId && !transactionId && !orderTransactionId && !lockTransactionId && !suppliedTransactionId &&
     reservationState === "ACTIVE" && reservationExpiryMs > Date.now() &&
     requestExpiryMs > Date.now() && lockExpiryMs > Date.now() &&
     Math.abs((reservationExpiryMs - reservationStartedAtMs) - WOMPI_RESERVATION_TTL_MS) <= 1000 &&
