@@ -23,8 +23,8 @@ const requestId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const reference = `SBX-${'A'.repeat(32)}`;
 const attemptReference = `SW-${'B'.repeat(32)}`;
 const transactionId = '01-1531231271-19365';
-const storageKey = 'jm_wompi_checkout_requests_v1';
-const record = { requestId, reference, attemptReference, status: 'published', updatedAt: Date.now() };
+const storageKey = 'sirevya:wompi:sandbox:v2:checkout_requests';
+const record = { environment: 'sandbox', requestId, reference, attemptReference, status: 'published', updatedAt: Date.now() };
 const data = new Map([[storageKey, JSON.stringify([record])]]);
 const replaceCalls = [];
 const localStorage = {
@@ -43,7 +43,9 @@ const window = {
 };
 const context = vm.createContext({
   localStorage, window, Date, URL,
+  WOMPI_STORAGE_ENVIRONMENT: 'sandbox',
   WOMPI_CHECKOUT_REQUESTS_KEY: storageKey,
+  WOMPI_LEGACY_CHECKOUT_REQUESTS_KEY: 'jm_wompi_checkout_requests_v1',
   WOMPI_RETURN_LOOKBACK_MS: 30 * 60 * 1000,
   WOMPI_RETURN_TRANSACTION_ID_PATTERN: /^[A-Za-z0-9_-]{1,128}$/,
 });

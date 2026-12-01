@@ -2080,7 +2080,10 @@ let checkoutServerQuoteFingerprint='';
 let wompiNewOrderConfirmationFingerprint='',wompiNewOrderConfirmationReference='';
 let wompiApprovedOrderConfirmationFingerprint='',wompiApprovedOrderConfirmationReference='';
 let activeWompiCheckoutSnapshot=null,activeWompiCheckoutChangedFields=new Set();
-const WOMPI_CHECKOUT_REQUESTS_KEY='jm_wompi_checkout_requests_v1';
+const WOMPI_STORAGE_ENVIRONMENT='production';
+const WOMPI_STORAGE_PREFIX='sirevya:wompi:production:v2:';
+const WOMPI_LEGACY_CHECKOUT_REQUESTS_KEY='jm_wompi_checkout_requests_v1';
+const WOMPI_CHECKOUT_REQUESTS_KEY=`${WOMPI_STORAGE_PREFIX}checkout_requests`;
 let activeWompiCheckoutRequestId='',activeWompiCheckoutRequestReference='',activeWompiCheckoutRequestSent=false;
 let activeWompiCheckoutRequestCancelPromise=null,activeWompiCheckoutRequestCancelResult=null,activeWompiCheckoutRequestHeaders=null,activeWompiCheckoutRequestRecord=null;
 let activeWompiCheckoutRequestInvalidated=false,activeWompiCheckoutRedirectStarted=false;
@@ -2185,7 +2188,15 @@ function readWompiCheckoutRequestRecords(){
   const raw=JSON.parse(localStorage.getItem(WOMPI_CHECKOUT_REQUESTS_KEY)||'[]');
   if(!Array.isArray(raw))return [];
   const cutoff=Date.now()-90*24*60*60*1000;
-  return raw.filter(row=>row&&/^[A-Za-z0-9_-]{1,120}$/.test(String(row.reference||''))&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(row.requestId||''))&&Number(row.updatedAt)>=cutoff&&['inflight','published','manual','terminal','settled','resolved_terminal','cancelled','snapshot_mismatch','unknown'].includes(String(row.status||'')));
+  return raw.filter(row=>row&&row.environment===WOMPI_STORAGE_ENVIRONMENT&&/^[A-Za-z0-9_-]{1,120}$/.test(String(row.reference||''))&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(row.requestId||''))&&Number(row.updatedAt)>=cutoff&&['inflight','published','manual','terminal','settled','resolved_terminal','cancelled','snapshot_mismatch','unknown'].includes(String(row.status||'')));
+ }catch{return []}
+}
+function readLegacyWompiCheckoutRequestRecordsForReturn(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(WOMPI_LEGACY_CHECKOUT_REQUESTS_KEY)||'[]');
+  if(!Array.isArray(raw))return [];
+  const cutoff=Date.now()-90*24*60*60*1000;
+  return raw.filter(row=>row&&/^[A-Za-z0-9_-]{1,120}$/.test(String(row.reference||''))&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(row.requestId||''))&&/^SW-[A-F0-9]{32}$/.test(String(row.attemptReference||''))&&Number(row.updatedAt)>=cutoff&&['inflight','published','manual','terminal','settled','resolved_terminal','cancelled','snapshot_mismatch','unknown'].includes(String(row.status||'')));
  }catch{return []}
 }
 function writeWompiCheckoutRequestRecords(records){
@@ -2196,7 +2207,7 @@ function findWompiCheckoutRequestRecord(reference){
 }
 function storeWompiCheckoutRequestRecord(record){
  const rows=readWompiCheckoutRequestRecords().filter(row=>row.requestId!==record.requestId);
- rows.push({...record,updatedAt:Date.now()});writeWompiCheckoutRequestRecords(rows);
+ rows.push({...record,environment:WOMPI_STORAGE_ENVIRONMENT,updatedAt:Date.now()});writeWompiCheckoutRequestRecords(rows);
 }
 function updateWompiCheckoutRequestStatus(requestId,status){
  if(!requestId)return;
@@ -2588,15 +2599,14 @@ async function loadStorefrontShippingSettings(force=false){
 
 // Referencia de Wompi pendiente: permite reintentar el pago
 // sin volver a descontar las mismas unidades del inventario.
-const WOMPI_PENDING_REFERENCE_KEY='jm_wompi_pending_reference_v5';
-const WOMPI_PENDING_TIME_KEY='jm_wompi_pending_time_v5';
-const WOMPI_CART_KEY='jm_wompi_cart_v5';
-const WOMPI_RESERVATION_TIME_KEY='jm_wompi_reservation_time_v5';
-const WOMPI_RESERVATION_REFERENCE_KEY='jm_wompi_reservation_reference_v6';
-const WOMPI_RESERVATION_ITEMS_KEY='jm_wompi_reservation_items_v2';
-// Registro local de todas las reservas activas creadas en este navegador.
-// Cada reserva conserva su propio reloj de 10 minutos y no reemplaza las demás.
-const WOMPI_RESERVATIONS_KEY='jm_wompi_reservations_v3';
+const WOMPI_PENDING_REFERENCE_KEY=`${WOMPI_STORAGE_PREFIX}pending_reference`;
+const WOMPI_PENDING_TIME_KEY=`${WOMPI_STORAGE_PREFIX}pending_time`;
+const WOMPI_CART_KEY=`${WOMPI_STORAGE_PREFIX}cart`;
+const WOMPI_RESERVATION_TIME_KEY=`${WOMPI_STORAGE_PREFIX}reservation_time`;
+const WOMPI_RESERVATION_REFERENCE_KEY=`${WOMPI_STORAGE_PREFIX}reservation_reference`;
+const WOMPI_RESERVATION_ITEMS_KEY=`${WOMPI_STORAGE_PREFIX}reservation_items`;
+// Registro local por entorno; cada reserva conserva su reloj original de 600 s.
+const WOMPI_RESERVATIONS_KEY=`${WOMPI_STORAGE_PREFIX}reservations`;
 const WOMPI_RESERVATION_TTL=10*60*1000;
 
 function normalizeReservationItems(items){
@@ -5347,7 +5357,7 @@ function resetWompiButton(){
  btn.disabled=blocked;
  btn.textContent=blocked?(wompiRecoveryState.status==='checking'?'⏳ Verificando pago anterior...':'Pago anterior por verificar'):'✅ Confirmar pedido';
 }
-const WOMPI_RETURN_NOTICE_KEY='sirevya_wompi_return_notice_v1';
+const WOMPI_RETURN_NOTICE_KEY=`${WOMPI_STORAGE_PREFIX}return_notice`;
 const WOMPI_RETURN_NOTICE_MAX_AGE=30*60*1000;
 const WOMPI_RETURN_TRANSACTION_ID_PATTERN=/^[A-Za-z0-9_-]{1,128}$/;
 let wompiReturnRecordHint=null,wompiReturnSignalSeen=false,wompiRecoveryPhoneMemory='',wompiRecoveryGateCreated=false;
@@ -5377,7 +5387,8 @@ function latestRecoverableWompiRequest(){
  return terminal[0];
 }
 function hasWompiRecoveryRecord(){
- return readWompiCheckoutRequestRecords().some(row=>['published','manual','unknown','inflight','terminal'].includes(String(row.status||'')));
+ const hint=wompiReturnRecordHint;
+ return !!(hint&&['published','manual','unknown','inflight','terminal'].includes(String(hint.status||'')))||readWompiCheckoutRequestRecords().some(row=>['published','manual','unknown','inflight','terminal'].includes(String(row.status||'')));
 }
 function captureWompiRedirectTransactionId(){
  let returnUrl;try{returnUrl=new URL(window.location.href)}catch{return false}
@@ -5393,17 +5404,27 @@ function captureWompiRedirectTransactionId(){
  if(!hasReturnSignal)return false;
  wompiReturnSignalSeen=true;
  const records=recoverableWompiRecords();
- let record=null;
- if(requestId||attemptReference||reference){
+ let record=null,fromLegacy=false;
+ if(explicitBinding){
   if(requestId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return false;
   if(attemptReference&&!/^SW-[A-F0-9]{32}$/.test(attemptReference))return false;
   if(reference&&!/^(?:JMRES-[A-Z0-9-]{20,120}|SW-[A-F0-9]{32})$/.test(reference))return false;
-  record=records.find(row=>(!requestId||row.requestId===requestId)&&(!attemptReference||row.attemptReference===attemptReference)&&
-    (!reference||row.reference===reference||row.attemptReference===reference))||null;
+  const matches=records.filter(row=>(!requestId||row.requestId===requestId)&&(!attemptReference||row.attemptReference===attemptReference)&&(!reference||row.reference===reference||row.attemptReference===reference));
+  if(matches.length===1)record=matches[0];
+  if(!record&&requestId&&reference&&attemptReference){
+   const legacy=readLegacyWompiCheckoutRequestRecordsForReturn().filter(row=>row.requestId===requestId&&row.reference===reference&&row.attemptReference===attemptReference);
+   if(legacy.length===1){record=legacy[0];fromLegacy=true;}
+  }
  }else if(records.length===1)record=records[0];
- if(record){
+ if(!record)return false;
+ const transactionIsValid=transactionId&&WOMPI_RETURN_TRANSACTION_ID_PATTERN.test(transactionId);
+ if(fromLegacy){
+  // Keep the historical shared row untouched until the current backend confirms
+  // this exact request/reference/attempt in the explicitly configured environment.
+  wompiReturnRecordHint={...record,environment:WOMPI_STORAGE_ENVIRONMENT,...(transactionIsValid?{returnTransactionId:transactionId}:{})};
+ }else{
   wompiReturnRecordHint=record;
-  if(transactionId&&WOMPI_RETURN_TRANSACTION_ID_PATTERN.test(transactionId)){
+  if(transactionIsValid){
    storeWompiCheckoutRequestRecord({...record,returnTransactionId:transactionId});
    const saved=readWompiCheckoutRequestRecords().find(row=>row.requestId===record.requestId);
    if(saved?.returnTransactionId!==transactionId)record=null;
@@ -5411,8 +5432,6 @@ function captureWompiRedirectTransactionId(){
   }
  }
  if(!record)return false;
- // Remove only Wompi's return selectors after their identifiers are tied to one
- // local request/attempt; preserve unrelated store routes and queries.
  for(const key of ['id','transaction_id','sirevya_checkout_request_id','sirevya_reference','sirevya_attempt_reference','checkout_request_id','attempt_reference'])query.delete(key);
  if(/^SW-[A-F0-9]{32}$/.test(String(query.get('reference')||'')))query.delete('reference');
  try{window.history.replaceState(window.history.state,'',returnUrl.href)}catch{}
@@ -5470,6 +5489,7 @@ function setWompiRecoveryGateStatus(message){
 }
 function prepareWompiRecoveryGate(){
  const rows=readWompiCheckoutRequestRecords().filter(row=>['published','manual','unknown','inflight','terminal','settled'].includes(String(row.status||'')));
+ if(wompiReturnRecordHint&&!rows.some(row=>row.requestId===wompiReturnRecordHint.requestId))rows.push(wompiReturnRecordHint);
  if(!rows.length)return false;
  const gate=ensureWompiRecoveryGate();
  if($('checkoutModal')?.classList.contains('open')){$('checkoutModal').classList.remove('open');document.body.style.overflow='';}
@@ -5534,7 +5554,7 @@ async function recoverWompiCheckoutState(){
     renderCart();
    }
    const recordStatus=status==='APPROVED'&&data.reconciliationApplied===true?'settled':(['DECLINED','ERROR','VOIDED','TERMINAL'].includes(status)?'terminal':'published');
-   storeWompiCheckoutRequestRecord({...record,attemptReference:resolvedAttemptReference,returnTransactionId:verifiedTransactionId||String(record.returnTransactionId||''),status:recordStatus,updatedAt:Date.now()});
+   storeWompiCheckoutRequestRecord({...record,attemptReference:resolvedAttemptReference,returnTransactionId:verifiedTransactionId||String(record.returnTransactionId||''),status:recordStatus,updatedAt:Date.now()});wompiReturnRecordHint=null;
    wompiRecoveryPhoneMemory=phone;
    wompiRecoveryState={status,reference:record.reference,requestId:record.requestId,attemptReference:resolvedAttemptReference,providerStatus:String(data.providerStatus||''),verifiedTransactionId,safeToRetry,safeToRenew,safeToResume,reconciliationApplied:data.reconciliationApplied===true,terminalAt:String(data.terminalAt||''),terminalGraceUntil:String(data.terminalGraceUntil||''),reservationState:String(data.reservationState||''),reservationStartedAtMs:startedAt,reservationExpiresAtMs:expiresAt,reservationItems:(reservationActive||safeToRenew)?data.reservationItems:[]};
    if(status==='APPROVED'&&data.reconciliationApplied===true){
@@ -5569,15 +5589,16 @@ async function recoverWompiCheckoutState(){
  wompiRecoveryPromise=task;return await task;
 }
 window.addEventListener('pageshow',event=>{
- captureWompiRedirectTransactionId();
+ const redirectCaptured=captureWompiRedirectTransactionId();
  const returned=consumeWompiReturnNotice();
  if(returned)wompiReturnSignalSeen=true;
- if(hasWompiRecoveryRecord()){
+ const returnContext=(redirectCaptured||returned)&&hasWompiRecoveryRecord()&&!!latestRecoverableWompiRequest();
+ if(returnContext){
   // Never trust a browser-cached checkout form or local reservation before the
   // server has revalidated phone, order, attempt, transaction and original TTL.
   $('checkoutModal')?.classList.remove('open');document.body.style.overflow='';
   prepareWompiRecoveryGate();
- }else restoreCheckoutFromReservation();
+ }else if(!hasWompiRecoveryRecord())restoreCheckoutFromReservation();
  window.__sirevyaWompiInProgress=false;resetWompiButton();
 });
 
@@ -6392,7 +6413,7 @@ async function load(){
   const initialCats=[...new Set(productos.map(p=>String(p.category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
   applyCatalogCategories(initialCats,true);
   $('error').style.display='none';
-  render();captureWompiRedirectTransactionId();if(!hasWompiRecoveryRecord())restoreCheckoutFromReservation();prepareWompiRecoveryGate();
+  render();captureWompiRedirectTransactionId();if(wompiReturnRecordHint&&hasWompiRecoveryRecord()&&latestRecoverableWompiRequest())prepareWompiRecoveryGate();else if(!hasWompiRecoveryRecord())restoreCheckoutFromReservation();
   // Links shared from the admin may open a particular product without requiring a second page.
   requestAnimationFrame(()=>openDirectProductFromLocation());
 
