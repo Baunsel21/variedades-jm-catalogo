@@ -68,7 +68,7 @@ for (const [label, migration] of [
     label + ': solo un intento INITIATED puede reanudarse');
   assert.match(migration, /extract\(epoch FROM \(v_res_exp-v_res_start\)\)-600\)<=1/,
     label + ': valida que la reserva original dure 600 segundos');
-  assert.match(migration, /expires_at=CASE WHEN p_step='prepare'[\s\S]*?v_result->>'expires_at'/,
+  assert.match(migration, /v_exp:=nullif\(v_result->>'expires_at',''\)::timestamptz;[\s\S]*?SET expires_at=v_exp/,
     label + ': sincroniza el vencimiento del lock con la reserva real');
   assert.match(migration, /public\.read_storefront_wompi_return_state\([\s\S]*?safeToResume/,
     label + ': la republicación debe comprobar el mismo ledger');
