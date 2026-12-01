@@ -2,7 +2,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DB="sirevya_telegram_local_${RANDOM}_$$"
+DB="sirevya_telegram_local_${RANDOM}_${BASHPID}"
+DB_NO_MOVEMENTS="${DB}_no_inventory_movements"
 EXTENSION_DIR="$(pg_config --sharedir)/extension"
 PG_VERSION="$(pg_config --version | awk '{print $2}')"
 PG_MAJOR="${PG_VERSION%%.*}"
@@ -26,6 +27,7 @@ MOCKS_INSTALLED=0
 
 cleanup() {
   sudo -u postgres dropdb --if-exists --port="$PGPORT" "$DB" >/dev/null 2>&1 || true
+  sudo -u postgres dropdb --if-exists --port="$PGPORT" "$DB_NO_MOVEMENTS" >/dev/null 2>&1 || true
   if [[ "$MOCKS_INSTALLED" -eq 1 ]]; then
     sudo rm -f \
       "$EXTENSION_DIR/pg_net.control" "$EXTENSION_DIR/pg_net--1.0.sql" \
@@ -66,4 +68,13 @@ run_sql "$SCHEDULER_MIGRATION"
 run_sql "$SCHEDULER_MIGRATION"
 run_sql "$REGRESSION"
 run_sql "$SCHEDULER_REGRESSION"
+
+# Second disposable database: prove the base migration also succeeds when the
+# optional inventory_movements source table is absent (as in Sandbox).
+sudo -u postgres createdb --port="$PGPORT" "$DB_NO_MOVEMENTS"
+sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 --port="$PGPORT" -d "$DB_NO_MOVEMENTS" < "$FIXTURE"
+sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 --port="$PGPORT" -d "$DB_NO_MOVEMENTS" -c "DROP TABLE public.inventory_movements"
+sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 --port="$PGPORT" -d "$DB_NO_MOVEMENTS" < "$MIGRATION"
+sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 --port="$PGPORT" -d "$DB_NO_MOVEMENTS" < "$ROOT/tests/telegram_optional_inventory_movements_regression.sql"
+sudo -u postgres dropdb --if-exists --port="$PGPORT" "$DB_NO_MOVEMENTS" >/dev/null
 printf '%s\n' 'run_telegram_outbox_local: PASS (mock extensions only; no network; temporary DB dropped)'

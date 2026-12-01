@@ -243,3 +243,40 @@ $function$;
 ALTER FUNCTION public._storefront_coupon_normalized_phone(text) OWNER TO postgres;
 REVOKE ALL ON FUNCTION public._storefront_coupon_normalized_phone(text)
   FROM PUBLIC,anon,authenticated,service_role;
+
+
+-- Minimal baseline signatures let this isolated read-RPC scratch runner verify
+-- the safe wrappers without pulling unrelated checkout business migrations.
+CREATE FUNCTION public.publish_storefront_wompi_checkout_request(
+  p_request_id uuid,p_snapshot_hash text,p_attempt_reference text,
+  p_amount_in_cents bigint,p_expiration_time timestamptz
+) RETURNS jsonb LANGUAGE sql SECURITY DEFINER
+SET search_path TO 'pg_catalog','public','pg_temp'
+AS $function$ SELECT jsonb_build_object('success',false,'code','SCRATCH_BASE_PUBLISH_UNUSED'); $function$;
+ALTER FUNCTION public.publish_storefront_wompi_checkout_request(uuid,text,text,bigint,timestamptz) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.publish_storefront_wompi_checkout_request(uuid,text,text,bigint,timestamptz)
+  FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.publish_storefront_wompi_checkout_request(uuid,text,text,bigint,timestamptz)
+  TO service_role;
+
+CREATE FUNCTION public.advance_storefront_wompi_checkout_request(
+  p_request_id uuid,p_snapshot_hash text,p_step text,p_args jsonb
+) RETURNS jsonb LANGUAGE sql SECURITY DEFINER
+SET search_path TO 'pg_catalog','public','pg_temp'
+AS $function$ SELECT jsonb_build_object('success',false,'code','SCRATCH_BASE_ADVANCE_UNUSED'); $function$;
+ALTER FUNCTION public.advance_storefront_wompi_checkout_request(uuid,text,text,jsonb) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.advance_storefront_wompi_checkout_request(uuid,text,text,jsonb)
+  FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.advance_storefront_wompi_checkout_request(uuid,text,text,jsonb)
+  TO service_role;
+
+CREATE FUNCTION public.start_storefront_wompi_checkout_request(
+  p_request_id uuid,p_reference text,p_snapshot_hash text,p_cart_hash text,p_customer_phone_hash text
+) RETURNS jsonb LANGUAGE sql SECURITY DEFINER
+SET search_path TO 'pg_catalog','public','pg_temp'
+AS $function$ SELECT jsonb_build_object('success',false,'code','SCRATCH_BASE_START_UNUSED'); $function$;
+ALTER FUNCTION public.start_storefront_wompi_checkout_request(uuid,text,text,text,text) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.start_storefront_wompi_checkout_request(uuid,text,text,text,text)
+  FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.start_storefront_wompi_checkout_request(uuid,text,text,text,text)
+  TO service_role;

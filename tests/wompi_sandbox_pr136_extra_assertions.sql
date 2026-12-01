@@ -8,7 +8,7 @@ BEGIN
     RAISE EXCEPTION 'Sandbox assertions must execute read-only as service_role';
   END IF;
 
-  v_phone_hash:=encode(extensions.digest(regexp_replace('0000000027','[^0-9]','','g'),'sha256'),'hex');
+  v_phone_hash:=encode(extensions.digest(regexp_replace('0000009027','[^0-9]','','g'),'sha256'),'hex');
   v:=public.read_storefront_wompi_return_state(
     '92000000-0000-4000-8000-000000000027','SBX-00000000000000000000000000000027',
     'SW-92000000000040008000000000000027',v_phone_hash);

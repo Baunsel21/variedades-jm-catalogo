@@ -231,17 +231,31 @@ function safeWhatsAppUrl(value) {
   return internationalDigits ? `https://wa.me/${internationalDigits}` : "";
 }
 
-export function buildTelegramReplyMarkup(row) {
+function safeAdminUrl(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw || raw.length > 2048 || /[\u0000-\u0020\u007f]/.test(raw)) return "";
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return "";
+    if (url.pathname !== "/admin.html" || !url.hostname || url.hostname === "localhost" || url.hostname.endsWith(".localhost")) return "";
+    return url.origin + url.pathname;
+  } catch {
+    return "";
+  }
+}
+
+export function buildTelegramReplyMarkup(row, adminUrl = "") {
+  const safeAdmin = safeAdminUrl(adminUrl);
   const eventType = String(row?.event_type ?? "");
   const payload = row?.payload && typeof row.payload === "object" && !Array.isArray(row.payload)
     ? row.payload
     : {};
   const buttons = [];
   const orderId = String(payload.admin_order_id ?? "");
-  if (validUuid(orderId) && (eventType === "order.created" || eventType.startsWith("order."))) {
+  if (safeAdmin && validUuid(orderId) && (eventType === "order.created" || eventType.startsWith("order."))) {
     buttons.push({
       text: "Abrir pedido",
-      url: `https://sirevya.com.co/admin.html?web_order=${encodeURIComponent(orderId)}`,
+      url: `${safeAdmin}?web_order=${encodeURIComponent(orderId)}`,
     });
   }
   const trackingUrl = safeTrackingUrl(payload.tracking_url);
@@ -279,6 +293,7 @@ function humanStatus(value, fallback = "") {
     NEW: "Nuevo", NUEVO: "Nuevo", PROCESSING: "En preparación", PREPARANDO: "En preparación",
     SHIPPED: "Enviado", ENVIADO: "Enviado", IN_TRANSIT: "En tránsito", EN_TRANSITO: "En tránsito",
     DELIVERED: "Entregado", ENTREGADO: "Entregado", ENTREGADA: "Entregado",
+    ACTIVE: "Activa", RESERVED: "Reservada", RELEASED: "Liberada", EXPIRED: "Vencida", CONVERTED: "Convertida",
   };
   return labels[status] || safeSingleLine(value || fallback, 32);
 }
@@ -400,8 +415,8 @@ export function formatTelegramNotification(row) {
   } else if (eventType.startsWith("payment.")) {
     const method = safeSingleLine(payload.payment_method, 40);
     const payment = safeSingleLine(payload.payment_status, 32);
-    if (method) lines.push(`Medio: ${method}`);
-    if (payment) lines.push(`Estado: ${payment}`);
+    if (method) lines.push(`Medio: ${humanPaymentMethod(method)}`);
+    if (payment) lines.push(`Estado: ${humanStatus(payment)}`);
     const amount = formatCop(payload.total_cop);
     if (amount) lines.push(`Total: ${amount}`);
   } else if (eventType.startsWith("inventory.")) {
@@ -419,11 +434,11 @@ export function formatTelegramNotification(row) {
     const payment = safeSingleLine(payload.payment_status, 32);
     const order = safeSingleLine(payload.order_status, 32);
     const amount = formatCop(payload.total_cop);
-    if (method) lines.push(`Medio: ${method}`);
-    if (payment) lines.push(`Estado de pago: ${payment}`);
-    if (order) lines.push(`Estado del pedido: ${order}`);
+    if (method) lines.push(`Medio: ${humanPaymentMethod(method)}`);
+    if (payment) lines.push(`Estado de pago: ${humanStatus(payment)}`);
+    if (order) lines.push(`Estado del pedido: ${humanStatus(order)}`);
     if (amount) lines.push(`Total: ${amount}`);
-    if (status) lines.push(`Estado: ${status}`);
+    if (status) lines.push(`Estado: ${humanStatus(status)}`);
     if (reservationReference && reservationReference !== orderReference) {
       lines.push(`Ref. interna de reserva: ${reservationReference}`);
     }
@@ -435,19 +450,19 @@ export function formatTelegramNotification(row) {
     const deliveryAddress = safeSingleLine(payload.delivery_address, 200);
     const method = safeSingleLine(payload.payment_method, 40);
     const amount = formatCop(payload.total_cop);
-    if (status) lines.push(`Estado del pedido: ${status}`);
+    if (status) lines.push(`Estado del pedido: ${humanStatus(status)}`);
     if (carrier) lines.push(`Transportadora: ${carrier}`);
     if (trackingNumber) lines.push(`Guía: ${trackingNumber}`);
     if (phone) lines.push(`Teléfono: ${phone}`);
     if (deliveryAddress) lines.push(`Dirección: ${deliveryAddress}`);
-    if (method) lines.push(`Medio: ${method}`);
+    if (method) lines.push(`Medio: ${humanPaymentMethod(method)}`);
     if (amount) lines.push(`Total: ${amount}`);
   } else if (eventType === "order.cancelled") {
     const status = safeSingleLine(payload.order_status, 32);
     const method = safeSingleLine(payload.payment_method, 40);
     const amount = formatCop(payload.total_cop);
-    if (method) lines.push(`Medio: ${method}`);
-    if (status) lines.push(`Estado: ${status}`);
+    if (method) lines.push(`Medio: ${humanPaymentMethod(method)}`);
+    if (status) lines.push(`Estado: ${humanStatus(status)}`);
     if (amount) lines.push(`Total: ${amount}`);
   }
 
@@ -624,7 +639,7 @@ export function createTelegramDispatchHandler({
       let telegramResponse;
       let telegramBody;
       try {
-        const replyMarkup = buildTelegramReplyMarkup(row);
+        const replyMarkup = buildTelegramReplyMarkup(row, envValue(env, "SIREVYA_ADMIN_URL"));
         telegramResponse = await fetcher(`https://api.telegram.org/bot${botToken}/sendMessage`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },

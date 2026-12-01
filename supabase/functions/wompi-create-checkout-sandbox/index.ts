@@ -224,6 +224,7 @@ function couponMetadataMatches(
 
 const TERMINAL_PAYMENT_STATUSES = new Set(["ERROR", "DECLINED", "VOIDED"]);
 const VERIFIED_PAYMENT_STATUSES = new Set(["ERROR", "DECLINED", "VOIDED", "APPROVED"]);
+const WOMPI_RESERVATION_TTL_MS = 10 * 60 * 1000;
 const WOMPI_TERMINAL_GRACE_MS = 15 * 60 * 1000;
 const WOMPI_CANCEL_ALLOWED_ORIGINS = new Set([
   "https://wompi-test-binvgxmd.manus.space",
@@ -673,6 +674,15 @@ async function readSandboxCheckoutState(
   // This Edge Function never modifies either the original or renewed TTL.
   const terminalRetrySafe = persisted.safeToRetry === true;
   const terminalRenewSafe = persisted.safeToRenew === true;
+  const safeToResume = persisted.safeToResume === true &&
+    requestState === "published" && attemptStatus === "INITIATED" && orderStatus === "PENDING" &&
+    !providerLookupId && !transactionId && !orderTransactionId && !lockTransactionId && !suppliedTransactionId &&
+    reservationState === "ACTIVE" && reservationExpiryMs > Date.now() &&
+    requestExpiryMs > Date.now() && lockExpiryMs > Date.now() &&
+    Math.abs((reservationExpiryMs - reservationStartedAtMs) - WOMPI_RESERVATION_TTL_MS) <= 1000 &&
+    Math.abs(requestExpiryMs - reservationExpiryMs) <= 1000 &&
+    Math.abs(lockExpiryMs - reservationExpiryMs) <= 1000 &&
+    environment === "test" && currency === "COP" && !reconciliationRequired;
   const reservationEvidence = {
     reservationMatchesOrder: true,
     reservationState,
@@ -680,6 +690,7 @@ async function readSandboxCheckoutState(
     reservationExpiresAt,
     reservationItems,
     requestExpiresAt,
+    lockExpiresAt: String(lock?.expiresAt ?? ""),
     requestState,
     amountInCents,
     currency,
@@ -687,14 +698,22 @@ async function readSandboxCheckoutState(
     attemptStatus,
     lockStatus: String(lock?.status ?? "").trim().toUpperCase(),
     reconciliationRequired,
+    safeToResume,
   };
 
-  // Keep the verified cart and original reservation recoverable, but never
-  // infer that the provider has no transaction from an expired reservation or
-  // an undocumented GET /transactions?reference query.
+  // The same unique Wompi reference is resumed only when the server and webhook
+  // inbox show no transaction. If Wompi already consumed that reference, its
+  // duplicate-reference validation rejects the re-post instead of creating a
+  // second payment. The original reservation TTL is never extended here.
   if (!providerLookupId) {
+    if (safeToResume) {
+      return { success: true, state: "CHECKOUT_RESUMABLE", reference, checkoutRequestId, attemptReference,
+        providerStatus: "NOT_CREATED", safeToResume: true, safeToRetry: false, safeToRenew: false,
+        ...reservationEvidence };
+    }
     return { success: true, state: "AMBIGUOUS", reference, checkoutRequestId, attemptReference,
-      providerStatus: "TRANSACTION_ID_REQUIRED", safeToRetry: false, safeToRenew: false, ...reservationEvidence };
+      providerStatus: "TRANSACTION_ID_REQUIRED", safeToRetry: false, safeToRenew: false,
+      safeToResume: false, ...reservationEvidence };
   }
 
   if (providerStatus === "APPROVED" && attemptStatus === "APPROVED_LATE" && providerTransactionId &&
@@ -1207,7 +1226,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         : code === "WOMPI_REQUEST_CANCELLED"
             ? "La solicitud anterior fue cancelada; confirma nuevamente para continuar con una referencia segura."
             : code === "WOMPI_REQUEST_NOT_REPLAYABLE"
-              ? "El servidor recuperó la solicitud publicada, pero no puede confirmar su estado porque Wompi exige transaction_id para consultar y no documenta una búsqueda por reference. El pedido y la reserva permanecen protegidos; no se emitirá otra sesión ni se marcará el intento como fallido sin evidencia del proveedor."
+              ? "La solicitud publicada no cumple los criterios de reanudación segura. No se emitió otra sesión ni se modificaron el pedido o la reserva; verifica el estado mediante el retorno o la conciliación existente antes de continuar."
               : "No se pudo validar la continuidad de este checkout. No se creó otro pedido ni se inició un pago." }, 409);
     }
     const requestState = String(requestStart.result.request_state ?? "started");
@@ -1432,13 +1451,23 @@ Deno.serve(async (req: Request): Promise<Response> => {
           existingReference: approvedReference,
           error: "El pedido aprobado anterior no está completamente conciliado o su reserva no figura como convertida. No se inició otro cobro." }, 409);
       }
-      if (userConfirmedSeparateOrder && supersedesReference === approvedReference && approvedReference !== reference) {
+      if (approvedReference === reference) {
+        return json({ code: "WOMPI_ALREADY_APPROVED", canCreateNewOrder: false, canRetryWithNewReference: false,
+          existingReference: approvedReference,
+          error: "Este pedido ya tiene un pago aprobado. No se iniciará otro cobro con la misma referencia." }, 409);
+      }
+      if (userConfirmedSeparateOrder && supersedesReference === approvedReference) {
         approvedReplacementAuthorized = true;
         forceNewOrderAuthorized = true;
       } else {
-        return json({ code: "WOMPI_ALREADY_APPROVED", canCreateNewOrder: true, canRetryWithNewReference: false,
+        // Match the Sandbox frontend's explicit second-click handshake. Returning
+        // WOMPI_ALREADY_APPROVED here only displayed a warning: the browser never
+        // stored the approved reference/fingerprint needed to authorize a separate
+        // purchase on the next confirmation.
+        return json({ code: "WOMPI_NEW_ORDER_CONFIRMATION_REQUIRED", canCreateNewOrder: true,
+          requiresNewReference: true, canRetryWithNewReference: false,
           existingReference: approvedReference, quote,
-          error: "Este carrito ya tiene un pago aprobado y conciliado. Si deseas comprarlo nuevamente, revisa el desglose y pulsa Confirmar otra vez para autorizar una compra separada." }, 409);
+          error: "Este carrito ya tiene un pago aprobado y conciliado. El pedido anterior se conserva intacto. Revisa el desglose y confirma nuevamente para autorizar una compra separada; todavía no se creó otra orden ni se inició otro cobro." }, 409);
       }
     }
     const knownPaymentStatuses = new Set(["PENDING", "APPROVED", "APPROVED_LATE", "ERROR", "DECLINED", "VOIDED"]);
