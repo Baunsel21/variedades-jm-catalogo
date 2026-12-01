@@ -610,11 +610,26 @@ async function readProductionWompiReturnState(
       order?.couponReconciliationRequired === true || lock?.reconciliationRequired === true,
     safeToRetry: false,
     safeToRenew: false,
+    safeToResume: persisted.safeToResume === true,
     terminalAt: terminalGraceEvidenceConsistent ? String(persisted.terminalAt) : "",
     terminalGraceUntil: terminalGraceEvidenceConsistent ? String(persisted.terminalGraceUntil) : "",
   };
   if (!providerLookupId) {
-    return { success: true, state: "AMBIGUOUS", providerStatus: "TRANSACTION_ID_REQUIRED", ...reservationEvidence };
+    const safeToResume = persisted.safeToResume === true &&
+      requestState === "published" && attemptStatus === "INITIATED" && orderStatus === "PENDING" &&
+      !transactionId && !orderTransactionId && !lockTransactionId &&
+      reservationState === "ACTIVE" && reservationExpiryMs > Date.now() &&
+      requestExpiryMs > Date.now() && lockExpiryMs > Date.now() &&
+      Math.abs((reservationExpiryMs - reservationStartedMs) - WOMPI_RESERVATION_TTL_MS) <= 1000 &&
+      Math.abs(requestExpiryMs - reservationExpiryMs) <= 1000 &&
+      Math.abs(lockExpiryMs - reservationExpiryMs) <= 1000 &&
+      environment === "prod" && currency === "COP" && reservationEvidence.reconciliationRequired !== true;
+    if (safeToResume) {
+      return { success: true, state: "CHECKOUT_RESUMABLE", providerStatus: "NOT_CREATED",
+        safeToResume: true, ...reservationEvidence };
+    }
+    return { success: true, state: "AMBIGUOUS", providerStatus: "TRANSACTION_ID_REQUIRED",
+      safeToResume: false, ...reservationEvidence };
   }
   const privateKey = Deno.env.get("WOMPI_PRIVATE_KEY")?.trim();
   if (!privateKey) return ambiguousReturnState("WOMPI_RETURN_PROVIDER_CONFIG_UNVERIFIED", reservationEvidence);
