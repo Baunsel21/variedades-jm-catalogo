@@ -224,6 +224,7 @@ function couponMetadataMatches(
 
 const TERMINAL_PAYMENT_STATUSES = new Set(["ERROR", "DECLINED", "VOIDED"]);
 const VERIFIED_PAYMENT_STATUSES = new Set(["ERROR", "DECLINED", "VOIDED", "APPROVED"]);
+const WOMPI_RESERVATION_TTL_MS = 10 * 60 * 1000;
 const WOMPI_TERMINAL_GRACE_MS = 15 * 60 * 1000;
 const WOMPI_CANCEL_ALLOWED_ORIGINS = new Set([
   "https://wompi-test-binvgxmd.manus.space",
