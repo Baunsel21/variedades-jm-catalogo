@@ -195,6 +195,7 @@ function couponMetadataMatches(
 }
 
 const TERMINAL_PAYMENT_STATUSES = new Set(["ERROR", "DECLINED", "VOIDED"]);
+const WOMPI_RESERVATION_TTL_MS = 10 * 60 * 1000;
 const WOMPI_TERMINAL_GRACE_MS = 15 * 60 * 1000;
 const WOMPI_ORDER_SELECT = "reference,created_at,total,subtotal,shipping,city,items,payment_method,payment_status,transaction_id,customer_name,phone,address,neighborhood,coupon_id,coupon_code,coupon_discount_total,wompi_reconciliation_required,coupon_reconciliation_required";
 
