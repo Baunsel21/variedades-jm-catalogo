@@ -369,11 +369,20 @@ const firstServerQuote = {
   coupon_id: null,
   coupon_code: null,
   coupon_discount_total: 0,
-  items: baseQuote.items.map(line => ({ ...line, coupon_discount_total: 0 })),
+  items: baseQuote.items.map(line => ({
+    ...line, code: 'SBX-WOMPI-002', name: 'Producto Sandbox B',
+    category: 'Sandbox', coupon_discount_total: 0, display_label: 'server quote line',
+  })),
 };
 const secondCheckoutQuote = {
   ...baseQuote,
-  items: baseQuote.items.map(({ coupon_discount_total, ...line }) => line),
+  // The storefront quote RPC intentionally returns a different optional
+  // line projection from the coupon-aware Edge quote.
+  coupon_id: undefined,
+  coupon_code: undefined,
+  items: baseQuote.items.map(({ coupon_discount_total, ...line }) => ({
+    ...line, display_label: undefined, name: undefined, code: undefined, category: undefined,
+  })),
 };
 const secondRequestResponse = {
   environment: 'test',
@@ -384,6 +393,13 @@ const secondRequestResponse = {
   amountInCents: 300000,
   newOrderAfterTerminalMismatch: true,
 };
+const fingerprintHarness = createHarness();
+assert.equal(
+  fingerprintHarness.context.getWompiOrderSnapshotFingerprint(basePayload, firstServerQuote, baseItems),
+  fingerprintHarness.context.getWompiOrderSnapshotFingerprint(basePayload, secondCheckoutQuote, baseItems),
+  'the same purchase must retain its consent key across coupon-aware and storefront line projections',
+);
+
 const repeatPurchase = createHarness({
   edgeResponses: [
     {
