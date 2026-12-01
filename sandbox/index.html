@@ -2340,6 +2340,16 @@ function getWompiOrderSnapshotFingerprint(payload,quote,items){
   couponDiscount:Number(quote?.coupon_discount_total)||0,currency:String(quote?.currency||'COP').toUpperCase()
  });
 }
+function getWompiRepeatPurchaseConsentFingerprint(payload,quote,items){
+ const phone=String(payload?.phone??'').replace(/\\D/g,'').slice(-10);
+ return JSON.stringify({
+  phone,cart:wompiCheckoutCartFingerprint(items),
+  subtotal:Number(quote?.original_subtotal),discount:Number(quote?.discount_total),
+  discountedSubtotal:Number(quote?.discounted_subtotal),shipping:Number(quote?.shipping),total:Number(quote?.total),
+  couponCode:normalizeCheckoutCouponCode(payload?.coupon_code),couponId:String(quote?.coupon_id??''),
+  couponDiscount:Number(quote?.coupon_discount_total)||0,currency:String(quote?.currency||'COP').toUpperCase()
+ });
+}
 function currentCheckoutCouponQuote(){
  if(!checkoutCouponQuote)return null;
  return checkoutCouponQuoteFingerprint===getCheckoutQuoteFingerprint(getCheckoutItems(),checkoutCouponCode)?checkoutCouponQuote:null;
@@ -5200,6 +5210,7 @@ function clearCheckoutSensitiveFields(){
 }
 function closeCheckout(event){
  if(event&&event.target!==$('checkoutModal'))return;
+ wompiNewOrderConfirmationFingerprint='';wompiNewOrderConfirmationReference='';
  clearCheckoutSensitiveFields();
  clearCheckoutCouponState(true);
  $('checkoutModal').classList.remove('open','wompiRecoveryPhoneOnly');
@@ -5746,7 +5757,7 @@ async function payWithWompi(confirmedSnapshot){
   payload.expected_total=quotedTotal;
   payload.expected_discount_total=quotedDiscount;
   payload.expected_coupon_discount_total=quotedCouponDiscount;
-  const currentOrderSnapshotFingerprint=getWompiOrderSnapshotFingerprint(payload,authoritativeComboQuote,checkoutItems);
+  const currentOrderSnapshotFingerprint=getWompiRepeatPurchaseConsentFingerprint(payload,authoritativeComboQuote,checkoutItems);
   if(wompiNewOrderConfirmationFingerprint){
    if(wompiNewOrderConfirmationFingerprint===currentOrderSnapshotFingerprint&&wompiNewOrderConfirmationReference){
     confirmedSeparateOrder=true;supersededOrderReference=wompiNewOrderConfirmationReference;
@@ -5932,7 +5943,7 @@ async function payWithWompi(confirmedSnapshot){
      throw new Error('No se pudo vincular la confirmación con el pedido terminal anterior. No se creó otra orden ni reserva.');
     }
     if(oldReference!==paymentReference)forgetReservationRecord(paymentReference);
-    wompiNewOrderConfirmationFingerprint=getWompiOrderSnapshotFingerprint(visiblePayload,currentQuote,checkoutItems);
+    wompiNewOrderConfirmationFingerprint=getWompiRepeatPurchaseConsentFingerprint(visiblePayload,currentQuote,checkoutItems);
     wompiNewOrderConfirmationReference=oldReference;
     const otherDiscount=Math.max(0,totalDiscount-couponDiscount);
     const breakdown=`Desglose confirmado por el servidor: subtotal ${money(subtotal)}; descuentos de producto ${money(otherDiscount)}; cupón ${money(couponDiscount)}; envío ${money(shipping)}; total ${money(total)}.`;
@@ -5965,7 +5976,7 @@ async function payWithWompi(confirmedSnapshot){
     if(confirmedSeparateOrder){
      const visiblePayload=cloneCheckoutSnapshotValue(payload);visiblePayload.shipping=shipping;visiblePayload.expected_total=total;
      visiblePayload.expected_discount_total=totalDiscount;visiblePayload.expected_coupon_discount_total=couponDiscount;
-     wompiNewOrderConfirmationFingerprint=getWompiOrderSnapshotFingerprint(visiblePayload,authoritativeServerQuote,checkoutItems);
+     wompiNewOrderConfirmationFingerprint=getWompiRepeatPurchaseConsentFingerprint(visiblePayload,authoritativeServerQuote,checkoutItems);
      wompiNewOrderConfirmationReference=supersededOrderReference;
     }
     throw new Error((data.error||'El precio, descuento, cupón o envío cambió. No se creó el pedido ni se abrió Wompi.')+' '+breakdown);
