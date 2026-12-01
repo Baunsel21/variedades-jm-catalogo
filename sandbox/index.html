@@ -2320,22 +2320,21 @@ function getCheckoutQuoteFingerprint(items=getCheckoutItems(),code=checkoutCoupo
  return JSON.stringify({items:checkoutQuoteItems(items),city,email,phone,code:normalizeCheckoutCouponCode(code)});
 }
 function getWompiOrderSnapshotFingerprint(payload,quote,items){
- const text=value=>String(value??'').normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('es-CO');
+ const text=value=>String(value??'').normalize('NFC').trim().replace(/\\s+/g,' ').toLocaleLowerCase('es-CO');
  const city=canonicalLocalDeliveryCity(payload?.city)||String(payload?.city??'').trim();
  const cart=checkoutQuoteItems(items).map(item=>({...item,color:text(item.color),size:text(item.size)}))
   .sort((a,b)=>a.id.localeCompare(b.id)||a.color.localeCompare(b.color)||a.size.localeCompare(b.size)||a.qty-b.qty);
- const lines=(Array.isArray(quote?.items)?quote.items:[]).map(item=>({
-  id:String(item?.id??item?.product_id??'').trim().toLowerCase(),qty:Number(item?.qty??item?.quantity)||0,
-  color:text(item?.color),size:text(item?.size),price:Number(item?.price),
-  original_subtotal:Number(item?.original_subtotal),discount_total:Number(item?.discount_total),
-  net_subtotal:Number(item?.net_subtotal),coupon_discount_total:Number(item?.coupon_discount_total)||0
- })).sort((a,b)=>a.id.localeCompare(b.id)||a.color.localeCompare(b.color)||a.size.localeCompare(b.size)||a.qty-b.qty);
- // Este JSON permanece solo en memoria para enlazar dos clics consecutivos; no se registra ni persiste.
+ // Bind the second click to customer data, exact cart/variants, and the server's
+ // aggregate quote. Do not fingerprint per-line presentation metadata: the
+ // coupon-aware Edge quote and the storefront quote RPC can legitimately expose
+ // different optional line fields while representing the same COP purchase.
+ // The Edge Function independently re-quotes and validates every line before
+ // it creates a new order/reservation, so this is only the in-memory consent key.
  return JSON.stringify({
   name:text(payload?.name),cedulaType:text(payload?.cedula_type),cedula:text(payload?.cedula),
-  phone:String(payload?.phone??'').replace(/\D/g,'').slice(-10),email:text(payload?.email),
+  phone:String(payload?.phone??'').replace(/\\D/g,'').slice(-10),email:text(payload?.email),
   city:text(city),address:text(payload?.address),neighborhood:text(payload?.neighborhood),
-  items:cart,lines,subtotal:Number(quote?.original_subtotal),discount:Number(quote?.discount_total),
+  items:cart,subtotal:Number(quote?.original_subtotal),discount:Number(quote?.discount_total),
   discountedSubtotal:Number(quote?.discounted_subtotal),shipping:Number(quote?.shipping),total:Number(quote?.total),
   couponCode:normalizeCheckoutCouponCode(payload?.coupon_code),couponId:String(quote?.coupon_id??''),
   couponDiscount:Number(quote?.coupon_discount_total)||0,currency:String(quote?.currency||'COP').toUpperCase()
