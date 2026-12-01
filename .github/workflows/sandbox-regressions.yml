@@ -13,6 +13,8 @@ on:
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
       - 'supabase/functions/telegram-dispatch/**'
       - 'supabase/migrations/**'
+      - 'supabase/functions/wompi-create-checkout-sandbox/**'
+      - 'tests/wompi_sandbox_checkout_diagnostics_regression.mjs'
       - 'tests/admin_account_uncovered_races_regression.mjs'
       - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/category_reorder_atomic_regression.mjs'
@@ -67,6 +69,8 @@ on:
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
       - 'supabase/functions/telegram-dispatch/**'
       - 'supabase/migrations/**'
+      - 'supabase/functions/wompi-create-checkout-sandbox/**'
+      - 'tests/wompi_sandbox_checkout_diagnostics_regression.mjs'
       - 'tests/admin_account_uncovered_races_regression.mjs'
       - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/category_reorder_atomic_regression.mjs'
@@ -145,6 +149,8 @@ jobs:
         run: node tests/sandbox_wompi_admin_panel_isolation_regression.mjs
       - name: Sandbox checkout deployment workflow scope
         run: node tests/sandbox_checkout_deploy_workflow_guard_regression.mjs
+      - name: Sandbox Wompi checkout diagnostics
+        run: node tests/wompi_sandbox_checkout_diagnostics_regression.mjs
       - name: Atomic category reorder regression
         run: node tests/category_reorder_atomic_regression.mjs
       - name: Telegram Vault environment isolation
