@@ -212,9 +212,9 @@ function createHarness({ refreshMutation = null, edgeResponse = null, edgeRespon
         setField(id, value) { elements[id].value = value; context.trackActiveWompiSnapshotInput({ target: elements[id] }); if (id === 'couponCode') context.checkoutCouponCode = String(value).trim().toUpperCase(); },
         refreshCart(next) { cartItems = next; context.trackActiveWompiSnapshotCart(); },
       });
+      const selectedResponse = edgeResponses[edgeCalls - 1] ?? edgeResponse;
+      const selectedData = selectedResponse?.data ?? defaultData;
       return {
-        const selectedResponse = edgeResponses[edgeCalls - 1] ?? edgeResponse;
-        const selectedData = selectedResponse?.data ?? defaultData;
         ok: selectedResponse?.ok ?? true,
         status: selectedResponse?.status ?? 200,
         async json() { return structuredClone(selectedData); },
