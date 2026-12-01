@@ -342,7 +342,12 @@ DECLARE
   v_has_terminal_history boolean:=false;
   v_has_active_payment boolean:=false;
 BEGIN
-  IF p_request_id IS NULL OR coalesce(p_reference,'') !~ '^[A-Za-z0-9_-]{1,120}     OR coalesce(p_snapshot_hash,'') !~ '^[0-9a-f]{64}     OR coalesce(p_cart_hash,'') !~ '^[0-9a-f]{64}     OR coalesce(p_customer_phone_hash,'') !~ '^[0-9a-f]{64}    RETURN jsonb_build_object('success',false,'code','WOMPI_REQUEST_INPUT_INVALID');
+  IF p_request_id IS NULL
+     OR coalesce(p_reference,'') !~ '^[A-Za-z0-9_-]{1,120}$'
+     OR coalesce(p_snapshot_hash,'') !~ '^[0-9a-f]{64}$'
+     OR coalesce(p_cart_hash,'') !~ '^[0-9a-f]{64}$'
+     OR coalesce(p_customer_phone_hash,'') !~ '^[0-9a-f]{64}$' THEN
+    RETURN jsonb_build_object('success',false,'code','WOMPI_REQUEST_INPUT_INVALID');
   END IF;
   PERFORM pg_advisory_xact_lock(hashtext('storefront-wompi-request:'||p_request_id::text));
   IF EXISTS (SELECT 1 FROM public.storefront_wompi_checkout_cancel_tombstones t WHERE t.request_id=p_request_id) THEN
