@@ -690,6 +690,7 @@ async function readSandboxCheckoutState(
     reservationExpiresAt,
     reservationItems,
     requestExpiresAt,
+    lockExpiresAt: String(lock?.expiresAt ?? ""),
     requestState,
     amountInCents,
     currency,
