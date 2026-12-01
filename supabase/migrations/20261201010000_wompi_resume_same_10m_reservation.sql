@@ -151,7 +151,7 @@ BEGIN
   RETURN jsonb_build_object('success',true,'state','published','reference',v_req.reference,
     'attempt_reference',p_attempt_reference,'expires_at',v_req.expires_at,'amount_in_cents',v_req.amount_in_cents);
 END;
-$function$
+$function$;
 
 ALTER FUNCTION public.publish_storefront_wompi_checkout_request(uuid,text,text,bigint,timestamptz) OWNER TO postgres;
 REVOKE ALL ON FUNCTION public.publish_storefront_wompi_checkout_request(uuid,text,text,bigint,timestamptz)
@@ -311,7 +311,7 @@ BEGIN
   END IF;
   RETURN coalesce(v_result,jsonb_build_object('success',false,'code','WOMPI_REQUEST_STEP_FAILED'));
 END;
-$function$
+$function$;
 
 ALTER FUNCTION public.advance_storefront_wompi_checkout_request(uuid,text,text,jsonb) OWNER TO postgres;
 REVOKE ALL ON FUNCTION public.advance_storefront_wompi_checkout_request(uuid,text,text,jsonb)
