@@ -2131,7 +2131,10 @@ let checkoutServerQuoteFingerprint='';
 // Confirmación transitoria en memoria; no persiste datos personales en localStorage.
 let wompiNewOrderConfirmationFingerprint='',wompiNewOrderConfirmationReference='';
 let activeWompiCheckoutSnapshot=null,activeWompiCheckoutChangedFields=new Set();
-const WOMPI_CHECKOUT_REQUESTS_KEY='jm_wompi_checkout_requests_v1';
+const WOMPI_STORAGE_ENVIRONMENT='sandbox';
+const WOMPI_STORAGE_PREFIX='sirevya:wompi:sandbox:v2:';
+const WOMPI_LEGACY_CHECKOUT_REQUESTS_KEY='jm_wompi_checkout_requests_v1';
+const WOMPI_CHECKOUT_REQUESTS_KEY=`${WOMPI_STORAGE_PREFIX}checkout_requests`;
 let activeWompiCheckoutRequestId='',activeWompiCheckoutRequestReference='',activeWompiCheckoutRequestSent=false;
 let activeWompiCheckoutRequestCancelPromise=null,activeWompiCheckoutRequestCancelResult=null,activeWompiCheckoutRequestHeaders=null,activeWompiCheckoutRequestRecord=null;
 let activeWompiCheckoutRequestInvalidated=false,activeWompiCheckoutRedirectStarted=false;
@@ -2237,7 +2240,15 @@ function readWompiCheckoutRequestRecords(){
   const raw=JSON.parse(localStorage.getItem(WOMPI_CHECKOUT_REQUESTS_KEY)||'[]');
   if(!Array.isArray(raw))return [];
   const cutoff=Date.now()-90*24*60*60*1000;
-  return raw.filter(row=>row&&/^[A-Za-z0-9_-]{1,120}$/.test(String(row.reference||''))&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(row.requestId||''))&&Number(row.updatedAt)>=cutoff&&['inflight','published','manual','terminal','expired','cancelled','snapshot_mismatch','unknown'].includes(String(row.status||'')));
+  return raw.filter(row=>row&&row.environment===WOMPI_STORAGE_ENVIRONMENT&&/^[A-Za-z0-9_-]{1,120}$/.test(String(row.reference||''))&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(row.requestId||''))&&Number(row.updatedAt)>=cutoff&&['inflight','published','manual','terminal','expired','cancelled','snapshot_mismatch','unknown'].includes(String(row.status||'')));
+ }catch{return []}
+}
+function readLegacyWompiCheckoutRequestRecordsForReturn(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(WOMPI_LEGACY_CHECKOUT_REQUESTS_KEY)||'[]');
+  if(!Array.isArray(raw))return [];
+  const cutoff=Date.now()-90*24*60*60*1000;
+  return raw.filter(row=>row&&/^[A-Za-z0-9_-]{1,120}$/.test(String(row.reference||''))&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(row.requestId||''))&&/^SW-[A-F0-9]{32}$/.test(String(row.attemptReference||''))&&Number(row.updatedAt)>=cutoff&&['inflight','published','manual','terminal','expired','cancelled','snapshot_mismatch','unknown'].includes(String(row.status||'')));
  }catch{return []}
 }
 function writeWompiCheckoutRequestRecords(records){
@@ -2248,7 +2259,7 @@ function findWompiCheckoutRequestRecord(reference){
 }
 function storeWompiCheckoutRequestRecord(record){
  const rows=readWompiCheckoutRequestRecords().filter(row=>row.requestId!==record.requestId);
- rows.push({...record,updatedAt:Date.now()});writeWompiCheckoutRequestRecords(rows);
+ rows.push({...record,environment:WOMPI_STORAGE_ENVIRONMENT,updatedAt:Date.now()});writeWompiCheckoutRequestRecords(rows);
 }
 function updateWompiCheckoutRequestStatus(requestId,status){
  if(!requestId)return;
@@ -2660,15 +2671,14 @@ async function loadStorefrontShippingSettings(force=false){
 
 // Referencia de Wompi pendiente: permite reintentar el pago
 // sin volver a descontar las mismas unidades del inventario.
-const WOMPI_PENDING_REFERENCE_KEY='jm_wompi_pending_reference_v5';
-const WOMPI_PENDING_TIME_KEY='jm_wompi_pending_time_v5';
-const WOMPI_CART_KEY='jm_wompi_cart_v5';
-const WOMPI_RESERVATION_TIME_KEY='jm_wompi_reservation_time_v5';
-const WOMPI_RESERVATION_REFERENCE_KEY='jm_wompi_reservation_reference_v6';
-const WOMPI_RESERVATION_ITEMS_KEY='jm_wompi_reservation_items_v2';
-// Registro local de todas las reservas activas creadas en este navegador.
-// Cada reserva conserva su propio reloj de 10 minutos y no reemplaza las demás.
-const WOMPI_RESERVATIONS_KEY='jm_wompi_reservations_v3';
+const WOMPI_PENDING_REFERENCE_KEY=`${WOMPI_STORAGE_PREFIX}pending_reference`;
+const WOMPI_PENDING_TIME_KEY=`${WOMPI_STORAGE_PREFIX}pending_time`;
+const WOMPI_CART_KEY=`${WOMPI_STORAGE_PREFIX}cart`;
+const WOMPI_RESERVATION_TIME_KEY=`${WOMPI_STORAGE_PREFIX}reservation_time`;
+const WOMPI_RESERVATION_REFERENCE_KEY=`${WOMPI_STORAGE_PREFIX}reservation_reference`;
+const WOMPI_RESERVATION_ITEMS_KEY=`${WOMPI_STORAGE_PREFIX}reservation_items`;
+// Registro local por entorno; cada reserva conserva su reloj original de 600 s.
+const WOMPI_RESERVATIONS_KEY=`${WOMPI_STORAGE_PREFIX}reservations`;
 const WOMPI_RESERVATION_TTL=10*60*1000;
 
 function normalizeReservationItems(items){
@@ -5512,8 +5522,9 @@ function wompiRecoveryBlocksPayment(){
 }
 const WOMPI_RETURN_LOOKBACK_MS=30*60*1000;
 const WOMPI_RETURN_TRANSACTION_ID_PATTERN=/^[A-Za-z0-9_-]{1,128}$/;
-let wompiReturnRecoveryPending=false;
+let wompiReturnRecoveryPending=false,wompiReturnRecordHint=null;
 function latestRecoverableWompiRequest(){
+ if(wompiReturnRecordHint)return wompiReturnRecordHint;
  return readWompiCheckoutRequestRecords().filter(row=>['published','manual','unknown','inflight','terminal','expired'].includes(row.status))
   .sort((a,b)=>Number(b.updatedAt)-Number(a.updatedAt))[0]||null;
 }
@@ -5532,20 +5543,31 @@ function captureWompiRedirectTransactionId(){
   /^(?:SBX-[A-Z0-9]{32}|JMRES-[A-Z0-9-]{20,120})$/.test(String(row.reference||''))&&
   /^SW-[A-F0-9]{32}$/.test(String(row.attemptReference||''))
  );
- let record=null;
+ let record=null,fromLegacy=false;
  if(hasExplicitBinding){
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)||
      !/^(?:SBX-[A-Z0-9]{32}|JMRES-[A-Z0-9-]{20,120})$/.test(reference)||!/^SW-[A-F0-9]{32}$/.test(attemptReference))return false;
-  record=eligible.find(row=>row.requestId===requestId&&row.reference===reference&&row.attemptReference===attemptReference)||null;
+  const matches=eligible.filter(row=>row.requestId===requestId&&row.reference===reference&&row.attemptReference===attemptReference);
+  if(matches.length===1)record=matches[0];
+  if(!record){
+   const legacy=readLegacyWompiCheckoutRequestRecordsForReturn().filter(row=>row.requestId===requestId&&row.reference===reference&&row.attemptReference===attemptReference);
+   if(legacy.length===1){record=legacy[0];fromLegacy=true;}
+  }
  }else{
   const cutoff=Date.now()-WOMPI_RETURN_LOOKBACK_MS;
   const recent=eligible.filter(row=>row.status==='published'&&Number(row.updatedAt)>=cutoff);
   if(recent.length===1)record=recent[0];
  }
  if(!record)return false;
- storeWompiCheckoutRequestRecord({...record,returnTransactionId:transactionId});
- const saved=readWompiCheckoutRequestRecords().find(row=>row.requestId===record.requestId);
- if(saved?.returnTransactionId!==transactionId)return false;
+ if(fromLegacy){
+  // Do not copy or mutate shared historical data until Sandbox verifies the exact IDs.
+  wompiReturnRecordHint={...record,environment:WOMPI_STORAGE_ENVIRONMENT,returnTransactionId:transactionId};
+ }else{
+  storeWompiCheckoutRequestRecord({...record,returnTransactionId:transactionId});
+  const saved=readWompiCheckoutRequestRecords().find(row=>row.requestId===record.requestId);
+  if(saved?.returnTransactionId!==transactionId)return false;
+  wompiReturnRecordHint=saved;
+ }
  for(const key of ['id','sirevya_checkout_request_id','sirevya_reference','sirevya_attempt_reference'])returnUrl.searchParams.delete(key);
  try{window.history.replaceState(window.history.state,'',returnUrl.href)}catch{}
  return true;
@@ -5604,7 +5626,7 @@ async function recoverWompiCheckoutState(){
    saveReservationRecord(record.reference,data.reservationItems,reservationStartedAt);
    renderCart();updateCheckoutSummary();
    const recordStatus=status==='TERMINAL'?'terminal':'published';
-	   storeWompiCheckoutRequestRecord({...record,attemptReference:resolvedAttemptReference,returnTransactionId:verifiedTransactionId||String(record.returnTransactionId||''),status:recordStatus,updatedAt:Date.now()});
+	   storeWompiCheckoutRequestRecord({...record,attemptReference:resolvedAttemptReference,returnTransactionId:verifiedTransactionId||String(record.returnTransactionId||''),status:recordStatus,updatedAt:Date.now()});wompiReturnRecordHint=null;
    wompiRecoveryState={status,reference:record.reference,requestId:record.requestId,attemptReference:resolvedAttemptReference,providerStatus:String(data.providerStatus||''),verifiedTransactionId,safeToRetry,safeToRenew,safeToResume};
    const reservation=findReservationRecordByReference(record.reference);
    const reservationStillActive=data.reservationState==='ACTIVE'&&serverReservationExpiry>Date.now()&&!!reservation&&Number(reservation.startedAt)===reservationStartedAt&&Date.now()-Number(reservation.startedAt)<=WOMPI_RESERVATION_TTL;

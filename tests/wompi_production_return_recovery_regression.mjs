@@ -287,8 +287,8 @@ function extractFunction(source, name) {
   }
   assert.fail(`No se encontró el cierre de ${name}`);
 }
-const checkoutStorageKey = 'jm_wompi_checkout_requests_v1';
-const approvedRow = { requestId, reference, attemptReference, status: 'settled', updatedAt: Date.now(), returnTransactionId: transactionId };
+const checkoutStorageKey = 'sirevya:wompi:production:v2:checkout_requests';
+const approvedRow = { environment: 'production', requestId, reference, attemptReference, status: 'settled', updatedAt: Date.now(), returnTransactionId: transactionId };
 const checkoutStorage = new Map([[checkoutStorageKey, JSON.stringify([approvedRow])]]);
 const testCrypto = { randomUUID: () => 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' };
 const localStorage = {
@@ -296,7 +296,7 @@ const localStorage = {
   setItem: (key, value) => checkoutStorage.set(key, String(value)),
   removeItem: key => checkoutStorage.delete(key),
 };
-const browserContext = vm.createContext({ Date, crypto: testCrypto, localStorage, WOMPI_CHECKOUT_REQUESTS_KEY: checkoutStorageKey,
+const browserContext = vm.createContext({ Date, crypto: testCrypto, localStorage, WOMPI_STORAGE_ENVIRONMENT: 'production', WOMPI_CHECKOUT_REQUESTS_KEY: checkoutStorageKey,
   WOMPI_RESERVATION_TTL: 600000, wompiReturnRecordHint: null, wompiRecoveryState: { status: 'idle' } });
 for (const name of ['newWompiCheckoutRequestId', 'readWompiCheckoutRequestRecords', 'writeWompiCheckoutRequestRecords',
   'findWompiCheckoutRequestRecord', 'storeWompiCheckoutRequestRecord', 'recoverableWompiRecords', 'latestRecoverableWompiRequest',

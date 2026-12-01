@@ -171,7 +171,8 @@ function createHarness({ refreshMutation = null, edgeResponse = null, edgeRespon
     isWompiSandboxEnvironmentSafe() { return true; },
     localStorage: { getItem(key) { return storedValues.get(key) ?? null; }, setItem(key, value) { storedValues.set(key, String(value)); }, removeItem(key) { storedValues.delete(key); } },
     fetch: async (url, options) => { cancelCalls += 1; assert.equal(url, 'https://project.invalid/functions/v1/wompi-create-checkout-sandbox'); const body = JSON.parse(options.body); assert.equal(body.action, 'cancel_request'); assert.match(body.checkout_request_id, /^[0-9a-f-]{36}$/i); return { ok: true, async json() { return { success: true, state: cancelState, released: cancelState === 'cancelled', manual_recovery_required: cancelState === 'manual_recovery_required' || cancelState === 'published' }; } }; },
-    WOMPI_CHECKOUT_REQUESTS_KEY: 'jm_wompi_checkout_requests_v1',
+    WOMPI_STORAGE_ENVIRONMENT: 'sandbox',
+    WOMPI_CHECKOUT_REQUESTS_KEY: 'sirevya:wompi:sandbox:v2:checkout_requests',
     activeWompiCheckoutRequestId: '', activeWompiCheckoutRequestReference: '', activeWompiCheckoutRequestSent: false,
     activeWompiCheckoutRequestCancelPromise: null, activeWompiCheckoutRequestCancelResult: null, activeWompiCheckoutRequestHeaders: null, activeWompiCheckoutRequestRecord: null,
     activeWompiCheckoutRequestInvalidated: false, activeWompiCheckoutRedirectStarted: false,
@@ -253,7 +254,7 @@ function createHarness({ refreshMutation = null, edgeResponse = null, edgeRespon
   });
   return {
     context, elements, snapshot, messages,
-    get metrics() { return { edgeCalls, formSubmits, localReservationWrites, reservationDraftWrites, sessionLookups, edgeRequestBody, edgeRequestBodies: structuredClone(edgeRequestBodies), submittedFields, cancelCalls, forgottenReferences: [...forgottenReferences], storedRequestRecords: storedValues.get('jm_wompi_checkout_requests_v1') || '', checkoutNotice: { hidden: elements.checkoutValidationSummary.hidden, textContent: elements.checkoutValidationSummary.textContent, isInfo: elements.checkoutValidationSummary.classList.values.has('is-info') } }; },
+    get metrics() { return { edgeCalls, formSubmits, localReservationWrites, reservationDraftWrites, sessionLookups, edgeRequestBody, edgeRequestBodies: structuredClone(edgeRequestBodies), submittedFields, cancelCalls, forgottenReferences: [...forgottenReferences], storedRequestRecords: storedValues.get('sirevya:wompi:sandbox:v2:checkout_requests') || '', checkoutNotice: { hidden: elements.checkoutValidationSummary.hidden, textContent: elements.checkoutValidationSummary.textContent, isInfo: elements.checkoutValidationSummary.classList.values.has('is-info') } }; },
   };
 }
 

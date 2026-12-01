@@ -152,6 +152,12 @@ assert.equal(built.sitemapUrlCount, 6);
 assert.equal(await fs.readFile(path.join(output, `productos/${firstId}/index.html`), 'utf8'), rendered);
 assert.equal(await fs.readFile(path.join(output, 'robots.txt'), 'utf8'), await fs.readFile(path.join(root, 'robots.txt'), 'utf8'));
 assert.equal(await fs.readFile(path.join(output, 'CNAME'), 'utf8'), await fs.readFile(path.join(root, 'CNAME'), 'utf8'));
+assert.equal(await fs.readFile(path.join(output, 'sandbox/index.html'), 'utf8'), await fs.readFile(path.join(root, 'sandbox/index.html'), 'utf8'));
+for (const filename of ['cambios-devoluciones.html', 'politica-privacidad.html', 'preguntas-frecuentes.html', 'logo-sirevya-circular.webp', 'manifest.webmanifest']) {
+  assert.equal(await fs.readFile(path.join(output, 'sandbox', filename), 'utf8'), await fs.readFile(path.join(root, 'sandbox', filename), 'utf8'));
+}
+await assert.rejects(fs.stat(path.join(output, 'sandbox/functions/wompi-expiry-reconciler/index.ts')), error => error.code === 'ENOENT');
+await assert.rejects(fs.stat(path.join(output, 'sandbox/migrations/20261128230000_ignore_expired_locks_in_wompi_manual_recovery.sql')), error => error.code === 'ENOENT');
 assert.ok(await fs.stat(path.join(output, '.nojekyll')));
 assert.match(await fs.readFile(path.join(output, 'sitemap.xml'), 'utf8'), new RegExp(`<loc>https://sirevya\\.com\\.co/productos/${firstId}/</loc>`));
 await assert.rejects(buildSite({ root, outDir: root, products: fixture }), /no puede ser la raíz/);

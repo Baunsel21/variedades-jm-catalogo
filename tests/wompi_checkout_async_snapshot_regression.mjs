@@ -77,6 +77,7 @@ const helpers = [
   extractFunction('findWompiCheckoutRequestRecord'),
   extractFunction('storeWompiCheckoutRequestRecord'),
   extractFunction('updateWompiCheckoutRequestStatus'),
+  extractFunction('saveWompiCheckoutAttempt'),
   extractFunction('newWompiCheckoutRequestId'),
   extractFunction('selectWompiCheckoutRequest'),
   extractFunction('invalidateActiveWompiCheckoutRequest'),
@@ -150,12 +151,16 @@ function createHarness({ refreshMutation = null, edgeResponse = null, settingsGa
     crypto: { randomUUID: () => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', getRandomValues(bytes) { bytes.fill(1); return bytes; } },
     localStorage: { getItem(key) { return storedValues.get(key) ?? null; }, setItem(key, value) { storedValues.set(key, String(value)); }, removeItem(key) { storedValues.delete(key); } },
     fetch: async (url, options) => { cancelCalls += 1; assert.equal(url, 'https://project.invalid/functions/v1/wompi-create-checkout'); const body = JSON.parse(options.body); assert.equal(body.action, 'cancel_request'); assert.match(body.checkout_request_id, /^[0-9a-f-]{36}$/i); return { ok: true, async json() { return { success: true, state: cancelState, released: cancelState === 'cancelled', manual_recovery_required: cancelState === 'manual_recovery_required' || cancelState === 'published' }; } }; },
-    WOMPI_CHECKOUT_REQUESTS_KEY: 'jm_wompi_checkout_requests_v1',
+    WOMPI_STORAGE_ENVIRONMENT: 'production',
+    WOMPI_CHECKOUT_REQUESTS_KEY: 'sirevya:wompi:production:v2:checkout_requests',
+    wompiRecoveryBlocksPayment: () => false,
+    clearWompiReturnNotice() {},
+    markWompiReturnNotice() {},
     activeWompiCheckoutRequestId: '', activeWompiCheckoutRequestReference: '', activeWompiCheckoutRequestSent: false,
     activeWompiCheckoutRequestCancelPromise: null, activeWompiCheckoutRequestCancelResult: null, activeWompiCheckoutRequestHeaders: null, activeWompiCheckoutRequestRecord: null,
     activeWompiCheckoutRequestInvalidated: false, activeWompiCheckoutRedirectStarted: false,
     activeWompiCheckoutSnapshot: null, activeWompiCheckoutChangedFields: new Set(),
-    checkoutCouponCode: couponCode, onlinePaymentsEnabled: true, wompiNewOrderConfirmationFingerprint: '', wompiNewOrderConfirmationReference: '',
+    checkoutCouponCode: couponCode, onlinePaymentsEnabled: true, wompiNewOrderConfirmationFingerprint: '', wompiNewOrderConfirmationReference: '', wompiApprovedOrderConfirmationFingerprint: '', wompiApprovedOrderConfirmationReference: '',
     WOMPI_PUBLIC_ENVIRONMENT: 'prod', WOMPI_PUBLIC_KEY: 'pub_prod_synthetic', WOMPI_SIGNATURE_ENDPOINT: 'https://project.invalid/functions/v1/wompi-create-checkout',
     SUPABASE_KEY: 'publishable-test-only', WOMPI_RESERVATION_TTL: 600000,
     normalizeDeliveryCity(value) { return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); },
@@ -228,7 +233,7 @@ function createHarness({ refreshMutation = null, edgeResponse = null, settingsGa
   });
   return {
     context, elements, snapshot, messages,
-    get metrics() { return { edgeCalls, formSubmits, localReservationWrites, reservationDraftWrites, sessionLookups, edgeRequestBody, submittedFields, cancelCalls, forgottenReferences: [...forgottenReferences], storedRequestRecords: storedValues.get('jm_wompi_checkout_requests_v1') || '' }; },
+    get metrics() { return { edgeCalls, formSubmits, localReservationWrites, reservationDraftWrites, sessionLookups, edgeRequestBody, submittedFields, cancelCalls, forgottenReferences: [...forgottenReferences], storedRequestRecords: storedValues.get('sirevya:wompi:production:v2:checkout_requests') || '' }; },
   };
 }
 
