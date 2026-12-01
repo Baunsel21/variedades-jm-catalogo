@@ -44,6 +44,7 @@ on:
       - 'tests/wompi_request_cancellation_scratch.sql'
       - 'tests/wompi_request_cancellation_scratch_setup.sql'
       - 'tests/wompi_return_reload_policy_regression.mjs'
+      - 'tests/wompi_same_reservation_resume_regression.mjs'
       - 'tests/wompi_terminal_retry_original_reservation_scratch.sql'
   push:
     branches: [main]
@@ -88,6 +89,7 @@ on:
       - 'tests/wompi_request_cancellation_scratch.sql'
       - 'tests/wompi_request_cancellation_scratch_setup.sql'
       - 'tests/wompi_return_reload_policy_regression.mjs'
+      - 'tests/wompi_same_reservation_resume_regression.mjs'
       - 'tests/wompi_terminal_retry_original_reservation_scratch.sql'
 
 permissions:
@@ -107,6 +109,8 @@ jobs:
         run: node tests/wompi_checkout_expiration_signature_contract_regression.mjs
       - name: Wompi return and reload policy
         run: node tests/wompi_return_reload_policy_regression.mjs
+      - name: Wompi same-reservation ten-minute resume
+        run: node tests/wompi_same_reservation_resume_regression.mjs
       - name: Wompi expired-lock manual recovery
         run: node tests/wompi_expired_lock_manual_recovery_regression.mjs
       - name: Wompi approved-cart duplicate payment guard
