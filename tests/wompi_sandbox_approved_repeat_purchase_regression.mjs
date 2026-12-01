@@ -65,6 +65,7 @@ const helpers = [
   extractFunction('checkoutQuoteItems'),
   extractFunction('normalizeWompiRecoveryPhone'),
   extractFunction('hashWompiOwnerPhone', true),
+  extractFunction('wompiRecoveryBlocksPayment'),
   extractFunction('getWompiOrderSnapshotFingerprint'),
   extractFunction('cloneCheckoutSnapshotValue'),
   extractFunction('freezeCheckoutSnapshotValue'),
