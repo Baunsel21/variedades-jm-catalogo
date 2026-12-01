@@ -166,6 +166,7 @@ function createHarness({ refreshMutation = null, edgeResponse = null, edgeRespon
     activeWompiCheckoutRequestInvalidated: false, activeWompiCheckoutRedirectStarted: false,
     activeWompiCheckoutSnapshot: null, activeWompiCheckoutChangedFields: new Set(),
     checkoutCouponCode: couponCode, onlinePaymentsEnabled: true, wompiNewOrderConfirmationFingerprint: '', wompiNewOrderConfirmationReference: '',
+    wompiRecoveryState: { status: 'idle', reference: '', safeToRetry: false, safeToRenew: false },
     WOMPI_PUBLIC_ENVIRONMENT: 'test', WOMPI_PUBLIC_KEY: 'pub_test_synthetic', WOMPI_SIGNATURE_ENDPOINT: 'https://project.invalid/functions/v1/wompi-create-checkout-sandbox',
     SUPABASE_KEY: 'publishable-test-only', WOMPI_RESERVATION_TTL: 600000,
     normalizeDeliveryCity(value) { return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); },
