@@ -35,6 +35,7 @@ on:
       - 'tests/telegram_test_edge_regression.mjs'
       - 'tests/telegram_vault_environment_isolation_regression.mjs'
       - 'tests/wompi_approved_cart_guard_regression.mjs'
+      - 'tests/wompi_checkout_expiration_signature_contract_regression.mjs'
       - 'tests/wompi_attempt_retry_webhook_regression.mjs'
       - 'tests/wompi_expired_lock_manual_recovery_regression.mjs'
       - 'tests/wompi_expiry_reconciler_regression.mjs'
@@ -78,6 +79,7 @@ on:
       - 'tests/telegram_test_edge_regression.mjs'
       - 'tests/telegram_vault_environment_isolation_regression.mjs'
       - 'tests/wompi_approved_cart_guard_regression.mjs'
+      - 'tests/wompi_checkout_expiration_signature_contract_regression.mjs'
       - 'tests/wompi_attempt_retry_webhook_regression.mjs'
       - 'tests/wompi_expired_lock_manual_recovery_regression.mjs'
       - 'tests/wompi_expiry_reconciler_regression.mjs'
@@ -101,6 +103,8 @@ jobs:
           node-version: '22'
       - name: Catalog navigation history
         run: node tests/catalog_navigation_history_regression.mjs
+      - name: Wompi expiration-time signature contract
+        run: node tests/wompi_checkout_expiration_signature_contract_regression.mjs
       - name: Wompi return and reload policy
         run: node tests/wompi_return_reload_policy_regression.mjs
       - name: Wompi expired-lock manual recovery
