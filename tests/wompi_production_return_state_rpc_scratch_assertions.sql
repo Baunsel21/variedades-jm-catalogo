@@ -408,7 +408,7 @@ COMMIT;
 -- Re-publication of the exact same request/attempt is idempotent only while
 -- safeToResume is true. It must not create another order, attempt or reservation.
 DO $resume_published_request$
-DECLARE v_result jsonb; v_request public.storefront_wompi_checkout_requests%ROWTYPE;
+DECLARE v_request public.storefront_wompi_checkout_requests%ROWTYPE; v_result jsonb;
 BEGIN
   SELECT * INTO v_request FROM public.storefront_wompi_checkout_requests
    WHERE request_id='90000000-0000-4000-8000-000000000027';
@@ -423,19 +423,9 @@ BEGIN
     RAISE EXCEPTION 'La republicación idempotente no reanudó el mismo checkout: %',v_result;
   END IF;
 
-  SELECT * INTO v_request FROM public.storefront_wompi_checkout_requests
-   WHERE request_id='90000000-0000-4000-8000-000000000016';
-  v_result:=public.publish_storefront_wompi_checkout_request(
-    v_request.request_id,v_request.snapshot_hash,v_request.attempt_reference,
-    v_request.amount_in_cents,v_request.expires_at
-  );
-  IF v_result->>'success' IS DISTINCT FROM 'false'
-     OR v_result->>'code' IS DISTINCT FROM 'WOMPI_REQUEST_ALREADY_PUBLISHED' THEN
-    RAISE EXCEPTION 'Una solicitud con transaction_id no debe poder reabrirse: %',v_result;
-  END IF;
-END;
   v_result:=public.start_storefront_wompi_checkout_request(
-    v_request.request_id,v_request.reference,v_request.snapshot_hash,v_request.cart_hash,v_request.customer_phone_hash
+    v_request.request_id,v_request.reference,v_request.snapshot_hash,
+    v_request.cart_hash,v_request.customer_phone_hash
   );
   IF v_result->>'success' IS DISTINCT FROM 'true'
      OR v_result->>'replay_ready' IS DISTINCT FROM 'true'
@@ -447,13 +437,23 @@ END;
 
   SELECT * INTO v_request FROM public.storefront_wompi_checkout_requests
    WHERE request_id='90000000-0000-4000-8000-000000000016';
+  v_result:=public.publish_storefront_wompi_checkout_request(
+    v_request.request_id,v_request.snapshot_hash,v_request.attempt_reference,
+    v_request.amount_in_cents,v_request.expires_at
+  );
+  IF v_result->>'success' IS DISTINCT FROM 'false'
+     OR v_result->>'code' IS DISTINCT FROM 'WOMPI_REQUEST_ALREADY_PUBLISHED' THEN
+    RAISE EXCEPTION 'Una solicitud con transaction_id no debe poder reabrirse: %',v_result;
+  END IF;
   v_result:=public.start_storefront_wompi_checkout_request(
-    v_request.request_id,v_request.reference,v_request.snapshot_hash,v_request.cart_hash,v_request.customer_phone_hash
+    v_request.request_id,v_request.reference,v_request.snapshot_hash,
+    v_request.cart_hash,v_request.customer_phone_hash
   );
   IF v_result->>'success' IS DISTINCT FROM 'false'
      OR v_result->>'code' IS DISTINCT FROM 'WOMPI_REQUEST_NOT_REPLAYABLE' THEN
     RAISE EXCEPTION 'El RPC de inicio permitió replay con transaction_id: %',v_result;
   END IF;
+END;
 $resume_published_request$;
 
 CREATE TEMP TABLE _wompi_state_after ON COMMIT PRESERVE ROWS AS
