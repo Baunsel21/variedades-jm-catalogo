@@ -38,6 +38,7 @@ includes(edge, 'String(tx?.currency ?? "").trim().toUpperCase() !== "COP"', "pro
 includes(edge, 'const terminalRetrySafe = persisted.safeToRetry === true;', "server-authorized retry flag");
 includes(edge, 'const terminalRenewSafe = persisted.safeToRenew === true;', "server-authorized renewal flag");
 includes(edge, 'const safeToResume = persisted.safeToResume === true', "server-authorized same-reservation resume flag");
+includes(edge, 'lockExpiresAt: String(lock?.expiresAt ?? "")', "Sandbox return exposes the original lock expiry");
 includes(edge, '!providerLookupId && !transactionId && !orderTransactionId && !lockTransactionId && !suppliedTransactionId', "webhook inbox transaction ID blocks resume");
 includes(edge, 'state: "CHECKOUT_RESUMABLE"', "resumable checkout state is returned only with provider ID absent");
 
