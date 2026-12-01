@@ -407,7 +407,7 @@ $rpc_behavior$;
 COMMIT;
 
 DO $resume_published_request$
-DECLARE v_request public.storefront_wompi_checkout_requests%ROWTYPE; v_result jsonb;
+DECLARE v_request public.storefront_wompi_checkout_requests%ROWTYPE; v_result jsonb; v_phone_hash text;
 BEGIN
   SELECT * INTO v_request FROM public.storefront_wompi_checkout_requests
    WHERE request_id='90000000-0000-4000-8000-000000000027';
@@ -421,37 +421,58 @@ BEGIN
      OR (v_result->>'expires_at')::timestamptz IS DISTINCT FROM v_request.expires_at THEN
     RAISE EXCEPTION 'Sandbox no republicó idempotentemente la misma solicitud: %',v_result;
   END IF;
-  SELECT * INTO v_request FROM public.storefront_wompi_checkout_requests
-   WHERE request_id='90000000-0000-4000-8000-000000000016';
-  v_result:=public.publish_storefront_wompi_checkout_request(
-    v_request.request_id,v_request.snapshot_hash,v_request.attempt_reference,
-    v_request.amount_in_cents,v_request.expires_at
-  );
-  IF v_result->>'success' IS DISTINCT FROM 'false'
-     OR v_result->>'code' IS DISTINCT FROM 'WOMPI_REQUEST_ALREADY_PUBLISHED' THEN
-    RAISE EXCEPTION 'Sandbox permitió reabrir un intento con transaction_id: %',v_result;
-  END IF;
-END;
+
   v_result:=public.start_storefront_wompi_checkout_request(
-    v_request.request_id,v_request.reference,v_request.snapshot_hash,v_request.cart_hash,v_request.customer_phone_hash
+    v_request.request_id,v_request.reference,v_request.snapshot_hash,
+    v_request.cart_hash,v_request.customer_phone_hash
   );
   IF v_result->>'success' IS DISTINCT FROM 'true'
      OR v_result->>'replay_ready' IS DISTINCT FROM 'true'
      OR v_result->>'reference' IS DISTINCT FROM v_request.reference
      OR v_result->>'attempt_reference' IS DISTINCT FROM v_request.attempt_reference
      OR (v_result->>'expires_at')::timestamptz IS DISTINCT FROM v_request.expires_at THEN
-    RAISE EXCEPTION 'El RPC de inicio no devolvió replay_ready para la misma reserva: %',v_result;
+    RAISE EXCEPTION 'Sandbox start RPC no devolvió replay_ready para la misma reserva: %',v_result;
+  END IF;
+
+  -- An already-recorded provider transaction in the webhook inbox vetoes resume,
+  -- even if the payment-attempt and order rows have not been synchronized yet.
+  INSERT INTO public.storefront_wompi_webhook_inbox(
+    event_key,transaction_id,wompi_reference,attempt_reference,order_reference,
+    checkout_request_id,provider_status,amount_in_cents,currency,environment,
+    event_timestamp,signature_checksum,processing_state
+  ) VALUES (
+    'WOMPI-SCRATCH-RESUME-TX-27','TX-SCRATCH-RESUME-27',
+    v_request.attempt_reference,v_request.attempt_reference,v_request.reference,
+    v_request.request_id,'PENDING',v_request.amount_in_cents,'COP','test',
+    to_char(now(),'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),repeat('a',64),'received'
+  );
+
+  v_result:=public.read_storefront_wompi_return_state(
+    v_request.request_id,v_request.reference,v_request.attempt_reference,v_request.customer_phone_hash
+  );
+  IF v_result->>'safeToResume' IS DISTINCT FROM 'false' THEN
+    RAISE EXCEPTION 'Webhook inbox con transaction_id no bloqueó safeToResume: %',v_result;
+  END IF;
+  v_result:=public.start_storefront_wompi_checkout_request(
+    v_request.request_id,v_request.reference,v_request.snapshot_hash,
+    v_request.cart_hash,v_request.customer_phone_hash
+  );
+  IF v_result->>'success' IS DISTINCT FROM 'false'
+     OR v_result->>'code' IS DISTINCT FROM 'WOMPI_REQUEST_NOT_REPLAYABLE' THEN
+    RAISE EXCEPTION 'Sandbox permitió replay pese a webhook inbox con transaction_id: %',v_result;
   END IF;
 
   SELECT * INTO v_request FROM public.storefront_wompi_checkout_requests
    WHERE request_id='90000000-0000-4000-8000-000000000016';
   v_result:=public.start_storefront_wompi_checkout_request(
-    v_request.request_id,v_request.reference,v_request.snapshot_hash,v_request.cart_hash,v_request.customer_phone_hash
+    v_request.request_id,v_request.reference,v_request.snapshot_hash,
+    v_request.cart_hash,v_request.customer_phone_hash
   );
   IF v_result->>'success' IS DISTINCT FROM 'false'
      OR v_result->>'code' IS DISTINCT FROM 'WOMPI_REQUEST_NOT_REPLAYABLE' THEN
-    RAISE EXCEPTION 'El RPC de inicio permitió replay con transaction_id: %',v_result;
+    RAISE EXCEPTION 'Sandbox permitió replay de una solicitud con transaction_id: %',v_result;
   END IF;
+END;
 $resume_published_request$;
 
 CREATE TEMP TABLE _wompi_state_after ON COMMIT PRESERVE ROWS AS
