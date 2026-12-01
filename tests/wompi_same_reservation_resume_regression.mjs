@@ -74,5 +74,7 @@ for (const [label, migration] of [
     label + ': la republicación debe comprobar el mismo ledger');
   assert.match(migration, /'idempotent',true/,
     label + ': la republicación segura debe ser idempotente');
+  assert.match(migration, /start_storefront_wompi_checkout_request[\\s\\S]*?safeToResume/,
+    label + ': el RPC de inicio solo devuelve replay_ready con la misma reserva verificada');
 }
 console.log('PASS Wompi same-reservation resume: single 600-second hold, published checkout resumes only with verified no-transaction state, same unique attempt reference, no second reservation, expiry sync, and top notices.');
