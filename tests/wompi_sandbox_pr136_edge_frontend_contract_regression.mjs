@@ -23,6 +23,8 @@ includes(frontend, "storeWompiCheckoutRequestRecord({...record,returnTransaction
 includes(frontend, "action:'reconcile_return_state'", "return-state Edge action");
 includes(frontend, "transaction_id:String(record.returnTransactionId||'').trim()", "persisted transaction ID sent for verification");
 includes(frontend, "typeof data?.safeToRetry!=='boolean'||typeof data?.safeToRenew!=='boolean'", "strict retry/renew response contract");
+includes(frontend, "typeof data?.safeToResume!=='boolean'", "strict resume response contract");
+includes(frontend, "'CHECKOUT_RESUMABLE'", "same-reservation return state");
 includes(frontend, "status==='TERMINAL'&&safeToRetry", "same-reservation retry gate");
 includes(frontend, "status==='TERMINAL'&&safeToRenew", "explicit terminal renewal gate");
 
@@ -35,6 +37,9 @@ includes(edge, 'Number(tx?.amount_in_cents) !== amountInCents', "provider amount
 includes(edge, 'String(tx?.currency ?? "").trim().toUpperCase() !== "COP"', "provider currency binding");
 includes(edge, 'const terminalRetrySafe = persisted.safeToRetry === true;', "server-authorized retry flag");
 includes(edge, 'const terminalRenewSafe = persisted.safeToRenew === true;', "server-authorized renewal flag");
+includes(edge, 'const safeToResume = persisted.safeToResume === true', "server-authorized same-reservation resume flag");
+includes(edge, '!providerLookupId && !transactionId && !orderTransactionId && !lockTransactionId && !suppliedTransactionId', "webhook inbox transaction ID blocks resume");
+includes(edge, 'state: "CHECKOUT_RESUMABLE"', "resumable checkout state is returned only with provider ID absent");
 
 // Approved/late-approved and reconciliation evidence is fail-closed before checkout creation.
 includes(edge, "/rest/v1/rpc/list_wompi_checkout_guard_orders_for_phone", "approved-order guard RPC");
