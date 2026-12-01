@@ -118,6 +118,7 @@ function createHarness({ refreshMutation = null, edgeResponse = null, edgeRespon
   const confirmedPayload = { ...basePayload, coupon_code: couponCode };
   const elements = {
     checkoutConfirmBtn: { disabled: false, textContent: 'Confirmar' },
+    checkoutValidationSummary: { hidden: true, textContent: '', classList: { values: new Set(), add(name) { this.values.add(name); }, remove(name) { this.values.delete(name); } }, setAttribute() {}, scrollIntoView() {} },
     customerName: { id: 'customerName', value: basePayload.name },
     customerCedulaType: { id: 'customerCedulaType', value: basePayload.cedula_type },
     customerCedula: { id: 'customerCedula', value: basePayload.cedula },
@@ -252,7 +253,7 @@ function createHarness({ refreshMutation = null, edgeResponse = null, edgeRespon
   });
   return {
     context, elements, snapshot, messages,
-    get metrics() { return { edgeCalls, formSubmits, localReservationWrites, reservationDraftWrites, sessionLookups, edgeRequestBody, edgeRequestBodies: structuredClone(edgeRequestBodies), submittedFields, cancelCalls, forgottenReferences: [...forgottenReferences], storedRequestRecords: storedValues.get('jm_wompi_checkout_requests_v1') || '' }; },
+    get metrics() { return { edgeCalls, formSubmits, localReservationWrites, reservationDraftWrites, sessionLookups, edgeRequestBody, edgeRequestBodies: structuredClone(edgeRequestBodies), submittedFields, cancelCalls, forgottenReferences: [...forgottenReferences], storedRequestRecords: storedValues.get('jm_wompi_checkout_requests_v1') || '', checkoutNotice: { hidden: elements.checkoutValidationSummary.hidden, textContent: elements.checkoutValidationSummary.textContent, isInfo: elements.checkoutValidationSummary.classList.values.has('is-info') } }; },
   };
 }
 
@@ -429,6 +430,10 @@ const repeatPurchase = createHarness({
 await repeatPurchase.context.payWithWompi(repeatPurchase.snapshot);
 assert.equal(repeatPurchase.metrics.edgeCalls, 1, 'primer clic solo obtiene la confirmación; no intenta crear un pago');
 assert.equal(repeatPurchase.metrics.formSubmits, 0, 'primer clic nunca abre Wompi');
+assert.equal(repeatPurchase.metrics.checkoutNotice.hidden, false, 'la confirmación se presenta dentro del checkout y no como una alerta flotante');
+assert.equal(repeatPurchase.metrics.checkoutNotice.isInfo, true, 'la confirmación usa el estilo informativo del checkout');
+assert.match(repeatPurchase.metrics.checkoutNotice.textContent, /Desglose confirmado por el servidor/);
+assert.doesNotMatch(repeatPurchase.messages.join(' '), /Desglose confirmado por el servidor/, 'el aviso largo no ocupa el toast flotante');
 assert.equal(repeatPurchase.metrics.edgeRequestBodies[0].confirm_new_order_after_terminal_mismatch, undefined,
   'la primera solicitud no trae una autorización anticipada');
 assert.ok(repeatPurchase.context.wompiNewOrderConfirmationFingerprint,
