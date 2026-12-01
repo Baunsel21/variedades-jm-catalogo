@@ -378,9 +378,61 @@ BEGIN
       RAISE EXCEPTION 'barrera de conciliación/manual no bloqueó retry (n=%): %',c.n,v_result;
     END IF;
   END LOOP;
+
+  -- Resume a published Sandbox request only when its first attempt never became
+  -- a transaction and its original, synchronized reservation is still active.
+  v_result := public.read_storefront_wompi_return_state(
+    '90000000-0000-4000-8000-000000000027','JMRES-SCRATCH-RETURN-STATE-0027',
+    'SW-90000000000040008000000000000027',
+    encode(extensions.digest('0000000027','sha256'),'hex')
+  );
+  IF v_result->>'success' IS DISTINCT FROM 'true'
+     OR v_result->>'safeToResume' IS DISTINCT FROM 'true'
+     OR v_result->'attempt'->>'status' IS DISTINCT FROM 'INITIATED'
+     OR v_result->'attempt'->>'transactionId' IS NOT NULL
+     OR v_result->'order'->>'paymentStatus' IS DISTINCT FROM 'PENDING'
+     OR v_result->'order'->>'transactionId' IS NOT NULL
+     OR v_result->'lock'->>'transactionId' IS NOT NULL
+     OR v_result->'reservation'->>'state' IS DISTINCT FROM 'ACTIVE'
+     OR (v_result->'reservation'->>'expiresAt')::timestamptz-
+        (v_result->'reservation'->>'startedAt')::timestamptz <> interval '10 minutes'
+     OR (v_result->>'requestExpiresAt')::timestamptz IS DISTINCT FROM
+        (v_result->'reservation'->>'expiresAt')::timestamptz
+     OR (v_result->'lock'->>'expiresAt')::timestamptz IS DISTINCT FROM
+        (v_result->'reservation'->>'expiresAt')::timestamptz THEN
+    RAISE EXCEPTION 'Sandbox no pudo reanudar el mismo hold de 600 segundos: %',v_result;
+  END IF;
 END;
 $rpc_behavior$;
 COMMIT;
+
+DO $resume_published_request$
+DECLARE v_request public.storefront_wompi_checkout_requests%ROWTYPE; v_result jsonb;
+BEGIN
+  SELECT * INTO v_request FROM public.storefront_wompi_checkout_requests
+   WHERE request_id='90000000-0000-4000-8000-000000000027';
+  v_result:=public.publish_storefront_wompi_checkout_request(
+    v_request.request_id,v_request.snapshot_hash,v_request.attempt_reference,
+    v_request.amount_in_cents,v_request.expires_at
+  );
+  IF v_result->>'success' IS DISTINCT FROM 'true'
+     OR v_result->>'idempotent' IS DISTINCT FROM 'true'
+     OR v_result->>'reference' IS DISTINCT FROM v_request.reference
+     OR (v_result->>'expires_at')::timestamptz IS DISTINCT FROM v_request.expires_at THEN
+    RAISE EXCEPTION 'Sandbox no republicó idempotentemente la misma solicitud: %',v_result;
+  END IF;
+  SELECT * INTO v_request FROM public.storefront_wompi_checkout_requests
+   WHERE request_id='90000000-0000-4000-8000-000000000016';
+  v_result:=public.publish_storefront_wompi_checkout_request(
+    v_request.request_id,v_request.snapshot_hash,v_request.attempt_reference,
+    v_request.amount_in_cents,v_request.expires_at
+  );
+  IF v_result->>'success' IS DISTINCT FROM 'false'
+     OR v_result->>'code' IS DISTINCT FROM 'WOMPI_REQUEST_ALREADY_PUBLISHED' THEN
+    RAISE EXCEPTION 'Sandbox permitió reabrir un intento con transaction_id: %',v_result;
+  END IF;
+END;
+$resume_published_request$;
 
 CREATE TEMP TABLE _wompi_state_after ON COMMIT PRESERVE ROWS AS
 SELECT jsonb_build_object(
