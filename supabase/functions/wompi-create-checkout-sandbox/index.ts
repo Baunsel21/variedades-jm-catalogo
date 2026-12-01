@@ -1451,13 +1451,23 @@ Deno.serve(async (req: Request): Promise<Response> => {
           existingReference: approvedReference,
           error: "El pedido aprobado anterior no está completamente conciliado o su reserva no figura como convertida. No se inició otro cobro." }, 409);
       }
-      if (userConfirmedSeparateOrder && supersedesReference === approvedReference && approvedReference !== reference) {
+      if (approvedReference === reference) {
+        return json({ code: "WOMPI_ALREADY_APPROVED", canCreateNewOrder: false, canRetryWithNewReference: false,
+          existingReference: approvedReference,
+          error: "Este pedido ya tiene un pago aprobado. No se iniciará otro cobro con la misma referencia." }, 409);
+      }
+      if (userConfirmedSeparateOrder && supersedesReference === approvedReference) {
         approvedReplacementAuthorized = true;
         forceNewOrderAuthorized = true;
       } else {
-        return json({ code: "WOMPI_ALREADY_APPROVED", canCreateNewOrder: true, canRetryWithNewReference: false,
+        // Match the Sandbox frontend's explicit second-click handshake. Returning
+        // WOMPI_ALREADY_APPROVED here only displayed a warning: the browser never
+        // stored the approved reference/fingerprint needed to authorize a separate
+        // purchase on the next confirmation.
+        return json({ code: "WOMPI_NEW_ORDER_CONFIRMATION_REQUIRED", canCreateNewOrder: true,
+          requiresNewReference: true, canRetryWithNewReference: false,
           existingReference: approvedReference, quote,
-          error: "Este carrito ya tiene un pago aprobado y conciliado. Si deseas comprarlo nuevamente, revisa el desglose y pulsa Confirmar otra vez para autorizar una compra separada." }, 409);
+          error: "Este carrito ya tiene un pago aprobado y conciliado. El pedido anterior se conserva intacto. Revisa el desglose y confirma nuevamente para autorizar una compra separada; todavía no se creó otra orden ni se inició otro cobro." }, 409);
       }
     }
     const knownPaymentStatuses = new Set(["PENDING", "APPROVED", "APPROVED_LATE", "ERROR", "DECLINED", "VOIDED"]);
