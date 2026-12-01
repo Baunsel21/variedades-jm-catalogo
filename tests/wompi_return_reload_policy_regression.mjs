@@ -76,8 +76,9 @@ assert.match(html, /checkoutMatchesReservation&&\(\(status==='TERMINAL'&&safeToR
 assert.match(html, /safeToResume/);
 assert.ok(html.includes('.toast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));bottom:auto;'), 'Los avisos deben aparecer en la parte superior');
 assert.match(html, /status==='APPROVED'\?'Wompi confirmó el pago anterior/);
-assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutBox>.checkoutActions{display:grid!important;grid-template-columns:1fr!important}'), 'El botón de verificación debe vencer la regla que oculta las acciones del checkout completo');
-assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutActions .checkoutCancel{display:none!important}'));
+assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions{display:grid!important;grid-template-columns:1fr!important}'), 'El botón de verificación debe mostrarse dentro de checkoutGrid y vencer la regla que oculta sus hijos');
+assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions .checkoutCancel{display:none!important}'));
+assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions #checkoutConfirmBtn{display:block!important;width:100%!important}'), 'El botón Verificar pago anterior debe permanecer visible tras escribir el teléfono');
 assert.match(pageshow, /event\.persisted&&!!getActiveReservationReference\(\)/);
 assert.equal((pageshow.match(/recoverWompiCheckoutState\(\)/g) || []).length, 1);
 assert.match(html, /render\(\);if\(wompiReturnRecoveryPending\)void recoverWompiCheckoutState\(\);/);
