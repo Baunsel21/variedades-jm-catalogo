@@ -5432,9 +5432,10 @@ function ensureWompiRecoveryGate(){
   const reservation=String(wompiRecoveryState.reservationState||'');
   const expiry=Number(wompiRecoveryState.reservationExpiresAtMs||0);
   const terminal=['DECLINED','ERROR','VOIDED','TERMINAL'].includes(status);
+  const canResume=status==='CHECKOUT_RESUMABLE'&&wompiRecoveryState.safeToResume===true&&reservation==='ACTIVE'&&expiry>Date.now();
   const canRetry=terminal&&wompiRecoveryState.safeToRetry===true&&reservation==='ACTIVE'&&expiry>Date.now();
   const canRenew=terminal&&wompiRecoveryState.safeToRenew===true&&reservation==='EXPIRED'&&expiry>0&&expiry<=Date.now();
-  if(!canRetry&&!canRenew){
+  if(!canResume&&!canRetry&&!canRenew){
    wompiRecoveryState={...wompiRecoveryState,status:'AMBIGUOUS',safeToRetry:false,safeToRenew:false};
    setWompiRecoveryGateStatus('La reserva original venció o el estado dejó de ser seguro. No se iniciará otro pago.');return;
   }
@@ -5455,6 +5456,7 @@ function ensureWompiRecoveryGate(){
    if(String(localStorage.getItem(WOMPI_PENDING_REFERENCE_KEY)||'')===reference){localStorage.removeItem(WOMPI_PENDING_REFERENCE_KEY);localStorage.removeItem(WOMPI_PENDING_TIME_KEY);}
   }
   if($('customerPhone'))$('customerPhone').value=wompiRecoveryPhoneMemory;
+  if(canResume)showToast('Se reanudará el mismo checkout con la reserva original. El vencimiento de 10 minutos no se reinicia.',{type:'info',duration:12000});
   gate.hidden=true;gate.style.display='none';
   $('checkoutModal')?.classList.add('open');document.body.style.overflow='hidden';
   renderCart();updateShipping();updateCheckoutSummary();resetWompiButton();
