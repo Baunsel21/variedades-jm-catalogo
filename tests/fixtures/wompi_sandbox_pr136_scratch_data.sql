@@ -67,7 +67,8 @@ BEGIN
       (23,'DECLINED','EXPIRED',true,false,false,false,false,false,false),
       (24,'DECLINED','EXPIRED',true,false,false,false,false,false,false),
       (25,'DECLINED','EXPIRED',true,false,false,false,false,false,false),
-      (26,'DECLINED','EXPIRED',true,false,false,false,false,false,false)
+      (26,'DECLINED','EXPIRED',true,false,false,false,false,false,false),
+      (27,'INITIATED','active',false,false,false,false,false,false,false)
     ) AS scenarios(
       n,status,reservation_status,is_expired,order_mismatch,reservation_mismatch,
       order_wompi_reconciliation,order_coupon_reconciliation,lock_reconciliation,manual_disposition
@@ -91,7 +92,7 @@ BEGIN
       ELSE NULL END;
     v_lock_terminal_at := CASE WHEN c.n=25 THEN transaction_timestamp()-interval '10 minutes'
       WHEN c.n=26 THEN transaction_timestamp()-interval '16 minutes' ELSE v_terminal_at END;
-    v_transaction_id := format('TX-SCRATCH-%s',lpad(c.n::text,4,'0'));
+    v_transaction_id := CASE WHEN c.n=27 THEN NULL ELSE format('TX-SCRATCH-%s',lpad(c.n::text,4,'0')) END;
     v_reservation_product_id := CASE WHEN c.reservation_mismatch
       THEN '20000000-0000-4000-8000-000000000002'::uuid ELSE v_product_id END;
 
@@ -246,7 +247,7 @@ $seed$;
 DO $sandbox_extra$ DECLARE v_req uuid:='92000000-0000-4000-8000-000000000027';
   v_ref text:='SBX-00000000000000000000000000000027';
   v_attempt text:='SW-92000000000040008000000000000027';
-  v_phone text:='0000000027';
+  v_phone text:='0000009027';
   v_hash text:=encode(extensions.digest(public._storefront_coupon_normalized_phone(v_phone),'sha256'),'hex');
 BEGIN
   INSERT INTO public.storefront_wompi_checkout_requests(request_id,reference,snapshot_hash,cart_hash,customer_phone_hash,state,attempt_reference,amount_in_cents,order_created_by_request,expires_at,published_at)

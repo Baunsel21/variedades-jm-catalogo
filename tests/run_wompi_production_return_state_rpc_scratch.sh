@@ -60,6 +60,7 @@ run_sql tests/fixtures/wompi_production_return_state_rpc_scratch_schema.sql /tmp
 run_sql supabase/migrations/20261128204500_wompi_production_return_state_read_rpc.sql /tmp/wompi_return_state_candidate_migration.log
 run_sql supabase/migrations/20261128235500_wompi_checkout_approved_guard.sql /tmp/wompi_checkout_approved_guard_migration.log
 run_sql tests/fixtures/wompi_production_return_state_rpc_scratch_data.sql /tmp/wompi_return_state_data.log
+run_sql supabase/migrations/20261201010000_wompi_resume_same_10m_reservation.sql /tmp/wompi_resume_same_10m_reservation.log
 run_sql tests/wompi_production_return_state_rpc_scratch_assertions.sql /tmp/wompi_return_state_assertions.log
 
 request_id="10000000-0000-4000-8000-000000000001"

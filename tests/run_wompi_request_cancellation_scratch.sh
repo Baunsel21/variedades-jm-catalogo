@@ -30,6 +30,7 @@ db_psql -d "$DB" -f supabase/migrations/20261128233000_fix_cod_coupon_original_s
 db_psql -d "$DB" -f supabase/migrations/20261128204500_wompi_production_return_state_read_rpc.sql >/tmp/sirevya_wompi_return_state_rpc.log 2>&1 || { tail -120 /tmp/sirevya_wompi_return_state_rpc.log; exit 1; }
 db_psql -d "$DB" -f supabase/migrations/20261128235500_wompi_checkout_approved_guard.sql >/tmp/sirevya_wompi_approved_checkout_guard.log 2>&1 || { tail -80 /tmp/sirevya_wompi_approved_checkout_guard.log; exit 1; }
 db_psql -d "$DB" -f supabase/migrations/20261128235600_wompi_terminal_retry_original_reservation.sql >/tmp/sirevya_wompi_terminal_retry_migration.log 2>&1 || { tail -140 /tmp/sirevya_wompi_terminal_retry_migration.log; exit 1; }
+db_psql -d "$DB" -f supabase/migrations/20261201010000_wompi_resume_same_10m_reservation.sql >/tmp/sirevya_wompi_resume_same_reservation.log 2>&1 || { tail -140 /tmp/sirevya_wompi_resume_same_reservation.log; exit 1; }
 db_psql -d "$DB" -f tests/fixtures/wompi_production_return_state_rpc_scratch_data.sql
 db_psql -d "$DB" -f tests/wompi_production_return_state_rpc_scratch_assertions.sql
 db_psql -d "$DB" -f tests/wompi_request_cancellation_scratch_regression.sql

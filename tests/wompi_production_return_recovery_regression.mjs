@@ -345,7 +345,9 @@ assert.match(html, /if\(ref&&readWompiCheckoutRequestRecords\(\)\.some\(row=>row
   'the old settled reservation is cleared without blocking other references');
 assert.match(html, /const hasReturnSignal=explicitBinding\|\|!!\(transactionId&&recentRedirectMarker\)/);
 assert.match(html, /if\(!record\)return false/);
-assert.match(html, /expiresAt-startedAt>WOMPI_RESERVATION_TTL\+1000/);
+assert.match(html, /Math\.abs\(\(expiresAt-startedAt\)-WOMPI_RESERVATION_TTL\)>1000/);
+assert.match(html, /Math\.abs\(requestExpiresAt-expiresAt\)>1000/);
+assert.match(html, /Math\.abs\(lockExpiresAt-expiresAt\)>1000/);
 assert.match(html, /saveReservationRecord\(record\.reference,data\.reservationItems,startedAt\)/);
 assert.match(html, /function detailBuyNow\(event\)[\s\S]*?wompiRecoveryBlocksPayment\(\)/);
 assert.match(html, /function sendCart\(\)[\s\S]*?wompiRecoveryBlocksPayment\(\)/);

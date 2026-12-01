@@ -224,6 +224,7 @@ function couponMetadataMatches(
 
 const TERMINAL_PAYMENT_STATUSES = new Set(["ERROR", "DECLINED", "VOIDED"]);
 const VERIFIED_PAYMENT_STATUSES = new Set(["ERROR", "DECLINED", "VOIDED", "APPROVED"]);
+const WOMPI_RESERVATION_TTL_MS = 10 * 60 * 1000;
 const WOMPI_TERMINAL_GRACE_MS = 15 * 60 * 1000;
 const WOMPI_CANCEL_ALLOWED_ORIGINS = new Set([
   "https://wompi-test-binvgxmd.manus.space",
@@ -673,6 +674,15 @@ async function readSandboxCheckoutState(
   // This Edge Function never modifies either the original or renewed TTL.
   const terminalRetrySafe = persisted.safeToRetry === true;
   const terminalRenewSafe = persisted.safeToRenew === true;
+  const safeToResume = persisted.safeToResume === true &&
+    requestState === "published" && attemptStatus === "INITIATED" && orderStatus === "PENDING" &&
+    !providerLookupId && !transactionId && !orderTransactionId && !lockTransactionId && !suppliedTransactionId &&
+    reservationState === "ACTIVE" && reservationExpiryMs > Date.now() &&
+    requestExpiryMs > Date.now() && lockExpiryMs > Date.now() &&
+    Math.abs((reservationExpiryMs - reservationStartedAtMs) - WOMPI_RESERVATION_TTL_MS) <= 1000 &&
+    Math.abs(requestExpiryMs - reservationExpiryMs) <= 1000 &&
+    Math.abs(lockExpiryMs - reservationExpiryMs) <= 1000 &&
+    environment === "test" && currency === "COP" && !reconciliationRequired;
   const reservationEvidence = {
     reservationMatchesOrder: true,
     reservationState,
@@ -680,6 +690,7 @@ async function readSandboxCheckoutState(
     reservationExpiresAt,
     reservationItems,
     requestExpiresAt,
+    lockExpiresAt: String(lock?.expiresAt ?? ""),
     requestState,
     amountInCents,
     currency,
@@ -687,14 +698,22 @@ async function readSandboxCheckoutState(
     attemptStatus,
     lockStatus: String(lock?.status ?? "").trim().toUpperCase(),
     reconciliationRequired,
+    safeToResume,
   };
 
-  // Keep the verified cart and original reservation recoverable, but never
-  // infer that the provider has no transaction from an expired reservation or
-  // an undocumented GET /transactions?reference query.
+  // The same unique Wompi reference is resumed only when the server and webhook
+  // inbox show no transaction. If Wompi already consumed that reference, its
+  // duplicate-reference validation rejects the re-post instead of creating a
+  // second payment. The original reservation TTL is never extended here.
   if (!providerLookupId) {
+    if (safeToResume) {
+      return { success: true, state: "CHECKOUT_RESUMABLE", reference, checkoutRequestId, attemptReference,
+        providerStatus: "NOT_CREATED", safeToResume: true, safeToRetry: false, safeToRenew: false,
+        ...reservationEvidence };
+    }
     return { success: true, state: "AMBIGUOUS", reference, checkoutRequestId, attemptReference,
-      providerStatus: "TRANSACTION_ID_REQUIRED", safeToRetry: false, safeToRenew: false, ...reservationEvidence };
+      providerStatus: "TRANSACTION_ID_REQUIRED", safeToRetry: false, safeToRenew: false,
+      safeToResume: false, ...reservationEvidence };
   }
 
   if (providerStatus === "APPROVED" && attemptStatus === "APPROVED_LATE" && providerTransactionId &&

@@ -25,8 +25,8 @@ assert.doesNotMatch(checkout, /WOMPI_INTEGRITY_SECRET_TEST/,
   'el handler de producción no debe seleccionar el secreto TEST');
 assert.match(checkout, /requestedWompiEnvironment\s*!==\s*wompiEnvironment/,
   'el checkout debe rechazar un ambiente de cliente distinto antes de crear reservas u órdenes');
-assert.match(checkout, /return json\(\{\s*environment: wompiEnvironment, reference, attemptReference, amountInCents, signature, expirationTime,/,
-  'la respuesta del checkout debe conservar la orden y exponer una referencia de intento separada');
+assert.match(checkout, /return json\(\{\s*environment: wompiEnvironment, reference, checkoutRequestId, attemptReference, amountInCents, signature, expirationTime,/,
+  'la respuesta del checkout debe conservar la orden, request ID y referencia única de intento');
 
 assert.match(webhook, /const expectedEnvironment = "prod" as const/,
   'el webhook de producción debe fijar prod localmente');

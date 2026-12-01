@@ -3526,3 +3526,25 @@ BEGIN
 END;
 $sandbox_baseline$;
 ALTER FUNCTION public.read_storefront_wompi_return_state(uuid,text,text,text) OWNER TO postgres;
+
+
+-- Minimal Sandbox inbox fixture matching the production-facing lookup contract.
+-- Empty by default; tests can insert a transaction to prove resume is vetoed.
+CREATE TABLE public.storefront_wompi_webhook_inbox (
+  event_key text PRIMARY KEY,
+  transaction_id text NOT NULL,
+  wompi_reference text NOT NULL,
+  attempt_reference text,
+  order_reference text,
+  checkout_request_id uuid,
+  provider_status text NOT NULL,
+  amount_in_cents bigint NOT NULL,
+  currency text NOT NULL,
+  environment text NOT NULL,
+  event_timestamp text NOT NULL,
+  signature_checksum text NOT NULL,
+  processing_state text NOT NULL,
+  received_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
