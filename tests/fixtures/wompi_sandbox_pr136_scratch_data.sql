@@ -247,7 +247,7 @@ $seed$;
 DO $sandbox_extra$ DECLARE v_req uuid:='92000000-0000-4000-8000-000000000027';
   v_ref text:='SBX-00000000000000000000000000000027';
   v_attempt text:='SW-92000000000040008000000000000027';
-  v_phone text:='0000000027';
+  v_phone text:='0000009027';
   v_hash text:=encode(extensions.digest(public._storefront_coupon_normalized_phone(v_phone),'sha256'),'hex');
 BEGIN
   INSERT INTO public.storefront_wompi_checkout_requests(request_id,reference,snapshot_hash,cart_hash,customer_phone_hash,state,attempt_reference,amount_in_cents,order_created_by_request,expires_at,published_at)
