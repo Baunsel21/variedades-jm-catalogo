@@ -4,7 +4,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-MIGRATION=supabase/migrations/20261129210613_sandbox_wompi_exceptional_approved_recovery_20261129.sql
+MIGRATION=supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129210613_sandbox_wompi_exceptional_approved_recovery_20261129.sql
 if ! command -v psql >/dev/null 2>&1; then echo "FAIL: se requiere psql para PostgreSQL 17 aislado." >&2; exit 2; fi
 DB="sirevya_sbx_exc_recovery_${RANDOM}_$$_$(date +%s)"
 if [[ -n "${SCRATCH_PGHOST:-}" ]]; then

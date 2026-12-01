@@ -6,10 +6,16 @@ Esta operación existe solo para el proyecto Supabase Sandbox `xfrxvpzmderenmude
 
 | Componente | Archivo | Función |
 |---|---|---|
-| Migración | `supabase/migrations/20261129130000_sandbox_wompi_exceptional_approved_recovery.sql` | Crea `recover_storefront_wompi_exceptional_approved_sandbox(text,text,jsonb,uuid)` (SECURITY DEFINER, propietario `postgres`, `search_path` fijo, EXECUTE solo `service_role`) y la tabla de evidencia `sandbox_wompi_exceptional_recovery_audit` (RLS, sin acceso para `anon`/`authenticated`, solo lectura para `service_role`). Se niega a ejecutarse si `storefront_wompi_webhook_inbox` no está restringido a `environment='test'`. Es repetible. |
+| Migración | `supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129210613_sandbox_wompi_exceptional_approved_recovery_20261129.sql` | Crea `recover_storefront_wompi_exceptional_approved_sandbox(text,text,jsonb,uuid)` (SECURITY DEFINER, propietario `postgres`, `search_path` fijo, EXECUTE solo `service_role`) y la tabla de evidencia `sandbox_wompi_exceptional_recovery_audit` (RLS, sin acceso para `anon`/`authenticated`, solo lectura para `service_role`). Se niega a ejecutarse si `storefront_wompi_webhook_inbox` no está restringido a `environment='test'`. Es repetible. |
 | Edge Function | `sandbox/functions/admin-wompi-exceptional-recovery-sandbox/index.ts` | Exige sesión de administrador Sandbox (`auth/v1/user` + `is_store_admin()`), orígenes exactos permitidos `https://sirevya.com.co` y el preview privado de esta tarea, proyecto Sandbox y llave `prv_test_`. Consulta `GET https://sandbox.wompi.co/v1/transactions/{transaction_id}` con `WOMPI_PRIVATE_KEY_TEST` y entrega a la RPC solo campos no personales. |
 | Pruebas | `tests/run_wompi_sandbox_exceptional_recovery_scratch.sh`, `tests/wompi_sandbox_exceptional_recovery_assertions.sql`, `tests/fixtures/wompi_sandbox_exceptional_recovery_schema.sql`, `tests/wompi_sandbox_exceptional_recovery_edge_regression.mjs` | PostgreSQL 17 desechable (solo loopback) y Edge con `fetch` simulado. No se conectan a Supabase ni a Wompi. |
 | CI | `.github/workflows/wompi-sandbox-exceptional-recovery-scratch.yml` | Servicio `postgres:17` aislado. |
+
+## Workdir y aplicación segura de migraciones Sandbox
+
+Las migraciones exclusivas de este proyecto viven en `supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/`, fuera de `supabase/migrations/`. El archivo `supabase-sandbox/xfrxvpzmderenmudegqt/supabase/config.toml` fija el proyecto `xfrxvpzmderenmudegqt`; la ruta estándar del repositorio no las descubre accidentalmente.
+
+`bash scripts/supabase-sandbox-migrations.sh --check` solo valida localmente el workdir. No se aplicó ninguna migración remota durante este cambio: ambas ya están registradas en Sandbox. Una futura aplicación autorizada requiere `SUPABASE_PROJECT_REF=xfrxvpzmderenmudegqt` y `SIREVYA_SANDBOX_MIGRATIONS_CONFIRM=xfrxvpzmderenmudegqt`, además de ejecutar el script con `--apply`. El script fija tanto `--workdir` como `--remote` al ref Sandbox y falla ante cualquier discrepancia; el CLI conserva `supabase_migrations.schema_migrations` y omite versiones ya aplicadas. No usar un `db push` desde la raíz ni `--include-all` para estas migraciones.
 
 ## Qué valida la RPC antes de tocar inventario
 
