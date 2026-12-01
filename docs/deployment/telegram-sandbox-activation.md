@@ -35,10 +35,16 @@ La existencia de los nombres Vault no demuestra que existan `TELEGRAM_BOT_TOKEN`
 - `20261109055100_telegram_notification_scheduler.sql` falla de forma segura (`Telegram dispatch Vault secrets are missing; no schedule was created`) si no existen los dos secretos Vault, y no crea el cron. Por tanto, `sirevya_telegram_project_url` debe existir **antes** de aplicar el scheduler.
 - El worker rechaza el despacho si la URL de Vault no coincide con su `SUPABASE_URL`, lo que impide que Sandbox apunte a Producción.
 
+## Workdir exclusivo de Sandbox
+
+La migración correctiva `20261129222307_sandbox_telegram_enqueue_source_table_fix_20261129.sql` está bajo `supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/`, fuera del directorio estándar `supabase/migrations/`. El `config.toml` de ese workdir fija `project_id = "xfrxvpzmderenmudegqt"`; no moverla a la ruta estándar ni usar un `db push` desde la raíz.
+
+`bash scripts/supabase-sandbox-migrations.sh --check` valida localmente el workdir sin conectarse a la base. La migración correctiva ya está aplicada en Sandbox y no debe ejecutarse otra vez por rutina. Una aplicación futura expresamente autorizada requiere que `SUPABASE_PROJECT_REF` y `SIREVYA_SANDBOX_MIGRATIONS_CONFIRM` sean exactamente `xfrxvpzmderenmudegqt`, y ejecutar el mismo script con `--apply`; el script fija además el destino remoto y el workdir a Sandbox. El historial remoto `supabase_migrations.schema_migrations` se conserva.
+
 ## Pasos exactos (cada uno con autorización)
 
 1. **Copia de seguridad / punto de restauración de Sandbox** según el procedimiento habitual.
-2. **Hecho en Sandbox:** se aplicaron `20261109055000_telegram_notification_outbox.sql` y `20261129222307_sandbox_telegram_enqueue_source_table_fix_20261129.sql`. Se verificó que el helper usa `p_source_table`, que ambos toggles siguen `false`, que el outbox contiene 0 filas y que no se creó cron. La prueba aislada `run_telegram_outbox_local.sh` pasó tras incluir la migración correctiva.
+2. **Hecho en Sandbox:** se aplicaron `20261109055000_telegram_notification_outbox.sql` y `supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129222307_sandbox_telegram_enqueue_source_table_fix_20261129.sql`. Se verificó que el helper usa `p_source_table`, que ambos toggles siguen `false`, que el outbox contiene 0 filas y que no se creó cron. La prueba aislada `run_telegram_outbox_local.sh` pasó tras incluir la migración correctiva.
 3. **Hecho en Sandbox:** `sirevya_telegram_project_url` se creó en el Vault con `https://xfrxvpzmderenmudegqt.supabase.co`; se verificó la coincidencia exacta sin devolver el valor. El secreto dispatcher existente no se modificó ni se leyó.
 4. **No aplicar todavía** el scheduler `20261109055100_telegram_notification_scheduler.sql`: faltan `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en Edge Secrets de Sandbox, y el worker aún no está desplegado. El cron permanece ausente.
 5. **Decidir sobre el payload profesional** `20261111010000_telegram_notifications_professional_payload.sql`. Este payload envía al chat el nombre, teléfono, dirección y productos (PII). Solo se aplica tras la revisión de privacidad y de destinatarios. Si no se aprueba, se omite.

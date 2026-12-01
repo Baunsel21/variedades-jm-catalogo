@@ -1,0 +1,2 @@
+# Workdir exclusivo del proyecto Sandbox. No copiar a supabase/config.toml.
+project_id = "xfrxvpzmderenmudegqt"

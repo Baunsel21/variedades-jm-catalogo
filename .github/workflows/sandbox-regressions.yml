@@ -2,7 +2,7 @@ name: Sirevya Sandbox regressions
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/telegram-vault-project-isolation]
     paths:
       - 'sandbox/**'
       - 'tests/wompi_expiry_reconciler_regression.mjs'
@@ -10,9 +10,14 @@ on:
       - 'tests/wompi_production_return_recovery_regression.mjs'
       - 'tests/wompi_attempt_retry_webhook_regression.mjs'
       - 'supabase/migrations/**'
+      - 'supabase-sandbox/**'
+      - 'scripts/supabase-sandbox-migrations.sh'
       - 'tests/wompi_request_cancellation_scratch.sql'
       - 'tests/wompi_request_cancellation_scratch_setup.sql'
       - 'tests/run_wompi_request_cancellation_scratch.sh'
+      - 'tests/telegram_sandbox_migration_isolation_regression.mjs'
+      - 'tests/telegram_sandbox_migration_isolation_regression.sql'
+      - 'tests/run_telegram_sandbox_migration_postgres17_scratch.sh'
       - 'tests/wompi_terminal_retry_original_reservation_scratch.sql'
       - 'tests/wompi_expired_lock_manual_recovery_regression.mjs'
       - 'tests/catalog_navigation_history_regression.mjs'
@@ -24,13 +29,20 @@ on:
       - 'tests/wompi_production_return_state_rpc_scratch_assertions.sql'
       - '.github/workflows/sandbox-regressions.yml'
   push:
-    branches: [main]
+    branches: [main, fix/telegram-vault-project-isolation]
     paths:
       - 'sandbox/**'
       - 'supabase/migrations/**'
+      - 'supabase-sandbox/**'
+      - 'scripts/supabase-sandbox-migrations.sh'
+      - 'tests/run_telegram_outbox_local.sh'
+      - 'tests/fixtures/telegram_outbox_schema.sql'
       - 'tests/wompi_approved_cart_guard_regression.mjs'
       - 'tests/wompi_production_return_recovery_regression.mjs'
       - 'tests/wompi_attempt_retry_webhook_regression.mjs'
+      - 'tests/telegram_sandbox_migration_isolation_regression.mjs'
+      - 'tests/telegram_sandbox_migration_isolation_regression.sql'
+      - 'tests/run_telegram_sandbox_migration_postgres17_scratch.sh'
       - 'tests/wompi_request_cancellation_scratch.sql'
       - 'tests/wompi_request_cancellation_scratch_setup.sql'
       - 'tests/run_wompi_request_cancellation_scratch.sh'
@@ -77,6 +89,8 @@ jobs:
         run: node tests/telegram_test_edge_regression.mjs
       - name: Telegram dispatcher deploy configuration
         run: node tests/telegram_dispatch_deploy_config_regression.mjs
+      - name: Telegram Sandbox migration workdir isolation
+        run: node tests/telegram_sandbox_migration_isolation_regression.mjs
 
   wompi-scratch:
     runs-on: ubuntu-latest
@@ -107,6 +121,14 @@ jobs:
           SCRATCH_PGUSER: postgres
           SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_wompi_request_cancellation_scratch.sh
+
+      - name: Run Telegram Sandbox-only migration on PostgreSQL 17 scratch
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_telegram_sandbox_migration_postgres17_scratch.sh
 
   telegram-scratch:
     runs-on: ubuntu-latest
