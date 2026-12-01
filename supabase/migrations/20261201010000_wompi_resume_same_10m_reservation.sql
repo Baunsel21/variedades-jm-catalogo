@@ -416,7 +416,7 @@ BEGIN
   RETURN jsonb_build_object('success',true,'request_state','started','replay_ready',false,
     'reference',p_reference,'order_created_by_request',false);
 END;
-$function$
+$function$;
 
 ALTER FUNCTION public.start_storefront_wompi_checkout_request(uuid,text,text,text,text) OWNER TO postgres;
 REVOKE ALL ON FUNCTION public.start_storefront_wompi_checkout_request(uuid,text,text,text,text)
