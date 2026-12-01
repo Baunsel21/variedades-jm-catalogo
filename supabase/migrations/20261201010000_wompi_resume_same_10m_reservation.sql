@@ -1,6 +1,15 @@
 -- Strictly authorize continuation of the exact published attempt only while its
 -- original inventory/coupon reservation remains active for the original 600 seconds.
 BEGIN;
+-- Production-only: never install the Production continuation contract in the Sandbox project.
+DO $environment_guard$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.storefront_wompi_payment_attempts WHERE environment IS DISTINCT FROM 'prod') THEN
+    RAISE EXCEPTION 'Production-only migration refused: non-production Wompi attempts exist.';
+  END IF;
+END;
+$environment_guard$;
+
 ALTER FUNCTION public.read_storefront_wompi_return_state(uuid,text,text,text)
   RENAME TO read_storefront_wompi_return_state_base;
 ALTER FUNCTION public.read_storefront_wompi_return_state_base(uuid,text,text,text) OWNER TO postgres;
