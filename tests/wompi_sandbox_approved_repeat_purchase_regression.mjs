@@ -67,6 +67,7 @@ const helpers = [
   extractFunction('hashWompiOwnerPhone', true),
   extractFunction('wompiRecoveryBlocksPayment'),
   extractFunction('getWompiOrderSnapshotFingerprint'),
+  extractFunction('getWompiRepeatPurchaseConsentFingerprint'),
   extractFunction('cloneCheckoutSnapshotValue'),
   extractFunction('freezeCheckoutSnapshotValue'),
   extractFunction('normalizeCheckoutSnapshotField'),
@@ -395,8 +396,8 @@ const secondRequestResponse = {
 };
 const fingerprintHarness = createHarness();
 assert.equal(
-  fingerprintHarness.context.getWompiOrderSnapshotFingerprint(basePayload, firstServerQuote, baseItems),
-  fingerprintHarness.context.getWompiOrderSnapshotFingerprint(basePayload, secondCheckoutQuote, baseItems),
+  fingerprintHarness.context.getWompiRepeatPurchaseConsentFingerprint(basePayload, firstServerQuote, baseItems),
+  fingerprintHarness.context.getWompiRepeatPurchaseConsentFingerprint(basePayload, secondCheckoutQuote, baseItems),
   'the same purchase must retain its consent key across coupon-aware and storefront line projections',
 );
 
