@@ -50,6 +50,11 @@ on:
       - 'tests/wompi_return_reload_policy_regression.mjs'
       - 'tests/wompi_same_reservation_resume_regression.mjs'
       - 'tests/wompi_terminal_retry_original_reservation_scratch.sql'
+      - 'tests/fixtures/wompi_sandbox_pr136_request_fencing_baseline.sql'
+      - 'tests/fixtures/wompi_sandbox_pr136_scratch_data.sql'
+      - 'tests/fixtures/wompi_sandbox_pr136_scratch_schema.sql'
+      - 'tests/run_wompi_sandbox_reservation_600s_scratch.sh'
+      - 'tests/wompi_sandbox_reservation_600s_regression.sql'
   push:
     branches: [main]
     paths:
@@ -99,6 +104,11 @@ on:
       - 'tests/wompi_return_reload_policy_regression.mjs'
       - 'tests/wompi_same_reservation_resume_regression.mjs'
       - 'tests/wompi_terminal_retry_original_reservation_scratch.sql'
+      - 'tests/fixtures/wompi_sandbox_pr136_request_fencing_baseline.sql'
+      - 'tests/fixtures/wompi_sandbox_pr136_scratch_data.sql'
+      - 'tests/fixtures/wompi_sandbox_pr136_scratch_schema.sql'
+      - 'tests/run_wompi_sandbox_reservation_600s_scratch.sh'
+      - 'tests/wompi_sandbox_reservation_600s_regression.sql'
 
 permissions:
   contents: read
@@ -198,6 +208,14 @@ jobs:
           SCRATCH_PGUSER: postgres
           SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_wompi_request_cancellation_scratch.sh
+
+      - name: Run Wompi Sandbox original 600-second reservation TTL regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_wompi_sandbox_reservation_600s_scratch.sh
 
   telegram-scratch:
     runs-on: ubuntu-latest
