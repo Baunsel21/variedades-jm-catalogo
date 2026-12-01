@@ -28,6 +28,14 @@ const STATIC_FILES = [
   'sitemap.xml',
   'sw.js',
 ];
+const SANDBOX_STATIC_FILES = [
+  'index.html',
+  'cambios-devoluciones.html',
+  'politica-privacidad.html',
+  'preguntas-frecuentes.html',
+  'logo-sirevya-circular.webp',
+  'manifest.webmanifest',
+];
 const UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 export function escapeHtml(value) {
@@ -353,6 +361,21 @@ export async function fetchPublicCatalog({ url, anonKey, fetchImpl = fetch, page
   throw new Error('El catálogo público supera el límite de seguridad de 100.000 filas.');
 }
 
+async function copySandboxStaticFiles(root, outDir) {
+  const sourceDir = path.join(root, 'sandbox');
+  const targetDir = path.join(outDir, 'sandbox');
+  await fs.mkdir(targetDir, { recursive: true });
+  for (const filename of SANDBOX_STATIC_FILES) {
+    const source = path.join(sourceDir, filename);
+    try {
+      await fs.copyFile(source, path.join(targetDir, filename));
+    } catch (error) {
+      if (error?.code === 'ENOENT') throw new Error(`Falta el archivo estático Sandbox requerido: ${filename}.`);
+      throw error;
+    }
+  }
+}
+
 async function copyStaticFiles(root, outDir) {
   for (const filename of STATIC_FILES) {
     const source = path.join(root, filename);
@@ -364,6 +387,7 @@ async function copyStaticFiles(root, outDir) {
     }
   }
   await fs.cp(path.join(root, 'assets'), path.join(outDir, 'assets'), { recursive: true, errorOnExist: true });
+  await copySandboxStaticFiles(root, outDir);
   await fs.writeFile(path.join(outDir, '.nojekyll'), '', 'utf8');
 }
 

@@ -7,6 +7,7 @@ on:
       - 'index.html'
       - 'sitemap.xml'
       - 'robots.txt'
+      - 'sandbox/**'
       - 'scripts/generate_product_seo.mjs'
       - 'tests/seo_prerender_regression.mjs'
       - 'tests/fixtures/seo_public_catalog.json'
@@ -17,7 +18,9 @@ on:
       - 'index.html'
       - 'sitemap.xml'
       - 'robots.txt'
+      - 'sandbox/**'
       - 'scripts/generate_product_seo.mjs'
+      - 'tests/seo_prerender_regression.mjs'
       - '.github/workflows/seo-pages.yml'
   schedule:
     - cron: '23 8 * * *'
