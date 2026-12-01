@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/sandbox/wompi-exceptional-approved-recovery-20261129'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
@@ -22,7 +22,7 @@ jobs:
       SUPABASE_PROJECT_REF: xfrxvpzmderenmudegqt
       FUNCTION_SLUG: wompi-create-checkout-sandbox
     steps:
-      - name: Check out the exact selected main commit
+      - name: Check out the exact selected deployment commit
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
@@ -31,7 +31,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$GITHUB_REF" = "refs/heads/main"
+          case "$GITHUB_REF" in
+            refs/heads/main|refs/heads/sandbox/wompi-exceptional-approved-recovery-20261129) ;;
+            *) echo "Ref not authorized for Sandbox deploy."; exit 1 ;;
+          esac
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -n "${SUPABASE_ACCESS_TOKEN:-}"
           test "$SUPABASE_PROJECT_REF" = "xfrxvpzmderenmudegqt"

@@ -6,6 +6,8 @@ on:
     paths:
       - 'sandbox/**'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
+      - 'tests/sandbox_checkout_deploy_workflow_guard_regression.mjs'
+      - '.github/workflows/deploy-wompi-create-checkout-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
       - 'admin.html'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
@@ -53,6 +55,8 @@ on:
     paths:
       - 'sandbox/**'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
+      - 'tests/sandbox_checkout_deploy_workflow_guard_regression.mjs'
+      - '.github/workflows/deploy-wompi-create-checkout-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
       - 'admin.html'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
@@ -129,6 +133,8 @@ jobs:
         run: node tests/wompi_expiry_reconciler_regression.mjs
       - name: Sandbox Wompi admin panel isolation
         run: node tests/sandbox_wompi_admin_panel_isolation_regression.mjs
+      - name: Sandbox checkout deployment workflow scope
+        run: node tests/sandbox_checkout_deploy_workflow_guard_regression.mjs
       - name: Atomic category reorder regression
         run: node tests/category_reorder_atomic_regression.mjs
       - name: Telegram Vault environment isolation
