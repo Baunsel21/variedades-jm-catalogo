@@ -5,6 +5,15 @@ import { webcrypto } from 'node:crypto';
 
 const html = readFileSync(new URL('../sandbox/index.html', import.meta.url), 'utf8');
 
+assert.match(html, /#checkoutModal\\.wompiRecoveryPhoneOnly \\.checkoutGrid>\\.checkoutActions\\{display:grid!important/,
+  'the phone-only recovery modal must reveal its action row inside checkoutGrid');
+assert.match(html, /#checkoutModal\\.wompiRecoveryPhoneOnly \\.checkoutGrid>\\.checkoutActions #checkoutConfirmBtn\\{display:block!important;width:100%!important\\}/,
+  'the existing Confirmar/Verificar button must remain visible after the buyer re-enters the phone');
+assert.match(html, /#checkoutModal\\.wompiRecoveryPhoneOnly \\.checkoutGrid>\\.checkoutActions \\.checkoutCancel\\{display:none!important\\}/,
+  'phone-only verification must not expose the normal Cancel payment action');
+assert.match(html, /if\\(wompiRecoveryState\\.status==='verification_required'\\)\\s*\\{\\s*await recoverWompiCheckoutState\\(\\);return;\\s*\\}/,
+  'the visible verification action must invoke the existing server-side phone reconciliation');
+
 function extractFunction(name, isAsync = false) {
   const marker = `${isAsync ? 'async ' : ''}function ${name}(`;
   const start = html.indexOf(marker);
