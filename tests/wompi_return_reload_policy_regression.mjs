@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const html = readFileSync(new URL('../sandbox/index.html', import.meta.url), 'utf8');
+const sandboxEdge = readFileSync(new URL('../supabase/functions/wompi-create-checkout-sandbox/index.ts', import.meta.url), 'utf8');
 function extractFunction(source, name) {
   const marker = `function ${name}(`;
   const start = source.indexOf(marker);
@@ -87,9 +88,16 @@ assert.match(html, /render\(\);if\(wompiReturnRecoveryPending\)void recoverWompi
 assert.match(html, /openRecoveredWompiCheckoutIfReady\(\{phoneOnly:true\}\)/, 'La verificación del teléfono no debe abrir el checkout completo');
 assert.ok(html.includes('.checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>label[for="customerPhone"]') && html.includes('.checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>#customerPhone'), 'El modo de recuperación solo muestra el campo de teléfono');
 assert.match(html, /No necesitas completar otro pedido ni realizar otro pago/);
+const notReplayableMessage = sandboxEdge.match(/code === "WOMPI_REQUEST_NOT_REPLAYABLE"\s*\?\s*"([^"]+)"/)?.[1] ?? '';
+assert.ok(notReplayableMessage, 'Sandbox debe conservar un mensaje específico para el bloqueo de replay');
+assert.match(notReplayableMessage, /solicitud publicada no cumple los criterios de reanudación segura/);
+assert.doesNotMatch(notReplayableMessage, /Wompi exige transaction_id|no documenta una búsqueda por reference/i, 'el RPC puede devolver este código aunque ya haya un transaction_id o por otras condiciones seguras');
+assert.match(notReplayableMessage, /No se emitió otra sesión ni se modificaron el pedido o la reserva/);
 assert.match(html, /#toast\{z-index:10000!important\}/, 'Los avisos deben quedar por encima del modal de checkout');
 assert.match(html, /classList\.remove\('open','wompiRecoveryPhoneOnly'\)/, 'Cerrar la recuperación debe limpiar el modo especial');
 assert.match(html, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
+assert.ok(html.includes("const activeLockExpiryMismatch=String(data.reservationState||'').trim().toUpperCase()==='ACTIVE'&&Math.abs(lockExpiryMs-serverReservationExpiry)>1000;"), 'El lock debe coincidir con la reserva mientras sigue activa, pero puede tener vencimiento terminal tras la conversión');
+assert.ok(html.includes('Math.abs(requestExpiryMs-serverReservationExpiry)>1000||activeLockExpiryMismatch'), 'El TTL original y la expiración del checkout se siguen validando sin comparar un lock ya finalizado');
 assert.match(html, /action:'reconcile_return_state',[\s\S]*?reference:record\.reference,[\s\S]*?checkout_request_id:record\.requestId,[\s\S]*?attempt_reference:attemptReference,[\s\S]*?transaction_id:String\(record\.returnTransactionId\|\|''\)/);
 assert.match(html, /url\.searchParams\.set\('sirevya_checkout_request_id',[\s\S]*?url\.searchParams\.set\('sirevya_reference',[\s\S]*?url\.searchParams\.set\('sirevya_attempt_reference'/);
 assert.match(html, /entryPath\.toLowerCase\(\)==='\/sandbox\/'\|\|entryPath\.toLowerCase\(\)==='\/sandbox\/index\.html'/);

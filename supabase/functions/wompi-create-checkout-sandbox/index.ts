@@ -35,6 +35,8 @@ type Quote = {
 import { parseCheckoutCedula } from "./cedula.mjs";
 import { classifyTerminalAttemptEvidence } from "./attempt-history.mjs";
 
+import { attachDiagnosticId, buildDiagnosticEvent, normalizeDiagnosticAction, normalizeDiagnosticRequestId } from "./diagnostics.mjs";
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const COUPON_PATTERN = /^[A-Z0-9][A-Z0-9_-]{0,63}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -810,7 +812,32 @@ async function reconcileSandboxWompiReturn(args: {
     reconciledProviderStatus: providerStatus };
 }
 
+const buildJsonResponse = json;
+
 Deno.serve(async (req: Request): Promise<Response> => {
+  const diagnosticTraceId = crypto.randomUUID();
+  let diagnosticAction = "checkout";
+  let diagnosticStage = "request_parse";
+  let diagnosticRequestId: string | null = null;
+  const json = (responseBody: unknown, status = 200): Response => {
+    if (status === 409 || status >= 500) {
+      const bodyRecord = responseBody !== null && typeof responseBody === "object" && !Array.isArray(responseBody)
+        ? responseBody as Record<string, unknown>
+        : {};
+      const diagnosticEvent = buildDiagnosticEvent({
+        action: diagnosticAction,
+        stage: diagnosticStage,
+        internalCode: bodyRecord.code,
+        requestId: diagnosticRequestId,
+        traceId: diagnosticTraceId,
+        httpStatus: status,
+      });
+      console.warn(JSON.stringify(diagnosticEvent));
+      return buildJsonResponse(attachDiagnosticId(responseBody, diagnosticTraceId), status);
+    }
+    return buildJsonResponse(responseBody, status);
+  };
+
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Método no permitido." }, 405);
 
@@ -818,8 +845,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
   try {
     let body: any;
     try { body = await req.json(); } catch { return json({ error: "El cuerpo de la solicitud no es JSON válido." }, 400); }
+    diagnosticAction = normalizeDiagnosticAction(body?.action);
+    diagnosticRequestId = normalizeDiagnosticRequestId(body?.checkout_request_id);
 
     if (body?.action === "query_return_state") {
+      diagnosticStage = "return_state_read";
       const reference = String(body?.reference ?? "").trim();
       const checkoutRequestId = String(body?.checkout_request_id ?? "").trim();
       const attemptReference = String(body?.attempt_reference ?? "").trim();
@@ -838,6 +868,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     if (body?.action === "reconcile_return_state") {
+      diagnosticStage = "return_state_reconciliation";
       const reference = String(body?.reference ?? "").trim();
       const checkoutRequestId = String(body?.checkout_request_id ?? "").trim();
       const attemptReference = String(body?.attempt_reference ?? "").trim();
@@ -862,12 +893,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     if (body?.action === "cancel_request") {
+      diagnosticStage = "cancel_request_validation";
       const origin = String(req.headers.get("origin") ?? "").replace(/\/$/, "");
       if (!WOMPI_CANCEL_ALLOWED_ORIGINS.has(origin)) {
         return json({ code: "WOMPI_REQUEST_CANCEL_ORIGIN_INVALID", error: "No se pudo validar el origen de la cancelación." }, 403);
       }
       const requestId = String(body?.checkout_request_id ?? "").trim();
       if (!UUID_PATTERN.test(requestId)) return json({ code: "WOMPI_REQUEST_ID_INVALID" }, 400);
+      diagnosticRequestId = normalizeDiagnosticRequestId(requestId);
       const reference = String(body?.reference ?? "").trim();
       const customerPhoneHash = String(body?.customer_phone_hash ?? "").trim().toLowerCase();
       const reason = String(body?.reason ?? "").trim();
@@ -878,6 +911,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       const supabaseUrl = Deno.env.get("SUPABASE_URL");
       const serviceRoleKey = getSupabaseServiceKey();
       if (!supabaseUrl || !serviceRoleKey) return json({ code: "WOMPI_REQUEST_CANCEL_UNAVAILABLE" }, 503);
+      diagnosticStage = "cancel_request_rpc";
       const cancelled = await checkoutRequestRpc(supabaseUrl, serviceRoleKey, "cancel_storefront_wompi_checkout_request_owned", {
         p_request_id: requestId,
         p_reference: reference,
@@ -904,8 +938,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
         code: String(cancelled.result?.code ?? ""),
       });
     }
+    diagnosticStage = "action_validation";
     if (body?.action != null) return json({ code: "WOMPI_REQUEST_ACTION_INVALID" }, 400);
 
+    diagnosticStage = "checkout_environment_validation";
     const requestedWompiEnvironment = normalizeWompiEnvironment(body?.environment);
     const wompiEnvironment = WOMPI_SANDBOX_ENVIRONMENT;
     if (!requestedWompiEnvironment) {
@@ -977,6 +1013,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return json({ error: "Falta configurar una variable necesaria en Supabase." }, 500);
     }
 
+    diagnosticStage = "payment_switch_guard";
     // Enforce the switch on the server before quote side effects, reservations or orders.
     const statusResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/get_online_payment_status`, {
       method: "POST",
@@ -993,6 +1030,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return json({ error: "Los pagos en línea están desactivados. Usa contraentrega en las ciudades habilitadas." }, 403);
     }
 
+    diagnosticStage = "authoritative_quote";
     // The v2 quote returns a uniform coupon-aware contract even for an empty code.
     // Its companion prepare RPC re-quotes under locks before any reservation.
     const quoteBody = {
@@ -1094,6 +1132,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return json({ error: "La cotización devolvió importes no válidos o inconsistentes." }, 422);
     }
 
+    diagnosticStage = "quote_comparison";
     // Rechazar una tarifa/promoción/cupón cambiado antes de crear la reserva o
     // el pedido PENDING. Así el cliente puede revisar el importe nuevo sin dejar
     // filas ni liberar una reserva previa.
@@ -1119,6 +1158,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (checkoutRequestIdProvided && !UUID_PATTERN.test(checkoutRequestId)) {
       return json({ code: "WOMPI_REQUEST_ID_INVALID", error: "El identificador de recuperación del checkout no es válido." }, 400);
     }
+    diagnosticRequestId = normalizeDiagnosticRequestId(checkoutRequestId);
     const canonicalItems = canonicalCart(items);
     if (!canonicalItems || canonicalCart(quote.items) !== canonicalItems) {
       return json({ code: "WOMPI_REQUEST_CART_INVALID", error: "No se pudo vincular la cesta cotizada con la reserva actual." }, 400);
@@ -1149,6 +1189,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       total: totalCop,
     }));
     if (body?.expired_session_recovery === true && checkoutRequestIdProvided) {
+      diagnosticStage = "expired_session_renewal";
       const expiredRetry = await checkoutRequestRpc(supabaseUrl, serviceRoleKey, "renew_storefront_wompi_expired_session", {
         p_request_id: checkoutRequestId,
         p_snapshot_hash: requestSnapshotHash,
@@ -1180,6 +1221,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return json({ environment: wompiEnvironment, reference, attemptReference: retryReference, amountInCents: retryAmount, signature: retrySignature, expirationTime: new Date(retryExpiryMs).toISOString(), subtotal, discountTotal, couponDiscountTotal, shipping, total: totalCop, currency: "COP", checkoutRequestId, replayed: false, expiredSessionRenewed: true, newOrderAfterTerminalMismatch: false });
     }
     if (!checkoutRequestIdProvided) {
+      diagnosticStage = "request_id_recovery";
       const recoveredRequest = await checkoutRequestRpc(supabaseUrl, serviceRoleKey, "recover_storefront_wompi_checkout_request", {
         p_reference: reference,
         p_snapshot_hash: requestSnapshotHash,
@@ -1197,8 +1239,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
             error: "La recuperación del checkout no devolvió un identificador válido. El pedido permanece protegido." }, 503);
         }
         checkoutRequestId = recoveredId;
+        diagnosticRequestId = normalizeDiagnosticRequestId(checkoutRequestId);
       } else if (recoveredRequest.result?.code === "WOMPI_REQUEST_NOT_FOUND") {
         checkoutRequestId = crypto.randomUUID();
+        diagnosticRequestId = normalizeDiagnosticRequestId(checkoutRequestId);
       } else {
         const code = String(recoveredRequest.result?.code ?? "WOMPI_REQUEST_RECOVERY_FAILED");
         return json({ code, canRetryWithNewReference: false,
@@ -1207,6 +1251,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             : "No se pudo demostrar qué solicitud anterior corresponde a este pedido. No se inició un pago." }, 409);
       }
     }
+    diagnosticStage = "request_start";
     const requestStart = await checkoutRequestRpc(supabaseUrl, serviceRoleKey, "start_storefront_wompi_checkout_request", {
       p_request_id: checkoutRequestId,
       p_reference: reference,
@@ -1226,11 +1271,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
         : code === "WOMPI_REQUEST_CANCELLED"
             ? "La solicitud anterior fue cancelada; confirma nuevamente para continuar con una referencia segura."
             : code === "WOMPI_REQUEST_NOT_REPLAYABLE"
-              ? "El servidor recuperó la solicitud publicada, pero no puede confirmar su estado porque Wompi exige transaction_id para consultar y no documenta una búsqueda por reference. El pedido y la reserva permanecen protegidos; no se emitirá otra sesión ni se marcará el intento como fallido sin evidencia del proveedor."
+              ? "La solicitud publicada no cumple los criterios de reanudación segura. No se emitió otra sesión ni se modificaron el pedido o la reserva; verifica el estado mediante el retorno o la conciliación existente antes de continuar."
               : "No se pudo validar la continuidad de este checkout. No se creó otro pedido ni se inició un pago." }, 409);
     }
     const requestState = String(requestStart.result.request_state ?? "started");
     const requestOrderCreatedByThis = requestStart.result.order_created_by_request === true;
+    diagnosticStage = "request_replay_validation";
     if (requestStart.result.replay_ready === true) {
       const replayAttemptReference = String(requestStart.result.attempt_reference ?? "");
       const replayAmountInCents = copAmount(requestStart.result.amount_in_cents);
@@ -1258,10 +1304,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     let approvedReplacementAuthorized = false;
     const userConfirmedSeparateOrder = body?.confirm_new_order_after_terminal_mismatch === true;
     const supersedesReference = String(body?.supersedes_reference ?? "").trim();
+    diagnosticStage = "existing_order_validation";
     const initialOrderLookup = await fetchOrderByReference(supabaseUrl, serviceRoleKey, reference);
     if (!initialOrderLookup.ok) return json({ error: "No se pudo verificar si la referencia ya existe." }, 502);
+    diagnosticStage = "reference_duplicate_guard";
     if (initialOrderLookup.duplicate) {
-      return json({ error: "La referencia está duplicada o la respuesta de pedidos no es válida." }, 409);
+      return json({ code: "WOMPI_REFERENCE_DUPLICATE", error: "La referencia está duplicada o la respuesta de pedidos no es válida." }, 409);
     }
     let existing = initialOrderLookup.order;
     if (!existing && !customerCedula) {
@@ -1358,7 +1406,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       } else if (resumesUnattemptedOrder || manualRetryReady || requestState === "attempt_issued") {
         existingTerminalTransaction = false;
       } else {
-        return json({ error: "Esta referencia ya corresponde a otro intento, a una transacción vinculada o a datos distintos. No se reutilizó el pedido anterior." }, 409);
+        diagnosticStage = "existing_order_conflict";
+        return json({ code: "WOMPI_REFERENCE_CONFLICT", error: "Esta referencia ya corresponde a otro intento, a una transacción vinculada o a datos distintos. No se reutilizó el pedido anterior." }, 409);
       }
     }
 
@@ -1399,6 +1448,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       forceNewOrderAuthorized = true;
     }
 
+    diagnosticStage = "same_cart_payment_guards";
     // Prevent duplicate payments for the same canonical cart, not unrelated
     // historical purchases that happen to share a phone number. Unknown or
     // malformed cart snapshots remain fail-closed because they cannot be ruled out.
@@ -1520,6 +1570,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     let retryLock: any = { success: false, code: "WOMPI_NO_RETRYABLE_ORDER", reference };
     let retryLockReady = manualRetryReady;
     let resumedOrderPreparation: any = manualRetryPreparation;
+    diagnosticStage = "retry_and_resume_guards";
     if (resumesUnattemptedOrder) {
       const resumed = await checkoutRequestRpc(supabaseUrl, serviceRoleKey, "resume_storefront_wompi_unattempted_request", {
         p_request_id: checkoutRequestId,
@@ -1626,6 +1677,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         error: "La referencia de la reanudación no coincide con el pedido actual. No se inició el pago." }, 409);
     }
     let checkoutLock: any = { responseOk: true, success: true };
+    diagnosticStage = "exclusive_reservation_lock";
     if (!retryLockReady) {
       const reserveCall = await advanceCheckoutRequest(supabaseUrl, serviceRoleKey, checkoutRequestId,
         requestSnapshotHash, "reserve_lock", { p_customer_phone: phone, p_cart_hash: cartHash, p_minutes: 10 });
@@ -1662,6 +1714,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // server-owned quote with the current one before it creates any hold.
     let preparationResponseOk = true;
     let preparation: any = resumedOrderPreparation;
+    diagnosticStage = "reservation_preparation";
     if (!preparation) {
       const preparationCall = await advanceCheckoutRequest(supabaseUrl, serviceRoleKey, checkoutRequestId,
         requestSnapshotHash, "prepare", {
@@ -1694,13 +1747,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
           : "No se pudo confirmar de forma atómica la cotización y sus reservas; no se inició el pago.")),
       }, quoteChanged || preparationResponseOk ? 409 : 502);
     }
+    diagnosticStage = "reservation_expiry_validation";
     const expiryDate = new Date(String(preparation.expires_at ?? ""));
     const expiryMs = expiryDate.getTime();
     if (!Number.isFinite(expiryMs) || expiryMs <= Date.now() + 5000) {
-      return json({ error: "La reserva atómica venció o no tiene una fecha válida. Cualquier hold restante vencerá por TTL; vuelve a iniciar después con una referencia nueva." }, 409);
+      return json({ code: "WOMPI_RESERVATION_EXPIRY_INVALID", error: "La reserva atómica venció o no tiene una fecha válida. Cualquier hold restante vencerá por TTL; vuelve a iniciar después con una referencia nueva." }, 409);
     }
     const expirationTime = expiryDate.toISOString();
 
+    diagnosticStage = "checkout_claim";
     // Only one request can claim the hosted checkout session for this lock.
     // A lost claim response is left to TTL; another request may already own it.
     const checkoutClaimCall = await advanceCheckoutRequest(supabaseUrl, serviceRoleKey, checkoutRequestId,
@@ -1717,6 +1772,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }, 409);
     }
 
+    diagnosticStage = "order_create_or_link";
     if (!existing) {
       // Insert through a narrow SECURITY DEFINER RPC. This keeps direct table
       // INSERT closed to browser roles and avoids the PostgREST 403 path caused
@@ -1754,6 +1810,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
     }
 
+    diagnosticStage = "attempt_registration";
     const beginAttemptCall = await advanceCheckoutRequest(supabaseUrl, serviceRoleKey, checkoutRequestId,
       requestSnapshotHash, "begin_attempt", {
         p_order_reference: reference,
@@ -1784,6 +1841,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // Wompi receives and signs a unique attempt reference; the stable order
     // reference remains the key for inventory, coupons, order, and checkout lock.
     const signature = await sha256Hex(`${attemptReference}${amountInCents}COP${expirationTime}${integritySecret}`);
+    diagnosticStage = "request_publication";
     const publish = await checkoutRequestRpc(supabaseUrl, serviceRoleKey, "publish_storefront_wompi_checkout_request", {
       p_request_id: checkoutRequestId,
       p_snapshot_hash: requestSnapshotHash,
@@ -1797,6 +1855,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
     return json({ environment: wompiEnvironment, reference, checkoutRequestId, attemptReference, amountInCents, signature, expirationTime, subtotal, discountTotal, couponDiscountTotal, shipping, total: totalCop, currency: "COP", newOrderAfterTerminalMismatch: forceNewOrderAuthorized });
   } catch {
+    diagnosticStage = diagnosticAction === "cancel_request"
+      ? "cancel_request_rpc"
+      : diagnosticAction === "query_return_state"
+        ? "return_state_read"
+        : diagnosticAction === "reconcile_return_state"
+          ? "return_state_reconciliation"
+          : "checkout_unexpected_error";
     // Deliberately do not log request data: coupon codes and customer PII must not
     // appear in logs, URLs, or exception payloads.
     console.error("Error preparando el pago Wompi.");

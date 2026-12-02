@@ -1,0 +1,61 @@
+name: Wompi Sandbox exceptional recovery PostgreSQL 17 scratch
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase-sandbox/**'
+      - 'scripts/supabase-sandbox-migrations.sh'
+      - 'sandbox/functions/admin-wompi-exceptional-recovery-sandbox/index.ts'
+      - 'sandbox/admin-wompi-recovery.html'
+      - 'supabase/functions/admin-wompi-transaction-read-sandbox/index.ts'
+      - 'tests/fixtures/wompi_sandbox_exceptional_recovery_schema.sql'
+      - 'tests/wompi_sandbox_exceptional_recovery_*'
+      - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
+      - 'tests/wompi_sandbox_transaction_read_edge_regression.mjs'
+      - 'tests/run_wompi_sandbox_exceptional_recovery_scratch.sh'
+      - '.github/workflows/wompi-sandbox-exceptional-recovery-scratch.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sandbox-exceptional-recovery-postgres17:
+    name: Sandbox exceptional APPROVED recovery in isolated PostgreSQL 17
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sirevya_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Edge Function behaviour with mocked fetch (no network)
+        run: node tests/wompi_sandbox_exceptional_recovery_edge_regression.mjs
+      - name: Read-only Wompi Sandbox transaction lookup behaviour (mocked fetch, no network)
+        run: node tests/wompi_sandbox_transaction_read_edge_regression.mjs
+      - name: Sandbox admin panel read/recovery separation and isolation
+        run: node tests/sandbox_wompi_admin_panel_isolation_regression.mjs
+      - name: Migration and synthetic regressions in disposable PostgreSQL 17
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_wompi_sandbox_exceptional_recovery_scratch.sh
