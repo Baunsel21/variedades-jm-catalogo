@@ -164,6 +164,7 @@ assert.doesNotMatch(sandboxRecoveryPanel, /const PROJECT_URL = ['"]https:\/\/hnl
 assert.doesNotMatch(sandboxRecoveryPanel, /service_role|sb_secret_/i);
 await assert.rejects(fs.stat(path.join(output, 'sandbox/functions/wompi-expiry-reconciler/index.ts')), error => error.code === 'ENOENT');
 await assert.rejects(fs.stat(path.join(output, 'sandbox/migrations/20261128230000_ignore_expired_locks_in_wompi_manual_recovery.sql')), error => error.code === 'ENOENT');
+await assert.rejects(fs.stat(path.join(output, 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261128192407_sandbox_ignore_expired_locks_in_wompi_manual_recovery.sql')), error => error.code === 'ENOENT');
 assert.ok(await fs.stat(path.join(output, '.nojekyll')));
 assert.match(await fs.readFile(path.join(output, 'sitemap.xml'), 'utf8'), new RegExp(`<loc>https://sirevya\\.com\\.co/productos/${firstId}/</loc>`));
 await assert.rejects(buildSite({ root, outDir: root, products: fixture }), /no puede ser la raíz/);

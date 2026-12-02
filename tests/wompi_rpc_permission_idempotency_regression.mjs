@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const migration = readFileSync(new URL('../supabase/migrations/20261117185200_wompi_rpc_service_role_permissions.sql', import.meta.url), 'utf8');
-const link = readFileSync(new URL('../supabase/migrations/20261117162000_sandbox_wompi_atomic_transaction_link.sql', import.meta.url), 'utf8');
+const link = readFileSync(new URL('../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261117205849_sandbox_wompi_atomic_transaction_link.sql', import.meta.url), 'utf8');
 const recovery = readFileSync(new URL('../supabase/migrations/20261117171300_wompi_one_time_approved_recovery.sql', import.meta.url), 'utf8');
 const admin = readFileSync(new URL('../supabase/functions/admin-wompi-approved-recovery/index.ts', import.meta.url), 'utf8');
 for (const fn of ['link_storefront_wompi_transaction(text, text)', 'recover_storefront_wompi_approved_payment_once(text, text, text, uuid, bigint)']) {

@@ -26,7 +26,7 @@ trap cleanup EXIT
 db_create
 db_psql -d "$DB" -f tests/wompi_request_cancellation_scratch_setup.sql >/tmp/sirevya_wompi_prod_rpc_setup.log 2>&1 || { tail -100 /tmp/sirevya_wompi_prod_rpc_setup.log; exit 1; }
 db_psql -d "$DB" -f supabase/migrations/20261116070000_wompi_request_cancellation_manual_recovery.sql >/tmp/sirevya_wompi_candidate_migration.log 2>&1 || { tail -120 /tmp/sirevya_wompi_candidate_migration.log; exit 1; }
-db_psql -d "$DB" -f supabase/migrations/20261128233000_fix_cod_coupon_original_subtotal_column.sql >/tmp/sirevya_cod_coupon_fix.log 2>&1 || { tail -100 /tmp/sirevya_cod_coupon_fix.log; exit 1; }
+db_psql -d "$DB" -f supabase/migrations/20261128192534_fix_cod_coupon_original_subtotal_column.sql >/tmp/sirevya_cod_coupon_fix.log 2>&1 || { tail -100 /tmp/sirevya_cod_coupon_fix.log; exit 1; }
 db_psql -d "$DB" -f supabase/migrations/20261128204500_wompi_production_return_state_read_rpc.sql >/tmp/sirevya_wompi_return_state_rpc.log 2>&1 || { tail -120 /tmp/sirevya_wompi_return_state_rpc.log; exit 1; }
 db_psql -d "$DB" -f supabase/migrations/20261128235500_wompi_checkout_approved_guard.sql >/tmp/sirevya_wompi_approved_checkout_guard.log 2>&1 || { tail -80 /tmp/sirevya_wompi_approved_checkout_guard.log; exit 1; }
 db_psql -d "$DB" -f supabase/migrations/20261128235600_wompi_terminal_retry_original_reservation.sql >/tmp/sirevya_wompi_terminal_retry_migration.log 2>&1 || { tail -140 /tmp/sirevya_wompi_terminal_retry_migration.log; exit 1; }

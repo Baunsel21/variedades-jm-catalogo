@@ -1,27 +1,10 @@
 BEGIN;
-
--- Sandbox-only safety transition: a hosted checkout that expired before the
--- card form was submitted is not a Wompi payment error. It is recorded as a
--- terminal client-session event, preserving the same order/request/reserve.
-ALTER TABLE public.storefront_wompi_payment_attempts
-  DROP CONSTRAINT IF EXISTS storefront_wompi_attempt_status_ck;
-ALTER TABLE public.storefront_wompi_payment_attempts
-  ADD CONSTRAINT storefront_wompi_attempt_status_ck CHECK (
-    status IN ('INITIATED','PENDING','APPROVED','DECLINED','VOIDED','ERROR','APPROVED_LATE','EXPIRED_BEFORE_SUBMISSION')
-  );
-ALTER TABLE public.storefront_wompi_payment_attempts
-  DROP CONSTRAINT IF EXISTS storefront_wompi_manual_disposition_ck;
-ALTER TABLE public.storefront_wompi_payment_attempts
-  ADD CONSTRAINT storefront_wompi_manual_disposition_ck CHECK (
-    manual_disposition IS NULL OR manual_disposition IN ('NO_TRANSACTION_VERIFIED','EXPIRED_BEFORE_SUBMISSION')
-  );
 ALTER TABLE public.storefront_wompi_recovery_audit
-  DROP CONSTRAINT IF EXISTS storefront_wompi_recovery_audit_action_ck;
+  DROP CONSTRAINT IF EXISTS storefront_wompi_recovery_audit_source_ck;
 ALTER TABLE public.storefront_wompi_recovery_audit
-  ADD CONSTRAINT storefront_wompi_recovery_audit_action_ck CHECK (
-    action IN ('NO_TRANSACTION_VERIFIED','NO_ATTEMPT_ISSUED_VERIFIED','EXPIRED_BEFORE_SUBMISSION')
+  ADD CONSTRAINT storefront_wompi_recovery_audit_source_ck CHECK (
+    attestation_source IN ('WOMPI_TEST_MERCHANT_DASHBOARD','HOSTED_CHECKOUT_EXPIRED_BEFORE_CARD_SUBMISSION')
   );
-
 CREATE OR REPLACE FUNCTION public.renew_storefront_wompi_expired_session(
   p_request_id uuid,
   p_snapshot_hash text,
@@ -49,6 +32,7 @@ DECLARE
   v_expiry timestamptz;
   v_amount bigint;
   v_new_ref text;
+  v_admin_user_id uuid;
 BEGIN
   IF p_request_id IS NULL OR coalesce(p_snapshot_hash,'') !~ '^[0-9a-f]{64}$'
      OR coalesce(p_cart_hash,'') !~ '^[0-9a-f]{64}$'
@@ -69,6 +53,10 @@ BEGIN
   SELECT * INTO v_lock FROM public.storefront_wompi_checkout_locks WHERE reference=v_req.reference FOR UPDATE;
   SELECT * INTO v_attempt FROM public.storefront_wompi_payment_attempts
    WHERE order_reference=v_req.reference ORDER BY attempt_number DESC LIMIT 1 FOR UPDATE;
+  SELECT admin_user_id INTO v_admin_user_id FROM public.store_settings WHERE id=1 LIMIT 1;
+  IF NOT FOUND OR v_admin_user_id IS NULL THEN
+    RETURN jsonb_build_object('success',false,'code','WOMPI_EXPIRED_SESSION_ADMIN_AUDIT_UNAVAILABLE');
+  END IF;
   IF NOT FOUND OR v_attempt.attempt_reference<>v_req.attempt_reference
      OR v_attempt.status<>'INITIATED' OR v_attempt.transaction_id IS NOT NULL
      OR v_attempt.checkout_request_id IS NULL OR v_attempt.checkout_request_id<>p_request_id
@@ -115,16 +103,14 @@ BEGIN
   UPDATE public.storefront_wompi_checkout_requests SET state='published',attempt_reference=v_new_ref,
     amount_in_cents=v_amount,expires_at=v_expiry,published_at=now(),updated_at=now()
    WHERE request_id=p_request_id;
-  INSERT INTO public.storefront_wompi_recovery_audit(request_id,order_reference,attempt_reference,action,attestation_source)
-    VALUES(p_request_id,v_req.reference,v_attempt.attempt_reference,'EXPIRED_BEFORE_SUBMISSION','HOSTED_CHECKOUT_EXPIRED_BEFORE_CARD_SUBMISSION')
+  INSERT INTO public.storefront_wompi_recovery_audit(request_id,order_reference,attempt_reference,admin_user_id,action,attestation_source)
+    VALUES(p_request_id,v_req.reference,v_attempt.attempt_reference,v_admin_user_id,'EXPIRED_BEFORE_SUBMISSION','HOSTED_CHECKOUT_EXPIRED_BEFORE_CARD_SUBMISSION')
     ON CONFLICT (attempt_reference,action) WHERE attempt_reference IS NOT NULL DO NOTHING;
   RETURN jsonb_build_object('success',true,'reference',v_req.reference,'attempt_reference',v_new_ref,
     'amount_in_cents',v_amount,'expires_at',v_expiry,'currency','COP','environment','test',
     'order_reused',true,'reservation_revalidated',true,'previous_attempt_expired',true);
 END;
 $function$;
-
 REVOKE ALL ON FUNCTION public.renew_storefront_wompi_expired_session(uuid,text,text,text,text,text,text,text,text,text,jsonb,text,jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.renew_storefront_wompi_expired_session(uuid,text,text,text,text,text,text,text,text,text,jsonb,text,jsonb) TO service_role;
-
 COMMIT;
