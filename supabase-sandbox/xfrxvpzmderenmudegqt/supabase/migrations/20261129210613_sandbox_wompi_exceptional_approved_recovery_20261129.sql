@@ -12,8 +12,6 @@
 --   and its original expires_at is restored after conversion.
 BEGIN;
 
--- Fail closed unless the target is unmistakably the Sandbox schema: the Sandbox webhook
--- inbox only accepts environment='test' (Production does not carry this constraint).
 DO $sandbox_only$
 DECLARE v_def text;
 BEGIN
@@ -87,7 +85,6 @@ DECLARE
   v_details jsonb := '{}'::jsonb;
   v_result jsonb;
 BEGIN
-  -- 1. Input shape (no DB reads yet).
   IF v_tx !~ '^[A-Za-z0-9_-]{1,120}$'
      OR v_ref !~ '^(SBX-[A-Z0-9]{32}|JMRES-[A-Z0-9-]{20,120})$'
      OR p_admin_user_id IS NULL
@@ -95,7 +92,6 @@ BEGIN
     RETURN jsonb_build_object('success',false,'code','SBX_EXC_INVALID_INPUT');
   END IF;
 
-  -- Only whitelisted, non-personal provider fields are ever stored.
   v_evidence := jsonb_build_object(
     'id',p_provider->>'id','reference',p_provider->>'reference',
     'amount_in_cents',p_provider->'amount_in_cents','currency',p_provider->>'currency',
@@ -103,15 +99,10 @@ BEGIN
     'source',p_provider->>'source','created_at',p_provider->>'created_at',
     'finalized_at',p_provider->>'finalized_at','checked_at',p_provider->>'checked_at');
 
-  -- 2. Use the exact reference lock held by finalize_inventory_reservation(text).
-  -- The common lock serializes the temporary reservation reactivation with a
-  -- normal webhook/finalize call. All recovery paths acquire reference first,
-  -- then transaction; finalize acquires only this reference lock.
-  PERFORM pg_advisory_xact_lock(hashtext('sirevya-ref:' || v_ref));
+  PERFORM pg_advisory_xact_lock(hashtext('storefront-wompi-reference:'||v_ref));
   PERFORM pg_advisory_xact_lock(hashtext('wompi-approved-recovery:'||v_tx));
 
   BEGIN
-    -- 3. Provider evidence (read by the Edge Function from Wompi Sandbox by transaction ID).
     IF coalesce(p_provider->>'id','')<>v_tx THEN RAISE EXCEPTION 'SBX_EXC_PROVIDER_TRANSACTION_MISMATCH'; END IF;
     IF coalesce(p_provider->>'source','')<>'WOMPI_SANDBOX_API'
        OR coalesce(p_provider->>'environment','')<>'test' THEN RAISE EXCEPTION 'SBX_EXC_PROVIDER_ENVIRONMENT_MISMATCH'; END IF;
@@ -130,7 +121,6 @@ BEGIN
       RAISE EXCEPTION 'SBX_EXC_PROVIDER_EVIDENCE_INCOMPLETE';
     END IF;
 
-    -- 4. Lock the order and its attempt/request/lock rows (fixed order: order, attempt, request, lock).
     SELECT * INTO v_order FROM public.orders WHERE reference=v_ref FOR UPDATE;
     IF NOT FOUND OR lower(coalesce(v_order.payment_method,''))<>'wompi' THEN RAISE EXCEPTION 'SBX_EXC_ORDER_NOT_FOUND'; END IF;
 
@@ -138,7 +128,6 @@ BEGIN
      WHERE order_reference=v_ref AND transaction_id=v_tx FOR UPDATE;
     IF NOT FOUND THEN RAISE EXCEPTION 'SBX_EXC_ATTEMPT_NOT_FOUND'; END IF;
 
-    -- Idempotent replay: already approved with this transaction and fully converted.
     IF upper(coalesce(v_order.payment_status,''))='APPROVED' AND v_order.transaction_id=v_tx THEN
       SELECT count(*), count(*) FILTER (WHERE status='CONVERTED') INTO v_n, v_m
         FROM public.inventory_reservations WHERE reference=v_ref;
@@ -152,7 +141,6 @@ BEGIN
       RAISE EXCEPTION 'SBX_EXC_ORDER_STATE_CONFLICT';
     END IF;
 
-    -- 5. Order <-> attempt <-> provider identity.
     IF upper(coalesce(v_order.payment_status,''))<>'PENDING'
        OR upper(coalesce(v_order.order_status,''))<>'NUEVO'
        OR v_order.wompi_reconciliation_required IS DISTINCT FROM true
@@ -208,7 +196,6 @@ BEGIN
       RAISE EXCEPTION 'SBX_EXC_LOCK_CONFLICT';
     END IF;
 
-    -- 6. No pending reconciliation for another transaction of this order; inbox not contradictory.
     IF EXISTS (SELECT 1 FROM public.sirevya_wompi_inventory_reconciliation l
                 WHERE l.reference=v_ref AND l.transaction_id<>v_tx AND l.reconciliation_status='NEEDS_REVIEW') THEN
       RAISE EXCEPTION 'SBX_EXC_OTHER_RECONCILIATION_PENDING';
@@ -227,12 +214,9 @@ BEGIN
       RAISE EXCEPTION 'SBX_EXC_INBOX_CONFLICT';
     END IF;
 
-    -- 7. Original reservation rows, locked in deterministic order.
     SELECT count(*) INTO v_n FROM (
       SELECT 1 FROM public.inventory_reservations WHERE reference=v_ref ORDER BY id FOR UPDATE) s;
     IF v_n=0 THEN RAISE EXCEPTION 'SBX_EXC_RESERVATION_NOT_FOUND'; END IF;
-    -- Expired means status EXPIRED, or an 'active' hold whose 600 s TTL already elapsed
-    -- (cleanup only runs in maintenance mode). A live hold belongs to the normal flow.
     IF EXISTS (SELECT 1 FROM public.inventory_reservations WHERE reference=v_ref AND status='active' AND expires_at>now()) THEN
       RAISE EXCEPTION 'SBX_EXC_RESERVATION_NOT_EXPIRED';
     END IF;
@@ -244,8 +228,6 @@ BEGIN
                 GROUP BY product_id, lower(btrim(color)), lower(btrim(size)) HAVING count(*)>1) THEN
       RAISE EXCEPTION 'SBX_EXC_MULTIPLE_RESERVATIONS';
     END IF;
-    -- Valid when the attempt and the provider transaction were created: the reservation
-    -- predates the attempt and had not expired when the attempt or the payment was created.
     IF EXISTS (SELECT 1 FROM public.inventory_reservations WHERE reference=v_ref
                 AND (created_at>v_attempt.created_at OR expires_at<=v_attempt.created_at)) THEN
       RAISE EXCEPTION 'SBX_EXC_RESERVATION_NOT_VALID_AT_ATTEMPT';
@@ -255,7 +237,6 @@ BEGIN
       RAISE EXCEPTION 'SBX_EXC_RESERVATION_NOT_VALID_AT_PAYMENT';
     END IF;
 
-    -- 8. Cart lines vs reservation lines (product, quantity, colour, size, variant).
     IF jsonb_typeof(v_order.items) IS DISTINCT FROM 'array' OR jsonb_array_length(v_order.items)=0
        OR EXISTS (SELECT 1 FROM jsonb_array_elements(v_order.items) x(v)
                    WHERE jsonb_typeof(x.v)<>'object'
@@ -270,7 +251,6 @@ BEGIN
              sum(coalesce(x.v->>'qty',x.v->>'quantity')::integer), min(coalesce(x.v->>'code',''))
         FROM jsonb_array_elements(v_order.items) x(v)
        GROUP BY 1,2,3;
-    -- product set
     IF EXISTS (SELECT 1 FROM
                  (SELECT DISTINCT product_id FROM pg_temp._sbx_exc_items) a
                  FULL JOIN (SELECT DISTINCT product_id FROM public.inventory_reservations WHERE reference=v_ref) b
@@ -280,14 +260,12 @@ BEGIN
                    WHERE i.code<>'' AND i.code<>p.code) THEN
       RAISE EXCEPTION 'SBX_EXC_PRODUCT_MISMATCH';
     END IF;
-    -- quantity per product
     IF EXISTS (SELECT 1 FROM
                  (SELECT product_id, sum(qty) q FROM pg_temp._sbx_exc_items GROUP BY 1) a
                  JOIN (SELECT product_id, sum(quantity) q FROM public.inventory_reservations WHERE reference=v_ref GROUP BY 1) b
                  USING (product_id) WHERE a.q<>b.q) THEN
       RAISE EXCEPTION 'SBX_EXC_QUANTITY_MISMATCH';
     END IF;
-    -- colour/size per line
     IF EXISTS (SELECT 1 FROM pg_temp._sbx_exc_items a
                  FULL JOIN (SELECT product_id, lower(btrim(color)) color, lower(btrim(size)) size, quantity
                               FROM public.inventory_reservations WHERE reference=v_ref) b
@@ -296,7 +274,6 @@ BEGIN
       RAISE EXCEPTION 'SBX_EXC_VARIANT_MISMATCH';
     END IF;
 
-    -- 9. Current inventory under row locks (products ordered by id), net of other live holds.
     v_before := '{}'::jsonb;
     FOR v_prod IN SELECT p.id, p.quantity, coalesce(p.variants,'[]'::jsonb) variants
                     FROM public.products p WHERE p.id IN (SELECT product_id FROM pg_temp._sbx_exc_items)
@@ -330,7 +307,6 @@ BEGIN
       RAISE EXCEPTION 'SBX_EXC_INSUFFICIENT_STOCK';
     END IF;
 
-    -- 10. Convert exactly the original reservation through the existing finalizer.
     SELECT coalesce(jsonb_agg(jsonb_build_object('id',id,'expires_at',expires_at) ORDER BY id),'[]'::jsonb)
       INTO v_originals FROM public.inventory_reservations WHERE reference=v_ref;
     UPDATE public.inventory_reservations SET status='active', expires_at=now()+interval '1 second'
@@ -348,7 +324,6 @@ BEGIN
      WHERE r.id=(o->>'id')::uuid AND r.status='CONVERTED';
     GET DIAGNOSTICS v_m = ROW_COUNT;
     IF v_m<>v_n THEN RAISE EXCEPTION 'SBX_EXC_INVENTORY_FINALIZE_FAILED'; END IF;
-    -- No double discount: each product decreased exactly by its reserved quantity.
     SELECT jsonb_object_agg(p.id::text, p.quantity) INTO v_after
       FROM public.products p WHERE p.id IN (SELECT product_id FROM pg_temp._sbx_exc_items);
     IF EXISTS (SELECT 1 FROM (SELECT product_id, sum(qty) q FROM pg_temp._sbx_exc_items GROUP BY 1) i
@@ -356,7 +331,6 @@ BEGIN
       RAISE EXCEPTION 'SBX_EXC_INVENTORY_DELTA_MISMATCH';
     END IF;
 
-    -- 11. Order, attempt, request, lock, ledger and inbox in the same transaction.
     UPDATE public.orders SET payment_status='APPROVED', transaction_id=v_tx,
            wompi_reconciliation_required=false, updated_at=now()
      WHERE id=v_order.id AND upper(payment_status)='PENDING';
@@ -394,7 +368,6 @@ BEGIN
       'reference',v_ref,'transaction_id',v_tx,'inventory_processed',true,
       'reservations_converted',v_n,'reconciliation_resolved',true);
   EXCEPTION WHEN others THEN
-    -- Everything inside the block (reactivation, finalizer, updates) is rolled back here.
     IF v_state IS DISTINCT FROM 'ALREADY_PROCESSED' THEN
       v_code := CASE WHEN SQLERRM ~ '^SBX_EXC_[A-Z0-9_]{1,80}$' THEN SQLERRM ELSE 'SBX_EXC_ROLLED_BACK' END;
       v_state := 'REJECTED';
