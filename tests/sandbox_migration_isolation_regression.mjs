@@ -13,7 +13,11 @@ assert.ok(!config.includes("hnlbbtnfmbnbkcgegufa"), "Sandbox config must not nam
 
 const migrations = [
   "20261129210613_sandbox_wompi_exceptional_approved_recovery_20261129.sql",
+  "20261129100000_sandbox_wompi_return_state_read_rpc.sql",
+  "20261129100100_sandbox_wompi_checkout_approved_guard.sql",
+  "20261129100200_sandbox_wompi_terminal_retry_original_reservation.sql",
   "20261201055000_sandbox_wompi_enforce_original_600s_reservation.sql",
+  "20261201010100_sandbox_wompi_resume_same_10m_reservation.sql",
 ];
 for (const name of migrations) {
   assert.ok(existsSync(join(workdir, "supabase", "migrations", name)), `${name} must be in Sandbox workdir`);
