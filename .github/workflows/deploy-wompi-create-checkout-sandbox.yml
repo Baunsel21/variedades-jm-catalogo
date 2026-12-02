@@ -44,7 +44,8 @@ jobs:
           test -s "$function_dir/cedula.mjs"
           test -s "$function_dir/attempt-history.mjs"
           test -s "$function_dir/diagnostics.mjs"
-          printf '%s\n' attempt-history.mjs cedula.mjs diagnostics.mjs index.ts > expected-bundle.txt
+          test -s "$function_dir/expired-session-recovery.mjs"
+          printf '%s\n' attempt-history.mjs cedula.mjs diagnostics.mjs expired-session-recovery.mjs index.ts > expected-bundle.txt
           find "$function_dir" -type f -printf '%P\n' | LC_ALL=C sort > actual-bundle.txt
           diff -u expected-bundle.txt actual-bundle.txt
           grep -Eq 'expired_session_recovery|renew_storefront_wompi_expired_session' "$function_dir/index.ts"
@@ -52,7 +53,7 @@ jobs:
           grep -Eq 'reconcile_return_state' "$function_dir/index.ts"
           grep -Eq 'WOMPI_CANCEL_ALLOWED_ORIGINS' "$function_dir/index.ts"
           grep -Eq 'diagnosticTraceId|buildDiagnosticEvent' "$function_dir/index.ts"
-          sha256sum "$function_dir/index.ts" "$function_dir/cedula.mjs" "$function_dir/attempt-history.mjs" "$function_dir/diagnostics.mjs"
+          sha256sum "$function_dir/index.ts" "$function_dir/cedula.mjs" "$function_dir/attempt-history.mjs" "$function_dir/diagnostics.mjs" "$function_dir/expired-session-recovery.mjs"
       - name: Install pinned Supabase CLI
         uses: supabase/setup-cli@v3
         with:
@@ -87,8 +88,8 @@ jobs:
           find "$expected" -type f -printf '%P\n' | LC_ALL=C sort > expected-bundle.txt
           find "$actual" -type f -printf '%P\n' | LC_ALL=C sort > actual-bundle.txt
           diff -u expected-bundle.txt actual-bundle.txt
-          for f in index.ts cedula.mjs attempt-history.mjs diagnostics.mjs; do
+          for f in index.ts cedula.mjs attempt-history.mjs diagnostics.mjs expired-session-recovery.mjs; do
             cmp --silent "$expected/$f" "$actual/$f"
           done
-          sha256sum "$expected/index.ts" "$actual/index.ts" "$expected/cedula.mjs" "$actual/cedula.mjs" "$expected/attempt-history.mjs" "$actual/attempt-history.mjs" "$expected/diagnostics.mjs" "$actual/diagnostics.mjs"
+          sha256sum "$expected/index.ts" "$actual/index.ts" "$expected/cedula.mjs" "$actual/cedula.mjs" "$expected/attempt-history.mjs" "$actual/attempt-history.mjs" "$expected/diagnostics.mjs" "$actual/diagnostics.mjs" "$expected/expired-session-recovery.mjs" "$actual/expired-session-recovery.mjs"
           echo 'Sandbox source matches the selected commit byte-for-byte.'

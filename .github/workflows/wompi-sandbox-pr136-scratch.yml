@@ -4,16 +4,14 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129015108_20261129100000_sandbox_wompi_return_state_read_rpc.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129015111_20261129100100_sandbox_wompi_checkout_approved_guard.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129015113_20261129100200_sandbox_wompi_terminal_retry_original_reservation.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261201011707_20261201010100_sandbox_wompi_resume_same_10m_reservation.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/*wompi*.sql'
       - 'supabase/functions/wompi-create-checkout-sandbox/index.ts'
       - 'sandbox/index.html'
       - 'tests/fixtures/wompi_sandbox_pr136_*.sql'
       - 'tests/wompi_sandbox_pr136_*.sql'
       - 'tests/wompi_sandbox_pr136_*.mjs'
       - 'tests/run_wompi_sandbox_pr136_scratch.sh'
+      - 'tests/wompi_sandbox_manual_attestation_retry_regression.sql'
       - '.github/workflows/wompi-sandbox-pr136-scratch.yml'
   workflow_dispatch:
 

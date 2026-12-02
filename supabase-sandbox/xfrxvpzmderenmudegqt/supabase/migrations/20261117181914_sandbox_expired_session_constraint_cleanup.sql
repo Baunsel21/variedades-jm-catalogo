@@ -1,0 +1,6 @@
+BEGIN;
+ALTER TABLE public.storefront_wompi_recovery_audit
+  DROP CONSTRAINT IF EXISTS storefront_wompi_recovery_audit_action_check;
+ALTER TABLE public.storefront_wompi_recovery_audit
+  DROP CONSTRAINT IF EXISTS storefront_wompi_recovery_audit_attestation_source_check;
+COMMIT;

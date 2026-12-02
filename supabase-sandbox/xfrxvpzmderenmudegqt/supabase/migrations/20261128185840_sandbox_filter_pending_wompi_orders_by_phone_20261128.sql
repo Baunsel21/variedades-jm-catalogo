@@ -55,4 +55,3 @@ $function$;
 
 revoke all on function public.list_pending_wompi_orders_for_phone(text) from public;
 grant execute on function public.list_pending_wompi_orders_for_phone(text) to service_role;
-

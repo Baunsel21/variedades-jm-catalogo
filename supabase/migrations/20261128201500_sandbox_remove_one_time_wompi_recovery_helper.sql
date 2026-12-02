@@ -1,1 +1,0 @@
-drop function if exists public.recover_storefront_wompi_approved_payment_once_sandbox();

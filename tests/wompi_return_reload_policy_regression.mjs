@@ -102,12 +102,12 @@ assert.match(html, /action:'reconcile_return_state',[\s\S]*?reference:record\.re
 assert.match(html, /url\.searchParams\.set\('sirevya_checkout_request_id',[\s\S]*?url\.searchParams\.set\('sirevya_reference',[\s\S]*?url\.searchParams\.set\('sirevya_attempt_reference'/);
 assert.match(html, /entryPath\.toLowerCase\(\)==='\/sandbox\/'\|\|entryPath\.toLowerCase\(\)==='\/sandbox\/index\.html'/);
 assert.doesNotMatch(html, /navigator\.serviceWorker\.register\('\/sw\.js'/);
-const pendingPhoneGuardMigration = readFileSync(new URL('../supabase/migrations/20261128193000_sandbox_filter_pending_wompi_orders_by_phone.sql', import.meta.url), 'utf8');
+const pendingPhoneGuardMigration = readFileSync(new URL('../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261128185840_sandbox_filter_pending_wompi_orders_by_phone_20261128.sql', import.meta.url), 'utf8');
 assert.ok(pendingPhoneGuardMigration.includes("and upper(coalesce(o.payment_status, '')) = 'PENDING'"), 'El webhook solo debe ver órdenes realmente pendientes del mismo teléfono');
 assert.ok(pendingPhoneGuardMigration.toLowerCase().includes('revoke all on function public.list_pending_wompi_orders_for_phone(text) from public'));
 assert.ok(pendingPhoneGuardMigration.toLowerCase().includes('grant execute on function public.list_pending_wompi_orders_for_phone(text) to service_role'));
 
-const oneTimeRecoveryMigration = readFileSync(new URL('../supabase/migrations/20261128200000_sandbox_recover_verified_approved_payment_once.sql', import.meta.url), 'utf8');
+const oneTimeRecoveryMigration = readFileSync(new URL('../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261128185914_sandbox_recover_verified_approved_payment_once_20261128.sql', import.meta.url), 'utf8');
 assert.ok(oneTimeRecoveryMigration.includes("processing_state='provider_verified'"), 'La recuperación exige prueba de Wompi verificada por servidor');
 assert.ok(oneTimeRecoveryMigration.includes('v_reservation.expires_at<=v_inbox.provider_verified_at'), 'La reserva debe haber estado vigente cuando Wompi confirmó el pago');
 assert.ok(oneTimeRecoveryMigration.includes('v_other_pending>0'), 'No debe recuperar si existe otra orden realmente pendiente del comprador');

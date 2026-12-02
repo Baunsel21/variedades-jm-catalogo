@@ -34,6 +34,7 @@ type Quote = {
 
 import { parseCheckoutCedula } from "./cedula.mjs";
 import { classifyTerminalAttemptEvidence } from "./attempt-history.mjs";
+import { isVerifiedTerminalExpiredSessionRetry } from "./expired-session-recovery.mjs";
 
 import { attachDiagnosticId, buildDiagnosticEvent, normalizeDiagnosticAction, normalizeDiagnosticRequestId } from "./diagnostics.mjs";
 
@@ -685,6 +686,20 @@ async function readSandboxCheckoutState(
     Math.abs(requestExpiryMs - reservationExpiryMs) <= 1000 &&
     Math.abs(lockExpiryMs - reservationExpiryMs) <= 1000 &&
     environment === "test" && currency === "COP" && !reconciliationRequired;
+  const manualRetryAfterMs = Date.parse(String(persisted.manualRetryAfter ?? ""));
+  const safeToManualRetry = persisted.safeToManualRetry === true &&
+    requestState === "no_transaction_verified" &&
+    String(persisted.manualDisposition ?? "").trim() === "NO_TRANSACTION_VERIFIED" &&
+    attemptStatus === "INITIATED" && orderStatus === "PENDING" &&
+    environment === "test" && currency === "COP" &&
+    reservationState === "EXPIRED" && requestExpiryMs <= Date.now() &&
+    lockExpiryMs <= Date.now() && reservationExpiryMs <= Date.now() &&
+    Math.abs((reservationExpiryMs - reservationStartedAtMs) - WOMPI_RESERVATION_TTL_MS) <= 1000 &&
+    Math.abs(requestExpiryMs - reservationExpiryMs) <= 1000 &&
+    Math.abs(lockExpiryMs - reservationExpiryMs) <= 1000 &&
+    Number.isFinite(manualRetryAfterMs) && manualRetryAfterMs <= Date.now() &&
+    !providerLookupId && !transactionId && !orderTransactionId && !lockTransactionId && !suppliedTransactionId &&
+    !reconciliationRequired;
   const reservationEvidence = {
     reservationMatchesOrder: true,
     reservationState,
@@ -701,6 +716,8 @@ async function readSandboxCheckoutState(
     lockStatus: String(lock?.status ?? "").trim().toUpperCase(),
     reconciliationRequired,
     safeToResume,
+    safeToManualRetry,
+    manualRetryAfter: Number.isFinite(manualRetryAfterMs) ? new Date(manualRetryAfterMs).toISOString() : null,
   };
 
   // The same unique Wompi reference is resumed only when the server and webhook
@@ -708,6 +725,12 @@ async function readSandboxCheckoutState(
   // duplicate-reference validation rejects the re-post instead of creating a
   // second payment. The original reservation TTL is never extended here.
   if (!providerLookupId) {
+    if (safeToManualRetry) {
+      return { success: true, state: "MANUAL_RETRY_READY", reference, checkoutRequestId, attemptReference,
+        providerStatus: "ADMIN_ATTESTED_NOT_QUERIED", manualDisposition: "NO_TRANSACTION_VERIFIED",
+        manualRetryAfter: new Date(manualRetryAfterMs).toISOString(), safeToManualRetry: true,
+        safeToRetry: false, safeToRenew: false, safeToResume: false, ...reservationEvidence };
+    }
     if (safeToResume) {
       return { success: true, state: "CHECKOUT_RESUMABLE", reference, checkoutRequestId, attemptReference,
         providerStatus: "NOT_CREATED", safeToResume: true, safeToRetry: false, safeToRenew: false,
@@ -715,7 +738,7 @@ async function readSandboxCheckoutState(
     }
     return { success: true, state: "AMBIGUOUS", reference, checkoutRequestId, attemptReference,
       providerStatus: "TRANSACTION_ID_REQUIRED", safeToRetry: false, safeToRenew: false,
-      safeToResume: false, ...reservationEvidence };
+      safeToResume: false, safeToManualRetry: false, ...reservationEvidence };
   }
 
   if (providerStatus === "APPROVED" && attemptStatus === "APPROVED_LATE" && providerTransactionId &&
@@ -1206,19 +1229,35 @@ Deno.serve(async (req: Request): Promise<Response> => {
         p_expected_quote: quote,
       });
       if (!expiredRetry.responseOk || expiredRetry.result?.success !== true) {
-        const code = String(expiredRetry.result?.code ?? "WOMPI_EXPIRED_SESSION_RENEWAL_UNCONFIRMED");
-        return json({ code, canRetryWithNewReference: false, error: "La sesión Sandbox expiró y no pudo renovarse de forma segura; el pedido y la reserva permanecen protegidos." }, 409);
+        if (isVerifiedTerminalExpiredSessionRetry(expiredRetry.responseOk, expiredRetry.result)) {
+          // The expired-session RPC proved a terminal state but deliberately did
+          // not prepare a new lease. Continue once through the existing retry-lock,
+          // quote, reservation, order-reuse and attempt-creation path below.
+          // Keep the order reference; only the request id is new because the old
+          // published request is immutable and terminal.
+          checkoutRequestId = crypto.randomUUID();
+          diagnosticRequestId = normalizeDiagnosticRequestId(checkoutRequestId);
+        } else {
+          const code = String(expiredRetry.result?.code ?? "WOMPI_EXPIRED_SESSION_RENEWAL_UNCONFIRMED");
+          const administrativeVerificationRequired = expiredRetry.result?.administrative_verification_required === true;
+          return json({ code, canRetryWithNewReference: false,
+            administrativeVerificationRequired,
+            error: administrativeVerificationRequired
+              ? "El resultado de Wompi sigue siendo desconocido. No se inició otro pago; el pedido y la reserva permanecen protegidos y requieren verificación administrativa."
+              : "La sesión Sandbox expiró y no pudo renovarse de forma segura; el pedido y la reserva permanecen protegidos." }, 409);
+        }
+      } else {
+        const retry = expiredRetry.result;
+        const retryReference = String(retry.attempt_reference ?? "");
+        const retryAmount = copAmount(retry.amount_in_cents);
+        const retryExpiry = String(retry.expires_at ?? "");
+        const retryExpiryMs = Date.parse(retryExpiry);
+        if (!/^SW-[A-F0-9]{32}$/.test(retryReference) || retryAmount <= 0 || !Number.isFinite(retryExpiryMs) || retryExpiryMs <= Date.now()) {
+          return json({ code: "WOMPI_EXPIRED_SESSION_RENEWAL_INVALID", error: "La renovación Sandbox no devolvió una sesión válida." }, 503);
+        }
+        const retrySignature = await sha256Hex(`${retryReference}${retryAmount}COP${new Date(retryExpiryMs).toISOString()}${integritySecret}`);
+        return json({ environment: wompiEnvironment, reference, attemptReference: retryReference, amountInCents: retryAmount, signature: retrySignature, expirationTime: new Date(retryExpiryMs).toISOString(), subtotal, discountTotal, couponDiscountTotal, shipping, total: totalCop, currency: "COP", checkoutRequestId, replayed: false, expiredSessionRenewed: true, newOrderAfterTerminalMismatch: false });
       }
-      const retry = expiredRetry.result;
-      const retryReference = String(retry.attempt_reference ?? "");
-      const retryAmount = copAmount(retry.amount_in_cents);
-      const retryExpiry = String(retry.expires_at ?? "");
-      const retryExpiryMs = Date.parse(retryExpiry);
-      if (!/^SW-[A-F0-9]{32}$/.test(retryReference) || retryAmount <= 0 || !Number.isFinite(retryExpiryMs) || retryExpiryMs <= Date.now()) {
-        return json({ code: "WOMPI_EXPIRED_SESSION_RENEWAL_INVALID", error: "La renovación Sandbox no devolvió una sesión válida." }, 503);
-      }
-      const retrySignature = await sha256Hex(`${retryReference}${retryAmount}COP${new Date(retryExpiryMs).toISOString()}${integritySecret}`);
-      return json({ environment: wompiEnvironment, reference, attemptReference: retryReference, amountInCents: retryAmount, signature: retrySignature, expirationTime: new Date(retryExpiryMs).toISOString(), subtotal, discountTotal, couponDiscountTotal, shipping, total: totalCop, currency: "COP", checkoutRequestId, replayed: false, expiredSessionRenewed: true, newOrderAfterTerminalMismatch: false });
     }
     if (!checkoutRequestIdProvided) {
       diagnosticStage = "request_id_recovery";

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const production = readFileSync(new URL('../supabase/migrations/20261128230000_ignore_expired_locks_in_wompi_manual_recovery.sql', import.meta.url), 'utf8');
-const sandbox = readFileSync(new URL('../sandbox/migrations/20261128230000_ignore_expired_locks_in_wompi_manual_recovery.sql', import.meta.url), 'utf8');
-const codCoupon = readFileSync(new URL('../supabase/migrations/20261128233000_fix_cod_coupon_original_subtotal_column.sql', import.meta.url), 'utf8');
-const sandboxAudit = readFileSync(new URL('../sandbox/migrations/20261128234500_fix_sandbox_no_attempt_audit_source.sql', import.meta.url), 'utf8');
+const production = readFileSync(new URL('../supabase/migrations/20261128192353_ignore_expired_locks_in_wompi_manual_recovery.sql', import.meta.url), 'utf8');
+const sandbox = readFileSync(new URL('../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261128192407_sandbox_ignore_expired_locks_in_wompi_manual_recovery.sql', import.meta.url), 'utf8');
+const codCoupon = readFileSync(new URL('../supabase/migrations/20261128192534_fix_cod_coupon_original_subtotal_column.sql', import.meta.url), 'utf8');
+const sandboxAudit = readFileSync(new URL('../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261128192621_sandbox_fix_no_attempt_audit_source.sql', import.meta.url), 'utf8');
 
 for (const [name, sql] of [['production', production], ['sandbox', sandbox]]) {
   assert.match(sql, /l\.status='pending' OR \(l\.status IN \('active','terminal_grace'\) AND l\.expires_at>now\(\)\)/,
@@ -21,7 +21,11 @@ for (const [name, sql] of [['production', production], ['sandbox', sandbox]]) {
   }
 }
 assert.match(production, /WOMPI_PRODUCTION_MERCHANT_DASHBOARD/);
-assert.match(sandbox, /WOMPI_TEST_MERCHANT_DASHBOARD/);
+assert.match(sandbox, /-- Sandbox-only parity fix/);
+assert.match(sandbox, /EXECUTE replace\(v_definition,v_old,v_new\)/,
+  'Sandbox migration must preserve the existing TEST-specific verifier body while changing only the expired-lock predicate');
+assert.doesNotMatch(sandbox, /WOMPI_PRODUCTION_MERCHANT_DASHBOARD/,
+  'Sandbox migration must not introduce the Production attestation source');
 assert.match(codCoupon, /v_new text := 'SET subtotal=round\(\(v_quote->>''original_subtotal''\)::numeric,0\),'/,
   'COD coupon must persist the original subtotal using the existing web_orders.subtotal column');
 assert.doesNotMatch(codCoupon, /v_new text := 'SET original_subtotal=/,
