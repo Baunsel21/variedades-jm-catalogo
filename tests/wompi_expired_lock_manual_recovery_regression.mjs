@@ -21,7 +21,11 @@ for (const [name, sql] of [['production', production], ['sandbox', sandbox]]) {
   }
 }
 assert.match(production, /WOMPI_PRODUCTION_MERCHANT_DASHBOARD/);
-assert.match(sandbox, /WOMPI_TEST_MERCHANT_DASHBOARD/);
+assert.match(sandbox, /-- Sandbox-only parity fix/);
+assert.match(sandbox, /EXECUTE replace\\(v_definition,v_old,v_new\\)/,
+  'Sandbox migration must preserve the existing TEST-specific verifier body while changing only the expired-lock predicate');
+assert.doesNotMatch(sandbox, /WOMPI_PRODUCTION_MERCHANT_DASHBOARD/,
+  'Sandbox migration must not introduce the Production attestation source');
 assert.match(codCoupon, /v_new text := 'SET subtotal=round\(\(v_quote->>''original_subtotal''\)::numeric,0\),'/,
   'COD coupon must persist the original subtotal using the existing web_orders.subtotal column');
 assert.doesNotMatch(codCoupon, /v_new text := 'SET original_subtotal=/,
