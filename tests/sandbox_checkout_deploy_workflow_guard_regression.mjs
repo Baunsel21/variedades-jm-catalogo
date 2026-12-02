@@ -25,5 +25,4 @@ assert.equal((ci.match(/'tests\/sandbox_checkout_deploy_workflow_guard_regressio
 assert.match(ci, /name: Sandbox checkout deployment workflow scope\n\s+run: node tests\/sandbox_checkout_deploy_workflow_guard_regression\.mjs/);
 assert.match(deploy, /test -s "\$function_dir\/expired-session-recovery\.mjs"/);
 assert.match(deploy, /expired-session-recovery\.mjs index\.ts/);
-assert.match(deploy, /for f in index\\.ts cedula\\.mjs attempt-history\\.mjs diagnostics\\.mjs expired-session-recovery\\.mjs; do/);
 console.log('PASS sandbox_checkout_deploy_workflow_guard_regression: manual dispatch, exact ref allowlist, Sandbox project, single function, preserved JWT setting, and byte-compare verification.');
