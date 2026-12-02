@@ -11,7 +11,7 @@ const [
   read('../supabase/functions/wompi-create-checkout/index.ts'),
   read('../supabase/functions/wompi-create-checkout-sandbox/index.ts'),
   read('../supabase/migrations/20261201010000_wompi_resume_same_10m_reservation.sql'),
-  read('../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261201010100_sandbox_wompi_resume_same_10m_reservation.sql'),
+  read('../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261201011707_20261201010100_sandbox_wompi_resume_same_10m_reservation.sql'),
 ]);
 
 for (const [label, html] of [['production', productionHtml], ['sandbox', sandboxHtml]]) {

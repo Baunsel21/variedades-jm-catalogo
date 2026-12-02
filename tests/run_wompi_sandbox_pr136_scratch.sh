@@ -29,11 +29,11 @@ if [[ "$major" != 17 ]]; then echo "FAIL: PostgreSQL 17 requerido; detectado $ma
 run_sql(){ local file="$1" log="$2"; if ! db_psql -d "$DB" -f "$file" >"$log" 2>&1; then cat "$log" >&2; exit 1; fi; }
 run_sql tests/fixtures/wompi_sandbox_pr136_scratch_schema.sql /tmp/wompi_sandbox_pr136_schema.log
 run_sql tests/fixtures/wompi_sandbox_pr136_request_fencing_baseline.sql /tmp/wompi_sandbox_pr136_fencing_baseline.log
-run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129100000_sandbox_wompi_return_state_read_rpc.sql /tmp/wompi_sandbox_pr136_return_migration.log
-run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129100100_sandbox_wompi_checkout_approved_guard.sql /tmp/wompi_sandbox_pr136_guard_migration.log
-run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129100200_sandbox_wompi_terminal_retry_original_reservation.sql /tmp/wompi_sandbox_pr136_retry_migration.log
+run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129015108_20261129100000_sandbox_wompi_return_state_read_rpc.sql /tmp/wompi_sandbox_pr136_return_migration.log
+run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129015111_20261129100100_sandbox_wompi_checkout_approved_guard.sql /tmp/wompi_sandbox_pr136_guard_migration.log
+run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129015113_20261129100200_sandbox_wompi_terminal_retry_original_reservation.sql /tmp/wompi_sandbox_pr136_retry_migration.log
 run_sql tests/fixtures/wompi_sandbox_pr136_scratch_data.sql /tmp/wompi_sandbox_pr136_data.log
-run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261201010100_sandbox_wompi_resume_same_10m_reservation.sql /tmp/wompi_sandbox_pr136_resume_same_10m.log
+run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261201011707_20261201010100_sandbox_wompi_resume_same_10m_reservation.sql /tmp/wompi_sandbox_pr136_resume_same_10m.log
 run_sql tests/wompi_sandbox_pr136_return_state_assertions.sql /tmp/wompi_sandbox_pr136_return_assertions.log
 run_sql tests/wompi_sandbox_pr136_extra_assertions.sql /tmp/wompi_sandbox_pr136_extra_assertions.log
 
@@ -76,9 +76,9 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'pg_catalo
 AS $bad$ SELECT '{}'::jsonb $bad$;
 SQL
 for migration in \
-  supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129100000_sandbox_wompi_return_state_read_rpc.sql \
-  supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129100100_sandbox_wompi_checkout_approved_guard.sql \
-  supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129100200_sandbox_wompi_terminal_retry_original_reservation.sql; do
+  supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129015108_20261129100000_sandbox_wompi_return_state_read_rpc.sql \
+  supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129015111_20261129100100_sandbox_wompi_checkout_approved_guard.sql \
+  supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129015113_20261129100200_sandbox_wompi_terminal_retry_original_reservation.sql; do
   log="$(mktemp)"
   if db_psql -d "$DB" -f "$migration" >"$log" 2>&1; then cat "$log" >&2; rm -f "$log"; echo "FAIL: $migration accepted a non-Sandbox target." >&2; exit 1; fi
   if ! grep -Fq 'Sandbox-only migration refused' "$log"; then cat "$log" >&2; rm -f "$log"; echo "FAIL: $migration did not fail on its Sandbox marker check." >&2; exit 1; fi
