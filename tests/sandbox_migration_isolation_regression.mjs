@@ -39,6 +39,14 @@ for (const name of sandboxOnlyStandardMigrations) {
   assert.ok(!existsSync(join(root, "supabase", "migrations", name)), `${name} must not be in the standard Production migration path`);
 }
 
+for (const productionMigration of [
+  "20261128192353_ignore_expired_locks_in_wompi_manual_recovery.sql",
+  "20261128192534_fix_cod_coupon_original_subtotal_column.sql",
+]) {
+  assert.ok(existsSync(join(root, "supabase", "migrations", productionMigration)),
+    `${productionMigration} must remain in the Production migration path with its applied version`);
+}
+
 const deployScript = readFileSync(join(root, "scripts", "supabase-sandbox-migrations.sh"), "utf8");
 assert.match(deployScript, /EXPECTED_PROJECT_REF='xfrxvpzmderenmudegqt'/);
 assert.match(deployScript, /SUPABASE_PROJECT_REF/);
