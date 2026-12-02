@@ -231,7 +231,9 @@
         verified = {transactionId:transaction_id,state:data.state};
         setStatus('Wompi Sandbox confirma APPROVED. Compara referencia, importe y moneda con el pedido antes de solicitar recuperación.');
       } else {
-        setStatus('Consulta completada sin habilitar recuperación. Un 404 significa que no se encontró esa transacción; no equivale a rechazo.');
+        setStatus(data.provider_http_status === 404
+          ? 'Wompi devolvió HTTP 404. No es prueba suficiente de que la transacción no exista ni de que haya sido rechazada; no se habilitó recuperación.'
+          : 'Consulta completada sin habilitar recuperación. Un error de consulta no equivale a rechazo ni cancelación.');
       }
     } catch {
       setStatus('No se pudo completar la consulta de solo lectura. No se inició recuperación ni se modificó inventario.');
@@ -248,7 +250,7 @@
     busy = true;
     clearVerified();
     refreshButtons();
-    setStatus('Consultando el estado oficial de Wompi Sandbox por referencia (solo lectura)…');
+    setStatus('Buscando la referencia de intento en los registros locales de Sandbox. Wompi solo se consultará si esos registros contienen un transaction_id.');
     try {
       const {data,error} = await client.functions.invoke(READ_FUNCTION, {body:{reference}});
       if (error || !data) throw new Error('REFERENCE_LOOKUP_FAILED');
@@ -257,6 +259,8 @@
         state:data.state,
         code:data.code,
         providerHttpStatus:data.provider_http_status,
+        providerLookupPerformed:data.provider_lookup_performed === true,
+        localEvidence:data.local_evidence || null,
         lookup:{type:'reference',value:reference},
         transaction:tx ? {
           id:tx.id,
@@ -272,16 +276,18 @@
       };
       verificationResult.textContent = JSON.stringify(display, null, 2);
       verificationPanel.classList.remove('hidden');
-      if (data.success === true && data.read_only === true && tx?.reference === reference) {
+      if (data.state === 'UNKNOWN') {
+        setStatus('UNKNOWN: los registros locales no contienen un transaction_id verificable para esta referencia. No se llamó a Wompi y la recuperación permanece bloqueada.');
+      } else if (data.state === 'UNVERIFIED' && data.provider_http_status === 404) {
+        setStatus('Wompi devolvió HTTP 404 al consultar el ID localizado. La respuesta no demuestra por sí sola que la transacción no exista; no se habilitó recuperación.');
+      } else if (data.success === true && data.read_only === true && tx) {
         if (data.state === 'APPROVED') {
-          setStatus('Wompi encontró la referencia y reporta APPROVED. Esta consulta no habilita recuperación; compara los datos y consulta después por transaction_id si corresponde.');
+          setStatus('Wompi confirma el transaction_id asociado a los registros locales. Compara referencia, importe, moneda y ambiente; esta consulta no habilita recuperación.');
         } else {
-          setStatus(`Wompi encontró la referencia. Estado: ${tx.status}. Resultado solo lectura; no se inició recuperación.`);
+          setStatus(`Consulta oficial completada por transaction_id. Estado: ${tx.status}. Resultado solo lectura; no se inició recuperación.`);
         }
-      } else if (data.code === 'TRANSACTION_NOT_FOUND' && data.provider_http_status === 404) {
-        setStatus('Wompi no encontró una transacción para esa referencia (HTTP 404). Esto no demuestra rechazo ni cancelación.');
       } else {
-        setStatus(`La consulta por referencia no confirmó una transacción. Código: ${data.code || 'respuesta no concluyente'}. No se habilitó recuperación.`);
+        setStatus(`La resolución local o consulta por ID no fue concluyente. Estado: ${data.state || 'UNVERIFIED'}; código: ${data.code || 'respuesta no concluyente'}. No se habilitó recuperación.`);
       }
     } catch {
       setStatus('No se pudo completar la consulta por referencia. No se inició recuperación ni se modificó inventario.');

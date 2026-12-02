@@ -5,6 +5,11 @@ import { runInNewContext } from 'node:vm';
 const html = readFileSync(new URL('../sandbox/admin-wompi-recovery.html', import.meta.url), 'utf8');
 assert.match(html,/const PROJECT_ID = 'xfrxvpzmderenmudegqt'/);
 assert.match(html,/const PROJECT_URL = 'https:\/\/xfrxvpzmderenmudegqt\.supabase\.co'/);
+assert.doesNotMatch(html,/api\.sandbox\.payouts\.wompi\.co/);
+assert.match(html,/Wompi solo se consultará si esos registros contienen un transaction_id/);
+assert.match(html,/data\.state === 'UNKNOWN'/);
+assert.match(html,/No se llamó a Wompi y la recuperación permanece bloqueada/);
+assert.match(html,/Wompi devolvió HTTP 404/);
 assert.match(html,/PROJECT_ID !== 'hnlbbtnfmbnbkcgegufa'/);
 assert.match(html,/const AUTH_STORAGE_KEY = 'sirevya-sandbox-wompi-recovery-session'/);
 assert.match(html,/persistSession:\s*true/);
@@ -73,6 +78,8 @@ const REF = 'SW-' + 'B'.repeat(32);
 const READ = 'admin-wompi-transaction-read-sandbox';
 const RECOVERY = 'admin-wompi-exceptional-recovery-sandbox';
 const MANUAL = 'admin-wompi-sandbox-recovery';
+let referenceLookupData = { success: true, read_only: true, state: 'APPROVED', provider_lookup_performed: true,
+  transaction: { id: TX, reference: REF, status: 'APPROVED', amount_in_cents: 200000, currency: 'COP' } };
 const client = {
   auth: {
     async getSession() { return { data: { session: { access_token: 'synthetic-test-session' } }, error: null }; },
@@ -87,8 +94,7 @@ const client = {
   functions: {
     async invoke(name, options) {
       invoked.push({ name, options });
-      if (name === READ && options?.body?.reference) return { data: { success: true, read_only: true, state: 'APPROVED',
-        transaction: { id: TX, reference: REF, status: 'APPROVED', amount_in_cents: 200000, currency: 'COP' } }, error: null };
+      if (name === READ && options?.body?.reference) return { data: referenceLookupData, error: null };
       if (name === READ) return { data: { success: true, read_only: true, state: 'APPROVED',
         transaction: { id: TX } }, error: null };
       if (name === RECOVERY) return { data: { success: true, code: 'SBX_EXC_RECOVERED',
@@ -125,6 +131,17 @@ assert.equal(elements.get('recover').disabled, true, 'even an APPROVED reference
 assert.equal(elements.get('confirm').checked, false);
 assert.equal(elements.get('txId').value, '', 'reference lookup does not silently populate the recovery transaction ID');
 assert.match(elements.get('status').textContent,/no habilita recuperación/);
+invoked.length = 0;
+
+referenceLookupData = { success: false, read_only: true, state: 'UNKNOWN', code: 'TRANSACTION_ID_UNAVAILABLE',
+  provider_lookup_performed: false, local_evidence: { attempt_status: 'INITIATED', transaction_id_present: false } };
+elements.get('attemptRef').value = REF;
+await elements.get('verifyByReference').fire('click');
+assert.deepEqual(invoked.map(item => item.name), [READ], 'UNKNOWN resolution invokes only the local read-only function');
+assert.equal(elements.get('recover').disabled, true, 'UNKNOWN never enables recovery');
+assert.match(elements.get('status').textContent,/UNKNOWN/);
+assert.match(elements.get('status').textContent,/No se llamó a Wompi/);
+assert.match(elements.get('verificationResult').textContent,/"providerLookupPerformed": false/);
 invoked.length = 0;
 
 elements.get('orderRef').value = ORDER;
