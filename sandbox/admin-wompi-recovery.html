@@ -56,6 +56,24 @@
     <div class="row">
       <button id="recover" class="danger" type="button" disabled>Solicitar recuperación (puede modificar pedido e inventario)</button>
     </div>
+
+    <section id="manualAttestationPanel" aria-labelledby="manualAttestationTitle">
+      <h2 id="manualAttestationTitle">Intento sin transaction_id: verificación manual</h2>
+      <p class="muted"><strong>Esta acción NO consulta Wompi y NO es una respuesta oficial del proveedor.</strong> Solo úsala después de entrar al comercio Sandbox en Wompi y buscar la referencia exacta del intento. Si encuentras una transacción, incluso pendiente, no marques que no existe: usa la consulta de solo lectura con su transaction_id.</p>
+      <label for="manualOrderRef">Referencia exacta del pedido</label>
+      <input id="manualOrderRef" type="text" maxlength="120" autocomplete="off" placeholder="SBX-… o JMRES-…">
+      <label for="manualAttemptRef">Referencia exacta del intento Wompi (SW-…)</label>
+      <input id="manualAttemptRef" type="text" maxlength="120" autocomplete="off" placeholder="SW-…">
+      <label for="manualSupportRef">Referencia de soporte (opcional)</label>
+      <input id="manualSupportRef" type="text" maxlength="120" autocomplete="off" placeholder="Caso o ticket, si existe">
+      <label><input id="manualExactSearch" type="checkbox"> Confirmo que busqué la referencia exacta en el comercio Wompi Sandbox correcto y revisé el importe y la moneda.</label>
+      <label><input id="manualNoTransaction" type="checkbox"> Confirmo que la búsqueda no muestra ninguna transacción asociada, ni pendiente ni finalizada.</label>
+      <div class="row">
+        <button id="manualAttest" class="danger" type="button" disabled>Registrar atestación manual (no inicia pago)</button>
+      </div>
+      <pre id="manualAttestationResult" aria-live="polite">Sin atestación manual registrada.</pre>
+      <p class="muted">Al registrarla, el sistema conserva el pedido y no libera inventario. La continuación solo podrá habilitarse después de la espera de seguridad y de volver a validar cotización, inventario y estado del intento. Si no puedes verificar el panel de Wompi, no marques estas casillas.</p>
+    </section>
   </section>
 
   <div id="status" class="status" role="status" aria-live="polite"></div>
@@ -69,12 +87,20 @@
   const PROJECT_URL = 'https://xfrxvpzmderenmudegqt.supabase.co';
   const READ_FUNCTION = 'admin-wompi-transaction-read-sandbox';
   const RECOVERY_FUNCTION = 'admin-wompi-exceptional-recovery-sandbox';
+  const MANUAL_ATTESTATION_FUNCTION = 'admin-wompi-sandbox-recovery';
   const PUBLISHABLE_KEY = 'sb_publishable_V3xJh5d7k--OEKorPvcyng_RFDc9k07';
   const status = document.getElementById('status');
   const loginPanel = document.getElementById('loginPanel');
   const actionPanel = document.getElementById('actionPanel');
   const verifyButton = document.getElementById('verify');
   const recoverButton = document.getElementById('recover');
+  const manualAttestButton = document.getElementById('manualAttest');
+  const manualOrderRef = document.getElementById('manualOrderRef');
+  const manualAttemptRef = document.getElementById('manualAttemptRef');
+  const manualSupportRef = document.getElementById('manualSupportRef');
+  const manualExactSearch = document.getElementById('manualExactSearch');
+  const manualNoTransaction = document.getElementById('manualNoTransaction');
+  const manualAttestationResult = document.getElementById('manualAttestationResult');
   const verificationPanel = document.getElementById('verificationPanel');
   const verificationResult = document.getElementById('verificationResult');
   let busy = false;
@@ -116,6 +142,12 @@
     verifyButton.disabled = busy || !validTx;
     const verificationMatches = verified && verified.transactionId === transaction && verified.state === 'APPROVED';
     recoverButton.disabled = busy || !validOrder || !verificationMatches || !confirmation.checked;
+    const manualOrder = manualOrderRef.value.trim();
+    const manualAttempt = manualAttemptRef.value.trim();
+    const validManualOrder = /^SBX-[A-Z0-9]{32}$/.test(manualOrder) || /^JMRES-[A-Z0-9-]{20,120}$/.test(manualOrder);
+    const validManualAttempt = /^SW-[A-F0-9]{32}$/.test(manualAttempt);
+    manualAttestButton.disabled = busy || !validManualOrder || !validManualAttempt ||
+      !manualExactSearch.checked || !manualNoTransaction.checked;
   }
   async function updateSession() {
     const {data:{session},error} = await client.auth.getSession();
@@ -204,6 +236,10 @@
   orderRef.addEventListener('input', clearVerified);
   txId.addEventListener('input', clearVerified);
   confirmation.addEventListener('change', refreshButtons);
+  manualOrderRef.addEventListener('input', refreshButtons);
+  manualAttemptRef.addEventListener('input', refreshButtons);
+  manualExactSearch.addEventListener('change', refreshButtons);
+  manualNoTransaction.addEventListener('change', refreshButtons);
 
   recoverButton.addEventListener('click', async () => {
     if (busy) return;
@@ -222,6 +258,67 @@
       clearVerified();
     } catch {
       setStatus('No se pudo completar. Revisa el estado de la función y la auditoría Sandbox; no reintentes hasta verificarla.');
+    } finally {
+      busy = false;
+      refreshButtons();
+    }
+  });
+
+  manualAttestButton.addEventListener('click', async () => {
+    if (busy) return;
+    const order_reference = manualOrderRef.value.trim();
+    const attempt_reference = manualAttemptRef.value.trim();
+    const support_reference = manualSupportRef.value.trim();
+    if (!/^SBX-[A-Z0-9]{32}$/.test(order_reference) && !/^JMRES-[A-Z0-9-]{20,120}$/.test(order_reference)) {
+      return setStatus('Formato de referencia del pedido no aceptado.');
+    }
+    if (!/^SW-[A-F0-9]{32}$/.test(attempt_reference)) return setStatus('Formato de referencia del intento no aceptado.');
+    if (!manualExactSearch.checked || !manualNoTransaction.checked) {
+      return setStatus('Debes confirmar ambas verificaciones manuales antes de registrar la atestación.');
+    }
+    busy = true;
+    refreshButtons();
+    manualAttestationResult.textContent = 'Registrando la atestación manual en Sandbox…';
+    setStatus('Validando la sesión de administrador y la evidencia local. No se está consultando Wompi ni iniciando un pago.');
+    try {
+      const body = {
+        order_reference,
+        attempt_reference,
+        confirm_exact_search: true,
+        confirm_no_transaction: true,
+        ...(support_reference ? { support_reference } : {}),
+      };
+      const {data,error} = await client.functions.invoke(MANUAL_ATTESTATION_FUNCTION, {body});
+      if (error || !data) throw new Error('MANUAL_ATTESTATION_FAILED');
+      const display = {
+        success: data.success === true,
+        code: data.code,
+        attestation_type: data.attestation_type,
+        provider_response: data.provider_response,
+        project_id: data.project_id,
+        environment: data.environment,
+        order_reference: data.order_reference,
+        attempt_reference: data.attempt_reference,
+        wompi_reference: data.wompi_reference,
+        amount_in_cents: data.amount_in_cents,
+        currency: data.currency,
+        verified_at: data.verified_at,
+        retry_after: data.retry_after,
+        idempotent: data.idempotent,
+        order_preserved: data.order_preserved,
+        reservation_released: data.reservation_released,
+        payment_started: data.payment_started,
+      };
+      manualAttestationResult.textContent = JSON.stringify(display, null, 2);
+      if (data.success === true && data.code === 'WOMPI_ADMIN_ATTESTATION_RECORDED' &&
+          data.provider_response === false && data.payment_started === false) {
+        setStatus('Atestación manual registrada en Sandbox. No fue una consulta a Wompi y no se inició otro pago. Espera hasta retry_after y vuelve al checkout para que el servidor revalide el pedido, la cotización y el inventario.');
+      } else {
+        setStatus('No se confirmó una atestación válida. No reintentes ni cambies el pedido; revisa el código devuelto.');
+      }
+    } catch {
+      manualAttestationResult.textContent = 'No se pudo registrar la atestación. No se afirma que Wompi haya confirmado el estado.';
+      setStatus('Atestación no confirmada. No se inició otro pago ni se debe interpretar este error como una respuesta de Wompi.');
     } finally {
       busy = false;
       refreshButtons();
