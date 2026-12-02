@@ -22,7 +22,7 @@ for (const [name, sql] of [['production', production], ['sandbox', sandbox]]) {
 }
 assert.match(production, /WOMPI_PRODUCTION_MERCHANT_DASHBOARD/);
 assert.match(sandbox, /-- Sandbox-only parity fix/);
-assert.match(sandbox, /EXECUTE replace\\(v_definition,v_old,v_new\\)/,
+assert.match(sandbox, /EXECUTE replace\(v_definition,v_old,v_new\)/,
   'Sandbox migration must preserve the existing TEST-specific verifier body while changing only the expired-lock predicate');
 assert.doesNotMatch(sandbox, /WOMPI_PRODUCTION_MERCHANT_DASHBOARD/,
   'Sandbox migration must not introduce the Production attestation source');
