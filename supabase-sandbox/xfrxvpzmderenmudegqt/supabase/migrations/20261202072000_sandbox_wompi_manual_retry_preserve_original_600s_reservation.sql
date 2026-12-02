@@ -7,12 +7,12 @@ DO $manual_attestation_lock_fix$
 DECLARE
   v_definition text;
   v_old text := $old$
-UPDATE public.storefront_wompi_checkout_locks
+  UPDATE public.storefront_wompi_checkout_locks
      SET status='terminal_grace',expires_at=now(),terminal_at=now(),checkout_claimed_at=NULL,updated_at=now()
    WHERE reference=p_order_reference AND transaction_id IS NULL AND reconciliation_required=false;
 $old$;
   v_new text := $new$
-UPDATE public.storefront_wompi_checkout_locks
+  UPDATE public.storefront_wompi_checkout_locks
      SET status='terminal_grace',
          expires_at=coalesce(v_request.expires_at,v_lock.expires_at),
          terminal_at=now(),checkout_claimed_at=NULL,updated_at=now()
