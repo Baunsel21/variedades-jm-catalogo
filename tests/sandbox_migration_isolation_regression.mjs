@@ -22,7 +22,7 @@ const migrations = [
   "20261202061458_20261202120000_sandbox_wompi_admin_recovery_attestation.sql",
   "20261202061549_20261202120100_sandbox_wompi_ambiguous_expiry_lock_guard.sql",
   "20261202061633_20261202120200_sandbox_wompi_manual_retry_return_state.sql",
-  "20261202072000_sandbox_wompi_manual_retry_preserve_original_600s_reservation.sql",
+  "20261202110931_sandbox_wompi_manual_retry_preserve_original_600s_reservation.sql",
 ];
 for (const name of migrations) {
   assert.ok(existsSync(join(workdir, "supabase", "migrations", name)), `${name} must be in Sandbox workdir`);
