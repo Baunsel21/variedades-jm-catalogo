@@ -57,6 +57,15 @@ done
 run_sql tests/fixtures/wompi_sandbox_pr136_retry_seed.sql /tmp/wompi_sandbox_pr136_retry_seed.log
 run_sql tests/wompi_sandbox_pr136_terminal_retry_assertions.sql /tmp/wompi_sandbox_pr136_retry_assertions.log
 
+# Apply the already-installed Sandbox-only recovery layers in their exact remote version order.
+run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261201024901_sandbox_wompi_approved_guard_projection.sql /tmp/wompi_sandbox_pr136_manual_migration_1.log
+run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261201055911_20261201055000_sandbox_wompi_enforce_original_600s_reservation.sql /tmp/wompi_sandbox_pr136_manual_migration_2.log
+run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261202061458_20261202120000_sandbox_wompi_admin_recovery_attestation.sql /tmp/wompi_sandbox_pr136_manual_migration_3.log
+run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261202061549_20261202120100_sandbox_wompi_ambiguous_expiry_lock_guard.sql /tmp/wompi_sandbox_pr136_manual_migration_4.log
+run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261202061633_20261202120200_sandbox_wompi_manual_retry_return_state.sql /tmp/wompi_sandbox_pr136_manual_migration_5.log
+run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261202072000_sandbox_wompi_manual_retry_preserve_original_600s_reservation.sql /tmp/wompi_sandbox_pr136_manual_migration_6.log
+run_sql tests/wompi_sandbox_manual_attestation_retry_regression.sql /tmp/wompi_sandbox_manual_attestation_retry.log
+
 # Same request ID started concurrently must converge to one request.
 sql="SELECT public.start_storefront_wompi_checkout_request('96000000-0000-4000-8000-000000000096','SCRATCH-SBX-CONCURRENT',repeat('d',64),repeat('e',64),repeat('f',64));"
 tmp1="$(mktemp)"; tmp2="$(mktemp)"
