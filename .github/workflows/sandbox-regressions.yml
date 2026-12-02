@@ -16,6 +16,9 @@ on:
       - 'supabase-sandbox/**'
       - 'scripts/supabase-sandbox-migrations.sh'
       - 'tests/sandbox_migration_isolation_regression.mjs'
+      - 'tests/telegram_sandbox_migration_isolation_regression.mjs'
+      - 'tests/telegram_sandbox_migration_isolation_regression.sql'
+      - 'tests/run_telegram_sandbox_migration_postgres17_scratch.sh'
       - 'supabase/functions/wompi-create-checkout-sandbox/**'
       - 'tests/wompi_sandbox_checkout_diagnostics_regression.mjs'
       - 'tests/admin_account_uncovered_races_regression.mjs'
@@ -75,6 +78,9 @@ on:
       - 'supabase-sandbox/**'
       - 'scripts/supabase-sandbox-migrations.sh'
       - 'tests/sandbox_migration_isolation_regression.mjs'
+      - 'tests/telegram_sandbox_migration_isolation_regression.mjs'
+      - 'tests/telegram_sandbox_migration_isolation_regression.sql'
+      - 'tests/run_telegram_sandbox_migration_postgres17_scratch.sh'
       - 'supabase/functions/wompi-create-checkout-sandbox/**'
       - 'tests/wompi_sandbox_checkout_diagnostics_regression.mjs'
       - 'tests/admin_account_uncovered_races_regression.mjs'
@@ -171,6 +177,8 @@ jobs:
         run: node tests/telegram_test_edge_regression.mjs
       - name: Telegram dispatcher deploy configuration
         run: node tests/telegram_dispatch_deploy_config_regression.mjs
+      - name: Telegram Sandbox migration workdir isolation
+        run: node tests/telegram_sandbox_migration_isolation_regression.mjs
 
   wompi-scratch:
     runs-on: ubuntu-latest
@@ -230,6 +238,14 @@ jobs:
           SCRATCH_PGUSER: postgres
           SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_wompi_sandbox_reservation_600s_scratch.sh
+
+      - name: Run Telegram Sandbox-only migration on PostgreSQL 17 scratch
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_telegram_sandbox_migration_postgres17_scratch.sh
 
   telegram-scratch:
     runs-on: ubuntu-latest
