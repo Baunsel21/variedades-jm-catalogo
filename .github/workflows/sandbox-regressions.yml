@@ -6,6 +6,8 @@ on:
     paths:
       - 'sandbox/**'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
+      - 'supabase/functions/admin-wompi-transaction-read-sandbox/**'
+      - 'tests/wompi_sandbox_transaction_read_edge_regression.mjs'
       - 'tests/sandbox_checkout_deploy_workflow_guard_regression.mjs'
       - '.github/workflows/deploy-wompi-create-checkout-sandbox.yml'
       - '.github/workflows/deploy-admin-wompi-sandbox-recovery.yml'
@@ -71,6 +73,8 @@ on:
     paths:
       - 'sandbox/**'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
+      - 'supabase/functions/admin-wompi-transaction-read-sandbox/**'
+      - 'tests/wompi_sandbox_transaction_read_edge_regression.mjs'
       - 'tests/sandbox_checkout_deploy_workflow_guard_regression.mjs'
       - '.github/workflows/deploy-wompi-create-checkout-sandbox.yml'
       - '.github/workflows/deploy-admin-wompi-sandbox-recovery.yml'
@@ -165,6 +169,8 @@ jobs:
         run: node tests/wompi_expiry_reconciler_regression.mjs
       - name: Sandbox Wompi admin panel isolation
         run: node tests/sandbox_wompi_admin_panel_isolation_regression.mjs
+      - name: Admin Wompi Sandbox transaction-read regression
+        run: node tests/wompi_sandbox_transaction_read_edge_regression.mjs
       - name: Sandbox checkout deployment workflow scope
         run: node tests/sandbox_checkout_deploy_workflow_guard_regression.mjs
       - name: Sandbox Wompi checkout diagnostics
