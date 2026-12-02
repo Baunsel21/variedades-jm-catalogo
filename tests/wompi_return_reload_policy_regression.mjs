@@ -107,7 +107,7 @@ assert.ok(pendingPhoneGuardMigration.includes("and upper(coalesce(o.payment_stat
 assert.ok(pendingPhoneGuardMigration.toLowerCase().includes('revoke all on function public.list_pending_wompi_orders_for_phone(text) from public'));
 assert.ok(pendingPhoneGuardMigration.toLowerCase().includes('grant execute on function public.list_pending_wompi_orders_for_phone(text) to service_role'));
 
-const oneTimeRecoveryMigration = readFileSync(new URL('../supabase/migrations/20261128200000_sandbox_recover_verified_approved_payment_once.sql', import.meta.url), 'utf8');
+const oneTimeRecoveryMigration = readFileSync(new URL('../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261128185914_sandbox_recover_verified_approved_payment_once_20261128.sql', import.meta.url), 'utf8');
 assert.ok(oneTimeRecoveryMigration.includes("processing_state='provider_verified'"), 'La recuperación exige prueba de Wompi verificada por servidor');
 assert.ok(oneTimeRecoveryMigration.includes('v_reservation.expires_at<=v_inbox.provider_verified_at'), 'La reserva debe haber estado vigente cuando Wompi confirmó el pago');
 assert.ok(oneTimeRecoveryMigration.includes('v_other_pending>0'), 'No debe recuperar si existe otra orden realmente pendiente del comprador');
