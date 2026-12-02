@@ -236,8 +236,14 @@
   orderRef.addEventListener('input', clearVerified);
   txId.addEventListener('input', clearVerified);
   confirmation.addEventListener('change', refreshButtons);
-  manualOrderRef.addEventListener('input', refreshButtons);
-  manualAttemptRef.addEventListener('input', refreshButtons);
+  function clearManualAttestation() {
+    manualExactSearch.checked = false;
+    manualNoTransaction.checked = false;
+    manualAttestationResult.textContent = 'Sin atestación manual registrada.';
+    refreshButtons();
+  }
+  manualOrderRef.addEventListener('input', clearManualAttestation);
+  manualAttemptRef.addEventListener('input', clearManualAttestation);
   manualExactSearch.addEventListener('change', refreshButtons);
   manualNoTransaction.addEventListener('change', refreshButtons);
 
