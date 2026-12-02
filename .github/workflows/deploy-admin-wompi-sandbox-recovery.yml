@@ -38,7 +38,7 @@ jobs:
           test "$FUNCTION_SLUG" = "admin-wompi-sandbox-recovery"
           function_dir="supabase/functions/${FUNCTION_SLUG}"
           test -s "$function_dir/index.ts"
-          test "$(find "$function_dir" -type f -printf '%P\\n' | LC_ALL=C sort)" = "index.ts"
+          test "$(find "$function_dir" -type f -printf '%P\n' | LC_ALL=C sort)" = "index.ts"
           grep -q 'EXPECTED_PROJECT_ID = "xfrxvpzmderenmudegqt"' "$function_dir/index.ts"
           grep -q 'verify_storefront_wompi_no_transaction' "$function_dir/index.ts"
           grep -q 'provider_response: false' "$function_dir/index.ts"
@@ -58,8 +58,8 @@ jobs:
           [functions.${FUNCTION_SLUG}]
           verify_jwt = true
           EOF
-          supabase functions deploy "$FUNCTION_SLUG" \\
-            --project-ref "$SUPABASE_PROJECT_REF" \\
+          supabase functions deploy "$FUNCTION_SLUG" \
+            --project-ref "$SUPABASE_PROJECT_REF" \
             --use-api
       - name: Download and compare the deployed Sandbox source
         shell: bash
