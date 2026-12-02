@@ -1,0 +1,77 @@
+name: Deploy Wompi manual attestation Sandbox
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-sandbox-wompi-manual-attestation
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: sirevya-supabase-sandbox
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: xfrxvpzmderenmudegqt
+      FUNCTION_SLUG: admin-wompi-sandbox-recovery
+    steps:
+      - name: Check out the exact selected deployment commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact Sandbox-only function bundle and JWT policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -n "${SUPABASE_ACCESS_TOKEN:-}"
+          test "$SUPABASE_PROJECT_REF" = "xfrxvpzmderenmudegqt"
+          test "$FUNCTION_SLUG" = "admin-wompi-sandbox-recovery"
+          function_dir="supabase/functions/${FUNCTION_SLUG}"
+          test -s "$function_dir/index.ts"
+          test "$(find "$function_dir" -type f -printf '%P\\n' | LC_ALL=C sort)" = "index.ts"
+          grep -q 'EXPECTED_PROJECT_ID = "xfrxvpzmderenmudegqt"' "$function_dir/index.ts"
+          grep -q 'verify_storefront_wompi_no_transaction' "$function_dir/index.ts"
+          grep -q 'provider_response: false' "$function_dir/index.ts"
+          grep -q 'payment_started: false' "$function_dir/index.ts"
+          sha256sum "$function_dir/index.ts"
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 2.67.1
+      - name: Deploy only the Sandbox manual attestation function with JWT verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p supabase
+          cat > supabase/config.toml <<EOF
+          project_id = "${SUPABASE_PROJECT_REF}"
+          [functions.${FUNCTION_SLUG}]
+          verify_jwt = true
+          EOF
+          supabase functions deploy "$FUNCTION_SLUG" \\
+            --project-ref "$SUPABASE_PROJECT_REF" \\
+            --use-api
+      - name: Download and compare the deployed Sandbox source
+        shell: bash
+        run: |
+          set -euo pipefail
+          remote_dir="$(mktemp -d)"
+          trap 'rm -rf "$remote_dir"' EXIT
+          mkdir -p "$remote_dir/supabase/functions"
+          cat > "$remote_dir/supabase/config.toml" <<EOF
+          project_id = "${SUPABASE_PROJECT_REF}"
+          EOF
+          (cd "$remote_dir" && supabase functions download "$FUNCTION_SLUG" --project-ref "$SUPABASE_PROJECT_REF" --use-api)
+          cmp --silent "supabase/functions/$FUNCTION_SLUG/index.ts" "$remote_dir/supabase/functions/$FUNCTION_SLUG/index.ts"
+          sha256sum "supabase/functions/$FUNCTION_SLUG/index.ts" "$remote_dir/supabase/functions/$FUNCTION_SLUG/index.ts"
+          echo 'Sandbox manual attestation source matches the selected commit byte-for-byte.'
