@@ -6,6 +6,7 @@ const edge = readFileSync(new URL("../supabase/functions/wompi-create-checkout-s
 const admin = readFileSync(new URL("../supabase/functions/admin-wompi-sandbox-recovery/index.ts", import.meta.url), "utf8");
 const panel = readFileSync(new URL("../sandbox/admin-wompi-recovery.html", import.meta.url), "utf8");
 const workflow = readFileSync(new URL("../.github/workflows/deploy-wompi-create-checkout-sandbox.yml", import.meta.url), "utf8");
+const adminDeployWorkflow = readFileSync(new URL("../.github/workflows/deploy-admin-wompi-sandbox-recovery.yml", import.meta.url), "utf8");
 
 // Only the exact server-confirmed terminal response may enter the same-order retry path.
 const verifiedTerminal = {
@@ -51,6 +52,15 @@ assert.match(panel, /provider_response: data\.provider_response/);
 assert.match(panel, /Esta acción NO consulta Wompi y NO es una respuesta oficial del proveedor/);
 assert.match(panel, /payment_started: data\.payment_started/);
 assert.match(workflow, /expired-session-recovery\.mjs/);
+assert.match(adminDeployWorkflow, /workflow_dispatch:/);
+assert.match(adminDeployWorkflow, /github\.ref == 'refs\/heads\/main'/);
+assert.match(adminDeployWorkflow, /SUPABASE_PROJECT_REF: xfrxvpzmderenmudegqt/);
+assert.match(adminDeployWorkflow, /FUNCTION_SLUG: admin-wompi-sandbox-recovery/);
+assert.match(adminDeployWorkflow, /verify_jwt = true/);
+assert.match(adminDeployWorkflow, /supabase functions deploy "\$FUNCTION_SLUG"[\s\S]*?--use-api/);
+assert.doesNotMatch(adminDeployWorkflow, /--no-verify-jwt/);
+assert.match(adminDeployWorkflow, /cmp --silent "supabase\/functions\/\$FUNCTION_SLUG\/index\.ts"/);
+
 assert.match(workflow, /cmp --silent "\$expected\/\$f" "\$actual\/\$f"/);
 
 console.log("PASS Wompi Sandbox retry source: strict terminal proof, same order reference/new request ID, 600-second original reservation, admin-only manual attestation clearly distinguished from Wompi provider responses, no payment started.");
