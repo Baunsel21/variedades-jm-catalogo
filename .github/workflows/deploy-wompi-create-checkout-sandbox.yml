@@ -45,7 +45,7 @@ jobs:
           test -s "$function_dir/attempt-history.mjs"
           test -s "$function_dir/diagnostics.mjs"
           test -s "$function_dir/expired-session-recovery.mjs"
-          printf '%s\n' attempt-history.mjs cedula.mjs diagnostics.mjs index.ts > expected-bundle.txt
+          printf '%s\n' attempt-history.mjs cedula.mjs diagnostics.mjs expired-session-recovery.mjs index.ts > expected-bundle.txt
           find "$function_dir" -type f -printf '%P\n' | LC_ALL=C sort > actual-bundle.txt
           diff -u expected-bundle.txt actual-bundle.txt
           grep -Eq 'expired_session_recovery|renew_storefront_wompi_expired_session' "$function_dir/index.ts"
