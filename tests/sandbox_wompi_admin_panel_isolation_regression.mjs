@@ -20,6 +20,6 @@ assert.doesNotMatch(
   'the public SEO/Pages generator must never copy the private recovery panel',
 );
 assert.match(generator, /async function copySandboxStaticFiles/);
-assert.match(generator, /await copySandboxStaticFiles\(resolvedRoot, resolvedOut\)/);
+assert.match(generator, /await copySandboxStaticFiles\(root, outDir\)/);
 
 console.log('PASS sandbox_wompi_admin_panel_isolation_regression: recovery panel is absent from the Pages main tree and explicitly excluded from the public static generator.');
