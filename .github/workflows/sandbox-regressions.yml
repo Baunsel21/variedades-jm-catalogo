@@ -64,6 +64,9 @@ on:
       - 'tests/fixtures/wompi_sandbox_pr136_request_fencing_baseline.sql'
       - 'tests/fixtures/wompi_sandbox_pr136_scratch_data.sql'
       - 'tests/fixtures/wompi_sandbox_pr136_scratch_schema.sql'
+      - 'tests/fixtures/wompi_sandbox_admin_recovery_legacy_audit.sql'
+      - 'tests/wompi_sandbox_admin_recovery_legacy_audit_regression.sql'
+      - 'tests/run_wompi_sandbox_admin_legacy_audit_scratch.sh'
       - 'tests/run_wompi_sandbox_reservation_600s_scratch.sh'
       - 'tests/wompi_sandbox_reservation_600s_regression.sql'
   push:
@@ -129,6 +132,9 @@ on:
       - 'tests/fixtures/wompi_sandbox_pr136_request_fencing_baseline.sql'
       - 'tests/fixtures/wompi_sandbox_pr136_scratch_data.sql'
       - 'tests/fixtures/wompi_sandbox_pr136_scratch_schema.sql'
+      - 'tests/fixtures/wompi_sandbox_admin_recovery_legacy_audit.sql'
+      - 'tests/wompi_sandbox_admin_recovery_legacy_audit_regression.sql'
+      - 'tests/run_wompi_sandbox_admin_legacy_audit_scratch.sh'
       - 'tests/run_wompi_sandbox_reservation_600s_scratch.sh'
       - 'tests/wompi_sandbox_reservation_600s_regression.sql'
 
@@ -238,7 +244,13 @@ jobs:
           SCRATCH_PGUSER: postgres
           SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_wompi_request_cancellation_scratch.sh
-
+      - name: Run Sandbox Wompi legacy audit preservation, repeatability and empty-schema preflight regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_wompi_sandbox_admin_legacy_audit_scratch.sh
       - name: Run Wompi Sandbox original 600-second reservation TTL regression
         env:
           SCRATCH_PGHOST: 127.0.0.1
@@ -246,7 +258,6 @@ jobs:
           SCRATCH_PGUSER: postgres
           SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_wompi_sandbox_reservation_600s_scratch.sh
-
       - name: Run Telegram Sandbox-only migration on PostgreSQL 17 scratch
         env:
           SCRATCH_PGHOST: 127.0.0.1
