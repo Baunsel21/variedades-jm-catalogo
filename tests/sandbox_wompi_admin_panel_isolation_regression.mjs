@@ -16,6 +16,7 @@ assert.match(html,/const READ_FUNCTION = 'admin-wompi-transaction-read-sandbox'/
 assert.match(html,/const RECOVERY_FUNCTION = 'admin-wompi-exceptional-recovery-sandbox'/);
 assert.match(html,/client\.rpc\('is_store_admin'\)/);
 assert.match(html,/client\.functions\.invoke\(READ_FUNCTION/);
+assert.match(html,/client\.functions\.invoke\(READ_FUNCTION, \{body:\{reference\}\}\)/);
 assert.match(html,/client\.functions\.invoke\(RECOVERY_FUNCTION/);
 assert.match(html,/verified\.state === 'APPROVED'/);
 assert.match(html,/const verificationMatches = verified && verified\.transactionId === transaction && verified\.state === 'APPROVED'/);
@@ -39,8 +40,8 @@ assert.doesNotMatch(html,/wompi-create-checkout|wompi-webhook/);
 const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
   .map(match => match[1]).find(source => source.includes('const PROJECT_ID'));
 assert.ok(script, 'panel inline script found');
-const ids = ['status','loginPanel','actionPanel','verify','recover','verificationPanel','verificationResult',
-  'orderRef','txId','confirm','identity','login','logout','email','password',
+const ids = ['status','loginPanel','actionPanel','verify','verifyByReference','recover','verificationPanel','verificationResult',
+  'orderRef','txId','attemptRef','confirm','identity','login','logout','email','password',
   'manualOrderRef','manualAttemptRef','manualSupportRef','manualExactSearch','manualNoTransaction',
   'manualAttest','manualAttestationResult'];
 const elements = new Map();
@@ -68,6 +69,7 @@ for (const id of ids) elements.set(id, element(id));
 const invoked = [];
 const ORDER = 'SBX-' + 'A'.repeat(32);
 const TX = 'SBXTX-SYNTH-1';
+const REF = 'SW-' + 'B'.repeat(32);
 const READ = 'admin-wompi-transaction-read-sandbox';
 const RECOVERY = 'admin-wompi-exceptional-recovery-sandbox';
 const MANUAL = 'admin-wompi-sandbox-recovery';
@@ -85,6 +87,8 @@ const client = {
   functions: {
     async invoke(name, options) {
       invoked.push({ name, options });
+      if (name === READ && options?.body?.reference) return { data: { success: true, read_only: true, state: 'APPROVED',
+        transaction: { id: TX, reference: REF, status: 'APPROVED', amount_in_cents: 200000, currency: 'COP' } }, error: null };
       if (name === READ) return { data: { success: true, read_only: true, state: 'APPROVED',
         transaction: { id: TX } }, error: null };
       if (name === RECOVERY) return { data: { success: true, code: 'SBX_EXC_RECOVERED',
@@ -100,7 +104,7 @@ const client = {
     },
   },
 };
-const buttons = ['login','verify','logout','recover','manualAttest'].map(id => elements.get(id));
+const buttons = ['login','verify','verifyByReference','logout','recover','manualAttest'].map(id => elements.get(id));
 const document = {
   getElementById(id) { return elements.get(id); },
   querySelectorAll(selector) { return selector === 'button' ? buttons : []; },
@@ -110,6 +114,18 @@ const window = { supabase: { createClient() { return client; } }, sessionStorage
 runInNewContext(script, { window, document, URL, confirm: noNativeConfirm, Promise, console });
 await new Promise(resolve => setImmediate(resolve));
 assert.match(elements.get('identity').textContent,/Administrador autenticado/);
+
+elements.get('attemptRef').value = REF;
+await elements.get('attemptRef').fire('input');
+assert.equal(elements.get('verifyByReference').disabled, false, 'a syntactically valid SW reference enables its read button');
+await elements.get('verifyByReference').fire('click');
+assert.deepEqual(invoked.map(item => item.name), [READ], 'reference lookup calls only the read-only function');
+assert.deepEqual({ ...invoked[0].options.body }, { reference: REF });
+assert.equal(elements.get('recover').disabled, true, 'even an APPROVED reference lookup cannot enable recovery');
+assert.equal(elements.get('confirm').checked, false);
+assert.equal(elements.get('txId').value, '', 'reference lookup does not silently populate the recovery transaction ID');
+assert.match(elements.get('status').textContent,/no habilita recuperación/);
+invoked.length = 0;
 
 elements.get('orderRef').value = ORDER;
 elements.get('txId').value = TX;

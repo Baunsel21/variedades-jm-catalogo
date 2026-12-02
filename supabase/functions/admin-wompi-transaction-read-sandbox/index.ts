@@ -4,7 +4,9 @@ const ALLOWED_ORIGINS = new Set<string>([
   "https://8765-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer",
 ]);
 const WOMPI_SANDBOX_TRANSACTIONS = "https://sandbox.wompi.co/v1/transactions/";
+const WOMPI_SANDBOX_REFERENCE_LOOKUP = "https://api.sandbox.payouts.wompi.co/v1/transactions/";
 const TX_PATTERN = /^[A-Za-z0-9_-]{1,120}$/;
+const WOMPI_REFERENCE_PATTERN = /^SW-[A-F0-9]{32}$/;
 
 function isAllowedOrigin(origin: string | null): origin is string {
   return origin !== null && ALLOWED_ORIGINS.has(origin);
@@ -96,13 +98,24 @@ export async function handler(request: Request): Promise<Response> {
     let body: any;
     try { body = await request.json(); } catch { return json({ success: false, code: "INVALID_REQUEST" }, 400, origin); }
     const keys = body && typeof body === "object" && !Array.isArray(body) ? Object.keys(body) : [];
-    const transactionId = body?.transaction_id;
-    if (keys.length !== 1 || keys[0] !== "transaction_id" || typeof transactionId !== "string" || !TX_PATTERN.test(transactionId))
-      return json({ success: false, code: "INVALID_TRANSACTION_ID" }, 400, origin);
+    const requestedTransactionId = body?.transaction_id;
+    const requestedReference = body?.reference;
+    const lookupByTransactionId = keys.length === 1 && keys[0] === "transaction_id" &&
+      typeof requestedTransactionId === "string" && TX_PATTERN.test(requestedTransactionId);
+    const lookupByReference = keys.length === 1 && keys[0] === "reference" &&
+      typeof requestedReference === "string" && WOMPI_REFERENCE_PATTERN.test(requestedReference);
+    if (!lookupByTransactionId && !lookupByReference) {
+      const code = keys.length === 1 && keys[0] === "reference" ? "INVALID_WOMPI_REFERENCE"
+        : keys.length === 1 && keys[0] === "transaction_id" ? "INVALID_TRANSACTION_ID"
+        : "INVALID_TRANSACTION_LOOKUP";
+      return json({ success: false, code }, 400, origin);
+    }
+    const lookupValue = lookupByTransactionId ? requestedTransactionId : requestedReference;
+    const lookupUrl = lookupByTransactionId ? WOMPI_SANDBOX_TRANSACTIONS : WOMPI_SANDBOX_REFERENCE_LOOKUP;
 
     let provider;
     try {
-      provider = await fetchJson(WOMPI_SANDBOX_TRANSACTIONS + encodeURIComponent(transactionId), {
+      provider = await fetchJson(lookupUrl + encodeURIComponent(lookupValue), {
         method: "GET",
         headers: { Authorization: `Bearer ${wompiKey}`, Accept: "application/json" },
       });
@@ -119,7 +132,11 @@ export async function handler(request: Request): Promise<Response> {
     if (!provider.ok) return json({ success: false, code: "WOMPI_UPSTREAM_ERROR", state: "UPSTREAM_ERROR", provider_http_status: provider.status }, 200, origin);
 
     const tx = provider.data?.data;
-    if (!tx || String(tx.id ?? "") !== transactionId)
+    const resolvedTransactionId = safeText(String(tx?.id ?? ""), TX_PATTERN);
+    const resolvedReference = safeText(String(tx?.reference ?? ""), TX_PATTERN);
+    if (!tx || !resolvedTransactionId ||
+        (lookupByTransactionId && resolvedTransactionId !== requestedTransactionId) ||
+        (lookupByReference && resolvedReference !== requestedReference))
       return json({ success: false, code: "WOMPI_RESPONSE_MISMATCH", state: "UPSTREAM_ERROR", provider_http_status: provider.status }, 200, origin);
     const status = safeText(String(tx.status ?? "").toUpperCase(), /^[A-Z_]{1,32}$/);
     if (!status) return json({ success: false, code: "WOMPI_RESPONSE_INVALID", state: "UPSTREAM_ERROR", provider_http_status: provider.status }, 200, origin);
@@ -137,7 +154,7 @@ export async function handler(request: Request): Promise<Response> {
       read_only: true,
       provider_http_status: provider.status,
       transaction: {
-        id: transactionId,
+        id: resolvedTransactionId,
         reference,
         status,
         amount_in_cents: amount,
