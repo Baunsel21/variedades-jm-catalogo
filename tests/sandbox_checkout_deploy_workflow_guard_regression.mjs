@@ -23,4 +23,7 @@ assert.equal((deploy.match(/supabase functions deploy/g) ?? []).length, 1, 'El w
 assert.equal((ci.match(/'\.github\/workflows\/deploy-wompi-create-checkout-sandbox\.yml'/g) ?? []).length, 2, 'El workflow debe activar CI para PR y push');
 assert.equal((ci.match(/'tests\/sandbox_checkout_deploy_workflow_guard_regression\.mjs'/g) ?? []).length, 2, 'La prueba debe activar CI en pull_request y push');
 assert.match(ci, /name: Sandbox checkout deployment workflow scope\n\s+run: node tests\/sandbox_checkout_deploy_workflow_guard_regression\.mjs/);
+assert.match(deploy, /test -s "\\$function_dir\\/expired-session-recovery\\.mjs"/);
+assert.match(deploy, /expired-session-recovery\\.mjs index\\.ts/);
+assert.match(deploy, /for f in index\\.ts cedula\\.mjs attempt-history\\.mjs diagnostics\\.mjs expired-session-recovery\\.mjs; do/);
 console.log('PASS sandbox_checkout_deploy_workflow_guard_regression: manual dispatch, exact ref allowlist, Sandbox project, single function, preserved JWT setting, and byte-compare verification.');
