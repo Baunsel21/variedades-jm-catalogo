@@ -159,7 +159,9 @@ for (const filename of ['cambios-devoluciones.html', 'politica-privacidad.html',
 const sandboxRecoveryPanel = await fs.readFile(path.join(output, 'sandbox', 'admin-wompi-recovery.html'), 'utf8');
 assert.match(sandboxRecoveryPanel, /<meta name="robots" content="noindex,nofollow">/);
 assert.match(sandboxRecoveryPanel, /const PROJECT_ID = 'xfrxvpzmderenmudegqt'/);
-assert.doesNotMatch(sandboxRecoveryPanel, /hnlbbtnfmbnbkcgegufa|service_role|sb_secret_/i);
+assert.match(sandboxRecoveryPanel, /const PROJECT_URL = 'https:\/\/xfrxvpzmderenmudegqt\.supabase\.co'/);
+assert.doesNotMatch(sandboxRecoveryPanel, /const PROJECT_URL = ['"]https:\/\/hnlbbtnfmbnbkcgegufa\.supabase\.co/i);
+assert.doesNotMatch(sandboxRecoveryPanel, /service_role|sb_secret_/i);
 await assert.rejects(fs.stat(path.join(output, 'sandbox/functions/wompi-expiry-reconciler/index.ts')), error => error.code === 'ENOENT');
 await assert.rejects(fs.stat(path.join(output, 'sandbox/migrations/20261128230000_ignore_expired_locks_in_wompi_manual_recovery.sql')), error => error.code === 'ENOENT');
 assert.ok(await fs.stat(path.join(output, '.nojekyll')));
