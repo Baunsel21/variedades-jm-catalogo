@@ -94,6 +94,8 @@ assert.match(notReplayableMessage, /No se emitió otra sesión ni se modificaron
 assert.match(html, /#toast\{z-index:10000!important\}/, 'Los avisos deben quedar por encima del modal de checkout');
 assert.match(html, /classList\.remove\('open','wompiRecoveryPhoneOnly'\)/, 'Cerrar la recuperación debe limpiar el modo especial');
 assert.match(html, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
+assert.ok(html.includes("const activeLockExpiryMismatch=String(data.reservationState||'').trim().toUpperCase()==='ACTIVE'&&Math.abs(lockExpiryMs-serverReservationExpiry)>1000;"), 'El lock debe coincidir con la reserva mientras sigue activa, pero puede tener vencimiento terminal tras la conversión');
+assert.ok(html.includes('Math.abs(requestExpiryMs-serverReservationExpiry)>1000||activeLockExpiryMismatch'), 'El TTL original y la expiración del checkout se siguen validando sin comparar un lock ya finalizado');
 assert.match(html, /action:'reconcile_return_state',[\s\S]*?reference:record\.reference,[\s\S]*?checkout_request_id:record\.requestId,[\s\S]*?attempt_reference:attemptReference,[\s\S]*?transaction_id:String\(record\.returnTransactionId\|\|''\)/);
 assert.match(html, /url\.searchParams\.set\('sirevya_checkout_request_id',[\s\S]*?url\.searchParams\.set\('sirevya_reference',[\s\S]*?url\.searchParams\.set\('sirevya_attempt_reference'/);
 assert.match(html, /entryPath\.toLowerCase\(\)==='\/sandbox\/'\|\|entryPath\.toLowerCase\(\)==='\/sandbox\/index\.html'/);

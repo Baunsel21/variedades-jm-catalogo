@@ -5596,10 +5596,11 @@ async function recoverWompiCheckoutState(){
    if(status!=='TERMINAL'&&safeToRenew)throw new Error('WOMPI_RETURN_RENEW_FLAG_INCONSISTENT');
    if(safeToResume&&(status!=='CHECKOUT_RESUMABLE'||data.requestState!=='published'))throw new Error('WOMPI_RETURN_RESUME_FLAG_INCONSISTENT');
    if(status==='CHECKOUT_RESUMABLE'&&!safeToResume)throw new Error('WOMPI_RETURN_RESUME_FLAG_INCONSISTENT');
-   const reservationStartedAt=Date.parse(String(data.reservationStartedAt||''));
-   const serverReservationExpiry=Date.parse(String(data.reservationExpiresAt||''));
-   const requestExpiryMs=Date.parse(String(data.requestExpiresAt||'')),lockExpiryMs=Date.parse(String(data.lockExpiresAt||''));
-   if(!Number.isFinite(reservationStartedAt)||!Number.isFinite(serverReservationExpiry)||serverReservationExpiry<=reservationStartedAt||Math.abs((serverReservationExpiry-reservationStartedAt)-WOMPI_RESERVATION_TTL)>1000||!Number.isFinite(requestExpiryMs)||!Number.isFinite(lockExpiryMs)||Math.abs(requestExpiryMs-serverReservationExpiry)>1000||Math.abs(lockExpiryMs-serverReservationExpiry)>1000||reservationStartedAt>Date.now()+60000)throw new Error('WOMPI_RETURN_RESERVATION_TIME_UNVERIFIED');
+	   const reservationStartedAt=Date.parse(String(data.reservationStartedAt||''));
+	   const serverReservationExpiry=Date.parse(String(data.reservationExpiresAt||''));
+	   const requestExpiryMs=Date.parse(String(data.requestExpiresAt||'')),lockExpiryMs=Date.parse(String(data.lockExpiresAt||''));
+	   const activeLockExpiryMismatch=String(data.reservationState||'').trim().toUpperCase()==='ACTIVE'&&Math.abs(lockExpiryMs-serverReservationExpiry)>1000;
+	   if(!Number.isFinite(reservationStartedAt)||!Number.isFinite(serverReservationExpiry)||serverReservationExpiry<=reservationStartedAt||Math.abs((serverReservationExpiry-reservationStartedAt)-WOMPI_RESERVATION_TTL)>1000||!Number.isFinite(requestExpiryMs)||!Number.isFinite(lockExpiryMs)||Math.abs(requestExpiryMs-serverReservationExpiry)>1000||activeLockExpiryMismatch||reservationStartedAt>Date.now()+60000)throw new Error('WOMPI_RETURN_RESERVATION_TIME_UNVERIFIED');
    if(!restoreWompiCheckoutCartFromVerifiedReservation(data.reservationItems))throw new Error('WOMPI_RETURN_CART_NOT_RESTORABLE');
    saveReservationRecord(record.reference,data.reservationItems,reservationStartedAt);
    renderCart();updateCheckoutSummary();
