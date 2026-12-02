@@ -40,7 +40,9 @@ const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
   .map(match => match[1]).find(source => source.includes('const PROJECT_ID'));
 assert.ok(script, 'panel inline script found');
 const ids = ['status','loginPanel','actionPanel','verify','recover','verificationPanel','verificationResult',
-  'orderRef','txId','confirm','identity','login','logout','email','password'];
+  'orderRef','txId','confirm','identity','login','logout','email','password',
+  'manualOrderRef','manualAttemptRef','manualSupportRef','manualExactSearch','manualNoTransaction',
+  'manualAttest','manualAttestationResult'];
 const elements = new Map();
 function element(id) {
   const listeners = new Map();
@@ -68,6 +70,7 @@ const ORDER = 'SBX-' + 'A'.repeat(32);
 const TX = 'SBXTX-SYNTH-1';
 const READ = 'admin-wompi-transaction-read-sandbox';
 const RECOVERY = 'admin-wompi-exceptional-recovery-sandbox';
+const MANUAL = 'admin-wompi-sandbox-recovery';
 const client = {
   auth: {
     async getSession() { return { data: { session: { access_token: 'synthetic-test-session' } }, error: null }; },
@@ -86,11 +89,18 @@ const client = {
         transaction: { id: TX } }, error: null };
       if (name === RECOVERY) return { data: { success: true, code: 'SBX_EXC_RECOVERED',
         alreadyProcessed: false, inventoryProcessed: true, providerStatus: 'APPROVED' }, error: null };
+      if (name === MANUAL) return { data: { success: true, code: 'WOMPI_ADMIN_ATTESTATION_RECORDED',
+        attestation_type: 'ADMIN_MANUAL_DASHBOARD_ATTESTATION', provider_response: false,
+        project_id: 'xfrxvpzmderenmudegqt', environment: 'test', order_reference: ORDER,
+        attempt_reference: 'SW-' + 'B'.repeat(32), wompi_reference: 'SW-' + 'B'.repeat(32),
+        amount_in_cents: 200000, currency: 'COP', verified_at: '2026-12-02T11:00:00.000Z',
+        retry_after: '2026-12-02T11:15:00.000Z', idempotent: false, order_preserved: true,
+        reservation_released: false, payment_started: false }, error: null };
       throw new Error(`unexpected invoke: ${name}`);
     },
   },
 };
-const buttons = ['login','verify','logout','recover'].map(id => elements.get(id));
+const buttons = ['login','verify','logout','recover','manualAttest'].map(id => elements.get(id));
 const document = {
   getElementById(id) { return elements.get(id); },
   querySelectorAll(selector) { return selector === 'button' ? buttons : []; },
@@ -121,4 +131,42 @@ assert.equal(elements.get('recover').disabled, true, 'successful submission clea
 await elements.get('recover').fire('click');
 assert.equal(invoked.length, 2, 'a second click without fresh verification cannot submit again');
 
-console.log('PASS sandbox_wompi_admin_panel_isolation_regression: strict Sandbox project, persistent session, no native confirm, checkbox-gated single recovery invoke.');
+// Manual no-transaction attestation is a separate admin-only action with two
+// explicit checks. Changing either reference invalidates both prior checks.
+const manualOrder = ORDER;
+const manualAttempt = 'SW-' + 'B'.repeat(32);
+elements.get('manualOrderRef').value = manualOrder;
+elements.get('manualAttemptRef').value = manualAttempt;
+elements.get('manualSupportRef').value = 'SCRATCH-CASE-1';
+await elements.get('manualOrderRef').fire('input');
+await elements.get('manualAttemptRef').fire('input');
+assert.equal(elements.get('manualExactSearch').checked, false);
+assert.equal(elements.get('manualNoTransaction').checked, false);
+assert.equal(elements.get('manualAttest').disabled, true);
+elements.get('manualExactSearch').checked = true;
+await elements.get('manualExactSearch').fire('change');
+assert.equal(elements.get('manualAttest').disabled, true, 'both manual confirmations are required');
+elements.get('manualNoTransaction').checked = true;
+await elements.get('manualNoTransaction').fire('change');
+assert.equal(elements.get('manualAttest').disabled, false);
+await elements.get('manualAttest').fire('click');
+assert.deepEqual(invoked.map(item => item.name), [READ, RECOVERY, MANUAL]);
+assert.deepEqual({ ...invoked[2].options.body }, {
+  order_reference: manualOrder,
+  attempt_reference: manualAttempt,
+  confirm_exact_search: true,
+  confirm_no_transaction: true,
+  support_reference: 'SCRATCH-CASE-1',
+});
+assert.equal(elements.get('manualAttestationResult').textContent.includes('"provider_response": false'), true);
+assert.equal(elements.get('manualAttestationResult').textContent.includes('"payment_started": false'), true);
+assert.match(elements.get('status').textContent,/Atestación manual registrada en Sandbox/);
+elements.get('manualOrderRef').value = 'SBX-' + 'C'.repeat(32);
+await elements.get('manualOrderRef').fire('input');
+assert.equal(elements.get('manualExactSearch').checked, false);
+assert.equal(elements.get('manualNoTransaction').checked, false);
+assert.equal(elements.get('manualAttest').disabled, true);
+await elements.get('manualAttest').fire('click');
+assert.equal(invoked.length, 3, 'changing the order must invalidate confirmations and block a repeated manual attestation');
+
+console.log('PASS sandbox_wompi_admin_panel_isolation_regression: strict Sandbox project, persistent session, admin-only UI, no native confirm, checkbox-gated approved recovery and separate two-confirmation no-transaction attestation.');
