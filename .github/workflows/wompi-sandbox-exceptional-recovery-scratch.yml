@@ -6,7 +6,6 @@ on:
       - 'supabase-sandbox/**'
       - 'scripts/supabase-sandbox-migrations.sh'
       - 'sandbox/functions/admin-wompi-exceptional-recovery-sandbox/index.ts'
-      - 'sandbox/admin-wompi-recovery.html'
       - 'supabase/functions/admin-wompi-transaction-read-sandbox/index.ts'
       - 'tests/fixtures/wompi_sandbox_exceptional_recovery_schema.sql'
       - 'tests/wompi_sandbox_exceptional_recovery_*'
