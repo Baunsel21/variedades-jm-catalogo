@@ -8,7 +8,7 @@ const MAX_BODY_CHARS = 1024;
 const REQUEST_TIMEOUT_MS = 5000;
 const TEST_COOLDOWN_MS = 60_000;
 
-export const TELEGRAM_TEST_MESSAGE = "Prueba de conexión de Telegram para Sirevya. El bot puede enviar mensajes.";
+export const TELEGRAM_TEST_MESSAGE = "SIREVYA SANDBOX - NOTIFICACIÓN DE PRUEBA";
 
 function envValue(env, name) {
   try {

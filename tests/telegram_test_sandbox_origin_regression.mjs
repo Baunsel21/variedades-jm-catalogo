@@ -11,6 +11,7 @@ const ANON_KEY = 'sandbox-anon-fixture-only';
 const ACCESS_TOKEN = 'eyJhbGciOiJub25lIn0.eyJzdWIiOiJzYW5kYm94LWZpeHR1cmUifQ.fixture-signature';
 const BOT_TOKEN = '123456:unit_test_only_fake_token_abcdefghijklmnopqrstuvwxyz';
 const CHAT_ID = '-1009876543210';
+assert.equal(TELEGRAM_TEST_MESSAGE, 'SIREVYA SANDBOX - NOTIFICACIÓN DE PRUEBA');
 const ENV = {
   SUPABASE_URL: SANDBOX_PROJECT_URL,
   SUPABASE_ANON_KEY: ANON_KEY,
