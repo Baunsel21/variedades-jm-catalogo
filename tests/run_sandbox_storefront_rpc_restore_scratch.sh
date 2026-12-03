@@ -22,8 +22,8 @@ db_psql -d postgres -c "CREATE DATABASE \"$DB\"" >/dev/null
 db_psql -d "$DB" -f tests/fixtures/sandbox_storefront_rpc_restore_setup.sql >/dev/null
 db_psql -d "$DB" -f supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203175641_restore_storefront_rpcs_sandbox_20261203.sql >/dev/null
 db_psql -d "$DB" -f supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203175641_restore_storefront_rpcs_sandbox_20261203.sql >/dev/null
-db_psql -d "$DB" -f supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203191700_sandbox_storefront_quote_normalized_city_guard_20261203.sql >/dev/null
-db_psql -d "$DB" -f supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203191700_sandbox_storefront_quote_normalized_city_guard_20261203.sql >/dev/null
+db_psql -d "$DB" -f supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194936_sandbox_storefront_quote_normalized_city_guard_20261203.sql >/dev/null
+db_psql -d "$DB" -f supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194936_sandbox_storefront_quote_normalized_city_guard_20261203.sql >/dev/null
 db_psql -d "$DB" -f tests/sandbox_storefront_cart_quote_city_guard_regression.sql >/dev/null
 db_psql -d "$DB" -f tests/sandbox_storefront_rpc_restore_regression.sql >/dev/null
 db_psql -d postgres -c "CREATE DATABASE \"$PREFLIGHT_DB\"" >/dev/null
@@ -38,7 +38,7 @@ grep -Fq "Faltan tablas o funciones base del storefront Sandbox; migración canc
 }
 TABLE_ABSENT="$(db_psql -d "$PREFLIGHT_DB" -At -c "SELECT to_regclass('public.storefront_promotion_settings') IS NULL")"
 [[ "$TABLE_ABSENT" == "t" ]] || { echo "FAIL: preflight left partial DDL behind." >&2; exit 1; }
-if db_psql -d "$PREFLIGHT_DB" -f supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203191700_sandbox_storefront_quote_normalized_city_guard_20261203.sql >/dev/null 2>"$PREFLIGHT_ERROR"; then
+if db_psql -d "$PREFLIGHT_DB" -f supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194936_sandbox_storefront_quote_normalized_city_guard_20261203.sql >/dev/null 2>"$PREFLIGHT_ERROR"; then
   echo "FAIL: normalized-city quote migration accepted an empty schema." >&2
   exit 1
 fi

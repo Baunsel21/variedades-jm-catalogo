@@ -3,7 +3,7 @@
 # Uses synthetic rows only; it never connects to Supabase or external payment services.
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-MIGRATION="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203191600_sandbox_finalizer_reject_ambiguous_variant_matches.sql"
+MIGRATION="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194924_sandbox_finalizer_reject_ambiguous_variant_matches_20261203.sql"
 if ! command -v psql >/dev/null 2>&1; then
   echo "FAIL: se requiere psql." >&2
   exit 2
@@ -20,7 +20,7 @@ else
     echo "FAIL: SCRATCH_PGHOST o un clúster PostgreSQL 17 local es obligatorio." >&2
     exit 2
   fi
-  PORT="$(pg_lsclusters --no-header | awk '$1==17 && $4==\"online\" { print $3; exit }')"
+  PORT="$(pg_lsclusters --no-header | awk '$1==17 && $4=="online" { print $3; exit }')"
   if [[ -z "$PORT" ]]; then
     echo "FAIL: no hay un clúster PostgreSQL 17 local en línea." >&2
     exit 2

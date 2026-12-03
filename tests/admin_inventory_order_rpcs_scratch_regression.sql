@@ -130,6 +130,18 @@ BEGIN
   IF v->>'success'<>'false' OR v->>'code'<>'INSUFFICIENT_UNRESERVED_STOCK' THEN RAISE EXCEPTION 'TEST FAILED: venta excede variante reservada: %',v; END IF;
   v:=public.admin_register_inventory_sale_secure('10000000-0000-4000-8000-000000000002',1,current_date,'Rojo','M','40000000-0000-4000-8000-000000000007');
   IF v->>'success'<>'true' THEN RAISE EXCEPTION 'TEST FAILED: venta válida de variante: %',v; END IF;
+  -- Replay idéntico de una salida con variante devuelve el mismo movimiento y no vuelve a descontar.
+  v:=public.admin_adjust_inventory_movement_secure('10000000-0000-4000-8000-000000000002','salida',1,'Salida variante TEST','Azul','S','40000000-0000-4000-8000-000000000010');
+  IF v->>'success'<>'true' THEN RAISE EXCEPTION 'TEST FAILED: salida de variante para replay: %',v; END IF;
+  v2:=public.admin_adjust_inventory_movement_secure('10000000-0000-4000-8000-000000000002','salida',1,'Salida variante TEST','Azul','S','40000000-0000-4000-8000-000000000010');
+  IF v2->>'success'<>'true' OR v2->>'idempotent_replay'<>'true'
+     OR v2->>'movement_id'<>v->>'movement_id' OR v2->>'stock_after'<>v->>'stock_after' THEN
+    RAISE EXCEPTION 'TEST FAILED: replay idéntico de variante debe reutilizar movimiento sin segunda salida: %',v2;
+  END IF;
+  v2:=public.admin_adjust_inventory_movement_secure('10000000-0000-4000-8000-000000000002','salida',2,'Salida variante TEST','Azul','S','40000000-0000-4000-8000-000000000010');
+  IF v2->>'success'<>'false' OR v2->>'code'<>'INVENTORY_REQUEST_ID_REUSED' THEN
+    RAISE EXCEPTION 'TEST FAILED: clave de movimiento variante reutilizada con cantidad distinta: %',v2;
+  END IF;
   v:=public.admin_adjust_inventory_movement_secure('10000000-0000-4000-8000-000000000003','entrada',1,'Variante duplicada','Rojo','M','40000000-0000-4000-8000-000000000008');
   IF v->>'success'<>'false' OR v->>'code'<>'VARIANT_AMBIGUOUS' THEN RAISE EXCEPTION 'TEST FAILED: variante ambigua: %',v; END IF;
 
@@ -209,9 +221,13 @@ DO $persisted$
 DECLARE v_count integer;
 BEGIN
   IF (SELECT quantity FROM public.products WHERE id='10000000-0000-4000-8000-000000000001')<>5 THEN RAISE EXCEPTION 'TEST FAILED: stock base final distinto de 5'; END IF;
-  IF (SELECT quantity FROM public.products WHERE id='10000000-0000-4000-8000-000000000002')<>6 THEN RAISE EXCEPTION 'TEST FAILED: stock variante agregado distinto de 6'; END IF;
+  IF (SELECT quantity FROM public.products WHERE id='10000000-0000-4000-8000-000000000002')<>5 THEN RAISE EXCEPTION 'TEST FAILED: replay de salida con variante descontó más de una vez'; END IF;
   IF (SELECT variants->0->>'stock' FROM public.products WHERE id='10000000-0000-4000-8000-000000000002')<>'3'
-     OR (SELECT variants->1->>'stock' FROM public.products WHERE id='10000000-0000-4000-8000-000000000002')<>'3' THEN RAISE EXCEPTION 'TEST FAILED: stock por variante incorrecto'; END IF;
+     OR (SELECT variants->1->>'stock' FROM public.products WHERE id='10000000-0000-4000-8000-000000000002')<>'2' THEN RAISE EXCEPTION 'TEST FAILED: stock por variante incorrecto'; END IF;
+  SELECT count(*) INTO v_count FROM public.inventory_movements WHERE operation_key='40000000-0000-4000-8000-000000000010';
+  IF v_count<>1 OR (SELECT motive FROM public.inventory_movements WHERE operation_key='40000000-0000-4000-8000-000000000010')<>'Salida variante TEST — Variante: Azul / S' THEN
+    RAISE EXCEPTION 'TEST FAILED: replay de variante no conservó un solo movimiento con motivo esperado';
+  END IF;
   IF (SELECT quantity FROM public.products WHERE id='10000000-0000-4000-8000-000000000003')<>5 THEN RAISE EXCEPTION 'TEST FAILED: producto ambiguo modificado'; END IF;
   IF EXISTS(SELECT 1 FROM public.products WHERE id='10000000-0000-4000-8000-000000000004') THEN RAISE EXCEPTION 'TEST FAILED: borrado TEST no realizado'; END IF;
   IF NOT EXISTS(SELECT 1 FROM public.sales WHERE product_code='TEST-STOCK-DELETE' AND product_name='Producto TEST para borrado' AND product_id IS NULL) THEN RAISE EXCEPTION 'TEST FAILED: snapshot de venta no conservado tras borrado'; END IF;

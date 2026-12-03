@@ -59,7 +59,7 @@ local_psql -d postgres -c "CREATE DATABASE \"$DB\"" >/dev/null
 run_sql() { local_psql -d "$DB" -f "$1"; }
 
 run_sql "$ROOT/tests/fixtures/cod_cedula_type_rpc_scratch.sql"
-run_sql "$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203190000_sandbox_cod_customer_cedula_type.sql"
+run_sql "$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194910_sandbox_cod_customer_cedula_type_20261203.sql"
 run_sql "$ROOT/tests/cod_cedula_type_rpc_scratch_regression.sql"
 
 local_psql -d postgres -c "DROP DATABASE \"$DB\"" >/dev/null

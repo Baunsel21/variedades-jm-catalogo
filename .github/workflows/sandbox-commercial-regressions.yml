@@ -13,9 +13,9 @@ on:
       - 'sandbox/index.html'
       - 'sandbox/index.sandbox.html'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203175641_restore_storefront_rpcs_sandbox_20261203.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203190000_sandbox_cod_customer_cedula_type.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203191600_sandbox_finalizer_reject_ambiguous_variant_matches.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203191700_sandbox_storefront_quote_normalized_city_guard_20261203.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194910_sandbox_cod_customer_cedula_type_20261203.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194924_sandbox_finalizer_reject_ambiguous_variant_matches_20261203.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194936_sandbox_storefront_quote_normalized_city_guard_20261203.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203202314_sandbox_admin_commercial_rpc_repair.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210705_sandbox_revoke_internal_table_grants_20261203.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210934_sandbox_admin_core_relations.sql'
@@ -29,6 +29,8 @@ on:
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211641_sandbox_expenses_supplier_policy_and_trigger_acl.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211650_sandbox_admin_trigger_helper_acl_fix_20261203.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211806_sandbox_optimize_rls_initplans.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203223316_sandbox_inventory_variant_replay_motive_fix.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203223323_sandbox_telegram_inventory_movement_trigger.sql'
       - 'supabase/migrations/20261203212000_expenses_supplier_policy_deduplication.sql'
       - 'supabase/migrations/20261203213000_optimize_rls_initplans.sql'
       - 'supabase/migrations/20261203213500_restore_product_cost_profile_product_owner_guard.sql'
@@ -39,6 +41,14 @@ on:
       - 'tests/fixtures/admin_inventory_order_scratch_setup.sql'
       - 'tests/admin_inventory_order_rpcs_scratch_regression.sql'
       - 'tests/run_admin_inventory_order_scratch.sh'
+      - 'tests/fixtures/telegram_outbox_schema.sql'
+      - 'tests/telegram_optional_inventory_movements_regression.sql'
+      - 'tests/telegram_inventory_movement_trigger_scratch_regression.sql'
+      - 'tests/run_telegram_inventory_movement_trigger_scratch.sh'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129222134_telegram_notification_outbox_sandbox_base_20261129.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129222307_sandbox_telegram_enqueue_source_table_fix_20261129.sql'
+      - 'tests/sandbox_migration_isolation_regression.mjs'
+      - 'tests/fixtures/sandbox_migration_history.manifest'
       - 'tests/admin_*_regression.mjs'
       - '!tests/admin_*wompi*_regression.mjs'
       - '!tests/admin_*telegram*_regression.mjs'
@@ -99,6 +109,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
+      - name: Verify Sandbox migration isolation manifest
+        run: node tests/sandbox_migration_isolation_regression.mjs
+      - name: Run Telegram late inventory movement trigger regression (PostgreSQL 17)
+        run: bash tests/run_telegram_inventory_movement_trigger_scratch.sh
       - name: Run admin categories, shipping and coupons RPC regressions (PostgreSQL 17)
         run: bash tests/run_admin_commercial_rpc_scratch.sh
       - name: Run admin inventory, POS sales, archive and COD RPC regressions (PostgreSQL 17)

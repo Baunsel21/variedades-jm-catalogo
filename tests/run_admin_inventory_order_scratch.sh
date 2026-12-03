@@ -58,7 +58,8 @@ for migration in \
   20261203211533_sandbox_admin_financial_rpc_acl_fix_20261203.sql \
   20261203211641_sandbox_expenses_supplier_policy_and_trigger_acl.sql \
   20261203211650_sandbox_admin_trigger_helper_acl_fix_20261203.sql \
-  20261203211806_sandbox_optimize_rls_initplans.sql; do
+  20261203211806_sandbox_optimize_rls_initplans.sql \
+  20261203223316_sandbox_inventory_variant_replay_motive_fix.sql; do
   echo "-- applying $migration to disposable PostgreSQL 17 database $DB --"
   psql -X -v ON_ERROR_STOP=1 -d "$DB" -f "supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/$migration"
 done
@@ -100,4 +101,4 @@ END;
 $race$;
 SQL
 rm -f "${BASE:-/tmp}/race_${DB}_1.out" "${BASE:-/tmp}/race_${DB}_2.out"
-printf 'PASS: PostgreSQL 17 scratch temporal; 12 migraciones Sandbox; pruebas funcionales, ACL, RLS, replay, reservas, variantes, archivo, COD y carrera concurrente; base descartable eliminada.\n'
+printf 'PASS: PostgreSQL 17 scratch temporal; 13 migraciones Sandbox; pruebas funcionales, ACL, RLS, replay, reservas, variantes, archivo, COD y carrera concurrente; base descartable eliminada.\n'

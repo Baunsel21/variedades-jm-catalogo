@@ -142,7 +142,10 @@ assert.match(production, /function saveWompiCart\(\)/);
 assert.match(sandbox, /function saveWompiCart\(\)/);
 assert.ok(production.includes('if(wompiReturnRecordHint&&hasWompiRecoveryRecord()&&latestRecoverableWompiRequest())prepareWompiRecoveryGate()'));
 assert.match(production, /action:'reconcile_return_state',environment:'prod'/);
-assert.match(sandbox, /action:'reconcile_return_state'/);
+assert.match(sandbox, /const returnStateAction=options\.readOnly===true\?'query_return_state':'reconcile_return_state'/,
+  'Sandbox selects query_return_state for read-only queries and preserves reconcile_return_state for normal returns');
+assert.match(sandbox, /body:JSON\.stringify\(\{action:returnStateAction,reference:record\.reference/,
+  'Sandbox sends the selected return-state action with the bound request context');
 assert.ok(production.includes("if(!response.ok||data?.success!==true"));
 for (const key of historicalKeys) assert.equal(data.get(key), `historical:${key}`, `legacy key ${key} is untouched`);
 assert.ok(sandbox.includes("if(!response.ok||data?.success!==true"));

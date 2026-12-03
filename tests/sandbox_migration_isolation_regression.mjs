@@ -12,8 +12,8 @@ assert.match(config, new RegExp(`^project_id\\s*=\\s*"${projectRef}"\\s*$`, "m")
 assert.ok(!config.includes("hnlbbtnfmbnbkcgegufa"), "Sandbox config must not name Production");
 
 const manifestPath = join(root, "tests", "fixtures", "sandbox_migration_history.manifest");
-const migrations = readFileSync(manifestPath, "utf8").split(/\r?\n/).filter(Boolean);
-assert.equal(migrations.length, 61, "Manifest must include every migration already applied to Sandbox.");
+const migrations = readFileSync(manifestPath, "utf8").split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
+assert.equal(migrations.length, 83, "Manifest must include every migration already applied to Sandbox.");
 assert.equal(new Set(migrations).size, migrations.length, "Sandbox migration manifest must not contain duplicate versions.");
 const migrationDirectory = join(workdir, "supabase", "migrations");
 const actualMigrations = readdirSync(migrationDirectory).filter(name => name.endsWith(".sql")).sort();
