@@ -3,6 +3,8 @@
 DO $acl$
 DECLARE
   v_fn regprocedure;
+  v_table regclass;
+  v_privilege text;
 BEGIN
   FOREACH v_fn IN ARRAY ARRAY[
     'public.admin_adjust_inventory_movement_secure(uuid,text,integer,text,text,text,uuid)'::regprocedure,
@@ -50,6 +52,23 @@ BEGIN
      OR has_function_privilege('service_role','public._sirevya_history_range_valid(date,date)','EXECUTE') THEN
     RAISE EXCEPTION 'TEST FAILED: service_role puede ejecutar un helper financiero interno';
   END IF;
+  FOREACH v_table IN ARRAY ARRAY[
+    'public.orders'::regclass,
+    'public.store_settings'::regclass,
+    'public.storefront_cod_settings'::regclass,
+    'public.storefront_product_combos'::regclass,
+    'public.storefront_shipping_rule_destinations'::regclass,
+    'public.storefront_shipping_rules'::regclass,
+    'public.storefront_shipping_settings'::regclass,
+    'public.storefront_wompi_payment_attempts'::regclass
+  ] LOOP
+    FOREACH v_privilege IN ARRAY ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'] LOOP
+      IF has_table_privilege('anon',v_table,v_privilege)
+         OR has_table_privilege('authenticated',v_table,v_privilege) THEN
+        RAISE EXCEPTION 'TEST FAILED: % conserva % para anon/authenticated',v_table,v_privilege;
+      END IF;
+    END LOOP;
+  END LOOP;
 END;
 $acl$;
 

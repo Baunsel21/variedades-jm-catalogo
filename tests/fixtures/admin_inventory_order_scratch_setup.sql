@@ -1,5 +1,6 @@
 \set ON_ERROR_STOP on
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
+DO $$ BEGIN CREATE ROLE postgres NOLOGIN SUPERUSER; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE ROLE anon NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE ROLE authenticated NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE ROLE service_role NOLOGIN BYPASSRLS; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
@@ -22,6 +23,18 @@ CREATE TABLE public.store_settings(
 );
 INSERT INTO public.store_settings(id,admin_user_id,storefront_coupons_enabled)
 VALUES(1,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
+CREATE TABLE public.orders(id uuid PRIMARY KEY);
+CREATE TABLE public.storefront_cod_settings(id smallint PRIMARY KEY);
+CREATE TABLE public.storefront_product_combos(id uuid PRIMARY KEY);
+CREATE TABLE public.storefront_shipping_rule_destinations(id uuid PRIMARY KEY);
+CREATE TABLE public.storefront_shipping_rules(id uuid PRIMARY KEY);
+CREATE TABLE public.storefront_shipping_settings(id smallint PRIMARY KEY);
+CREATE TABLE public.storefront_wompi_payment_attempts(id uuid PRIMARY KEY);
+GRANT ALL PRIVILEGES ON TABLE
+ public.orders, public.store_settings, public.storefront_cod_settings,
+ public.storefront_product_combos, public.storefront_shipping_rule_destinations,
+ public.storefront_shipping_rules, public.storefront_shipping_settings,
+ public.storefront_wompi_payment_attempts TO PUBLIC, anon, authenticated;
 CREATE OR REPLACE FUNCTION public.is_store_admin() RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,auth,pg_temp
 AS $$ SELECT auth.uid() IS NOT NULL AND EXISTS(

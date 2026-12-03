@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - fix/sandbox-wompi-reference-read-20261202
+      - fix/webp-gallery-upload-20261203
+      - integrate/sirevya-unified-closure-20261203
     paths:
       - '.github/workflows/sandbox-commercial-regressions.yml'
       - 'index.html'
@@ -15,15 +17,21 @@ on:
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203191600_sandbox_finalizer_reject_ambiguous_variant_matches.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203191700_sandbox_storefront_quote_normalized_city_guard_20261203.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203202314_sandbox_admin_commercial_rpc_repair.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210500_sandbox_admin_core_relations.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210600_sandbox_admin_suppliers_expenses.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210700_sandbox_financial_cost_profiles.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210800_sandbox_admin_sales_archive.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210900_sandbox_admin_history_archive.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211000_sandbox_admin_inventory_rpcs.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211100_sandbox_admin_cod_order_status_rpc.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211400_sandbox_admin_financial_rpc_acl_fix.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211600_sandbox_admin_trigger_helper_acl_fix.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210705_sandbox_revoke_internal_table_grants_20261203.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210934_sandbox_admin_core_relations.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210943_sandbox_admin_suppliers_expenses.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211050_sandbox_financial_cost_profiles.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211100_sandbox_admin_sales_archive.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211114_sandbox_admin_history_archive.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211206_sandbox_admin_inventory_rpcs.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211316_sandbox_admin_cod_order_status_rpc.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211533_sandbox_admin_financial_rpc_acl_fix_20261203.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211641_sandbox_expenses_supplier_policy_and_trigger_acl.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211650_sandbox_admin_trigger_helper_acl_fix_20261203.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211806_sandbox_optimize_rls_initplans.sql'
+      - 'supabase/migrations/20261203212000_expenses_supplier_policy_deduplication.sql'
+      - 'supabase/migrations/20261203213000_optimize_rls_initplans.sql'
+      - 'tests/run_financial_costs_supplier_scratch.sh'
       - 'tests/fixtures/admin_commercial_rpc_scratch_setup.sql'
       - 'tests/admin_commercial_rpc_acl_scratch_regression.sql'
       - 'tests/run_admin_commercial_rpc_scratch.sh'
@@ -33,7 +41,6 @@ on:
       - 'tests/admin_*_regression.mjs'
       - '!tests/admin_*wompi*_regression.mjs'
       - '!tests/admin_*telegram*_regression.mjs'
-      - '!tests/admin_inventory_sandbox_ui_idempotency_regression.mjs'
       - 'tests/catalog_*_regression.mjs'
       - 'tests/category_reorder_atomic_regression.mjs'
       - 'tests/coupons_admin_fail_closed_regression.mjs'
@@ -101,6 +108,8 @@ jobs:
         run: bash tests/run_cod_cedula_type_rpc_scratch.sh
       - name: Run inventory variant ambiguity and idempotency (PostgreSQL 17)
         run: bash tests/run_sandbox_inventory_finalizer_variant_ambiguity_scratch.sh
+      - name: Run financial supplier ownership and RLS hardening (PostgreSQL 17)
+        run: bash tests/run_financial_costs_supplier_scratch.sh
       - name: Run commercial UI and administration regressions (excluding Wompi and Telegram)
         shell: bash
         run: |

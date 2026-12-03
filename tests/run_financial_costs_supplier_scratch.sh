@@ -3,11 +3,16 @@ set -Eeuo pipefail
 export PAGER=cat
 export PG_PAGER=cat
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}" )/.." && pwd)"
+export PGHOST="${PGHOST:-${SCRATCH_PGHOST:-}}"
+export PGPORT="${PGPORT:-${SCRATCH_PGPORT:-5432}}"
+export PGUSER="${PGUSER:-${SCRATCH_PGUSER:-postgres}}"
+export PGPASSWORD="${PGPASSWORD:-${SCRATCH_PGPASSWORD:-}}"
 DB="sirevya_phase6_financial_scratch_$$_$(date +%s)"
 ADMIN="00000000-0000-0000-0000-000000000001"
 OTHER="00000000-0000-0000-0000-000000000002"
 BASE_MIGRATION_FILE="${SIREVYA_BASE_MIGRATION_FILE:-$ROOT/supabase/migrations/20261114010000_admin_suppliers_expenses.sql}"
 MIGRATION_FILE="${SIREVYA_MIGRATION_FILE:-$ROOT/supabase/migrations/20261116010000_financial_costs_supplier_links.sql}"
+POLICY_CLEANUP_FILE="${SIREVYA_POLICY_CLEANUP_FILE:-$ROOT/supabase/migrations/20261203212000_expenses_supplier_policy_deduplication.sql}"
 cleanup(){ dropdb --if-exists "$DB" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 createdb "$DB"
@@ -15,8 +20,10 @@ psql -X -v ON_ERROR_STOP=1 -d "$DB" <<SQL
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 DO \$\$
 BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='postgres') THEN CREATE ROLE postgres NOLOGIN SUPERUSER; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
 END\$\$;
 CREATE SCHEMA auth;
 CREATE TABLE auth.users(id uuid PRIMARY KEY);
@@ -33,6 +40,7 @@ GRANT EXECUTE ON FUNCTION public.is_store_admin() TO authenticated;
 SQL
 psql -X -v ON_ERROR_STOP=1 -d "$DB" -f "$BASE_MIGRATION_FILE"
 psql -X -v ON_ERROR_STOP=1 -d "$DB" -f "$MIGRATION_FILE"
+psql -X -v ON_ERROR_STOP=1 -d "$DB" -f "$POLICY_CLEANUP_FILE"
 psql -X -v ON_ERROR_STOP=1 -d "$DB" <<'SQL'
 DO $$
 DECLARE n integer;
@@ -41,6 +49,20 @@ BEGIN
  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='expenses' AND column_name='supplier_id') THEN RAISE EXCEPTION 'supplier_id missing'; END IF;
  SELECT count(*) INTO n FROM pg_policies WHERE schemaname='public' AND tablename IN ('product_cost_profiles','product_cost_history') AND policyname LIKE 'product_cost%';
  IF n < 5 THEN RAISE EXCEPTION 'cost RLS policies missing'; END IF;
+ SELECT count(*) INTO n FROM pg_policies
+  WHERE schemaname='public' AND tablename='expenses'
+    AND policyname LIKE 'expenses_admin_supplier_%';
+ IF n <> 0 THEN RAISE EXCEPTION 'duplicate supplier expense policies remain: %', n; END IF;
+ SELECT count(*) INTO n FROM pg_policies
+  WHERE schemaname='public' AND tablename='expenses'
+    AND policyname IN ('expenses_admin_select','expenses_admin_insert','expenses_admin_update','expenses_admin_delete');
+ IF n <> 4 THEN RAISE EXCEPTION 'base expense policies changed: %', n; END IF;
+ IF has_function_privilege('anon','public._sirevya_expense_supplier_owner()','EXECUTE')
+    OR has_function_privilege('authenticated','public._sirevya_expense_supplier_owner()','EXECUTE')
+    OR has_function_privilege('anon','public._sirevya_record_product_cost_history()','EXECUTE')
+    OR has_function_privilege('authenticated','public._sirevya_record_product_cost_history()','EXECUTE') THEN
+   RAISE EXCEPTION 'trigger helper functions remain directly executable by client roles';
+ END IF;
 END $$;
 INSERT INTO public.suppliers(user_id,name) VALUES ('00000000-0000-0000-0000-000000000001','Proveedor fase 6'),('00000000-0000-0000-0000-000000000002','Proveedor otro');
 SQL

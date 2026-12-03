@@ -4156,7 +4156,7 @@ async function uploadProductImages(productId, files, userId,isCurrent=()=>true){
    const fingerprint=await uploadFileFingerprint(file);
    const ext=(file.name.split(".").pop()||"jpg").toLowerCase();
    const path=`products/${productId}/gallery/${fingerprint}.${ext}`;
-   let uploaded;try{uploaded=await uploadImageToR2(path,file,isCurrent)}catch(error){setProductPhotoState(i,'error');throw error}ensureAdminOperationCurrent(isCurrent);
+   let uploaded;try{uploaded=await uploadImageToR2(path,file,isCurrent,{forceWebp:true})}catch(error){setProductPhotoState(i,'error');throw error}ensureAdminOperationCurrent(isCurrent);
    const imagePath=uploaded.key||path;
    const existing=await sb.from("product_images").select("image_path").eq("product_id",productId).eq("image_path",imagePath).limit(1);
    ensureAdminOperationCurrent(isCurrent);

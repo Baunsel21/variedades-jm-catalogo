@@ -47,15 +47,18 @@ DB_CREATED=true
 
 psql -X -v ON_ERROR_STOP=1 -d "$DB" -f tests/fixtures/admin_inventory_order_scratch_setup.sql
 for migration in \
-  20261203210500_sandbox_admin_core_relations.sql \
-  20261203210600_sandbox_admin_suppliers_expenses.sql \
-  20261203210700_sandbox_financial_cost_profiles.sql \
-  20261203210800_sandbox_admin_sales_archive.sql \
-  20261203210900_sandbox_admin_history_archive.sql \
-  20261203211000_sandbox_admin_inventory_rpcs.sql \
-  20261203211100_sandbox_admin_cod_order_status_rpc.sql \
-  20261203211400_sandbox_admin_financial_rpc_acl_fix.sql \
-  20261203211600_sandbox_admin_trigger_helper_acl_fix.sql; do
+  20261203210705_sandbox_revoke_internal_table_grants_20261203.sql \
+  20261203210934_sandbox_admin_core_relations.sql \
+  20261203210943_sandbox_admin_suppliers_expenses.sql \
+  20261203211050_sandbox_financial_cost_profiles.sql \
+  20261203211100_sandbox_admin_sales_archive.sql \
+  20261203211114_sandbox_admin_history_archive.sql \
+  20261203211206_sandbox_admin_inventory_rpcs.sql \
+  20261203211316_sandbox_admin_cod_order_status_rpc.sql \
+  20261203211533_sandbox_admin_financial_rpc_acl_fix_20261203.sql \
+  20261203211641_sandbox_expenses_supplier_policy_and_trigger_acl.sql \
+  20261203211650_sandbox_admin_trigger_helper_acl_fix_20261203.sql \
+  20261203211806_sandbox_optimize_rls_initplans.sql; do
   echo "-- applying $migration to disposable PostgreSQL 17 database $DB --"
   psql -X -v ON_ERROR_STOP=1 -d "$DB" -f "supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/$migration"
 done
@@ -97,4 +100,4 @@ END;
 $race$;
 SQL
 rm -f "${BASE:-/tmp}/race_${DB}_1.out" "${BASE:-/tmp}/race_${DB}_2.out"
-printf 'PASS: PostgreSQL 17 scratch temporal; nueve migraciones Sandbox; pruebas funcionales, ACL, replay, reservas, variantes, archivo, COD y carrera concurrente; base descartable eliminada.\n'
+printf 'PASS: PostgreSQL 17 scratch temporal; 12 migraciones Sandbox; pruebas funcionales, ACL, RLS, replay, reservas, variantes, archivo, COD y carrera concurrente; base descartable eliminada.\n'
