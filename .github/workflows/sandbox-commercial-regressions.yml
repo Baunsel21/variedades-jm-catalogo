@@ -15,6 +15,7 @@ on:
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203190000_sandbox_cod_customer_cedula_type.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203191600_sandbox_finalizer_reject_ambiguous_variant_matches.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203191700_sandbox_storefront_quote_normalized_city_guard_20261203.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210705_sandbox_revoke_internal_table_grants_20261203.sql'
       - 'tests/admin_*_regression.mjs'
       - '!tests/admin_*wompi*_regression.mjs'
       - '!tests/admin_*telegram*_regression.mjs'
