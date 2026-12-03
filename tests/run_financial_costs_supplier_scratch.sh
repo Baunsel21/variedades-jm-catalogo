@@ -62,7 +62,7 @@ BEGIN
     OR has_function_privilege('authenticated','public._sirevya_record_product_cost_history()','EXECUTE') THEN
    RAISE EXCEPTION 'trigger helper functions remain directly executable by client roles';
  END IF;
-END $;
+END $$;
 INSERT INTO public.suppliers(user_id,name) VALUES ('00000000-0000-0000-0000-000000000001','Proveedor fase 6'),('00000000-0000-0000-0000-000000000002','Proveedor otro');
 SQL
 supplier=$(psql -X -At -d "$DB" -c "SELECT id FROM public.suppliers WHERE user_id='$ADMIN' LIMIT 1")
