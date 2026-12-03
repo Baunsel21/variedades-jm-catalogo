@@ -33,7 +33,7 @@ on:
       - 'tests/admin_*_regression.mjs'
       - '!tests/admin_*wompi*_regression.mjs'
       - '!tests/admin_*telegram*_regression.mjs'
-      - '!tests/admin_account_session_race_regression.mjs'
+      - '!tests/admin_inventory_sandbox_ui_idempotency_regression.mjs'
       - 'tests/catalog_*_regression.mjs'
       - 'tests/category_reorder_atomic_regression.mjs'
       - 'tests/coupons_admin_fail_closed_regression.mjs'
@@ -121,8 +121,8 @@ jobs:
               echo "SKIP: ${name} queda fuera del alcance de esta etapa."
               continue
             fi
-            if [[ "$name" == "admin_account_session_race_regression.mjs" ]]; then
-              echo "SKIP: el harness de esta prueba termina en un top-level await sin iniciar la carga aislada; no se atribuye a un defecto de la aplicación ni se cuenta como aprobada."
+            if [[ "$name" == "admin_inventory_sandbox_ui_idempotency_regression.mjs" ]]; then
+              echo "SKIP: ${name} necesita sandbox/admin.sandbox-test.html, una vista privada que no se versiona; se valida localmente y no se cuenta como aprobada por CI."
               continue
             fi
             if [[ "$name" == "admin_variant_mobile_layout_regression.mjs" ]]; then

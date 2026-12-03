@@ -137,12 +137,15 @@ const ordersLoader = run(ordersSource, {
     if (!ordersContext.adminAuthOperationStillCurrent(userId, epoch)) throw new Error('stale order authorization');
     return { id: userId };
   },
-  fetchAllTableRows: async () => {
+  fetchAllAdminOrderRows: async channel => {
+    if (channel === 'wompi') return { data: [], error: null };
+    if (channel !== 'cod') throw new Error(`Unexpected orders channel ${channel}`);
     if (ordersContext.adminSessionUserId === 'account-A') { if (!ordersAStartedOnce) { ordersAStartedOnce = true; ordersAStarted.resolve(); } return ordersAResult.promise; }
     return { data: [{ id: 'B-order', status: 'pendiente' }], error: null };
   },
   $: id => id === 'refreshOrdersBtn' ? refreshButton : null,
   setOrdersUpdatedAt() {}, renderPedidos() { orderSnapshots.push({ userId: ordersContext.adminSessionUserId, ids: ordersContext.pedidos.map(row => row.id) }); },
+  renderAdminWompiOrders() {}, renderInicio() {}, describeAdminTableError: () => 'synthetic error', loadWebOrderTracking() {},
   toast() {}, lockAdminPanel() { throw new Error('Unexpected lock'); },
   sb: { auth: { signOut: async () => ({ error: null }) } }, console: consoleStub,
 });
@@ -180,7 +183,8 @@ const startLoader = run(startSource, {
   $: elementFor,
   document: { querySelector: () => null },
   localStorage: { setItem() {} },
-  startAdminCatalogRealtime() {}, loadAdminBrandForUser() {}, publicWorkerImage: value => value, applyBrand() {}, setDateText() {}, refreshTelegramTestButton() {},
+  startAdminCatalogRealtime() {}, loadAdminBrandForUser() {}, publicWorkerImage: value => value, applyBrand() {}, setDateText() {}, refreshTelegramTestButton() {}, consumeTelegramWebOrderDeepLink() {},
+  updateWompiApprovedRecoveryControl() {},
   cargarTodo: (userId, epoch) => { loadedSessions.push([userId, epoch]); return loadedSessions.length === 1 ? firstDashboardLoad.promise : Promise.resolve(true); },
   setInventoryMode() {}, inventoryMode: 'all',
   brandName: 'Variedades JM', brandIcon: '', brandIconPath: '',
@@ -339,7 +343,7 @@ const shippingRulesResetSource = extract(/function resetStorefrontShippingRulesA
 const shippingRuleFormResetSource = extract(/function resetStorefrontShippingRuleForm\(\)\{[\s\S]*?\n\}/, 'Debe existir reset de formulario de reglas por destino');
 let editorClearCalls = 0;
 const lockNodes = Object.fromEntries(['app','loginScreen','refreshOrdersBtn','accountEmail','securityAccountEmail','password','currentAdminPassword','newAdminPassword','confirmAdminPassword','changeAdminPasswordBtn','adminCurrentPasswordField','onlinePaymentsToggle','saveOnlinePaymentsBtn','onlinePaymentsStateText','shippingNationalCost','shippingFreeThreshold','shippingFreeThresholdEnabled','saveStorefrontShippingSettingsBtn','refreshStorefrontShippingSettingsBtn','shippingRulesSearch','refreshStorefrontShippingRulesBtn','storefrontShippingRulesAdminList','shippingRuleEditId','shippingRuleScope','shippingRuleName','shippingRuleDestinations','shippingRulePriority','shippingRuleCost','shippingRuleThresholdEnabled','shippingRuleThreshold','shippingRuleEnabled','saveStorefrontShippingRuleBtn','resetStorefrontShippingRuleBtn','codPaymentsToggle','saveCODCitiesBtn'].map(id => [id, { value: 'stale', checked: true, disabled: true, textContent: 'stale', classList: { add() {}, remove() {} } }]));
-const locked = run(`let availabilityRefreshBusy=true,availabilityRefreshToken=4,storefrontMarketingMetricsBusy=true,storefrontMarketingMetricsToken=12,editingProductImageLoadToken=7;\n${shippingRuleFormResetSource}\n${shippingRulesResetSource}\n${lockSource}\nfunction lockStateForTest(){return {busy:availabilityRefreshBusy,refreshToken:availabilityRefreshToken,marketingBusy:storefrontMarketingMetricsBusy,marketingToken:storefrontMarketingMetricsToken,imageToken:editingProductImageLoadToken};}`, {
+const locked = run(`let availabilityRefreshBusy=true,availabilityRefreshToken=4,storefrontMarketingMetricsBusy=true,storefrontMarketingMetricsToken=12,editingProductImageLoadToken=7,floatingPromotionsRequestToken=20,webOrderTrackingRequestToken=30,webOrderHistoryRequestToken=40,webOrderTrackingSaveToken=50;\n${shippingRuleFormResetSource}\n${shippingRulesResetSource}\n${lockSource}\nfunction lockStateForTest(){return {busy:availabilityRefreshBusy,refreshToken:availabilityRefreshToken,marketingBusy:storefrontMarketingMetricsBusy,marketingToken:storefrontMarketingMetricsToken,imageToken:editingProductImageLoadToken,floatingToken:floatingPromotionsRequestToken,trackingToken:webOrderTrackingRequestToken,historyToken:webOrderHistoryRequestToken,trackingSaveToken:webOrderTrackingSaveToken};}`, {
   adminAuthEpoch: 11, adminSessionAuthorized: true, adminSessionUserId: 'account-A', adminPasswordRecoveryMode: true,
   adminCatalogRealtimeChannel: null, sb: null, adminCatalogRealtimeReady: true, adminCatalogRealtimePending: [],
   productos: [{}], ventas: [{}], clientes: [{}], proveedores: [{}], gastos: [{}], movimientos: [{}], pedidos: [{}], categorias: [{}], categoryRecords: [{}],
@@ -352,6 +356,7 @@ const locked = run(`let availabilityRefreshBusy=true,availabilityRefreshToken=4,
   seasonalPromoSettingsLoaded: true, seasonalPromoSettingsOriginal: { enabled: true }, seasonalPromoSaving: true, seasonalPromoAutoCloseTimer: 0,
   $: id => lockNodes[id] || null, document: { querySelectorAll: () => [] }, clearTimeout() {}, loginMsg() {}, console: consoleStub,
   limpiarProducto() { editorClearCalls++; }, updateStorefrontShippingAdminForm() {}, updateStorefrontShippingRuleAdminForm() {}, renderStorefrontShippingRulesAdmin() {}, setStorefrontShippingRulesAdminStatus() {}, setStorefrontComboFormDisabled() {}, renderStorefrontCombosAdminList() {}, setSeasonalPromoFormDisabled() {},
+  updateWompiApprovedRecoveryControl() {}, resetAdminHistoryPagination() {}, resetTelegramAutomaticState() {}, resetStorefrontCouponForm() {}, resetStorefrontCouponFeatureSettingsAdmin() {}, setStorefrontCouponFormDisabled() {},
 });
 locked.lockAdminPanel('Cuenta cerrada.');
 const lockedState = locked.lockStateForTest();
@@ -363,6 +368,10 @@ assert.equal(lockedState.refreshToken, 5);
 assert.equal(lockedState.marketingBusy, false);
 assert.equal(lockedState.marketingToken, 13);
 assert.equal(lockedState.imageToken, 8);
+assert.equal(lockedState.floatingToken, 21, 'El lock invalida la carga de promociones que quedó en vuelo.');
+assert.equal(lockedState.trackingToken, 31);
+assert.equal(lockedState.historyToken, 41);
+assert.equal(lockedState.trackingSaveToken, 51);
 assert.equal(locked.onlinePaymentSettingLoaded, false);
 assert.equal(locked.storefrontShippingAdminLoaded, false);
 assert.equal(locked.storefrontShippingRulesAdminLoaded, false);
