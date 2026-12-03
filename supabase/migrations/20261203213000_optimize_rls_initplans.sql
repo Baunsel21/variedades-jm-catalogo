@@ -1,10 +1,8 @@
 BEGIN;
-
--- Cache stable auth/admin predicates as statement-level initplans. The policy
--- predicates remain semantically identical; this avoids per-row auth lookups.
+-- Cache stable auth/admin predicates as statement-level initplans. Keep all
+-- original row-ownership predicates semantically identical.
 ALTER POLICY admin_history_actions_admin_read ON public.admin_history_actions
   USING ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid())));
-
 ALTER POLICY expenses_admin_delete ON public.expenses
   USING ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid())));
 ALTER POLICY expenses_admin_insert ON public.expenses
@@ -14,20 +12,22 @@ ALTER POLICY expenses_admin_select ON public.expenses
 ALTER POLICY expenses_admin_update ON public.expenses
   USING ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid())))
   WITH CHECK ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid())));
-
 ALTER POLICY product_cost_history_admin_read ON public.product_cost_history
   USING ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid())));
-
 ALTER POLICY product_cost_profiles_admin_delete ON public.product_cost_profiles
-  USING ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid())));
+  USING ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid()))
+    AND EXISTS (SELECT 1 FROM public.products p WHERE p.id = product_cost_profiles.product_id AND p.user_id = (SELECT auth.uid())));
 ALTER POLICY product_cost_profiles_admin_insert ON public.product_cost_profiles
-  WITH CHECK ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid())));
+  WITH CHECK ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid()))
+    AND EXISTS (SELECT 1 FROM public.products p WHERE p.id = product_cost_profiles.product_id AND p.user_id = (SELECT auth.uid())));
 ALTER POLICY product_cost_profiles_admin_select ON public.product_cost_profiles
-  USING ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid())));
+  USING ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid()))
+    AND EXISTS (SELECT 1 FROM public.products p WHERE p.id = product_cost_profiles.product_id AND p.user_id = (SELECT auth.uid())));
 ALTER POLICY product_cost_profiles_admin_update ON public.product_cost_profiles
-  USING ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid())))
-  WITH CHECK ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid())));
-
+  USING ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid()))
+    AND EXISTS (SELECT 1 FROM public.products p WHERE p.id = product_cost_profiles.product_id AND p.user_id = (SELECT auth.uid())))
+  WITH CHECK ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid()))
+    AND EXISTS (SELECT 1 FROM public.products p WHERE p.id = product_cost_profiles.product_id AND p.user_id = (SELECT auth.uid())));
 ALTER POLICY suppliers_admin_delete ON public.suppliers
   USING ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid())));
 ALTER POLICY suppliers_admin_insert ON public.suppliers
@@ -37,5 +37,4 @@ ALTER POLICY suppliers_admin_select ON public.suppliers
 ALTER POLICY suppliers_admin_update ON public.suppliers
   USING ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid())))
   WITH CHECK ((SELECT public.is_store_admin()) AND (user_id = (SELECT auth.uid())));
-
 COMMIT;
