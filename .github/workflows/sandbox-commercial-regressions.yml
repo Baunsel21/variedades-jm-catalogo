@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/sandbox-wompi-reference-read-20261202
+      - fix/webp-gallery-upload-20261203
     paths:
       - '.github/workflows/sandbox-commercial-regressions.yml'
       - 'index.html'
