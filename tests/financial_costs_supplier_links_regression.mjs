@@ -47,6 +47,8 @@ assert.match(rlsOptimization, /\(SELECT auth\.uid\(\)\)/);
 assert.match(sandboxRlsOptimization, /\(SELECT public\.is_store_admin\(\)\)/);
 assert.match(sandboxRlsOptimization, /\(SELECT auth\.uid\(\)\)/);
 assert.ok(sandboxRlsOptimization.includes('AND EXISTS (SELECT 1 FROM public.products p'));
+assert.ok(rlsOptimization.includes('AND EXISTS (SELECT 1 FROM public.products p'));
+assert.match(rlsOptimization, /p\\.user_id = \\(SELECT auth\\.uid\\(\\)\\)/);
 assert.match(sandboxRlsOptimization, /p\.user_id = \(SELECT auth\.uid\(\)\)/);
 assert.match(policyCleanup, /EXPENSE_SUPPLIER_OWNER_MISMATCH/);
 assert.ok(policyCleanup.includes('REVOKE ALL ON FUNCTION public._sirevya_expense_supplier_owner() FROM PUBLIC, anon, authenticated;'));
