@@ -57,6 +57,7 @@ let terminalAttemptsFixture = [];
 let terminalLockFixture = null;
 let activeReservationFixture = [];
 let pendingRowsFixture = [];
+let guardRowsFixture = [];
 const beginAttemptCalls = [];
 
 globalThis.Deno = {
@@ -176,6 +177,9 @@ globalThis.fetch = async (input, init = {}) => {
   }
   if (url.pathname === '/rest/v1/rpc/list_pending_wompi_orders_for_phone') {
     return jsonResponse({ success: true, orders: structuredClone(pendingRowsFixture) });
+  }
+  if (url.pathname === '/rest/v1/rpc/list_wompi_checkout_guard_orders_for_phone') {
+    return jsonResponse({ success: true, orders: structuredClone(guardRowsFixture) });
   }
   if (url.pathname === '/rest/v1/rpc/prepare_storefront_wompi_retry_lock') {
     if (terminalOrderAvailableForRetry && orderState && ['ERROR', 'DECLINED', 'VOIDED'].includes(orderState.payment_status)) {
@@ -305,10 +309,23 @@ function setVerifiedTerminalFixture(order, { statuses = ['ERROR', 'ERROR'], ageM
   const phoneHash = createHash('sha256').update(phone).digest('hex');
   const cartHash = createHash('sha256').update(cart).digest('hex');
   const baseTerminalTime = Date.now() - ageMinutes * 60 * 1000;
+  const reservationCreatedAt = new Date(baseTerminalTime - 8 * 60_000).toISOString();
+  const reservationExpiresAt = new Date(baseTerminalTime + 2 * 60_000).toISOString();
+  activeReservationFixture = (order.items || []).map(item => ({
+    reference: order.reference,
+    product_id: item.id ?? item.product_id,
+    quantity: item.qty ?? item.quantity,
+    color: item.color ?? '',
+    size: item.size ?? '',
+    status: 'expired',
+    created_at: reservationCreatedAt,
+    expires_at: reservationExpiresAt,
+  }));
   terminalAttemptsFixture = statuses.map((status, index) => ({
     order_reference: order.reference,
     attempt_number: index + 1,
     attempt_reference: `SW-${String.fromCharCode(65 + index).repeat(32)}`,
+    created_at: new Date(baseTerminalTime - 5 * 60_000 + index * 30_000).toISOString(),
     environment: 'prod',
     currency: 'COP',
     amount_in_cents: Math.round(Number(order.total) * 100),
@@ -556,11 +573,16 @@ assert.equal(capturedOrderInserts.length, 1);
 assert.equal(beginAttemptCalls.length, 2);
 
 setVerifiedTerminalFixture(orderState);
-activeReservationFixture = [{
+activeReservationFixture.push({
   reference: baseBody.reference,
+  product_id: productId,
+  quantity: 1,
+  color: 'Negro',
+  size: 'M',
   status: 'active',
+  created_at: new Date().toISOString(),
   expires_at: new Date(Date.now() + 5 * 60_000).toISOString(),
-}];
+});
 mockCalls = [];
 const activeOldHold = await handlers.checkout(request({
   ...baseBody, reference: baseBody.reference, address: separateAddress,
@@ -572,11 +594,16 @@ assert.equal((await activeOldHold.json()).code, 'WOMPI_UNRESOLVED_RESERVATION');
 assert.ok(!mockCalls.some(call => call.path === '/rest/v1/rpc/advance_storefront_wompi_checkout_request' && mutationSteps.has(call.body.p_step)), 'an unexpired old hold must prevent any second reservation or order');
 
 setVerifiedTerminalFixture(orderState);
-activeReservationFixture = [{
+activeReservationFixture.push({
   reference: baseBody.reference,
+  product_id: productId,
+  quantity: 1,
+  color: 'Negro',
+  size: 'M',
   status: 'converted',
+  created_at: new Date().toISOString(),
   expires_at: new Date(Date.now() - 60_000).toISOString(),
-}];
+});
 mockCalls = [];
 const convertedOldHold = await handlers.checkout(request({ ...baseBody, reference: baseBody.reference, address: separateAddress }));
 assert.equal(convertedOldHold.status, 409);
@@ -816,6 +843,7 @@ for (const row of [
     transaction_id: 'TX-SYNTHETIC-SAME-CART-APPROVED', items: structuredClone(originalQuoteFixture.items) },
 ]) {
   pendingRowsFixture = [row];
+  guardRowsFixture = row.payment_status === 'APPROVED' ? [row] : [];
   const beforeOrders = capturedOrderInserts.length;
   const beforeAttempts = beginAttemptCalls.length;
   mockCalls = [];
@@ -824,6 +852,7 @@ for (const row of [
   assert.equal(capturedOrderInserts.length, beforeOrders, 'same-cart pending/approved history cannot create a second order');
   assert.equal(beginAttemptCalls.length, beforeAttempts, 'same-cart pending/approved history cannot start another attempt');
 }
+guardRowsFixture = [];
 pendingRowsFixture = [{ reference: 'JMRES-SYNTHETIC-SAME-CART-ERROR-UNVERIFIED', payment_status: 'ERROR',
   transaction_id: null, items: structuredClone(originalQuoteFixture.items) }];
 mockCalls = [];

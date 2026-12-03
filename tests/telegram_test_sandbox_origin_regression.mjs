@@ -5,6 +5,7 @@ import {
 } from '../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/functions/telegram-test/core.mjs';
 
 const OFFICIAL_ORIGIN = 'https://8767-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer';
+const PRIVATE_PREVIEW_ORIGIN = 'https://8768-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer';
 const SANDBOX_PROJECT_URL = 'https://xfrxvpzmderenmudegqt.supabase.co';
 const ANON_KEY = 'sandbox-anon-fixture-only';
 const ACCESS_TOKEN = 'eyJhbGciOiJub25lIn0.eyJzdWIiOiJzYW5kYm94LWZpeHR1cmUifQ.fixture-signature';
@@ -27,7 +28,7 @@ function makeRequest({
   const headers = { 'Content-Type': contentType };
   if (!omitOrigin) headers.Origin = origin;
   if (authorization) headers.Authorization = authorization;
-  if (!omitOrigin && origin === OFFICIAL_ORIGIN) headers.apikey = ANON_KEY;
+  if (!omitOrigin && [OFFICIAL_ORIGIN, PRIVATE_PREVIEW_ORIGIN].includes(origin)) headers.apikey = ANON_KEY;
   return new Request('https://functions-fixture.example/telegram-test', {
     method: 'POST',
     headers,
@@ -116,13 +117,19 @@ function assertOnlySandboxAuthAndAdminCheck(calls, expectedCount = 2) {
     'The test handler must not write to orders or other REST tables.');
 }
 
-// The sole allowed origin gets a precise CORS grant; all lookalikes and absent/null origins are denied.
+// Only the two explicit private Sandbox origins get precise CORS grants; lookalikes and absent/null origins are denied.
 const preflightCalls = [];
 const preflightHandler = createTelegramTestHandler({ env: ENV, fetcher: mockFetch({ calls: preflightCalls }) });
 const allowedPreflight = await preflightHandler(makePreflight());
 assert.equal(allowedPreflight.status, 204);
 assert.equal(allowedPreflight.headers.get('access-control-allow-origin'), OFFICIAL_ORIGIN);
 assertNoWildcardCors(allowedPreflight, 'allowed preflight');
+assert.equal(preflightCalls.length, 0);
+
+const privatePreviewPreflight = await preflightHandler(makePreflight({ origin: PRIVATE_PREVIEW_ORIGIN }));
+assert.equal(privatePreviewPreflight.status, 204);
+assert.equal(privatePreviewPreflight.headers.get('access-control-allow-origin'), PRIVATE_PREVIEW_ORIGIN);
+assertNoWildcardCors(privatePreviewPreflight, 'private preview preflight');
 assert.equal(preflightCalls.length, 0);
 
 const deniedOrigins = [

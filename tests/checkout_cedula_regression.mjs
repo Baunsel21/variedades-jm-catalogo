@@ -83,6 +83,7 @@ assert.equal(cleanupTypeMessage.style.display, 'none', 'Cerrar/reabrir checkout 
 const orderFields = { ...validationFields, customerCedula: { value: '  CC-987654  ' } };
 const orderContext = vm.createContext({
   $: id => orderFields[id] || null,
+  WOMPI_PUBLIC_ENVIRONMENT: 'prod',
   checkoutCityValue: () => 'Cali', selectedPayment: () => 'PSE', checkoutShipping: 0,
   getCheckoutItems: () => [{ id: 'synthetic-product', name: 'Synthetic', code: 'SYN-1', qty: 1, color: 'Azul', size: 'M' }],
   comboPriceForItem: item => item.price ?? 10,
@@ -95,7 +96,8 @@ const orderContext = vm.createContext({
 vm.runInContext(extractFunction(index, 'buildOrderPayload'), orderContext);
 const payload = JSON.parse(JSON.stringify(orderContext.buildOrderPayload()));
 assert.equal(payload.cedula, 'CC-987654', 'buildOrderPayload conserva el valor recortado para el servidor.');
-assert.equal(payload.cedula_type, 'CC', 'buildOrderPayload conserva el tipo requerido por Wompi.');
+assert.equal(payload.cedula_type, 'CC', 'buildOrderPayload conserva el tipo requerido para Wompi.');
+assert.equal(payload.environment, 'prod', 'buildOrderPayload conserva el entorno sintético del contexto.');
 assert.equal(payload.payment, 'PSE');
 assert.equal(payload.coupon_code, '', 'sin configuración confirmada no se adjunta ningún cupón al checkout.');
 
@@ -107,7 +109,7 @@ assert.match(index, /'customer-data:legal-id':payload\.cedula/);
 assert.doesNotMatch(index, /if\(payload\.cedula\)fields\['customer-data:legal-id'\]/);
 assert.match(index, /'customer-data:legal-id-type':payload\.cedula_type/);
 assert.match(index, /p_customer_cedula:payload\.cedula/);
-assert.match(index, /if\(payment!=='Contra entrega'\)\{[\s\S]*?payWithWompi\(payload\);return;/, 'PSE/Nequi/tarjeta conservan la ruta común Wompi después de validar la quote y el total.');
+assert.match(index, /if\(payment!=='Contra entrega'\)\{[\s\S]*?payWithWompi\(snapshot\);return;/, 'PSE/Nequi/tarjeta conservan la ruta común Wompi después de validar la quote y el total.');
 assert.ok(index.includes("const checkoutValidationFieldIds=['customerName','customerCedulaType','customerCedula'"));
 assert.ok(index.includes(String.raw`\u007f-\u009f`), 'La regex de UI cubre los controles C1 además de C0/DEL.');
 
@@ -116,12 +118,14 @@ const invalidGuardPos = edge.indexOf('CUSTOMER_CEDULA_INVALID');
 const handlerStart = edge.indexOf('Deno.serve(');
 const firstFetchPos = edge.indexOf('await fetch(', handlerStart);
 assert.ok(parsePos >= 0 && invalidGuardPos > parsePos && firstFetchPos > invalidGuardPos, 'La Edge valida tipo/largo/control antes de cualquier llamada remota.');
-const existingLookupPos = edge.indexOf('const existing = existingRows[0]');
-const newReferenceGuardPos = edge.indexOf('if (!existing && !customerCedula)');
-const prepareCheckoutPos = edge.indexOf('fetch(`${supabaseUrl}/rest/v1/rpc/prepare_storefront_wompi_checkout`');
-assert.ok(existingLookupPos >= 0 && newReferenceGuardPos > existingLookupPos && prepareCheckoutPos > newReferenceGuardPos, 'Una referencia nueva sin documento se rechaza antes de preparar y reservar el checkout.');
+const existingLookupPos = edge.indexOf('const initialOrderLookup = await fetchOrderByReference(supabaseUrl, serviceRoleKey, reference)');
+const newReferenceGuardPos = edge.indexOf('if (!existing && !customerCedula)', existingLookupPos);
+const reserveLockPos = edge.indexOf('requestSnapshotHash, "reserve_lock"', newReferenceGuardPos);
+const prepareCheckoutPos = edge.indexOf('requestSnapshotHash, "prepare", {', newReferenceGuardPos);
+assert.ok(existingLookupPos >= 0 && newReferenceGuardPos > existingLookupPos && reserveLockPos > newReferenceGuardPos &&
+  prepareCheckoutPos > reserveLockPos, 'Una referencia nueva sin documento se rechaza tras el lookup y antes de reservar/preparar el checkout.');
 const existingCedulaGuardPos = edge.indexOf('if (!customerCedula)', existingLookupPos);
-const terminalRetryPos = edge.indexOf('const terminalTransaction = Boolean(existingTransactionId)', existingLookupPos);
+const terminalRetryPos = edge.indexOf('existingTerminalTransaction = Boolean(existingTransactionId)', existingLookupPos);
 assert.ok(existingCedulaGuardPos > newReferenceGuardPos && terminalRetryPos > existingCedulaGuardPos, 'Una nueva tentativa sobre una referencia existente requiere cédula antes de liberar reservas terminales.');
 
 const migration = fs.readFileSync(new URL('../supabase/migrations/20261109090000_require_customer_cedula.sql', import.meta.url), 'utf8');

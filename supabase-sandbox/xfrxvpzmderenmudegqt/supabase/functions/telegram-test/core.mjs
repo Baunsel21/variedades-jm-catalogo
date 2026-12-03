@@ -1,5 +1,8 @@
 // Sandbox-only deployment. Do not use this source for Production.
-const OFFICIAL_ORIGIN = "https://8767-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer";
+const AUTHORIZED_SANDBOX_ORIGINS = new Set([
+  "https://8767-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer",
+  "https://8768-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer",
+]);
 const SANDBOX_PROJECT_URL = "https://xfrxvpzmderenmudegqt.supabase.co";
 const MAX_BODY_CHARS = 1024;
 const REQUEST_TIMEOUT_MS = 5000;
@@ -35,7 +38,7 @@ function makeHeaders(request) {
     "Access-Control-Max-Age": "300",
   });
   const origin = request.headers.get("origin");
-  if (origin === OFFICIAL_ORIGIN) headers.set("Access-Control-Allow-Origin", OFFICIAL_ORIGIN);
+  if (AUTHORIZED_SANDBOX_ORIGINS.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
   return headers;
 }
 
@@ -103,7 +106,7 @@ export function createTelegramTestHandler({
 
   return async function handleTelegramTestRequest(request) {
     const origin = request.headers.get("origin");
-    if (origin !== OFFICIAL_ORIGIN) return json(request, 403, { ok: false, error: "Origen no autorizado." });
+    if (!AUTHORIZED_SANDBOX_ORIGINS.has(origin)) return json(request, 403, { ok: false, error: "Origen no autorizado." });
 
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: makeHeaders(request) });
     if (request.method !== "POST") return json(request, 405, { ok: false, error: "Método no permitido." });

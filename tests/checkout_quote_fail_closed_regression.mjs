@@ -60,12 +60,20 @@ for (const mode of ['PSE', 'Contra entrega']) {
     const messages = [];
     const context = vm.createContext({
       $: () => null,
+      wompiRecoveryBlocksPayment: () => false,
+      hasWompiRecoveryRecord: () => false,
+      prepareWompiRecoveryGate() {},
+      cloneCheckoutSnapshotValue: value => structuredClone(value),
       checkoutShipping: 0,
       checkoutCouponCode: '',
       storefrontCouponSettingsLoaded: true,
       storefrontCouponsEnabled: true,
       onlinePaymentsEnabled: mode !== 'Contra entrega',
       getCheckoutItems: () => syntheticItems,
+      getCheckoutQuoteFingerprint: () => 'synthetic-quote-fingerprint',
+      wompiCheckoutFormStateFromPayload: payload => ({ name: payload.name, city: payload.city, phone: payload.phone, address: payload.address }),
+      wompiCheckoutCartFingerprint: items => JSON.stringify(items.map(item => [item.id, item.qty, item.color || '', item.size || '', item.price ?? null])),
+      checkoutSnapshotMatchesCurrent: () => true,
       getCheckoutValidationErrors: () => [],
       displayCheckoutValidation() { assert.fail('El fixture de formulario es válido'); },
       clearCheckoutValidation() {},
@@ -96,7 +104,7 @@ for (const mode of ['PSE', 'Contra entrega']) {
         },
       },
       updateCheckoutSummary() { assert.fail('Una quote fallida no actualiza un total con datos incompletos'); },
-      buildOrderPayload() { assert.fail('No se genera payload después de fallo de cotización'); },
+      buildOrderPayload() { return { name: 'Fixture', city: 'Cali', phone: '0000000000', address: 'Synthetic address' }; },
       payWithWompi() { wompiCalls += 1; },
       saveContraEntregaOrder() { codCalls += 1; },
       showToast(message) { messages.push(String(message)); },
@@ -122,6 +130,8 @@ for (const quoteResponse of failedQuotes) {
   const messages = [];
   const context = vm.createContext({
     onlinePaymentsEnabled: true,
+    wompiRecoveryBlocksPayment: () => false,
+    prepareWompiRecoveryGate() {},
     checkoutCouponCode: '',
     storefrontCouponSettingsLoaded: true,
     storefrontCouponsEnabled: true,
@@ -129,6 +139,7 @@ for (const quoteResponse of failedQuotes) {
     checkoutCityValue: () => 'Cali',
     location: { protocol: 'https:', hostname: 'sirevya.com.co' },
     window: { __sirevyaWompiInProgress: false },
+    activeWompiCheckoutSnapshot: undefined,
     getCheckoutItems: () => syntheticItems,
     currentCheckoutCouponQuote: () => null,
     checkoutDisplayPricing: () => ({ isCouponQuote: false, subtotal: 10000, discountTotal: 0, total: 10000 }),
@@ -136,6 +147,7 @@ for (const quoteResponse of failedQuotes) {
     setCheckoutCouponStatus() {},
     setCheckoutServerQuote() {},
     clearCheckoutServerQuote() {},
+    clearWompiReturnNotice() {},
     updateShipping() {},
     storefrontRpcWithTimeout: async (name) => {
       assert.equal(name, 'get_storefront_cart_quote');

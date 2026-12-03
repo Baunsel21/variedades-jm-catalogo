@@ -12,12 +12,10 @@ async function runCase({response, modalOpen = false}) {
   const calls = {rpc: 0, sync: 0, update: 0, warn: 0, syncedEnabled: null, syncedCities: null, rpcName: null};
   let context;
   const sandbox = {
-    sb: {
-      rpc: async name => {
-        calls.rpc += 1;
-        calls.rpcName = name;
-        return response;
-      }
+    storefrontRpcWithTimeout: async name => {
+      calls.rpc += 1;
+      calls.rpcName = name;
+      return response;
     },
     codPaymentEnabled: true,
     codAllowedCities: ['cali'],
