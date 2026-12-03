@@ -1,0 +1,98 @@
+name: Deploy Telegram dispatcher Sandbox
+
+on:
+  push:
+    branches:
+      - fix/sandbox-wompi-reference-read-20261202
+    paths:
+      - 'supabase/functions/telegram-dispatch/**'
+      - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-sandbox-telegram-dispatch
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/fix/sandbox-wompi-reference-read-20261202'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: sirevya-supabase-sandbox
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: xfrxvpzmderenmudegqt
+      FUNCTION_SLUG: telegram-dispatch
+    steps:
+      - name: Check out the exact selected deployment commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify Sandbox-only scope and internal authentication
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/fix/sandbox-wompi-reference-read-20261202"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -n "${SUPABASE_ACCESS_TOKEN:-}"
+          test "$SUPABASE_PROJECT_REF" = "xfrxvpzmderenmudegqt"
+          test "$FUNCTION_SLUG" = "telegram-dispatch"
+          function_dir="supabase/functions/${FUNCTION_SLUG}"
+          test -s "$function_dir/index.ts"
+          test -s "$function_dir/core.mjs"
+          printf '%s\n' core.mjs index.ts | LC_ALL=C sort > expected-bundle.txt
+          find "$function_dir" -type f -printf '%P\n' | LC_ALL=C sort > actual-bundle.txt
+          diff -u expected-bundle.txt actual-bundle.txt
+          grep -q 'get_sirevya_telegram_dispatch_secret' "$function_dir/core.mjs"
+          grep -q 'p_dispatch_lock_token' "$function_dir/core.mjs"
+          grep -q 'TELEGRAM_BOT_TOKEN' "$function_dir/core.mjs"
+          grep -q 'TELEGRAM_CHAT_ID' "$function_dir/core.mjs"
+          sha256sum "$function_dir/index.ts" "$function_dir/core.mjs"
+      - name: Run dispatcher safety regressions
+        run: |
+          node tests/telegram_dispatch_worker_regression.mjs
+          node tests/telegram_dispatch_synthetic_e2e_regression.mjs
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.1.0
+      - name: Deploy only the Sandbox Telegram dispatcher
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase functions deploy "$FUNCTION_SLUG" \
+            --no-verify-jwt \
+            --remote="$SUPABASE_PROJECT_REF" \
+            --yes
+      - name: Verify deployed status and JWT policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          metadata_url="https://api.supabase.com/v1/projects/${SUPABASE_PROJECT_REF}/functions/${FUNCTION_SLUG}"
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            -H "Accept: application/json" "$metadata_url" |
+            jq -e '.status == "ACTIVE" and .verify_jwt == false' >/dev/null
+          echo 'Sandbox dispatcher is ACTIVE with its internal-auth-only deployment policy.'
+      - name: Download and compare the deployed source
+        shell: bash
+        run: |
+          set -euo pipefail
+          remote_dir="$(mktemp -d)"
+          trap 'rm -rf "$remote_dir"' EXIT
+          mkdir -p "$remote_dir/supabase"
+          printf 'project_id = "%s"\n' "$SUPABASE_PROJECT_REF" > "$remote_dir/supabase/config.toml"
+          (cd "$remote_dir" && supabase functions download "$FUNCTION_SLUG" \
+            --remote="$SUPABASE_PROJECT_REF" --use-api --yes)
+          expected="supabase/functions/${FUNCTION_SLUG}"
+          actual="$remote_dir/supabase/functions/${FUNCTION_SLUG}"
+          find "$expected" -type f -printf '%P\n' | LC_ALL=C sort > expected-bundle.txt
+          find "$actual" -type f -printf '%P\n' | LC_ALL=C sort > actual-bundle.txt
+          diff -u expected-bundle.txt actual-bundle.txt
+          for f in index.ts core.mjs; do cmp --silent "$expected/$f" "$actual/$f"; done
+          sha256sum "$expected/index.ts" "$actual/index.ts" "$expected/core.mjs" "$actual/core.mjs"
+          echo 'Sandbox dispatcher source matches the selected commit byte-for-byte.'

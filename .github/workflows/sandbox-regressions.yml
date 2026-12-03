@@ -11,6 +11,7 @@ on:
       - 'tests/sandbox_checkout_deploy_workflow_guard_regression.mjs'
       - '.github/workflows/deploy-wompi-create-checkout-sandbox.yml'
       - '.github/workflows/deploy-admin-wompi-sandbox-recovery.yml'
+      - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
       - 'admin.html'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
@@ -46,6 +47,9 @@ on:
       - 'tests/telegram_admin_ui_regression.mjs'
       - 'tests/telegram_dispatch_deploy_config_regression.mjs'
       - 'tests/telegram_dispatch_worker_regression.mjs'
+      - 'tests/telegram_dispatch_synthetic_e2e_regression.mjs'
+      - 'tests/telegram_notification_uncertain_quarantine_regression.sql'
+      - 'tests/telegram_test_sandbox_origin_regression.mjs'
       - 'tests/telegram_optional_inventory_movements_regression.sql'
       - 'tests/telegram_scheduler_local_regression.sql'
       - 'tests/telegram_test_edge_regression.mjs'
@@ -78,6 +82,7 @@ on:
       - 'tests/sandbox_checkout_deploy_workflow_guard_regression.mjs'
       - '.github/workflows/deploy-wompi-create-checkout-sandbox.yml'
       - '.github/workflows/deploy-admin-wompi-sandbox-recovery.yml'
+      - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
       - 'admin.html'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
@@ -113,6 +118,9 @@ on:
       - 'tests/telegram_admin_ui_regression.mjs'
       - 'tests/telegram_dispatch_deploy_config_regression.mjs'
       - 'tests/telegram_dispatch_worker_regression.mjs'
+      - 'tests/telegram_dispatch_synthetic_e2e_regression.mjs'
+      - 'tests/telegram_notification_uncertain_quarantine_regression.sql'
+      - 'tests/telegram_test_sandbox_origin_regression.mjs'
       - 'tests/telegram_optional_inventory_movements_regression.sql'
       - 'tests/telegram_scheduler_local_regression.sql'
       - 'tests/telegram_test_edge_regression.mjs'
@@ -185,10 +193,14 @@ jobs:
         run: node tests/telegram_vault_environment_isolation_regression.mjs
       - name: Telegram dispatcher worker
         run: node tests/telegram_dispatch_worker_regression.mjs
+      - name: Telegram dispatcher synthetic end-to-end regression
+        run: node tests/telegram_dispatch_synthetic_e2e_regression.mjs
       - name: Telegram admin UI
         run: node tests/telegram_admin_ui_regression.mjs
       - name: Telegram manual test endpoint
         run: node tests/telegram_test_edge_regression.mjs
+      - name: Telegram Sandbox origin allowlist
+        run: node tests/telegram_test_sandbox_origin_regression.mjs
       - name: Telegram dispatcher deploy configuration
         run: node tests/telegram_dispatch_deploy_config_regression.mjs
       - name: Telegram Sandbox migration workdir isolation

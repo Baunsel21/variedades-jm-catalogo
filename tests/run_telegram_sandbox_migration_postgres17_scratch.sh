@@ -6,6 +6,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 BASE_MIGRATION="$ROOT/supabase/migrations/20261109055000_telegram_notification_outbox.sql"
 SANDBOX_MIGRATION="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129222307_sandbox_telegram_enqueue_source_table_fix_20261129.sql"
+UNCERTAIN_MIGRATION="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203060243_sandbox_telegram_uncertain_delivery_quarantine_20261203.sql"
+LOCK_MIGRATION="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203062748_sandbox_telegram_dispatch_lock_claim_guard_20261203.sql"
+UNCERTAIN_REGRESSION="$ROOT/tests/telegram_notification_uncertain_quarantine_regression.sql"
 DB="sirevya_telegram_sandbox_migration_${RANDOM}_$$_$(date +%s)"
 
 if ! command -v psql >/dev/null 2>&1; then echo "FAIL: se requiere psql para PostgreSQL 17 aislado." >&2; exit 2; fi
@@ -29,7 +32,7 @@ else
 fi
 cleanup(){ db_drop; }
 trap cleanup EXIT
-for f in "$BASE_MIGRATION" "$SANDBOX_MIGRATION" "$ROOT/tests/fixtures/telegram_outbox_schema.sql" "$ROOT/tests/telegram_sandbox_migration_isolation_regression.sql"; do
+for f in "$BASE_MIGRATION" "$SANDBOX_MIGRATION" "$UNCERTAIN_MIGRATION" "$LOCK_MIGRATION" "$UNCERTAIN_REGRESSION" "$ROOT/tests/fixtures/telegram_outbox_schema.sql" "$ROOT/tests/telegram_sandbox_migration_isolation_regression.sql"; do
   [[ -f "$f" ]] || { echo "FAIL: archivo requerido ausente: ${f#"$ROOT/"}" >&2; exit 2; }
 done
 db_create
@@ -40,7 +43,12 @@ run_sql "$ROOT/tests/fixtures/telegram_outbox_schema.sql"
 run_sql "$BASE_MIGRATION"
 run_sql "$SANDBOX_MIGRATION"
 run_sql "$SANDBOX_MIGRATION"
+run_sql "$UNCERTAIN_MIGRATION"
+run_sql "$UNCERTAIN_MIGRATION"
+run_sql "$LOCK_MIGRATION"
+run_sql "$LOCK_MIGRATION"
 run_sql "$ROOT/tests/telegram_sandbox_migration_isolation_regression.sql"
+run_sql "$UNCERTAIN_REGRESSION"
 db_drop
 trap - EXIT
 printf 'PASS: Telegram Sandbox-only migration applied twice on disposable PostgreSQL 17; source table and dedupe verified; DB dropped; no external connections.\n'

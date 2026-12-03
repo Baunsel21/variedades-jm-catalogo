@@ -12,7 +12,7 @@ const chatId = "-1001234567890";
 const claimToken = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const dispatchLockToken = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const env = {
-  SUPABASE_URL: "https://hnlbbtnfmbnbkcgegufa.supabase.co",
+  SUPABASE_URL: "https://xfrxvpzmderenmudegqt.supabase.co",
   SIREVYA_ADMIN_URL: "https://sirevya.com.co/admin.html",
   SUPABASE_SECRET_KEYS: JSON.stringify({ default: serviceKey }),
   TELEGRAM_BOT_TOKEN: botToken,
@@ -35,7 +35,7 @@ function rpcNameFromUrl(url) {
   return new URL(url).pathname.split("/").at(-1);
 }
 
-function rpcFetcher({ rows = [], telegramStatus = 200, telegramJson = { ok: true, result: { message_id: 919191 } }, networkFail = false, projectUrl = env.SUPABASE_URL, claimFailure = false, env: envOverride = env } = {}) {
+function rpcFetcher({ rows = [], telegramStatus = 200, telegramJson = { ok: true, result: { message_id: 919191 } }, networkFail = false, projectUrl = env.SUPABASE_URL, claimFailure = false, completeFailure = false, completeResult = true, quarantineFailure = false, malformedTelegramBody = false, env: envOverride = env } = {}) {
   const calls = [];
   const loggerEvents = [];
   const fetcher = async (url, options = {}) => {
@@ -48,11 +48,17 @@ function rpcFetcher({ rows = [], telegramStatus = 200, telegramJson = { ok: true
       if (name === "claim_sirevya_telegram_notifications") {
         calls.at(-1).args = args;
         if (claimFailure) return new Response("synthetic claim failure", { status: 503 });
-        return Response.json(rows);
+        return Response.json(args.p_dispatch_lock_token === dispatchLockToken ? rows : []);
       }
       if (name === "complete_sirevya_telegram_notification") {
         calls.at(-1).args = args;
-        return Response.json(args.p_claim_token === claimToken);
+        if (completeFailure) return new Response("synthetic completion failure", { status: 503 });
+        return Response.json(completeResult && args.p_claim_token === claimToken);
+      }
+      if (name === "quarantine_sirevya_telegram_notification") {
+        calls.at(-1).args = args;
+        if (quarantineFailure) return new Response("synthetic quarantine failure", { status: 503 });
+        return Response.json("uncertain");
       }
       if (name === "retry_sirevya_telegram_notification") {
         calls.at(-1).args = args;
@@ -68,6 +74,7 @@ function rpcFetcher({ rows = [], telegramStatus = 200, telegramJson = { ok: true
       if (networkFail) throw new TypeError("synthetic transport failure with secret-bearing details");
       const optionsBody = JSON.parse(options.body);
       calls.at(-1).telegramBody = optionsBody;
+      if (malformedTelegramBody) return new Response("not-json", { status: telegramStatus, headers: { "Content-Type": "text/plain" } });
       if (telegramStatus >= 400 && !telegramJson.ok) return Response.json(telegramJson, { status: telegramStatus });
       return Response.json(telegramJson, { status: telegramStatus });
     }
@@ -442,13 +449,25 @@ assert.equal(formatTelegramNotification({ event_type: "unknown.event", payload: 
   assert.equal(failedClaim.calls.some((call) => call.url.startsWith("https://api.telegram.org/")), false);
 }
 
+// A syntactically valid but unowned scheduler token cannot claim or send notifications.
+{
+  const unownedLockToken = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const unownedLock = rpcFetcher({ rows: [orderRow] });
+  const response = await unownedLock.handler(request({ action: "dispatch", lock_token: unownedLockToken }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, claimed: 0, sent: 0, retrying: 0, uncertain: 0, dead: 0, skipped: 0 });
+  const claimCall = unownedLock.calls.find((call) => rpcNameFromUrl(call.url) === "claim_sirevya_telegram_notifications");
+  assert.deepEqual(claimCall.args, { p_limit: 5, p_lease_seconds: 600, p_dispatch_lock_token: unownedLockToken });
+  assert.equal(unownedLock.calls.some((call) => call.url.startsWith("https://api.telegram.org/")), false);
+}
+
 // Successful dispatch uses only the two approved secrets, sends allowlisted text, and marks the outbox row.
 {
   const { calls, loggerEvents, handler } = rpcFetcher({ rows: [orderRow] });
   const response = await handler(request());
   const result = await response.json();
   assert.equal(response.status, 200);
-  assert.deepEqual(result, { ok: true, claimed: 1, sent: 1, retrying: 0, dead: 0, skipped: 0 });
+  assert.deepEqual(result, { ok: true, claimed: 1, sent: 1, retrying: 0, uncertain: 0, dead: 0, skipped: 0 });
   const telegramCall = calls.find((call) => call.url.startsWith("https://api.telegram.org/"));
   const rpcCall = calls.find((call) => call.url.includes("/rest/v1/rpc/"));
   const claimCall = calls.find((call) => rpcNameFromUrl(call.url) === "claim_sirevya_telegram_notifications");
@@ -456,7 +475,7 @@ assert.equal(formatTelegramNotification({ event_type: "unknown.event", payload: 
   const releaseCall = calls.find((call) => rpcNameFromUrl(call.url) === "release_sirevya_telegram_dispatch_lock");
   assert.ok(telegramCall);
   assert.ok(releaseCall);
-  assert.deepEqual(claimCall.args, { p_limit: 5, p_lease_seconds: 600 });
+  assert.deepEqual(claimCall.args, { p_limit: 5, p_lease_seconds: 600, p_dispatch_lock_token: dispatchLockToken });
   assert.equal(completeCall.args.p_claim_token, claimToken);
   assert.equal(releaseCall.args.p_lock_token, dispatchLockToken);
   assert.equal(rpcCall.options.headers.apikey, serviceKey);
@@ -513,14 +532,14 @@ assert.equal(formatTelegramNotification({ event_type: "unknown.event", payload: 
   assert.equal(JSON.stringify(loggerEvents).includes("sensitive response must not be logged"), false);
 }
 
-// Telegram 5xx retries; permanent 401 is placed in the dead-letter state.
+// A Telegram 5xx is uncertain; permanent 401 remains a definitive rejection.
 {
   const transient = rpcFetcher({ rows: [{ ...orderRow, event_type: "payment.rejected" }], telegramStatus: 503, telegramJson: { ok: false } });
   const transientResult = await (await transient.handler(request())).json();
-  assert.equal(transientResult.retrying, 1);
-  const transientRetry = transient.calls.find((call) => rpcNameFromUrl(call.url) === "retry_sirevya_telegram_notification");
-  assert.equal(transientRetry.args.p_error_code, "telegram_server_error");
-  assert.equal(transientRetry.args.p_retryable, true);
+  assert.equal(transientResult.uncertain, 1);
+  assert.equal(transient.calls.some((call) => rpcNameFromUrl(call.url) === "retry_sirevya_telegram_notification"), false);
+  const transientQuarantine = transient.calls.find((call) => rpcNameFromUrl(call.url) === "quarantine_sirevya_telegram_notification");
+  assert.equal(transientQuarantine.args.p_claim_token, claimToken);
 
   const permanent = rpcFetcher({ rows: [{ ...orderRow, event_type: "payment.error" }], telegramStatus: 401, telegramJson: { ok: false, description: "never log this" } });
   const permanentResult = await (await permanent.handler(request())).json();
@@ -531,15 +550,35 @@ assert.equal(formatTelegramNotification({ event_type: "unknown.event", payload: 
   assert.equal(JSON.stringify(permanent.loggerEvents).includes("never log this"), false);
 }
 
-// Transport failures are recorded as retryable without logging provider details.
+// Transport failures are quarantined without logging provider details or retrying blindly.
 {
   const { calls, loggerEvents, handler } = rpcFetcher({ rows: [{ ...orderRow, event_type: "inventory.stockout" }], networkFail: true });
   const result = await (await handler(request())).json();
-  assert.equal(result.retrying, 1);
-  const retry = calls.find((call) => rpcNameFromUrl(call.url) === "retry_sirevya_telegram_notification");
-  assert.equal(retry.args.p_error_code, "network");
-  assert.equal(retry.args.p_retryable, true);
+  assert.equal(result.uncertain, 1);
+  const quarantine = calls.find((call) => rpcNameFromUrl(call.url) === "quarantine_sirevya_telegram_notification");
+  assert.equal(quarantine.args.p_message_id, null);
+  assert.equal(calls.some((call) => rpcNameFromUrl(call.url) === "retry_sirevya_telegram_notification"), false);
   assert.equal(JSON.stringify(loggerEvents).includes("synthetic transport failure"), false);
+}
+
+// If Telegram returns success but DB completion fails or rejects the lease, persist uncertainty with the provider message id.
+for (const options of [{ completeFailure: true }, { completeResult: false }]) {
+  const { calls, handler } = rpcFetcher({ rows: [{ ...orderRow, event_type: "payment.approved" }], ...options });
+  const result = await (await handler(request())).json();
+  assert.equal(result.sent, 0);
+  assert.equal(result.uncertain, 1);
+  const quarantine = calls.find((call) => rpcNameFromUrl(call.url) === "quarantine_sirevya_telegram_notification");
+  assert.equal(quarantine.args.p_message_id, "919191");
+  assert.equal(calls.some((call) => rpcNameFromUrl(call.url) === "retry_sirevya_telegram_notification"), false);
+}
+
+// HTTP 200 without a parseable receipt is also quarantined because acceptance cannot be disproved.
+{
+  const { calls, handler } = rpcFetcher({ rows: [{ ...orderRow, event_type: "payment.approved" }], malformedTelegramBody: true });
+  const result = await (await handler(request())).json();
+  assert.equal(result.uncertain, 1);
+  assert.equal(calls.some((call) => rpcNameFromUrl(call.url) === "quarantine_sirevya_telegram_notification"), true);
+  assert.equal(calls.some((call) => rpcNameFromUrl(call.url) === "retry_sirevya_telegram_notification"), false);
 }
 
 // A claim without a valid ownership token is never sent or mutated by the worker.
