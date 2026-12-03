@@ -57,6 +57,7 @@ const brandSave = run(extract('saveBrand'), {
     businessIcon: { files: [{ size: 100, name: 'brand.png' }] },
   }[id] || null),
   uploadImageToR2: (_path, _file, isCurrent) => { assert.equal(isCurrent(), true); uploadStarted.resolve(); return uploadResult.promise; },
+  isLegacyIcoBrandFile: () => false,
   publicWorkerImage: value => `/local/${value}`, storeAdminBrandCache() { localWrites++; },
   localStorage: { setItem() { localWrites++; } }, applyBrand() { brandApplyCalls++; },
   toast() { brandToasts++; }, alert() {},

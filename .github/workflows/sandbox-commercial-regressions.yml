@@ -1,0 +1,109 @@
+name: Sirevya Sandbox commercial regressions
+
+on:
+  push:
+    branches:
+      - fix/sandbox-wompi-reference-read-20261202
+    paths:
+      - '.github/workflows/sandbox-commercial-regressions.yml'
+      - 'index.html'
+      - 'admin.html'
+      - 'sandbox/index.html'
+      - 'sandbox/index.sandbox.html'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203175641_restore_storefront_rpcs_sandbox_20261203.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203190000_sandbox_cod_customer_cedula_type.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203191600_sandbox_finalizer_reject_ambiguous_variant_matches.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203191700_sandbox_storefront_quote_normalized_city_guard_20261203.sql'
+      - 'tests/admin_*_regression.mjs'
+      - '!tests/admin_*wompi*_regression.mjs'
+      - '!tests/admin_*telegram*_regression.mjs'
+      - '!tests/admin_account_session_race_regression.mjs'
+      - 'tests/catalog_*_regression.mjs'
+      - 'tests/category_reorder_atomic_regression.mjs'
+      - 'tests/coupons_admin_fail_closed_regression.mjs'
+      - 'tests/financial_costs_supplier_links_regression.mjs'
+      - 'tests/floating_promotions_ui_regression.mjs'
+      - 'tests/order_tracking_admin_ui_regression.mjs'
+      - 'tests/promotion_admin_legacy_fallback_regression.mjs'
+      - 'tests/storefront_cod_*_regression.mjs'
+      - 'tests/checkout_quote_success_contract_regression.mjs'
+      - 'tests/fixtures/cod_cedula_type_rpc_scratch.sql'
+      - 'tests/fixtures/sandbox_storefront_rpc_restore_setup.sql'
+      - 'tests/cod_cedula_type_rpc_scratch_regression.sql'
+      - 'tests/sandbox_storefront_cart_quote_city_guard_regression.sql'
+      - 'tests/sandbox_storefront_rpc_restore_regression.sql'
+      - 'tests/run_cod_cedula_type_rpc_scratch.sh'
+      - 'tests/run_sandbox_inventory_finalizer_variant_ambiguity_scratch.sh'
+      - 'tests/run_sandbox_storefront_rpc_restore_scratch.sh'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sandbox-commercial-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  commercial-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sirevya_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      SCRATCH_PGHOST: 127.0.0.1
+      SCRATCH_PGPORT: '5432'
+      SCRATCH_PGUSER: postgres
+      SCRATCH_PGPASSWORD: sirevya_scratch_only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Run Sandbox storefront RPC restore and normalized-city guard (PostgreSQL 17)
+        run: bash tests/run_sandbox_storefront_rpc_restore_scratch.sh
+      - name: Run COD document-type persistence and idempotency (PostgreSQL 17)
+        run: bash tests/run_cod_cedula_type_rpc_scratch.sh
+      - name: Run inventory variant ambiguity and idempotency (PostgreSQL 17)
+        run: bash tests/run_sandbox_inventory_finalizer_variant_ambiguity_scratch.sh
+      - name: Run commercial UI and administration regressions (excluding Wompi and Telegram)
+        shell: bash
+        run: |
+          shopt -s nullglob
+          for test in \
+            tests/admin_*_regression.mjs \
+            tests/catalog_*_regression.mjs \
+            tests/category_reorder_atomic_regression.mjs \
+            tests/coupons_admin_fail_closed_regression.mjs \
+            tests/financial_costs_supplier_links_regression.mjs \
+            tests/floating_promotions_ui_regression.mjs \
+            tests/order_tracking_admin_ui_regression.mjs \
+            tests/promotion_admin_legacy_fallback_regression.mjs \
+            tests/storefront_cod_*_regression.mjs \
+            tests/checkout_quote_success_contract_regression.mjs; do
+            name="${test##*/}"
+            if [[ "$name" =~ [Ww][Oo][Mm][Pp][Ii]|[Tt][Ee][Ll][Ee][Gg][Rr][Aa][Mm] ]]; then
+              continue
+            fi
+            if [[ "$name" == "admin_account_session_race_regression.mjs" ]]; then
+              echo "SKIP: el harness de esta prueba termina en un top-level await sin iniciar la carga aislada; no se atribuye a un defecto de la aplicación ni se cuenta como aprobada."
+              continue
+            fi
+            echo "=== ${name} ==="
+            node "$test"
+          done

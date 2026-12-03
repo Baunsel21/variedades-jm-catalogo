@@ -72,6 +72,70 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public','pg_temp' AS $$
   WHERE p.user_id=(SELECT s.admin_user_id FROM public.store_settings s WHERE s.id=1)
 $$;
 
+-- Implementación mínima de fixture que conserva el defecto pre-normalización:
+-- sirve para probar que el wrapper valida el destino antes de delegar.
+CREATE FUNCTION public.normalize_storefront_delivery_city(p_value text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+SET search_path TO 'pg_catalog'
+AS $function$
+  SELECT btrim(regexp_replace(
+    regexp_replace(normalize(lower(btrim(coalesce(p_value,''))),NFD),U&'[\0300-\036f]','','g'),
+    '[[:space:],.]+',' ','g'
+  ));
+$function$;
+REVOKE ALL ON FUNCTION public.normalize_storefront_delivery_city(text) FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE FUNCTION public.get_storefront_cart_quote(p_items jsonb,p_city text DEFAULT ''::text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public','pg_temp'
+AS $function$
+DECLARE
+  v_city text:=btrim(coalesce(p_city,''));
+  v_normalized_city text;
+BEGIN
+  IF v_city='' THEN
+    RETURN jsonb_build_object('success',false,'message','Selecciona tu ciudad para calcular el envío correctamente.');
+  END IF;
+  v_normalized_city:=public.normalize_storefront_delivery_city(v_city);
+  IF v_normalized_city IN ('cali','santiago de cali','cali valle del cauca') THEN
+    RETURN jsonb_build_object('success',true,'city',v_normalized_city,'shipping',0,
+                              'destination_status','cali_free','fixture_implementation','city-aware-quote');
+  END IF;
+  RETURN jsonb_build_object('success',true,'city',v_normalized_city,'shipping',15000,
+                            'destination_status','fallback','fixture_implementation','city-aware-quote');
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.get_storefront_cart_quote(jsonb,text) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.get_storefront_cart_quote(jsonb,text) TO anon,authenticated,service_role;
+
+CREATE FUNCTION public.get_storefront_cart_quote_with_coupon(
+  p_items jsonb,p_city text,p_coupon_code text,p_customer_email text,p_customer_phone text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog','public','pg_temp'
+AS $function$
+DECLARE
+  v_quote jsonb;
+BEGIN
+  v_quote:=public.get_storefront_cart_quote(p_items,p_city);
+  IF coalesce((v_quote->>'success')::boolean,false) IS DISTINCT FROM true THEN
+    RETURN v_quote||jsonb_build_object('code','QUOTE_INVALID');
+  END IF;
+  RETURN v_quote||jsonb_build_object('coupon_id',NULL,'coupon_code',NULL,'coupon_discount_total',0);
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.get_storefront_cart_quote_with_coupon(jsonb,text,text,text,text)
+  FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.get_storefront_cart_quote_with_coupon(jsonb,text,text,text,text)
+  TO anon,authenticated,service_role;
+
 INSERT INTO auth.users(id) VALUES
  ('00000000-0000-4000-8000-000000000001'),
  ('00000000-0000-4000-8000-000000000002');
