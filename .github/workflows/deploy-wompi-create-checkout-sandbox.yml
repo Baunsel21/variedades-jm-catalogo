@@ -12,9 +12,23 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/sandbox/wompi-exceptional-approved-recovery-20261129'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/sandbox/wompi-exceptional-approved-recovery-20261129' || github.ref == 'refs/heads/fix/sandbox-wompi-reference-read-20261202'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sirevya_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     environment:
       name: sirevya-supabase-sandbox
     env:
@@ -27,12 +41,31 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Set up Node for focused Sandbox regressions
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run focused checkout regressions
+        run: |
+          node tests/wompi_sandbox_cancel_origin_runtime_regression.mjs
+          node tests/sandbox_checkout_deploy_workflow_guard_regression.mjs
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Run Sandbox storefront PostgreSQL 17 scratch regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_sandbox_storefront_rpc_restore_scratch.sh
       - name: Verify Sandbox-only scope and exact bundle
         shell: bash
         run: |
           set -euo pipefail
           case "$GITHUB_REF" in
-            refs/heads/main|refs/heads/sandbox/wompi-exceptional-approved-recovery-20261129) ;;
+            refs/heads/main|refs/heads/sandbox/wompi-exceptional-approved-recovery-20261129|refs/heads/fix/sandbox-wompi-reference-read-20261202) ;;
             *) echo "Ref not authorized for Sandbox deploy."; exit 1 ;;
           esac
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"

@@ -233,6 +233,7 @@ const WOMPI_CANCEL_ALLOWED_ORIGINS = new Set([
   "https://wompi-test-binvgxmd.manus.space",
   "https://8765-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer",
   "https://8767-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer",
+  "https://8768-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer",
   "https://sirevya.com.co",
   "https://www.sirevya.com.co",
 ]);

@@ -4,10 +4,11 @@ import { readFileSync } from 'node:fs';
 const deploy = readFileSync(new URL('../.github/workflows/deploy-wompi-create-checkout-sandbox.yml', import.meta.url), 'utf8');
 const ci = readFileSync(new URL('../.github/workflows/sandbox-regressions.yml', import.meta.url), 'utf8');
 const branch = 'sandbox/wompi-exceptional-approved-recovery-20261129';
+const taskBranch = 'fix/sandbox-wompi-reference-read-20261202';
 
 assert.match(deploy, /workflow_dispatch:/, 'El despliegue debe ser siempre manual');
-assert.match(deploy, new RegExp(`github\\.ref == 'refs/heads/main' \\|\\| github\\.ref == 'refs/heads/${branch}'`), 'Solo main o la rama exacta del PR pueden habilitar el job');
-assert.match(deploy, new RegExp(`refs/heads/main\\|refs/heads/${branch}`), 'El shell debe volver a validar la allowlist de refs');
+assert.match(deploy, new RegExp(`github\\.ref == 'refs/heads/main' \\|\\| github\\.ref == 'refs/heads/${branch}' \\|\\| github\\.ref == 'refs/heads/${taskBranch}'`), 'Solo refs exactos permitidos pueden habilitar el job');
+assert.match(deploy, new RegExp(`refs/heads/main\\|refs/heads/${branch}\\|refs/heads/${taskBranch}`), 'El shell debe volver a validar la allowlist de refs');
 assert.match(deploy, /SUPABASE_PROJECT_REF: xfrxvpzmderenmudegqt/);
 assert.match(deploy, /FUNCTION_SLUG: wompi-create-checkout-sandbox/);
 assert.match(deploy, /test "\$SUPABASE_PROJECT_REF" = "xfrxvpzmderenmudegqt"/);
