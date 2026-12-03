@@ -31,6 +31,7 @@ on:
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211806_sandbox_optimize_rls_initplans.sql'
       - 'supabase/migrations/20261203212000_expenses_supplier_policy_deduplication.sql'
       - 'supabase/migrations/20261203213000_optimize_rls_initplans.sql'
+      - 'supabase/migrations/20261203213500_restore_product_cost_profile_product_owner_guard.sql'
       - 'tests/run_financial_costs_supplier_scratch.sh'
       - 'tests/fixtures/admin_commercial_rpc_scratch_setup.sql'
       - 'tests/admin_commercial_rpc_acl_scratch_regression.sql'
