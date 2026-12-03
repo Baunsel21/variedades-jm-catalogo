@@ -18,6 +18,8 @@ on:
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210705_sandbox_revoke_internal_table_grants_20261203.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203212000_sandbox_expenses_supplier_policy_and_trigger_acl.sql'
       - 'supabase/migrations/20261203212000_expenses_supplier_policy_deduplication.sql'
+      - 'supabase/migrations/20261203213000_optimize_rls_initplans.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203213000_sandbox_optimize_rls_initplans.sql'
       - 'tests/run_financial_costs_supplier_scratch.sh'
       - 'tests/admin_*_regression.mjs'
       - '!tests/admin_*wompi*_regression.mjs'
