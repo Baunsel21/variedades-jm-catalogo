@@ -14,6 +14,22 @@ on:
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203190000_sandbox_cod_customer_cedula_type.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203191600_sandbox_finalizer_reject_ambiguous_variant_matches.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203191700_sandbox_storefront_quote_normalized_city_guard_20261203.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203202314_sandbox_admin_commercial_rpc_repair.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210500_sandbox_admin_core_relations.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210600_sandbox_admin_suppliers_expenses.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210700_sandbox_financial_cost_profiles.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210800_sandbox_admin_sales_archive.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210900_sandbox_admin_history_archive.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211000_sandbox_admin_inventory_rpcs.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211100_sandbox_admin_cod_order_status_rpc.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211400_sandbox_admin_financial_rpc_acl_fix.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211600_sandbox_admin_trigger_helper_acl_fix.sql'
+      - 'tests/fixtures/admin_commercial_rpc_scratch_setup.sql'
+      - 'tests/admin_commercial_rpc_acl_scratch_regression.sql'
+      - 'tests/run_admin_commercial_rpc_scratch.sh'
+      - 'tests/fixtures/admin_inventory_order_scratch_setup.sql'
+      - 'tests/admin_inventory_order_rpcs_scratch_regression.sql'
+      - 'tests/run_admin_inventory_order_scratch.sh'
       - 'tests/admin_*_regression.mjs'
       - '!tests/admin_*wompi*_regression.mjs'
       - '!tests/admin_*telegram*_regression.mjs'
@@ -75,6 +91,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
+      - name: Run admin categories, shipping and coupons RPC regressions (PostgreSQL 17)
+        run: bash tests/run_admin_commercial_rpc_scratch.sh
+      - name: Run admin inventory, POS sales, archive and COD RPC regressions (PostgreSQL 17)
+        run: bash tests/run_admin_inventory_order_scratch.sh
       - name: Run Sandbox storefront RPC restore and normalized-city guard (PostgreSQL 17)
         run: bash tests/run_sandbox_storefront_rpc_restore_scratch.sh
       - name: Run COD document-type persistence and idempotency (PostgreSQL 17)
