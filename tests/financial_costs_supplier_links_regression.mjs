@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 
 const migration = readFileSync('supabase/migrations/20261116010000_financial_costs_supplier_links.sql', 'utf8');
 const policyCleanup = readFileSync('supabase/migrations/20261203212000_expenses_supplier_policy_deduplication.sql', 'utf8');
+const sandboxTriggerAcl = readFileSync('supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211650_sandbox_admin_trigger_helper_acl_fix_20261203.sql', 'utf8');
+const financialScratch = readFileSync('tests/run_financial_costs_supplier_scratch.sh', 'utf8');
 const rlsOptimization = readFileSync('supabase/migrations/20261203213000_optimize_rls_initplans.sql', 'utf8');
 const sandboxRlsOptimization = readFileSync('supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203211806_sandbox_optimize_rls_initplans.sql', 'utf8');
 const admin = readFileSync('admin.html', 'utf8');
@@ -51,8 +53,16 @@ assert.ok(rlsOptimization.includes('AND EXISTS (SELECT 1 FROM public.products p'
 assert.match(rlsOptimization, /p\.user_id = \(SELECT auth\.uid\(\)\)/);
 assert.match(sandboxRlsOptimization, /p\.user_id = \(SELECT auth\.uid\(\)\)/);
 assert.match(policyCleanup, /EXPENSE_SUPPLIER_OWNER_MISMATCH/);
-assert.ok(policyCleanup.includes('REVOKE ALL ON FUNCTION public._sirevya_expense_supplier_owner() FROM PUBLIC, anon, authenticated;'));
-assert.ok(policyCleanup.includes('REVOKE ALL ON FUNCTION public._sirevya_record_product_cost_history() FROM PUBLIC, anon, authenticated;'));
+assert.ok(policyCleanup.includes('REVOKE ALL ON FUNCTION public._sirevya_expense_supplier_owner() FROM PUBLIC, anon, authenticated, service_role;'));
+assert.ok(policyCleanup.includes('REVOKE ALL ON FUNCTION public._sirevya_record_product_cost_history() FROM PUBLIC, anon, authenticated, service_role;'));
+assert.doesNotMatch(policyCleanup, /GRANT EXECUTE ON FUNCTION public\._sirevya_(?:expense_supplier_owner|record_product_cost_history)\(\)[^;]*service_role/);
+assert.ok(sandboxTriggerAcl.includes('REVOKE ALL ON FUNCTION public._sirevya_expense_supplier_owner() FROM PUBLIC, anon, authenticated, service_role;'));
+assert.ok(sandboxTriggerAcl.includes('REVOKE ALL ON FUNCTION public._sirevya_record_product_cost_history() FROM PUBLIC, anon, authenticated, service_role;'));
+assert.ok(financialScratch.includes('20261116030000_restrict_financial_trigger_functions.sql'), 'the PostgreSQL scratch test must reproduce the earlier service_role grants before applying the final revocation.');
+assert.match(financialScratch, /has_function_privilege\('service_role','public\._sirevya_expense_supplier_owner\(\)','EXECUTE'\)/);
+assert.match(financialScratch, /has_function_privilege\('service_role','public\._sirevya_record_product_cost_history\(\)','EXECUTE'\)/);
+assert.ok(financialScratch.includes('expect_sql_error "service_role expense owner trigger rejects mismatched supplier"'));
+assert.ok(financialScratch.includes('PASS service_role cost-history trigger recorded INSERT and UPDATE'));
 assert.match(admin, /id="gProveedor"/);
 assert.match(admin, /supplier_id:supplierId/);
 assert.match(admin, /filtroGastosProveedor/);

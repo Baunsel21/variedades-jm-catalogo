@@ -34,10 +34,9 @@ BEGIN
 END
 $$;
 
--- Trigger-only functions must not be exposed as PostgREST RPCs.
-REVOKE ALL ON FUNCTION public._sirevya_expense_supplier_owner() FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public._sirevya_record_product_cost_history() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public._sirevya_expense_supplier_owner() TO postgres, service_role;
-GRANT EXECUTE ON FUNCTION public._sirevya_record_product_cost_history() TO postgres, service_role;
+-- PostgreSQL checks EXECUTE when CREATE TRIGGER binds a trigger function, not on each firing.
+-- Revoke direct RPC access from every API role; the function owner retains trigger execution.
+REVOKE ALL ON FUNCTION public._sirevya_expense_supplier_owner() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public._sirevya_record_product_cost_history() FROM PUBLIC, anon, authenticated, service_role;
 
 COMMIT;
