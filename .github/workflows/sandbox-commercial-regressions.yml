@@ -1,6 +1,7 @@
 name: Sirevya Sandbox commercial regressions
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - fix/sandbox-wompi-reference-read-20261202
