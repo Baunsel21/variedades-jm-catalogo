@@ -55,7 +55,7 @@ if db_psql -d "$PREFLIGHT_DB" -f supabase-sandbox/xfrxvpzmderenmudegqt/supabase/
   echo "FAIL: coupon-settings RPC migration accepted an empty schema." >&2
   exit 1
 fi
-grep -Fq "Falta public.store_settings.storefront_coupons_enabled en Sandbox; migración cancelada." "$PREFLIGHT_ERROR" || {
+grep -Fq "Falta public.store_settings en Sandbox; migración cancelada." "$PREFLIGHT_ERROR" || {
   echo "FAIL: coupon-settings RPC migration rejected the empty schema for an unexpected reason." >&2
   cat "$PREFLIGHT_ERROR" >&2
   exit 1
