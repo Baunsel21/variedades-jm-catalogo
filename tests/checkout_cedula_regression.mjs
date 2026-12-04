@@ -5,6 +5,7 @@ import { parseCheckoutCedula } from '../supabase/functions/wompi-create-checkout
 
 const index = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const edge = fs.readFileSync(new URL('../supabase/functions/wompi-create-checkout/index.ts', import.meta.url), 'utf8');
+const sandboxIndex = fs.readFileSync(new URL('../sandbox/index.html', import.meta.url), 'utf8');
 
 assert.deepEqual(parseCheckoutCedula(undefined), { value: '', error: 'required' });
 assert.deepEqual(parseCheckoutCedula('   '), { value: '', error: 'required' });
@@ -112,6 +113,20 @@ assert.match(index, /p_customer_cedula:payload\.cedula/);
 assert.match(index, /if\(payment!=='Contra entrega'\)\{[\s\S]*?payWithWompi\(snapshot\);return;/, 'PSE/Nequi/tarjeta conservan la ruta común Wompi después de validar la quote y el total.');
 assert.ok(index.includes("const checkoutValidationFieldIds=['customerName','customerCedulaType','customerCedula'"));
 assert.ok(index.includes(String.raw`\u007f-\u009f`), 'La regex de UI cubre los controles C1 además de C0/DEL.');
+
+const codSaveFunction = extractFunction(sandboxIndex, 'saveContraEntregaOrder');
+assert.match(codSaveFunction, /if\(contraEntregaInProgress\)return false/, 'COD conserva el guard de doble envío.');
+assert.match(codSaveFunction, /clientReference=getCODOrderReference\(payload,checkoutItems\)/, 'COD conserva la referencia idempotente del pedido.');
+assert.match(codSaveFunction, /p_customer_cedula_type:payload\.cedula_type/, 'COD envía el tipo de documento recibido por el formulario.');
+assert.match(codSaveFunction, /p_coupon_code:couponCode/, 'COD siempre envía el argumento de cupón, también vacío.');
+assert.match(codSaveFunction, /p_expected_coupon_discount_total:Math\.max\(0,Number\(payload\.expected_coupon_discount_total\)\|\|0\)/,
+  'COD siempre envía el descuento de cupón, usando cero cuando no existe cupón.');
+assert.match(codSaveFunction, /p_expected_total:Number\(payload\.expected_total\)/);
+assert.match(codSaveFunction, /p_expected_discount_total:Number\(payload\.expected_discount_total\)\|\|0/);
+assert.match(codSaveFunction, /sb\.rpc\('create_contra_delivery_order_with_cedula_type',orderRpcArgs\)/,
+  'COD llama a la RPC con idempotencia y persistencia del tipo de documento.');
+assert.doesNotMatch(codSaveFunction, /create_contra_delivery_order_with_(?:coupon|quote)/,
+  'COD ya no omite la nueva RPC ni el tipo documental.');
 
 const parsePos = edge.indexOf('parseCheckoutCedula(body?.cedula ?? body?.customer_cedula)');
 const invalidGuardPos = edge.indexOf('CUSTOMER_CEDULA_INVALID');

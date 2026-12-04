@@ -10,6 +10,9 @@ on:
       - 'tests/wompi_sandbox_transaction_read_edge_regression.mjs'
       - 'tests/sandbox_checkout_deploy_workflow_guard_regression.mjs'
       - '.github/workflows/deploy-wompi-create-checkout-sandbox.yml'
+      - '.github/workflows/deploy-wompi-expiry-reconciler-sandbox.yml'
+      - 'tests/checkout_cedula_regression.mjs'
+      - 'tests/wompi_sandbox_checkout_quote_integration_regression.mjs'
       - '.github/workflows/deploy-admin-wompi-sandbox-recovery.yml'
       - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
@@ -84,6 +87,9 @@ on:
       - 'tests/wompi_sandbox_transaction_read_edge_regression.mjs'
       - 'tests/sandbox_checkout_deploy_workflow_guard_regression.mjs'
       - '.github/workflows/deploy-wompi-create-checkout-sandbox.yml'
+      - '.github/workflows/deploy-wompi-expiry-reconciler-sandbox.yml'
+      - 'tests/checkout_cedula_regression.mjs'
+      - 'tests/wompi_sandbox_checkout_quote_integration_regression.mjs'
       - '.github/workflows/deploy-admin-wompi-sandbox-recovery.yml'
       - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
@@ -189,6 +195,10 @@ jobs:
         run: node tests/sandbox_checkout_deploy_workflow_guard_regression.mjs
       - name: Sandbox Wompi checkout diagnostics
         run: node tests/wompi_sandbox_checkout_diagnostics_regression.mjs
+      - name: Wompi Sandbox checkout quote integration
+        run: node tests/wompi_sandbox_checkout_quote_integration_regression.mjs
+      - name: Checkout cédula and COD Sandbox RPC contract
+        run: node tests/checkout_cedula_regression.mjs
       - name: Sandbox private preview cancel origin runtime
         run: node tests/wompi_sandbox_cancel_origin_runtime_regression.mjs
       - name: Wompi Sandbox terminal retry and manual attestation source

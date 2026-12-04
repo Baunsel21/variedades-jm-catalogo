@@ -12,6 +12,10 @@ on:
       - 'index.html'
       - 'admin.html'
       - 'sandbox/index.html'
+      - 'tests/checkout_cedula_regression.mjs'
+      - 'tests/wompi_sandbox_checkout_quote_integration_regression.mjs'
+      - 'tests/sandbox_checkout_deploy_workflow_guard_regression.mjs'
+      - '.github/workflows/deploy-wompi-expiry-reconciler-sandbox.yml'
       - 'sandbox/index.sandbox.html'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203175641_restore_storefront_rpcs_sandbox_20261203.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194910_sandbox_cod_customer_cedula_type_20261203.sql'
@@ -120,6 +124,12 @@ jobs:
           sudo apt-get install -y postgresql-client
       - name: Verify Sandbox migration isolation manifest
         run: node tests/sandbox_migration_isolation_regression.mjs
+      - name: Wompi Sandbox checkout quote integration
+        run: node tests/wompi_sandbox_checkout_quote_integration_regression.mjs
+      - name: Checkout cédula and COD Sandbox RPC contract
+        run: node tests/checkout_cedula_regression.mjs
+      - name: Sandbox checkout and reconciler deployment workflow scope
+        run: node tests/sandbox_checkout_deploy_workflow_guard_regression.mjs
       - name: Run Wompi Sandbox reconciler candidate and cooldown regression (Node)
         run: node tests/wompi_expiry_reconciler_regression.mjs
       - name: Run Wompi Sandbox pending reconciliation guards (PostgreSQL 17)

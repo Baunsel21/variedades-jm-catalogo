@@ -6270,20 +6270,19 @@ async function saveContraEntregaOrder(payload){
      p_client_reference:clientReference,
      p_customer_name:payload.name,
      p_customer_cedula:payload.cedula,
+     p_customer_cedula_type:payload.cedula_type,
      p_customer_phone:payload.phone,
      p_customer_email:payload.email,
      p_customer_city:payload.city,
      p_customer_address:payload.address,
      p_customer_neighborhood:payload.neighborhood,
      p_items:items,
+     p_coupon_code:couponCode,
      p_expected_total:Number(payload.expected_total),
-     p_expected_discount_total:Number(payload.expected_discount_total)||0
+     p_expected_discount_total:Number(payload.expected_discount_total)||0,
+     p_expected_coupon_discount_total:Math.max(0,Number(payload.expected_coupon_discount_total)||0)
    };
-   if(couponCode){
-     orderRpcArgs.p_coupon_code=couponCode;
-     orderRpcArgs.p_expected_coupon_discount_total=Math.max(0,Number(payload.expected_coupon_discount_total)||0);
-   }
-   const {data,error}=await sb.rpc(couponCode?'create_contra_delivery_order_with_coupon':'create_contra_delivery_order_with_quote',orderRpcArgs);
+   const {data,error}=await sb.rpc('create_contra_delivery_order_with_cedula_type',orderRpcArgs);
    if(error){
      console.error('No se pudo crear el pedido contra entrega de forma transaccional.');
      const missingRpc=error.code==='PGRST202'||/could not find the function|function .* does not exist|schema cache/i.test(String(error.message||''));

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { isVerifiedTerminalExpiredSessionRetry } from "../supabase/functions/wompi-create-checkout-sandbox/expired-session-recovery.mjs";
 
 const edge = readFileSync(new URL("../supabase/functions/wompi-create-checkout-sandbox/index.ts", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../supabase/functions/admin-wompi-sandbox-recovery/index.ts", import.meta.url), "utf8");
-const panel = readFileSync(new URL("../sandbox/admin-wompi-recovery.html", import.meta.url), "utf8");
+const panelPath = new URL("../sandbox/admin-wompi-recovery.html", import.meta.url);
 const workflow = readFileSync(new URL("../.github/workflows/deploy-wompi-create-checkout-sandbox.yml", import.meta.url), "utf8");
 const adminDeployWorkflow = readFileSync(new URL("../.github/workflows/deploy-admin-wompi-sandbox-recovery.yml", import.meta.url), "utf8");
 
@@ -43,14 +43,8 @@ assert.match(admin, /is_store_admin/);
 assert.match(admin, /provider_response: false/);
 assert.match(admin, /payment_started: false/);
 assert.doesNotMatch(admin, /wompi\.co/i, "The manual attestation endpoint must not pretend to call Wompi.");
-assert.match(panel, /MANUAL_ATTESTATION_FUNCTION = 'admin-wompi-sandbox-recovery'/);
-assert.match(panel, /manualExactSearch/);
-assert.match(panel, /manualNoTransaction/);
-assert.match(panel, /confirm_exact_search: true/);
-assert.match(panel, /confirm_no_transaction: true/);
-assert.match(panel, /provider_response: data\.provider_response/);
-assert.match(panel, /Esta acción NO consulta Wompi y NO es una respuesta oficial del proveedor/);
-assert.match(panel, /payment_started: data\.payment_started/);
+assert.equal(existsSync(panelPath), false,
+  "the recovery panel must stay out of the main Pages publishing tree; its retained source is archived off main");
 assert.match(workflow, /expired-session-recovery\.mjs/);
 assert.match(adminDeployWorkflow, /workflow_dispatch:/);
 assert.match(adminDeployWorkflow, /github\.ref == 'refs\/heads\/main'/);

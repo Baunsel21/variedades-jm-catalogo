@@ -156,6 +156,7 @@ assert.equal(await fs.readFile(path.join(output, 'sandbox/index.html'), 'utf8'),
 for (const filename of ['cambios-devoluciones.html', 'politica-privacidad.html', 'preguntas-frecuentes.html', 'logo-sirevya-circular.webp', 'manifest.webmanifest']) {
   assert.equal(await fs.readFile(path.join(output, 'sandbox', filename), 'utf8'), await fs.readFile(path.join(root, 'sandbox', filename), 'utf8'));
 }
+await assert.rejects(fs.stat(path.join(root, 'sandbox', 'admin-wompi-recovery.html')), error => error.code === 'ENOENT');
 await assert.rejects(fs.stat(path.join(output, 'sandbox', 'admin-wompi-recovery.html')), error => error.code === 'ENOENT');
 await assert.rejects(fs.stat(path.join(output, 'sandbox/functions/wompi-expiry-reconciler/index.ts')), error => error.code === 'ENOENT');
 await assert.rejects(fs.stat(path.join(output, 'sandbox/migrations/20261128230000_ignore_expired_locks_in_wompi_manual_recovery.sql')), error => error.code === 'ENOENT');
