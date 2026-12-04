@@ -503,7 +503,7 @@ function classifyTelegramFailure(response, body) {
       retryAfterSeconds: Number.isInteger(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, 3600) : null,
     };
   }
-  if (response.status >= 500) return { code: "telegram_server_error", retryable: true, retryAfterSeconds: null };
+  if (response.status >= 500) return { code: "delivery_uncertain", uncertain: true, retryAfterSeconds: null };
   if (response.status === 401 || response.status === 403) return { code: "telegram_auth", retryable: false, retryAfterSeconds: null };
   return { code: "telegram_rejected", retryable: false, retryAfterSeconds: null };
 }
@@ -599,6 +599,7 @@ export function createTelegramDispatchHandler({
       rows = await callRpc(fetcher, baseUrl, serviceKey, "claim_sirevya_telegram_notifications", {
         p_limit: MAX_BATCH_SIZE,
         p_lease_seconds: CLAIM_LEASE_SECONDS,
+        p_dispatch_lock_token: lockToken,
       });
     } catch {
       safeLog(logger, "dispatcher_claim_failed", { stage: "claim" });
@@ -611,7 +612,22 @@ export function createTelegramDispatchHandler({
       return json(503, { ok: false, error: "La cola de notificaciones no respondió correctamente." });
     }
 
-    const counts = { claimed: rows.length, sent: 0, retrying: 0, dead: 0, skipped: 0 };
+    const counts = { claimed: rows.length, sent: 0, retrying: 0, uncertain: 0, dead: 0, skipped: 0 };
+    const quarantineUncertain = async (row, stage, messageId = null) => {
+      try {
+        const state = await callRpc(fetcher, baseUrl, serviceKey, "quarantine_sirevya_telegram_notification", {
+          p_id: row.id,
+          p_claim_token: row.claim_token,
+          p_message_id: messageId,
+        });
+        if (state === "uncertain") counts.uncertain += 1;
+        else counts.skipped += 1;
+      } catch {
+        // If the database is still unavailable, claim() will quarantine the expired lease before it can be resent.
+        counts.skipped += 1;
+        safeLog(logger, "dispatcher_quarantine_failed", { stage });
+      }
+    };
     for (const row of rows) {
       const text = formatTelegramNotification(row);
       const hasClaimAuthority = validUuid(row?.id) && validUuid(row?.claim_token);
@@ -654,44 +670,48 @@ export function createTelegramDispatchHandler({
         telegramBody = await parseJsonResponse(telegramResponse);
       } catch (error) {
         const code = error?.name === "TimeoutError" || error?.name === "AbortError" ? "timeout" : "network";
-        try {
-          const state = await callRpc(fetcher, baseUrl, serviceKey, "retry_sirevya_telegram_notification", {
-            p_id: row.id,
-            p_claim_token: row.claim_token,
-            p_error_code: code,
-            p_retryable: true,
-            p_retry_after_seconds: null,
-          });
-          if (state === "pending") counts.retrying += 1;
-          else if (state === "dead") counts.dead += 1;
-        } catch {
-          safeLog(logger, "dispatcher_failure_record_failed", { stage: "network_retry" });
-        }
-        safeLog(logger, "telegram_delivery_failed", { code });
+        await quarantineUncertain(row, code);
+        safeLog(logger, "telegram_delivery_uncertain", { code });
         continue;
       }
 
-      if (telegramResponse.ok && telegramBody?.ok === true && /^[0-9]{1,30}$/.test(String(telegramBody?.result?.message_id ?? ""))) {
+      if (telegramResponse.ok && telegramBody?.ok === true) {
+        const messageId = String(telegramBody?.result?.message_id ?? "");
+        if (!/^[0-9]{1,30}$/.test(messageId)) {
+          await quarantineUncertain(row, "telegram_receipt_missing");
+          safeLog(logger, "telegram_delivery_uncertain", { code: "receipt_missing" });
+          continue;
+        }
         try {
           const marked = await callRpc(fetcher, baseUrl, serviceKey, "complete_sirevya_telegram_notification", {
             p_id: row.id,
             p_claim_token: row.claim_token,
-            p_message_id: String(telegramBody.result.message_id),
+            p_message_id: messageId,
           });
           if (marked === true) counts.sent += 1;
           else {
-            counts.skipped += 1;
-            safeLog(logger, "dispatcher_completion_not_applied", { stage: "complete" });
+            await quarantineUncertain(row, "complete_not_applied", messageId);
+            safeLog(logger, "telegram_delivery_uncertain", { code: "complete_not_applied" });
           }
         } catch {
-          // Telegram may already have accepted the message. Keep the lease; at-least-once retry can rarely duplicate it.
-          counts.skipped += 1;
-          safeLog(logger, "dispatcher_completion_failed", { stage: "complete" });
+          await quarantineUncertain(row, "complete_failed", messageId);
+          safeLog(logger, "telegram_delivery_uncertain", { code: "complete_failed" });
         }
         continue;
       }
 
+      if (telegramResponse.ok && telegramBody === null) {
+        await quarantineUncertain(row, "telegram_response_unparseable");
+        safeLog(logger, "telegram_delivery_uncertain", { code: "response_unparseable" });
+        continue;
+      }
+
       const failure = classifyTelegramFailure(telegramResponse, telegramBody);
+      if (failure.uncertain) {
+        await quarantineUncertain(row, failure.code);
+        safeLog(logger, "telegram_delivery_uncertain", { code: failure.code, status: telegramResponse.status });
+        continue;
+      }
       try {
         const state = await callRpc(fetcher, baseUrl, serviceKey, "retry_sirevya_telegram_notification", {
           p_id: row.id,

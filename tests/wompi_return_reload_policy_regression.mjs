@@ -84,7 +84,25 @@ assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.ch
 assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions #checkoutConfirmBtn{display:block!important;width:100%!important}'), 'El botón Verificar pago anterior debe permanecer visible tras escribir el teléfono');
 assert.match(pageshow, /event\.persisted&&!!getActiveReservationReference\(\)/);
 assert.equal((pageshow.match(/recoverWompiCheckoutState\(\)/g) || []).length, 1);
-assert.match(html, /render\(\);if\(wompiReturnRecoveryPending\)void recoverWompiCheckoutState\(\);/);
+assert.match(html, /render\(\);if\(wompiReturnRecoveryPending\)void recoverWompiCheckoutState\(\{readOnly:wompiRecoveryState\.readOnly===true\}\);/);
+const deferredLoadGuard = html.match(/if\(!catalogInitialLoadComplete\)\{\s*wompiRecoveryState=\{status:'checking',reference:record\.reference,requestId:record\.requestId,attemptReference:String\(record\.attemptReference\|\|''\),readOnly:options\.readOnly===true\};\s*wompiReturnRecoveryPending=true;resetWompiButton\(\);return null;\s*\}/)?.[0] ?? '';
+assert.ok(deferredLoadGuard, 'El estado pendiente debe conservar readOnly al diferir la consulta hasta cargar el catálogo');
+const deferredContext = vm.createContext({
+  catalogInitialLoadComplete: false,
+  record,
+  options: { readOnly: true },
+  wompiRecoveryState: {},
+  wompiReturnRecoveryPending: false,
+  resetWompiButton: () => {},
+});
+vm.runInContext(`(()=>{${deferredLoadGuard}})()`, deferredContext);
+assert.equal(deferredContext.wompiRecoveryState.readOnly, true, 'La consulta diferida debe guardar la política readOnly original');
+const deferredRecoveryCall = html.match(/if\(wompiReturnRecoveryPending\)void recoverWompiCheckoutState\(\{readOnly:wompiRecoveryState\.readOnly===true\}\);/)?.[0] ?? '';
+assert.ok(deferredRecoveryCall, 'La carga del catálogo debe reanudar con la modalidad readOnly conservada');
+const deferredActions = [];
+deferredContext.recoverWompiCheckoutState = options => deferredActions.push(options);
+vm.runInContext(deferredRecoveryCall, deferredContext);
+assert.equal(deferredActions[0]?.readOnly, true, 'La reanudación debe llamar query_return_state, no reconciliar ni escribir');
 assert.match(html, /openRecoveredWompiCheckoutIfReady\(\{phoneOnly:true\}\)/, 'La verificación del teléfono no debe abrir el checkout completo');
 assert.ok(html.includes('.checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>label[for="customerPhone"]') && html.includes('.checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>#customerPhone'), 'El modo de recuperación solo muestra el campo de teléfono');
 assert.match(html, /No necesitas completar otro pedido ni realizar otro pago/);
@@ -98,10 +116,64 @@ assert.match(html, /classList\.remove\('open','wompiRecoveryPhoneOnly'\)/, 'Cerr
 assert.match(html, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
 assert.ok(html.includes("const activeLockExpiryMismatch=String(data.reservationState||'').trim().toUpperCase()==='ACTIVE'&&Math.abs(lockExpiryMs-serverReservationExpiry)>1000;"), 'El lock debe coincidir con la reserva mientras sigue activa, pero puede tener vencimiento terminal tras la conversión');
 assert.ok(html.includes('Math.abs(requestExpiryMs-serverReservationExpiry)>1000||activeLockExpiryMismatch'), 'El TTL original y la expiración del checkout se siguen validando sin comparar un lock ya finalizado');
-assert.match(html, /action:'reconcile_return_state',[\s\S]*?reference:record\.reference,[\s\S]*?checkout_request_id:record\.requestId,[\s\S]*?attempt_reference:attemptReference,[\s\S]*?transaction_id:String\(record\.returnTransactionId\|\|''\)/);
+assert.match(html, /const returnStateAction=options\.readOnly===true\?'query_return_state':'reconcile_return_state'/, 'La reconsulta manual selecciona la acción query read-only; el retorno normal conserva la reconciliación existente');
+assert.match(html, /action:returnStateAction,reference:record\.reference,[\s\S]*?checkout_request_id:record\.requestId,[\s\S]*?attempt_reference:attemptReference,[\s\S]*?transaction_id:String\(record\.returnTransactionId\|\|''\)/);
 assert.match(html, /url\.searchParams\.set\('sirevya_checkout_request_id',[\s\S]*?url\.searchParams\.set\('sirevya_reference',[\s\S]*?url\.searchParams\.set\('sirevya_attempt_reference'/);
 assert.match(html, /entryPath\.toLowerCase\(\)==='\/sandbox\/'\|\|entryPath\.toLowerCase\(\)==='\/sandbox\/index\.html'/);
 assert.doesNotMatch(html, /navigator\.serviceWorker\.register\('\/sw\.js'/);
+
+// Re-query has its own visible button but the payment guard remains closed.
+const pendingButton = { disabled: true, textContent: '' };
+const pendingUiContext = vm.createContext({
+  $: id => id === 'checkoutConfirmBtn' ? pendingButton : null,
+  wompiRecoveryState: { status: 'PENDING' },
+});
+for (const name of ['resetWompiButton', 'wompiRecoveryBlocksPayment']) {
+  vm.runInContext(extractFunction(html, name), pendingUiContext);
+}
+vm.runInContext('resetWompiButton()', pendingUiContext);
+assert.equal(pendingButton.disabled, false, 'PENDING debe ofrecer una consulta explícita de estado');
+assert.equal(pendingButton.textContent, '🔄 Consultar estado (solo lectura)');
+assert.equal(vm.runInContext('wompiRecoveryBlocksPayment()', pendingUiContext), true, 'PENDING debe seguir bloqueando cualquier pago');
+assert.match(html, /if\(\['PENDING','AMBIGUOUS'\]\.includes\(wompiRecoveryState\.status\)\)\{\s*await recoverWompiCheckoutState\(\{readOnly:true\}\);return;\s*\}/, 'El clic consulta estado y sale antes de ejecutar el flujo de pago');
+assert.match(html, /else if\(status==='TERMINAL'&&safeToRenew\)\{wompiReturnRecoveryPending=true;openRecoveredWompiCheckoutIfReady\(\)\}/, 'safeToRenew reabre el formulario completo pero no inicia el pago');
+assert.match(html, /id="checkoutPreviousWompiCheckBtn"[^>]*onclick="beginWompiReturnStatusCheck\(\)"[^>]*hidden/, 'La consulta posterior a recarga es manual y está oculta si no hay un retorno local');
+assert.match(html, /readOnly:options\.readOnly===true/, 'La solicitud de solo lectura se conserva mientras el comprador vuelve a introducir el teléfono');
+assert.match(html, /recoverWompiCheckoutState\(\{readOnly:wompiRecoveryState\.readOnly===true\}\)/, 'La verificación iniciada tras recarga no debe llamar al reconciliador');
+assert.match(html, /updateWompiPreviousPaymentButton\(\)/, 'La acción manual se ofrece al abrir checkout y desaparece tras verificarse el estado');
+
+const previousPaymentButton = { hidden: true };
+const openModes = [];
+const storedReturnRecord = { ...record, returnTransactionId: transactionId };
+const previousPaymentContext = vm.createContext({
+  $: id => id === 'checkoutPreviousWompiCheckBtn' ? previousPaymentButton : null,
+  latestRecoverableWompiRequest: () => storedReturnRecord,
+  WOMPI_RETURN_TRANSACTION_ID_PATTERN: /^[A-Za-z0-9_-]{1,128}$/,
+  wompiRecoveryState: { status: 'idle' },
+  wompiReturnRecordHint: null,
+  wompiReturnRecoveryPending: false,
+  openRecoveredWompiCheckoutIfReady: options => { openModes.push(options); return true; },
+  resetWompiButton: () => {},
+  showToast: () => {},
+});
+for (const name of ['isVerifiableWompiReturnRecord', 'updateWompiPreviousPaymentButton', 'beginWompiReturnStatusCheck']) {
+  vm.runInContext(extractFunction(html, name), previousPaymentContext);
+}
+vm.runInContext('updateWompiPreviousPaymentButton()', previousPaymentContext);
+assert.equal(previousPaymentButton.hidden, false, 'Un retorno local válido debe ofrecerse después de recargar, sin abrirlo automáticamente');
+vm.runInContext('beginWompiReturnStatusCheck()', previousPaymentContext);
+assert.equal(previousPaymentContext.wompiRecoveryState.status, 'verification_required');
+assert.equal(previousPaymentContext.wompiRecoveryState.readOnly, true);
+assert.equal(previousPaymentContext.wompiReturnRecoveryPending, true);
+assert.equal(previousPaymentButton.hidden, true);
+assert.equal(openModes[0].phoneOnly, true, 'La acción manual abre solo verificación telefónica');
+
+const returnStateMigration = readFileSync(new URL('../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261127125816_wompi_return_state_read_rpc.sql', import.meta.url), 'utf8');
+assert.match(returnStateMigration, /LANGUAGE plpgsql\s+STABLE\s+SECURITY DEFINER/, 'El RPC de lectura conserva STABLE y SECURITY DEFINER');
+const returnRpcBody = returnStateMigration.match(/CREATE FUNCTION public\.read_storefront_wompi_return_state[\s\S]*?AS \$function\$([\s\S]*?)\$function\$/)?.[1] ?? '';
+assert.ok(returnRpcBody, 'Debe existir el cuerpo del RPC read-only');
+assert.doesNotMatch(returnRpcBody, /\b(?:INSERT|UPDATE|DELETE|TRUNCATE)\b/i, 'El RPC de reconsulta no debe escribir en tablas');
+
 const pendingPhoneGuardMigration = readFileSync(new URL('../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261128185840_sandbox_filter_pending_wompi_orders_by_phone_20261128.sql', import.meta.url), 'utf8');
 assert.ok(pendingPhoneGuardMigration.includes("and upper(coalesce(o.payment_status, '')) = 'PENDING'"), 'El webhook solo debe ver órdenes realmente pendientes del mismo teléfono');
 assert.ok(pendingPhoneGuardMigration.toLowerCase().includes('revoke all on function public.list_pending_wompi_orders_for_phone(text) from public'));

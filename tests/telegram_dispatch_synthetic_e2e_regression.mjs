@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createTelegramDispatchHandler } from '../supabase/functions/telegram-dispatch/core.mjs';
 
 const ORIGIN = '';
-const SUPABASE_URL = 'https://hnlbbtnfmbnbkcgegufa.supabase.co';
+const SUPABASE_URL = 'https://xfrxvpzmderenmudegqt.supabase.co';
 const SERVICE_KEY = 'sb_secret_fixture_service_key_12345678901234567890';
 const DISPATCH_SECRET = 'a'.repeat(64);
 const LOCK_TOKEN = '11111111-1111-4111-8111-111111111111';
@@ -67,6 +67,7 @@ function makeHarness({ telegramOk = true } = {}) {
       return new Response(JSON.stringify(SUPABASE_URL), { status: 200 });
     }
     if (url === `${SUPABASE_URL}/rest/v1/rpc/claim_sirevya_telegram_notifications`) {
+      calls.at(-1).claimArgs = JSON.parse(init.body);
       const result = claimed ? [] : [row];
       claimed = true;
       return new Response(JSON.stringify(result), { status: 200 });
@@ -74,13 +75,16 @@ function makeHarness({ telegramOk = true } = {}) {
     if (url === `${SUPABASE_URL}/rest/v1/rpc/complete_sirevya_telegram_notification`) {
       return new Response(JSON.stringify(telegramOk), { status: 200 });
     }
+    if (url === `${SUPABASE_URL}/rest/v1/rpc/quarantine_sirevya_telegram_notification`) {
+      return new Response(JSON.stringify('uncertain'), { status: 200 });
+    }
     if (url === `${SUPABASE_URL}/rest/v1/rpc/release_sirevya_telegram_dispatch_lock`) {
       return new Response('true', { status: 200 });
     }
     if (url === `${SUPABASE_URL}/rest/v1/rpc/retry_sirevya_telegram_notification`) {
       const args = JSON.parse(init.body);
       calls.push({ retry: args });
-      return new Response(JSON.stringify('pending'), { status: 200 });
+      return new Response(JSON.stringify(args.p_retryable ? 'pending' : 'dead'), { status: 200 });
     }
     if (url === `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`) {
       return new Response(JSON.stringify(telegramOk
@@ -95,9 +99,11 @@ function makeHarness({ telegramOk = true } = {}) {
 const success = makeHarness();
 const first = await success.handler(makeRequest());
 assert.equal(first.status, 200);
-assert.deepEqual(await first.json(), { ok: true, claimed: 1, sent: 1, retrying: 0, dead: 0, skipped: 0 });
+assert.deepEqual(await first.json(), { ok: true, claimed: 1, sent: 1, retrying: 0, uncertain: 0, dead: 0, skipped: 0 });
 const telegramCall = success.calls.find(call => call.url?.startsWith('https://api.telegram.org/'));
 assert.ok(telegramCall, 'El dispatcher debe llamar al Telegram fixture');
+const claimCall = success.calls.find(call => call.url === `${SUPABASE_URL}/rest/v1/rpc/claim_sirevya_telegram_notifications`);
+assert.deepEqual(claimCall.claimArgs, { p_limit: 5, p_lease_seconds: 600, p_dispatch_lock_token: LOCK_TOKEN });
 const message = JSON.parse(telegramCall.init.body).text;
 for (const expected of [
   'Pedido: JM-SYNTH-001',
@@ -117,13 +123,13 @@ assert.doesNotMatch(message, /33333333-3333-4333-8333-333333333333|SKU-/);
 
 const second = await success.handler(makeRequest());
 assert.equal(second.status, 200);
-assert.deepEqual(await second.json(), { ok: true, claimed: 0, sent: 0, retrying: 0, dead: 0, skipped: 0 }, 'La segunda ejecución no debe reenviar el mismo dedupe_key');
+assert.deepEqual(await second.json(), { ok: true, claimed: 0, sent: 0, retrying: 0, uncertain: 0, dead: 0, skipped: 0 }, 'La segunda ejecución no debe reenviar el mismo dedupe_key');
 assert.equal(success.calls.filter(call => call.url?.startsWith('https://api.telegram.org/')).length, 1);
 
 const failure = makeHarness({ telegramOk: false });
 const failed = await failure.handler(makeRequest());
 assert.equal(failed.status, 200);
-assert.deepEqual(await failed.json(), { ok: true, claimed: 1, sent: 0, retrying: 1, dead: 0, skipped: 0 });
+assert.deepEqual(await failed.json(), { ok: true, claimed: 1, sent: 0, retrying: 0, uncertain: 0, dead: 1, skipped: 0 });
 const retry = failure.calls.find(call => call.retry);
 assert.equal(retry.retry.p_error_code, 'telegram_rejected');
 assert.equal(retry.retry.p_retryable, false);

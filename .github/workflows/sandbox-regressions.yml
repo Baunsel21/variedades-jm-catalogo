@@ -10,7 +10,11 @@ on:
       - 'tests/wompi_sandbox_transaction_read_edge_regression.mjs'
       - 'tests/sandbox_checkout_deploy_workflow_guard_regression.mjs'
       - '.github/workflows/deploy-wompi-create-checkout-sandbox.yml'
+      - '.github/workflows/deploy-wompi-expiry-reconciler-sandbox.yml'
+      - 'tests/checkout_cedula_regression.mjs'
+      - 'tests/wompi_sandbox_checkout_quote_integration_regression.mjs'
       - '.github/workflows/deploy-admin-wompi-sandbox-recovery.yml'
+      - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
       - 'admin.html'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
@@ -32,6 +36,7 @@ on:
       - 'tests/category_reorder_scratch_regression.sql'
       - 'tests/category_reorder_scratch_setup.sql'
       - 'tests/fixtures/order_tracking_audit_schema.sql'
+      - 'tests/fixtures/sandbox_storefront_rpc_restore_setup.sql'
       - 'tests/fixtures/storefront_city_shipping_local_setup.sql'
       - 'tests/fixtures/telegram_outbox_schema.sql'
       - 'tests/fixtures/telegram_scheduler_mock_setup.sql'
@@ -39,13 +44,18 @@ on:
       - 'tests/order_tracking_audit_local_regression.sql'
       - 'tests/run_category_reorder_scratch.sh'
       - 'tests/run_order_tracking_audit_scratch.sh'
+      - 'tests/run_sandbox_storefront_rpc_restore_scratch.sh'
       - 'tests/run_storefront_city_shipping_scratch.sh'
       - 'tests/run_telegram_outbox_local.sh'
       - 'tests/run_wompi_request_cancellation_scratch.sh'
       - 'tests/storefront_city_shipping_local_regression.sql'
+      - 'tests/sandbox_storefront_rpc_restore_regression.sql'
       - 'tests/telegram_admin_ui_regression.mjs'
       - 'tests/telegram_dispatch_deploy_config_regression.mjs'
       - 'tests/telegram_dispatch_worker_regression.mjs'
+      - 'tests/telegram_dispatch_synthetic_e2e_regression.mjs'
+      - 'tests/telegram_notification_uncertain_quarantine_regression.sql'
+      - 'tests/telegram_test_sandbox_origin_regression.mjs'
       - 'tests/telegram_optional_inventory_movements_regression.sql'
       - 'tests/telegram_scheduler_local_regression.sql'
       - 'tests/telegram_test_edge_regression.mjs'
@@ -77,7 +87,11 @@ on:
       - 'tests/wompi_sandbox_transaction_read_edge_regression.mjs'
       - 'tests/sandbox_checkout_deploy_workflow_guard_regression.mjs'
       - '.github/workflows/deploy-wompi-create-checkout-sandbox.yml'
+      - '.github/workflows/deploy-wompi-expiry-reconciler-sandbox.yml'
+      - 'tests/checkout_cedula_regression.mjs'
+      - 'tests/wompi_sandbox_checkout_quote_integration_regression.mjs'
       - '.github/workflows/deploy-admin-wompi-sandbox-recovery.yml'
+      - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
       - 'admin.html'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
@@ -99,6 +113,7 @@ on:
       - 'tests/category_reorder_scratch_regression.sql'
       - 'tests/category_reorder_scratch_setup.sql'
       - 'tests/fixtures/order_tracking_audit_schema.sql'
+      - 'tests/fixtures/sandbox_storefront_rpc_restore_setup.sql'
       - 'tests/fixtures/storefront_city_shipping_local_setup.sql'
       - 'tests/fixtures/telegram_outbox_schema.sql'
       - 'tests/fixtures/telegram_scheduler_mock_setup.sql'
@@ -106,13 +121,18 @@ on:
       - 'tests/order_tracking_audit_local_regression.sql'
       - 'tests/run_category_reorder_scratch.sh'
       - 'tests/run_order_tracking_audit_scratch.sh'
+      - 'tests/run_sandbox_storefront_rpc_restore_scratch.sh'
       - 'tests/run_storefront_city_shipping_scratch.sh'
       - 'tests/run_telegram_outbox_local.sh'
       - 'tests/run_wompi_request_cancellation_scratch.sh'
       - 'tests/storefront_city_shipping_local_regression.sql'
+      - 'tests/sandbox_storefront_rpc_restore_regression.sql'
       - 'tests/telegram_admin_ui_regression.mjs'
       - 'tests/telegram_dispatch_deploy_config_regression.mjs'
       - 'tests/telegram_dispatch_worker_regression.mjs'
+      - 'tests/telegram_dispatch_synthetic_e2e_regression.mjs'
+      - 'tests/telegram_notification_uncertain_quarantine_regression.sql'
+      - 'tests/telegram_test_sandbox_origin_regression.mjs'
       - 'tests/telegram_optional_inventory_movements_regression.sql'
       - 'tests/telegram_scheduler_local_regression.sql'
       - 'tests/telegram_test_edge_regression.mjs'
@@ -175,6 +195,12 @@ jobs:
         run: node tests/sandbox_checkout_deploy_workflow_guard_regression.mjs
       - name: Sandbox Wompi checkout diagnostics
         run: node tests/wompi_sandbox_checkout_diagnostics_regression.mjs
+      - name: Wompi Sandbox checkout quote integration
+        run: node tests/wompi_sandbox_checkout_quote_integration_regression.mjs
+      - name: Checkout cédula and COD Sandbox RPC contract
+        run: node tests/checkout_cedula_regression.mjs
+      - name: Sandbox private preview cancel origin runtime
+        run: node tests/wompi_sandbox_cancel_origin_runtime_regression.mjs
       - name: Wompi Sandbox terminal retry and manual attestation source
         run: node tests/wompi_sandbox_retry_source_regression.mjs
       - name: Sandbox migration workdir isolation
@@ -185,10 +211,14 @@ jobs:
         run: node tests/telegram_vault_environment_isolation_regression.mjs
       - name: Telegram dispatcher worker
         run: node tests/telegram_dispatch_worker_regression.mjs
+      - name: Telegram dispatcher synthetic end-to-end regression
+        run: node tests/telegram_dispatch_synthetic_e2e_regression.mjs
       - name: Telegram admin UI
         run: node tests/telegram_admin_ui_regression.mjs
       - name: Telegram manual test endpoint
         run: node tests/telegram_test_edge_regression.mjs
+      - name: Telegram Sandbox origin allowlist
+        run: node tests/telegram_test_sandbox_origin_regression.mjs
       - name: Telegram dispatcher deploy configuration
         run: node tests/telegram_dispatch_deploy_config_regression.mjs
       - name: Telegram Sandbox migration workdir isolation
@@ -223,6 +253,13 @@ jobs:
           SCRATCH_PGUSER: postgres
           SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_storefront_city_shipping_scratch.sh
+      - name: Run Sandbox storefront RPC PostgreSQL 17 scratch regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_sandbox_storefront_rpc_restore_scratch.sh
       - name: Run isolated PostgreSQL 17 category reorder regression
         env:
           SCRATCH_PGHOST: 127.0.0.1

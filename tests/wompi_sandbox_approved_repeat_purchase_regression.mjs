@@ -11,8 +11,8 @@ assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.ch
   'the existing Confirmar/Verificar button must remain visible after the buyer re-enters the phone');
 assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions .checkoutCancel{display:none!important}'),
   'phone-only verification must not expose the normal Cancel payment action');
-assert.ok(html.includes("if(wompiRecoveryState.status==='verification_required')") && html.includes('await recoverWompiCheckoutState();return;'),
-  'the visible verification action must invoke the existing server-side phone reconciliation');
+assert.ok(html.includes("if(wompiRecoveryState.status==='verification_required')") && /await recoverWompiCheckoutState\(\{readOnly:wompiRecoveryState\.readOnly===true\}\);return;/.test(html),
+  'the visible verification action must invoke server reconciliation and preserve the explicit read-only mode');
 
 function extractFunction(name, isAsync = false) {
   const marker = `${isAsync ? 'async ' : ''}function ${name}(`;

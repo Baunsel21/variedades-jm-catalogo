@@ -109,8 +109,16 @@ assert.equal(node.attributes['aria-live'], 'polite');
 assert.equal(node.hidden, false);
 assert.match(node.textContent, /precio actual cambió/);
 
-const loadStart = html.indexOf('productos=(base.data||[]).map');
-const loadWindow = html.slice(loadStart, loadStart + 900);
-assert.ok(loadStart >= 0 && loadWindow.indexOf('reconcileRestoredCartWithCatalog();') > 0 && loadWindow.indexOf('render();restoreCheckoutFromReservation();') > loadWindow.indexOf('reconcileRestoredCartWithCatalog();'), 'La reconciliación ocurre tras cargar el catálogo y antes del render inicial.');
+const loadStart = html.indexOf('async function load(){');
+const loadEnd = html.indexOf('\n}', loadStart);
+const loadSource = html.slice(loadStart, loadEnd);
+const catalogMapIndex = loadSource.indexOf('productos=(base.data||[]).map');
+const reconcileIndex = loadSource.indexOf('reconcileRestoredCartWithCatalog();');
+const renderIndex = loadSource.indexOf('render();');
+const recoveryRouteIndex = loadSource.indexOf('if(wompiReturnRecordHint&&hasWompiRecoveryRecord()&&latestRecoverableWompiRequest())');
+const reservationRestoreIndex = loadSource.indexOf('restoreCheckoutFromReservation();');
+assert.ok(loadStart >= 0 && loadEnd > loadStart && catalogMapIndex >= 0 && catalogMapIndex < reconcileIndex &&
+  reconcileIndex < renderIndex && renderIndex < recoveryRouteIndex && recoveryRouteIndex < reservationRestoreIndex,
+  'La reconciliación sucede tras mapear el catálogo y antes del render inicial y la ruta condicional de restauración, dentro de load().');
 
 console.log('cart_restore_reconciliation_regression: PASS');

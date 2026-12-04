@@ -35,42 +35,64 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -n "${SUPABASE_ACCESS_TOKEN:-}"
           test "$SUPABASE_PROJECT_REF" = "xfrxvpzmderenmudegqt"
+          test "$SUPABASE_PROJECT_REF" != "hnlbbtnfmbnbkcgegufa"
           test "$FUNCTION_SLUG" = "wompi-expiry-reconciler"
-          function_file="sandbox/functions/${FUNCTION_SLUG}/index.ts"
-          test -s "$function_file"
-          grep -Fq 'WOMPI_PRIVATE_KEY_TEST' "$function_file"
-          grep -Fq 'https://sandbox.wompi.co/v1/transactions/' "$function_file"
-          grep -Fq 'String(provider.reference ?? "") !== expectedWompiReference' "$function_file"
-          ! grep -Fq 'https://production.wompi.co' "$function_file"
-          sha256sum "$function_file"
+          function_dir="sandbox/functions/$FUNCTION_SLUG"
+          test -s "$function_dir/index.ts"
+          test -s "$function_dir/reconciliation-candidates.mjs"
+          grep -Fq 'WOMPI_PRIVATE_KEY_TEST' "$function_dir/index.ts"
+          grep -Fq 'https://sandbox.wompi.co/v1/transactions/' "$function_dir/index.ts"
+          grep -Fq 'String(provider.reference ?? "") !== expectedWompiReference' "$function_dir/index.ts"
+          grep -Fq 'isWompiExpiryReconciliationCandidate' "$function_dir/index.ts"
+          ! grep -Fq 'https://production.wompi.co' "$function_dir/index.ts"
+          ! grep -Fq 'hnlbbtnfmbnbkcgegufa' "$function_dir/index.ts"
+          sha256sum "$function_dir/index.ts" "$function_dir/reconciliation-candidates.mjs"
       - name: Install pinned Supabase CLI
         uses: supabase/setup-cli@v3
         with:
           version: 2.67.1
-      - name: Deploy only Sandbox expiry reconciler
+      - name: Stage exact SHA, deploy only Sandbox, and verify downloaded bytes
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p supabase
-          cat > supabase/config.toml <<EOF
-          project_id = "${SUPABASE_PROJECT_REF}"
-          [functions.${FUNCTION_SLUG}]
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$SUPABASE_PROJECT_REF" = "xfrxvpzmderenmudegqt"
+          test "$SUPABASE_PROJECT_REF" != "hnlbbtnfmbnbkcgegufa"
+          test "$FUNCTION_SLUG" = "wompi-expiry-reconciler"
+          test -n "${SUPABASE_ACCESS_TOKEN:-}"
+
+          work_dir="$(mktemp -d "$RUNNER_TEMP/wompi-expiry-reconciler.XXXXXX")"
+          trap 'rm -rf "$work_dir"' EXIT
+          stage_dir="$work_dir/stage"
+          download_dir="$work_dir/download"
+          source_dir="sandbox/functions/$FUNCTION_SLUG"
+          mkdir -p "$stage_dir/supabase/functions/$FUNCTION_SLUG" "$download_dir/supabase/functions"
+
+          cat > "$stage_dir/supabase/config.toml" <<EOF
+          project_id = "$SUPABASE_PROJECT_REF"
+          [functions.$FUNCTION_SLUG]
           verify_jwt = false
           EOF
-          supabase functions deploy "$FUNCTION_SLUG" \
-            --project-ref "$SUPABASE_PROJECT_REF" \
-            --no-verify-jwt \
-            --use-api
-      - name: Verify deployed Sandbox source byte-for-byte
-        shell: bash
-        run: |
-          set -euo pipefail
-          remote_dir="$(mktemp -d)"
-          trap 'rm -rf "$remote_dir"' EXIT
-          mkdir -p "$remote_dir/supabase/functions"
-          cat > "$remote_dir/supabase/config.toml" <<EOF
-          project_id = "${SUPABASE_PROJECT_REF}"
+          cat > "$download_dir/supabase/config.toml" <<EOF
+          project_id = "$SUPABASE_PROJECT_REF"
           EOF
-          (cd "$remote_dir" && supabase functions download "$FUNCTION_SLUG" --project-ref "$SUPABASE_PROJECT_REF" --use-api)
-          cmp --silent "sandbox/functions/$FUNCTION_SLUG/index.ts" "$remote_dir/supabase/functions/$FUNCTION_SLUG/index.ts"
-          echo 'Sandbox reconciler source matches the selected commit byte-for-byte.'
+
+          for f in index.ts reconciliation-candidates.mjs; do
+            git show "$GITHUB_SHA:$source_dir/$f" > "$stage_dir/supabase/functions/$FUNCTION_SLUG/$f"
+            cmp --silent "$source_dir/$f" "$stage_dir/supabase/functions/$FUNCTION_SLUG/$f"
+          done
+          echo 'Staged reconciler files from the selected GITHUB_SHA:'
+          sha256sum "$source_dir/index.ts" "$stage_dir/supabase/functions/$FUNCTION_SLUG/index.ts" \
+            "$source_dir/reconciliation-candidates.mjs" "$stage_dir/supabase/functions/$FUNCTION_SLUG/reconciliation-candidates.mjs"
+
+          (cd "$stage_dir" && supabase functions deploy "$FUNCTION_SLUG" \
+            --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api)
+
+          (cd "$download_dir" && supabase functions download "$FUNCTION_SLUG" \
+            --project-ref "$SUPABASE_PROJECT_REF" --use-api)
+          for f in index.ts reconciliation-candidates.mjs; do
+            cmp --silent "$source_dir/$f" "$stage_dir/supabase/functions/$FUNCTION_SLUG/$f"
+            cmp --silent "$stage_dir/supabase/functions/$FUNCTION_SLUG/$f" "$download_dir/supabase/functions/$FUNCTION_SLUG/$f"
+          done
+          echo 'Sandbox reconciler source, staged deploy source, and downloaded source match byte-for-byte.'

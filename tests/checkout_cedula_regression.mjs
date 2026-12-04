@@ -5,6 +5,7 @@ import { parseCheckoutCedula } from '../supabase/functions/wompi-create-checkout
 
 const index = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const edge = fs.readFileSync(new URL('../supabase/functions/wompi-create-checkout/index.ts', import.meta.url), 'utf8');
+const sandboxIndex = fs.readFileSync(new URL('../sandbox/index.html', import.meta.url), 'utf8');
 
 assert.deepEqual(parseCheckoutCedula(undefined), { value: '', error: 'required' });
 assert.deepEqual(parseCheckoutCedula('   '), { value: '', error: 'required' });
@@ -83,6 +84,7 @@ assert.equal(cleanupTypeMessage.style.display, 'none', 'Cerrar/reabrir checkout 
 const orderFields = { ...validationFields, customerCedula: { value: '  CC-987654  ' } };
 const orderContext = vm.createContext({
   $: id => orderFields[id] || null,
+  WOMPI_PUBLIC_ENVIRONMENT: 'prod',
   checkoutCityValue: () => 'Cali', selectedPayment: () => 'PSE', checkoutShipping: 0,
   getCheckoutItems: () => [{ id: 'synthetic-product', name: 'Synthetic', code: 'SYN-1', qty: 1, color: 'Azul', size: 'M' }],
   comboPriceForItem: item => item.price ?? 10,
@@ -95,7 +97,8 @@ const orderContext = vm.createContext({
 vm.runInContext(extractFunction(index, 'buildOrderPayload'), orderContext);
 const payload = JSON.parse(JSON.stringify(orderContext.buildOrderPayload()));
 assert.equal(payload.cedula, 'CC-987654', 'buildOrderPayload conserva el valor recortado para el servidor.');
-assert.equal(payload.cedula_type, 'CC', 'buildOrderPayload conserva el tipo requerido por Wompi.');
+assert.equal(payload.cedula_type, 'CC', 'buildOrderPayload conserva el tipo requerido para Wompi.');
+assert.equal(payload.environment, 'prod', 'buildOrderPayload conserva el entorno sintético del contexto.');
 assert.equal(payload.payment, 'PSE');
 assert.equal(payload.coupon_code, '', 'sin configuración confirmada no se adjunta ningún cupón al checkout.');
 
@@ -107,21 +110,43 @@ assert.match(index, /'customer-data:legal-id':payload\.cedula/);
 assert.doesNotMatch(index, /if\(payload\.cedula\)fields\['customer-data:legal-id'\]/);
 assert.match(index, /'customer-data:legal-id-type':payload\.cedula_type/);
 assert.match(index, /p_customer_cedula:payload\.cedula/);
-assert.match(index, /if\(payment!=='Contra entrega'\)\{[\s\S]*?payWithWompi\(payload\);return;/, 'PSE/Nequi/tarjeta conservan la ruta común Wompi después de validar la quote y el total.');
+assert.match(index, /if\(payment!=='Contra entrega'\)\{[\s\S]*?payWithWompi\(snapshot\);return;/, 'PSE/Nequi/tarjeta conservan la ruta común Wompi después de validar la quote y el total.');
 assert.ok(index.includes("const checkoutValidationFieldIds=['customerName','customerCedulaType','customerCedula'"));
 assert.ok(index.includes(String.raw`\u007f-\u009f`), 'La regex de UI cubre los controles C1 además de C0/DEL.');
+
+const codSaveFunction = extractFunction(sandboxIndex, 'saveContraEntregaOrder');
+assert.match(codSaveFunction, /if\(contraEntregaInProgress\)return false/, 'COD conserva el guard de doble envío.');
+assert.match(codSaveFunction, /clientReference=getCODOrderReference\(payload,checkoutItems\)/, 'COD conserva la referencia idempotente del pedido.');
+assert.match(codSaveFunction, /p_customer_cedula_type:payload\.cedula_type/, 'COD envía el tipo de documento recibido por el formulario.');
+assert.match(codSaveFunction, /p_coupon_code:couponCode/, 'COD siempre envía el argumento de cupón, también vacío.');
+assert.match(codSaveFunction, /p_expected_coupon_discount_total:Math\.max\(0,Number\(payload\.expected_coupon_discount_total\)\|\|0\)/,
+  'COD siempre envía el descuento de cupón, usando cero cuando no existe cupón.');
+assert.match(codSaveFunction, /p_expected_total:Number\(payload\.expected_total\)/);
+assert.match(codSaveFunction, /p_expected_discount_total:Number\(payload\.expected_discount_total\)\|\|0/);
+assert.match(codSaveFunction, /sb\.rpc\('create_contra_delivery_order_with_cedula_type',orderRpcArgs\)/,
+  'COD llama a la RPC con idempotencia y persistencia del tipo de documento.');
+assert.doesNotMatch(codSaveFunction, /create_contra_delivery_order_with_(?:coupon|quote)/,
+  'COD ya no omite la nueva RPC ni el tipo documental.');
+assert.match(codSaveFunction, /Falta instalar la RPC create_contra_delivery_order_with_cedula_type en Sandbox/,
+  'el error de RPC ausente identifica la función COD que realmente se invoca.');
+assert.match(codSaveFunction, /20261203194910_sandbox_cod_customer_cedula_type_20261203\.sql/,
+  'el mensaje orienta a la migración Sandbox que define la RPC COD.');
+assert.doesNotMatch(codSaveFunction, /Falta instalar la RPC de contraentrega con cupones|Falta instalar la migración de cotización\/contraentrega/,
+  'el mensaje ya no atribuye la RPC ausente a funciones antiguas.');
 
 const parsePos = edge.indexOf('parseCheckoutCedula(body?.cedula ?? body?.customer_cedula)');
 const invalidGuardPos = edge.indexOf('CUSTOMER_CEDULA_INVALID');
 const handlerStart = edge.indexOf('Deno.serve(');
 const firstFetchPos = edge.indexOf('await fetch(', handlerStart);
 assert.ok(parsePos >= 0 && invalidGuardPos > parsePos && firstFetchPos > invalidGuardPos, 'La Edge valida tipo/largo/control antes de cualquier llamada remota.');
-const existingLookupPos = edge.indexOf('const existing = existingRows[0]');
-const newReferenceGuardPos = edge.indexOf('if (!existing && !customerCedula)');
-const prepareCheckoutPos = edge.indexOf('fetch(`${supabaseUrl}/rest/v1/rpc/prepare_storefront_wompi_checkout`');
-assert.ok(existingLookupPos >= 0 && newReferenceGuardPos > existingLookupPos && prepareCheckoutPos > newReferenceGuardPos, 'Una referencia nueva sin documento se rechaza antes de preparar y reservar el checkout.');
+const existingLookupPos = edge.indexOf('const initialOrderLookup = await fetchOrderByReference(supabaseUrl, serviceRoleKey, reference)');
+const newReferenceGuardPos = edge.indexOf('if (!existing && !customerCedula)', existingLookupPos);
+const reserveLockPos = edge.indexOf('requestSnapshotHash, "reserve_lock"', newReferenceGuardPos);
+const prepareCheckoutPos = edge.indexOf('requestSnapshotHash, "prepare", {', newReferenceGuardPos);
+assert.ok(existingLookupPos >= 0 && newReferenceGuardPos > existingLookupPos && reserveLockPos > newReferenceGuardPos &&
+  prepareCheckoutPos > reserveLockPos, 'Una referencia nueva sin documento se rechaza tras el lookup y antes de reservar/preparar el checkout.');
 const existingCedulaGuardPos = edge.indexOf('if (!customerCedula)', existingLookupPos);
-const terminalRetryPos = edge.indexOf('const terminalTransaction = Boolean(existingTransactionId)', existingLookupPos);
+const terminalRetryPos = edge.indexOf('existingTerminalTransaction = Boolean(existingTransactionId)', existingLookupPos);
 assert.ok(existingCedulaGuardPos > newReferenceGuardPos && terminalRetryPos > existingCedulaGuardPos, 'Una nueva tentativa sobre una referencia existente requiere cédula antes de liberar reservas terminales.');
 
 const migration = fs.readFileSync(new URL('../supabase/migrations/20261109090000_require_customer_cedula.sql', import.meta.url), 'utf8');

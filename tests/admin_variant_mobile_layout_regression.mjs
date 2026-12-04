@@ -52,11 +52,11 @@ const browser = spawn(chromium, [
 let socket;
 try {
   let version;
-  for (let attempt = 0; attempt < 60; attempt++) {
+  for (let attempt = 0; attempt < 300; attempt++) {
     try { version = await fetch(`http://127.0.0.1:${port}/json/version`).then(response => response.json()); break; }
     catch { await sleep(100); }
   }
-  assert.ok(version?.webSocketDebuggerUrl, 'Chromium DevTools endpoint starts');
+  assert.ok(version?.webSocketDebuggerUrl, `Chromium DevTools endpoint starts (exit=${browser.exitCode ?? 'still running'})`);
   const target = await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' }).then(response => response.json());
   socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {

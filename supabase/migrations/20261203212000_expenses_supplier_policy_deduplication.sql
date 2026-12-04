@@ -1,0 +1,42 @@
+BEGIN;
+
+-- The BEFORE trigger enforces that supplier_id belongs to the same user_id.
+-- These supplier-specific policies only duplicated the base policy predicates
+-- and added per-row policy work; the trigger remains the authoritative guard.
+DROP POLICY IF EXISTS expenses_admin_supplier_select ON public.expenses;
+DROP POLICY IF EXISTS expenses_admin_supplier_insert ON public.expenses;
+DROP POLICY IF EXISTS expenses_admin_supplier_update ON public.expenses;
+DROP POLICY IF EXISTS expenses_admin_supplier_delete ON public.expenses;
+
+DO $$
+DECLARE
+  v_trigger_oid oid;
+  v_function_oid oid;
+  v_definition text;
+BEGIN
+  SELECT t.oid, t.tgfoid INTO v_trigger_oid, v_function_oid
+  FROM pg_trigger t
+  JOIN pg_class c ON c.oid = t.tgrelid
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relname = 'expenses'
+    AND t.tgname = 'expenses_supplier_owner_guard'
+    AND NOT t.tgisinternal;
+
+  IF v_trigger_oid IS NULL OR v_function_oid IS NULL THEN
+    RAISE EXCEPTION 'EXPENSE_SUPPLIER_OWNER_TRIGGER_MISSING';
+  END IF;
+
+  v_definition := pg_get_functiondef(v_function_oid);
+  IF position('EXPENSE_SUPPLIER_OWNER_MISMATCH' IN v_definition) = 0 THEN
+    RAISE EXCEPTION 'EXPENSE_SUPPLIER_OWNER_TRIGGER_GUARD_MISSING';
+  END IF;
+END
+$$;
+
+-- PostgreSQL checks EXECUTE when CREATE TRIGGER binds a trigger function, not on each firing.
+-- Revoke direct RPC access from every API role; the function owner retains trigger execution.
+REVOKE ALL ON FUNCTION public._sirevya_expense_supplier_owner() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public._sirevya_record_product_cost_history() FROM PUBLIC, anon, authenticated, service_role;
+
+COMMIT;
