@@ -6287,7 +6287,7 @@ async function saveContraEntregaOrder(payload){
      console.error('No se pudo crear el pedido contra entrega de forma transaccional.');
      const missingRpc=error.code==='PGRST202'||/could not find the function|function .* does not exist|schema cache/i.test(String(error.message||''));
      showContraEntregaError(missingRpc
-       ?(couponCode?'Falta instalar la RPC de contraentrega con cupones en Supabase. El pedido no se guardó y el carrito se conservó.':'Falta instalar la migración de cotización/contraentrega en Supabase. El pedido no se guardó y el carrito se conservó.')
+       ?'Falta instalar la RPC create_contra_delivery_order_with_cedula_type en Sandbox. Revisa la migración 20261203194910_sandbox_cod_customer_cedula_type_20261203.sql y, si ya está instalada, actualiza la caché del esquema de PostgREST. El pedido no se guardó y el carrito se conservó.'
        :'Supabase no pudo registrar ni reservar este pedido. Revisa los datos, el cupón y las existencias; el carrito se conservó.');
      return false;
    }

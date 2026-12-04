@@ -127,6 +127,12 @@ assert.match(codSaveFunction, /sb\.rpc\('create_contra_delivery_order_with_cedul
   'COD llama a la RPC con idempotencia y persistencia del tipo de documento.');
 assert.doesNotMatch(codSaveFunction, /create_contra_delivery_order_with_(?:coupon|quote)/,
   'COD ya no omite la nueva RPC ni el tipo documental.');
+assert.match(codSaveFunction, /Falta instalar la RPC create_contra_delivery_order_with_cedula_type en Sandbox/,
+  'el error de RPC ausente identifica la función COD que realmente se invoca.');
+assert.match(codSaveFunction, /20261203194910_sandbox_cod_customer_cedula_type_20261203\.sql/,
+  'el mensaje orienta a la migración Sandbox que define la RPC COD.');
+assert.doesNotMatch(codSaveFunction, /Falta instalar la RPC de contraentrega con cupones|Falta instalar la migración de cotización\/contraentrega/,
+  'el mensaje ya no atribuye la RPC ausente a funciones antiguas.');
 
 const parsePos = edge.indexOf('parseCheckoutCedula(body?.cedula ?? body?.customer_cedula)');
 const invalidGuardPos = edge.indexOf('CUSTOMER_CEDULA_INVALID');
