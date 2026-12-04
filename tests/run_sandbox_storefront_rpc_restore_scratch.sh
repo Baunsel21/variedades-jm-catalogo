@@ -22,6 +22,8 @@ db_psql -d postgres -c "CREATE DATABASE \"$DB\"" >/dev/null
 db_psql -d "$DB" -f tests/fixtures/sandbox_storefront_rpc_restore_setup.sql >/dev/null
 db_psql -d "$DB" -f supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203175641_restore_storefront_rpcs_sandbox_20261203.sql >/dev/null
 db_psql -d "$DB" -f supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203175641_restore_storefront_rpcs_sandbox_20261203.sql >/dev/null
+db_psql -d "$DB" -f supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261204000400_sandbox_restore_public_coupon_settings_rpc.sql >/dev/null
+db_psql -d "$DB" -f supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261204000400_sandbox_restore_public_coupon_settings_rpc.sql >/dev/null
 db_psql -d "$DB" -f supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194936_sandbox_storefront_quote_normalized_city_guard_20261203.sql >/dev/null
 db_psql -d "$DB" -f supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194936_sandbox_storefront_quote_normalized_city_guard_20261203.sql >/dev/null
 db_psql -d "$DB" -f tests/sandbox_storefront_cart_quote_city_guard_regression.sql >/dev/null
@@ -49,8 +51,19 @@ grep -Fq "Falta la RPC de cotización Sandbox o su normalizador de ciudades; mig
 }
 QUOTE_ABSENT="$(db_psql -d "$PREFLIGHT_DB" -At -c "SELECT to_regprocedure('public.get_storefront_cart_quote(jsonb,text)') IS NULL AND to_regprocedure('public._get_storefront_cart_quote_impl_sandbox_20261203(jsonb,text)') IS NULL")"
 [[ "$QUOTE_ABSENT" == "t" ]] || { echo "FAIL: quote migration preflight left partial function DDL behind." >&2; exit 1; }
+if db_psql -d "$PREFLIGHT_DB" -f supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261204000400_sandbox_restore_public_coupon_settings_rpc.sql >/dev/null 2>"$PREFLIGHT_ERROR"; then
+  echo "FAIL: coupon-settings RPC migration accepted an empty schema." >&2
+  exit 1
+fi
+grep -Fq "Falta public.store_settings.storefront_coupons_enabled en Sandbox; migración cancelada." "$PREFLIGHT_ERROR" || {
+  echo "FAIL: coupon-settings RPC migration rejected the empty schema for an unexpected reason." >&2
+  cat "$PREFLIGHT_ERROR" >&2
+  exit 1
+}
+COUPON_RPC_ABSENT="$(db_psql -d "$PREFLIGHT_DB" -At -c "SELECT to_regprocedure('public.get_public_storefront_coupon_settings()') IS NULL")"
+[[ "$COUPON_RPC_ABSENT" == "t" ]] || { echo "FAIL: coupon migration preflight left partial function DDL behind." >&2; exit 1; }
 db_psql -d postgres -c "DROP DATABASE \"$DB\"" >/dev/null
 db_psql -d postgres -c "DROP DATABASE \"$PREFLIGHT_DB\"" >/dev/null
 rm -f "$PREFLIGHT_ERROR"
 trap - EXIT
-echo "PASS: Sandbox storefront RPC contracts, COD authorization, combo/promotions, normalized-city quote guard (including coupon), both migrations reapplied, and empty-schema preflights (PostgreSQL 17 scratch)."
+echo "PASS: Sandbox storefront RPC contracts including coupon settings, COD authorization, combo/promotions, normalized-city quote guard, migrations reapplied, and empty-schema preflights (PostgreSQL 17 scratch)."

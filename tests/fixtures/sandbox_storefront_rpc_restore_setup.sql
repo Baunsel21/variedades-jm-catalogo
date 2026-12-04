@@ -13,7 +13,8 @@ $$;
 
 CREATE TABLE public.store_settings(
   id smallint PRIMARY KEY CHECK(id=1),
-  admin_user_id uuid NOT NULL
+  admin_user_id uuid NOT NULL,
+  storefront_coupons_enabled boolean NOT NULL DEFAULT false
 );
 CREATE TABLE public.products(
   id uuid PRIMARY KEY,

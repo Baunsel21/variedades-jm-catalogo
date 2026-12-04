@@ -12,16 +12,24 @@ assert.match(config, new RegExp(`^project_id\\s*=\\s*"${projectRef}"\\s*$`, "m")
 assert.ok(!config.includes("hnlbbtnfmbnbkcgegufa"), "Sandbox config must not name Production");
 
 const manifestPath = join(root, "tests", "fixtures", "sandbox_migration_history.manifest");
-const migrations = readFileSync(manifestPath, "utf8").split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
-assert.equal(migrations.length, 83, "Manifest must include every migration already applied to Sandbox.");
-assert.equal(new Set(migrations).size, migrations.length, "Sandbox migration manifest must not contain duplicate versions.");
+const appliedMigrations = readFileSync(manifestPath, "utf8").split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
+const pendingManifestPath = join(root, "tests", "fixtures", "sandbox_pending_migrations.manifest");
+const pendingMigrations = readFileSync(pendingManifestPath, "utf8").split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
+assert.equal(appliedMigrations.length, 83, "Applied-history manifest must match the migrations already applied to Sandbox.");
+assert.equal(new Set(appliedMigrations).size, appliedMigrations.length, "Applied Sandbox history must not contain duplicate versions.");
+assert.equal(new Set([...appliedMigrations, ...pendingMigrations]).size, appliedMigrations.length + pendingMigrations.length,
+  "Applied and pending Sandbox migration manifests must not overlap.");
 const migrationDirectory = join(workdir, "supabase", "migrations");
 const actualMigrations = readdirSync(migrationDirectory).filter(name => name.endsWith(".sql")).sort();
-assert.deepEqual(actualMigrations, [...migrations].sort(), "Sandbox workdir must match the exact remote applied migration history.");
+assert.deepEqual(actualMigrations, [...appliedMigrations, ...pendingMigrations].sort(),
+  "Sandbox workdir must equal the exact remote applied history plus explicitly listed local pending migrations.");
 
-for (const name of migrations) {
+for (const name of [...appliedMigrations, ...pendingMigrations]) {
   assert.ok(/^\d{14}_[A-Za-z0-9_-]+\.sql$/.test(name), `Invalid Sandbox migration filename: ${name}`);
   assert.ok(existsSync(join(migrationDirectory, name)), `${name} must be in Sandbox workdir`);
+}
+for (const name of pendingMigrations) {
+  assert.ok(!existsSync(join(root, "supabase", "migrations", name)), `${name} is Sandbox-only and must not enter Production migrations`);
 }
 
 const sandboxOnlyStandardMigrations = [

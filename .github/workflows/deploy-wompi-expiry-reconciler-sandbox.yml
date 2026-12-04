@@ -37,12 +37,15 @@ jobs:
           test "$SUPABASE_PROJECT_REF" = "xfrxvpzmderenmudegqt"
           test "$FUNCTION_SLUG" = "wompi-expiry-reconciler"
           function_file="sandbox/functions/${FUNCTION_SLUG}/index.ts"
+          candidate_file="sandbox/functions/${FUNCTION_SLUG}/reconciliation-candidates.mjs"
           test -s "$function_file"
+          test -s "$candidate_file"
           grep -Fq 'WOMPI_PRIVATE_KEY_TEST' "$function_file"
           grep -Fq 'https://sandbox.wompi.co/v1/transactions/' "$function_file"
           grep -Fq 'String(provider.reference ?? "") !== expectedWompiReference' "$function_file"
+          grep -Fq 'isWompiExpiryReconciliationCandidate' "$function_file"
           ! grep -Fq 'https://production.wompi.co' "$function_file"
-          sha256sum "$function_file"
+          sha256sum "$function_file" "$candidate_file"
       - name: Install pinned Supabase CLI
         uses: supabase/setup-cli@v3
         with:
@@ -73,4 +76,5 @@ jobs:
           EOF
           (cd "$remote_dir" && supabase functions download "$FUNCTION_SLUG" --project-ref "$SUPABASE_PROJECT_REF" --use-api)
           cmp --silent "sandbox/functions/$FUNCTION_SLUG/index.ts" "$remote_dir/supabase/functions/$FUNCTION_SLUG/index.ts"
+          cmp --silent "sandbox/functions/$FUNCTION_SLUG/reconciliation-candidates.mjs" "$remote_dir/supabase/functions/$FUNCTION_SLUG/reconciliation-candidates.mjs"
           echo 'Sandbox reconciler source matches the selected commit byte-for-byte.'

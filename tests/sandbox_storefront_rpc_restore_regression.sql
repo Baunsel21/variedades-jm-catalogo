@@ -6,6 +6,7 @@ DECLARE
   v_product_b constant uuid:='00000000-0000-4000-8000-000000000012';
   v_enabled boolean;v_cities text[];v_stock integer;v_variants jsonb;v_category_count integer;
   v_id uuid;v_result jsonb;v_promo_enabled boolean;v_promo_title text;v_floating jsonb;
+  v_coupon_settings jsonb;
 BEGIN
   SELECT enabled,allowed_cities INTO v_enabled,v_cities FROM public.get_public_storefront_cod_settings();
   IF v_enabled IS DISTINCT FROM true OR v_cities IS DISTINCT FROM ARRAY['*']::text[] THEN
@@ -19,6 +20,19 @@ BEGIN
   END IF;
   SELECT count(*) INTO v_category_count FROM public.get_public_category_order();
   IF v_category_count<>2 THEN RAISE EXCEPTION 'El orden público debe incluir exactamente las categorías vigentes.'; END IF;
+
+  v_coupon_settings:=public.get_public_storefront_coupon_settings();
+  IF (v_coupon_settings->>'success')::boolean IS DISTINCT FROM true
+     OR (v_coupon_settings->>'coupons_enabled')::boolean IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'La RPC pública de cupones no conserva el flag desactivado por defecto.';
+  END IF;
+  UPDATE public.store_settings SET storefront_coupons_enabled=true WHERE id=1;
+  v_coupon_settings:=public.get_public_storefront_coupon_settings();
+  IF (v_coupon_settings->>'success')::boolean IS DISTINCT FROM true
+     OR (v_coupon_settings->>'coupons_enabled')::boolean IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'La RPC pública de cupones no refleja el flag habilitado en scratch.';
+  END IF;
+  UPDATE public.store_settings SET storefront_coupons_enabled=false WHERE id=1;
 
   PERFORM set_config('request.jwt.claim.sub',v_other::text,true);
   BEGIN
@@ -113,6 +127,24 @@ BEGIN
      OR has_function_privilege('anon','public.set_public_storefront_promotion(boolean,text,text,text,text,text,text,text,text,text,text,text,text,text,boolean,integer,integer,timestamptz,timestamptz,text)','EXECUTE')
      OR has_function_privilege('anon','public.admin_save_storefront_floating_promotions(jsonb)','EXECUTE') THEN
     RAISE EXCEPTION 'Una RPC administrativa quedó ejecutable por anon.';
+  END IF;
+  IF NOT has_function_privilege('anon','public.get_public_storefront_coupon_settings()','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.get_public_storefront_coupon_settings()','EXECUTE')
+     OR has_function_privilege('service_role','public.get_public_storefront_coupon_settings()','EXECUTE') THEN
+    RAISE EXCEPTION 'La RPC pública de cupones no conserva el ACL anon/authenticated esperado.';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1
+      FROM pg_proc AS p
+      JOIN pg_namespace AS n ON n.oid=p.pronamespace
+      CROSS JOIN LATERAL pg_options_to_table(p.proconfig) AS config
+     WHERE n.nspname='public' AND p.proname='get_public_storefront_coupon_settings'
+       AND p.pronargs=0 AND p.prorettype='jsonb'::regtype
+       AND p.prosecdef AND p.provolatile='s'
+       AND config.option_name='search_path'
+       AND replace(config.option_value,' ','')='pg_catalog,public,pg_temp'
+  ) THEN
+    RAISE EXCEPTION 'La RPC pública de cupones debe ser STABLE SECURITY DEFINER con search_path fijo.';
   END IF;
 END;
 $regression$;
