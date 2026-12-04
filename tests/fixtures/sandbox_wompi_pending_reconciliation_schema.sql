@@ -6,6 +6,11 @@ BEGIN
 END;
 $roles$;
 
+CREATE TABLE public.store_settings(
+  id smallint PRIMARY KEY CHECK (id=1),
+  storefront_coupons_enabled boolean NOT NULL DEFAULT true
+);
+
 CREATE TABLE public.storefront_wompi_payment_attempts(
   attempt_reference text PRIMARY KEY,
   wompi_reference text NOT NULL,
@@ -25,6 +30,15 @@ CREATE TABLE public.storefront_wompi_payment_attempts(
   terminal_at timestamptz,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.storefront_wompi_payment_attempts
+  ADD CONSTRAINT storefront_wompi_attempt_amount_ck CHECK (amount_in_cents>0),
+  ADD CONSTRAINT storefront_wompi_attempt_number_ck CHECK (attempt_number>0),
+  ADD CONSTRAINT storefront_wompi_attempt_reference_ck CHECK (attempt_reference ~ '^SW-[A-F0-9]{32}$'),
+  ADD CONSTRAINT storefront_wompi_external_reference_ck CHECK (wompi_reference ~ '^[A-Za-z0-9_-]{1,120}$'),
+  ADD CONSTRAINT storefront_wompi_attempt_order_reference_ck CHECK (length(btrim(order_reference))>=1 AND length(btrim(order_reference))<=120),
+  ADD CONSTRAINT storefront_wompi_attempt_currency_ck CHECK (currency='COP'),
+  ADD CONSTRAINT storefront_wompi_attempt_environment_ck CHECK (environment IN ('prod','test')),
+  ADD CONSTRAINT storefront_wompi_attempt_status_ck CHECK (status IN ('INITIATED','PENDING','APPROVED','DECLINED','VOIDED','ERROR','APPROVED_LATE','EXPIRED_BEFORE_SUBMISSION'));
 
 CREATE TABLE public.orders(
   reference text PRIMARY KEY,

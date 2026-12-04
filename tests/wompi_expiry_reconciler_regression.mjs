@@ -10,6 +10,7 @@ import {
 const source = readFileSync(new URL("../sandbox/functions/wompi-expiry-reconciler/index.ts", import.meta.url), "utf8");
 const regressionWorkflow = readFileSync(new URL("../.github/workflows/sandbox-commercial-regressions.yml", import.meta.url), "utf8");
 const pendingMigration = readFileSync(new URL("../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261204010300_sandbox_wompi_pending_reconciliation_throttle.sql", import.meta.url), "utf8");
+const couponMigration = readFileSync(new URL("../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261204000400_sandbox_restore_public_coupon_settings_rpc.sql", import.meta.url), "utf8");
 const retryGuard = readFileSync(new URL("../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261116180542_sandbox_terminal_cancel_retry_fix_20261116.sql", import.meta.url), "utf8");
 const reference = `SBX-${"B".repeat(32)}`;
 const attemptReference = `SW-${"A".repeat(32)}`;
@@ -115,6 +116,24 @@ assert.doesNotMatch(source, /attemptsUrl\.searchParams\.set\("order_reference"/,
 assert.doesNotMatch(source, /https:\/\/production\.wompi\.co/);
 assert.match(retryGuard, /v_attempt\.status IN \('ERROR','DECLINED','VOIDED'\)[\s\S]*?verified_at IS NOT NULL AND v_attempt\.terminal_at IS NOT NULL/,
   "verified_at alone must not unlock a terminal retry");
+const pendingPreflightEnd = pendingMigration.indexOf("$sandbox_preflight$;");
+const pendingFirstAlter = pendingMigration.search(/^ALTER TABLE/m);
+assert.ok(pendingPreflightEnd > 0 && pendingFirstAlter > pendingPreflightEnd,
+  "the Wompi compatibility preflight must complete before the first ALTER TABLE");
+const pendingPreflight = pendingMigration.slice(0, pendingPreflightEnd);
+for (const field of ["attempt_reference", "wompi_reference", "order_reference", "transaction_id", "amount_in_cents", "currency", "environment", "status", "is_legacy", "manual_disposition", "created_at", "attempt_number", "verified_at", "updated_at"]) {
+  assert.ok(pendingPreflight.includes(`('${field}'`), `the Wompi preflight must validate ${field}`);
+}
+assert.ok(pendingPreflight.includes("last_reconciliation_check_at existe con tipo incompatible"));
+assert.ok(pendingPreflight.includes("c.contype IN ('p','u')"));
+assert.ok(pendingPreflight.includes("amount_in_cents[[:space:]]*>[[:space:]]*0"));
+const couponPreflightEnd = couponMigration.indexOf("$sandbox_preflight$;");
+const couponFunctionStart = couponMigration.indexOf("CREATE OR REPLACE FUNCTION");
+assert.ok(couponPreflightEnd > 0 && couponFunctionStart > couponPreflightEnd,
+  "the coupon id compatibility preflight must complete before CREATE FUNCTION");
+const couponPreflight = couponMigration.slice(0, couponPreflightEnd);
+assert.ok(couponPreflight.includes("store_settings.id debe ser smallint, integer o bigint NOT NULL"));
+assert.ok(couponPreflight.includes("c.contype IN ('p','u')"));
 assert.match(pendingMigration, /ADD COLUMN IF NOT EXISTS last_reconciliation_check_at/);
 assert.match(pendingMigration, /verified_at=v_now/);
 assert.match(pendingMigration, /interval '2 minutes'/);

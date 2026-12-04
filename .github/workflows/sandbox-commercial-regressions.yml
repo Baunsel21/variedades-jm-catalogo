@@ -52,6 +52,7 @@ on:
       - 'tests/fixtures/sandbox_migration_history.manifest'
       - 'tests/fixtures/sandbox_pending_migrations.manifest'
       - 'sandbox/functions/wompi-expiry-reconciler/**'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261204000400_sandbox_restore_public_coupon_settings_rpc.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261204010300_sandbox_wompi_pending_reconciliation_throttle.sql'
       - 'tests/wompi_expiry_reconciler_regression.mjs'
       - 'tests/fixtures/sandbox_wompi_pending_reconciliation_schema.sql'

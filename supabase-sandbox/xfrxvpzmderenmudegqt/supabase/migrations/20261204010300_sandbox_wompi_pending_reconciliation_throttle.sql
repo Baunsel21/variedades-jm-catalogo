@@ -1,4 +1,102 @@
 -- Sandbox-only reconciliation throttling; do not copy into the Production migration workdir.
+DO $sandbox_preflight$
+DECLARE
+  v_attempts oid := to_regclass('public.storefront_wompi_payment_attempts');
+  v_incompatible_columns text;
+  v_attempt_reference_attnum smallint;
+  v_check_definitions text[];
+BEGIN
+  IF v_attempts IS NULL THEN
+    RAISE EXCEPTION 'Falta public.storefront_wompi_payment_attempts en Sandbox; migración cancelada.';
+  END IF;
+
+  SELECT string_agg(
+           format('%I (esperado %s%s)', required.column_name, required.type_name,
+             CASE WHEN required.required_not_null THEN ' NOT NULL' ELSE '' END),
+           ', ' ORDER BY required.column_name)
+    INTO v_incompatible_columns
+    FROM (VALUES
+      ('attempt_reference','text',true),
+      ('wompi_reference','text',true),
+      ('order_reference','text',true),
+      ('transaction_id','text',false),
+      ('amount_in_cents','bigint',true),
+      ('currency','text',true),
+      ('environment','text',true),
+      ('status','text',true),
+      ('is_legacy','boolean',true),
+      ('manual_disposition','text',false),
+      ('created_at','timestamp with time zone',true),
+      ('attempt_number','integer',true),
+      ('verified_at','timestamp with time zone',false),
+      ('updated_at','timestamp with time zone',true)
+    ) AS required(column_name,type_name,required_not_null)
+    LEFT JOIN pg_attribute AS a
+      ON a.attrelid=v_attempts
+     AND a.attname=required.column_name
+     AND a.attnum>0
+     AND NOT a.attisdropped
+   WHERE a.attname IS NULL
+      OR a.atttypid<>to_regtype(required.type_name)::oid
+      OR (required.required_not_null AND NOT a.attnotnull);
+
+  IF v_incompatible_columns IS NOT NULL THEN
+    RAISE EXCEPTION 'Esquema incompatible en public.storefront_wompi_payment_attempts: %; migración cancelada antes de modificarlo.', v_incompatible_columns;
+  END IF;
+
+  SELECT a.attnum INTO v_attempt_reference_attnum
+    FROM pg_attribute AS a
+   WHERE a.attrelid=v_attempts
+     AND a.attname='attempt_reference'
+     AND a.attnum>0
+     AND NOT a.attisdropped;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint AS c
+     WHERE c.conrelid=v_attempts
+       AND c.contype IN ('p','u')
+       AND c.conkey=ARRAY[v_attempt_reference_attnum]::smallint[]
+  ) THEN
+    RAISE EXCEPTION 'public.storefront_wompi_payment_attempts.attempt_reference debe ser PRIMARY KEY o UNIQUE; migración cancelada.';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_attribute AS a
+     WHERE a.attrelid=v_attempts
+       AND a.attname='last_reconciliation_check_at'
+       AND a.attnum>0
+       AND NOT a.attisdropped
+       AND a.atttypid<>'timestamp with time zone'::regtype
+  ) THEN
+    RAISE EXCEPTION 'public.storefront_wompi_payment_attempts.last_reconciliation_check_at existe con tipo incompatible; se esperaba timestamp with time zone; migración cancelada.';
+  END IF;
+
+  SELECT coalesce(array_agg(lower(pg_get_constraintdef(c.oid))),ARRAY[]::text[])
+    INTO v_check_definitions
+    FROM pg_constraint AS c
+   WHERE c.conrelid=v_attempts
+     AND c.contype='c';
+
+  IF NOT EXISTS (SELECT 1 FROM unnest(v_check_definitions) AS d(definition)
+                  WHERE d.definition ~ 'attempt_reference.*sw-.*a-f0-9.*32')
+     OR NOT EXISTS (SELECT 1 FROM unnest(v_check_definitions) AS d(definition)
+                     WHERE d.definition ~ 'wompi_reference.*a-za-z0-9.*120')
+     OR NOT EXISTS (SELECT 1 FROM unnest(v_check_definitions) AS d(definition)
+                     WHERE d.definition ~ 'length.*btrim.*order_reference.*length.*120')
+     OR NOT EXISTS (SELECT 1 FROM unnest(v_check_definitions) AS d(definition)
+                     WHERE d.definition ~ 'amount_in_cents[[:space:]]*>[[:space:]]*0')
+     OR NOT EXISTS (SELECT 1 FROM unnest(v_check_definitions) AS d(definition)
+                     WHERE d.definition ~ 'attempt_number[[:space:]]*>[[:space:]]*0')
+     OR NOT EXISTS (SELECT 1 FROM unnest(v_check_definitions) AS d(definition)
+                     WHERE d.definition LIKE '%currency%' AND d.definition LIKE '%cop%')
+     OR NOT EXISTS (SELECT 1 FROM unnest(v_check_definitions) AS d(definition)
+                     WHERE d.definition LIKE '%environment%' AND d.definition LIKE '%test%')
+     OR NOT EXISTS (SELECT 1 FROM unnest(v_check_definitions) AS d(definition)
+                     WHERE d.definition LIKE '%status%' AND d.definition LIKE '%initiated%' AND d.definition LIKE '%pending%') THEN
+    RAISE EXCEPTION 'Faltan constraints compatibles de referencias, importe, número de intento, moneda, ambiente o estado en public.storefront_wompi_payment_attempts; migración cancelada.';
+  END IF;
+END
+$sandbox_preflight$;
+
 ALTER TABLE public.storefront_wompi_payment_attempts
   ADD COLUMN IF NOT EXISTS last_reconciliation_check_at timestamptz;
 
