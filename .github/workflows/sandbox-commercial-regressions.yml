@@ -49,6 +49,13 @@ on:
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129222307_sandbox_telegram_enqueue_source_table_fix_20261129.sql'
       - 'tests/sandbox_migration_isolation_regression.mjs'
       - 'tests/fixtures/sandbox_migration_history.manifest'
+      - 'tests/fixtures/sandbox_pending_migrations.manifest'
+      - 'sandbox/functions/wompi-expiry-reconciler/**'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261204010300_sandbox_wompi_pending_reconciliation_throttle.sql'
+      - 'tests/wompi_expiry_reconciler_regression.mjs'
+      - 'tests/fixtures/sandbox_wompi_pending_reconciliation_schema.sql'
+      - 'tests/sandbox_wompi_pending_reconciliation_scratch.sql'
+      - 'tests/run_wompi_pending_reconciliation_scratch.sh'
       - 'tests/admin_*_regression.mjs'
       - '!tests/admin_*wompi*_regression.mjs'
       - '!tests/admin_*telegram*_regression.mjs'
@@ -111,6 +118,10 @@ jobs:
           sudo apt-get install -y postgresql-client
       - name: Verify Sandbox migration isolation manifest
         run: node tests/sandbox_migration_isolation_regression.mjs
+      - name: Run Wompi Sandbox reconciler candidate and cooldown regression (Node)
+        run: node tests/wompi_expiry_reconciler_regression.mjs
+      - name: Run Wompi Sandbox pending reconciliation guards (PostgreSQL 17)
+        run: bash tests/run_wompi_pending_reconciliation_scratch.sh
       - name: Run Telegram late inventory movement trigger regression (PostgreSQL 17)
         run: bash tests/run_telegram_inventory_movement_trigger_scratch.sh
       - name: Run admin categories, shipping and coupons RPC regressions (PostgreSQL 17)

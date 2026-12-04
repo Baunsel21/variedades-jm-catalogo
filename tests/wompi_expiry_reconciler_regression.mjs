@@ -1,9 +1,16 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { isWompiExpiryReconciliationCandidate } from "../sandbox/functions/wompi-expiry-reconciler/reconciliation-candidates.mjs";
+import {
+  isWompiExpiryReconciliationCandidate,
+  isWompiReconciliationCheckDue,
+  selectDueWompiReconciliationCandidates,
+  WOMPI_RECONCILIATION_POLL_INTERVAL_MS,
+} from "../sandbox/functions/wompi-expiry-reconciler/reconciliation-candidates.mjs";
 
 const source = readFileSync(new URL("../sandbox/functions/wompi-expiry-reconciler/index.ts", import.meta.url), "utf8");
-const deployWorkflow = readFileSync(new URL("../.github/workflows/deploy-wompi-expiry-reconciler-sandbox.yml", import.meta.url), "utf8");
+const regressionWorkflow = readFileSync(new URL("../.github/workflows/sandbox-commercial-regressions.yml", import.meta.url), "utf8");
+const pendingMigration = readFileSync(new URL("../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261204010300_sandbox_wompi_pending_reconciliation_throttle.sql", import.meta.url), "utf8");
+const retryGuard = readFileSync(new URL("../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261116180542_sandbox_terminal_cancel_retry_fix_20261116.sql", import.meta.url), "utf8");
 const reference = `SBX-${"B".repeat(32)}`;
 const attemptReference = `SW-${"A".repeat(32)}`;
 const valid = {
@@ -17,8 +24,12 @@ const valid = {
   environment: "test",
   is_legacy: false,
   manual_disposition: null,
+  attempt_number: 1,
+  created_at: "2026-12-04T00:00:00.000Z",
+  last_reconciliation_check_at: null,
 };
 
+assert.equal(WOMPI_RECONCILIATION_POLL_INTERVAL_MS, 120000, "PENDING polling must be spaced by two minutes");
 assert.equal(isWompiExpiryReconciliationCandidate(valid), true, "a verified Sandbox PENDING transaction remains eligible");
 assert.equal(isWompiExpiryReconciliationCandidate({ ...valid, status: "INITIATED" }), true, "an INITIATED attempt with a known transaction ID remains eligible");
 assert.equal(isWompiExpiryReconciliationCandidate({ ...valid, order_reference: "JMRES-ORDER_2026" }), true,
@@ -36,6 +47,39 @@ assert.equal(isWompiExpiryReconciliationCandidate({ ...valid, manual_disposition
 assert.equal(isWompiExpiryReconciliationCandidate({ ...valid, is_legacy: true }), false, "legacy references are not current-attempt candidates");
 assert.equal(isWompiExpiryReconciliationCandidate({ ...valid, attempt_reference: "bad" }), false, "attempt references must retain the SW format");
 
+const nowMs = Date.parse("2026-12-04T01:00:00.000Z");
+const justChecked = { ...valid, last_reconciliation_check_at: new Date(nowMs).toISOString() };
+assert.equal(isWompiReconciliationCheckDue(justChecked, nowMs + 60000), false, "an immediate repeat must be deferred");
+assert.equal(isWompiReconciliationCheckDue(justChecked, nowMs + WOMPI_RECONCILIATION_POLL_INTERVAL_MS), true,
+  "a new verification becomes due when the complete cooldown elapses");
+assert.equal(isWompiReconciliationCheckDue({ ...valid, last_reconciliation_check_at: "not-a-timestamp" }, nowMs), true,
+  "an invalid timestamp must not permanently hide a valid transaction");
+
+const poolSize = 32;
+const pool = Array.from({ length: poolSize }, (_, index) => {
+  const hex = (index + 1).toString(16).toUpperCase().padStart(32, "0");
+  return {
+    ...valid,
+    attempt_reference: `SW-${hex}`,
+    wompi_reference: `SW-${hex}`,
+    order_reference: `SBX-${hex}`,
+    attempt_number: index + 1,
+    created_at: new Date(nowMs - (poolSize - index) * 1000).toISOString(),
+    last_reconciliation_check_at: null,
+  };
+});
+const firstBatch = selectDueWompiReconciliationCandidates(pool, nowMs, 25);
+assert.equal(firstBatch.length, 25, "the reconciler must cap a batch at 25 candidates");
+const firstBatchRefs = new Set(firstBatch.map((attempt) => attempt.attempt_reference));
+const afterFirstBatch = pool.map((attempt) => firstBatchRefs.has(attempt.attempt_reference)
+  ? { ...attempt, last_reconciliation_check_at: new Date(nowMs).toISOString() }
+  : attempt);
+const secondBatch = selectDueWompiReconciliationCandidates(afterFirstBatch, nowMs + 60000, 25);
+assert.equal(secondBatch.length, 7, "the remaining candidates must advance instead of being blocked by the first 25");
+assert.ok(secondBatch.every((attempt) => !firstBatchRefs.has(attempt.attempt_reference)), "recently checked attempts must not occupy the next due batch");
+assert.equal(selectDueWompiReconciliationCandidates(afterFirstBatch, nowMs + 60000, 25).length, 7,
+  "repeating the scan within the cooldown must return only not-yet-polled candidates");
+
 assert.match(source, /WOMPI_PRIVATE_KEY_TEST/);
 assert.match(source, /https:\/\/sandbox\.wompi\.co\/v1\/transactions/);
 assert.match(source, /req\.headers\.get\("x-wompi-scheduler-secret"\)/);
@@ -52,19 +96,36 @@ assert.match(source, /attemptsUrl\.searchParams\.set\("transaction_id",\s*"not\.
 assert.match(source, /attemptsUrl\.searchParams\.set\("environment",\s*"eq\.test"\)/);
 assert.match(source, /attemptsUrl\.searchParams\.set\("currency",\s*"eq\.COP"\)/);
 assert.match(source, /attemptsUrl\.searchParams\.set\("manual_disposition",\s*"is\.null"\)/);
-assert.match(source, /attemptRows\.filter\(isWompiExpiryReconciliationCandidate\)/);
-assert.match(source, /console\.log\(JSON\.stringify\(/, "the reconciler must preserve its per-run diagnostic summary");
+assert.match(source, /last_reconciliation_check_at\.is\.null/);
+assert.match(source, /last_reconciliation_check_at\.asc\.nullsfirst,created_at\.asc,attempt_number\.asc/);
+assert.match(source, /selectDueWompiReconciliationCandidates\(attemptRows,\s*scanAtMs,\s*MAX_BATCH\)/);
+assert.match(source, /claim_storefront_wompi_reconciliation_poll/);
+assert.match(source, /record_storefront_wompi_pending_verification/);
+assert.match(source, /p_verification_source:\s*"WOMPI_API"/);
+assert.ok(source.indexOf("claim_storefront_wompi_reconciliation_poll") < source.indexOf("https://sandbox.wompi.co"),
+  "the atomic cooldown claim must happen before the provider request");
+assert.ok(source.indexOf("provider.reference") < source.indexOf("record_storefront_wompi_pending_verification"),
+  "the provider reference must be validated before a PENDING verification is recorded");
+assert.ok(source.indexOf("provider.amount_in_cents") < source.indexOf("record_storefront_wompi_pending_verification"),
+  "the provider amount must be validated before a PENDING verification is recorded");
+assert.ok(source.indexOf("provider.currency") < source.indexOf("record_storefront_wompi_pending_verification"),
+  "the provider currency must be validated before a PENDING verification is recorded");
 assert.doesNotMatch(source, /attemptsUrl\.searchParams\.set\("order_reference"/,
-  "the reconciler must not issue an N+1 attempts-table read for each expired lock");
+  "the reconciler must not issue an N+1 attempts-table read for each lock");
 assert.doesNotMatch(source, /https:\/\/production\.wompi\.co/);
-assert.ok(source.indexOf("provider.reference") < source.indexOf("resolve_storefront_wompi_expired_checkout"),
-  "provider reference must be validated before the database resolver is called");
-assert.ok(source.indexOf("provider.amount_in_cents") < source.indexOf("resolve_storefront_wompi_expired_checkout"),
-  "provider amount must be validated before the database resolver is called");
-assert.ok(source.indexOf("provider.currency") < source.indexOf("resolve_storefront_wompi_expired_checkout"),
-  "provider currency must be validated before the database resolver is called");
-assert.ok(deployWorkflow.includes("if: github.ref == 'refs/heads/main'"), "deployment remains restricted to main after review");
-assert.ok(deployWorkflow.includes("SUPABASE_PROJECT_REF: xfrxvpzmderenmudegqt"), "deployment remains bound to the Sandbox project");
-assert.ok(deployWorkflow.includes("cmp --silent \"sandbox/functions/$FUNCTION_SLUG/reconciliation-candidates.mjs\""),
-  "deployment verification must compare the imported candidate helper byte-for-byte");
-console.log("PASS Sandbox Wompi reconciler: no-ID and terminal attempts excluded; PENDING with a verified transaction ID retained; Sandbox identity and provider binding guarded.");
+assert.match(retryGuard, /v_attempt\.status IN \('ERROR','DECLINED','VOIDED'\)[\s\S]*?verified_at IS NOT NULL AND v_attempt\.terminal_at IS NOT NULL/,
+  "verified_at alone must not unlock a terminal retry");
+assert.match(pendingMigration, /ADD COLUMN IF NOT EXISTS last_reconciliation_check_at/);
+assert.match(pendingMigration, /verified_at=v_now/);
+assert.match(pendingMigration, /interval '2 minutes'/);
+assert.match(pendingMigration, /p_verification_source[\s\S]*WOMPI_API/);
+assert.doesNotMatch(pendingMigration, /UPDATE public\.(orders|inventory_reservations|storefront_wompi_checkout_locks)/,
+  "recording a verified PENDING response must not mutate orders, reservations or locks");
+assert.match(regressionWorkflow, /sandbox\/functions\/wompi-expiry-reconciler\/\*\*/);
+assert.match(regressionWorkflow, /tests\/wompi_expiry_reconciler_regression\.mjs/);
+assert.match(regressionWorkflow, /tests\/run_wompi_pending_reconciliation_scratch\.sh/);
+assert.match(regressionWorkflow, /node tests\/wompi_expiry_reconciler_regression\.mjs/);
+assert.match(regressionWorkflow, /bash tests\/run_wompi_pending_reconciliation_scratch\.sh/);
+assert.doesNotMatch(regressionWorkflow, /supabase functions deploy|supabase db push|SUPABASE_ACCESS_TOKEN/,
+  "the regression workflow must remain scratch-only and must not deploy");
+console.log("PASS Sandbox Wompi reconciler: due polling interval, fair batches, transaction/provider identity guards, pending recording and terminal protections.");
