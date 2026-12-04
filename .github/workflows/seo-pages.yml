@@ -12,6 +12,7 @@ on:
       - 'robots.txt'
       - 'scripts/generate_product_seo.mjs'
       - 'tests/seo_prerender_regression.mjs'
+      - 'tests/seo_pages_deploy_workflow_regression.mjs'
       - 'tests/fixtures/seo_public_catalog.json'
       - '.github/workflows/seo-pages.yml'
   push:
@@ -25,6 +26,7 @@ on:
       - 'sitemap.xml'
       - 'robots.txt'
       - 'scripts/generate_product_seo.mjs'
+      - 'tests/seo_pages_deploy_workflow_regression.mjs'
       - '.github/workflows/seo-pages.yml'
   schedule:
     - cron: '23 8 * * *'
@@ -48,6 +50,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify Pages deployment is manual and main-only
+        run: node tests/seo_pages_deploy_workflow_regression.mjs
       - name: Build fixture pages for pull-request checks
         if: github.event_name == 'pull_request'
         run: node scripts/generate_product_seo.mjs --out-dir _site --fixture tests/fixtures/seo_public_catalog.json
@@ -65,7 +69,7 @@ jobs:
           include-hidden-files: true
 
   deploy:
-    if: github.ref == 'refs/heads/main' && vars.SIREVYA_PAGES_ACTIONS_ENABLED == 'true'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.SIREVYA_PAGES_ACTIONS_ENABLED == 'true'
     needs: build
     runs-on: ubuntu-latest
     permissions:
