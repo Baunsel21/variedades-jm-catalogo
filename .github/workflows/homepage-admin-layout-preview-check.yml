@@ -6,6 +6,16 @@ on:
       - assist/sirevya-homepage-admin-layout-preview-20261206
     paths:
       - 'storefront-homepage-admin.js'
+      - 'admin.html'
+      - 'supabase/migrations/20261115020000_fix_inventory_finalization_idempotency.sql'
+      - 'tests/admin_image_upload_resilience_regression.mjs'
+      - 'tests/admin_mobile_image_upload_regression.mjs'
+      - 'tests/admin_mobile_image_upload_behavior_regression.mjs'
+      - 'tests/admin_product_gallery_webp_regression.mjs'
+      - 'sandbox/index.html'
+      - 'sandbox/storefront-homepage.js'
+      - 'sandbox/storefront-homepage.css'
+      - 'tests/storefront_homepage_dynamic_regression.mjs'
       - 'tests/admin_storefront_homepage_regression.mjs'
       - 'sandbox/manifest.webmanifest'
       - 'sandbox/storefront-ruby.css'
@@ -18,6 +28,16 @@ on:
       - integrate/sirevya-unified-closure-20261203
     paths:
       - 'storefront-homepage-admin.js'
+      - 'admin.html'
+      - 'supabase/migrations/20261115020000_fix_inventory_finalization_idempotency.sql'
+      - 'tests/admin_image_upload_resilience_regression.mjs'
+      - 'tests/admin_mobile_image_upload_regression.mjs'
+      - 'tests/admin_mobile_image_upload_behavior_regression.mjs'
+      - 'tests/admin_product_gallery_webp_regression.mjs'
+      - 'sandbox/index.html'
+      - 'sandbox/storefront-homepage.js'
+      - 'sandbox/storefront-homepage.css'
+      - 'tests/storefront_homepage_dynamic_regression.mjs'
       - 'tests/admin_storefront_homepage_regression.mjs'
       - 'sandbox/manifest.webmanifest'
       - 'sandbox/storefront-ruby.css'
@@ -49,3 +69,13 @@ jobs:
         run: node tests/storefront_homepage_visual_contract_regression.mjs
       - name: Run Ruby theme regression
         run: node tests/storefront_ruby_theme_regression.mjs
+      - name: Run homepage dynamic behavior regression
+        run: node tests/storefront_homepage_dynamic_regression.mjs
+      - name: Run admin image upload resilience regression
+        run: node tests/admin_image_upload_resilience_regression.mjs
+      - name: Run mobile image upload source regression
+        run: node tests/admin_mobile_image_upload_regression.mjs
+      - name: Run mobile image snapshot behavior regression
+        run: node tests/admin_mobile_image_upload_behavior_regression.mjs
+      - name: Run product gallery WebP regression
+        run: node tests/admin_product_gallery_webp_regression.mjs
