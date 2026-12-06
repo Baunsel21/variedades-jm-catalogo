@@ -13,6 +13,18 @@ assert.match(
 );
 assert.ok(fs.existsSync(cssPath), 'the linked Ruby stylesheet must exist in the repository');
 
+const visualPolishIndex = html.indexOf('href="/sandbox/storefront-visual-polish.css"');
+const rubyStylesheetIndex = html.indexOf('href="/sandbox/storefront-ruby.css"');
+assert.ok(visualPolishIndex >= 0 && rubyStylesheetIndex > visualPolishIndex,
+  'the Ruby theme must load after legacy visual styles so it can resolve older color rules');
+let braceDepth = 0;
+for (const char of css) {
+  if (char === '{') braceDepth += 1;
+  else if (char === '}') braceDepth -= 1;
+  assert.ok(braceDepth >= 0, 'Ruby stylesheet must not close a block before it opens');
+}
+assert.equal(braceDepth, 0, 'Ruby stylesheet must have balanced CSS blocks');
+
 /* Guard every local CSS/JS file referenced by the page, not only the Ruby theme. */
 const localAssets = [...html.matchAll(/<(?:link|script)\b[^>]*>/gi)]
   .map(match => match[0])
