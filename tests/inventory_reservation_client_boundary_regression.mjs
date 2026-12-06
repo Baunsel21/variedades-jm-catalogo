@@ -130,6 +130,7 @@ async function runWompiAttempt(returnedReference) {
     saveActiveReservationReference() {},
     saveActiveReservationItems() {},
     savePendingWompiReference(value) { savedPendingReference = String(value || ''); },
+    saveWompiCheckoutAttempt() {},
     setCurrentReservationRecord() {},
     refreshOnlinePaymentSetting: async () => {},
     syncPaymentOptions() {},
