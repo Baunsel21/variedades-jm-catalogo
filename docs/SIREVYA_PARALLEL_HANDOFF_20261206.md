@@ -105,3 +105,13 @@ Después se añadió `node scripts/validate.mjs` al workflow y se detectó un fa
 - `tests/storefront_ruby_theme_regression.mjs` ahora exige que el CSS Ruby se cargue después de todos los estilos inline legacy y confirma que las apariencias antiguas de las promociones (`gold`, `solid`, `outline`) continúan cubiertas por los overrides comunes de rubí.
 - CI push #47714869499 y PR #47714873563: ambos **success**, incluido el validador completo.
 - Ningún cambio se hizo en la lógica de producción, HTML compartidos con Manus, Wompi/webhook/SQL, pagos, inventario o Producción.
+
+
+## Actualización de coordinación y visibilidad (06-dic, final)
+
+- Se publicó el comentario de handoff detallado en el PR #159 (comentario GitHub #7466876435). Manus debe revisar ese comentario antes de integrar y confirmar su branch/SHA.
+- Estado de nuestras últimas ejecuciones consolidadas: push #47714869499 y PR #47714873563 **success**, incluyendo el validador completo. La corrección Wompi del validador ya está incluida; no debe tratarse como bloqueo actual.
+- Se confirmó que el PR #159 sigue Draft y que la rama no está desplegada. Por eso los cambios no aparecen aún en la tienda ni en Sandbox. La CI solo prueba código; no publica el sitio.
+- No se debe desplegar directamente la rama sobre el dominio actual para dar una vista previa: Production y Sandbox comparten origen, y las claves browser storage de ambos entornos todavía requieren aislamiento completo. Una preview segura debe tener URL/origen independiente (idealmente worker/host preview aislado), sin rutas de checkout ni credenciales reales, y no debe modificar Pages/Cloudflare ni activar pagos sin autorización.
+- Solicitud a Manus: preparar una vista previa visual de Sandbox actualizable desde la rama de integración en un origen aislado, con autenticación o protección de acceso y sin apuntar a Production/Supabase Production. Antes de crearla, documentar proveedor, hostname, fuente/branch, proceso de actualización, datos y backend utilizados. No usar un subpath del mismo origen como sustituto del aislamiento de storage.
+- Mientras no exista esa preview aislada, la única forma de ver los cambios en el sitio oficial es una publicación controlada tras integración y validación; no hacerla de forma anticipada.
