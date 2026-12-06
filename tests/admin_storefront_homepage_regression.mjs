@@ -417,6 +417,7 @@ const previewRenderer = vm.runInNewContext(`(${previewSource})`, {
       product_ids: ['product-real', 'product-no-media', 'product-removed'], show_view_more: true }]
   } },
   injectPreviewStyles: () => {},
+  renderPreviewLayoutMap: () => {},
   element: previewElement,
   emptyMessage: text => { const node = previewElement('p', text); node.className = 'homepage-admin-empty'; return node; },
   productPreviewData,
