@@ -291,3 +291,132 @@ main#inicio > .benefits .benefit small,
   background: #ffffff !important;
   border-color: var(--sirevya-line) !important;
 }
+
+
+/* Complete the white + Ruby boutique shell; token remapping alone cannot remove
+   the old inline black gradients and dark legacy header surfaces. */
+html,
+body {
+  min-height: 100%;
+  background: #ffffff !important;
+  background-image: none !important;
+}
+body {
+  color: var(--sirevya-ink) !important;
+}
+.top {
+  background: rgba(255, 255, 255, .97) !important;
+  border-bottom: 1px solid var(--sirevya-line) !important;
+  box-shadow: 0 5px 18px rgba(43, 40, 48, .055) !important;
+}
+.top .wrap,
+.top .topin {
+  background: transparent !important;
+}
+.brandName,
+.mainNav a,
+.headerActions .iconBtn,
+.mobileMenuBtn {
+  color: var(--sirevya-ink) !important;
+}
+.brandSub {
+  color: var(--sirevya-muted) !important;
+}
+.mainNav a:hover,
+.mainNav a.active {
+  color: var(--sirevya-ruby) !important;
+  background: var(--sirevya-soft) !important;
+}
+.headerActions .iconBtn,
+.mobileMenuBtn {
+  border-color: var(--sirevya-line) !important;
+  background: #ffffff !important;
+}
+.benefits {
+  background: #ffffff !important;
+  border: 1px solid var(--sirevya-line) !important;
+  border-top: 0 !important;
+  box-shadow: 0 8px 22px rgba(43, 40, 48, .035) !important;
+}
+.benefit {
+  border-color: var(--sirevya-line) !important;
+}
+.benefit b {
+  color: var(--sirevya-ink) !important;
+}
+.benefit small {
+  color: var(--sirevya-muted) !important;
+}
+.categoryPanel {
+  background: #ffffff !important;
+  border-bottom: 1px solid var(--sirevya-line) !important;
+  box-shadow: 0 5px 16px rgba(43, 40, 48, .035) !important;
+}
+.categoryTitle {
+  color: var(--sirevya-ink) !important;
+}
+.categoryTitle::before {
+  content: none !important;
+  display: none !important;
+}
+.categoryHint {
+  color: var(--sirevya-muted) !important;
+}
+.categoryButtons .categoryBtn,
+.categoryButtons .categoryBtn:hover,
+.categoryButtons .categoryBtn:focus-visible {
+  border: 1px solid var(--sirevya-line) !important;
+  background: #ffffff !important;
+  color: var(--sirevya-ruby) !important;
+  box-shadow: none !important;
+}
+.categoryButtons .categoryBtn.active,
+.categoryButtons .categoryBtn[aria-pressed="true"] {
+  border-color: var(--sirevya-ruby) !important;
+  background: var(--sirevya-ruby) !important;
+  color: #ffffff !important;
+}
+.categoryButtons .categoryBtn.active .catIcon,
+.categoryButtons .categoryBtn[aria-pressed="true"] .catIcon {
+  color: #ffffff !important;
+}
+.categoryButtons .categoryBtn .catIcon {
+  color: var(--sirevya-ruby) !important;
+}
+.toolbar .search,
+.search,
+select {
+  border: 1px solid var(--sirevya-line) !important;
+  background: #ffffff !important;
+  color: var(--sirevya-ink) !important;
+  box-shadow: none !important;
+}
+.search::placeholder {
+  color: #958b91 !important;
+}
+.empty,
+.loading {
+  border-color: var(--sirevya-line) !important;
+  background: #ffffff !important;
+  color: var(--sirevya-muted) !important;
+}
+#grid .card .photo,
+#grid .card .noimg {
+  background: var(--sirevya-soft) !important;
+}
+#mobileMenu .mobileMenuPanel {
+  border-color: var(--sirevya-line) !important;
+  background: #ffffff !important;
+  color: var(--sirevya-ink) !important;
+}
+#mobileMenu .mobileMenuCategories button {
+  border-color: var(--sirevya-line) !important;
+  background: #ffffff !important;
+  color: var(--sirevya-ink) !important;
+}
+#mobileMenu .mobileMenuCategories button[aria-pressed="true"],
+#mobileMenu .mobileMenuCategories button.active {
+  border-color: var(--sirevya-ruby) !important;
+  background: var(--sirevya-soft) !important;
+  color: var(--sirevya-ruby) !important;
+}
