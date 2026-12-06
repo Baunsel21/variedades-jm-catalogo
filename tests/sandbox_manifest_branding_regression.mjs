@@ -12,6 +12,7 @@ assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 2, 'PWA icon
 for (const icon of manifest.icons) {
   assert.ok(icon.src.startsWith('/assets/pwa/'), 'PWA icons must use the existing public asset paths');
   assert.match(icon.sizes, /^\d+x\d+$/, 'PWA icon sizes must remain valid');
+  assert.ok(fs.existsSync(icon.src.replace(/^\\/+/, '')), 'PWA icon file must exist: ' + icon.src);
 }
 
 console.log('PASS: Sandbox PWA branding uses ruby/white and preserves the isolated /sandbox/ scope.');
