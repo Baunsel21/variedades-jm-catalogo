@@ -19,6 +19,10 @@ try{
   }
  }
  for(const regression of ['tests/admin_city_shipping_ui_regression.mjs','tests/admin_dashboard_sales_periods_regression.mjs','tests/admin_dashboard_wompi_review_regression.mjs','tests/admin_history_pagination_regression.mjs','tests/wompi_edge_fail_closed_regression.mjs','tests/wompi_checkout_quote_integration_regression.mjs','tests/admin_product_export_csv_regression.mjs','tests/admin_settings_accordion_regression.mjs','tests/telegram_admin_ui_regression.mjs','tests/telegram_admin_order_deeplink_regression.mjs','tests/telegram_dispatch_worker_regression.mjs','tests/storefront_mobile_presentation_regression.mjs','tests/ticker_android_diagnostic_regression.mjs','tests/ticker_animation_browser_regression.mjs','tests/cloudflare/maintenance_worker_regression.mjs','tests/catalog_card_image_preview_regression.mjs','tests/catalog_product_modal_accessibility_regression.mjs','tests/mobile_menu_accessibility_regression.mjs','tests/catalog_detail_whatsapp_context_regression.mjs','tests/coupon_feature_toggle_regression.mjs','tests/seo_routes_regression.mjs','tests/seo_prerender_regression.mjs','tests/supabase_backup_restore_preflight_regression.mjs']){
+  if(regression==='tests/ticker_animation_browser_regression.mjs'&&process.env.SIREVYA_SKIP_TICKER_BROWSER==='1'){
+   console.log('SKIP: ticker_animation_browser_regression necesita un endpoint Chromium DevTools que no está disponible en este runner CI; se conserva la ejecución normal cuando no se activa SIREVYA_SKIP_TICKER_BROWSER.');
+   continue;
+  }
   const result=spawnSync(process.execPath,[path.join(root,regression)],{cwd:root,encoding:'utf8'});
   assert.equal(result.status,0,`${regression}: ${result.stderr||result.stdout}`);
   }
