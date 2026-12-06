@@ -45,6 +45,7 @@ for (const asset of localAssets) {
 for (const [token, value] of [
   ['--sirevya-ruby', '#7b1730'],
   ['--sirevya-ruby-deep', '#5b1024'],
+  ['--sirevya-ink', '#2b2830'],
   ['--sirevya-surface', '#ffffff'],
   ['--sirevya-soft', '#fbf5f6']
 ]) {
