@@ -79,10 +79,10 @@ Después se añadió `node scripts/validate.mjs` al workflow y se detectó un fa
 
 ## Estado consolidado de nuestra rama (06-dic, última actualización)
 
-- Head actual: `c308093017fcf8fe2c67cf48382491ea46aa6621`.
+- Head actual: `44eef688cb8b56419b9c24ada4717030df81391d`.
 - PR #159 sigue **Draft**, abierto, sin merge ni deploy.
-- GitHub Actions push #47713736774 y PR #47713741839 terminaron en **success**, incluido `node scripts/validate.mjs`.
-- En el validador se corrigieron tres expectativas estáticas que estaban desfasadas con la implementación actual: orquestación Wompi a través de `advance_storefront_wompi_checkout_request`, nombre/forma del guard de pedidos pendientes no vinculados, y flags de conciliación divididos en `wompiReconciliationAlreadyRequired` y `couponReconciliationAlreadyRequired`. Se comprobó el contrato real en Edge y SQL; no se modificó ningún código de checkout, webhook o migración.
+- GitHub Actions push #47714083697 y PR #47714088706 terminaron en **success**, incluido `node scripts/validate.mjs`.
+- En el validador se corrigieron tres expectativas estáticas que estaban desfasadas con la implementación actual: orquestación Wompi a través de `advance_storefront_wompi_checkout_request`, nombre/forma del guard de pedidos pendientes no vinculados, y flags de conciliación divididos en `wompiReconciliationAlreadyRequired` y `couponReconciliationAlreadyRequired`. Se añadió además una comprobación explícita de `SECURITY DEFINER`, `search_path` restringido, locks advisory por solicitud/referencia/teléfono, `FOR UPDATE`, snapshot fencing y ACL exclusiva para `service_role`. Se comprobó el contrato real en Edge y SQL; no se modificó ningún código de checkout, webhook o migración.
 - Todas las suites específicas previas al validador también finalizaron en PASS. Los casos Android continúan siendo simulados; todavía falta prueba física del dispositivo.
 - La entrega local de Manus sobre 95 migraciones continúa pendiente de un diff/commit para revisión. No repetir el arreglo comunicado; solicitar su evidencia exacta y compararla.
 - Pendientes sustantivos que siguen siendo de Manus o requieren integración coordinada: persistencia administrativa autenticada, contenido comercial persistente real, revisión de los dos HTML privados, aislamiento no-Wompi de favoritos/COD/promociones, control real de filtros y alineación del meta-color PWA.
@@ -94,3 +94,5 @@ Después se añadió `node scripts/validate.mjs` al workflow y se detectó un fa
 - La siguiente CI falló en una condición adicional obsoleta que buscaba el identificador `pendingAndUnlinked`; la implementación usa `otherUnlinkedPendingOrders.length`. Se ajustó esa condición en el commit `801b5f922bbcb882ad500206c4f5d6f3fd6537c0` sin cambiar código de checkout.
 - Las 40 regresiones específicas siguen siendo PASS. La CI del commit `801b5f922bbcb882ad500206c4f5d6f3fd6537c0` estaba en ejecución en el momento de esta actualización; no declarar el validador completo verde hasta ver el resultado final.
 - Sigue pendiente recibir y comparar la rama/diff de Manus, especialmente por los archivos de portada, HTML, aislamiento, manifiesto de migraciones y administración privada.
+
+- Última validación de seguridad reforzada (commit `44eef688cb8b56419b9c24ada4717030df81391d`): push y PR checks **success** en los runs #47714083697 y #47714088706. No quedan fallos de `scripts/validate.mjs` en esta rama.
