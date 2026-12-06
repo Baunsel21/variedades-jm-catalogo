@@ -20,7 +20,7 @@ assert.ok(visualPolishIndex >= 0 && rubyStylesheetIndex > visualPolishIndex,
 const lastInlineStyleClose = html.lastIndexOf('</style>', rubyStylesheetIndex);
 assert.ok(lastInlineStyleClose >= 0 && rubyStylesheetIndex > lastInlineStyleClose,
   'the Ruby theme must load after every inline legacy stylesheet so its button palette wins the cascade');
-assert.match(html, /appearance:\['gold','solid','outline'\]\.includes\(button\.appearance\)/,
+assert.ok(html.includes("!['gold','solid','outline'].includes(button?.appearance)"),
   'legacy floating-promotion button appearances remain supported and are styled by the common Ruby override');
 let braceDepth = 0;
 for (const char of css) {
