@@ -20,15 +20,25 @@ function extractFunction(source, name) {
   assert.fail('unclosed function ' + name);
 }
 
-const readBytesSource = extractFunction(admin, 'readAdminUploadFileBytes');
-const snapshotSource = extractFunction(admin, 'snapshotAdminUploadFile');
-const counters = { readerCalls: 0, failReader: false };
+const counters = { readerCalls: 0, failReader: false, decodedInput: null, canvasCalls: 0 };
+
+class TestBlob {
+  constructor(bytes, type) {
+    this._bytes = new Uint8Array(bytes);
+    this.type = type;
+    this.size = this._bytes.byteLength;
+  }
+  async arrayBuffer() {
+    return this._bytes.slice().buffer;
+  }
+}
 
 class TestFile {
   constructor(parts, name, options = {}) {
     const chunks = parts.map(part => {
       if (part instanceof ArrayBuffer) return new Uint8Array(part);
       if (ArrayBuffer.isView(part)) return new Uint8Array(part.buffer, part.byteOffset, part.byteLength);
+      if (part && part._bytes instanceof Uint8Array) return part._bytes;
       return new TextEncoder().encode(String(part));
     });
     const size = chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0);
@@ -61,20 +71,55 @@ class TestFileReader {
   }
 }
 
+const webpBytes = new Uint8Array(12);
+webpBytes.set([0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50]);
+
+const pngBytes = new Uint8Array(24);
+pngBytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+new DataView(pngBytes.buffer).setUint32(16, 2, false);
+new DataView(pngBytes.buffer).setUint32(20, 2, false);
+
 const api = vm.runInNewContext(
   '(() => { const adminUploadFileSnapshots = new WeakMap(); ' +
-    readBytesSource + '\n' + snapshotSource +
-    '\nreturn { snapshotAdminUploadFile }; })()',
-  { ArrayBuffer, Date, Error, File: TestFile, FileReader: TestFileReader, Number, String, WeakMap }
+    extractFunction(admin, 'readAdminUploadFileBytes') + '\n' +
+    extractFunction(admin, 'snapshotAdminUploadFile') + '\n' +
+    extractFunction(admin, 'uploadBaseName') + '\n' +
+    extractFunction(admin, 'sniffAdminImageMime') + '\n' +
+    extractFunction(admin, 'adminImageMimeMatches') + '\n' +
+    extractFunction(admin, 'adminImageDimensionsFromBytes') + '\n' +
+    'async function decodeProductImageForWebp(file) { counters.decodedInput = file; return {width:2,height:2,source:{},close(){}}; }\n' +
+    extractFunction(admin, 'convertProductImageToWebp') +
+    '\nreturn { snapshotAdminUploadFile, convertProductImageToWebp }; })()',
+  {
+    ArrayBuffer, DataView, Date, Error, File: TestFile, FileReader: TestFileReader,
+    Number, String, Uint8Array, WeakMap, TextEncoder, counters,
+    document: {
+      createElement(name) {
+        assert.equal(name, 'canvas');
+        return {
+          width: 0,
+          height: 0,
+          getContext(kind) {
+            assert.equal(kind, '2d');
+            return { clearRect() {}, drawImage() {} };
+          },
+          toBlob(callback, type) {
+            counters.canvasCalls += 1;
+            callback(new TestBlob(webpBytes, type));
+          }
+        };
+      }
+    }
+  }
 );
 
-function makeOriginalFile({ hasArrayBuffer = true } = {}) {
+function makeOriginalFile({ hasArrayBuffer = true, bytes = new Uint8Array([10, 20, 30, 40]), type = 'image/jpeg', name = 'foto-android.jpg' } = {}) {
   const file = {
-    name: 'foto-android.jpg',
-    type: 'image/jpeg',
+    name,
+    type,
     lastModified: 123,
-    size: 4,
-    _bytes: new Uint8Array([10, 20, 30, 40])
+    size: bytes.byteLength,
+    _bytes: bytes
   };
   if (hasArrayBuffer) {
     file.arrayBuffer = () => Promise.reject(new Error('temporary URI expired'));
@@ -116,4 +161,22 @@ const retrySnapshot = await api.snapshotAdminUploadFile(retryableFile);
 assert.equal(retrySnapshot.size, 4);
 assert.equal(counters.readerCalls, 4, 'failed reads must not poison the file snapshot cache');
 
-console.log('PASS: Android upload snapshot survives arrayBuffer failure, FileReader-only providers, concurrent access, and retry.');
+/* Full simulated Android path: temporary original -> FileReader snapshot -> validated WebP. */
+const androidPng = makeOriginalFile({
+  bytes: pngBytes,
+  type: 'image/png',
+  name: 'foto-seleccionada.png'
+});
+const webp = await api.convertProductImageToWebp(androidPng);
+assert.equal(counters.decodedInput?.name, 'foto-seleccionada.png', 'conversion must decode the stable snapshot');
+assert.notEqual(counters.decodedInput, androidPng, 'conversion must not reuse the expired original handle');
+assert.equal(webp.name, 'foto-seleccionada.webp');
+assert.equal(webp.type, 'image/webp');
+assert.equal(counters.canvasCalls, 1, 'the conversion must pass through the WebP canvas encoder');
+assert.deepEqual(
+  [...new Uint8Array(await webp.arrayBuffer())].slice(0, 12),
+  [...webpBytes],
+  'the final file must contain a WebP signature'
+);
+
+console.log('PASS: Android upload snapshot, FileReader fallback/retry, and validated WebP conversion.');
