@@ -152,12 +152,10 @@
   }
 }
 
-/* Mobile drawer: keep the requested category-only navigation.
-   The main header still provides the cart; catalog filters remain in the catalog disclosure. */
+/* Mobile drawer: remove general links and its cart shortcut.
+   Preserve the existing filters until a catalog-level replacement is implemented. */
 #mobileMenu .mobileMenuPanel > a,
 #mobileMenu .mobileMenuPanel > .mobileMenuCart,
-#mobileMenu .mobileMenuPanel > .mobileMenuCart + .mobileMenuLabel,
-#mobileMenu .mobileMenuPanel > .mobileMenuFilterSection,
-#mobileMenu .mobileMenuPanel > #filterPanel {
+#mobileMenu .mobileMenuPanel > .mobileMenuCart + .mobileMenuLabel {
   display: none !important;
 }
