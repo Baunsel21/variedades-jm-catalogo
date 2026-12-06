@@ -264,7 +264,7 @@ try{
 	 assert.ok(wompiFunction.includes('const expectedTotal = copAmount(expectedTotalRaw);')&&wompiFunction.includes('expectedAmountsAreNumeric')&&wompiFunction.includes('Number.isSafeInteger(amount)'),'Wompi exige importes COP enteros numéricos seguros antes de comparar');
  assert.ok(!wompiFunction.includes('Math.round(Number(expectedTotalRaw))')&&!wompiFunction.includes('Math.round(Number(expectedDiscountRaw))'),'Wompi no redondea silenciosamente un total fraccionario del cliente');
  assert.ok(!catalog.includes("sb.rpc('release_inventory_reservation'")&&!catalog.includes("sb.rpc('attach_inventory_reservation'"),'El navegador no libera ni reasocia reservas privilegiadas');
-	 const checkoutQuoteGate=catalog.indexOf('const cartQuote=await requestCheckoutQuote(couponCode,checkoutItems)');
+	 const checkoutQuoteGate=catalog.indexOf('const cartQuote=await requestCheckoutQuote(couponCode,checkoutItems,quoteCity)');
 	 const checkoutWompiStart=catalog.indexOf('payWithWompi(snapshot);return;',checkoutQuoteGate);
 	 const checkoutCodStart=catalog.indexOf('await saveContraEntregaOrder(payload);',checkoutQuoteGate);
 	 assert.ok(checkoutQuoteGate>=0&&checkoutWompiStart>checkoutQuoteGate&&checkoutCodStart>checkoutQuoteGate&&catalog.includes('iniciar otro pago no libera las anteriores'),'El checkout coteja quote del servidor antes de crear reservas nuevas y conserva holds previos');
