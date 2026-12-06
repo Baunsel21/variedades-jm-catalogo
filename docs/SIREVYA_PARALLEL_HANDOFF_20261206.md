@@ -65,7 +65,7 @@ Hallazgo del primer validador (histórico): la aserción Wompi buscaba llamadas 
 ## Última validación
 
 - CI push #47712421459 (head `41cc4d504887ae0e263b727bd24062343fdcc2f2`): todas las regresiones específicas anteriores al validador completo terminaron en **success** (incluye Android/WebP, tema rubí, portada, accesibilidad, catálogo, Wompi fail-closed/quote, Telegram, SEO, Cloudflare y backup preflight).
-- El único paso fallido fue `node scripts/validate.mjs`, en la aserción `scripts/validate.mjs:419`: la Edge Function Wompi no ejecuta el prepare/lock/claim que sí define la migración. Se mantiene como bloqueo visible; no se falsea un PASS.
+- Este resultado quedó superado por la revisión del contrato Wompi documentada al final: el primer fallo provenía de aserciones estáticas obsoletas que no reconocían la RPC state-machine. La validación actual ya pasa.
 - La rama continúa aislada y el PR #159 sigue Draft, sin merge ni deploy. La CI no valida aún la integración final con el trabajo pendiente de Manus.
 - El head del PR puede avanzar por commits de documentación/test del mismo trabajo; comprobar siempre el SHA más reciente antes de comparar o integrar.
 
@@ -76,6 +76,17 @@ La ejecución histórica verde más reciente antes de incorporar el validador co
 
 Después se añadió `node scripts/validate.mjs` al workflow y se detectó un fallo en el harness de `tests/inventory_reservation_client_boundary_regression.mjs`. Se añadieron los stubs de VM faltantes y la nueva ejecución debe terminar antes de considerar verde el estado actual. No declarar PASS basándose en los runs anteriores.
 
+
+## Estado consolidado de nuestra rama (06-dic, última actualización)
+
+- Head actual: `c308093017fcf8fe2c67cf48382491ea46aa6621`.
+- PR #159 sigue **Draft**, abierto, sin merge ni deploy.
+- GitHub Actions push #47713736774 y PR #47713741839 terminaron en **success**, incluido `node scripts/validate.mjs`.
+- En el validador se corrigieron tres expectativas estáticas que estaban desfasadas con la implementación actual: orquestación Wompi a través de `advance_storefront_wompi_checkout_request`, nombre/forma del guard de pedidos pendientes no vinculados, y flags de conciliación divididos en `wompiReconciliationAlreadyRequired` y `couponReconciliationAlreadyRequired`. Se comprobó el contrato real en Edge y SQL; no se modificó ningún código de checkout, webhook o migración.
+- Todas las suites específicas previas al validador también finalizaron en PASS. Los casos Android continúan siendo simulados; todavía falta prueba física del dispositivo.
+- La entrega local de Manus sobre 95 migraciones continúa pendiente de un diff/commit para revisión. No repetir el arreglo comunicado; solicitar su evidencia exacta y compararla.
+- Pendientes sustantivos que siguen siendo de Manus o requieren integración coordinada: persistencia administrativa autenticada, contenido comercial persistente real, revisión de los dos HTML privados, aislamiento no-Wompi de favoritos/COD/promociones, control real de filtros y alineación del meta-color PWA.
+- No hubo escrituras remotas, compras, pagos reales, despliegues ni cambios a Producción.
 
 ## Corrección de la validación Wompi (06-dic, revisión del contrato)
 
