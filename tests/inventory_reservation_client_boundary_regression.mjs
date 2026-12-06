@@ -76,6 +76,18 @@ async function runWompiAttempt(returnedReference) {
   };
   const context = vm.createContext({
     checkoutShipping: 0,
+    cloneCheckoutSnapshotValue: value => JSON.parse(JSON.stringify(value)),
+    checkoutSnapshotMatchesCurrent: () => true,
+    normalizeCheckoutQuote: value => value,
+    quoteHasValidTotals: row => !!row && row.success === true && Number.isSafeInteger(Number(row.total)) &&
+      Number.isSafeInteger(Number(row.discount_total)) && Number.isSafeInteger(Number(row.shipping)),
+    hasActiveWompiSnapshotChanges: () => false,
+    getWompiOrderSnapshotFingerprint: () => 'synthetic-snapshot-fingerprint',
+    setCheckoutServerQuote() {},
+    setCheckoutCouponQuote() {},
+    setCheckoutCouponStatus() {},
+    updateShipping() {},
+    updateCheckoutSummary() {},
     onlinePaymentsEnabled: true,
     SUPABASE_KEY: 'public-test-key',
     WOMPI_PUBLIC_KEY: 'pub_test_only',
@@ -152,7 +164,7 @@ async function runWompiAttempt(returnedReference) {
   });
 
   vm.runInContext(payWithWompiSource, context);
-  await context.payWithWompi({
+  const payload = {
     name: 'Synthetic buyer',
     city: 'Cali',
     phone: '0000000000',
@@ -160,17 +172,31 @@ async function runWompiAttempt(returnedReference) {
     neighborhood: 'Synthetic neighborhood',
     email: 'fixture@example.invalid',
     cedula: '',
+    cedula_type: 'CC',
     coupon_code: '',
     shipping: 0,
     expected_total: 10000,
     expected_discount_total: 0,
     expected_coupon_discount_total: 0,
+  };
+  const confirmedQuote = {
+    success: true, currency: 'COP', total: 10000, discount_total: 0, shipping: 0,
+    original_subtotal: 10000, discounted_subtotal: 10000, coupon_discount_total: 0,
+    items: structuredClone(paymentItems),
+  };
+  await context.payWithWompi({
+    version: 1,
+    payload,
+    quote: confirmedQuote,
+    items: structuredClone(paymentItems),
+    couponCode: '',
+    reservationState: { matchingRecord: null, records: [] },
   });
   return { edgeCalls, quoteCalls, formCreates, formSubmits, rpcMutationCalls, resetCalls, savedPendingReference, formFields, messages, context };
 }
 
 const matchingReference = await runWompiAttempt('JMRES-SYNTHETIC-REFERENCE');
-assert.equal(matchingReference.quoteCalls, 1, `quote request reaches its stub; messages=${matchingReference.messages.join(' | ')}`);
+assert.equal(matchingReference.quoteCalls, 0, 'the immutable confirmed server quote is reused without an extra browser quote call');
 assert.equal(matchingReference.edgeCalls, 1);
 assert.equal(matchingReference.formCreates, 1, 'the normal matching-reference checkout still constructs its form');
 assert.equal(matchingReference.formSubmits, 1, `the normal matching-reference checkout still submits to Wompi; messages=${matchingReference.messages.join(' | ')}`);
@@ -186,7 +212,7 @@ assert.equal(matchingReference.rpcMutationCalls, 0, 'the browser performs no inv
 assert.equal(matchingReference.context.window.__sirevyaWompiInProgress, false);
 
 const mismatchedReference = await runWompiAttempt('JMRES-UNEXPECTED-REFERENCE');
-assert.equal(mismatchedReference.quoteCalls, 1);
+assert.equal(mismatchedReference.quoteCalls, 0);
 assert.equal(mismatchedReference.edgeCalls, 1);
 assert.equal(mismatchedReference.formCreates, 0, 'a mismatched reservation reference never opens checkout');
 assert.equal(mismatchedReference.formSubmits, 0, 'a mismatched reservation reference is never submitted to Wompi');
