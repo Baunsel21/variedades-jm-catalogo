@@ -88,6 +88,13 @@ assert.ok(closeFocusRule, 'floating promotion close control must retain a visibl
 assert.ok(closeFocusRule.body.includes('outline: 3px solid #c77b91 !important;'));
 
 assert.ok(css.includes('.categoryButtons .categoryBtn.active::after,'));
+assert.ok(css.includes('.categoryTitle::before,'));
+assert.ok(css.includes('.productsHeading .star,'));
+assert.ok(css.includes('.detailComboImage,'));
+assert.ok(css.includes('.detailComboCopy strong'));
+assert.ok(css.includes('.categoryButtons .categoryBtn:focus-visible'));
+assert.ok(css.includes('outline: 2px solid #c77b91 !important;'),
+  'category keyboard focus must use the ruby accessibility ring rather than the legacy gold outline');
 assert.ok(css.includes('background: #ffffff !important;'));
 assert.ok(css.includes('background: var(--sirevya-ruby) !important;'));
 assert.ok(css.includes('.waHelpFloat {'));
