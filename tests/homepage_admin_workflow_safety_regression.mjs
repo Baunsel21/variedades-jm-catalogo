@@ -9,7 +9,10 @@ assert.match(workflow, /^permissions:\s*\n\s+contents:\s*read\s*$/m,
   'workflow token must have read-only repository permissions');
 assert.doesNotMatch(workflow, /^\s+(?:contents|pull-requests|actions|deployments):\s*write\s*$/m,
   'workflow must not receive repository write permissions');
-assert.match(workflow, /^concurrency:\s*\n\s+group:\s*\$\{\{[^\n]+\}\}\s*\n\s+cancel-in-progress:\s*true\s*$/m,
+assert.match(workflow, /^concurrency:\s*$/m, 'workflow must define a concurrency group');
+assert.match(workflow, /^  group: sirevya-homepage-layout-\$\{\{.*\}\}$/m,
+  'concurrency must be scoped to the PR or branch');
+assert.match(workflow, /^  cancel-in-progress: true$/m,
   'new commits should cancel obsolete runs for the same branch or PR');
 assert.match(workflow, /^\s+timeout-minutes:\s*30\s*$/m,
   'the test job must have a bounded execution time');
