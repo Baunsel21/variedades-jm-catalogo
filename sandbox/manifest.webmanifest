@@ -7,8 +7,8 @@
   "start_url": "/sandbox/",
   "scope": "/sandbox/",
   "display": "standalone",
-  "theme_color": "#e7193f",
-  "background_color": "#050505",
+  "theme_color": "#7b1730",
+  "background_color": "#ffffff",
   "categories": [
     "shopping"
   ],
