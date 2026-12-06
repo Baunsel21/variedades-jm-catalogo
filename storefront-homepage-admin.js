@@ -1216,6 +1216,13 @@
   async function loadConfig(force = false) {
     buildShell();
     if (!shell) return;
+    if (!isSandboxProject()) {
+      clearSessionData();
+      state.contextKey = '';
+      setStatus(`El editor de portada solo puede consultar el proyecto Sandbox autorizado (${EXPECTED_PROJECT_REF}). No se consultó ni modificó Producción.`, 'err');
+      syncSaveButton();
+      return;
+    }
     const context = currentContext();
     if (!context) {
       setStatus('Abre esta sección después de iniciar sesión como administrador.', 'err');
@@ -1408,6 +1415,15 @@
   }
 
   async function saveConfig() {
+    if (!isSandboxProject()) {
+      state.loaded = false;
+      state.migrationReady = false;
+      state.data = null;
+      state.dirty = false;
+      setStatus(`Guardado bloqueado: el editor de portada solo puede escribir en Sandbox (${EXPECTED_PROJECT_REF}). No se modificó Producción.`, 'err');
+      syncSaveButton();
+      return;
+    }
     const context = currentContext();
     if (!context) {
       setStatus('La sesión ya no es válida. Vuelve a iniciar sesión antes de guardar.', 'err');
