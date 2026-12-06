@@ -13,6 +13,11 @@
   --red: var(--sirevya-ruby);
   --gold: var(--sirevya-ruby);
   --text: var(--sirevya-ink);
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface2: var(--sirevya-soft);
+  --muted: var(--sirevya-muted);
+  --border: var(--sirevya-line);
   --promo-accent: var(--sirevya-ruby);
   --promo-button-text: #ffffff;
 }
