@@ -8,6 +8,13 @@ on:
       - 'storefront-homepage-admin.js'
       - 'tests/admin_storefront_homepage_regression.mjs'
       - '.github/workflows/homepage-admin-layout-preview-check.yml'
+  pull_request:
+    branches:
+      - integrate/sirevya-unified-closure-20261203
+    paths:
+      - 'storefront-homepage-admin.js'
+      - 'tests/admin_storefront_homepage_regression.mjs'
+      - '.github/workflows/homepage-admin-layout-preview-check.yml'
 
 permissions:
   contents: read
