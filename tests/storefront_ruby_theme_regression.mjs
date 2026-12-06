@@ -58,7 +58,7 @@ assert.ok(primaryRule, 'all primary purchase/conversion actions must share one r
 assert.ok(primaryRule.body.includes('background: var(--sirevya-ruby) !important;'));
 assert.ok(primaryRule.body.includes('color: #ffffff !important;'));
 assert.ok(primaryRule.body.includes('background-image: none !important;'));
-const secondaryRule = rules.find(rule => rule.selector.includes('.floatingPromoClose'));
+const secondaryRule = rules.find(rule => rule.selector.includes('.floatingPromoClose') && !rule.selector.includes(':focus-visible'));
 assert.ok(secondaryRule, 'floating promotion close control must remain a secondary control');
 assert.ok(secondaryRule.body.includes('background: #ffffff !important;'));
 assert.ok(secondaryRule.body.includes('color: var(--sirevya-ruby) !important;'));
