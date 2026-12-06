@@ -201,3 +201,26 @@ body,
 #grid .card .productReference {
   display: none !important;
 }
+
+/* Contact and privacy dialogs use the same clean white/charcoal surface. */
+.contactBox,
+.privacyBox {
+  background: #ffffff !important;
+  color: var(--sirevya-ink) !important;
+  border-color: var(--sirevya-line) !important;
+}
+.privacyHead {
+  background: #ffffff !important;
+  color: var(--sirevya-ink) !important;
+}
+.contactTitle,
+.privacyTitle {
+  color: var(--sirevya-ink) !important;
+}
+.contactIntro,
+.privacyUpdated,
+.contactLink small,
+.privacyPageLink,
+.checkoutPrivacyNote {
+  color: var(--sirevya-muted) !important;
+}
