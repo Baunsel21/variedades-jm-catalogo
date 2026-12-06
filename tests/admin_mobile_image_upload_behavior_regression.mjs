@@ -179,4 +179,50 @@ assert.deepEqual(
   'the final file must contain a WebP signature'
 );
 
+/* Unsafe inputs must be rejected before any upload can consume them. */
+const readerCallsBeforeSizeCheck = counters.readerCalls;
+const oversized = makeOriginalFile();
+oversized.size = 15 * 1024 * 1024 + 1;
+await assert.rejects(
+  api.convertProductImageToWebp(oversized),
+  /supera 15 MB/,
+  'the 15 MB source limit must be enforced before reading the file'
+);
+assert.equal(counters.readerCalls, readerCallsBeforeSizeCheck,
+  'oversized source must be rejected before allocating a snapshot');
+
+const mismatchedMime = makeOriginalFile({ bytes: pngBytes, type: 'image/jpeg' });
+await assert.rejects(
+  api.convertProductImageToWebp(mismatchedMime),
+  /no coincide con el contenido real/,
+  'a declared MIME type must not disguise PNG bytes as JPEG'
+);
+
+const gifBytes = new TextEncoder().encode('GIF89a' + 'x'.repeat(16));
+const animatedGif = makeOriginalFile({ bytes: gifBytes, type: 'image/gif', name: 'animacion.gif' });
+await assert.rejects(
+  api.convertProductImageToWebp(animatedGif),
+  /GIF animados no se convierten/,
+  'animated GIF must be rejected rather than silently flattening animation'
+);
+
+const corruptBytes = new TextEncoder().encode('not-an-image-file');
+const corruptImage = makeOriginalFile({ bytes: corruptBytes, type: 'image/png', name: 'corrupta.png' });
+await assert.rejects(
+  api.convertProductImageToWebp(corruptImage),
+  /no parece una imagen/,
+  'a fake extension and MIME type must not bypass byte sniffing'
+);
+
+const oversizedDimensions = pngBytes.slice();
+new DataView(oversizedDimensions.buffer).setUint32(16, 5000, false);
+new DataView(oversizedDimensions.buffer).setUint32(20, 5000, false);
+const hugeImage = makeOriginalFile({ bytes: oversizedDimensions, type: 'image/png', name: 'resolucion-alta.png' });
+await assert.rejects(
+  api.convertProductImageToWebp(hugeImage),
+  /supera 24 megapíxeles/,
+  'a small compressed file with excessive pixel dimensions must be rejected'
+);
+
+
 console.log('PASS: Android upload snapshot, FileReader fallback/retry, and validated WebP conversion.');
