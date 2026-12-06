@@ -258,8 +258,9 @@ try{
  assert.ok(catalog.includes('payload.expected_total=serverTotal;')&&catalog.includes('payload.expected_total=quotedTotal;'),'Wompi y COD usan el importe COP presentado');
  assert.ok(catalog.includes('const expectedAmountInCents=Math.round(Number(authoritativeComboQuote?.total))*100;'),'Comparación Wompi respeta el redondeo COP de servidor');
 	 const wompiQuoteGuardOffset=wompiFunction.indexOf('code: "WOMPI_QUOTE_CHANGED"');
-	 const wompiPrepareOffset=wompiFunction.indexOf('const preparationResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/prepare_storefront_wompi_checkout`');
-	 assert.ok(wompiQuoteGuardOffset>=0&&wompiPrepareOffset>wompiQuoteGuardOffset&&wompiFunction.includes('expectedDiscountTotal !== discountTotal')&&!wompiFunction.includes('rpc/reserve_order_inventory'),'Wompi rechaza cambios antes de la reserva SQL atómica');
+	 const wompiReserveLockOffset=wompiFunction.indexOf('requestSnapshotHash, "reserve_lock"');
+	 const wompiPrepareOffset=wompiFunction.indexOf('requestSnapshotHash, "prepare"');
+	 assert.ok(wompiQuoteGuardOffset>=0&&wompiReserveLockOffset>wompiQuoteGuardOffset&&wompiPrepareOffset>wompiReserveLockOffset&&wompiFunction.includes('expectedDiscountTotal !== discountTotal')&&!wompiFunction.includes('rpc/reserve_order_inventory'),'Wompi rechaza cambios antes del lock y preparación SQL atómica');
 	 assert.ok(wompiFunction.includes('const expectedTotal = copAmount(expectedTotalRaw);')&&wompiFunction.includes('expectedAmountsAreNumeric')&&wompiFunction.includes('Number.isSafeInteger(amount)'),'Wompi exige importes COP enteros numéricos seguros antes de comparar');
  assert.ok(!wompiFunction.includes('Math.round(Number(expectedTotalRaw))')&&!wompiFunction.includes('Math.round(Number(expectedDiscountRaw))'),'Wompi no redondea silenciosamente un total fraccionario del cliente');
  assert.ok(!catalog.includes("sb.rpc('release_inventory_reservation'")&&!catalog.includes("sb.rpc('attach_inventory_reservation'"),'El navegador no libera ni reasocia reservas privilegiadas');
