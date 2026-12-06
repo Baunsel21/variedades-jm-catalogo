@@ -87,6 +87,7 @@ async function runWompiAttempt(returnedReference) {
       location: { pathname: '/', origin: 'https://sirevya.com.co' },
     },
     wompiRecoveryState: { status: 'idle', reconciliationApplied: true, safeToRetry: true, safeToRenew: true },
+    activeWompiCheckoutSnapshot: null,
     wompiRecoveryBlocksPayment: () => false,
     URL,
     getCheckoutItems: () => paymentItems,
