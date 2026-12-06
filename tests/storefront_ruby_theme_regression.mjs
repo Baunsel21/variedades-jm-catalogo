@@ -143,7 +143,7 @@ const cardTemplateEnd = html.indexOf("}).join(''):'<div class=\"empty\"", cardTe
 assert.ok(cardTemplateStart >= 0 && cardTemplateEnd > cardTemplateStart, 'catalog card template must be present');
 const cardTemplate = html.slice(cardTemplateStart, cardTemplateEnd);
 assert.ok(cardTemplate.includes('class="productFavoriteButton"'), 'catalog product card retains its favorite heart');
-assert.equal((cardTemplate.match(/<button\\b/gi) || []).length, 1, 'the favorite heart must be the only button inside a catalog product card');
+assert.equal((cardTemplate.match(/<button\b/gi) || []).length, 1, 'the favorite heart must be the only button inside a catalog product card');
 assert.ok(cardTemplate.includes('class="price"'), 'catalog product card retains its price');
 assert.ok(cardTemplate.includes('catalogProductReferenceMarkup(p)'), 'internal reference source is known and tested');
 assert.ok(!/class="[^"]*(?:cart|buy|addToCart)[^"]*"/i.test(cardTemplate), 'catalog cards must not add a cart/purchase action button');
