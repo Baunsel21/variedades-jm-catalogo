@@ -47,7 +47,9 @@ for (const [token, value] of [
   ['--sirevya-ruby-deep', '#5b1024'],
   ['--sirevya-ink', '#2b2830'],
   ['--sirevya-surface', '#ffffff'],
-  ['--sirevya-soft', '#fbf5f6']
+  ['--sirevya-soft', '#fbf5f6'],
+  ['--red', 'var(--sirevya-ruby)'],
+  ['--gold', 'var(--sirevya-ruby)']
 ]) {
   assert.ok(css.includes(token + ': ' + value + ';'), token + ' must retain the approved boutique palette');
 }
