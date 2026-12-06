@@ -61,6 +61,8 @@ jobs:
           node-version: '22'
       - name: Check editor syntax
         run: node --check storefront-homepage-admin.js
+      - name: Check public homepage module syntax
+        run: node --check sandbox/storefront-homepage.js
       - name: Run homepage admin regressions
         run: node tests/admin_storefront_homepage_regression.mjs
       - name: Run Sandbox PWA branding regression
