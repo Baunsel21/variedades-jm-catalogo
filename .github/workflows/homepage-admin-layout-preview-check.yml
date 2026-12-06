@@ -14,6 +14,8 @@ on:
       - 'tests/admin_product_gallery_webp_regression.mjs'
       - 'sandbox/index.html'
       - 'index.html'
+      - 'scripts/validate.mjs'
+      - 'tests/**'
       - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/catalog_card_image_preview_regression.mjs'
       - 'tests/coupon_feature_toggle_regression.mjs'
@@ -49,6 +51,8 @@ on:
       - 'tests/admin_product_gallery_webp_regression.mjs'
       - 'sandbox/index.html'
       - 'index.html'
+      - 'scripts/validate.mjs'
+      - 'tests/**'
       - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/catalog_card_image_preview_regression.mjs'
       - 'tests/coupon_feature_toggle_regression.mjs'
@@ -87,6 +91,8 @@ jobs:
         run: node --check storefront-homepage-admin.js
       - name: Check public homepage module syntax
         run: node --check sandbox/storefront-homepage.js
+      - name: Run full repository static validator
+        run: node scripts/validate.mjs
       - name: Run homepage admin regressions
         run: node tests/admin_storefront_homepage_regression.mjs
       - name: Run Sandbox PWA branding regression
