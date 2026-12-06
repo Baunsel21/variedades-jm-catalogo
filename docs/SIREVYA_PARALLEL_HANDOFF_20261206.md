@@ -96,3 +96,12 @@ Después se añadió `node scripts/validate.mjs` al workflow y se detectó un fa
 - Sigue pendiente recibir y comparar la rama/diff de Manus, especialmente por los archivos de portada, HTML, aislamiento, manifiesto de migraciones y administración privada.
 
 - Última validación de seguridad reforzada (commit `44eef688cb8b56419b9c24ada4717030df81391d`): push y PR checks **success** en los runs #47714083697 y #47714088706. No quedan fallos de `scripts/validate.mjs` en esta rama.
+
+
+## Trabajo adicional independiente (06-dic)
+
+- El workflow de regresión de la rama quedó endurecido: token `contents: read`, checkout con `persist-credentials: false`, cancelación de ejecuciones obsoletas por grupo rama/PR y timeout de 30 minutos.
+- Nueva prueba `tests/homepage_admin_workflow_safety_regression.mjs`: protege permisos read-only, ausencia de `pull_request_target`, ausencia de acciones/comandos de despliegue, Node 22, concurrencia y timeout.
+- `tests/storefront_ruby_theme_regression.mjs` ahora exige que el CSS Ruby se cargue después de todos los estilos inline legacy y confirma que las apariencias antiguas de las promociones (`gold`, `solid`, `outline`) continúan cubiertas por los overrides comunes de rubí.
+- CI push #47714869499 y PR #47714873563: ambos **success**, incluido el validador completo.
+- Ningún cambio se hizo en la lógica de producción, HTML compartidos con Manus, Wompi/webhook/SQL, pagos, inventario o Producción.
