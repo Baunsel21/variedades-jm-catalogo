@@ -64,6 +64,12 @@ El validador completo también detectó un **bloqueo real de integración Wompi*
 
 ## Última validación
 
+- CI push #47712421459 (head `41cc4d504887ae0e263b727bd24062343fdcc2f2`): todas las regresiones específicas anteriores al validador completo terminaron en **success** (incluye Android/WebP, tema rubí, portada, accesibilidad, catálogo, Wompi fail-closed/quote, Telegram, SEO, Cloudflare y backup preflight).
+- El único paso fallido fue `node scripts/validate.mjs`, en la aserción `scripts/validate.mjs:419`: la Edge Function Wompi no ejecuta el prepare/lock/claim que sí define la migración. Se mantiene como bloqueo visible; no se falsea un PASS.
+- La rama continúa aislada y el PR #159 sigue Draft, sin merge ni deploy. La CI no valida aún la integración final con el trabajo pendiente de Manus.
+- El head del PR puede avanzar por commits de documentación/test del mismo trabajo; comprobar siempre el SHA más reciente antes de comparar o integrar.
+
+
 La ejecución histórica verde más reciente antes de incorporar el validador completo fue:
 - Push #47707367024: https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47707367024
 - PR #47707370191: https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47707370191
