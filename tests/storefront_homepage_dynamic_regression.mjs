@@ -46,12 +46,46 @@ const retryResult = await vm.runInNewContext(`(async () => {
       return { data: { version: 1, banners: [], categories: [], sections: [] }, error: null };
     }
   },
+  document: {
+    querySelector: selector => selector === 'meta[name="sirevya-environment"]'
+      ? { getAttribute: name => name === 'content' ? 'sandbox' : null }
+      : null,
+    getElementById: () => null
+  },
   window: {}
 });
 assert.equal(retryRpcCalls, 2, 'a transient homepage RPC failure can be retried without reloading');
 assert.equal(retryResult.hideCount, 1, 'the failed first request hides the new homepage sections');
 assert.equal(retryResult.renderCount, 1, 'a successful retry renders the recovered homepage config');
 assert.equal(retryResult.homepageConfig.version, 1, 'the retry stores the recovered public config');
+
+const productionLoad = await vm.runInNewContext(`(async () => {
+  let homepageConfig = null;
+  let configPromise = null;
+  let hideCount = 0;
+  function normalizeConfig(value) { return value && value.version === 1 ? value : null; }
+  function renderHomepage() {}
+  function hideHomepage() { hideCount += 1; }
+  ${extractFunction(js, 'isSandboxStorefrontPage')}
+  ${extractFunction(js, 'loadHomepageConfig')}
+  await loadHomepageConfig();
+  return { hideCount, homepageConfig, configPromise };
+})()`, {
+  document: {
+    querySelector: selector => selector === 'meta[name="sirevya-environment"]'
+      ? { getAttribute: name => name === 'content' ? 'production' : null }
+      : null,
+    getElementById: () => null
+  },
+  sb: { rpc: async () => { throw new Error('Production RPC must never be called'); } },
+  window: {}
+});
+assert.equal(productionLoad.hideCount, 1,
+  'the public homepage must stay hidden when the page is not explicitly marked Sandbox');
+assert.equal(productionLoad.homepageConfig, null,
+  'Production must never receive or reuse a Sandbox homepage config');
+
+
 
 const homeMarkup = html.indexOf('id="storefrontHomepage"');
 const catalogMarkup = html.indexOf('id="catalogo"');
@@ -76,6 +110,10 @@ assert.match(js, /value\.version !== 1/);
 assert.match(js, /Array\.isArray\(value\.banners\).*Array\.isArray\(value\.categories\).*Array\.isArray\(value\.sections\)/);
 assert.match(js, /catch \(_\) \{\s+homepageConfig = null;\s+hideHomepage\(\);/,
   'missing or failed RPC data hides all new homepage sections');
+assert.match(js, /if \(!isSandboxStorefrontPage\(\)\) throw new Error\(/,
+  'the public homepage must not call the Sandbox RPC without an explicit Sandbox page marker');
+assert.match(html, /<meta name="sirevya-environment" content="sandbox">/,
+  'the Sandbox storefront must explicitly identify its environment');
 assert.match(js, /configPromise = loadHomepageConfig\(\)/, 'the config request promise is cached and not reissued on searches');
 
 assert.match(js, /value\.banners\.filter\(\(row\) => row && typeof row === 'object' && row\.active === true/);
