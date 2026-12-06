@@ -5,8 +5,8 @@ import vm from 'node:vm';
 const admin = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 
 function extractFunction(source, name) {
-  const marker = 'async function ' + name + '(';
-  const start = source.indexOf(marker);
+  let start = source.indexOf('async function ' + name + '(');
+  if (start < 0) start = source.indexOf('function ' + name + '(');
   assert.notEqual(start, -1, 'missing function ' + name);
   const open = source.indexOf('{', start);
   let depth = 0;
