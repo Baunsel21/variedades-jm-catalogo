@@ -7,6 +7,8 @@ on:
     paths:
       - 'storefront-homepage-admin.js'
       - 'tests/admin_storefront_homepage_regression.mjs'
+      - 'sandbox/manifest.webmanifest'
+      - 'tests/sandbox_manifest_branding_regression.mjs'
       - '.github/workflows/homepage-admin-layout-preview-check.yml'
   pull_request:
     branches:
@@ -14,6 +16,8 @@ on:
     paths:
       - 'storefront-homepage-admin.js'
       - 'tests/admin_storefront_homepage_regression.mjs'
+      - 'sandbox/manifest.webmanifest'
+      - 'tests/sandbox_manifest_branding_regression.mjs'
       - '.github/workflows/homepage-admin-layout-preview-check.yml'
 
 permissions:
@@ -33,3 +37,5 @@ jobs:
         run: node --check storefront-homepage-admin.js
       - name: Run homepage admin regressions
         run: node tests/admin_storefront_homepage_regression.mjs
+      - name: Run Sandbox PWA branding regression
+        run: node tests/sandbox_manifest_branding_regression.mjs
