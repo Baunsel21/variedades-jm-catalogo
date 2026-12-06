@@ -62,6 +62,9 @@ const secondaryRule = rules.find(rule => rule.selector.includes('.floatingPromoC
 assert.ok(secondaryRule, 'floating promotion close control must remain a secondary control');
 assert.ok(secondaryRule.body.includes('background: #ffffff !important;'));
 assert.ok(secondaryRule.body.includes('color: var(--sirevya-ruby) !important;'));
+const closeFocusRule = rules.find(rule => rule.selector.includes('.floatingPromoClose:focus-visible'));
+assert.ok(closeFocusRule, 'floating promotion close control must retain a visible keyboard focus state');
+assert.ok(closeFocusRule.body.includes('outline: 3px solid #c77b91 !important;'));
 
 assert.ok(css.includes('.categoryButtons .categoryBtn.active::after,'));
 assert.ok(css.includes('background: #ffffff !important;'));
