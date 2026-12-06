@@ -78,9 +78,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: sirevya-homepage-layout-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   homepage-admin-regression:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -94,6 +99,8 @@ jobs:
         run: node --check sandbox/storefront-homepage.js
       - name: Run homepage admin regressions
         run: node tests/admin_storefront_homepage_regression.mjs
+      - name: Verify regression workflow remains read-only and bounded
+        run: node tests/homepage_admin_workflow_safety_regression.mjs
       - name: Run Sandbox PWA branding regression
         run: node tests/sandbox_manifest_branding_regression.mjs
       - name: Run Sandbox HTML isolation regression
