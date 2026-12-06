@@ -90,6 +90,7 @@ async function runWompiAttempt(returnedReference) {
     activeWompiCheckoutSnapshot: null,
     activeWompiCheckoutChangedFields: new Set(),
     wompiRecoveryBlocksPayment: () => false,
+    clearWompiReturnNotice() {},
     URL,
     getCheckoutItems: () => paymentItems,
     normalizeCheckoutCouponCode: value => String(value || '').trim().toUpperCase(),
