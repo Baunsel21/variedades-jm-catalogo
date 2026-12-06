@@ -49,10 +49,24 @@ for (const [token, value] of [
   ['--sirevya-surface', '#ffffff'],
   ['--sirevya-soft', '#fbf5f6'],
   ['--red', 'var(--sirevya-ruby)'],
-  ['--gold', 'var(--sirevya-ruby)']
+  ['--gold', 'var(--sirevya-ruby)'],
+  ['--text', 'var(--sirevya-ink)']
 ]) {
   assert.ok(css.includes(token + ': ' + value + ';'), token + ' must retain the approved boutique palette');
 }
+
+for (const selector of [
+  'body',
+  '.brand',
+  '.categoryTitle',
+  '.productsHeading h2',
+  '#grid .card .name',
+  '.detailHeaderWordmark strong'
+]) {
+  assert.ok(css.includes(selector), 'neutral charcoal typography must cover: ' + selector);
+}
+assert.ok(css.includes('color: var(--sirevya-ink) !important;'),
+  'general text and product names must use neutral charcoal instead of warm brown');
 
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
   .map(match => ({ selector: match[1].trim(), body: match[2] }));
