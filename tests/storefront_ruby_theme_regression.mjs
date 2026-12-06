@@ -81,6 +81,30 @@ assert.ok(css.includes('background: #ffffff !important;'));
 assert.ok(css.includes('color: var(--sirevya-ink) !important;'));
 assert.ok(css.includes('border-color: var(--sirevya-line) !important;'));
 
+/* Legacy mobile/detail/checkout text and form surfaces remain neutral, not warm brown. */
+for (const selector of [
+  '.mainNav a',
+  '.brandName',
+  '#productDetailModal .detailName',
+  '#productDetailModal .detailRelatedName',
+  '#productDetailModal .detailSectionHeading h3',
+  '#productDetailModal .detailAccordion summary',
+  '.detailShippingHeadline b',
+  '.checkoutBox',
+  '.checkoutTitle',
+  '.checkoutTotal',
+  '.paymentOption',
+  '.toast',
+  '.detailComboCopy p',
+  '.checkoutGrid input',
+  '.checkoutCouponRow input'
+]) {
+  assert.ok(css.includes(selector), 'neutral storefront surface must cover: ' + selector);
+}
+assert.ok(css.includes('background: #ffffff !important;'));
+assert.ok(css.includes('border-color: var(--sirevya-line) !important;'));
+assert.ok(css.includes('color: var(--sirevya-muted) !important;'));
+
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
   .map(match => ({ selector: match[1].trim(), body: match[2] }));
 const primaryRule = rules.find(rule =>
