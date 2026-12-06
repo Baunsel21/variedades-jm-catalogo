@@ -92,10 +92,6 @@ jobs:
         run: node --check storefront-homepage-admin.js
       - name: Check public homepage module syntax
         run: node --check sandbox/storefront-homepage.js
-      - name: Run full repository static validator
-        env:
-          SIREVYA_SKIP_TICKER_BROWSER: '1'
-        run: node scripts/validate.mjs
       - name: Run homepage admin regressions
         run: node tests/admin_storefront_homepage_regression.mjs
       - name: Run Sandbox PWA branding regression
@@ -166,3 +162,8 @@ jobs:
         run: node tests/seo_prerender_regression.mjs
       - name: Run Supabase backup restore preflight regression
         run: node tests/supabase_backup_restore_preflight_regression.mjs
+
+      - name: Run full repository static validator
+        env:
+          SIREVYA_SKIP_TICKER_BROWSER: '1'
+        run: node scripts/validate.mjs
