@@ -17,6 +17,11 @@ const visualPolishIndex = html.indexOf('href="/sandbox/storefront-visual-polish.
 const rubyStylesheetIndex = html.indexOf('href="/sandbox/storefront-ruby.css"');
 assert.ok(visualPolishIndex >= 0 && rubyStylesheetIndex > visualPolishIndex,
   'the Ruby theme must load after legacy visual styles so it can resolve older color rules');
+const lastInlineStyleClose = html.lastIndexOf('</style>', rubyStylesheetIndex);
+assert.ok(lastInlineStyleClose >= 0 && rubyStylesheetIndex > lastInlineStyleClose,
+  'the Ruby theme must load after every inline legacy stylesheet so its button palette wins the cascade');
+assert.match(html, /appearance:\['gold','solid','outline'\]\.includes\(button\.appearance\)/,
+  'legacy floating-promotion button appearances remain supported and are styled by the common Ruby override');
 let braceDepth = 0;
 for (const char of css) {
   if (char === '{') braceDepth += 1;
