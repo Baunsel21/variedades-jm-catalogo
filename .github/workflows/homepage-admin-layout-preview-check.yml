@@ -9,6 +9,7 @@ on:
       - 'tests/admin_storefront_homepage_regression.mjs'
       - 'sandbox/manifest.webmanifest'
       - 'tests/sandbox_manifest_branding_regression.mjs'
+      - 'tests/storefront_homepage_visual_contract_regression.mjs'
       - '.github/workflows/homepage-admin-layout-preview-check.yml'
   pull_request:
     branches:
@@ -18,6 +19,7 @@ on:
       - 'tests/admin_storefront_homepage_regression.mjs'
       - 'sandbox/manifest.webmanifest'
       - 'tests/sandbox_manifest_branding_regression.mjs'
+      - 'tests/storefront_homepage_visual_contract_regression.mjs'
       - '.github/workflows/homepage-admin-layout-preview-check.yml'
 
 permissions:
@@ -39,3 +41,5 @@ jobs:
         run: node tests/admin_storefront_homepage_regression.mjs
       - name: Run Sandbox PWA branding regression
         run: node tests/sandbox_manifest_branding_regression.mjs
+      - name: Run homepage visual contract regression
+        run: node tests/storefront_homepage_visual_contract_regression.mjs
