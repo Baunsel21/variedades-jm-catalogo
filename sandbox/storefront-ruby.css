@@ -12,6 +12,7 @@
   /* Alias legacy tokens so old components inherit the approved Ruby accent. */
   --red: var(--sirevya-ruby);
   --gold: var(--sirevya-ruby);
+  --text: var(--sirevya-ink);
   --promo-accent: var(--sirevya-ruby);
   --promo-button-text: #ffffff;
 }
@@ -23,6 +24,17 @@
   --home-blush: var(--sirevya-soft);
   --home-cream: #ffffff;
   color: var(--sirevya-ink);
+}
+
+
+/* Neutral charcoal typography replaces the legacy warm-brown text tone. */
+body,
+.brand,
+.categoryTitle,
+.productsHeading h2,
+#grid .card .name,
+.detailHeaderWordmark strong {
+  color: var(--sirevya-ink) !important;
 }
 
 /* Primary purchase and conversion actions share one ruby treatment.
