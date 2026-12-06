@@ -42,7 +42,7 @@ El workflow de esta rama ejecuta Node 22, comprobación sintáctica de los módu
 La regresión del límite de reservas cliente/servidor comprueba que el navegador no ejecute RPCs privilegiados de inventario y que la liberación quede en el servidor. Se corrigió su VM de prueba para proporcionar stubs explícitos de `selectWompiCheckoutRequest` y `cancelActiveWompiCheckoutRequest`; son dependencias del simulador, no cambios del checkout real.
 También se añadieron stubs del simulador para `updateWompiCheckoutRequestStatus`, `saveWompiCheckoutAttempt` y `markWompiReturnNotice`. La regresión de copia de envíos recibió el mock ausente de `storefrontRpcWithTimeout`; con ello el validador avanzó hasta las comprobaciones Wompi sin cambiar la lógica de producción.
 
-El validador completo también detectó un **bloqueo real de integración Wompi**: la migración `20261109120000_storefront_coupons.sql` sí define `prepare_storefront_wompi_checkout`, `reserve_storefront_wompi_checkout_lock` y `claim_storefront_wompi_checkout`, y `scripts/validate.mjs` exige que la Edge Function `supabase/functions/wompi-create-checkout/index.ts` use esos pasos. Sin embargo, la Edge Function actual no contiene esas llamadas. La prueba debe permanecer roja hasta que Manus reconcilie la Edge Function con la migración, o demuestre con evidencia por qué el contrato del validador debe cambiar. **No se modificó la Edge Function ni la migración** desde esta rama; no relajar el test para ocultar la discrepancia.
+Hallazgo del primer validador (histórico): la aserción Wompi buscaba llamadas directas a las RPC lock/prepare/claim y un POST directo a `/orders`. La revisión de implementación confirmó que la Edge Function utiliza `advance_storefront_wompi_checkout_request`, una máquina de estados SQL que delega internamente en `reserve_storefront_wompi_checkout_lock`, `prepare_storefront_wompi_checkout`, `claim_storefront_wompi_checkout` y `create_storefront_wompi_pending_order`. Por tanto, la discrepancia era del contrato de la prueba estática, no evidencia suficiente de una rotura Edge↔SQL. Se actualizó la validación en esta rama para comprobar la orquestación real y el orden `reserve_lock → prepare → claim → create_order`, además de los bloqueos/holds ante resultado ambiguo. No se modificó la Edge Function ni SQL.
 
 ## Pendientes que debe resolver Manus en su rama
 
@@ -75,3 +75,11 @@ La ejecución histórica verde más reciente antes de incorporar el validador co
 - PR #47707370191: https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47707370191
 
 Después se añadió `node scripts/validate.mjs` al workflow y se detectó un fallo en el harness de `tests/inventory_reservation_client_boundary_regression.mjs`. Se añadieron los stubs de VM faltantes y la nueva ejecución debe terminar antes de considerar verde el estado actual. No declarar PASS basándose en los runs anteriores.
+
+
+## Corrección de la validación Wompi (06-dic, revisión del contrato)
+
+- Commit de nuestra rama: `5646f9797c8fe4a5dbdd98d6b5a4a053d8de4741` ajustó la aserción para reconocer el wrapper SQL `advance_storefront_wompi_checkout_request`, comprobar el orden de los cuatro pasos en Edge y delegación SQL y verificar conservación de los holds si la creación de orden es ambigua.
+- La siguiente CI falló en una condición adicional obsoleta que buscaba el identificador `pendingAndUnlinked`; la implementación usa `otherUnlinkedPendingOrders.length`. Se ajustó esa condición en el commit `801b5f922bbcb882ad500206c4f5d6f3fd6537c0` sin cambiar código de checkout.
+- Las 40 regresiones específicas siguen siendo PASS. La CI del commit `801b5f922bbcb882ad500206c4f5d6f3fd6537c0` estaba en ejecución en el momento de esta actualización; no declarar el validador completo verde hasta ver el resultado final.
+- Sigue pendiente recibir y comparar la rama/diff de Manus, especialmente por los archivos de portada, HTML, aislamiento, manifiesto de migraciones y administración privada.
