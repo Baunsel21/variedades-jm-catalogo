@@ -1,0 +1,28 @@
+name: Sirevya homepage admin layout preview
+
+on:
+  push:
+    branches:
+      - assist/sirevya-homepage-admin-layout-preview-20261206
+    paths:
+      - 'storefront-homepage-admin.js'
+      - 'tests/admin_storefront_homepage_regression.mjs'
+      - '.github/workflows/homepage-admin-layout-preview-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  homepage-admin-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check editor syntax
+        run: node --check storefront-homepage-admin.js
+      - name: Run homepage admin regressions
+        run: node tests/admin_storefront_homepage_regression.mjs
