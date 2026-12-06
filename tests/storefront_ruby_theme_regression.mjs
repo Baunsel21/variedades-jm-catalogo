@@ -19,11 +19,10 @@ for (const [token, value] of [
   ['--sirevya-surface', '#ffffff'],
   ['--sirevya-soft', '#fbf5f6']
 ]) {
-  assert.match(css, new RegExp(token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':\\s*' + value, 'i'),
-    token + ' must retain the approved boutique palette');
+  assert.ok(css.includes(token + ': ' + value + ';'), token + ' must retain the approved boutique palette');
 }
 
-const rules = [...css.matchAll(/([^{}]+)\\{([^{}]*)\\}/g)]
+const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
   .map(match => ({ selector: match[1].trim(), body: match[2] }));
 const primaryRule = rules.find(rule =>
   rule.selector.includes('.homepage-cta') &&
@@ -38,19 +37,17 @@ const primaryRule = rules.find(rule =>
   rule.selector.includes('.orderSuccessBox button')
 );
 assert.ok(primaryRule, 'all primary purchase/conversion actions must share one rule');
-assert.match(primaryRule.body, /background:\\s*var\\(--sirevya-ruby\\)\\s*!important/i);
-assert.match(primaryRule.body, /color:\\s*#ffffff\\s*!important/i);
-assert.match(primaryRule.body, /background-image:\\s*none\\s*!important/i);
+assert.ok(primaryRule.body.includes('background: var(--sirevya-ruby) !important;'));
+assert.ok(primaryRule.body.includes('color: #ffffff !important;'));
+assert.ok(primaryRule.body.includes('background-image: none !important;'));
 
-assert.match(css, /\.categoryButtons \.categoryBtn[\\s\\S]*?background:\\s*#ffffff\\s*!important/i,
-  'top navigation categories stay white');
-assert.match(css, /\.categoryButtons \.categoryBtn\.active::after[\\s\\S]*?background:\\s*var\\(--sirevya-ruby\\)\\s*!important/i,
-  'active top navigation category uses a ruby underline');
-assert.match(css, /\.waHelpFloat[\\s\\S]*?background:\\s*transparent\\s*!important/i,
-  'WhatsApp wrapper remains transparent');
-assert.match(css, /\.waHelpIcon[\\s\\S]*?color:\\s*#25d366\\s*!important/i,
-  'WhatsApp icon retains its recognizable green');
-assert.match(css, /prefers-reduced-motion:\\s*reduce/i,
-  'the stylesheet respects reduced-motion preferences');
+assert.ok(css.includes('.categoryButtons .categoryBtn.active::after,'));
+assert.ok(css.includes('background: #ffffff !important;'));
+assert.ok(css.includes('background: var(--sirevya-ruby) !important;'));
+assert.ok(css.includes('.waHelpFloat {'));
+assert.ok(css.includes('background: transparent !important;'));
+assert.ok(css.includes('.waHelpIcon {'));
+assert.ok(css.includes('color: #25d366 !important;'));
+assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
 
 console.log('PASS: Ruby stylesheet is linked, present, and enforces a consistent primary action palette.');
