@@ -288,13 +288,15 @@ try{
  assert.ok(codTest.includes('cod_changed_price_rejected')&&codTest.includes('creó un pedido duplicado'),'La regresión comprueba reintento COD con cambio de precio');
  assert.ok(codLegacyAclTest.includes('RPC COD antiguo sigue ejecutable')&&codLegacyAclTest.includes('wrapper con guard'),'Prueba del corte COD posdespliegue');
 	for(const key of [
-	  "const WOMPI_PENDING_REFERENCE_KEY='jm_wompi_pending_reference_v5';",
-  "const WOMPI_PENDING_TIME_KEY='jm_wompi_pending_time_v5';",
-  "const WOMPI_CART_KEY='jm_wompi_cart_v5';",
-  "const WOMPI_RESERVATION_TIME_KEY='jm_wompi_reservation_time_v5';",
-  "const WOMPI_RESERVATION_REFERENCE_KEY='jm_wompi_reservation_reference_v6';",
-  "const WOMPI_RESERVATION_ITEMS_KEY='jm_wompi_reservation_items_v2';",
-  "const WOMPI_RESERVATIONS_KEY='jm_wompi_reservations_v3';",
+	  "const WOMPI_STORAGE_ENVIRONMENT='production';",
+  "const WOMPI_STORAGE_PREFIX='sirevya:wompi:production:v2:';",
+  'const WOMPI_PENDING_REFERENCE_KEY=`${WOMPI_STORAGE_PREFIX}pending_reference`;',
+  'const WOMPI_PENDING_TIME_KEY=`${WOMPI_STORAGE_PREFIX}pending_time`;',
+  'const WOMPI_CART_KEY=`${WOMPI_STORAGE_PREFIX}cart`;',
+  'const WOMPI_RESERVATION_TIME_KEY=`${WOMPI_STORAGE_PREFIX}reservation_time`;',
+  'const WOMPI_RESERVATION_REFERENCE_KEY=`${WOMPI_STORAGE_PREFIX}reservation_reference`;',
+  'const WOMPI_RESERVATION_ITEMS_KEY=`${WOMPI_STORAGE_PREFIX}reservation_items`;',
+  'const WOMPI_RESERVATIONS_KEY=`${WOMPI_STORAGE_PREFIX}reservations`;',
 
   "const COD_ORDER_DRAFT_KEY='jm_cod_order_draft_v1';"
  ])assert.ok(catalog.includes(key),`Clave de carrito/reserva conservada: ${key}`);
