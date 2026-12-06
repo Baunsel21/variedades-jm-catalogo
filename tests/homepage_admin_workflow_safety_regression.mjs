@@ -16,7 +16,10 @@ assert.match(workflow, /^  cancel-in-progress: true$/m,
   'new commits should cancel obsolete runs for the same branch or PR');
 assert.match(workflow, /^\s+timeout-minutes:\s*30\s*$/m,
   'the test job must have a bounded execution time');
-assert.ok(workflow.includes('uses: actions/checkout@v4\\n        with:\\n          persist-credentials: false'),
+const checkoutStepStart = workflow.indexOf('      - name: Checkout');
+const checkoutStepEnd = workflow.indexOf('      - name: Set up Node.js', checkoutStepStart);
+assert.ok(checkoutStepStart >= 0 && checkoutStepEnd > checkoutStepStart);
+assert.match(workflow.slice(checkoutStepStart, checkoutStepEnd), /persist-credentials:\s*false/,
   'checkout credentials must not be persisted in the local Git configuration');
 assert.match(workflow, /node-version:\s*'22'/,
   'the regression workflow must use the supported Node 22 runtime');
