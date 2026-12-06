@@ -1,0 +1,144 @@
+/* Sirevya Ruby theme — loaded last by sandbox/index.html.
+   Keep this file focused on visual tokens and action hierarchy.
+   No checkout logic, data, payment, inventory, or navigation behavior lives here. */
+:root {
+  --sirevya-ruby: #7b1730;
+  --sirevya-ruby-deep: #5b1024;
+  --sirevya-ink: #30232a;
+  --sirevya-muted: #756a70;
+  --sirevya-surface: #ffffff;
+  --sirevya-soft: #fbf5f6;
+  --sirevya-line: #eee3e7;
+  --promo-accent: var(--sirevya-ruby);
+  --promo-button-text: #ffffff;
+}
+
+#storefrontHomepage {
+  --home-ink: var(--sirevya-ink);
+  --home-muted: var(--sirevya-muted);
+  --home-rose: var(--sirevya-ruby);
+  --home-blush: var(--sirevya-soft);
+  --home-cream: #ffffff;
+  color: var(--sirevya-ink);
+}
+
+/* Primary purchase and conversion actions share one ruby treatment.
+   Neutral/icon controls intentionally remain secondary rather than red. */
+.homepage-cta,
+#checkoutModal .checkoutConfirm,
+#cartBar .cartActions .cartSend,
+#productDetailModal .detailPurchaseActions .detailAdd,
+#productDetailModal .detailPurchaseActions .detailBuyNow,
+.detailComboButton,
+.storefrontComboCatalogAction,
+.sirevyaPromoCta,
+.checkoutCouponRow button:not([data-coupon-action="remove"]),
+.orderSuccessBox button {
+  border-color: var(--sirevya-ruby) !important;
+  background: var(--sirevya-ruby) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  box-shadow: 0 7px 18px rgba(123, 23, 48, .16) !important;
+}
+
+.homepage-cta:hover,
+#checkoutModal .checkoutConfirm:hover,
+#cartBar .cartActions .cartSend:hover,
+#productDetailModal .detailPurchaseActions .detailAdd:hover,
+#productDetailModal .detailPurchaseActions .detailBuyNow:hover,
+.detailComboButton:hover,
+.storefrontComboCatalogAction:hover,
+.sirevyaPromoCta:hover,
+.checkoutCouponRow button:not([data-coupon-action="remove"]):hover,
+.orderSuccessBox button:hover {
+  border-color: var(--sirevya-ruby-deep) !important;
+  background: var(--sirevya-ruby-deep) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+}
+
+.homepage-cta:focus-visible,
+#checkoutModal .checkoutConfirm:focus-visible,
+#cartBar .cartActions .cartSend:focus-visible,
+#productDetailModal .detailPurchaseActions .detailAdd:focus-visible,
+#productDetailModal .detailPurchaseActions .detailBuyNow:focus-visible,
+.detailComboButton:focus-visible,
+.storefrontComboCatalogAction:focus-visible,
+.sirevyaPromoCta:focus-visible,
+.checkoutCouponRow button:focus-visible,
+.orderSuccessBox button:focus-visible {
+  outline: 3px solid #c77b91 !important;
+  outline-offset: 3px !important;
+}
+
+/* Secondary controls stay white with ruby text and a light outline. */
+#cartBar .cartActions button:not(.cartSend),
+#checkoutModal .checkoutCancel,
+#checkoutModal .checkoutClose,
+.checkoutCouponRow button[data-coupon-action="remove"],
+#productDetailModal .detailPurchaseActions .detailSecondary {
+  border-color: var(--sirevya-line) !important;
+  background: #ffffff !important;
+  background-image: none !important;
+  color: var(--sirevya-ruby) !important;
+  box-shadow: none !important;
+}
+
+/* Top navigation categories remain white; selection is shown by a ruby underline. */
+.categoryButtons .categoryBtn,
+.categoryButtons .categoryBtn:hover,
+.categoryButtons .categoryBtn:focus-visible,
+.categoryButtons .categoryBtn.active,
+.categoryButtons .categoryBtn[aria-pressed="true"] {
+  border-color: transparent !important;
+  background: #ffffff !important;
+  color: var(--sirevya-ruby) !important;
+}
+
+.categoryButtons .categoryBtn.active::after,
+.categoryButtons .categoryBtn[aria-pressed="true"]::after {
+  background: var(--sirevya-ruby) !important;
+}
+
+/* Preserve the favorite control as an icon affordance, not a purchase CTA. */
+#grid .productFavoriteButton,
+.homepage-favorite-button,
+.productFavoriteButton,
+.favoritesFilterButton {
+  border-color: var(--sirevya-line) !important;
+  background: #ffffff !important;
+  color: var(--sirevya-ruby) !important;
+}
+
+#grid .productFavoriteButton[aria-pressed="true"],
+.homepage-favorite-button[aria-pressed="true"],
+.productFavoriteButton[aria-pressed="true"],
+.favoritesFilterButton[aria-pressed="true"] {
+  border-color: var(--sirevya-ruby) !important;
+  background: var(--sirevya-ruby) !important;
+  color: #ffffff !important;
+}
+
+/* Keep WhatsApp recognizable and separate from the boutique action palette. */
+.waHelpFloat {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: #24533a !important;
+  box-shadow: none !important;
+}
+
+.waHelpIcon {
+  background: transparent !important;
+  color: #25d366 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .homepage-cta,
+  .homepage-cta:hover,
+  .detailComboButton,
+  .storefrontComboCatalogAction,
+  .sirevyaPromoCta {
+    transition: none !important;
+    transform: none !important;
+  }
+}
