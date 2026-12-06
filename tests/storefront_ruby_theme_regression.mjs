@@ -203,3 +203,24 @@ assert.ok(!css.includes('#mobileMenu .mobileMenuPanel > #filterPanel'),
 assert.ok(css.includes('display: none !important;'), 'only excluded navigation/cart entries are hidden without changing handlers');
 
 console.log('PASS: local page assets and Ruby action palette are protected.');
+
+/* The page shell must be white as well as its individual cards. */
+for (const selector of [
+  'html,',
+  'body',
+  '.top {',
+  '.benefits {',
+  '.categoryPanel {',
+  '.categoryTitle::before',
+  '.categoryButtons .categoryBtn',
+  '.toolbar .search',
+  '#mobileMenu .mobileMenuPanel'
+]) {
+  assert.ok(css.includes(selector), 'white Ruby boutique shell must cover: ' + selector);
+}
+assert.match(css, /background: #ffffff !important;/,
+  'the legacy dark body/header surfaces must be explicitly neutralized');
+assert.match(css, /categoryTitle::before\s*\{\s*content: none !important;/,
+  'the old category crown/star decoration must be removed');
+assert.match(css, /\.top\s*\{[^}]*background: rgba\(255, 255, 255, \.97\) !important;/,
+  'the legacy dark header must become a white boutique header');
