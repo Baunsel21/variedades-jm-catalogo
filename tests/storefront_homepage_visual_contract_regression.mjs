@@ -4,6 +4,17 @@ import fs from 'node:fs';
 const homepageCss = fs.readFileSync('sandbox/storefront-homepage.css', 'utf8');
 const visualCss = fs.readFileSync('sandbox/storefront-visual-polish.css', 'utf8');
 
+// The homepage itself must use the approved Ruby/white/charcoal palette, not legacy brown surfaces.
+assert.match(homepageCss, /--home-ink:\s*#2b2830/);
+assert.match(homepageCss, /--home-muted:\s*#756a70/);
+assert.match(homepageCss, /--home-rose:\s*#7b1730/);
+assert.match(homepageCss, /--home-blush:\s*#fbf5f6/);
+assert.match(homepageCss, /--home-cream:\s*#ffffff/);
+for (const legacyBrown of ['#302720', '#786e67', '#8d2947', '#342c27', '#752943', '#eee6e0']) {
+  assert.equal(homepageCss.toLowerCase().includes(legacyBrown), false,
+    `homepage CSS must not reintroduce legacy brown palette value ${legacyBrown}`);
+}
+
 // Product grids must progressively adapt for desktop, tablet and mobile.
 assert.match(homepageCss, /grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/,
   'desktop product grid must retain four equal columns');
