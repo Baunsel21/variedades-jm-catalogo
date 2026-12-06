@@ -1204,7 +1204,8 @@ async function readAdminUploadFileBytes(file){
 }
 async function snapshotAdminUploadFile(file){
  if(!file)return file;
- if((typeof file!=='object'&&typeof file!=='function')||(typeof file.arrayBuffer!=='function'&&typeof FileReader!=='function'))throw new Error('El archivo seleccionado no está disponible. Vuelve a elegir la imagen desde el teléfono.');
+ const canReadFile=typeof file?.arrayBuffer==='function'||typeof file?.slice==='function'||(typeof file?.stream==='function'&&typeof Response==='function')||typeof FileReader==='function';
+ if((typeof file!=='object'&&typeof file!=='function')||!canReadFile)throw new Error('El archivo seleccionado no está disponible. Vuelve a elegir la imagen desde el teléfono.');
  let pending=adminUploadFileSnapshots.get(file);
  if(!pending){
   pending=(async()=>{
