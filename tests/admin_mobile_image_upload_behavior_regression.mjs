@@ -20,7 +20,7 @@ function extractFunction(source, name) {
   assert.fail('unclosed function ' + name);
 }
 
-const counters = { readerCalls: 0, failReader: false, decodedInput: null, canvasCalls: 0 };
+const counters = { readerCalls: 0, failReader: false, abortReader: false, decodedInput: null, canvasCalls: 0 };
 
 class TestBlob {
   constructor(bytes, type) {
@@ -64,6 +64,11 @@ class TestFileReader {
     if (counters.failReader) {
       this.error = new Error('temporary Android file handle unavailable');
       this.onerror?.();
+      return;
+    }
+    if (counters.abortReader) {
+      this.error = new Error('Android file read aborted');
+      this.onabort?.();
       return;
     }
     this.result = file._bytes.slice().buffer;
@@ -161,6 +166,26 @@ counters.failReader = false;
 const retrySnapshot = await api.snapshotAdminUploadFile(retryableFile);
 assert.equal(retrySnapshot.size, 4);
 assert.equal(counters.readerCalls, 4, 'failed reads must not poison the file snapshot cache');
+
+/* Incomplete byte reads and user-cancelled FileReader operations remain retryable. */
+const incompleteFile = makeOriginalFile();
+incompleteFile.size = 5;
+await assert.rejects(
+  api.snapshotAdminUploadFile(incompleteFile),
+  /lectura de la imagen quedó incompleta/,
+  'the snapshot must reject a byte count smaller than the original file size'
+);
+const abortedFile = makeOriginalFile();
+counters.abortReader = true;
+await assert.rejects(
+  api.snapshotAdminUploadFile(abortedFile),
+  /lectura de la imagen fue cancelada/,
+  'a cancelled FileReader operation must surface a retryable error'
+);
+counters.abortReader = false;
+const afterAbortRetry = await api.snapshotAdminUploadFile(abortedFile);
+assert.equal(afterAbortRetry.size, 4, 'the same original file can be retried after abort');
+assert.equal(counters.readerCalls, 7, 'incomplete and aborted reads must not poison the snapshot cache');
 
 /* Full simulated Android path: temporary original -> FileReader snapshot -> validated WebP. */
 const androidPng = makeOriginalFile({
