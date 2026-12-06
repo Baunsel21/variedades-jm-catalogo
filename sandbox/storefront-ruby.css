@@ -79,7 +79,8 @@
 #checkoutModal .checkoutCancel,
 #checkoutModal .checkoutClose,
 .checkoutCouponRow button[data-coupon-action="remove"],
-#productDetailModal .detailPurchaseActions .detailSecondary {
+#productDetailModal .detailPurchaseActions .detailSecondary,
+.floatingPromoClose {
   border-color: var(--sirevya-line) !important;
   background: #ffffff !important;
   background-image: none !important;
