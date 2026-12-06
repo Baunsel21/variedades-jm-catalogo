@@ -23,6 +23,8 @@ on:
       - 'tests/sandbox_manifest_branding_regression.mjs'
       - 'tests/sandbox_html_isolation_regression.mjs'
       - 'tests/storefront_homepage_visual_contract_regression.mjs'
+      - '.github/workflows/seo-pages.yml'
+      - 'tests/seo_pages_deploy_workflow_regression.mjs'
       - '.github/workflows/homepage-admin-layout-preview-check.yml'
   pull_request:
     branches:
@@ -45,6 +47,8 @@ on:
       - 'tests/storefront_ruby_theme_regression.mjs'
       - 'tests/sandbox_manifest_branding_regression.mjs'
       - 'tests/storefront_homepage_visual_contract_regression.mjs'
+      - '.github/workflows/seo-pages.yml'
+      - 'tests/seo_pages_deploy_workflow_regression.mjs'
       - '.github/workflows/homepage-admin-layout-preview-check.yml'
 
 permissions:
@@ -70,6 +74,8 @@ jobs:
         run: node tests/sandbox_manifest_branding_regression.mjs
       - name: Run Sandbox HTML isolation regression
         run: node tests/sandbox_html_isolation_regression.mjs
+      - name: Verify Pages deployment stays manual and main-only
+        run: node tests/seo_pages_deploy_workflow_regression.mjs
       - name: Run homepage visual contract regression
         run: node tests/storefront_homepage_visual_contract_regression.mjs
       - name: Run Ruby theme regression
