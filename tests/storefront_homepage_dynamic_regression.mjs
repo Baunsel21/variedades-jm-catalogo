@@ -31,6 +31,7 @@ const retryResult = await vm.runInNewContext(`(async () => {
   function normalizeConfig(value) { return value && value.version === 1 ? value : null; }
   function renderHomepage() { renderCount += 1; }
   function hideHomepage() { hideCount += 1; }
+  ${extractFunction(js, 'isSandboxStorefrontPage')}
   async ${extractFunction(js, 'loadHomepageConfig')}
   ${extractFunction(js, 'refreshStorefrontHomepage')}
   refreshStorefrontHomepage();
