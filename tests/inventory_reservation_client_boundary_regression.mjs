@@ -197,7 +197,7 @@ async function runWompiAttempt(returnedReference) {
 
 const matchingReference = await runWompiAttempt('JMRES-SYNTHETIC-REFERENCE');
 assert.equal(matchingReference.quoteCalls, 0, 'the immutable confirmed server quote is reused without an extra browser quote call');
-assert.equal(matchingReference.edgeCalls, 1);
+assert.equal(matchingReference.edgeCalls, 1, `Edge call must happen after snapshot validation; messages=${matchingReference.messages.join(' | ')}`);
 assert.equal(matchingReference.formCreates, 1, 'the normal matching-reference checkout still constructs its form');
 assert.equal(matchingReference.formSubmits, 1, `the normal matching-reference checkout still submits to Wompi; messages=${matchingReference.messages.join(' | ')}`);
 assert.deepEqual(matchingReference.formFields.find(field => field.name === 'expiration-time'),
