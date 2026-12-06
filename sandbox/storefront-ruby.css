@@ -171,3 +171,8 @@
 #mobileMenu .mobileMenuPanel > .mobileMenuCart + .mobileMenuLabel {
   display: none !important;
 }
+
+/* Product cards: the catalog shows name, price and favorite action, not the internal reference. */
+#grid .card .productReference {
+  display: none !important;
+}
