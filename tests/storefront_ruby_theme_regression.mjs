@@ -75,4 +75,19 @@ assert.ok(css.includes('.waHelpIcon {'));
 assert.ok(css.includes('color: #25d366 !important;'));
 assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
 
+/* Keep the mobile drawer limited to the requested category navigation. */
+assert.ok(html.includes('id="mobileMenuCategories"'), 'the category list remains present in the Sandbox drawer');
+assert.ok(html.includes('class="mobileMenuCart"'), 'the regression observes the legacy cart entry before hiding it');
+assert.ok(html.includes('class="mobileMenuFilterSection"'), 'the regression observes the legacy filter section before hiding it');
+for (const selector of [
+  '#mobileMenu .mobileMenuPanel > a',
+  '#mobileMenu .mobileMenuPanel > .mobileMenuCart',
+  '#mobileMenu .mobileMenuPanel > .mobileMenuCart + .mobileMenuLabel',
+  '#mobileMenu .mobileMenuPanel > .mobileMenuFilterSection',
+  '#mobileMenu .mobileMenuPanel > #filterPanel'
+]) {
+  assert.ok(css.includes(selector), 'mobile category-only drawer rule is required: ' + selector);
+}
+assert.ok(css.includes('display: none !important;'), 'the excluded drawer entries are hidden without changing their handlers');
+
 console.log('PASS: local page assets and Ruby action palette are protected.');
