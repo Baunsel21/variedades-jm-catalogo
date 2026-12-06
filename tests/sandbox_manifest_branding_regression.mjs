@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const manifest = JSON.parse(fs.readFileSync('sandbox/manifest.webmanifest', 'utf8'));
+const sandboxHtml = fs.readFileSync('sandbox/index.html', 'utf8');
+assert.match(sandboxHtml, /<link[^>]+rel=["']manifest["'][^>]+href=["']\\/sandbox\\/manifest\\.webmanifest["']/i,
+  'Sandbox must load its own manifest, not the Production root manifest');
 
 assert.equal(manifest.start_url, '/sandbox/', 'Sandbox PWA must open inside the Sandbox scope');
 assert.equal(manifest.scope, '/sandbox/', 'Sandbox PWA must remain isolated from the Production root scope');
