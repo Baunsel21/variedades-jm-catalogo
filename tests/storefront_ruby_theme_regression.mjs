@@ -13,6 +13,23 @@ assert.match(
 );
 assert.ok(fs.existsSync(cssPath), 'the linked Ruby stylesheet must exist in the repository');
 
+/* Guard every local CSS/JS file referenced by the page, not only the Ruby theme. */
+const localAssets = [...html.matchAll(/<(?:link|script)\b[^>]*>/gi)]
+  .map(match => match[0])
+  .map(tag => {
+    const isScript = /^<script\b/i.test(tag);
+    const rel = (tag.match(/\brel=["']([^"']+)["']/i) || [])[1] || '';
+    const attr = isScript ? 'src' : (rel.toLowerCase().split(/\s+/).includes('stylesheet') ? 'href' : '');
+    const url = attr ? ((tag.match(new RegExp('\\b' + attr + '=["\\']([^"\\']+)["\\']', 'i')) || [])[1] || '') : '';
+    return url;
+  })
+  .filter(url => url && !/^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(url) && !/^data:/i.test(url))
+  .map(url => decodeURIComponent(url.split(/[?#]/)[0]).replace(/^\/+/, ''));
+
+for (const asset of localAssets) {
+  assert.ok(fs.existsSync(new URL('../' + asset, import.meta.url)), 'missing local page asset: ' + asset);
+}
+
 for (const [token, value] of [
   ['--sirevya-ruby', '#7b1730'],
   ['--sirevya-ruby-deep', '#5b1024'],
@@ -50,4 +67,4 @@ assert.ok(css.includes('.waHelpIcon {'));
 assert.ok(css.includes('color: #25d366 !important;'));
 assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
 
-console.log('PASS: Ruby stylesheet is linked, present, and enforces a consistent primary action palette.');
+console.log('PASS: local page assets and Ruby action palette are protected.');
