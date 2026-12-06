@@ -20,8 +20,8 @@ const localAssets = [...html.matchAll(/<(?:link|script)\b[^>]*>/gi)]
     const isScript = /^<script\b/i.test(tag);
     const rel = (tag.match(/\brel=["']([^"']+)["']/i) || [])[1] || '';
     const attr = isScript ? 'src' : (rel.toLowerCase().split(/\s+/).includes('stylesheet') ? 'href' : '');
-    const url = attr ? ((tag.match(new RegExp('\\b' + attr + '=["\\']([^"\\']+)["\\']', 'i')) || [])[1] || '') : '';
-    return url;
+    const resourceMatch = attr ? tag.match(/\b(?:src|href)=["']([^"']+)["']/i) : null;
+    return resourceMatch ? resourceMatch[1] : '';
   })
   .filter(url => url && !/^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(url) && !/^data:/i.test(url))
   .map(url => decodeURIComponent(url.split(/[?#]/)[0]).replace(/^\/+/, ''));
