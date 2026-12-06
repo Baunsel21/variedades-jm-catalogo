@@ -780,6 +780,29 @@
     style.id = 'storefrontHomepageAdminPreviewStyles';
     style.textContent = `
       .homepage-admin-preview{gap:16px;padding:16px;border:1px solid #eee6ec;border-radius:18px;background:#fff;color:#2b2830}
+
+      .homepage-admin-layout-map{display:grid;gap:12px;margin:4px 0 18px;padding:14px;border:1px solid #eadde3;border-radius:16px;background:#fff}
+      .homepage-admin-layout-map-kicker{color:#7b1730;font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+      .homepage-admin-layout-map-intro{margin:0;color:#716c73;font-size:12px;line-height:1.5}
+      .homepage-admin-layout-map-hero{display:grid;min-height:150px;align-content:center;gap:8px;padding:20px;border:1px solid #7b1730;border-radius:14px;background:linear-gradient(112deg,#641126 0%,#7b1730 48%,#a34a65 100%);color:#fff}
+      .homepage-admin-layout-map-hero strong{font:600 clamp(22px,3vw,34px)/1.08 Georgia,'Times New Roman',serif}
+      .homepage-admin-layout-map-hero span{color:#fff;font-size:12px;line-height:1.45}
+      .homepage-admin-layout-map-status{display:inline-flex;width:max-content;max-width:100%;padding:5px 8px;border:1px solid #ead6dd;border-radius:999px;background:#fff;color:#7b1730;font-size:10px;font-weight:750;line-height:1.3}
+      .homepage-admin-layout-map-hero .homepage-admin-layout-map-status{border-color:rgba(255,255,255,.65);background:rgba(255,255,255,.94);color:#641126}
+      .homepage-admin-layout-map-block{display:grid;gap:9px}
+      .homepage-admin-layout-map-block>strong{color:#2b2830;font:600 16px/1.2 Georgia,'Times New Roman',serif}
+      .homepage-admin-layout-map-categories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+      .homepage-admin-layout-map-category{display:grid;gap:7px;min-width:0;padding:8px;border:1px solid #eee1e6;border-radius:12px;background:#fff}
+      .homepage-admin-layout-map-photo{display:grid;min-height:72px;place-items:center;padding:8px;border:1px dashed #d8b6c2;border-radius:9px;background:linear-gradient(135deg,#fff8fa,#f7edf1);color:#8a6873;font-size:10px;font-weight:700;text-align:center}
+      .homepage-admin-layout-map-category span:last-child{color:#2b2830;font:600 12px/1.25 Georgia,'Times New Roman',serif;text-align:center}
+      .homepage-admin-layout-map-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+      .homepage-admin-layout-map-section{display:grid;gap:8px;min-width:0;padding:11px;border:1px solid #eee1e6;border-radius:12px;background:#fff}
+      .homepage-admin-layout-map-section strong{color:#2b2830;font:600 14px/1.2 Georgia,'Times New Roman',serif}
+      .homepage-admin-layout-map-products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+      .homepage-admin-layout-map-product{display:grid;min-height:66px;align-content:center;gap:4px;padding:6px;border:1px dashed #e3cbd3;border-radius:8px;background:#fff9fb;color:#8a6873;font-size:9px;line-height:1.25;text-align:center}
+      .homepage-admin-layout-map-product b{color:#7b1730;font-size:9px}
+      .homepage-admin-layout-map-foot{margin:0;color:#716c73;font-size:11px;line-height:1.45}
+      @media(max-width:600px){.homepage-admin-layout-map{padding:10px}.homepage-admin-layout-map-hero{min-height:138px;padding:15px}.homepage-admin-layout-map-categories{gap:6px}.homepage-admin-layout-map-category{padding:6px}.homepage-admin-layout-map-photo{min-height:62px;font-size:9px}.homepage-admin-layout-map-sections{grid-template-columns:1fr}.homepage-admin-layout-map-products{grid-template-columns:repeat(3,minmax(0,1fr))}}
       .homepage-admin-preview h3{color:#2b2830;font:600 20px/1.2 Georgia,'Times New Roman',serif}
       .homepage-admin-preview h4{margin:0 0 9px;color:#7b1730;font:650 15px/1.25 Inter,system-ui,sans-serif}
       .homepage-admin-preview-note{color:#716c73;line-height:1.45}
@@ -816,6 +839,101 @@
     document.head.append(style);
   }
 
+  function renderPreviewLayoutMap(preview) {
+    if (!preview || !state.data) return;
+
+    const wrapper = element('section');
+    wrapper.className = 'homepage-admin-layout-map';
+    const kicker = element('span', 'Mapa visual de la portada · DEMO');
+    kicker.className = 'homepage-admin-layout-map-kicker';
+    const intro = element('p', 'Esta guía muestra la estructura prevista aunque todavía falten fotografías o productos reales. Los bloques de ejemplo no se publican, no crean datos y no sustituyen el contenido comercial.');
+    intro.className = 'homepage-admin-layout-map-intro';
+    wrapper.append(kicker, intro);
+
+    const activeBanners = Array.isArray(state.data.banners)
+      ? state.data.banners.filter(row => row && row.active === true).length
+      : 0;
+    const hero = element('article');
+    hero.className = 'homepage-admin-layout-map-hero';
+    const heroLabel = element('span', 'HERO PRINCIPAL · IMAGEN O VIDEO');
+    const heroTitle = element('strong', 'Imagen para escritorio y móvil');
+    const heroCopy = element('span', 'Título, subtítulo, texto del botón y destino configurables desde el administrador.');
+    const heroStatus = element('small', activeBanners
+      ? `${activeBanners} banner(s) activo(s) en el borrador`
+      : 'Pendiente: agrega y activa el banner con tus fotografías reales.');
+    heroStatus.className = 'homepage-admin-layout-map-status';
+    hero.append(heroLabel, heroTitle, heroCopy, heroStatus);
+    wrapper.append(hero);
+
+    const categoryBlock = element('section');
+    categoryBlock.className = 'homepage-admin-layout-map-block';
+    categoryBlock.append(element('strong', 'Categorías destacadas'));
+    const categoryGrid = element('div');
+    categoryGrid.className = 'homepage-admin-layout-map-categories';
+    const activeCategories = Array.isArray(state.data.categories)
+      ? state.data.categories.filter(row => row && row.active === true).length
+      : 0;
+    ['Foto de categoría', 'Foto de categoría', 'Foto de categoría'].forEach((label, index) => {
+      const tile = element('article');
+      tile.className = 'homepage-admin-layout-map-category';
+      const photo = element('span', label);
+      photo.className = 'homepage-admin-layout-map-photo';
+      tile.append(photo, element('span', `Categoría ${index + 1} · configurar`));
+      categoryGrid.append(tile);
+    });
+    categoryBlock.append(categoryGrid);
+    const categoryStatus = element('small', activeCategories
+      ? `${activeCategories} categoría(s) activa(s) en el borrador`
+      : 'Pendiente: elige categorías existentes y carga sus fotografías.');
+    categoryStatus.className = 'homepage-admin-layout-map-foot';
+    categoryBlock.append(categoryStatus);
+    wrapper.append(categoryBlock);
+
+    const sectionsBlock = element('section');
+    sectionsBlock.className = 'homepage-admin-layout-map-block';
+    sectionsBlock.append(element('strong', 'Secciones de productos'));
+    const sectionGrid = element('div');
+    sectionGrid.className = 'homepage-admin-layout-map-sections';
+    const sections = Array.isArray(state.data.sections)
+      ? [...state.data.sections].sort((left, right) => Number(left?.sort_order || 0) - Number(right?.sort_order || 0))
+      : [];
+    const fallbackSections = [
+      { key: 'best_sellers', title: 'Más vendidos', active: false },
+      { key: 'promotions', title: 'Promociones', active: false },
+      { key: 'favorites', title: 'Favoritos', active: false },
+      { key: 'special_offers', title: 'Ofertas especiales', active: false }
+    ];
+    (sections.length ? sections : fallbackSections).forEach(section => {
+      const card = element('article');
+      card.className = 'homepage-admin-layout-map-section';
+      const title = String(section.title || SECTION_LABELS[section.key] || 'Sección');
+      const heading = element('strong', title);
+      const products = element('div');
+      products.className = 'homepage-admin-layout-map-products';
+      ['Foto real', 'Nombre', 'Precio'].forEach(label => {
+        const placeholder = element('span');
+        placeholder.className = 'homepage-admin-layout-map-product';
+        placeholder.append(element('b', 'DEMO'), element('span', label));
+        products.append(placeholder);
+      });
+      const isActive = section.active === true;
+      const productCount = Array.isArray(section.product_ids) ? section.product_ids.length : 0;
+      const status = element('small', isActive
+        ? (productCount ? `Activa · ${productCount} selección(es) en borrador` : 'Activa · faltan productos reales')
+        : 'Inactiva · se puede activar desde el editor');
+      status.className = 'homepage-admin-layout-map-status';
+      card.append(heading, products, status);
+      sectionGrid.append(card);
+    });
+    sectionsBlock.append(sectionGrid);
+    const sectionNote = element('p', 'Más vendidos, promociones, favoritos y ofertas utilizan productos reales del catálogo. Los descuentos y sus vigencias se configuran en el módulo comercial, no al destacar un producto.');
+    sectionNote.className = 'homepage-admin-layout-map-foot';
+    sectionsBlock.append(sectionNote);
+    wrapper.append(sectionsBlock);
+
+    preview.append(wrapper);
+  }
+
   function renderPreview() {
     if (!shell || !state.data) return;
     injectPreviewStyles();
@@ -823,6 +941,7 @@
     preview.replaceChildren();
     const heading = element('h3', 'Vista previa local · borrador actual');
     preview.append(heading, element('p', 'Esta simulación se genera en este dispositivo con los cambios no guardados; no consulta ni modifica la tienda.'));
+    renderPreviewLayoutMap(preview);
 
     const activeBanners = state.data.banners.filter(row => row.active);
     const bannerTitle = element('h4', `Banners activos (${activeBanners.length})`);
