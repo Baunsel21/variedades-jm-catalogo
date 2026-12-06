@@ -464,8 +464,14 @@
     });
   }
 
+  function isSandboxStorefrontPage() {
+    const marker = document.querySelector('meta[name="sirevya-environment"]');
+    return marker?.getAttribute('content') === 'sandbox';
+  }
+
   async function loadHomepageConfig() {
     try {
+      if (!isSandboxStorefrontPage()) throw new Error('Sandbox homepage is disabled outside the explicitly marked Sandbox page.');
       if (typeof sb === 'undefined' || !sb || typeof sb.rpc !== 'function') throw new Error('Public homepage RPC unavailable');
       const { data, error } = await sb.rpc('get_public_homepage_config');
       if (error) throw error;
