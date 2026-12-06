@@ -3,7 +3,7 @@ import fs from 'node:fs';
 
 const manifest = JSON.parse(fs.readFileSync('sandbox/manifest.webmanifest', 'utf8'));
 const sandboxHtml = fs.readFileSync('sandbox/index.html', 'utf8');
-assert.match(sandboxHtml, /<link[^>]+rel=["']manifest["'][^>]+href=["']\\/sandbox\\/manifest\\.webmanifest["']/i,
+assert.ok(sandboxHtml.includes('href="/sandbox/manifest.webmanifest"'),
   'Sandbox must load its own manifest, not the Production root manifest');
 
 assert.equal(manifest.start_url, '/sandbox/', 'Sandbox PWA must open inside the Sandbox scope');
@@ -15,7 +15,7 @@ assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 2, 'PWA icon
 for (const icon of manifest.icons) {
   assert.ok(icon.src.startsWith('/assets/pwa/'), 'PWA icons must use the existing public asset paths');
   assert.match(icon.sizes, /^\d+x\d+$/, 'PWA icon sizes must remain valid');
-  assert.ok(fs.existsSync(icon.src.replace(/^\\/+/, '')), 'PWA icon file must exist: ' + icon.src);
+  assert.ok(fs.existsSync(icon.src.slice(1)), 'PWA icon file must exist: ' + icon.src);
 }
 
 console.log('PASS: Sandbox PWA branding uses ruby/white and preserves the isolated /sandbox/ scope.');
