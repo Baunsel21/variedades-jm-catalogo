@@ -123,6 +123,8 @@ jobs:
         run: node tests/admin_mobile_image_upload_regression.mjs
       - name: Run mobile image snapshot behavior regression
         run: node tests/admin_mobile_image_upload_behavior_regression.mjs
+      - name: Run product image removal regression
+        run: node tests/admin_product_image_removal_regression.mjs
       - name: Run product gallery WebP regression
         run: node tests/admin_product_gallery_webp_regression.mjs
       - name: Run mobile menu accessibility regression
