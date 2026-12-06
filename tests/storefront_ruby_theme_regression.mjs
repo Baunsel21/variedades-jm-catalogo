@@ -93,6 +93,16 @@ assert.ok(secondaryRule.body.includes('background: #ffffff !important;'));
 assert.ok(secondaryRule.body.includes('color: var(--sirevya-ruby) !important;'));
 for (const selector of [
   '#cartBar .cartClose',
+  '#headerSearchBtn',
+  '.cartTop',
+  '.detailHeaderBack',
+  '.detailHeaderMenu',
+  '.detailHeaderCart',
+  '#mobileMenu .mobileMenuHead > button',
+  '.detailClose',
+  '.galleryClose',
+  '.contactClose',
+  '.privacyClose',
   '#checkoutModal .checkoutCouponTrigger',
   '#productDetailModal .detailShare',
   '#productDetailModal .detailPersonalizedLink'
