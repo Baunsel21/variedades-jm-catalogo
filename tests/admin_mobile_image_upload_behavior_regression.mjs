@@ -80,7 +80,7 @@ new DataView(pngBytes.buffer).setUint32(16, 2, false);
 new DataView(pngBytes.buffer).setUint32(20, 2, false);
 
 const api = vm.runInNewContext(
-  '(() => { const adminUploadFileSnapshots = new WeakMap(); ' +
+  '(() => { const adminUploadFileSnapshots = new WeakMap(); const adminProductWebpConversions = new WeakMap(); ' +
     extractFunction(admin, 'readAdminUploadFileBytes') + '\n' +
     extractFunction(admin, 'snapshotAdminUploadFile') + '\n' +
     extractFunction(admin, 'uploadBaseName') + '\n' +
@@ -88,8 +88,9 @@ const api = vm.runInNewContext(
     extractFunction(admin, 'adminImageMimeMatches') + '\n' +
     extractFunction(admin, 'adminImageDimensionsFromBytes') + '\n' +
     'async function decodeProductImageForWebp(file) { counters.decodedInput = file; return {width:2,height:2,source:{},close(){}}; }\n' +
-    extractFunction(admin, 'convertProductImageToWebp') +
-    '\nreturn { snapshotAdminUploadFile, convertProductImageToWebp }; })()',
+    extractFunction(admin, 'convertProductImageToWebp') + '\n' +
+    extractFunction(admin, 'prepareProductImageForUpload') +
+    '\nreturn { snapshotAdminUploadFile, convertProductImageToWebp, prepareProductImageForUpload }; })()',
   {
     ArrayBuffer, DataView, Date, Error, File: TestFile, FileReader: TestFileReader,
     Number, String, Uint8Array, WeakMap, TextEncoder, counters,
@@ -178,6 +179,23 @@ assert.deepEqual(
   [...webpBytes],
   'the final file must contain a WebP signature'
 );
+
+/* Concurrent save attempts for the same original selection share one WebP conversion. */
+const concurrentOriginal = makeOriginalFile({
+  bytes: pngBytes,
+  type: 'image/png',
+  name: 'misma-seleccion.png'
+});
+const canvasCallsBeforeConcurrent = counters.canvasCalls;
+const [concurrentWebpA, concurrentWebpB] = await Promise.all([
+  api.prepareProductImageForUpload(concurrentOriginal),
+  api.prepareProductImageForUpload(concurrentOriginal)
+]);
+assert.equal(concurrentWebpA, concurrentWebpB,
+  'concurrent product saves must reuse one conversion result');
+assert.equal(counters.canvasCalls, canvasCallsBeforeConcurrent + 1,
+  'a selected image must be converted only once when saves overlap');
+
 
 /* Unsafe inputs must be rejected before any upload can consume them. */
 const readerCallsBeforeSizeCheck = counters.readerCalls;
