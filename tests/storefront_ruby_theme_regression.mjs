@@ -51,7 +51,8 @@ const primaryRule = rules.find(rule =>
   rule.selector.includes('.storefrontComboCatalogAction') &&
   rule.selector.includes('.sirevyaPromoCta') &&
   rule.selector.includes('.checkoutCouponRow button:not([data-coupon-action="remove"])') &&
-  rule.selector.includes('.orderSuccessBox button')
+  rule.selector.includes('.orderSuccessBox button') &&
+  rule.selector.includes('.floatingPromoAction')
 );
 assert.ok(primaryRule, 'all primary purchase/conversion actions must share one rule');
 assert.ok(primaryRule.body.includes('background: var(--sirevya-ruby) !important;'));
