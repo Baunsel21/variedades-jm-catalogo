@@ -1,0 +1,234 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const root = new URL('../', import.meta.url);
+const html = fs.readFileSync(new URL('../sandbox/index.html', import.meta.url), 'utf8');
+const js = fs.readFileSync(new URL('../sandbox/storefront-homepage.js', import.meta.url), 'utf8');
+const css = fs.readFileSync(new URL('../sandbox/storefront-homepage.css', import.meta.url), 'utf8');
+
+function extractFunction(source, name) {
+  const start = source.indexOf(`function ${name}(`);
+  assert.notEqual(start, -1, `missing function ${name}`);
+  const open = source.indexOf('{', start);
+  let depth = 0;
+  for (let index = open; index < source.length; index += 1) {
+    if (source[index] === '{') depth += 1;
+    if (source[index] === '}') {
+      depth -= 1;
+      if (depth === 0) return source.slice(start, index + 1);
+    }
+  }
+  assert.fail(`unclosed function ${name}`);
+}
+
+let retryRpcCalls = 0;
+const retryResult = await vm.runInNewContext(`(async () => {
+  let homepageConfig = null;
+  let configPromise = null;
+  let renderCount = 0;
+  let hideCount = 0;
+  function normalizeConfig(value) { return value && value.version === 1 ? value : null; }
+  function renderHomepage() { renderCount += 1; }
+  function hideHomepage() { hideCount += 1; }
+  async ${extractFunction(js, 'loadHomepageConfig')}
+  ${extractFunction(js, 'refreshStorefrontHomepage')}
+  refreshStorefrontHomepage();
+  await configPromise;
+  refreshStorefrontHomepage();
+  await configPromise;
+  return { renderCount, hideCount, homepageConfig };
+})()`, {
+  sb: {
+    rpc: async () => {
+      retryRpcCalls += 1;
+      if (retryRpcCalls === 1) return { data: null, error: new Error('transient RPC failure') };
+      return { data: { version: 1, banners: [], categories: [], sections: [] }, error: null };
+    }
+  },
+  window: {}
+});
+assert.equal(retryRpcCalls, 2, 'a transient homepage RPC failure can be retried without reloading');
+assert.equal(retryResult.hideCount, 1, 'the failed first request hides the new homepage sections');
+assert.equal(retryResult.renderCount, 1, 'a successful retry renders the recovered homepage config');
+assert.equal(retryResult.homepageConfig.version, 1, 'the retry stores the recovered public config');
+
+const homeMarkup = html.indexOf('id="storefrontHomepage"');
+const catalogMarkup = html.indexOf('id="catalogo"');
+assert.ok(homeMarkup >= 0 && catalogMarkup > homeMarkup, 'dynamic homepage markup is placed before the existing catalog');
+assert.equal((html.match(/id="storefrontHomepage"/g) || []).length, 1, 'the new homepage root is unique');
+assert.match(html, /href="\/sandbox\/storefront-homepage\.css"/);
+assert.match(html, /src="\/sandbox\/storefront-homepage\.js"/);
+assert.match(html, /id="homepageSlider"/);
+assert.match(html, /id="homepageCategoryTiles"/);
+assert.match(html, /id="homepageEditorialSections"/);
+assert.match(html, /id="cartBar"/);
+assert.match(html, /id="search"/);
+assert.match(html, /class="[^"]*\bcartTop\b/);
+assert.match(html, /window\.refreshStorefrontHomepage==='function'\)window\.refreshStorefrontHomepage\(\)/,
+  'homepage refresh is called from the existing catalog render path');
+
+const rpcCalls = [...js.matchAll(/\bsb\.rpc\s*\(/g)];
+assert.equal(rpcCalls.length, 1, 'the homepage module makes one public RPC call site');
+assert.match(js, /sb\.rpc\('get_public_homepage_config'\)/, 'public config is fetched only through the specified RPC');
+assert.doesNotMatch(js, /\bsb\.from\s*\(|\bfetch\s*\(/, 'the module has no direct table or HTTP fetch fallback');
+assert.match(js, /value\.version !== 1/);
+assert.match(js, /Array\.isArray\(value\.banners\).*Array\.isArray\(value\.categories\).*Array\.isArray\(value\.sections\)/);
+assert.match(js, /catch \(_\) \{\s+homepageConfig = null;\s+hideHomepage\(\);/,
+  'missing or failed RPC data hides all new homepage sections');
+assert.match(js, /configPromise = loadHomepageConfig\(\)/, 'the config request promise is cached and not reissued on searches');
+
+assert.match(js, /value\.banners\.filter\(\(row\) => row && typeof row === 'object' && row\.active === true/);
+assert.match(js, /value\.categories\.filter\(\(row\) => row && typeof row === 'object' && row\.active === true/);
+assert.match(js, /category\.active === true && category\.is_featured === true/);
+assert.match(js, /value\.sections\.filter\(\(row\) => row && typeof row === 'object' && row\.active === true/);
+assert.match(js, /section\.active === true && SECTION_KEYS\.has\(section\.key\)/);
+assert.match(js, /String\(section\.title \?\? ''\)\.trim\(\)/);
+assert.match(js, /html\(section\.title\)/, 'editorial headings come from the config title');
+assert.match(js, /section\.product_ids/);
+assert.match(js, /productById\(key\)/);
+assert.match(js, /productStockTotal\(product\) <= 0/, 'unavailable products are excluded');
+assert.match(js, /productImages\(product\)/, 'editorial cards use the current public product image helper');
+assert.match(js, /productPublicPriceMarkup\(product\)/, 'editorial cards use the existing current price helper');
+assert.match(js, /productCommercialBadgeMarkup\(product\)/, 'editorial cards use existing truthful commercial badges');
+assert.match(js, /if \(signature === sectionSignature\) return;/,
+  'unchanged product references do not regenerate editorial sections during search renders');
+assert.match(js, /section\.show_view_more === true/);
+assert.match(js, /button\.dataset\.homeViewMore === 'best_sellers'/);
+assert.match(js, /sort\.value = 'best_selling'/);
+
+assert.doesNotMatch(js, /\b(?:productIds|featuredProducts|homepageProducts)\s*=\s*\[/i,
+  'no hardcoded product list is shipped in the public module');
+assert.doesNotMatch(js, /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/i,
+  'no product UUID is embedded in the public module');
+assert.match(js, /openProductDetail\(card\.dataset\.homeProductId, event\)/,
+  'homepage cards reuse the existing product-detail flow');
+assert.match(js, /selectCategory\(button\.dataset\.homeCategory\)/,
+  'featured category tiles reuse the existing category selection flow');
+assert.match(js, /typeof selectCategory === 'function'\) selectCategory\(button\.dataset\.homeCategory\)/);
+assert.doesNotMatch(js, /addToCart|toggleCart|sendCart|checkout|addOrder|cartButton/i,
+  'homepage product cards contain no cart or checkout actions');
+assert.match(js, /isCatalogFavorite\(product\?\.id\)/,
+  'editorial cards display the existing local favorite state without changing the selected products');
+assert.match(js, /toggleCatalogFavorite\(event,this\)/,
+  'the homepage heart reuses the existing catalog favorite action');
+const sectionProductsSource = extractFunction(js, 'sectionProducts');
+assert.match(sectionProductsSource, /for \(const id of section\.product_ids\)/,
+  'editorial section membership remains explicitly configured by the administrator');
+assert.match(sectionProductsSource, /!isCommercialHomepageProduct\(product\)/,
+  'public editorial sections must skip the Wompi Sandbox test products even if a stale config references them');
+assert.doesNotMatch(sectionProductsSource, /favoriteProductIds|isCatalogFavorite|catalogFavoritesOnly/,
+  'the editorial Favorites section remains independent from the shopper personal-favorites list');
+const homepageTestProducts = [
+  { id: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000001', code: 'SBX-WOMPI-001', name: 'Producto Sandbox A' },
+  { id: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000002', code: 'SBX-WOMPI-002', name: 'Producto Sandbox B' },
+  { id: '11111111-1111-4111-8111-111111111111', code: 'SKU-REAL-001', name: 'Producto real' }
+];
+const publicCommercialProductGuard = vm.runInNewContext(`(${extractFunction(js, 'isCommercialHomepageProduct')})`, {
+  NON_COMMERCIAL_PRODUCT_CODES: new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002'])
+});
+const publicSectionProducts = vm.runInNewContext(`(${sectionProductsSource})`, {
+  productById: id => homepageTestProducts.find(product => product.id === String(id)) || null,
+  isCommercialHomepageProduct: publicCommercialProductGuard,
+  productStockTotal: () => 3
+});
+assert.deepEqual(JSON.parse(JSON.stringify(publicSectionProducts({
+  product_ids: homepageTestProducts.map(product => product.id), product_limit: 8
+}).map(product => product.id))), [homepageTestProducts[2].id],
+  'public sections must render the real catalog item only, never either Wompi test SKU');
+const publicBannerAction = vm.runInNewContext(`(${extractFunction(js, 'bannerAction')})`, {
+  homepageConfig: { sections: [] },
+  productById: id => homepageTestProducts.find(product => product.id === String(id)) || null,
+  isCommercialHomepageProduct: publicCommercialProductGuard,
+  SECTION_KEYS: new Set(['best_sellers', 'promotions', 'favorites', 'special_offers'])
+});
+assert.equal(publicBannerAction({ link_type: 'product', link_product_id: homepageTestProducts[0].id }), null,
+  'public banners must not expose a Wompi test SKU as a commercial destination');
+assert.deepEqual(JSON.parse(JSON.stringify(publicBannerAction({ link_type: 'product', link_product_id: homepageTestProducts[2].id }))),
+  { type: 'product', id: homepageTestProducts[2].id }, 'a real catalog product remains a valid banner destination');
+
+const safeHttps = vm.runInNewContext(`(${extractFunction(js, 'safeHttpsUrl')})`, { URL });
+assert.equal(safeHttps('https://images.example.test/photo.webp'), 'https://images.example.test/photo.webp');
+assert.equal(safeHttps('http://images.example.test/photo.webp'), '');
+assert.equal(safeHttps('javascript:alert(1)'), '');
+assert.equal(safeHttps('//images.example.test/photo.webp'), '');
+assert.equal(safeHttps('https://user:password@images.example.test/photo.webp'), '');
+const safeVideo = vm.runInNewContext(`(${extractFunction(js, 'safeVideoUrl')})`, { URL, safeHttpsUrl: safeHttps });
+assert.equal(safeVideo('https://media.example.test/hero.mp4'), 'https://media.example.test/hero.mp4');
+assert.equal(safeVideo('https://media.example.test/hero.webm'), 'https://media.example.test/hero.webm');
+assert.equal(safeVideo('http://media.example.test/hero.mp4'), '');
+assert.equal(safeVideo('https://media.example.test/hero.mp4?token=private'), '');
+assert.equal(safeVideo('https://media.example.test/hero.m3u8'), '');
+const renderBanner = vm.runInNewContext(`(${extractFunction(js, 'bannerMarkup')})`, {
+  URL,
+  window: { matchMedia: () => ({ matches: false }) },
+  homepageConfig: { banners: [{}] },
+  safeHttpsUrl: safeHttps,
+  safeVideoUrl: safeVideo,
+  html: value => String(value ?? ''),
+  bannerActionMarkup: () => ''
+});
+const videoMarkup = renderBanner({
+  id: 'banner-video', title: 'Video', subtitle: '', media_type: 'video',
+  video_url: 'https://media.example.test/hero.mp4',
+  image_url: 'https://images.example.test/poster.webp', mobile_image_url: '', alt_text: 'Poster',
+  button_label: '', link_type: 'none', sort_order: 0
+}, 0, 1);
+assert.match(videoMarkup, /<video class="homepage-slide-video"[^>]*muted loop playsinline preload="metadata"[^>]*poster="https:\/\/images\.example\.test\/poster\.webp"/);
+assert.match(videoMarkup, /<source src="https:\/\/media\.example\.test\/hero\.mp4" type="video\/mp4">/);
+assert.doesNotMatch(videoMarkup, /\b(?:autoplay|controls)=/i, 'homepage video has no forced or unmuted playback controls');
+const renderMobileBanner = vm.runInNewContext(`(${extractFunction(js, 'bannerMarkup')})`, {
+  URL,
+  window: { matchMedia: query => ({ matches: query === '(max-width: 760px)' }) },
+  homepageConfig: { banners: [{}] },
+  safeHttpsUrl: safeHttps,
+  safeVideoUrl: safeVideo,
+  html: value => String(value ?? ''),
+  bannerActionMarkup: () => ''
+});
+const mobilePosterMarkup = renderMobileBanner({
+  id: 'banner-video-mobile-poster', title: 'Video', subtitle: '', media_type: 'video',
+  video_url: 'https://media.example.test/hero.mp4',
+  image_url: 'https://images.example.test/desktop-poster.webp',
+  mobile_image_url: 'https://images.example.test/mobile-poster.webp', alt_text: 'Poster',
+  button_label: '', link_type: 'none', sort_order: 0
+}, 0, 1);
+assert.match(mobilePosterMarkup, /poster="https:\/\/images\.example\.test\/mobile-poster\.webp"/,
+  'mobile viewport uses the configured mobile video poster');
+assert.doesNotMatch(mobilePosterMarkup, /poster="https:\/\/images\.example\.test\/desktop-poster\.webp"/);
+const videoFallbackMarkup = renderBanner({
+  id: 'banner-fallback', title: 'Fallback', subtitle: '', media_type: 'video',
+  video_url: 'http://media.example.test/hero.mp4',
+  image_url: 'https://images.example.test/poster.webp', mobile_image_url: '', alt_text: 'Poster',
+  button_label: '', link_type: 'none', sort_order: 0
+}, 0, 1);
+assert.match(videoFallbackMarkup, /<picture>/, 'an invalid video URL falls back to the configured image poster');
+assert.doesNotMatch(videoFallbackMarkup, /<video /);
+assert.match(js, /const url = safeHttpsUrl\(banner\.external_url\)/);
+assert.match(js, /target="_blank" rel="noopener noreferrer"/,
+  'external banner actions are HTTPS-only and opened with a safe rel policy');
+
+assert.match(js, /index === 0 \? 'eager' : 'lazy'/, 'the first banner image loads eagerly and the rest lazily');
+assert.match(js, /data-slide-step="-1"/);
+assert.match(js, /data-slide-step="1"/);
+assert.match(js, /data-slide-index=/, 'manual dots are rendered');
+assert.match(js, /event\.key === 'ArrowLeft'/);
+assert.match(js, /event\.key === 'ArrowRight'/);
+assert.match(js, /pointerStart/);
+assert.match(js, /document\.hidden/);
+assert.match(js, /prefers-reduced-motion: reduce/);
+assert.match(js, /function syncVideoPlayback\(\)[\s\S]*?!reducedMotionEnabled\(\)[\s\S]*?video\.pause\(\)/,
+  'video playback must pause for reduced-motion users and inactive slides');
+assert.match(js, /section\.sort_order/);
+assert.match(js, /setTimeout\(/);
+assert.doesNotMatch(js, /setInterval\(/, 'the slider does not create a repeating interval');
+
+assert.match(css, /@media \(max-width: 760px\)/, 'homepage layout adapts to mobile widths');
+assert.match(css, /@media \(max-width: 390px\)/, 'very narrow screens have dedicated layout rules');
+assert.match(css, /@media \(prefers-reduced-motion: reduce\)/, 'CSS respects reduced-motion preferences');
+assert.match(css, /touch-action: pan-y/);
+assert.match(css, /\.homepage-slide-video/);
+assert.match(css, /:focus-visible/);
+assert.doesNotMatch(css, /position\s*:\s*fixed\s*;/, 'no fixed bottom navigation is introduced');
+
+console.log('PASS storefront_homepage_dynamic_regression: transient RPC retry, RPC-only config, active dynamic sections, existing navigation/detail flows, safe personal favorite controls, independent editorial selection, no cart actions, and responsive/reduced-motion behavior.');

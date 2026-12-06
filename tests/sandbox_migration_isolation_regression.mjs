@@ -15,7 +15,13 @@ const manifestPath = join(root, "tests", "fixtures", "sandbox_migration_history.
 const appliedMigrations = readFileSync(manifestPath, "utf8").split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
 const pendingManifestPath = join(root, "tests", "fixtures", "sandbox_pending_migrations.manifest");
 const pendingMigrations = readFileSync(pendingManifestPath, "utf8").split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
-assert.equal(appliedMigrations.length, 83, "Applied-history manifest must match the migrations already applied to Sandbox.");
+assert.equal(appliedMigrations.length, 86, "Applied-history manifest must match the migrations already applied to Sandbox.");
+assert.ok(appliedMigrations.includes("20261204210357_sandbox_configurable_storefront_homepage.sql"),
+  "The configurable homepage migration is applied only to Sandbox and must remain in its applied manifest.");
+assert.ok(appliedMigrations.includes("20261205033753_sandbox_homepage_video_section_order_20261204.sql"),
+  "The Sandbox video and homepage section-order migration is applied and must remain in its applied manifest.");
+assert.ok(appliedMigrations.includes("20261205052759_sandbox_homepage_video_upload_bucket_20261205.sql"),
+  "The Sandbox homepage video upload bucket is already applied and must remain in its applied manifest.");
 assert.equal(new Set(appliedMigrations).size, appliedMigrations.length, "Applied Sandbox history must not contain duplicate versions.");
 assert.equal(new Set([...appliedMigrations, ...pendingMigrations]).size, appliedMigrations.length + pendingMigrations.length,
   "Applied and pending Sandbox migration manifests must not overlap.");
@@ -42,10 +48,14 @@ const sandboxOnlyStandardMigrations = [
   "20261128201500_sandbox_remove_one_time_wompi_recovery_helper.sql",
   "20261128230000_ignore_expired_locks_in_wompi_manual_recovery.sql",
   "20261201025000_sandbox_wompi_approved_guard_projection.sql",
+  "20261204210357_sandbox_configurable_storefront_homepage.sql",
+  "20261205033753_sandbox_homepage_video_section_order_20261204.sql",
 ];
 for (const name of sandboxOnlyStandardMigrations) {
   assert.ok(!existsSync(join(root, "supabase", "migrations", name)), `${name} must not be in the standard Production migration path`);
 }
+assert.ok(!existsSync(join(root, "supabase", "migrations", "20261205052759_sandbox_homepage_video_upload_bucket_20261205.sql")),
+  "The Sandbox homepage video upload bucket migration must not enter the standard Production migration path.");
 
 for (const productionMigration of [
   "20261128192353_ignore_expired_locks_in_wompi_manual_recovery.sql",

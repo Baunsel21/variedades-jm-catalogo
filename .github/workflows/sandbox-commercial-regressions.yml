@@ -12,6 +12,22 @@ on:
       - 'index.html'
       - 'admin.html'
       - 'sandbox/index.html'
+      - 'sandbox/storefront-homepage.js'
+      - 'sandbox/storefront-homepage.css'
+      - 'sandbox/storefront-visual-polish.css'
+      - 'storefront-homepage-admin.js'
+      - 'tests/admin_storefront_homepage_regression.mjs'
+      - 'tests/storefront_homepage_dynamic_regression.mjs'
+      - 'tests/homepage_video_upload_regression.mjs'
+      - 'tests/run_storefront_homepage_config_scratch.sh'
+      - 'tests/fixtures/storefront_homepage_scratch_setup.sql'
+      - 'tests/storefront_homepage_config_scratch_regression.sql'
+      - 'tests/storefront_homepage_video_config_scratch_regression.sql'
+      - 'tests/fixtures/homepage_video_storage_scratch_setup.sql'
+      - 'tests/homepage_video_storage_migration_scratch.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261204210357_sandbox_configurable_storefront_homepage.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261205033753_sandbox_homepage_video_section_order_20261204.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261205052759_sandbox_homepage_video_upload_bucket_20261205.sql'
       - 'tests/checkout_cedula_regression.mjs'
       - 'tests/wompi_sandbox_checkout_quote_integration_regression.mjs'
       - 'tests/sandbox_checkout_deploy_workflow_guard_regression.mjs'
@@ -124,6 +140,12 @@ jobs:
           sudo apt-get install -y postgresql-client
       - name: Verify Sandbox migration isolation manifest
         run: node tests/sandbox_migration_isolation_regression.mjs
+      - name: Run configurable Sandbox storefront homepage regression
+        run: node tests/storefront_homepage_dynamic_regression.mjs
+      - name: Run homepage upload and editor source regression
+        run: node tests/homepage_video_upload_regression.mjs
+      - name: Run configurable Sandbox homepage RPC and Storage policy (PostgreSQL 17)
+        run: bash tests/run_storefront_homepage_config_scratch.sh
       - name: Wompi Sandbox checkout quote integration
         run: node tests/wompi_sandbox_checkout_quote_integration_regression.mjs
       - name: Checkout cédula and COD Sandbox RPC contract

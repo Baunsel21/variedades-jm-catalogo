@@ -1,0 +1,488 @@
+(function () {
+  'use strict';
+
+  const SECTION_KEYS = new Set(['best_sellers', 'promotions', 'favorites', 'special_offers']);
+  const NON_COMMERCIAL_PRODUCT_CODES = new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']);
+  const LINK_TYPES = new Set(['none', 'catalog', 'product', 'category', 'section', 'url']);
+  let configPromise = null;
+  let homepageConfig = null;
+  let bannerSignature = null;
+  let categorySignature = null;
+  let sectionSignature = null;
+  let activeSlideIndex = 0;
+  let autoplayTimer = 0;
+  let pointerStart = null;
+  let sliderHovered = false;
+  let sliderFocused = false;
+  let reducedMotionQuery = null;
+
+  try {
+    reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (typeof reducedMotionQuery.addEventListener === 'function') {
+      reducedMotionQuery.addEventListener('change', syncAutoplay);
+    } else if (typeof reducedMotionQuery.addListener === 'function') {
+      reducedMotionQuery.addListener(syncAutoplay);
+    }
+  } catch (_) {
+    reducedMotionQuery = null;
+  }
+
+  document.addEventListener('visibilitychange', syncAutoplay);
+  document.addEventListener('DOMContentLoaded', () => {
+    if (typeof catalogInitialLoadComplete !== 'undefined' && catalogInitialLoadComplete) refreshStorefrontHomepage();
+  }, { once: true });
+
+  function html(value) {
+    return typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+  }
+
+  function safeHttpsUrl(value) {
+    const raw = String(value ?? '').trim();
+    if (!/^https:\/\//i.test(raw)) return '';
+    try {
+      const parsed = new URL(raw);
+      if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return '';
+      return parsed.href;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function safeVideoUrl(value) {
+    const safe = safeHttpsUrl(value);
+    if (!safe) return '';
+    try {
+      const url = new URL(safe);
+      return !url.search && !url.hash && /\.(mp4|webm)$/i.test(url.pathname) ? url.href : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function numericSortOrder(row) {
+    const value = Number(row?.sort_order);
+    return Number.isFinite(value) ? value : 0;
+  }
+
+  function sortRows(rows) {
+    return [...rows].sort((left, right) => numericSortOrder(left) - numericSortOrder(right));
+  }
+
+  function normalizeConfig(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value) || value.version !== 1) return null;
+    if (!Array.isArray(value.banners) || !Array.isArray(value.categories) || !Array.isArray(value.sections)) return null;
+    const rawInterval = Number(value.slide_interval_ms);
+    const slideInterval = Number.isSafeInteger(rawInterval) && rawInterval > 0
+      ? Math.min(rawInterval, 2147483647)
+      : 5000;
+    return {
+      slide_interval_ms: slideInterval,
+      banners: sortRows(value.banners.filter((row) => row && typeof row === 'object' && row.active === true && LINK_TYPES.has(row.link_type))),
+      categories: sortRows(value.categories.filter((row) => row && typeof row === 'object' && row.active === true)),
+      sections: sortRows(value.sections.filter((row) => row && typeof row === 'object' && row.active === true && SECTION_KEYS.has(row.key)))
+    };
+  }
+
+  function node(id) {
+    return document.getElementById(id);
+  }
+
+  function productById(id) {
+    return Array.isArray(productos) ? productos.find((product) => String(product?.id ?? '') === String(id ?? '')) || null : null;
+  }
+
+  function isCommercialHomepageProduct(product) {
+    const code = String(product?.code ?? '').trim().toUpperCase();
+    const name = String(product?.name ?? product?.product_name ?? product?.title ?? '').trim();
+    return !NON_COMMERCIAL_PRODUCT_CODES.has(code) && !/^producto sandbox [ab]$/i.test(name);
+  }
+
+  function resolveCategoryName(banner) {
+    const direct = String(banner?.link_category_name ?? '').trim();
+    if (direct) return direct;
+    const categoryId = String(banner?.link_category_id ?? '').trim();
+    if (!categoryId || !homepageConfig) return '';
+    const match = homepageConfig.categories.find((category) => String(category?.category_id ?? '') === categoryId);
+    return String(match?.category_name ?? '').trim();
+  }
+
+  function bannerAction(banner) {
+    if (!banner || !homepageConfig) return null;
+    switch (banner.link_type) {
+      case 'catalog':
+        return { type: 'catalog' };
+      case 'product': {
+        const id = String(banner.link_product_id ?? '').trim();
+        const product = id ? productById(id) : null;
+        return product && isCommercialHomepageProduct(product) ? { type: 'product', id } : null;
+      }
+      case 'category': {
+        const categoryName = resolveCategoryName(banner);
+        return categoryName ? { type: 'category', categoryName } : null;
+      }
+      case 'section': {
+        const key = String(banner.link_section_key ?? '').trim();
+        return SECTION_KEYS.has(key) && homepageConfig.sections.some((section) => section.key === key && section.active === true && String(section.title ?? '').trim() && ['rail', 'grid'].includes(section.layout) && sectionProducts(section).length > 0)
+          ? { type: 'section', key }
+          : null;
+      }
+      case 'url': {
+        const url = safeHttpsUrl(banner.external_url);
+        return url ? { type: 'url', url } : null;
+      }
+      default:
+        return null;
+    }
+  }
+
+  function bannerActionMarkup(banner) {
+    const label = String(banner?.button_label ?? '').trim();
+    const action = bannerAction(banner);
+    if (!label || !action) return '';
+    if (action.type === 'url') {
+      return `<a class="homepage-cta" href="${html(action.url)}" target="_blank" rel="noopener noreferrer">${html(label)}</a>`;
+    }
+    const target = action.type === 'product' ? ` data-product-id="${html(action.id)}"`
+      : action.type === 'category' ? ` data-category-name="${html(action.categoryName)}"`
+        : action.type === 'section' ? ` data-section-key="${html(action.key)}"` : '';
+    return `<button type="button" class="homepage-cta" data-home-action="${html(action.type)}"${target}>${html(label)}</button>`;
+  }
+
+  function bannerMarkup(banner, index, count) {
+    count = homepageConfig.banners.length;
+    const title = String(banner.title ?? '').trim();
+    const subtitle = String(banner.subtitle ?? '').trim();
+    const desktopImage = safeHttpsUrl(banner.image_url);
+    const mobileImage = safeHttpsUrl(banner.mobile_image_url);
+    const alt = String(banner.alt_text ?? '').trim() || title;
+    const loading = index === 0 ? 'eager' : 'lazy';
+    const priority = index === 0 ? ' fetchpriority="high"' : '';
+    const videoUrl = banner.media_type === 'video' ? safeVideoUrl(banner.video_url) : '';
+    const isMobileViewport = typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(max-width: 760px)').matches;
+    const poster = isMobileViewport ? mobileImage || desktopImage : desktopImage || mobileImage;
+    const videoType = /\.webm$/i.test(new URL(videoUrl || 'https://invalid.example/video.mp4').pathname) ? 'video/webm' : 'video/mp4';
+    const picture = videoUrl
+      ? `<video class="homepage-slide-video" data-homepage-video="true" muted loop playsinline preload="metadata"${poster ? ` poster="${html(poster)}"` : ''} aria-hidden="true"><source src="${html(videoUrl)}" type="${videoType}"></video>`
+      : desktopImage
+      ? `<picture>${mobileImage && mobileImage !== desktopImage ? `<source media="(max-width: 760px)" srcset="${html(mobileImage)}">` : ''}<img class="homepage-slide-image" src="${html(desktopImage)}" alt="${html(alt)}" loading="${loading}" decoding="async"${priority}></picture>`
+      : '';
+    const action = bannerActionMarkup(banner);
+    return `<article class="homepage-slide${index === 0 ? ' is-active' : ''}" data-home-slide="${index}" role="group" aria-roledescription="slide" aria-label="${index + 1} de ${count}" aria-hidden="${index === 0 ? 'false' : 'true'}"${index === 0 ? '' : ' hidden'}>${picture}<div class="homepage-slide-shade" aria-hidden="true"></div><div class="homepage-slide-copy">${title ? `<h2>${html(title)}</h2>` : ''}${subtitle ? `<p>${html(subtitle)}</p>` : ''}${action}</div></article>`;
+  }
+
+  function renderBannerArea() {
+    const region = node('homepageBannerRegion');
+    const slider = node('homepageSlider');
+    if (!region || !slider) return;
+    const banners = homepageConfig.banners;
+    const signature = JSON.stringify([
+      banners.map((banner) => [banner.id, banner.title, banner.subtitle, banner.image_url, banner.mobile_image_url, banner.media_type, banner.video_url, banner.alt_text, banner.button_label, banner.link_type, banner.link_product_id, banner.link_category_id, banner.link_category_name, banner.link_section_key, banner.external_url, banner.sort_order]),
+      Array.isArray(productos) ? productos.map((product) => String(product?.id ?? '')).sort() : []
+    ]);
+    if (signature === bannerSignature) return;
+    bannerSignature = signature;
+    clearTimeout(autoplayTimer);
+    autoplayTimer = 0;
+    activeSlideIndex = 0;
+    const slidesMarkup = banners.map((banner, index) => bannerMarkup(banner, index, banners.length)).join('');
+    const dotsMarkup = banners.map((_, index) => `<button type="button" class="homepage-slider-dot${index === 0 ? ' is-active' : ''}" data-slide-index="${index}" aria-label="Mostrar diapositiva ${index + 1}" aria-pressed="${index === 0 ? 'true' : 'false'}"></button>`).join('');
+    const controlsMarkup = banners.length > 1
+      ? `<div class="homepage-slider-controls"><button type="button" class="homepage-slider-arrow" data-slide-step="-1" aria-label="Diapositiva anterior">‹</button><div class="homepage-slider-dots" role="group" aria-label="Diapositivas">${dotsMarkup}</div><button type="button" class="homepage-slider-arrow" data-slide-step="1" aria-label="Diapositiva siguiente">›</button></div>`
+      : '';
+    slider.innerHTML = slidesMarkup + controlsMarkup;
+    region.hidden = banners.length === 0;
+    if (banners.length) {
+      bindSlider(slider);
+      syncAutoplay();
+    }
+  }
+
+  function bindSlider(slider) {
+    if (slider.dataset.homepageWired === 'true') return;
+    slider.dataset.homepageWired = 'true';
+    slider.addEventListener('click', (event) => {
+      const step = event.target.closest('[data-slide-step]');
+      if (step) {
+        changeSlide(Number(step.dataset.slideStep) || 0);
+        return;
+      }
+      const dot = event.target.closest('[data-slide-index]');
+      if (dot) {
+        showSlide(Number(dot.dataset.slideIndex) || 0);
+        return;
+      }
+      const action = event.target.closest('[data-home-action]');
+      if (action) handleBannerAction(action, event);
+    });
+    slider.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        changeSlide(-1);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        changeSlide(1);
+      }
+    });
+    slider.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'touch' || event.pointerType === 'pen') pointerStart = { x: event.clientX, y: event.clientY };
+    }, { passive: true });
+    slider.addEventListener('pointerup', (event) => {
+      if (!pointerStart) return;
+      const dx = event.clientX - pointerStart.x;
+      const dy = event.clientY - pointerStart.y;
+      pointerStart = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) changeSlide(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    slider.addEventListener('pointercancel', () => { pointerStart = null; });
+    slider.addEventListener('mouseenter', () => { sliderHovered = true; syncAutoplay(); });
+    slider.addEventListener('mouseleave', () => { sliderHovered = false; syncAutoplay(); });
+    slider.addEventListener('focusin', () => { sliderFocused = true; syncAutoplay(); });
+    slider.addEventListener('focusout', (event) => {
+      if (!slider.contains(event.relatedTarget)) {
+        sliderFocused = false;
+        syncAutoplay();
+      }
+    });
+  }
+
+  function updateSlideState() {
+    const slider = node('homepageSlider');
+    if (!slider) return;
+    const slides = [...slider.querySelectorAll('[data-home-slide]')];
+    const dots = [...slider.querySelectorAll('[data-slide-index]')];
+    if (!slides.length) return;
+    activeSlideIndex = ((activeSlideIndex % slides.length) + slides.length) % slides.length;
+    slides.forEach((slide, index) => {
+      const active = index === activeSlideIndex;
+      slide.hidden = !active;
+      slide.classList.toggle('is-active', active);
+      slide.setAttribute('aria-hidden', String(!active));
+    });
+    dots.forEach((dot, index) => {
+      const active = index === activeSlideIndex;
+      dot.classList.toggle('is-active', active);
+      dot.setAttribute('aria-pressed', String(active));
+    });
+    syncVideoPlayback();
+  }
+
+  function syncVideoPlayback() {
+    const slider = node('homepageSlider');
+    if (!slider) return;
+    const canPlay = !document.hidden && !reducedMotionEnabled();
+    slider.querySelectorAll('video[data-homepage-video]').forEach((video) => {
+      const active = video.closest('[data-home-slide]')?.classList.contains('is-active') === true;
+      if (active && canPlay) {
+        const playback = video.play();
+        if (playback && typeof playback.catch === 'function') playback.catch(() => {});
+      } else {
+        video.pause();
+      }
+    });
+  }
+
+  function showSlide(index) {
+    const slides = node('homepageSlider')?.querySelectorAll('[data-home-slide]') || [];
+    if (!slides.length) return;
+    activeSlideIndex = ((index % slides.length) + slides.length) % slides.length;
+    updateSlideState();
+    syncAutoplay();
+  }
+
+  function changeSlide(step) {
+    showSlide(activeSlideIndex + step);
+  }
+
+  function reducedMotionEnabled() {
+    try {
+      return !!reducedMotionQuery?.matches;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function syncAutoplay() {
+    clearTimeout(autoplayTimer);
+    autoplayTimer = 0;
+    const slider = node('homepageSlider');
+    syncVideoPlayback();
+    if (!slider || slider.hidden || document.hidden || sliderHovered || sliderFocused || reducedMotionEnabled()) return;
+    if (slider.querySelectorAll('[data-home-slide]').length < 2) return;
+    const delay = homepageConfig?.slide_interval_ms;
+    if (!Number.isSafeInteger(delay) || delay <= 0) return;
+    autoplayTimer = window.setTimeout(() => {
+      autoplayTimer = 0;
+      changeSlide(1);
+    }, delay);
+  }
+
+  function scrollToCatalog() {
+    const catalog = node('catalogo');
+    if (!catalog) return;
+    const behavior = reducedMotionEnabled() ? 'auto' : 'smooth';
+    catalog.scrollIntoView({ behavior, block: 'start' });
+  }
+
+  function handleBannerAction(button, event) {
+    const action = button.dataset.homeAction;
+    if (action === 'catalog') {
+      event.preventDefault();
+      scrollToCatalog();
+    } else if (action === 'product') {
+      if (button.dataset.productId && typeof openProductDetail === 'function') openProductDetail(button.dataset.productId, event);
+    } else if (action === 'category') {
+      if (button.dataset.categoryName && typeof selectCategory === 'function') {
+        event.preventDefault();
+        selectCategory(button.dataset.categoryName);
+      }
+    } else if (action === 'section') {
+      event.preventDefault();
+      const section = node(`homepage-section-${button.dataset.sectionKey}`);
+      if (section) section.scrollIntoView({ behavior: reducedMotionEnabled() ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
+
+  function renderFeaturedCategories() {
+    const region = node('homepageFeaturedCategories');
+    const grid = node('homepageCategoryTiles');
+    if (!region || !grid) return;
+    const categories = homepageConfig.categories.filter((category) => category.active === true && category.is_featured === true && String(category.category_name ?? '').trim() && String(category.display_name ?? '').trim());
+    const signature = JSON.stringify(categories.map((category) => [category.category_id, category.category_name, category.display_name, category.image_url, category.alt_text, category.sort_order]));
+    if (signature === categorySignature) return;
+    categorySignature = signature;
+    grid.innerHTML = categories.map((category) => {
+      const name = String(category.display_name ?? '').trim();
+      const image = safeHttpsUrl(category.image_url);
+      const alt = String(category.alt_text ?? '').trim() || name;
+      const imageMarkup = image ? `<img src="${html(image)}" alt="${html(alt)}" loading="lazy" decoding="async">` : '';
+      return `<button type="button" class="homepage-category-tile" data-home-category="${html(String(category.category_name).trim())}">${imageMarkup}<span>${html(name)}</span></button>`;
+    }).join('');
+    region.hidden = categories.length === 0;
+    grid.querySelectorAll('[data-home-category]').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (typeof selectCategory === 'function') selectCategory(button.dataset.homeCategory);
+      });
+    });
+  }
+
+  function sectionProducts(section) {
+    if (!Array.isArray(section.product_ids) || !Number.isSafeInteger(Number(section.product_limit))) return [];
+    const limit = Math.max(0, Math.min(100, Number(section.product_limit)));
+    if (!limit) return [];
+    const selected = [];
+    const used = new Set();
+    for (const id of section.product_ids) {
+      const key = String(id ?? '').trim();
+      if (!key || used.has(key)) continue;
+      used.add(key);
+      const product = productById(key);
+      if (!product || !isCommercialHomepageProduct(product) || typeof productStockTotal !== 'function' || productStockTotal(product) <= 0) continue;
+      selected.push(product);
+      if (selected.length >= limit) break;
+    }
+    return selected;
+  }
+
+  function productCardData(product) {
+    const images = typeof productImages === 'function' ? productImages(product) : [];
+    const image = Array.isArray(images) ? images.map(safeHttpsUrl).find(Boolean) || '' : '';
+    const name = String(product?.name ?? '').trim();
+    const price = typeof productPublicPriceMarkup === 'function' ? productPublicPriceMarkup(product) : '';
+    const badges = typeof productCommercialBadgeMarkup === 'function' ? productCommercialBadgeMarkup(product) : '';
+    const stock = typeof productStockTotal === 'function' ? productStockTotal(product) : 0;
+    const favorite = typeof isCatalogFavorite === 'function' ? isCatalogFavorite(product?.id) : false;
+    return { id: String(product?.id ?? ''), name, image, price, badges, stock, favorite };
+  }
+
+  function sectionCardMarkup(product) {
+    const data = productCardData(product);
+    const media = data.image ? `<img src="${html(data.image)}" alt="${html(data.name)}" loading="lazy" decoding="async">` : '<span class="homepage-product-no-image" aria-hidden="true"></span>';
+    const favoriteAction = data.favorite ? 'Quitar' : 'Añadir';
+    const favoriteVerb = data.favorite ? 'de' : 'a';
+    return `<article class="homepage-product-card"><button type="button" class="homepage-product-open" data-home-product-id="${html(data.id)}" aria-label="Ver detalles de ${html(data.name)}"><span class="homepage-product-media">${media}</span><span class="homepage-product-name">${html(data.name)}</span>${data.badges}<span class="homepage-product-price">${data.price}</span></button><button type="button" class="homepage-favorite-button" data-favorite-id="${html(data.id)}" aria-pressed="${data.favorite ? 'true' : 'false'}" aria-label="${favoriteAction} ${html(data.name)} ${favoriteVerb} favoritos" onclick="toggleCatalogFavorite(event,this)"><span aria-hidden="true">${data.favorite ? '♥' : '♡'}</span></button></article>`;
+  }
+
+  function renderEditorialSections() {
+    const region = node('homepageEditorialSections');
+    if (!region) return;
+    const sections = homepageConfig.sections
+      .filter((section) => section.active === true && SECTION_KEYS.has(section.key) && String(section.title ?? '').trim() && ['rail', 'grid'].includes(section.layout))
+      .map((section) => ({ section, products: sectionProducts(section) }))
+      .filter((entry) => entry.products.length > 0);
+    const signature = JSON.stringify(sections.map(({ section, products }) => [
+      section.key, section.title, section.show_view_more === true, section.product_limit, section.layout, section.sort_order,
+      section.product_ids,
+      products.map(productCardData)
+    ]));
+    if (signature === sectionSignature) return;
+    sectionSignature = signature;
+    region.innerHTML = sections.map(({ section, products }) => {
+      const viewMore = section.show_view_more === true ? `<button type="button" class="homepage-view-more" data-home-view-more="${html(section.key)}">Ver más</button>` : '';
+      return `<section id="homepage-section-${html(section.key)}" class="homepage-editorial-section" data-home-section="${html(section.key)}"><div class="homepage-section-heading"><h2>${html(section.title)}</h2>${viewMore}</div><div class="homepage-product-list homepage-product-list--${section.layout}">${products.map(sectionCardMarkup).join('')}</div></section>`;
+    }).join('');
+    region.hidden = sections.length === 0;
+    region.querySelectorAll('[data-home-product-id]').forEach((card) => {
+      const open = (event) => {
+        if (typeof openProductDetail === 'function') openProductDetail(card.dataset.homeProductId, event);
+      };
+      card.addEventListener('click', open);
+    });
+    region.querySelectorAll('[data-home-view-more]').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (button.dataset.homeViewMore === 'best_sellers') {
+          const sort = node('sort');
+          if (sort && sort.value !== 'best_selling') {
+            sort.value = 'best_selling';
+            if (typeof syncPriceOrderFromSort === 'function') syncPriceOrderFromSort();
+            if (typeof render === 'function') render();
+          }
+        }
+        scrollToCatalog();
+      });
+    });
+  }
+
+  function renderHomepage() {
+    if (!homepageConfig) return hideHomepage();
+    renderBannerArea();
+    renderFeaturedCategories();
+    renderEditorialSections();
+    const root = node('storefrontHomepage');
+    if (root) root.hidden = !!node('homepageBannerRegion')?.hidden && !!node('homepageFeaturedCategories')?.hidden && !!node('homepageEditorialSections')?.hidden;
+  }
+
+  function hideHomepage() {
+    clearTimeout(autoplayTimer);
+    autoplayTimer = 0;
+    ['storefrontHomepage', 'homepageBannerRegion', 'homepageFeaturedCategories', 'homepageEditorialSections'].forEach((id) => {
+      const item = node(id);
+      if (item) item.hidden = true;
+    });
+  }
+
+  async function loadHomepageConfig() {
+    try {
+      if (typeof sb === 'undefined' || !sb || typeof sb.rpc !== 'function') throw new Error('Public homepage RPC unavailable');
+      const { data, error } = await sb.rpc('get_public_homepage_config');
+      if (error) throw error;
+      homepageConfig = normalizeConfig(data);
+      if (!homepageConfig) throw new Error('Invalid public homepage config');
+      renderHomepage();
+    } catch (_) {
+      homepageConfig = null;
+      hideHomepage();
+      configPromise = null;
+    }
+  }
+
+  function refreshStorefrontHomepage() {
+    if (!configPromise) configPromise = loadHomepageConfig();
+    if (homepageConfig) renderHomepage();
+  }
+
+  window.refreshStorefrontHomepage = refreshStorefrontHomepage;
+})();
