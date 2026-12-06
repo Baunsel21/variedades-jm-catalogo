@@ -133,6 +133,28 @@ function makeOriginalFile({ hasArrayBuffer = true, bytes = new Uint8Array([10, 2
   return file;
 }
 
+/* Blob.slice is sufficient even when the provider has no arrayBuffer and FileReader is unavailable. */
+const sliceOnlyApi = vm.runInNewContext(
+  '(() => { const adminUploadFileSnapshots = new WeakMap(); ' +
+    extractFunction(admin, 'readAdminUploadFileBytes') + '\n' +
+    extractFunction(admin, 'snapshotAdminUploadFile') +
+    '\nreturn { snapshotAdminUploadFile }; })()',
+  {
+    ArrayBuffer, Date, Error, File: TestFile, FileReader: undefined,
+    Number, String, Uint8Array, WeakMap
+  }
+);
+const sliceOnlyFile = makeOriginalFile({ hasArrayBuffer: false, name: 'proveedor-slice-only.jpg' });
+sliceOnlyFile.slice = () => new TestBlob(sliceOnlyFile._bytes, 'image/jpeg');
+const sliceOnlySnapshot = await sliceOnlyApi.snapshotAdminUploadFile(sliceOnlyFile);
+assert.equal(sliceOnlySnapshot.size, 4,
+  'Blob.slice must be accepted when the Android provider exposes neither File.arrayBuffer nor FileReader');
+assert.deepEqual(
+  [...new Uint8Array(await sliceOnlySnapshot.arrayBuffer())],
+  [10, 20, 30, 40],
+  'the slice-only provider must preserve every source byte'
+);
+
 /* File.arrayBuffer rejection must fall back to FileReader and cache one stable copy. */
 const arrayBufferBlocked = makeOriginalFile();
 const [firstSnapshot, concurrentSnapshot] = await Promise.all([
