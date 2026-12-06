@@ -86,7 +86,7 @@ assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
 /* Keep the mobile drawer limited to the requested category navigation. */
 assert.ok(html.includes('id="mobileMenuCategories"'), 'the category list remains present in the Sandbox drawer');
 assert.ok(html.includes('class="mobileMenuCart"'), 'the regression observes the legacy cart entry before hiding it');
-assert.ok(html.includes('class="mobileMenuFilterSection"'), 'the regression observes the legacy filter section before hiding it');
+assert.ok(html.includes('class="filterPanel mobileMenuFilterSection"'), 'the regression observes the legacy filter section before hiding it');
 for (const selector of [
   '#mobileMenu .mobileMenuPanel > a',
   '#mobileMenu .mobileMenuPanel > .mobileMenuCart',
