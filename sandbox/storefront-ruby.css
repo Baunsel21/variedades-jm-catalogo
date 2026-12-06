@@ -104,6 +104,18 @@
   color: var(--sirevya-ruby) !important;
 }
 
+.categoryButtons .categoryBtn:focus-visible {
+  outline: 2px solid #c77b91 !important;
+  outline-offset: 2px !important;
+}
+
+.categoryTitle::before,
+.productsHeading .star,
+.detailComboImage,
+.detailComboCopy strong {
+  color: var(--sirevya-ruby) !important;
+}
+
 .categoryButtons .categoryBtn.active::after,
 .categoryButtons .categoryBtn[aria-pressed="true"]::after {
   background: var(--sirevya-ruby) !important;
