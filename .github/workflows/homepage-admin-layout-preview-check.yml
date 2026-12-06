@@ -14,6 +14,10 @@ on:
       - 'tests/admin_product_gallery_webp_regression.mjs'
       - 'sandbox/index.html'
       - 'index.html'
+      - 'tests/catalog_navigation_history_regression.mjs'
+      - 'tests/catalog_card_image_preview_regression.mjs'
+      - 'tests/coupon_feature_toggle_regression.mjs'
+      - 'supabase/migrations/20261110010000_storefront_coupon_feature_toggle.sql'
       - 'tests/mobile_menu_accessibility_regression.mjs'
       - 'tests/catalog_product_modal_accessibility_regression.mjs'
       - 'tests/storefront_mobile_presentation_regression.mjs'
@@ -45,6 +49,10 @@ on:
       - 'tests/admin_product_gallery_webp_regression.mjs'
       - 'sandbox/index.html'
       - 'index.html'
+      - 'tests/catalog_navigation_history_regression.mjs'
+      - 'tests/catalog_card_image_preview_regression.mjs'
+      - 'tests/coupon_feature_toggle_regression.mjs'
+      - 'supabase/migrations/20261110010000_storefront_coupon_feature_toggle.sql'
       - 'tests/mobile_menu_accessibility_regression.mjs'
       - 'tests/catalog_product_modal_accessibility_regression.mjs'
       - 'tests/storefront_mobile_presentation_regression.mjs'
@@ -111,3 +119,9 @@ jobs:
         run: node tests/storefront_mobile_presentation_regression.mjs
       - name: Run contextual product WhatsApp regression
         run: node tests/catalog_detail_whatsapp_context_regression.mjs
+      - name: Run catalog navigation history regression
+        run: node tests/catalog_navigation_history_regression.mjs
+      - name: Run catalog card image preview regression
+        run: node tests/catalog_card_image_preview_regression.mjs
+      - name: Run coupon feature toggle regression
+        run: node tests/coupon_feature_toggle_regression.mjs
