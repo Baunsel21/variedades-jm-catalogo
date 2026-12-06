@@ -119,6 +119,7 @@ async function runWompiAttempt(returnedReference) {
     getActiveReservationReference: () => '',
     getPendingWompiReference: () => '',
     selectWompiCheckoutRequest: reference => ({ requestId: 'synthetic-checkout-request-id', record: { requestId: 'synthetic-checkout-request-id', reference, status: 'inflight' } }),
+    cancelActiveWompiCheckoutRequest: async () => ({ state: 'not_sent' }),
     getActiveReservationItems: () => [],
     getRegion: () => 'Valle del Cauca',
     reservationItemsMatch: () => false,
