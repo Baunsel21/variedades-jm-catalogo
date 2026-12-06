@@ -104,12 +104,14 @@ assert.ok(html.includes('class="filterPanel mobileMenuFilterSection"'), 'the reg
 for (const selector of [
   '#mobileMenu .mobileMenuPanel > a',
   '#mobileMenu .mobileMenuPanel > .mobileMenuCart',
-  '#mobileMenu .mobileMenuPanel > .mobileMenuCart + .mobileMenuLabel',
-  '#mobileMenu .mobileMenuPanel > .mobileMenuFilterSection',
-  '#mobileMenu .mobileMenuPanel > #filterPanel'
+  '#mobileMenu .mobileMenuPanel > .mobileMenuCart + .mobileMenuLabel'
 ]) {
-  assert.ok(css.includes(selector), 'mobile category-only drawer rule is required: ' + selector);
+  assert.ok(css.includes(selector), 'mobile drawer cleanup rule is required: ' + selector);
 }
-assert.ok(css.includes('display: none !important;'), 'the excluded drawer entries are hidden without changing their handlers');
+assert.ok(!css.includes('#mobileMenu .mobileMenuPanel > .mobileMenuFilterSection'),
+  'do not hide the only existing filter section until a catalog-level replacement exists');
+assert.ok(!css.includes('#mobileMenu .mobileMenuPanel > #filterPanel'),
+  'preserve access to the existing filter panel until it is moved outside the drawer');
+assert.ok(css.includes('display: none !important;'), 'only excluded navigation/cart entries are hidden without changing handlers');
 
 console.log('PASS: local page assets and Ruby action palette are protected.');
