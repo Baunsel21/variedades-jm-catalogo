@@ -486,5 +486,21 @@ if (sandboxAdmin) {
   console.log('SKIP: private Sandbox admin HTML is not tracked and is unavailable in this clean checkout.');
 }
 
+// The homepage editor must fail closed before even reading configuration outside Sandbox.
+const homepageAdminLoad = extractAsyncFunction(editor, 'loadConfig');
+const homepageAdminSave = extractAsyncFunction(editor, 'saveConfig');
+const loadSandboxGuard = homepageAdminLoad.indexOf('if (!isSandboxProject())');
+const loadConfigRpc = homepageAdminLoad.indexOf("sb.rpc('admin_get_homepage_config'");
+assert.ok(loadSandboxGuard >= 0 && loadConfigRpc > loadSandboxGuard,
+  'the editor must reject Production before querying its homepage config RPC');
+assert.match(homepageAdminLoad, /No se consultó ni modificó Producción/);
+const saveSandboxGuard = homepageAdminSave.indexOf('if (!isSandboxProject())');
+const saveConfigRpc = homepageAdminSave.indexOf("sb.rpc('admin_save_homepage_config'");
+assert.ok(saveSandboxGuard >= 0 && saveConfigRpc > saveSandboxGuard,
+  'the editor must reject Production before calling its homepage save RPC');
+assert.match(homepageAdminSave, /No se modificó Producción/);
+assert.match(editor, /const EXPECTED_PROJECT_REF = 'xfrxvpzmderenmudegqt'/,
+  'the editor must use the explicitly authorized Sandbox project identifier');
+
 console.log('PASS: storefront homepage editor contract, Sandbox project guard, RPC-only writes, bounded WebP/video uploads, section editing and local preview.');
 console.log('NOTE: this static regression cannot prove server-side RPC permissions; admin RPCs must enforce authorization independently.');
