@@ -21,6 +21,7 @@ on:
       - 'sandbox/storefront-ruby.css'
       - 'tests/storefront_ruby_theme_regression.mjs'
       - 'tests/sandbox_manifest_branding_regression.mjs'
+      - 'tests/wompi_environment_storage_isolation_regression.mjs'
       - 'tests/sandbox_html_isolation_regression.mjs'
       - 'tests/storefront_homepage_visual_contract_regression.mjs'
       - '.github/workflows/seo-pages.yml'
@@ -76,6 +77,8 @@ jobs:
         run: node tests/sandbox_html_isolation_regression.mjs
       - name: Verify Pages deployment stays manual and main-only
         run: node tests/seo_pages_deploy_workflow_regression.mjs
+      - name: Verify Production and Sandbox Wompi storage isolation
+        run: node tests/wompi_environment_storage_isolation_regression.mjs
       - name: Run homepage visual contract regression
         run: node tests/storefront_homepage_visual_contract_regression.mjs
       - name: Run Ruby theme regression
