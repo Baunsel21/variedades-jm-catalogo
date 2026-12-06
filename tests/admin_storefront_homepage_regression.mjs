@@ -43,6 +43,47 @@ function extractAsyncFunction(source, name) {
 
 // Parse the standalone implementation without executing its browser integrations.
 new vm.Script(editor, { filename: 'storefront-homepage-admin.js' });
+
+const layoutPreviewNode = (tagName, text = '') => ({
+  tagName,
+  textContent: String(text),
+  className: '',
+  children: [],
+  append(...nodes) { this.children.push(...nodes); },
+});
+const layoutPreviewState = {
+  data: {
+    banners: [],
+    categories: [],
+    sections: ['best_sellers', 'promotions', 'favorites', 'special_offers'].map((key, sort_order) => ({
+      key, title: ({ best_sellers: 'Más vendidos', promotions: 'Promociones', favorites: 'Favoritos', special_offers: 'Ofertas especiales' })[key],
+      active: false, sort_order, product_ids: []
+    }))
+  }
+};
+const renderPreviewLayoutMap = vm.runInNewContext(
+  `(${extractFunction(editor, 'renderPreviewLayoutMap')})`,
+  {
+    element: layoutPreviewNode,
+    state: layoutPreviewState,
+    SECTION_LABELS: { best_sellers: 'Más vendidos', promotions: 'Promociones', favorites: 'Favoritos', special_offers: 'Ofertas especiales' }
+  }
+);
+const layoutPreviewRoot = layoutPreviewNode('div');
+renderPreviewLayoutMap(layoutPreviewRoot);
+function flattenPreviewText(node) {
+  return [node.textContent, ...node.children.map(flattenPreviewText)].filter(Boolean).join(' ');
+}
+const layoutPreviewText = flattenPreviewText(layoutPreviewRoot);
+assert.match(layoutPreviewText, /Mapa visual de la portada · DEMO/, 'the local editor preview must show the complete homepage layout guide');
+assert.match(layoutPreviewText, /Imagen para escritorio y móvil/, 'the guide must reserve a responsive Hero slot');
+assert.match(layoutPreviewText, /Categorías destacadas/, 'the guide must show the featured categories area');
+for (const label of ['Más vendidos', 'Promociones', 'Favoritos', 'Ofertas especiales']) {
+  assert.ok(layoutPreviewText.includes(label), `the guide must include the ${label} section`);
+}
+assert.match(layoutPreviewText, /Los bloques de ejemplo no se publican/, 'the guide must clearly identify placeholders as non-published demo content');
+assert.doesNotMatch(layoutPreviewText, /Producto Sandbox A|Producto Sandbox B|SBX-WOMPI-001|SBX-WOMPI-002/, 'the guide must never use Sandbox test products as homepage content');
+
 const isCategoryId = vm.runInNewContext(`(${extractFunction(editor, 'isCategoryId')})`, {
   CATEGORY_ID_PATTERN: /^(0|[1-9][0-9]{0,18})$/,
   MAX_CATEGORY_ID: '9223372036854775807'
