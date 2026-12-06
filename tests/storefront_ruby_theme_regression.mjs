@@ -68,6 +68,14 @@ for (const selector of [
 assert.ok(css.includes('color: var(--sirevya-ink) !important;'),
   'general text and product names must use neutral charcoal instead of warm brown');
 
+/* Contact and privacy dialogs retain the clean white/charcoal visual contract. */
+for (const selector of ['.contactBox', '.privacyBox', '.privacyHead', '.contactTitle', '.privacyTitle']) {
+  assert.ok(css.includes(selector), 'clean modal theme must cover: ' + selector);
+}
+assert.ok(css.includes('background: #ffffff !important;'));
+assert.ok(css.includes('color: var(--sirevya-ink) !important;'));
+assert.ok(css.includes('border-color: var(--sirevya-line) !important;'));
+
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
   .map(match => ({ selector: match[1].trim(), body: match[2] }));
 const primaryRule = rules.find(rule =>
