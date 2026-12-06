@@ -155,6 +155,21 @@ const readerOnlySnapshot = await api.snapshotAdminUploadFile(readerOnlyFile);
 assert.equal(readerOnlySnapshot.size, 4);
 assert.equal(counters.readerCalls, 2);
 
+/* Some Android providers reject File.arrayBuffer() but still expose a readable Blob slice. */
+const sliceFallbackFile = makeOriginalFile();
+sliceFallbackFile.slice = () => new TestBlob(sliceFallbackFile._bytes, 'image/jpeg');
+const sliceFallbackSnapshot = await api.snapshotAdminUploadFile(sliceFallbackFile);
+assert.equal(sliceFallbackSnapshot.size, 4);
+assert.equal(counters.readerCalls, 2, 'Blob.slice fallback should avoid another FileReader read');
+
+/* A truncated direct read must not be accepted when a full Blob slice is available. */
+const truncatedDirectFile = makeOriginalFile();
+truncatedDirectFile.arrayBuffer = () => Promise.resolve(new Uint8Array([10, 20]).buffer);
+truncatedDirectFile.slice = () => new TestBlob(truncatedDirectFile._bytes, 'image/jpeg');
+const completeSliceSnapshot = await api.snapshotAdminUploadFile(truncatedDirectFile);
+assert.equal(completeSliceSnapshot.size, 4, 'a complete slice must recover a truncated direct read');
+assert.deepEqual([...new Uint8Array(await completeSliceSnapshot.arrayBuffer())], [10, 20, 30, 40]);
+
 /* A failed first read must clear its rejected cache so the same selection can retry. */
 const retryableFile = makeOriginalFile();
 counters.failReader = true;
