@@ -77,6 +77,10 @@
 
 /* Secondary controls stay white with ruby text and a light outline. */
 #cartBar .cartActions button:not(.cartSend),
+#cartBar .cartClose,
+#checkoutModal .checkoutCouponTrigger,
+#productDetailModal .detailShare,
+#productDetailModal .detailPersonalizedLink,
 #checkoutModal .checkoutCancel,
 #checkoutModal .checkoutClose,
 .checkoutCouponRow button[data-coupon-action="remove"],
