@@ -147,3 +147,13 @@
     transform: none !important;
   }
 }
+
+/* Mobile drawer: keep the requested category-only navigation.
+   The main header still provides the cart; catalog filters remain in the catalog disclosure. */
+#mobileMenu .mobileMenuPanel > a,
+#mobileMenu .mobileMenuPanel > .mobileMenuCart,
+#mobileMenu .mobileMenuPanel > .mobileMenuCart + .mobileMenuLabel,
+#mobileMenu .mobileMenuPanel > .mobileMenuFilterSection,
+#mobileMenu .mobileMenuPanel > #filterPanel {
+  display: none !important;
+}
