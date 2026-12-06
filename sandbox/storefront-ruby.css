@@ -9,6 +9,9 @@
   --sirevya-surface: #ffffff;
   --sirevya-soft: #fbf5f6;
   --sirevya-line: #eee3e7;
+  /* Alias legacy tokens so old components inherit the approved Ruby accent. */
+  --red: var(--sirevya-ruby);
+  --gold: var(--sirevya-ruby);
   --promo-accent: var(--sirevya-ruby);
   --promo-button-text: #ffffff;
 }
