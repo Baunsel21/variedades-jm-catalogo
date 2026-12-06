@@ -68,7 +68,7 @@ const productionLoad = await vm.runInNewContext(`(async () => {
   function renderHomepage() {}
   function hideHomepage() { hideCount += 1; }
   ${extractFunction(js, 'isSandboxStorefrontPage')}
-  ${extractFunction(js, 'loadHomepageConfig')}
+  async ${extractFunction(js, 'loadHomepageConfig')}
   await loadHomepageConfig();
   return { hideCount, homepageConfig, configPromise };
 })()`, {
