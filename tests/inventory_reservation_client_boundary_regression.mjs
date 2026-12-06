@@ -88,6 +88,7 @@ async function runWompiAttempt(returnedReference) {
     },
     wompiRecoveryState: { status: 'idle', reconciliationApplied: true, safeToRetry: true, safeToRenew: true },
     activeWompiCheckoutSnapshot: null,
+    activeWompiCheckoutChangedFields: new Set(),
     wompiRecoveryBlocksPayment: () => false,
     URL,
     getCheckoutItems: () => paymentItems,
