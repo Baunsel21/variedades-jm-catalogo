@@ -107,6 +107,7 @@ async function runWompiAttempt(returnedReference) {
     wompiApprovedOrderConfirmationReference: '',
     wompiRecoveryBlocksPayment: () => false,
     clearWompiReturnNotice() {},
+    markWompiReturnNotice() {},
     URL,
     getCheckoutItems: () => paymentItems,
     normalizeCheckoutCouponCode: value => String(value || '').trim().toUpperCase(),
