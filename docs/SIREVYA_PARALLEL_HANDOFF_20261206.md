@@ -41,6 +41,8 @@ El workflow de esta rama ejecuta Node 22, comprobación sintáctica de los módu
 
 La regresión del límite de reservas cliente/servidor comprueba que el navegador no ejecute RPCs privilegiados de inventario y que la liberación quede en el servidor. Se corrigió su VM de prueba para proporcionar stubs explícitos de `selectWompiCheckoutRequest` y `cancelActiveWompiCheckoutRequest`; son dependencias del simulador, no cambios del checkout real.
 
+El validador completo también detectó un **bloqueo real de integración Wompi**: la migración `20261109120000_storefront_coupons.sql` sí define `prepare_storefront_wompi_checkout`, `reserve_storefront_wompi_checkout_lock` y `claim_storefront_wompi_checkout`, y `scripts/validate.mjs` exige que la Edge Function `supabase/functions/wompi-create-checkout/index.ts` use esos pasos. Sin embargo, la Edge Function actual no contiene esas llamadas. La prueba debe permanecer roja hasta que Manus reconcilie la Edge Function con la migración, o demuestre con evidencia por qué el contrato del validador debe cambiar. **No se modificó la Edge Function ni la migración** desde esta rama; no relajar el test para ocultar la discrepancia.
+
 ## Pendientes que debe resolver Manus en su rama
 
 1. **Persistencia administrativa autenticada:** verificar guardar, recargar y recuperar cambios con sesión válida y permisos correctos.
