@@ -229,3 +229,65 @@ body,
 .checkoutPrivacyNote {
   color: var(--sirevya-muted) !important;
 }
+
+/* Remaining legacy storefront surfaces: neutral typography and white form surfaces. */
+.mainNav a,
+.detailHeaderBrand,
+.brandName,
+#productDetailModal .detailName,
+.detailName,
+#productDetailModal .detailAdditionalContent,
+.detailAdditionalContent,
+#productDetailModal .detailRelatedName,
+.detailRelatedName,
+#productDetailModal .detailSectionHeading h3,
+#productDetailModal .detailAccordion summary,
+.detailShippingHeadline b,
+.detailShippingRule b,
+.checkoutBox,
+.checkoutTitle,
+.checkoutGrid label,
+.checkoutTotal,
+.paymentOption,
+.cartTitle,
+.cartName,
+.cartMeta,
+.toast,
+.waHelpLabel b,
+.comboManualPickerGrid label,
+.checkoutCouponRow input {
+  color: var(--sirevya-ink) !important;
+}
+
+.mainNav a:hover,
+.mainNav a.active {
+  color: var(--sirevya-ruby) !important;
+  background: var(--sirevya-soft) !important;
+}
+
+.brandSub,
+.detailVariants .variantLabel,
+#cartBar .cartSummary,
+#cartBar .cartMeta,
+main#inicio > .benefits .benefit small,
+.detailComboCopy p,
+.detailShippingRule,
+.detailRelatedPriceLabel,
+.checkoutPrivacyNote {
+  color: var(--sirevya-muted) !important;
+}
+
+.checkoutBox,
+.paymentOption,
+.toast,
+.checkoutGrid input,
+.checkoutGrid select,
+.checkoutCouponRow input {
+  background: #ffffff !important;
+  border-color: var(--sirevya-line) !important;
+}
+
+#productDetailModal .detailRelatedCard {
+  background: #ffffff !important;
+  border-color: var(--sirevya-line) !important;
+}
