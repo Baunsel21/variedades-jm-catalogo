@@ -12,6 +12,8 @@ on:
       - 'tests/admin_mobile_image_upload_regression.mjs'
       - 'tests/admin_mobile_image_upload_behavior_regression.mjs'
       - 'tests/admin_product_gallery_webp_regression.mjs'
+      - 'tests/admin_r2_upload_compensation_regression.mjs'
+      - 'tests/admin_account_async_session_regression.mjs'
       - 'sandbox/index.html'
       - 'index.html'
       - 'scripts/validate.mjs'
@@ -51,6 +53,8 @@ on:
       - 'tests/admin_mobile_image_upload_regression.mjs'
       - 'tests/admin_mobile_image_upload_behavior_regression.mjs'
       - 'tests/admin_product_gallery_webp_regression.mjs'
+      - 'tests/admin_r2_upload_compensation_regression.mjs'
+      - 'tests/admin_account_async_session_regression.mjs'
       - 'sandbox/index.html'
       - 'index.html'
       - 'scripts/validate.mjs'
@@ -132,6 +136,10 @@ jobs:
         run: node tests/admin_product_image_removal_regression.mjs
       - name: Run product gallery WebP regression
         run: node tests/admin_product_gallery_webp_regression.mjs
+      - name: Run admin async-session safety regression
+        run: node tests/admin_account_async_session_regression.mjs
+      - name: Run R2 upload compensation regression
+        run: node tests/admin_r2_upload_compensation_regression.mjs
       - name: Run mobile menu accessibility regression
         run: node tests/mobile_menu_accessibility_regression.mjs
       - name: Run product detail modal accessibility regression
