@@ -203,6 +203,13 @@ assert.ok(css.includes('#grid .card .productReference {\n  display: none !import
 
 /* Keep the mobile drawer limited to navigation and expose filters from the catalog itself. */
 assert.ok(html.includes('id="mobileMenuCategories"'), 'the category list remains present in the Sandbox drawer');
+const mobileCategoryRenderer = html.slice(html.indexOf('box.innerHTML=cats.map'), html.indexOf('box.onclick=event=>', html.indexOf('box.innerHTML=cats.map')));
+assert.match(mobileCategoryRenderer, /data-mobile-category="\$\{esc\(c\)\}"/,
+  'mobile drawer categories must keep safely escaped category values');
+assert.doesNotMatch(mobileCategoryRenderer, /[✦★☆⭐]/,
+  'mobile drawer category names must not have decorative stars or icons');
+assert.match(css, /#mobileMenu \.mobileMenuCategories button\s*\{[^}]*font-size: 16px !important;[^}]*font-weight: 600 !important;/,
+  'mobile category labels must remain comfortably readable with a consistent font size');
 assert.ok(html.includes('class="iconBtn cartTop"'), 'the cart remains available from the main header after removing its drawer entry');
 assert.ok(!html.includes('class="mobileMenuCart"'), 'the mobile drawer must not reintroduce a cart shortcut; the header cart remains available');
 assert.ok(html.includes('<button id="catalogFilterToggle" class="catalogFilterToggle" type="button" aria-expanded="false" aria-controls="filterPanel"'), 'a visible catalog-level filter button replaces the drawer filter section');
