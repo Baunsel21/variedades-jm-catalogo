@@ -201,6 +201,8 @@
       : '';
     slider.innerHTML = slidesMarkup + controlsMarkup;
     region.hidden = banners.length === 0;
+    syncSliderFocusState(slider);
+    if (!banners.length) sliderHovered = false;
     if (banners.length) {
       bindSlider(slider);
       syncAutoplay();
@@ -314,6 +316,10 @@
     } catch (_) {
       return false;
     }
+  }
+
+  function syncSliderFocusState(slider) {
+    sliderFocused = !!slider && !!document.activeElement && slider.contains(document.activeElement);
   }
 
   function syncAutoplayToggle() {
