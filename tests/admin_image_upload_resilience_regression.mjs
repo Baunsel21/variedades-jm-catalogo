@@ -13,7 +13,12 @@ assert.match(admin, /const maxAttempts=4/);
 assert.match(admin, /Cloudflare respondió con un formato inválido/);
 assert.match(admin, /no se marcó como subida/i);
 assert.match(admin, /products\/\$\{productId\}\/gallery\/\$\{fingerprint\}/);
-assert.match(admin, /eq\("image_path",imagePath\)/);
+assert.match(admin, /\.eq\("product_id",productId\)\.in\("image_path",paths\)/,
+  'gallery deduplication must query existing image paths in one product-scoped batch');
+assert.match(admin, /const toInsert=added\.filter\(row=>!existingPaths\.has\(row\.image_path\)\)/,
+  'a retried image that is already referenced must not create a duplicate gallery row');
+assert.match(admin, /const confirmed=await sb\.from\("product_images"\)\.select\("image_path"\)\.eq\("product_id",productId\)\.in\("image_path",paths\)/,
+  'gallery writes must be confirmed against persisted references before reporting success');
 assert.match(admin, /Reintentar esta foto/);
 assert.match(admin, /data-state="\$\{state\}"/);
 assert.match(admin, /productPhotoUploadStates=\[\]/);
