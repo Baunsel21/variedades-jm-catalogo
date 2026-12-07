@@ -4250,7 +4250,7 @@ async function adminProductImageHasReference(imagePath,isCurrent=()=>true){
 	 for(let offset=0;;offset+=pageSize){
 	  const {data,error}=await sb.from('product_images').select('id,image_path').order('id',{ascending:true}).range(offset,offset+pageSize-1);
 	  ensureAdminOperationCurrent(isCurrent);
-	  if(error&&isMissingTableError(error,'product_images'))return false;
+	  if(error&&isMissingTableError(error,'product_images'))break;
 	  if(error)throw new Error('No se pudieron confirmar las referencias de galería antes de limpiar R2: '+(error.message||error));
 	  if(!Array.isArray(data))throw new Error('Supabase no devolvió una lectura completa de la galería de imágenes.');
 	  if(data.some(row=>imageObjectKey(row.image_path)===key))return true;
