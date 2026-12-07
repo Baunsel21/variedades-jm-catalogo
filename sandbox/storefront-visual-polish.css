@@ -633,7 +633,7 @@
   background: transparent !important;
   color: #25d366 !important;
 }
-.waHelpIcon::before { content: none !important; display: none !important; background: transparent !important; }
+.waHelpIcon::before { content: "" !important; display: block !important; width: 22px !important; height: 22px !important; background: #25d366 !important; }
 .waHelpIcon > .waHelpSvg { display: block; width: 35px; height: 35px; fill: none; stroke: currentColor; }
 
 @media (max-width: 390px) {
