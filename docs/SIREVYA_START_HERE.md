@@ -14,19 +14,24 @@ Repositorio: `Baunsel21/variedades-jm-catalogo`.
 
 ## Último cambio y validación
 
-Se ajustó el desplazamiento de los enlaces del Hero, enlaces a secciones y controles «Ver más»/catálogo para que el contenido no quede oculto detrás de la cabecera sticky y del panel sticky de categorías. La navegación respeta `prefers-reduced-motion` y limita posiciones negativas.
+Último HEAD verificado de la rama: `65ec4de121ef6bceba7e791d415990d0ac8b4411`.
 
-Archivos modificados:
-- `sandbox/storefront-homepage.js`
-- `tests/storefront_homepage_dynamic_regression.mjs`
+Se añadió `tests/storefront_homepage_runtime_integration_regression.mjs` y se conectó al workflow de la rama. La prueba protege:
+- Integración de la portada en Sandbox: Hero, categorías destacadas y secciones editoriales antes del catálogo.
+- Aislamiento: el módulo, CSS y referencia al proyecto Sandbox no se importan en Producción.
+- Orden de carga de CSS de portada, pulido visual y tema Ruby; carga única del módulo JS.
+- Coincidencia del color Ruby entre la barra del navegador y el manifiesto PWA.
+- Contratos de tarjetas editoriales, favoritos, precios, reproducción reducida y controles del Hero.
 
-Validación sobre HEAD `104b6841210f10a05efe747d1e16416913769d66`:
-- GitHub Actions push run **#47735655849 (run #472) — SUCCESS**.
-- GitHub Actions PR run **#47735657960 (run #473) — SUCCESS**.
-- Se corrigió el filtro `pull_request.paths`: ahora `supabase-sandbox/**` también dispara el gate de regresión de PR; una prueba estática evita que vuelva a faltar.
+**Validación de HEAD `65ec4de121ef6bceba7e791d415990d0ac8b4411`:**
+- Push run [#47737305161](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47737305161): **SUCCESS**.
+- PR run [#47737310442](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47737310442): **SUCCESS**.
 - Ambos jobs: `homepage-admin-regression` y `homepage-sql-scratch`.
-- Incluye la regresión dinámica nueva, `node scripts/validate.mjs` y PostgreSQL 17 aislado.
-- El PR sigue Draft; estos resultados no autorizan merge ni despliegue.
+- Nueva regresión de integración, `node scripts/validate.mjs` y SQL scratch con PostgreSQL 17 terminaron correctamente.
+
+También permanece validado el ajuste anterior de desplazamiento bajo cabeceras sticky para acciones del Hero, secciones y catálogo, con respeto a `prefers-reduced-motion`.
+
+El PR continúa Draft, sin merge ni despliegue. Esta validación no reemplaza la comprobación desde Android físico ni desde el administrador privado autenticado.
 
 ## Ya implementado en la rama #159
 
