@@ -580,12 +580,17 @@ assert.match(homepageAdminSave, /JSON\.stringify\(persistedConfig\) !== JSON\.st
   'the UI must compare the server-persisted state to the submitted configuration');
 assert.match(homepageAdminSave, /state\.data = persistedConfig/);
 assert.match(homepageAdminSave, /state\.dirty = false/);
+assert.match(homepageAdminSave, /const startingRevision = state\.revision/);
+assert.match(homepageAdminSave, /state\.revision !== startingRevision \|\| state\.uploadKeys\.size > 0/,
+  'a save must preserve local edits or uploads started while the request is in flight');
+assert.match(editor, /state\.revision \+= 1/);
+
 
 assert.match(editor, /const EXPECTED_PROJECT_REF = 'xfrxvpzmderenmudegqt'/,
   'the editor must use the explicitly authorized Sandbox project identifier');
 
 
-async function runHomepageSaveReadback(verifiedConfig) {
+async function runHomepageSaveReadback(verifiedConfig, options = {}) {
   const payload = {
     version: 1, slide_interval_ms: 5000,
     banners: [], categories: [],
@@ -597,7 +602,7 @@ async function runHomepageSaveReadback(verifiedConfig) {
     ]
   };
   return await vm.runInNewContext(`(async () => {
-    const state = { loaded: true, migrationReady: true, dirty: true, saving: false, operation: 0, data: null };
+    const state = { loaded: true, migrationReady: true, dirty: true, saving: false, operation: 0, revision: 0, uploadKeys: new Set(), data: { ...payload } };
     const context = { userId: 'sandbox-admin', authEpoch: 1, isCurrent: () => true };
     const calls = [];
     let status = '';
@@ -606,7 +611,7 @@ async function runHomepageSaveReadback(verifiedConfig) {
     async function assertAdminContext() {}
     function currentContext() { return context; }
     function isSandboxProject() { return true; }
-    function buildPayload() { return payload; }
+    function buildPayload() { return { ...payload, slide_interval_ms: state.data.slide_interval_ms }; }
     function normalizeConfig(value) { return value; }
     function unwrapRpcData(value) { return value; }
     function setStatus(value, type) { status = value; statusType = type; }
@@ -615,13 +620,13 @@ async function runHomepageSaveReadback(verifiedConfig) {
     function displayError(error) { return String(error?.message || error); }
     const sb = { rpc: async name => {
       calls.push(name);
-      if (name === 'admin_save_homepage_config') return { data: { success: true } };
+      if (name === 'admin_save_homepage_config') { if (options.changeDuringSave) { state.data.slide_interval_ms = 7000; state.revision += 1; } if (options.uploadDuringSave) state.uploadKeys.add('banners:pending'); return { data: { success: true } }; }
       if (name === 'admin_get_homepage_config') return { data: verificationData };
       throw new Error('Unexpected RPC ' + name);
     } };
     ${extractAsyncFunction(editor, 'saveConfig')}
     await saveConfig();
-    return { calls, dirty: state.dirty, saving: state.saving, status, statusType, rendered, data: state.data };
+    return { calls, dirty: state.dirty, saving: state.saving, status, statusType, rendered, data: state.data, slideInterval: state.data.slide_interval_ms };
   })()`, { payload, verificationData: verifiedConfig });
 }
 
@@ -655,6 +660,20 @@ assert.match(unverifiedSave.status, /lectura de verificación no coincide/i);
 assert.equal(unverifiedSave.statusType, 'err');
 assert.equal(unverifiedSave.rendered, 0,
   'an unverified save must not render the server response as a confirmed success');
+
+const editedDuringSave = await runHomepageSaveReadback(homepageSavedPayload, { changeDuringSave: true });
+assert.equal(editedDuringSave.dirty, true,
+  'edits made after a save starts must remain marked as unsaved');
+assert.equal(editedDuringSave.slideInterval, 7000,
+  'the editor must retain the newer local value instead of replacing it with the older persisted snapshot');
+assert.match(editedDuringSave.status, /cambios nuevos.*pendientes/i);
+assert.equal(editedDuringSave.statusType, '');
+
+const uploadDuringSave = await runHomepageSaveReadback(homepageSavedPayload, { uploadDuringSave: true });
+assert.equal(uploadDuringSave.dirty, true,
+  'a pending banner/media upload must not be cleared by an older save completion');
+assert.match(uploadDuringSave.status, /cambios nuevos.*pendientes/i);
+
 
 
 console.log('PASS: storefront homepage editor contract, Sandbox project guard, RPC-only writes, bounded WebP/video uploads, section editing and local preview.');
