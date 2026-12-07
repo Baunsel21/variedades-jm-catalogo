@@ -14,24 +14,26 @@ Repositorio: `Baunsel21/variedades-jm-catalogo`.
 
 ## Último cambio y validación
 
-Último HEAD verificado de la rama: `65ec4de121ef6bceba7e791d415990d0ac8b4411`.
+Último HEAD verificado de la rama: `f1e5b5f40a88bbf907581a092cf2d6479fb35e1c`.
 
-Se añadió `tests/storefront_homepage_runtime_integration_regression.mjs` y se conectó al workflow de la rama. La prueba protege:
-- Integración de la portada en Sandbox: Hero, categorías destacadas y secciones editoriales antes del catálogo.
-- Aislamiento: el módulo, CSS y referencia al proyecto Sandbox no se importan en Producción.
-- Orden de carga de CSS de portada, pulido visual y tema Ruby; carga única del módulo JS.
-- Coincidencia del color Ruby entre la barra del navegador y el manifiesto PWA.
-- Contratos de tarjetas editoriales, favoritos, precios, reproducción reducida y controles del Hero.
+Se añadieron tres controles autónomos sin modificar archivos compartidos reservados a Manus:
+- `tests/storefront_homepage_runtime_integration_regression.mjs`: verifica integración completa de Hero, categorías y secciones en Sandbox, orden de CSS/JS, aislamiento de Producción y marca PWA Ruby.
+- `tests/storefront_favorites_filter_visibility_regression.mjs`: verifica que el acceso al filtro Favoritos se oculte con cero guardados, aparezca tras el primer corazón y vuelva a ocultarse al quitar el último.
+- `tests/storefront_whatsapp_advisor_branding_regression.mjs`: protege el logo WhatsApp verde visible junto al texto «Asesoría», con envoltura transparente.
 
-**Validación de HEAD `65ec4de121ef6bceba7e791d415990d0ac8b4411`:**
-- Push run [#47737305161](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47737305161): **SUCCESS**.
-- PR run [#47737310442](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47737310442): **SUCCESS**.
+Ajustes visuales aplicados:
+- El botón de filtro Favoritos no se muestra mientras el contador sea cero; el corazón individual de los productos sigue visible.
+- Se restauró el pseudo-elemento SVG enmascarado del icono WhatsApp. Antes el CSS final lo estaba ocultando aunque la etiqueta «Asesoría» continuaba visible.
+
+**Validación de HEAD `f1e5b5f40a88bbf907581a092cf2d6479fb35e1c`:**
+- Push run [#47737728181](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47737728181): **SUCCESS**.
+- PR run [#47737734104](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47737734104): **SUCCESS**.
 - Ambos jobs: `homepage-admin-regression` y `homepage-sql-scratch`.
-- Nueva regresión de integración, `node scripts/validate.mjs` y SQL scratch con PostgreSQL 17 terminaron correctamente.
+- Las nuevas regresiones, `node scripts/validate.mjs` y SQL scratch con PostgreSQL 17 finalizaron correctamente.
 
-También permanece validado el ajuste anterior de desplazamiento bajo cabeceras sticky para acciones del Hero, secciones y catálogo, con respeto a `prefers-reduced-motion`.
+La navegación de Hero/secciones/catálogo conserva el ajuste de desplazamiento bajo cabeceras sticky y respeta `prefers-reduced-motion`.
 
-El PR continúa Draft, sin merge ni despliegue. Esta validación no reemplaza la comprobación desde Android físico ni desde el administrador privado autenticado.
+PR #159 continúa Draft, sin merge ni despliegue. La CI no sustituye la prueba física Android ni la revisión del administrador privado autenticado.
 
 ## Ya implementado en la rama #159
 
@@ -50,7 +52,7 @@ El PR continúa Draft, sin merge ni despliegue. Esta validación no reemplaza la
 Proyecto `xfrxvpzmderenmudegqt`: ACTIVE_HEALTHY, PostgreSQL 17.11. Las migraciones de portada/video `20261204210357`, `20261205033753` y `20261205052759` están registradas como aplicadas. Los buckets `sirevya-sandbox-admin` y `sirevya-sandbox-homepage-video` existen; el de video está limitado a 20 MiB y MP4/WebM.
 
 Sin embargo, el contenido real todavía está vacío:
-- Configuración existe, pero hay 0 banners, 0 categorías destacadas y las 4 secciones editoriales están inactivas.
+- En la última consulta de solo lectura, la configuración persistida tenía 0 banners, 0 categorías destacadas y 0 filas editoriales guardadas/activas.
 - No hay objetos de imagen/video cargados en las rutas de portada.
 - El catálogo Sandbox contiene únicamente 2 productos sintéticos `SBX-WOMPI-001/002` y una categoría `Sandbox`. El módulo público los excluye deliberadamente.
 
