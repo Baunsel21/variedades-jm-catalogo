@@ -8,7 +8,8 @@ const names = [
   ['SIREVYA_CATALOG_FAVORITES_KEY', 'sirevya_catalog_favorites_v1'],
   ['COD_ORDER_DRAFT_KEY', 'jm_cod_order_draft_v1'],
   ['SIREVYA_PROMO_SESSION_KEY', 'sirevya_seasonal_promo_shown_v2'],
-  ['FLOATING_PROMO_DISMISSAL_KEY', 'sirevya_floating_promo_dismissed_v1']
+  ['FLOATING_PROMO_DISMISSAL_KEY', 'sirevya_floating_promo_dismissed_v1'],
+  ['SIREVYA_MARKETING_SESSION_KEY', 'sirevya_marketing_session_key']
 ];
 function extractNamespace(source) {
   const start = source.indexOf('const SIREVYA_BROWSER_STORAGE_NAMESPACE =');
@@ -47,4 +48,4 @@ assert.match(production, /const WOMPI_STORAGE_PREFIX='sirevya:wompi:production:v
 assert.match(sandbox, /const WOMPI_STORAGE_PREFIX='sirevya:wompi:sandbox:v2:'/);
 assert.match(production, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
 assert.match(sandbox, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
-console.log('PASS storefront_browser_storage_environment_isolation_regression: favorites, COD draft and promotions isolated; Production legacy keys preserved; Wompi namespaces and 600-second reservation TTL unchanged.');
+console.log('PASS storefront_browser_storage_environment_isolation_regression: favorites, COD draft, promotions and marketing analytics sessions isolated; Production legacy keys preserved; Wompi namespaces and 600-second reservation TTL unchanged.');
