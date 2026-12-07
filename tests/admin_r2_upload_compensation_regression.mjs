@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const admin = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+
+function extractFunction(source, name) {
+  let start = source.indexOf(`async function ${name}(`);
+  if (start < 0) start = source.indexOf(`function ${name}(`);
+  assert.notEqual(start, -1, `missing function ${name}`);
+  const open = source.indexOf('{', start);
+  let depth = 0;
+  for (let index = open; index < source.length; index += 1) {
+    if (source[index] === '{') depth += 1;
+    if (source[index] === '}') {
+      depth -= 1;
+      if (depth === 0) return source.slice(start, index + 1);
+    }
+  }
+  assert.fail(`unclosed function ${name}`);
+}
+
+const declarations = [
+  "let adminSessionUserId='authorized-admin',adminAuthEpoch=3,adminAuthorized=true;",
+  'const __state={pages:{},calls:[],deleteCalls:0,authorizationCalls:0};',
+  'function adminAuthOperationStillCurrent(userId,epoch){return adminAuthorized&&userId===adminSessionUserId&&epoch===adminAuthEpoch}',
+  extractFunction(admin, 'ensureAdminOperationCurrent'),
+  extractFunction(admin, 'captureAdminOperationContext'),
+  'async function assertCurrentAdminAuthorization(userId,epoch){__state.authorizationCalls++;if(!adminAuthOperationStillCurrent(userId,epoch))throw new Error("authorization/session unavailable")}',
+  'function imageObjectKey(value){return String(value||"").trim()}',
+  'function parseVariants(value){if(Array.isArray(value))return value;try{return JSON.parse(value||"[]")}catch{return []}}',
+  'function isMissingTableError(error,table){return error?.code==="42P01"&&table==="product_images"}',
+  'const sb={from(table){return{select(){const query={order(column,options){__state.calls.push({table,order:column,ascending:options?.ascending});return query},range(start,end){__state.calls.push({table,start,end});const pages=__state.pages[table]||{};return Promise.resolve(pages[start]||{data:[],error:null})}};return query}}}};',
+  'async function deleteSingleProductImageFromR2(productId,key,isCurrent){ensureAdminOperationCurrent(isCurrent);__state.deleteCalls++;return{ok:true}}',
+  extractFunction(admin, 'adminProductImageRowReferencesKey'),
+  extractFunction(admin, 'adminProductImageHasReference'),
+  extractFunction(admin, 'cleanupProductR2ObjectsIfUnreferenced'),
+  'globalThis.__api={state:__state,hasReference:adminProductImageHasReference,cleanup:cleanupProductR2ObjectsIfUnreferenced,setPages(pages){__state.pages=pages;__state.calls=[];__state.deleteCalls=0;__state.authorizationCalls=0},setAuthorized(value){adminAuthorized=value}};',
+].join('\n');
+
+const context = vm.createContext({ Array, Error, Map, Promise, Set, String, console });
+vm.runInContext(declarations, context, { filename: 'admin-r2-compensation-harness.js' });
+const api = context.__api;
+const productId = 'p-42';
+const key = `products/${productId}/gallery/photo.webp`;
+const emptyProducts = { data: [], error: null };
+const emptyGallery = { data: [], error: null };
+
+for (const [label, row] of [
+  ['main image_url', { id: 'p-42', image_url: key, size_guide_image: '', variants: [] }],
+  ['size_guide_image', { id: 'p-42', image_url: '', size_guide_image: key, variants: [] }],
+  ['variant image_path', { id: 'p-42', image_url: '', size_guide_image: '', variants: [{ color: 'Rojo', size: 'M', image_path: key }] }],
+]) {
+  api.setPages({ products: { 0: { data: [row], error: null } }, product_images: { 0: emptyGallery } });
+  const result = await api.cleanup(productId, [key], () => true);
+  assert.deepEqual(Array.from(result.referenced), [key], `${label}: existing product reference must preserve the R2 object`);
+  assert.equal(api.state.deleteCalls, 0, `${label}: no physical DELETE is allowed for a referenced key`);
+}
+
+api.setPages({
+  products: { 0: emptyProducts },
+  product_images: { 0: { data: [{ id: 'gallery-row-1', image_path: key }], error: null } },
+});
+const galleryReference = await api.cleanup(productId, [key], () => true);
+assert.deepEqual(Array.from(galleryReference.referenced), [key], 'product_images.image_path must preserve the object');
+assert.equal(api.state.deleteCalls, 0, 'gallery reference must prevent physical deletion');
+
+const productRows = Array.from({ length: 500 }, (_, index) => ({ id: `p-${String(index).padStart(3, '0')}`, image_url: '', size_guide_image: '', variants: [] }));
+const galleryRows = Array.from({ length: 500 }, (_, index) => ({ id: `g-${String(index).padStart(3, '0')}`, image_path: `products/other/${index}.webp` }));
+api.setPages({
+  products: { 0: { data: productRows, error: null }, 500: { data: [{ id: 'p-last', image_url: '', size_guide_image: '', variants: [] }], error: null } },
+  product_images: { 0: { data: galleryRows, error: null }, 500: { data: [{ id: 'g-last', image_path: 'products/other/last.webp' }], error: null } },
+});
+const confirmedAbsent = await api.cleanup(productId, [key], () => true);
+assert.deepEqual(Array.from(confirmedAbsent.deleted), [key], 'the object may be deleted only after all reference pages confirm absence');
+assert.equal(api.state.deleteCalls, 1);
+assert.deepEqual(
+	  Array.from(api.state.calls).filter(call => call.start !== undefined).map(call => [call.table, call.start, call.end]),
+  [['products', 0, 499], ['products', 500, 999], ['product_images', 0, 499], ['product_images', 500, 999]],
+  'both reference surfaces must be paginated through their full visible result sets',
+);
+assert.ok(api.state.calls.filter(call => call.order).every(call => call.order === 'id' && call.ascending),
+  'pagination must use deterministic primary-key order');
+
+api.setPages({
+  products: { 0: emptyProducts },
+  product_images: { 0: { data: null, error: { code: '42501', message: 'permission denied' } } },
+});
+const queryFailure = await api.cleanup(productId, [key], () => true);
+assert.equal(queryFailure.deleted.length, 0, 'a failed gallery reference query must fail closed');
+assert.equal(queryFailure.pending.length, 1, 'failed reference confirmation must be reported as pending');
+assert.equal(api.state.deleteCalls, 0, 'query failure must not issue a physical DELETE');
+
+api.setPages({ products: { 0: emptyProducts }, product_images: { 0: emptyGallery } });
+api.setAuthorized(false);
+const sessionFailure = await api.cleanup(productId, [key], () => true);
+assert.equal(sessionFailure.deleted.length, 0, 'a missing or stale administrative session must fail closed');
+assert.equal(sessionFailure.pending.length, 1);
+assert.equal(api.state.deleteCalls, 0, 'session failure must not issue a physical DELETE');
+assert.equal(api.state.calls.length, 0, 'no reference query may run after the current session check fails');
+
+console.log('admin_r2_upload_compensation_regression: PASS (main/guide/variant/gallery references, deterministic pagination, confirmed absence, query-error and session fail-closed).');
