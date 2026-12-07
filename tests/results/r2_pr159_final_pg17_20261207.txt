@@ -1,0 +1,84 @@
+Final post-integration PostgreSQL 17.12 scratch validation — 2026-12-07 UTC
+No Supabase, Cloudflare, or R2 endpoints contacted. All fixture data and databases are synthetic and disposable.
+
+=== Local socket mode ===
+PostgreSQL scratch target: psql (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1); server_version_num=170012; local socket only
+PASS — clean fixture plus migration applied twice
+PASS — private schema/table denied to API roles; only authenticated can execute claim RPC
+  reference scan: PASS — main image
+  reference scan: PASS — variant and guide
+  reference scan: PASS — gallery
+  reference scan: PASS — Wompi/COD order snapshot
+  reference scan: PASS — web order snapshot
+  reference scan: PASS — admin archive/history metadata
+  reference scan: PASS — homepage/banner config
+  reference scan: PASS — promotion/button URL
+  reference scan: PASS — tracking URL
+  reference scan: PASS — sales archive row
+  reference scan: PASS — Telegram outbox payload
+PASS — repeatedly encoded path separators are recognized
+PASS — valid product suffix is case-insensitive; non-product prefix is rejected
+PASS — unregistered order-archive surface blocks deletion verification
+  reference creation guard: PASS — products
+  reference creation guard: PASS — product_images
+  reference creation guard: PASS — orders
+  reference creation guard: PASS — web_orders
+  reference creation guard: PASS — admin_history_actions
+  reference creation guard: PASS — store_settings
+  reference creation guard: PASS — storefront_promotion_settings
+  reference creation guard: PASS — web_order_tracking
+  reference creation guard: PASS — sales
+  reference creation guard: PASS — sirevya_telegram_outbox
+PASS — every registered surface rejects a new reference while deletion is claimed; deleted key remains tombstoned
+PASS — upload lease active/reclaim, stale-token finalization and fail-closed deletion
+PASS — upload_failed blocks deletion until an authenticated retry confirms the key
+  independent connections: PASS — exactly one concurrent delete claim, second sees delete_in_progress
+  independent connections: PASS — delete claim wins; simultaneous reference writer blocks then is rejected
+  independent connections: PASS — reference writer wins; later delete claim sees referenced
+PASS — incompatible schema aborts before any migration DDL persists
+PASS — incompatible private state schema aborts before further DDL
+PASS — missing reference source makes claim RPC fail, with no deletion state
+PASS — invalid/non-admin session is denied
+RESULT: all PostgreSQL scratch assertions passed; no remote systems were contacted
+
+=== TCP service mode ===
+PostgreSQL scratch target: psql (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1); server_version_num=170012; CI service TCP only
+PASS — clean fixture plus migration applied twice
+PASS — private schema/table denied to API roles; only authenticated can execute claim RPC
+  reference scan: PASS — main image
+  reference scan: PASS — variant and guide
+  reference scan: PASS — gallery
+  reference scan: PASS — Wompi/COD order snapshot
+  reference scan: PASS — web order snapshot
+  reference scan: PASS — admin archive/history metadata
+  reference scan: PASS — homepage/banner config
+  reference scan: PASS — promotion/button URL
+  reference scan: PASS — tracking URL
+  reference scan: PASS — sales archive row
+  reference scan: PASS — Telegram outbox payload
+PASS — repeatedly encoded path separators are recognized
+PASS — valid product suffix is case-insensitive; non-product prefix is rejected
+PASS — unregistered order-archive surface blocks deletion verification
+  reference creation guard: PASS — products
+  reference creation guard: PASS — product_images
+  reference creation guard: PASS — orders
+  reference creation guard: PASS — web_orders
+  reference creation guard: PASS — admin_history_actions
+  reference creation guard: PASS — store_settings
+  reference creation guard: PASS — storefront_promotion_settings
+  reference creation guard: PASS — web_order_tracking
+  reference creation guard: PASS — sales
+  reference creation guard: PASS — sirevya_telegram_outbox
+PASS — every registered surface rejects a new reference while deletion is claimed; deleted key remains tombstoned
+PASS — upload lease active/reclaim, stale-token finalization and fail-closed deletion
+PASS — upload_failed blocks deletion until an authenticated retry confirms the key
+  independent connections: PASS — exactly one concurrent delete claim, second sees delete_in_progress
+  independent connections: PASS — delete claim wins; simultaneous reference writer blocks then is rejected
+  independent connections: PASS — reference writer wins; later delete claim sees referenced
+PASS — incompatible schema aborts before any migration DDL persists
+PASS — incompatible private state schema aborts before further DDL
+PASS — missing reference source makes claim RPC fail, with no deletion state
+PASS — invalid/non-admin session is denied
+RESULT: all PostgreSQL scratch assertions passed; no remote systems were contacted
+
+PASS — TCP superuser role was temporary and dropped after the run; all scratch databases were cleaned by the runner.

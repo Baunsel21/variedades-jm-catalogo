@@ -1,0 +1,108 @@
+name: Sirevya Sandbox R2 image lifecycle (PR 159)
+
+on:
+  pull_request:
+    branches:
+      - integrate/sirevya-unified-closure-20261203
+    paths:
+      - '.github/workflows/r2-sandbox-regressions.yml'
+      - 'infra/cloudflare/sirevya-images-sandbox.mjs'
+      - 'infra/cloudflare/sirevya-images-sandbox.bindings.json'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261207022000_sandbox_r2_image_deletion_serialization.sql'
+      - 'tests/fixtures/r2_image_deletion_scratch_setup.sql'
+      - 'tests/r2_image_deletion_postgres_scratch.py'
+      - 'tests/sirevya_images_sandbox_worker_regression.mjs'
+      - 'tests/fixtures/sandbox_pending_migrations.manifest'
+      - 'tests/fixtures/sandbox_migration_history.manifest'
+      - 'tests/sandbox_migration_isolation_regression.mjs'
+      - 'tests/admin_r2_upload_compensation_regression.mjs'
+      - 'tests/admin_product_image_removal_regression.mjs'
+      - 'tests/admin_mobile_image_upload_behavior_regression.mjs'
+      - 'tests/admin_image_upload_resilience_regression.mjs'
+      - 'admin.html'
+      - 'sandbox/index.html'
+      - 'scripts/supabase-sandbox-migrations.sh'
+      - 'ANDROID_R2_TEST_PROCEDURE.md'
+      - 'tests/results/r2_race_verification_20261207.txt'
+      - 'tests/results/r2_race_verification_pre_lease_20261207.txt'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sirevya-r2-pr159-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  r2-sandbox-regressions:
+    if: github.event.pull_request.number == 159
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sirevya_r2_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      SCRATCH_PGHOST: 127.0.0.1
+      SCRATCH_PGPORT: '5432'
+      SCRATCH_PGUSER: postgres
+      SCRATCH_PGPASSWORD: sirevya_r2_scratch_only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Check PR diff whitespace
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: git diff --check "$BASE_SHA...$PR_HEAD_SHA"
+      - name: Keep private Sandbox HTML out of version control
+        run: |
+          for private_html in sandbox/admin.sandbox-test.html sandbox/index.sandbox.html; do
+            if git ls-files --error-unmatch "$private_html" >/dev/null 2>&1; then
+              echo "FAIL: $private_html is tracked."
+              exit 1
+            fi
+          done
+          echo 'PASS: private Sandbox HTML is not tracked.'
+      - name: Verify Sandbox migration isolation
+        run: |
+          node tests/sandbox_migration_isolation_regression.mjs
+          bash scripts/supabase-sandbox-migrations.sh --check
+      - name: Verify Worker, bindings and regression syntax
+        run: |
+          node --check infra/cloudflare/sirevya-images-sandbox.mjs
+          node --check tests/sirevya_images_sandbox_worker_regression.mjs
+          python3 -m py_compile tests/r2_image_deletion_postgres_scratch.py
+      - name: Run Worker lifecycle regressions (mocked Supabase and R2)
+        run: node --test tests/sirevya_images_sandbox_worker_regression.mjs
+      - name: Preserve admin R2 upload compensation and product-image deletion contracts
+        run: |
+          node tests/admin_r2_upload_compensation_regression.mjs
+          node tests/admin_product_image_removal_regression.mjs
+      - name: Preserve Android/mobile image-read regressions
+        run: |
+          node tests/admin_mobile_image_upload_behavior_regression.mjs
+          node tests/admin_image_upload_resilience_regression.mjs
+      - name: Run PostgreSQL 17 R2 scratch migration, preflight and concurrency tests
+        run: python3 tests/r2_image_deletion_postgres_scratch.py

@@ -1,0 +1,266 @@
+Sirevya R2 proposal verification — 2026-12-07 UTC (upload lease + upload_failed recovery revision)
+Scope: local scratch/mocks only; no remote Supabase, Cloudflare, or R2 writes.
+
+=== PostgreSQL 17 scratch ===
+PostgreSQL scratch target: psql (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1); local only
+PASS — clean fixture plus migration applied twice
+PASS — private schema/table denied to API roles; only authenticated can execute claim RPC
+  reference scan: PASS — main image
+  reference scan: PASS — variant and guide
+  reference scan: PASS — gallery
+  reference scan: PASS — Wompi/COD order snapshot
+  reference scan: PASS — web order snapshot
+  reference scan: PASS — admin archive/history metadata
+  reference scan: PASS — homepage/banner config
+  reference scan: PASS — promotion/button URL
+  reference scan: PASS — tracking URL
+  reference scan: PASS — sales archive row
+  reference scan: PASS — Telegram outbox payload
+PASS — repeatedly encoded path separators are recognized
+PASS — valid product suffix is case-insensitive; non-product prefix is rejected
+PASS — unregistered order-archive surface blocks deletion verification
+  reference creation guard: PASS — products
+  reference creation guard: PASS — product_images
+  reference creation guard: PASS — orders
+  reference creation guard: PASS — web_orders
+  reference creation guard: PASS — admin_history_actions
+  reference creation guard: PASS — store_settings
+  reference creation guard: PASS — storefront_promotion_settings
+  reference creation guard: PASS — web_order_tracking
+  reference creation guard: PASS — sales
+  reference creation guard: PASS — sirevya_telegram_outbox
+PASS — every registered surface rejects a new reference while deletion is claimed; deleted key remains tombstoned
+PASS — upload lease active/reclaim, stale-token finalization and fail-closed deletion
+PASS — upload_failed blocks deletion until an authenticated retry confirms the key
+  independent connections: PASS — exactly one concurrent delete claim, second sees delete_in_progress
+  independent connections: PASS — delete claim wins; simultaneous reference writer blocks then is rejected
+  independent connections: PASS — reference writer wins; later delete claim sees referenced
+PASS — incompatible schema aborts before any migration DDL persists
+PASS — incompatible private state schema aborts before further DDL
+PASS — missing reference source makes claim RPC fail, with no deletion state
+PASS — invalid/non-admin session is denied
+RESULT: all PostgreSQL scratch assertions passed; no remote systems were contacted
+
+=== Worker syntax + regression ===
+TAP version 13
+# Subtest: binding contract is Sandbox-only and attaches exactly one R2 bucket
+ok 1 - binding contract is Sandbox-only and attaches exactly one R2 bucket
+  ---
+  duration_ms: 1.465139
+  type: 'test'
+  ...
+# Subtest: health identifies only the Sandbox project and dedicated bucket
+ok 2 - health identifies only the Sandbox project and dedicated bucket
+  ---
+  duration_ms: 28.520498
+  type: 'test'
+  ...
+# Subtest: refuses a Production Supabase URL before auth or any R2 write
+ok 3 - refuses a Production Supabase URL before auth or any R2 write
+  ---
+  duration_ms: 1.103188
+  type: 'test'
+  ...
+# Subtest: requires a Sandbox bearer session before any R2 write
+ok 4 - requires a Sandbox bearer session before any R2 write
+  ---
+  duration_ms: 0.557994
+  type: 'test'
+  ...
+# Subtest: requires the Sandbox database admin RPC to approve the session
+ok 5 - requires the Sandbox database admin RPC to approve the session
+  ---
+  duration_ms: 1.241735
+  type: 'test'
+  ...
+# Subtest: an active upload lease blocks a duplicate attempt before R2
+ok 6 - an active upload lease blocks a duplicate attempt before R2
+  ---
+  duration_ms: 7.193728
+  type: 'test'
+  ...
+# Subtest: an expired upload lease is reclaimed with a new token and stale finalization is rejected
+ok 7 - an expired upload lease is reclaimed with a new token and stale finalization is rejected
+  ---
+  duration_ms: 1.988842
+  type: 'test'
+  ...
+# Subtest: an unconfirmed upload outcome cannot be deleted until reconciled
+ok 8 - an unconfirmed upload outcome cannot be deleted until reconciled
+  ---
+  duration_ms: 0.877992
+  type: 'test'
+  ...
+# Subtest: a confirmed create-only retry reconciles upload_failed before legitimate deletion
+ok 9 - a confirmed create-only retry reconciles upload_failed before legitimate deletion
+  ---
+  duration_ms: 2.017867
+  type: 'test'
+  ...
+# Subtest: accepts WebP product images and uses create-only R2 writes
+ok 10 - accepts WebP product images and uses create-only R2 writes
+  ---
+  duration_ms: 1.476596
+  type: 'test'
+  ...
+# Subtest: same-key same-bytes retry is idempotent and never replaces the object
+ok 11 - same-key same-bytes retry is idempotent and never replaces the object
+  ---
+  duration_ms: 2.555027
+  type: 'test'
+  ...
+# Subtest: different bytes at an existing key return conflict without replacement
+ok 12 - different bytes at an existing key return conflict without replacement
+  ---
+  duration_ms: 1.523326
+  type: 'test'
+  ...
+# Subtest: rejects non-WebP product uploads even when the MIME claims WebP
+ok 13 - rejects non-WebP product uploads even when the MIME claims WebP
+  ---
+  duration_ms: 0.384375
+  type: 'test'
+  ...
+# Subtest: rejects JPEG, PNG or other non-WebP formats for new product writes
+ok 14 - rejects JPEG, PNG or other non-WebP formats for new product writes
+  ---
+  duration_ms: 0.395771
+  type: 'test'
+  ...
+# Subtest: enforces the existing 15 MiB admin upload ceiling
+ok 15 - enforces the existing 15 MiB admin upload ceiling
+  ---
+  duration_ms: 7.905331
+  type: 'test'
+  ...
+# Subtest: rejects traversal, encoded separators and keys outside the image prefixes
+ok 16 - rejects traversal, encoded separators and keys outside the image prefixes
+  ---
+  duration_ms: 0.227069
+  type: 'test'
+  ...
+# Subtest: serves an existing JPEG read-only and preserves its MIME and length
+ok 17 - serves an existing JPEG read-only and preserves its MIME and length
+  ---
+  duration_ms: 8.642745
+  type: 'test'
+  ...
+# Subtest: HEAD confirms a stored image without returning a body or requiring auth
+ok 18 - HEAD confirms a stored image without returning a body or requiring auth
+  ---
+  duration_ms: 0.323854
+  type: 'test'
+  ...
+# Subtest: blocks disallowed browser origins before preflight succeeds
+ok 19 - blocks disallowed browser origins before preflight succeeds
+  ---
+  duration_ms: 0.392818
+  type: 'test'
+  ...
+# Subtest: supports only the legacy product deletion contract and deletes within the Sandbox binding
+ok 20 - supports only the legacy product deletion contract and deletes within the Sandbox binding
+  ---
+  duration_ms: 0.937481
+  type: 'test'
+  ...
+# Subtest: invalid Sandbox session prevents DELETE before the reference RPC or R2
+ok 21 - invalid Sandbox session prevents DELETE before the reference RPC or R2
+  ---
+  duration_ms: 0.283444
+  type: 'test'
+  ...
+# Subtest: product-prefix cleanup preserves every referenced object
+ok 22 - product-prefix cleanup preserves every referenced object
+  ---
+  duration_ms: 0.486426
+  type: 'test'
+  ...
+# Subtest: RPC error fails closed and preserves the R2 object
+ok 23 - RPC error fails closed and preserves the R2 object
+  ---
+  duration_ms: 0.34094
+  type: 'test'
+  ...
+# Subtest: RPC timeout fails closed and preserves the R2 object
+ok 24 - RPC timeout fails closed and preserves the R2 object
+  ---
+  duration_ms: 0.270865
+  type: 'test'
+  ...
+# Subtest: incomplete RPC response fails closed and preserves the R2 object
+ok 25 - incomplete RPC response fails closed and preserves the R2 object
+  ---
+  duration_ms: 0.329071
+  type: 'test'
+  ...
+# Subtest: a referenced key is never sent to R2 DELETE
+ok 26 - a referenced key is never sent to R2 DELETE
+  ---
+  duration_ms: 0.457084
+  type: 'test'
+  ...
+# Subtest: two concurrent DELETE requests yield one R2 delete and one busy response
+ok 27 - two concurrent DELETE requests yield one R2 delete and one busy response
+  ---
+  duration_ms: 0.683511
+  type: 'test'
+  ...
+# Subtest: failed reference RPC can be retried without an early R2 deletion
+ok 28 - failed reference RPC can be retried without an early R2 deletion
+  ---
+  duration_ms: 0.791722
+  type: 'test'
+  ...
+# Subtest: R2 delete failure is recorded and a later retry can complete
+ok 29 - R2 delete failure is recorded and a later retry can complete
+  ---
+  duration_ms: 0.7961
+  type: 'test'
+  ...
+# Subtest: R2 HEAD failure leaves the object intact and a later retry can complete
+ok 30 - R2 HEAD failure leaves the object intact and a later retry can complete
+  ---
+  duration_ms: 0.898381
+  type: 'test'
+  ...
+# Subtest: successful deletion tombstones the key against later uploads
+ok 31 - successful deletion tombstones the key against later uploads
+  ---
+  duration_ms: 3.596353
+  type: 'test'
+  ...
+# Subtest: R2 deletion finalization failure is not reported as success and keeps the claim locked
+ok 32 - R2 deletion finalization failure is not reported as success and keeps the claim locked
+  ---
+  duration_ms: 0.508078
+  type: 'test'
+  ...
+# Subtest: failed R2 DELETE plus failed claim recovery remains locked and never reports success
+ok 33 - failed R2 DELETE plus failed claim recovery remains locked and never reports success
+  ---
+  duration_ms: 0.50184
+  type: 'test'
+  ...
+# Subtest: validates the gallery WebP correction and isolated Worker hosts in all Sandbox storefronts
+ok 34 - validates the gallery WebP correction and isolated Worker hosts in all Sandbox storefronts
+  ---
+  duration_ms: 8.932367
+  type: 'test'
+  ...
+1..34
+# tests 34
+# suites 0
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 149.266932
+
+=== Syntax/compile ===
+Worker syntax: PASS
+Worker regression syntax: PASS
+Python syntax: PASS
+
+=== Whitespace check ===
+PASS — package whitespace check completed after this run.
