@@ -549,3 +549,76 @@ assert.match(css, /:focus-visible/);
 assert.doesNotMatch(css, /position\s*:\s*fixed\s*;/, 'no fixed bottom navigation is introduced');
 
 console.log('PASS storefront_homepage_dynamic_regression: transient RPC retry, RPC-only config, active dynamic sections, existing navigation/detail flows, safe personal favorite controls, independent editorial selection, no cart actions, and responsive/reduced-motion behavior.');
+
+
+const stickyScrollCalls = [];
+const stickyScrollTarget = { getBoundingClientRect: () => ({ top: 300 }) };
+const scrollWithStickyOffset = vm.runInNewContext(`(() => {
+  ${extractFunction(js, 'scrollToElementWithStickyOffset')}
+  return scrollToElementWithStickyOffset;
+})()`, {
+  document: {
+    querySelector: selector => selector === 'header.top'
+      ? { hidden: false, getBoundingClientRect: () => ({ height: 66 }) }
+      : selector === '.categoryPanel'
+        ? { hidden: false, getBoundingClientRect: () => ({ height: 76 }) }
+        : null
+  },
+  window: { pageYOffset: 1000, scrollTo: options => stickyScrollCalls.push(options) },
+  reducedMotionEnabled: () => false,
+  Number,
+  Math
+});
+scrollWithStickyOffset(stickyScrollTarget);
+assert.deepEqual(JSON.parse(JSON.stringify(stickyScrollCalls)), [{ top: 1148, behavior: 'smooth' }],
+  'homepage navigation must place its target below both sticky storefront bars');
+
+const reducedMotionScrollCalls = [];
+const scrollWithReducedMotion = vm.runInNewContext(`(() => {
+  ${extractFunction(js, 'scrollToElementWithStickyOffset')}
+  return scrollToElementWithStickyOffset;
+})()`, {
+  document: {
+    querySelector: selector => selector === 'header.top'
+      ? { hidden: false, getBoundingClientRect: () => ({ height: 60 }) }
+      : selector === '.categoryPanel'
+        ? { hidden: false, getBoundingClientRect: () => ({ height: 70 }) }
+        : null
+  },
+  window: { pageYOffset: 50, scrollTo: options => reducedMotionScrollCalls.push(options) },
+  reducedMotionEnabled: () => true,
+  Number,
+  Math
+});
+scrollWithReducedMotion({ getBoundingClientRect: () => ({ top: 10 }) });
+assert.deepEqual(JSON.parse(JSON.stringify(reducedMotionScrollCalls)), [{ top: 0, behavior: 'auto' }],
+  'homepage anchor navigation must respect reduced-motion preferences and clamp negative scroll positions');
+
+let catalogScrollTarget = null;
+const catalogScroller = vm.runInNewContext(`(() => {
+  ${extractFunction(js, 'scrollToCatalog')}
+  return scrollToCatalog;
+})()`, {
+  node: id => id === 'catalogo' ? stickyScrollTarget : null,
+  scrollToElementWithStickyOffset: target => { catalogScrollTarget = target; }
+});
+catalogScroller();
+assert.equal(catalogScrollTarget, stickyScrollTarget,
+  'catalog links and view-more controls must use the shared sticky-header-aware scroll helper');
+
+let sectionPrevented = false;
+let sectionScrollTarget = null;
+const bannerSectionAction = vm.runInNewContext(`(() => {
+  ${extractFunction(js, 'handleBannerAction')}
+  return handleBannerAction;
+})()`, {
+  node: id => id === 'homepage-section-best_sellers' ? stickyScrollTarget : null,
+  scrollToElementWithStickyOffset: target => { sectionScrollTarget = target; }
+});
+bannerSectionAction(
+  { dataset: { homeAction: 'section', sectionKey: 'best_sellers' } },
+  { preventDefault: () => { sectionPrevented = true; } }
+);
+assert.equal(sectionPrevented, true);
+assert.equal(sectionScrollTarget, stickyScrollTarget,
+  'Hero links to editorial sections must place the section heading below sticky bars');
