@@ -3844,8 +3844,8 @@ function setStorefrontComboAvailability(state){
 function getStorefrontMarketingSessionKey(){
  if(storefrontMarketingSessionKey)return storefrontMarketingSessionKey;
  try{
-  let key=sessionStorage.getItem('sirevya_marketing_session_key');
-  if(!key){key=(crypto?.randomUUID?.()||([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^Math.random()*16>>c/4).toString(16)));sessionStorage.setItem('sirevya_marketing_session_key',key)}
+  let key=sessionStorage.getItem(SIREVYA_MARKETING_SESSION_KEY);
+  if(!key){key=(crypto?.randomUUID?.()||([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^Math.random()*16>>c/4).toString(16)));sessionStorage.setItem(SIREVYA_MARKETING_SESSION_KEY,key)}
   storefrontMarketingSessionKey=key;
  }catch{storefrontMarketingSessionKey='00000000-0000-4000-8000-'+Math.random().toString(16).slice(2).padEnd(12,'0').slice(0,12)}
  return storefrontMarketingSessionKey;
@@ -4774,6 +4774,7 @@ const SIREVYA_BROWSER_STORAGE_NAMESPACE = (() => {
   const pathname = String(window.location?.pathname || '');
   return marker === 'sandbox' || /^\/sandbox(?:\/|$)/i.test(pathname) ? 'sandbox:' : '';
 })();
+const SIREVYA_MARKETING_SESSION_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_marketing_session_key`;
 const SIREVYA_CATALOG_FAVORITES_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_catalog_favorites_v1`;
 const CATALOG_FAVORITES_LIMIT=500;
 let favoriteProductIds=loadCatalogFavorites();
