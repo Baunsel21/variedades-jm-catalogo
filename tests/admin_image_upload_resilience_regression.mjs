@@ -22,7 +22,7 @@ assert.match(admin, /const confirmed=await sb\.from\("product_images"\)\.select\
 assert.match(admin, /Reintentar esta foto/);
 assert.match(admin, /data-state="\$\{state\}"/);
 assert.match(admin, /productPhotoUploadStates=\[\]/);
-assert.match(admin, /setProductPhotoState\(i,'error'\)/);
+assert.match(admin, /files\.forEach\(\(_file,index\)=>setProductPhotoState\(index,'error'\)\)/,\n  'a failed gallery batch must mark each affected file as retryable/error');
 assert.match(admin, /No crees el producto otra vez/);
 assert.match(admin, /await verifyVariantPhotoReferences\(originalProductId,updatedVariants,variantFiles,isCurrent\)/);
 assert.match(inventoryFix, /IF v_legacy THEN/);
