@@ -367,6 +367,40 @@ const visibilityFallback = vm.runInNewContext(`(() => {
 })()`, {});
 assert.equal(visibilityFallback, true, 'browsers without IntersectionObserver keep the existing autoplay behavior');
 
+
+const inactiveVideoLoadState = vm.runInNewContext(`(() => {
+  let sliderInViewport = true;
+  let autoplayPausedByUser = false;
+  let activeLoads = 0;
+  let activePlays = 0;
+  let inactiveLoads = 0;
+  let inactivePlays = 0;
+  let inactivePauses = 0;
+  const makeVideo = (isActive, handlers) => ({
+    dataset: {}, preload: 'none',
+    closest: () => ({ classList: { contains: () => isActive } }),
+    load() { handlers.loads += 1; },
+    play() { handlers.plays += 1; return Promise.resolve(); },
+    pause() { if (!isActive) handlers.pauses += 1; }
+  });
+  const activeVideo = makeVideo(true, { get loads() { return activeLoads; }, set loads(value) { activeLoads = value; }, get plays() { return activePlays; }, set plays(value) { activePlays = value; }, pauses: 0 });
+  const inactiveVideo = makeVideo(false, { get loads() { return inactiveLoads; }, set loads(value) { inactiveLoads = value; }, get plays() { return inactivePlays; }, set plays(value) { inactivePlays = value; }, get pauses() { return inactivePauses; }, set pauses(value) { inactivePauses = value; } });
+  const slider = { querySelectorAll: () => [activeVideo, inactiveVideo] };
+  const document = { hidden: false };
+  function node(id) { return id === 'homepageSlider' ? slider : null; }
+  function reducedMotionEnabled() { return false; }
+  ${extractFunction(js, 'syncVideoPlayback')}
+  syncVideoPlayback();
+  return {
+    active: { loads: activeLoads, plays: activePlays, preload: activeVideo.preload },
+    inactive: { loads: inactiveLoads, plays: inactivePlays, pauses: inactivePauses, preload: inactiveVideo.preload }
+  };
+})()`);
+assert.deepEqual(JSON.parse(JSON.stringify(inactiveVideoLoadState)), {
+  active: { loads: 1, plays: 1, preload: 'metadata' },
+  inactive: { loads: 0, plays: 0, pauses: 1, preload: 'none' }
+}, 'only the currently active Hero video may load when the carousel is visible');
+
 const pauseToggleState = vm.runInNewContext(`(() => {
   const button = { textContent: '', hidden: false, attributes: {}, setAttribute(name, value) { this.attributes[name] = String(value); } };
   let autoplayPausedByUser = false;
