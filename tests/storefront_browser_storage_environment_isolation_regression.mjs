@@ -32,7 +32,11 @@ assert.equal(evaluate(sandbox, '/sandbox/', null), 'sandbox:', 'Sandbox path mus
 for (const [constant, legacy] of names) {
   const tick = String.fromCharCode(96);
   const declaration = 'const ' + constant + '=' + tick + '${SIREVYA_BROWSER_STORAGE_NAMESPACE}' + legacy + tick;
-  assert.ok(production.includes(declaration), 'Production keeps exact legacy key for ' + constant);
+  if (constant === 'COD_ORDER_DRAFT_KEY') {
+    assert.ok(production.includes("const COD_ORDER_DRAFT_KEY='jm_cod_order_draft_v1';"), 'Production keeps the exact COD legacy declaration for recovery compatibility');
+  } else {
+    assert.ok(production.includes(declaration), 'Production keeps exact legacy key for ' + constant);
+  }
   assert.ok(sandbox.includes(declaration), 'Sandbox namespaces ' + constant);
 }
 assert.match(production, /const WOMPI_STORAGE_PREFIX='sirevya:wompi:production:v2:'/);
