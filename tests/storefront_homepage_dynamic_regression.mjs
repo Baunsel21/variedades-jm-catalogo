@@ -86,6 +86,39 @@ assert.equal(productionLoad.hideCount, 1,
 assert.equal(productionLoad.homepageConfig, null,
   'Production must never receive or reuse a Sandbox homepage config');
 
+let retryVisibleCalls = 0;
+const retryVisible = vm.runInNewContext(`(${extractFunction(js, 'retryHomepageConfigIfNeeded')})`, {
+  catalogInitialLoadComplete: true,
+  document: { hidden: false },
+  homepageConfig: null,
+  configPromise: null,
+  refreshStorefrontHomepage: () => { retryVisibleCalls += 1; }
+});
+retryVisible();
+assert.equal(retryVisibleCalls, 1,
+  'a completed catalog can retry the homepage after connectivity or page return');
+let retryPendingCalls = 0;
+vm.runInNewContext(`(${extractFunction(js, 'retryHomepageConfigIfNeeded')})()`, {
+  catalogInitialLoadComplete: true, document: { hidden: false },
+  homepageConfig: null, configPromise: Promise.resolve(),
+  refreshStorefrontHomepage: () => { retryPendingCalls += 1; }
+});
+assert.equal(retryPendingCalls, 0, 'a pending homepage request must not be duplicated');
+vm.runInNewContext(`(${extractFunction(js, 'retryHomepageConfigIfNeeded')})()`, {
+  catalogInitialLoadComplete: true, document: { hidden: true },
+  homepageConfig: null, configPromise: null,
+  refreshStorefrontHomepage: () => { retryPendingCalls += 1; }
+});
+assert.equal(retryPendingCalls, 0, 'a hidden tab must not start a new homepage request');
+vm.runInNewContext(`(${extractFunction(js, 'retryHomepageConfigIfNeeded')})()`, {
+  catalogInitialLoadComplete: false, document: { hidden: false },
+  homepageConfig: null, configPromise: null,
+  refreshStorefrontHomepage: () => { retryPendingCalls += 1; }
+});
+assert.equal(retryPendingCalls, 0, 'a homepage retry must wait for the public catalog to finish loading');
+
+
+
 
 
 const homeMarkup = html.indexOf('id="storefrontHomepage"');
@@ -116,6 +149,13 @@ assert.match(js, /if \(!isSandboxStorefrontPage\(\)\) throw new Error\(/,
 assert.match(html, /<meta name="sirevya-environment" content="sandbox">/,
   'the Sandbox storefront must explicitly identify its environment');
 assert.match(js, /configPromise = loadHomepageConfig\(\)/, 'the config request promise is cached and not reissued on searches');
+assert.match(js, /window\.addEventListener\('online', retryHomepageConfigIfNeeded\)/,
+  'a restored network connection must retry a previously failed homepage config');
+assert.match(js, /window\.addEventListener\('pageshow', retryHomepageConfigIfNeeded\)/,
+  'returning to the page must retry a previously failed homepage config');
+assert.match(js, /document\.addEventListener\('visibilitychange', \(\) => \{[\s\S]*?retryHomepageConfigIfNeeded\(\)/,
+  'returning to a visible tab must retry a failed homepage config');
+
 
 assert.match(js, /value\.banners\.filter\(\(row\) => row && typeof row === 'object' && row\.active === true/);
 assert.match(js, /value\.categories\.filter\(\(row\) => row && typeof row === 'object' && row\.active === true/);
