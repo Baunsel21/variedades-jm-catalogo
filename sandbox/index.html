@@ -4440,7 +4440,8 @@ function openMobileMenu(event){
  if(box){
   // Keep category names in data attributes so apostrophes and other valid characters
   // cannot break an inline JavaScript string in the generated menu.
-  box.innerHTML=cats.map(c=>`<button type="button" data-mobile-category="${esc(c)}">${esc(c)}</button>`).join('');
+  const selectedCategory=String($('category')?.value||'');
+  box.innerHTML=cats.map(c=>`<button type="button" data-mobile-category="${esc(c)}" aria-pressed="${selectedCategory===c?'true':'false'}">${esc(c)}</button>`).join('');
   box.onclick=event=>{
    const button=event.target.closest('button[data-mobile-category]');
    if(button&&box.contains(button))selectCategoryFromMenu(button.dataset.mobileCategory||'');
@@ -4461,7 +4462,7 @@ function closeMobileMenu(event,restoreFocus=false){
  if(restoreFocus&&wasOpen&&target?.isConnected!==false&&typeof target?.focus==='function')target.focus({preventScroll:true});
 }
 function selectCategoryFromMenu(cat){
- closeMobileMenu();
+ closeMobileMenu(null,true);
  if($('productDetailModal')?.classList.contains('open'))closeProductDetail();
  selectCategory(cat);
 }
