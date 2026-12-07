@@ -543,7 +543,7 @@ const galleryLoader = vm.runInNewContext(`(${galleryLoaderSource})`, {
 });
 const galleryLoaded = await galleryLoader(galleryContext);
 assert.equal(galleryLoaded, true);
-assert.deepEqual([...galleryLoaderState.productGalleryByProduct.entries()], [
+assert.deepEqual(JSON.parse(JSON.stringify([...galleryLoaderState.productGalleryByProduct.entries()])), [
   ['11111111-1111-4111-8111-111111111111', ['products/11111111-1111-4111-8111-111111111111/gallery/one.webp']]
 ]);
 assert.equal(galleryLoaderState.productGalleryLoadedIds.has('11111111-1111-4111-8111-111111111111'), true);
