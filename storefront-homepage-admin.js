@@ -1261,6 +1261,11 @@
   async function loadConfig(force = false) {
     buildShell();
     if (!shell) return;
+    if (state.uploadKeys.size > 0) {
+      setStatus('Espera a que terminen las cargas de imágenes o videos antes de recargar la configuración.', 'err');
+      syncSaveButton();
+      return;
+    }
     if (!isSandboxProject()) {
       clearSessionData();
       state.contextKey = '';
@@ -1460,6 +1465,11 @@
   }
 
   async function saveConfig() {
+    if (state.uploadKeys.size > 0) {
+      setStatus('Espera a que terminen las cargas de imágenes o videos antes de guardar la configuración.', 'err');
+      syncSaveButton();
+      return;
+    }
     if (!isSandboxProject()) {
       state.loaded = false;
       state.migrationReady = false;
