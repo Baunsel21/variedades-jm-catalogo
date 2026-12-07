@@ -27,7 +27,12 @@
     reducedMotionQuery = null;
   }
 
-  document.addEventListener('visibilitychange', syncAutoplay);
+  document.addEventListener('visibilitychange', () => {
+    syncAutoplay();
+    retryHomepageConfigIfNeeded();
+  });
+  window.addEventListener('online', retryHomepageConfigIfNeeded);
+  window.addEventListener('pageshow', retryHomepageConfigIfNeeded);
   document.addEventListener('DOMContentLoaded', () => {
     if (typeof catalogInitialLoadComplete !== 'undefined' && catalogInitialLoadComplete) refreshStorefrontHomepage();
   }, { once: true });
@@ -467,6 +472,12 @@
   function isSandboxStorefrontPage() {
     const marker = document.querySelector('meta[name="sirevya-environment"]');
     return marker?.getAttribute('content') === 'sandbox';
+  }
+
+  function retryHomepageConfigIfNeeded() {
+    if (typeof catalogInitialLoadComplete === 'undefined' || !catalogInitialLoadComplete) return;
+    if (document.hidden || homepageConfig || configPromise) return;
+    refreshStorefrontHomepage();
   }
 
   async function loadHomepageConfig() {
