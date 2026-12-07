@@ -1018,3 +1018,7 @@ h1, h2, h3, .categoryTitle, .detailName, .homepage-section-heading h2, .homepage
   border-radius: 999px !important;
   background: #7b1730 !important;
 }
+
+
+/* Keep the favorites filter out of the way until the customer saves a product with a heart. */
+#favoritesOnlyToggle.favoritesFilterButton[aria-label$="0 guardados."] { display: none !important; }
