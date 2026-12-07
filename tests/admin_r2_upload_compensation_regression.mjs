@@ -88,6 +88,18 @@ const legacyCodReference = await api.cleanup(productId, [key], () => true);
 assert.deepEqual(Array.from(legacyCodReference.referenced), [key], 'legacy COD order JSON image_path snapshots must preserve the R2 object');
 assert.equal(api.state.deleteCalls, 0, 'legacy COD image snapshots must block physical deletion');
 
+api.setPages({
+  products: { 0: emptyProducts },
+  product_images: { 0: { data: null, error: { code: '42P01', message: 'optional product_images table is missing' } } },
+});
+api.setOrders(
+  { wompi: { data: [{ items: [{ image_url: key }] }], error: null }, cod: { data: [], error: null } },
+  { data: [], error: null },
+);
+const legacySchemaHistoricalReference = await api.cleanup(productId, [key], () => true);
+assert.deepEqual(Array.from(legacySchemaHistoricalReference.referenced), [key], 'a missing optional gallery table must not skip historical order reference scans');
+assert.equal(api.state.deleteCalls, 0, 'legacy gallery schema must not permit deleting an image still present in an old order');
+
 api.setPages({ products: { 0: emptyProducts }, product_images: { 0: emptyGallery } });
 api.setOrders(
   { wompi: { data: [], error: null }, cod: { data: [], error: null } },
@@ -135,6 +147,16 @@ assert.equal(orderQueryFailure.pending.length, 1);
 assert.equal(api.state.deleteCalls, 0, 'order query failure must not issue a physical DELETE');
 
 api.setPages({ products: { 0: emptyProducts }, product_images: { 0: emptyGallery } });
+api.setOrders(
+  { wompi: { data: [], error: null }, cod: { data: [], error: null } },
+  { data: null, error: { code: '42501', message: 'archive RPC permission denied' } },
+);
+const archiveQueryFailure = await api.cleanup(productId, [key], () => true);
+assert.equal(archiveQueryFailure.deleted.length, 0, 'a failed archive reference scan must fail closed');
+assert.equal(archiveQueryFailure.pending.length, 1);
+assert.equal(api.state.deleteCalls, 0, 'archive query failure must not issue a physical DELETE');
+
+api.setPages({ products: { 0: emptyProducts }, product_images: { 0: emptyGallery } });
 api.setAuthorized(false);
 const sessionFailure = await api.cleanup(productId, [key], () => true);
 assert.equal(sessionFailure.deleted.length, 0, 'a missing or stale administrative session must fail closed');
@@ -142,4 +164,4 @@ assert.equal(sessionFailure.pending.length, 1);
 assert.equal(api.state.deleteCalls, 0, 'session failure must not issue a physical DELETE');
 assert.equal(api.state.calls.length, 0, 'no reference query may run after the current session check fails');
 
-console.log('admin_r2_upload_compensation_regression: PASS (product/gallery refs, active and archived order snapshots, deterministic pagination, confirmed absence, query-error and session fail-closed).');
+console.log('admin_r2_upload_compensation_regression: PASS (product/gallery refs, active and archived order snapshots, legacy schema fallback, deterministic pagination, confirmed absence, query-error and session fail-closed).');
