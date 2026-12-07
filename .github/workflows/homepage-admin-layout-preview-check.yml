@@ -131,6 +131,8 @@ jobs:
         run: node tests/storefront_homepage_runtime_integration_regression.mjs
       - name: Run favorites filter visibility regression
         run: node tests/storefront_favorites_filter_visibility_regression.mjs
+      - name: Run WhatsApp advisor branding regression
+        run: node tests/storefront_whatsapp_advisor_branding_regression.mjs
       - name: Run admin image upload resilience regression
         run: node tests/admin_image_upload_resilience_regression.mjs
       - name: Run mobile image upload source regression
