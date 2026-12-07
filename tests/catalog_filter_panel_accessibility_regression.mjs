@@ -43,7 +43,9 @@ for (const [label, relativePath] of pages) {
     /aria-controls="filterPanel"/, `${label}: filter button targets the panel`);
   assert.match(html.slice(toggleStart, html.indexOf('</button>', toggleStart) + 9),
     /aria-expanded="false"/, `${label}: filter panel starts collapsed`);
-  const panelMarkup = html.slice(panelStart, html.indexOf('</div>\n', panelStart) + 6);
+  const panelEnd = html.indexOf('id="cartBar"', panelStart);
+  assert.ok(panelEnd > panelStart, `${label}: filter panel has a following catalog boundary`);
+  const panelMarkup = html.slice(panelStart, panelEnd);
   for (const id of ['filterCategory', 'sort', 'catalogAvailabilityFilter', 'filterColorToggle', 'filterSizeToggle', 'filterClear']) {
     assert.ok(html.includes(`id="${id}"`) || (id === 'filterClear' && panelMarkup.includes('class="filterClear"')),
       `${label}: existing filter control ${id} is preserved`);
