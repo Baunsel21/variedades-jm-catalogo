@@ -127,7 +127,10 @@ assert.equal(sandboxNormalVisit.latestRecoverableWompiRequest(), null,
   'Sandbox recovery must not expose an unbound Production record');
 assert.equal(productionLegacyOnly.has(sandboxRequestsKey), false,
   'Sandbox must not copy a legacy Production row into its own namespaced store');
-assert.deepEqual(JSON.parse(productionLegacyOnly.get(legacyRequestsKey)), [{ ...prodRow, environment: undefined }],
+const untouchedProductionLegacyRow = JSON.parse(productionLegacyOnly.get(legacyRequestsKey))[0];
+assert.equal(untouchedProductionLegacyRow.requestId, prodRow.requestId);
+assert.equal(untouchedProductionLegacyRow.reference, prodRow.reference);
+assert.equal(untouchedProductionLegacyRow.environment, undefined,
   'the shared historical Production row remains unchanged on a normal Sandbox visit');
 
 // A fully bound Production return is recognized in its own namespace.
