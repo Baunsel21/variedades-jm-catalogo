@@ -423,3 +423,28 @@ select {
 
 /* Catalog cards show the product name, public price and favorite heart — never the internal SKU reference. */
 #grid .card .productReference { display: none !important; }
+
+
+/* Category-only mobile drawer: readable, clean labels without decorative icons. */
+#mobileMenu .mobileMenuCategories button {
+  min-height: 48px;
+  padding: 13px 20px !important;
+  border-bottom: 1px solid var(--sirevya-line) !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  color: var(--sirevya-ink) !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  text-align: left !important;
+}
+#mobileMenu .mobileMenuCategories button:active,
+#mobileMenu .mobileMenuCategories button[aria-pressed="true"],
+#mobileMenu .mobileMenuCategories button.active {
+  background: var(--sirevya-soft) !important;
+  color: var(--sirevya-ruby) !important;
+}
+#mobileMenu .mobileMenuCategories button:focus-visible {
+  outline: 2px solid #c77b91 !important;
+  outline-offset: -2px !important;
+}
