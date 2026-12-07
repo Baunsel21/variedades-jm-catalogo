@@ -374,9 +374,14 @@ assert.match(editor, /Number\(prepared\.size\)\s*>\s*MAX_WEBP_BYTES/);
 assert.match(editor, /function makeVideoFileInput\(index, rowId\)/);
 assert.match(editor, /input\.accept = 'video\/mp4,video\/webm,\.mp4,\.webm'/);
 assert.match(editor, /function videoFileDetails\(file\)/);
+assert.match(editor, /async function readHomepageVideoFileBytes\\(file\\)/,
+  'video uploads must use a full-file reader with Android-safe fallbacks');
+assert.match(editor, /async function snapshotHomepageVideoFile\\(file, mimeType\\)/,
+  'video uploads must snapshot a temporary mobile file before asynchronous storage upload');
+assert.match(editor, /const snapshot = await snapshotHomepageVideoFile\\(file, mimeType\\)/);
 assert.match(editor, /const objectPath = `homepage-video\/\$\{context\.userId\}\/\$\{crypto\.randomUUID\(\)\}\.\$\{details\.extension\}`/);
 assert.match(editor, /sb\.storage\.from\(VIDEO_UPLOAD_BUCKET\)/);
-assert.match(editor, /storage\.upload\(objectPath,\s*sourceFile,\s*\{\s*upsert:\s*false,\s*contentType:\s*details\.mimeType/);
+assert.match(editor, /storage\.upload\(objectPath,\s*details\\.file,\s*\{\s*upsert:\s*false,\s*contentType:\s*details\.mimeType/);
 assert.match(editor, /adminSessionAuthorized/);
 assert.match(editor, /row\.media_type !== 'video'/);
 assert.match(editor, /assertAdminContext\(context\)/);
