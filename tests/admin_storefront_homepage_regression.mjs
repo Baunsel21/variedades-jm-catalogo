@@ -233,7 +233,7 @@ const videoFunctions = await vm.runInNewContext(`(async () => {
   return videoFileDetails;
 })()`, {
   MAX_VIDEO_BYTES: 20 * 1024 * 1024,
-  ArrayBuffer, Uint8Array, File: TestHomepageVideoFile, Date
+  ArrayBuffer, Uint8Array, File: TestHomepageVideoFile, Date, Response, ReadableStream
 });
 const mp4Bytes = Uint8Array.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0, 0, 0, 0, 1, 2, 3, 4]);
 const webmBytes = Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4]);
@@ -276,6 +276,19 @@ const sliceOnlyVideo = {
 const recoveredVideo = await videoFunctions(sliceOnlyVideo);
 assert.deepEqual([...recoveredVideo.file._bytes], [...mp4Bytes],
   'a video provider with a broken arrayBuffer must be recovered through Blob.slice');
+
+const streamOnlyVideo = {
+  name: 'stream.mp4', type: 'application/octet-stream', size: mp4Bytes.length,
+  stream: () => new ReadableStream({
+    start(controller) { controller.enqueue(mp4Bytes); controller.close(); }
+  })
+};
+const streamedVideo = await videoFunctions(streamOnlyVideo);
+assert.equal(streamedVideo.mimeType, 'video/mp4',
+  'a generic Android MIME type can be safely inferred only after MP4 signature verification');
+assert.deepEqual([...streamedVideo.file._bytes], [...mp4Bytes],
+  'video data must be recoverable from a stream-only provider');
+
 
 // Do not accept a silently truncated provider even when no fallback can recover it.
 const truncatedVideo = {
