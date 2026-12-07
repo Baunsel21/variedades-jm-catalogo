@@ -376,6 +376,13 @@ assert.match(imagePickerSource, /input\.disabled = !sandboxProject \|\| !adminCo
 assert.match(imagePickerSource, /Inicia sesión y verifica permisos administrativos para cargar imágenes/);
 assert.match(videoPickerSource, /input\.disabled = !isSandboxProject\(\) \|\| !currentContext\(\)/);
 
+const guardedLoadConfig = extractAsyncFunction(editor, 'loadConfig');
+const guardedSaveConfig = extractAsyncFunction(editor, 'saveConfig');
+assert.match(guardedLoadConfig, /if \(state\.uploadKeys\.size > 0\)[\s\S]*?return;/,
+  'configuration reload must not race a pending media upload');
+assert.match(guardedSaveConfig, /if \(state\.uploadKeys\.size > 0\)[\s\S]*?return;/,
+  'public save entry point must reject direct saves while media uploads are pending');
+
 // A late upload response must never replace a newer manual URL edit.
 const canApplyUploadToField = vm.runInNewContext(`(${extractFunction(editor, 'canApplyUploadToField')})`);
 const uploadFieldDraft = { image_url: 'https://images.example.test/original.webp', video_url: '' };
