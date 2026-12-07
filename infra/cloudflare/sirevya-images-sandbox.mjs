@@ -455,7 +455,7 @@ export default {
       if (!configuredForSandbox(env)) return json({ ok: false, error: "IMAGE_WORKER_SANDBOX_CONFIGURATION_INVALID" }, 503, publicHeaders);
       return json({ ok: true, environment: "sandbox", projectRef: SANDBOX_PROJECT_REF, bucket: SANDBOX_BUCKET_NAME, writePolicy: "sandbox-admin-only-create-only" }, 200, publicHeaders);
     }
-    if (url.pathname.startsWith("/_admin/image")) {
+    if (url.pathname === "/_admin/image") {
       if (request.method !== "DELETE") return methodResponse(request);
       const key = url.searchParams.get("key") || "";
       const classification = decodePathKey(`/${key}`);
