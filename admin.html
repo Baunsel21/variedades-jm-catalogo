@@ -2977,7 +2977,8 @@ async function fetchAllAdminOrderRows(source){
   try{result=await Promise.resolve(sb.rpc(rpcName,{p_limit:pageSize,p_offset:offset}))}
   catch(error){result={data:null,error}}
   if(result?.error)return {data:null,error:result.error,orderMode:'rpc'};
-  const batch=Array.isArray(result?.data)?result.data:[];rows.push(...batch);
+  if(!Array.isArray(result?.data))return {data:null,error:{code:'INVALID_ARCHIVE_RESPONSE',message:'El historial archivado no devolvió una lista completa.'}};
+  const batch=result.data;rows.push(...batch);
   if(batch.length<pageSize)return {data:rows,error:null,orderMode:'stable'};
  }
  return {data:null,error:{code:'ROW_LIMIT',message:'La lista supera el límite seguro de 100.000 pedidos; el archivado queda deshabilitado.'},orderMode:'rpc'};
