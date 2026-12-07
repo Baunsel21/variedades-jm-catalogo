@@ -173,7 +173,7 @@
     const poster = isMobileViewport ? mobileImage || desktopImage : desktopImage || mobileImage;
     const videoType = /\.webm$/i.test(new URL(videoUrl || 'https://invalid.example/video.mp4').pathname) ? 'video/webm' : 'video/mp4';
     const picture = videoUrl
-      ? `<video class="homepage-slide-video" data-homepage-video="true" muted loop playsinline preload="metadata"${poster ? ` poster="${html(poster)}"` : ''} aria-hidden="true"><source src="${html(videoUrl)}" type="${videoType}"></video>`
+      ? `<video class="homepage-slide-video" data-homepage-video="true" muted loop playsinline preload="none"${poster ? ` poster="${html(poster)}"` : ''} aria-hidden="true"><source src="${html(videoUrl)}" type="${videoType}"></video>`
       : desktopImage
       ? `<picture>${mobileImage && mobileImage !== desktopImage ? `<source media="(max-width: 760px)" srcset="${html(mobileImage)}">` : ''}<img class="homepage-slide-image" src="${html(desktopImage)}" alt="${html(alt)}" loading="${loading}" decoding="async"${priority}></picture>`
       : '';
@@ -292,6 +292,15 @@
     slider.querySelectorAll('video[data-homepage-video]').forEach((video) => {
       const active = video.closest('[data-home-slide]')?.classList.contains('is-active') === true;
       if (active && canPlay) {
+        if (video.dataset.homepageLoadRequested !== 'true') {
+          video.dataset.homepageLoadRequested = 'true';
+          video.preload = 'metadata';
+          try {
+            if (typeof video.load === 'function') video.load();
+          } catch (_) {
+            video.dataset.homepageLoadRequested = 'false';
+          }
+        }
         const playback = video.play();
         if (playback && typeof playback.catch === 'function') playback.catch(() => {});
       } else {
