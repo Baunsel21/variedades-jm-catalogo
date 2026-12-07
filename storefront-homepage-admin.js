@@ -648,7 +648,9 @@
     const promoPrice = salePrice !== null && Number.isFinite(rawPromoPrice) && rawPromoPrice > 0 && rawPromoPrice < salePrice
       ? rawPromoPrice
       : null;
-    const rawStock = typeof productStockTotal === 'function' ? productStockTotal(product) : null;
+    const rawStock = typeof saleAvailableQuantity === 'function'
+      ? saleAvailableQuantity(product)
+      : typeof productStockTotal === 'function' ? productStockTotal(product) : null;
     const stock = Number.isSafeInteger(rawStock) && rawStock >= 0 ? rawStock : null;
     return {
       name: String(product.name || product.product_name || product.title || product.code || 'Producto sin nombre'),
