@@ -53,4 +53,12 @@ assert.match(whatsappBlock, /@media\s*\(max-width:\s*760px\)[\s\S]*?\.waHelpIcon
 assert.match(visualCss, /\.waHelpFloat:focus-visible/,
   'WhatsApp help control must keep a visible keyboard focus indicator');
 
+// Failed or missing remote photos should degrade into branded, accessible placeholders.
+assert.match(homepageCss, /\.homepage-image-fallback\s*\{[\s\S]*?display:\s*grid/);
+assert.match(homepageCss, /\.homepage-slide-image-fallback\s*\{[\s\S]*?position:\s*absolute[\s\S]*?inset:\s*0/);
+assert.match(homepageCss, /\.homepage-category-image-fallback\s*\{[\s\S]*?height:\s*136px/);
+assert.match(homepageCss, /\.homepage-product-no-image\s*\{[\s\S]*?place-items:\s*center/);
+assert.match(homepageCss, /@media\s*\(max-width:\s*760px\)[\s\S]*?\.homepage-category-image-fallback\s*\{\s*height:\s*105px/);
+assert.match(homepageCss, /@media\s*\(max-width:\s*390px\)[\s\S]*?\.homepage-category-image-fallback\s*\{\s*height:\s*90px/);
+
 console.log('PASS: Sirevya homepage visual contracts protect ruby categories, responsive product cards, reduced motion and unclipped WhatsApp.');
