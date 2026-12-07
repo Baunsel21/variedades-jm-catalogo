@@ -274,7 +274,7 @@ const videoMarkup = renderBanner({
   image_url: 'https://images.example.test/poster.webp', mobile_image_url: '', alt_text: 'Poster',
   button_label: '', link_type: 'none', sort_order: 0
 }, 0, 1);
-assert.match(videoMarkup, /<video class="homepage-slide-video"[^>]*muted loop playsinline preload="metadata"[^>]*poster="https:\/\/images\.example\.test\/poster\.webp"/);
+assert.match(videoMarkup, /<video class="homepage-slide-video"[^>]*muted loop playsinline preload="none"[^>]*poster="https:\/\/images\.example\.test\/poster\.webp"/);
 assert.match(videoMarkup, /<source src="https:\/\/media\.example\.test\/hero\.mp4" type="video\/mp4">/);
 assert.doesNotMatch(videoMarkup, /\b(?:autoplay|controls)=/i, 'homepage video has no forced or unmuted playback controls');
 const renderMobileBanner = vm.runInNewContext(`(${extractFunction(js, 'bannerMarkup')})`, {
@@ -434,6 +434,45 @@ const reducedMotionToggle = vm.runInNewContext(`(() => {
 })()`);
 assert.deepEqual(JSON.parse(JSON.stringify(reducedMotionToggle)), { autoplayPausedByUser: false, syncCount: 0 },
   'manual toggle must not override the operating-system reduced-motion preference');
+const videoLoadState = vm.runInNewContext(`(() => {
+  let sliderInViewport = false;
+  let autoplayPausedByUser = false;
+  let loadCount = 0;
+  let playCount = 0;
+  let pauseCount = 0;
+  let reducedMotion = false;
+  const video = {
+    dataset: {},
+    preload: 'none',
+    closest: () => ({ classList: { contains: () => true } }),
+    load() { loadCount += 1; },
+    play() { playCount += 1; return Promise.resolve(); },
+    pause() { pauseCount += 1; }
+  };
+  const slider = { querySelectorAll: () => [video] };
+  const document = { hidden: false };
+  function node(id) { return id === 'homepageSlider' ? slider : null; }
+  function reducedMotionEnabled() { return reducedMotion; }
+  ${extractFunction(js, 'syncVideoPlayback')}
+  syncVideoPlayback();
+  const deferredOffscreen = { loadCount, playCount, pauseCount, preload: video.preload };
+  sliderInViewport = true;
+  syncVideoPlayback();
+  const firstVisiblePlay = { loadCount, playCount, pauseCount, preload: video.preload };
+  syncVideoPlayback();
+  const repeatedSync = { loadCount, playCount };
+  autoplayPausedByUser = true;
+  syncVideoPlayback();
+  const manualPause = { loadCount, playCount, pauseCount };
+  return { deferredOffscreen, firstVisiblePlay, repeatedSync, manualPause };
+})()`);
+assert.deepEqual(JSON.parse(JSON.stringify(videoLoadState)), {
+  deferredOffscreen: { loadCount: 0, playCount: 0, pauseCount: 1, preload: 'none' },
+  firstVisiblePlay: { loadCount: 1, playCount: 1, pauseCount: 1, preload: 'metadata' },
+  repeatedSync: { loadCount: 1, playCount: 2 },
+  manualPause: { loadCount: 1, playCount: 2, pauseCount: 2 }
+}, 'Hero videos load metadata only on the active visible slide and only once');
+
 assert.match(js, /function syncVideoPlayback\(\)[\s\S]*?!reducedMotionEnabled\(\)[\s\S]*?video\.pause\(\)/,
   'video playback must pause for reduced-motion users and inactive slides');
 assert.match(js, /section\.sort_order/);
