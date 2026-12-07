@@ -57,6 +57,7 @@ assert.ok(rendererStart >= 0 && rendererEnd > rendererStart, 'Sandbox category r
 const categoryRenderer = sandbox.slice(rendererStart, rendererEnd);
 assert.match(categoryRenderer, /data-mobile-category=/);
 assert.match(categoryRenderer, /aria-pressed=/, 'selected category is announced to assistive technology');
+assert.match(sandbox, /id="mobileMenuCategories" class="mobileMenuCategories" role="group" aria-label="Categorías disponibles"/, 'category toggles are exposed as a named accessible group');
 assert.doesNotMatch(categoryRenderer, /[✦★☆⭐]/, 'category names have no decorative stars or icons');
 
 const selectionStart = sandbox.indexOf('function selectCategoryFromMenu(');
