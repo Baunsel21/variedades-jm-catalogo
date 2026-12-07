@@ -506,6 +506,47 @@ assert.equal(fallbackProductPreviewData('product-real').stock, 6,
 assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-removed'))), {
   name: 'Producto no disponible en el catálogo', imageUrl: '', salePrice: null, promoPrice: null, stock: null
 }, 'stale IDs must not be presented as a valid catalog product');
+// Product preview gallery is loaded once in batches from the optional, read-only product_images table.
+assert.match(editor, /async function loadProductGalleryForPreview\(context\)/);
+assert.match(editor, /\.from\('product_images'\)[\s\S]*?\.in\('product_id', batch\)/);
+assert.match(editor, /state\.productGalleryByProduct/);
+assert.match(editor, /state\.productGalleryContextKey !== context\.key/);
+const galleryLoaderSource = extractAsyncFunction(editor, 'loadProductGalleryForPreview');
+const galleryLoaderState = {
+  data: { sections: [{ product_ids: ['11111111-1111-4111-8111-111111111111'] }] },
+  preview: true, contextKey: 'admin:epoch-1', operation: 7,
+  productGalleryByProduct: new Map(), productGalleryLoadedIds: new Set(),
+  productGalleryContextKey: 'admin:epoch-1', productGalleryLoadPromise: null, productGalleryNote: ''
+};
+let galleryQueryCount = 0;
+const galleryContext = { key: 'admin:epoch-1', isCurrent: () => true };
+const galleryLoader = vm.runInNewContext(`(${galleryLoaderSource})`, {
+  state: galleryLoaderState,
+  sb: { from: table => ({
+    select: columns => ({
+      in: (column, ids) => ({
+        order: (field, options) => ({
+          range: async (start, end) => {
+            galleryQueryCount += 1;
+            return { data: [{ product_id: ids[0], image_path: 'products/11111111-1111-4111-8111-111111111111/gallery/one.webp', sort_order: 0 }], error: null };
+          }
+        })
+      })
+    })
+  }) },
+  isSandboxProject: () => true,
+  assertAdminContext: async () => {},
+  isUuid: value => /^[0-9a-f-]{36}$/i.test(String(value)),
+  isOptionalProductGalleryTableMissing: () => false
+});
+const galleryLoaded = await galleryLoader(galleryContext);
+assert.equal(galleryLoaded, true);
+assert.deepEqual([...galleryLoaderState.productGalleryByProduct.entries()], [
+  ['11111111-1111-4111-8111-111111111111', ['products/11111111-1111-4111-8111-111111111111/gallery/one.webp']]
+]);
+assert.equal(galleryLoaderState.productGalleryLoadedIds.has('11111111-1111-4111-8111-111111111111'), true);
+assert.equal(galleryQueryCount, 1, 'selected product gallery references are fetched with one batched query');
+
 const previewSource = extractFunction(editor, 'renderPreview');
 assert.match(previewSource, /productPreviewData\(id\)/);
 assert.match(previewSource, /image\.src = data\.imageUrl/);
