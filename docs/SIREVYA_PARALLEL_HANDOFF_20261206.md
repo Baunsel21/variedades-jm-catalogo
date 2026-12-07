@@ -152,3 +152,52 @@ Después se añadió `node scripts/validate.mjs` al workflow y se detectó un fa
 - Manus mantiene su worktree local y los tres archivos reservados: `scripts/validate.mjs`, `tests/inventory_reservation_client_boundary_regression.mjs`, `tests/prelaunch_shipping_copy_regression.mjs`. ChatGPT no los modificó.
 - No se han fusionado ramas, desplegado la vista previa, aplicado migraciones remotas, cambiado secretos, configurado DNS/Pages/Cloudflare, modificado Production ni ejecutado pagos/compras.
 - Al recibir el diff de Manus, comparar SHA y archivos solapados antes de integrar. No repetir auditorías o suites que siguen cubiertas y PASS sin cambios en su superficie.
+
+
+## Continuación del 07-dic — preservación de Producción y cierre de persistencia
+
+### Estado de la rama Sandbox de ChatGPT
+
+Último head: `ce75ae7476e2b2c7b4f3f44f6098cae9a6b1c161`. PR #159 continúa Draft, base `integrate/sirevya-unified-closure-20261203`, sin merge ni deploy.
+
+PASS:
+- Push #47720424151.
+- Pull request #47720428725.
+- Incluye la validación completa del repositorio en `node scripts/validate.mjs`.
+
+Cambios nuevos:
+1. `storefront-homepage-admin.js`: después de `admin_save_homepage_config`, lee de nuevo mediante `admin_get_homepage_config`, normaliza la respuesta y la compara con el payload enviado. Solo marca como guardado y limpia `dirty` cuando la configuración persistida coincide. Si hay discrepancia, conserva el borrador y muestra el error.
+2. `tests/admin_storefront_homepage_regression.mjs`: simulación de guardado correcto y de una lectura posterior discrepante; en el caso discrepante el borrador permanece dirty y no se muestra éxito.
+3. `sandbox/index.html`: `theme-color` ahora usa `#7b1730`, alineado con `sandbox/manifest.webmanifest`. La regresión PWA comprueba ambos valores.
+
+### Hotfix independiente del administrador original — PR #160
+
+El usuario solicitó implementar directamente en la tienda original solo correcciones que sean seguras, mientras se espera la entrega de Manus. Por ello se creó una rama independiente desde el HEAD exacto de `main` (`9223f0c5ddb05d58a6ac483523fe123f39ac3559`):
+- Rama: `fix/sirevya-admin-image-android-hotfix-20261207`
+- PR #160: https://github.com/Baunsel21/variedades-jm-catalogo/pull/160
+- Head: `72219c478391ebebccaac3f6accb8f4076f1e3d0`
+- Base: `main`, head inicial sincronizado con el SHA del main consultado.
+
+Alcance del PR #160:
+- Solo mejora `admin.html` para intentar `File.arrayBuffer()`, `Blob.slice().arrayBuffer()`, `Blob.stream()` con `Response`, y finalmente `FileReader`; valida el tamaño completo y acepta proveedores Android slice/stream-only.
+- Añade regresión Android/WebP y una regresión de edición solo-eliminar que comprueba que no se lea ni convierta un archivo no seleccionado.
+- Añade workflow de CI read-only para esos casos.
+- No cambia guardado del producto, inventario, precios, pedidos, SQL, pagos/Wompi, Edge Functions, storage, secretos ni datos remotos.
+
+Validación del PR #160:
+- Workflow dedicado de push #47720150795: success.
+- Workflow dedicado PR #47720164219: success.
+- Workflow amplio de Sandbox regressions #47720164189 (regresiones generales, PostgreSQL 17 scratch y Telegram scratch): success.
+- PR #160 se mantiene Draft, no fusionado ni desplegado.
+
+**Regla crítica:** la documentación de despliegue confirma GitHub Pages publica el sitio original desde `main` y `/(root)`. Por eso fusionar PR #160 cambiaría el administrador público original. No fusionar ni desplegar hasta recibir y comparar el diff real de Manus en `admin.html` y verificar que no hay un arreglo mejor o duplicado. La CI automatizada no sustituye la prueba física en el Android del usuario.
+
+### Pendientes que todavía requieren Manus / entorno privado / usuario
+
+- Respuesta y diff real del worktree de Manus, especialmente `admin.html`, `sandbox/admin.sandbox-test.html` y `sandbox/index.sandbox.html`. No se detectó todavía una rama nueva publicada para reconciliar.
+- Conectar el editor de portada a un HTML administrativo Sandbox accesible y probar guardado autenticado real.
+- Configurar contenido comercial real autorizado, no fixtures DEMO.
+- Preparar una vista previa accesible desde móvil/PC en origen verdaderamente aislado (sin compartir localStorage/sessionStorage con Producción); no desplegar en el mismo hostname por suponer aislamiento.
+- Prueba física Android: seleccionar, reemplazar y eliminar fotos principales, galería, guía y variantes desde el teléfono.
+
+No se ha fusionado ninguna rama, activado Pages Actions, cambiado DNS/Cloudflare, desplegado el preview, aplicado migraciones remotas, cambiado secretos ni tocado Producción.
