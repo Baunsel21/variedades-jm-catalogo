@@ -433,7 +433,7 @@ assert.ok(editor.includes('async function snapshotHomepageVideoFile(file, mimeTy
 assert.ok(editor.includes('const snapshot = await snapshotHomepageVideoFile(file, mimeType)'));
 assert.match(editor, /const objectPath = `homepage-video\/\$\{context\.userId\}\/\$\{crypto\.randomUUID\(\)\}\.\$\{details\.extension\}`/);
 assert.match(editor, /sb\.storage\.from\(VIDEO_UPLOAD_BUCKET\)/);
-assert.ok(editor.includes('storage.upload(objectPath, details.file, {')); 
+assert.ok(editor.includes('storage.upload(objectPath, details.file, {'));
 assert.match(editor, /adminSessionAuthorized/);
 assert.match(editor, /row\.media_type !== 'video'/);
 assert.match(editor, /assertAdminContext\(context\)/);
