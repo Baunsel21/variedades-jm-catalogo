@@ -353,3 +353,13 @@ Durante la primera validación se encontraron dependencias de compatibilidad que
 
 El diff de `admin.html` en PR #159 y PR #160 fue comparado: el bloque de lectura/snapshot Android es idéntico en ambos. PR #160 sigue siendo el hotfix mínimo contra `main`; PR #159 lo lleva como parte de la rama de integración. Mantener ambos Draft y decidir la ruta de integración una sola vez para no aplicar dos veces el mismo cambio. No fusionar ambos de manera acumulativa sin reconciliar primero el archivo compartido.
 
+### Validación final del aislamiento de almacenamiento
+
+- Head de código: `7155b85d1d0f6454b90a2d461d1cd2c20872a38a`.
+- Push workflow #47728552001: **success**.
+- `homepage-admin-regression`: **success**, incluida la prueba nueva de namespace, las regresiones existentes de favoritos/Wompi/COD y `node scripts/validate.mjs`.
+- `homepage-sql-scratch`: **success** en PostgreSQL 17.
+- Los dos contratos de CI quedaron verdes después de preservar las declaraciones literales de Production que requieren las pruebas existentes.
+
+PR #159 sigue Draft; PR #160 sigue Draft. No hubo merge, deploy, migraciones remotas, cambios de secretos ni mutaciones de Producción.
+
