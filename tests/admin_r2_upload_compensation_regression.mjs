@@ -88,6 +88,43 @@ const legacyCodReference = await api.cleanup(productId, [key], () => true);
 assert.deepEqual(Array.from(legacyCodReference.referenced), [key], 'legacy COD order JSON image_path snapshots must preserve the R2 object');
 assert.equal(api.state.deleteCalls, 0, 'legacy COD image snapshots must block physical deletion');
 
+api.setPages({ products: { 0: emptyProducts }, product_images: { 0: emptyGallery } });
+api.setOrders(
+  { wompi: { data: [{ id: 'corrupt-wompi-order', items: '[{"image_url":' }], error: null },
+    cod: { data: [], error: null } },
+  { data: [], error: null },
+);
+const corruptWompiSnapshot = await api.cleanup(productId, [key], () => true);
+assert.deepEqual(Array.from(corruptWompiSnapshot.referenced), [key],
+  'an unparseable JSON-looking historical order snapshot must be treated as unknown and preserve the R2 object');
+assert.equal(api.state.deleteCalls, 0, 'corrupt Wompi snapshot must never authorize physical deletion');
+
+api.setPages({
+  products: { 0: { data: [{ id: 'p-corrupt', image_url: '', size_guide_image: '', variants: '[{"color":"Rojo","image_path":' }], error: null } },
+  product_images: { 0: emptyGallery },
+});
+api.setOrders(
+  { wompi: { data: [], error: null }, cod: { data: [], error: null } },
+  { data: [], error: null },
+);
+const corruptVariants = await api.cleanup(productId, [key], () => true);
+assert.deepEqual(Array.from(corruptVariants.referenced), [key],
+  'malformed variant JSON must not be interpreted as proof that no variant references the image');
+assert.equal(api.state.deleteCalls, 0, 'malformed variant JSON must fail closed');
+
+api.setPages({
+  products: { 0: emptyProducts },
+  product_images: { 0: emptyGallery },
+});
+api.setOrders(
+  { wompi: { data: [], error: null }, cod: { data: [], error: null } },
+  { data: [{ order_data: '{"items":[{"image_url":' }], error: null },
+);
+const corruptArchiveSnapshot = await api.cleanup(productId, [key], () => true);
+assert.deepEqual(Array.from(corruptArchiveSnapshot.referenced), [key],
+  'an unparseable archived JSON snapshot must preserve the R2 object');
+assert.equal(api.state.deleteCalls, 0, 'corrupt archive snapshot must never authorize physical deletion');
+
 api.setPages({
   products: { 0: emptyProducts },
   product_images: { 0: { data: null, error: { code: '42P01', message: 'optional product_images table is missing' } } },
