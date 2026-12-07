@@ -567,6 +567,7 @@ body{background:linear-gradient(180deg,#fffaf0 0%,#fff6e6 55%,#f8ecd7 100%);colo
 .marketplaceSort select{appearance:auto;min-width:0;width:100%;max-width:190px;padding:1px 14px 1px 0;border:0;border-radius:0;background:transparent;color:#393138;font-size:12px;font-weight:650;white-space:nowrap}
 .marketplaceToolbar .count{grid-column:1/-1;margin:0;padding:5px 10px;text-align:right;background:#fcfafb;border-top:1px solid #f1ecef;font-size:11px;color:#8b8186}
 .catalogQuickActions{display:flex;align-items:center;gap:7px;min-width:0;flex:0 1 auto}
+.filterPanel .catalogCommercialFilters,.filterPanel .catalogActiveFilters{grid-column:1/-1}
 .catalogFilterToggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:32px;padding:6px 11px;border:1px solid #e6d9dd;border-radius:999px;background:#fff;color:#7b1730;font-size:12px;font-weight:650;line-height:1;white-space:nowrap;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
 .catalogFilterToggle svg{width:15px;height:15px;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
 .catalogFilterToggle[aria-expanded="true"],.catalogFilterToggle.has-active-filters{background:#fbf3f5;border-color:#cdaab4;color:#7b1730}
@@ -4689,7 +4690,7 @@ function applyFilterCategory(value){
  selectCategory(value||'');
 }
 function syncPriceOrderFromSort(){
- // El selector único del menú controla los órdenes generales y por precio.
+ // El selector único del panel de filtros controla los órdenes generales y por precio.
  return $('sort')?.value||'recent';
 }
 function applyPriceOrder(value){
