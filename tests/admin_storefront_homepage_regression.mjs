@@ -233,7 +233,7 @@ const videoFunctions = await vm.runInNewContext(`(async () => {
   return videoFileDetails;
 })()`, {
   MAX_VIDEO_BYTES: 20 * 1024 * 1024,
-  Uint8Array, File: TestHomepageVideoFile, Date
+  ArrayBuffer, Uint8Array, File: TestHomepageVideoFile, Date
 });
 const mp4Bytes = Uint8Array.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0, 0, 0, 0, 1, 2, 3, 4]);
 const webmBytes = Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4]);
