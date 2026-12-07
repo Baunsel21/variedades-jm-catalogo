@@ -1144,12 +1144,9 @@
     const sectionTitle = element('h4', 'Secciones visibles');
     const sectionGrid = element('div');
     sectionGrid.className = 'homepage-admin-preview-section-list';
-    const visibleSections = state.data.sections
-      .filter(row => row.active && SECTION_KEYS.includes(row.key) && ['rail', 'grid'].includes(row.layout))
-      .sort((a, b) => sortByConfiguredOrder(a, b) || SECTION_KEYS.indexOf(a.key) - SECTION_KEYS.indexOf(b.key))
-      .map(row => ({ row, products: previewSectionProducts(row) }));
-    if (!visibleSections.length) sectionGrid.append(emptyMessage('No hay secciones visibles con productos comerciales disponibles.'));
-    visibleSections.forEach(({ row, products: previewProducts }) => {
+    const visibleSections = state.data.sections.filter(row => row.active).sort((a, b) => a.sort_order - b.sort_order);
+    if (!visibleSections.length) sectionGrid.append(emptyMessage('No hay secciones visibles.'));
+    visibleSections.forEach(row => {
       const item = element('article');
       item.className = 'homepage-admin-preview-section';
       const sectionHead = element('div');
@@ -1160,7 +1157,8 @@
       item.append(sectionHead);
       const products = element('div');
       products.className = `homepage-admin-preview-products${row.layout === 'grid' ? '' : ' is-rail'}`;
-      previewProducts.forEach(({ id, data }) => {
+      row.product_ids.slice(0, row.product_limit).forEach(id => {
+        const data = productPreviewData(id);
         const product = element('article');
         product.className = 'homepage-admin-preview-product';
         if (data.imageUrl) {
