@@ -4203,8 +4203,10 @@ function adminOrderSnapshotReferencesKey(value,key,seen=[]){
  if(!value)return false;
  if(typeof value==='string'){
   const raw=value.trim();
-  if((raw.startsWith('{')&&raw.endsWith('}'))||(raw.startsWith('[')&&raw.endsWith(']'))){
-   try{return adminOrderSnapshotReferencesKey(JSON.parse(raw),key,seen)}catch{return false}
+  // A JSON-looking historical payload that cannot be parsed is not proof that
+  // the object is unused. Preserve the R2 key rather than treating corruption as absence.
+  if(raw.startsWith('{')||raw.startsWith('[')){
+   try{return adminOrderSnapshotReferencesKey(JSON.parse(raw),key,seen)}catch{return true}
   }
   return false;
  }
@@ -4227,7 +4229,13 @@ function adminOrderSnapshotReferencesKey(value,key,seen=[]){
 }
 function adminProductImageRowReferencesKey(row,key){
 	 if(!row||!key)return false;
-	 return [row.image_url,row.size_guide_image,...parseVariants(row.variants).map(variant=>variant.image_path)]
+	 const rawVariants=row.variants;
+	 // Invalid or unexpected variant data may still contain a live image_path. A
+	 // malformed snapshot must block physical deletion until the product is repaired.
+	 if(typeof rawVariants==='string'&&rawVariants.trim()){
+	  try{if(!Array.isArray(JSON.parse(rawVariants)))return true}catch{return true}
+	 }else if(rawVariants!=null&&!Array.isArray(rawVariants))return true;
+	 return [row.image_url,row.size_guide_image,...parseVariants(rawVariants).map(variant=>variant.image_path)]
 	  .some(value=>imageObjectKey(value)===key);
 }
 async function adminProductImageHasReference(imagePath,isCurrent=()=>true){
