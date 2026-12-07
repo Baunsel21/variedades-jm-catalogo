@@ -24,6 +24,7 @@
     preview: false,
     contextKey: '',
     operation: 0,
+    revision: 0,
     uploadKeys: new Set(),
     categoryLoadMessage: '',
     message: '',
@@ -1068,6 +1069,7 @@
   }
 
   function markDirty() {
+    state.revision += 1;
     state.dirty = true;
     if (!state.loading && !state.saving && state.loaded && state.migrationReady) setStatus('Hay cambios locales pendientes de guardar.', '');
     if (state.preview) renderPreview();
@@ -1437,6 +1439,7 @@
     let payload;
     try { payload = buildPayload(); }
     catch (error) { setStatus(error.message || 'Revisa los campos antes de guardar.', 'err'); return; }
+    const startingRevision = state.revision;
     const operation = ++state.operation;
     state.saving = true;
     setStatus('Verificando autorización y guardando la configuración…', '');
@@ -1461,6 +1464,15 @@
       }
       await assertAdminContext(context);
       if (!context.isCurrent() || operation !== state.operation) return;
+      if (state.revision !== startingRevision || state.uploadKeys.size > 0) {
+        // The submitted snapshot is persisted, but edits/uploads made while it was
+        // in flight belong to a newer local revision and must never be overwritten.
+        state.dirty = true;
+        state.migrationReady = true;
+        renderEditors();
+        setStatus('La versión enviada se guardó. Hay cambios nuevos o cargas todavía pendientes; revísalos y pulsa Guardar nuevamente.', '');
+        return;
+      }
       state.data = persistedConfig;
       state.dirty = false;
       state.migrationReady = true;
