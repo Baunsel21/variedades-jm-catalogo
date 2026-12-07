@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/r2_image_deletion_scratch_setup.sql"
-MIGRATION = ROOT / "supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261207022000_sandbox_r2_image_deletion_serialization.sql"
+MIGRATION = ROOT / "supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261207033159_sandbox_r2_image_deletion_serialization.sql"
 ADMIN = "11111111-1111-1111-1111-111111111111"
 NON_ADMIN = "22222222-2222-2222-2222-222222222222"
 SUPERVISOR = ["sudo", "-n", "-u", "postgres"]

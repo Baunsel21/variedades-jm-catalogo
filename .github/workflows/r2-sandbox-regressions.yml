@@ -8,7 +8,7 @@ on:
       - '.github/workflows/r2-sandbox-regressions.yml'
       - 'infra/cloudflare/sirevya-images-sandbox.mjs'
       - 'infra/cloudflare/sirevya-images-sandbox.bindings.json'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261207022000_sandbox_r2_image_deletion_serialization.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261207033159_sandbox_r2_image_deletion_serialization.sql'
       - 'tests/fixtures/r2_image_deletion_scratch_setup.sql'
       - 'tests/r2_image_deletion_postgres_scratch.py'
       - 'tests/sirevya_images_sandbox_worker_regression.mjs'

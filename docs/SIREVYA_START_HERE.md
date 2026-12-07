@@ -21,9 +21,8 @@ El CONTEXTO MAESTRO es la fuente canónica de objetivos, decisiones, arquitectur
 - PR principal: [#159 — Draft](https://github.com/Baunsel21/variedades-jm-catalogo/pull/159), abierto, no fusionado.
 - Rama: `assist/sirevya-homepage-admin-layout-preview-20261206`.
 - Base: `integrate/sirevya-unified-closure-20261203`.
-- HEAD de código verificado en esta continuación: `8abda2e10509a1cf2c76257fb4d570baa5642aaa`.
-- Push run [#47738022765](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47738022765) y PR run [#47738028152](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47738028152): **SUCCESS** en `homepage-admin-regression` y `homepage-sql-scratch` para HEAD `8abda2e`.
-- El gate `r2-sandbox-regressions` pasó en el HEAD previo `fa92539a` (run [#47742504925](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47742504925)): 36/36 pruebas Worker y PostgreSQL 17 scratch PASS. No se repitió tras los commits visuales posteriores porque no modificaron Worker ni migración.
+- HEAD remoto verificado al iniciar esta continuación: `07ffae6aa14ecf18ee740a5f2366e061a11041ca`; la rama y el worktree estaban limpios.
+- GitHub Actions para ese SHA remoto: **5/5 PASS**, incluido [el workflow R2](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47743099595). El ajuste de manifiestos descrito aquí aún no se ha publicado ni tiene CI remoto nuevo.
 - PR Android separado: [#160 — Draft](https://github.com/Baunsel21/variedades-jm-catalogo/pull/160), base `main`. Se solapa con #159 en `admin.html`; no integrar ambos acumulativamente.
 
 ## Hecho y verificado
@@ -36,26 +35,26 @@ El CONTEXTO MAESTRO es la fuente canónica de objetivos, decisiones, arquitectur
 - Favoritos: filtro oculto con cero elementos, visible después del primer favorito.
 - Fallbacks visuales para imágenes ausentes o fallidas.
 - Aislamiento de claves de navegador Production/Sandbox para favoritos, COD y promociones; claves legacy de Producción preservadas.
-- Worker R2 Sandbox y migración de guard/lock versionados en la rama; 36 regresiones de Worker y PostgreSQL 17 scratch verifican concurrencia, referencias, leases, permisos y fallos fail-closed.
-- El Worker restringe CORS al origen exacto de preview previsto y la ruta de borrado individual exige coincidencia exacta; regresión adicional rechaza rutas parecidas.
+- Worker R2 Sandbox y migración de guard/lock versionados en la rama; las regresiones de Worker y PostgreSQL 17 scratch cubren concurrencia, referencias, leases, permisos y fallos fail-closed.
+- Worker `sirevya-images-sandbox` desplegado exclusivamente en Sandbox: versión 2 `74272adf-4abf-495c-a756-2802cd295520`, 100% de tráfico; el módulo activo coincide byte por byte (23.049 bytes, SHA-256 `6b37fcfe1b218e82b851f96a7a78b8139ba301c2d3c89fafb44f2b88fb147342`). `/health` respondió 200 con el proyecto y bucket Sandbox.
+- El Worker restringe CORS al origen exacto de Preview (preflight permitido 204; origen parecido rechazado 403); la ruta administrativa exacta exige autenticación (401 sin token) y una ruta parecida se rechaza (405).
 - El editor de portada ya carga y guarda mediante RPC administrativas autenticadas, vuelve a leer la configuración persistida y compara el resultado antes de confirmar. La vista previa local incluye mapa DEMO no publicable.
 - Mejoras posteriores: control de filtros real en el catálogo, corazones de favoritos y marca WhatsApp corregidos, fallbacks accesibles de imágenes rotas/ausentes, drawer móvil con `aria-pressed` y retorno de foco.
-- CI de push y ambos gates principales de PR #159 aprobados en HEAD `8abda2e`.
+- CI remoto verificado en HEAD `07ffae6`: 5/5 checks aprobados, incluidos los gates de portada y la regresión R2.
 
 ## Pendientes reales — no declarar el proyecto terminado
 
-1. Aplicar la migración R2 `20261207022000` mediante el flujo oficial de migraciones de Sandbox. **No está aplicada**: la consulta de solo lectura confirma que aún no existen el esquema privado, las tablas de estado ni los RPC de claim.
-2. Desplegar el Worker `sirevya-images-sandbox` con el binding exclusivo `sirevya-sandbox-images` y verificar `/health`; todavía no hay evidencia de despliegue desde esta sesión.
-3. Ejecutar PUT/DELETE autenticado real en R2 Sandbox después de aplicar migración y desplegar Worker.
-4. Prueba física Android: seleccionar, reemplazar y eliminar imágenes principales, galerías, guías y variantes.
-5. Revisar y conciliar el HTML privado del administrador Sandbox que Manus no versionó aquí.
-6. Verificar el guardado y la lectura autenticada de la portada desde el administrador privado en navegador real.
-7. Crear preview realmente aislado por origen, no solo `/sandbox/` en el mismo origen.
-8. Cargar contenido comercial real aprobado; no mostrar SKU sintéticos ni inventar productos/promociones.
+1. La migración R2 ya estaba aplicada exclusivamente en Sandbox como versión remota `20261207033159_sandbox_r2_image_deletion_serialization`; el archivo local se alineó a ese prefijo y conserva exactamente el mismo SQL (SHA-256 `73735ea916056047c91e97b657b8d73c254115bf1606f3a6e5e9a3cdd67b072c`). No se reaplicó.
+2. Ejecutar PUT/DELETE autenticado real en R2 Sandbox con objeto sintético: **pendiente**, porque esta sesión no dispone de una sesión administrativa ni de autorización para crear una referencia de prueba. Las pruebas de HTTP hechas fueron negativas y no tocaron R2.
+3. Prueba física Android: seleccionar, reemplazar y eliminar imágenes principales, galerías, guías y variantes.
+4. Revisar y conciliar el HTML privado del administrador Sandbox que Manus no versionó aquí.
+5. Verificar el guardado y la lectura autenticada de la portada desde el administrador privado en navegador real.
+6. Crear preview realmente aislado por origen, no solo `/sandbox/` en el mismo origen.
+7. Cargar contenido comercial real aprobado; no mostrar SKU sintéticos ni inventar productos/promociones.
 
 ## Límites
 
-No merge, deploy, publicación, Pages/DNS/Cloudflare ni migraciones remotas por el conector de esta sesión. La migración R2 se validó en scratch y el preflight de esquema Sandbox pasó en lectura; su aplicación debe realizarse con el flujo oficial y revisión final de Manus. No tocar secretos, Wompi/pagos, compras, pedidos, reservas ni inventario. No tocar Producción. No sobrescribir archivos privados de Manus; integrar diffs por hunks. No confundir CI simulada con prueba física o con validación del entorno real.
+No merge, publicación de la tienda, Pages/DNS ni despliegue a Producción. En esta continuación se desplegó solamente el Worker Sandbox `sirevya-images-sandbox`; la migración ya aplicada no se volvió a ejecutar. No hubo PUT/DELETE autenticado ni operación de objeto R2. No tocar secretos, Wompi/pagos, compras, pedidos, reservas ni inventario. No tocar Producción. No sobrescribir archivos privados de Manus; integrar diffs por hunks. No confundir CI remota previa con las pruebas scratch o con una prueba física Android.
 
 ## Para Manus
 
