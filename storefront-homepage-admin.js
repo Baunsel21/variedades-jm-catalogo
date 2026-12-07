@@ -154,13 +154,21 @@
     input.dataset.field = field;
     const row = state.data?.[kind]?.[index];
     const rowId = kind === 'banners' ? row?.id : row?.category_id;
-    input.disabled = !isSandboxProject() || typeof window.prepareProductImageForUpload !== 'function' || state.uploadKeys.has(`${kind}:${rowId}:${field}`);
-    if (!isSandboxProject()) input.title = 'Carga deshabilitada fuera del proyecto Sandbox autorizado.';
-    if (typeof window.prepareProductImageForUpload !== 'function') input.title = 'Falta el convertidor obligatorio a WebP.';
+    const sandboxProject = isSandboxProject();
+    const adminContext = currentContext();
+    const converterReady = typeof window.prepareProductImageForUpload === 'function';
+    input.disabled = !sandboxProject || !adminContext || !converterReady || state.uploadKeys.has(`${kind}:${rowId}:${field}`);
+    if (!sandboxProject) input.title = 'Carga deshabilitada fuera del proyecto Sandbox autorizado.';
+    else if (!adminContext) input.title = 'Inicia sesión y verifica permisos administrativos para cargar imágenes.';
+    else if (!converterReady) input.title = 'Falta el convertidor obligatorio a WebP.';
     wrap.append(caption, input);
-    const note = element('small', isSandboxProject()
-      ? 'Se convierte a WebP. La carga queda restringida a administradores Sandbox; las imágenes del catálogo son públicas para poder mostrarlas.'
-      : 'Carga disponible únicamente en el proyecto Sandbox autorizado.');
+    const note = element('small', !sandboxProject
+      ? 'Carga disponible únicamente en el proyecto Sandbox autorizado.'
+      : !adminContext
+        ? 'Inicia sesión como administrador del proyecto Sandbox para habilitar la carga.'
+        : !converterReady
+          ? 'La carga requiere el convertidor obligatorio a WebP.'
+          : 'Se convierte a WebP. La carga queda restringida a administradores Sandbox; las imágenes del catálogo son públicas para poder mostrarlas.');
     note.className = 'homepage-admin-help';
     wrap.append(note);
     return wrap;
