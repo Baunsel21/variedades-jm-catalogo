@@ -1,0 +1,42 @@
+name: Sirevya Production admin Android image hotfix
+
+on:
+  push:
+    branches:
+      - fix/sirevya-admin-image-android-hotfix-20261207
+    paths:
+      - 'admin.html'
+      - 'tests/admin_mobile_image_upload_behavior_regression.mjs'
+      - '.github/workflows/admin-image-android-hotfix.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'admin.html'
+      - 'tests/admin_mobile_image_upload_behavior_regression.mjs'
+      - '.github/workflows/admin-image-android-hotfix.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sirevya-production-admin-image-hotfix-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  production-admin-image-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Android image snapshot, fallback and WebP regression
+        run: node tests/admin_mobile_image_upload_behavior_regression.mjs
+      - name: Verify patch whitespace
+        run: git diff --check
