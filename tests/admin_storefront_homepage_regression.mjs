@@ -368,6 +368,14 @@ assert.doesNotMatch(editor, /sb\.from\(['"]store_settings['"]\)\s*\.\s*(?:insert
 assert.doesNotMatch(editor, /store_settings/i);
 assert.match(editor, /RPCs? must independently enforce server-side admin permission/i);
 
+// Image and video file pickers must be disabled unless the same authorized Sandbox session is current.
+const imagePickerSource = extractFunction(editor, 'makeFileInput');
+const videoPickerSource = extractFunction(editor, 'makeVideoFileInput');
+assert.match(imagePickerSource, /const adminContext = currentContext\(\)/);
+assert.match(imagePickerSource, /input\.disabled = !sandboxProject \|\| !adminContext \|\| !converterReady/);
+assert.match(imagePickerSource, /Inicia sesión y verifica permisos administrativos para cargar imágenes/);
+assert.match(videoPickerSource, /input\.disabled = !isSandboxProject\(\) \|\| !currentContext\(\)/);
+
 // Sandbox storage must keep the existing WebP path intact and isolate bounded, admin-only video uploads.
 assert.match(editor, /const UPLOAD_BUCKET = 'sirevya-sandbox-admin'/);
 assert.match(editor, /const VIDEO_UPLOAD_BUCKET = 'sirevya-sandbox-homepage-video'/);
