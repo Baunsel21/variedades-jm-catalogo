@@ -9,6 +9,7 @@ assert.ok(sandboxHtml.includes('href="/sandbox/manifest.webmanifest"'),
 assert.equal(manifest.start_url, '/sandbox/', 'Sandbox PWA must open inside the Sandbox scope');
 assert.equal(manifest.scope, '/sandbox/', 'Sandbox PWA must remain isolated from the Production root scope');
 assert.equal(manifest.theme_color, '#7b1730', 'installed Sandbox app chrome must use the approved ruby brand color');
+assert.match(sandboxHtml, /<meta name="theme-color" content="#7b1730">/, 'mobile browser chrome must use the same Ruby color as the Sandbox PWA manifest');
 assert.equal(manifest.background_color, '#ffffff', 'installed Sandbox app launch surface must remain clean white');
 assert.equal(manifest.display, 'standalone', 'installed app display mode must remain standalone');
 assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 2, 'PWA icons must remain configured');
