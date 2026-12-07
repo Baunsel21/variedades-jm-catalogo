@@ -97,10 +97,13 @@ assert.equal(isCategoryId('11111111-1111-4111-8111-111111111111'), false, 'categ
 const homepageProducts = [
   { id: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000001', code: 'SBX-WOMPI-001', name: 'Producto Sandbox A' },
   { id: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000002', code: 'SBX-WOMPI-002', name: 'Producto Sandbox B' },
+  { id: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000003', code: 'TEST-CODE-003', name: 'Producto   Sandbox   A' },
+  { id: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000004', code: 'TEST-CODE-004', name: 'Producto Sandbox B colección comercial' },
   { id: '11111111-1111-4111-8111-111111111111', code: 'SKU-REAL-001', name: 'Producto comercial real' }
 ];
 const isCommercialHomepageProduct = vm.runInNewContext(`(${extractFunction(editor, 'isCommercialHomepageProduct')})`, {
-  NON_COMMERCIAL_PRODUCT_CODES: new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002'])
+  NON_COMMERCIAL_PRODUCT_CODES: new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']),
+  NON_COMMERCIAL_PRODUCT_NAMES: new Set(['producto sandbox a', 'producto sandbox b'])
 });
 const isNonCommercialHomepageProductId = vm.runInNewContext(`(${extractFunction(editor, 'isNonCommercialHomepageProductId')})`, {
   productos: homepageProducts,
@@ -111,8 +114,8 @@ const editorProductOptions = vm.runInNewContext(`(${extractFunction(editor, 'pro
   isUuid: value => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || '')),
   isCommercialHomepageProduct
 });
-assert.deepEqual(JSON.parse(JSON.stringify(editorProductOptions().map(row => row.id))), [homepageProducts[2].id],
-  'the editor selector must omit the two Wompi Sandbox test SKUs while retaining real catalog products');
+assert.deepEqual(JSON.parse(JSON.stringify(editorProductOptions().map(row => row.id))), [homepageProducts[3].id, homepageProducts[4].id],
+  'the editor selector must omit exact normalized Wompi Sandbox names/codes while retaining similar commercial catalog products');
 
 const requiredFields = [
   'version', 'slide_interval_ms', 'banners', 'categories', 'sections',
