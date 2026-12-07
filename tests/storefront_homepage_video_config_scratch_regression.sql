@@ -69,6 +69,12 @@ BEGIN
     IF NOT v_blocked THEN RAISE EXCEPTION 'TEST FAILED: unsafe video config was accepted: %',v_bad; END IF;
   END LOOP;
 
+  v_bad:=jsonb_set(v_video,'{categories,0,image_url}',to_jsonb('https://assets.example/category.webp?contact=user@example.com'::text),true);
+  v_saved:=public.admin_save_homepage_config(v_bad);
+  IF v_saved IS DISTINCT FROM v_bad THEN
+    RAISE EXCEPTION 'TEST FAILED: safe @ character in video-config URL query was rejected';
+  END IF;
+
   v_bad:=jsonb_set(v_video,'{sections,1,sort_order}','0'::jsonb,true);
   v_blocked:=false;
   BEGIN
