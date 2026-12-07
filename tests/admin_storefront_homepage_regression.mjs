@@ -383,6 +383,14 @@ assert.match(guardedLoadConfig, /if \(state\.uploadKeys\.size > 0\)[\s\S]*?retur
 assert.match(guardedSaveConfig, /if \(state\.uploadKeys\.size > 0\)[\s\S]*?return;/,
   'public save entry point must reject direct saves while media uploads are pending');
 
+// Public editor entry points must serialize loads, saves and media uploads.
+assert.match(guardedLoadConfig, /if \(state\.saving\)[\s\S]*?return;/,
+  'a configuration reload must not invalidate an in-flight save');
+assert.match(guardedSaveConfig, /if \(state\.saving\)[\s\S]*?return;/,
+  'the public save entry point must reject a duplicate save');
+assert.match(guardedSaveConfig, /if \(state\.loading\)[\s\S]*?return;/,
+  'the public save entry point must not run against a configuration that is still loading');
+
 // A late upload response must never replace a newer manual URL edit.
 const canApplyUploadToField = vm.runInNewContext(`(${extractFunction(editor, 'canApplyUploadToField')})`);
 const uploadFieldDraft = { image_url: 'https://images.example.test/original.webp', video_url: '' };
