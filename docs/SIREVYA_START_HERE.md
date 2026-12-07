@@ -59,3 +59,16 @@ No merge, publicación de la tienda, Pages/DNS ni despliegue a Producción. En e
 ## Para Manus
 
 Usar Manus 2.0. Antes de tocar nada, leer CONTEXTO MAESTRO y BITÁCORA, verificar HEAD y comparar diffs. No repetir lo ya completado. Concentrarse solo en Worker R2, administrador privado Sandbox, preview aislado y pruebas reales Android/R2. Devolver patch/diff exacto, SHA por archivo, evidencia de pruebas y confirmación de que Producción no fue tocada.
+
+
+## Estado de auditoría — 07-dic-2026
+- Organización Supabase Variedades JM: plan Free, dos proyectos activos (límite de dos).
+- Producción `hnlbbtnfmbnbkcgegufa`: ACTIVE_HEALTHY, DB ~43 MB, Supabase Storage ~77.2 MB.
+- Sandbox `xfrxvpzmderenmudegqt`: ACTIVE_HEALTHY, DB ~39 MB, Supabase Storage ~0.05 MB.
+- No aparecieron HTTP 402 en los logs consultados de las últimas 24 h; ambos proyectos están saludables. El panel no expone a esta sesión el consumo mensual exacto de egress, Edge Functions o Realtime; revisar Usage Dashboard y cualquier aviso/grace period anterior.
+- Telegram Producción: enabled/ready, 70 enviados, 2 dead, última entrega 29-nov; Sandbox disabled y outbox vacío. Falta envío real reciente autorizado.
+- WebP: conversión implementada para fotos, galerías, guías y variantes; CI PASS. Falta prueba física Android y subida R2 real.
+- Combos: tablas/RPC/UI implementadas, pero 0 combos configurados en ambos proyectos. Producción tiene 4 categorías y 90 productos; Sandbox solo categoría Sandbox y 2 SKU sintéticos.
+- Wompi Producción: pagos online siguen deshabilitados; 123 pedidos PENDING antiguos, 119 sin intento enlazado al ledger nuevo. Sandbox: 11 APPROVED, 16 PENDING y 6 webhooks procesados. No limpiar ni cancelar pendientes sin conciliación con Wompi.
+- Sin hallazgos críticos de Supabase; persisten avisos del linter sobre funciones SECURITY DEFINER y protección de contraseñas filtradas deshabilitada.
+- PR #159 sigue Draft/no merge; PR #160 sigue Draft y se solapa en `admin.html`. No desplegar ni integrar sin conciliar.
