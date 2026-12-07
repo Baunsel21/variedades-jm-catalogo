@@ -1107,6 +1107,10 @@
     preview.append(sectionTitle, sectionGrid);
   }
 
+  function canApplyUploadToField(row, field, startingValue) {
+    return !!row && String(row[field] ?? '') === String(startingValue ?? '');
+  }
+
   function markDirty() {
     state.revision += 1;
     state.dirty = true;
@@ -1549,10 +1553,11 @@
     }
     const startingRow = state.data?.[kind]?.[index];
     const targetId = kind === 'banners' ? String(startingRow?.id || '') : String(startingRow?.category_id || '');
-    if (!startingRow || !targetId) {
-      setStatus('No se subió ningún archivo: no se encontró la fila de destino del borrador.', 'err');
+    if (!startingRow || !targetId || !['image_url', 'mobile_image_url'].includes(field)) {
+      setStatus('No se subió ningún archivo: no se encontró la fila o el campo de destino del borrador.', 'err');
       return;
     }
+    const startingFieldValue = String(startingRow[field] ?? '');
     const uploadKey = `${kind}:${targetId}:${field}`;
     if (state.uploadKeys.has(uploadKey)) return;
     state.uploadKeys.add(uploadKey);
@@ -1581,6 +1586,7 @@
       const rows = state.data?.[kind];
       const row = Array.isArray(rows) ? rows.find(item => String(kind === 'banners' ? item.id : item.category_id) === targetId) : null;
       if (!row || !['image_url', 'mobile_image_url'].includes(field)) throw new Error('La fila de destino cambió durante la carga. El archivo no se eliminará automáticamente.');
+      if (!canApplyUploadToField(row, field, startingFieldValue)) throw new Error('La URL de esta imagen cambió durante la carga. Se conservó tu edición más reciente; el archivo subido quedó sin asociar y no se eliminará automáticamente.');
       row[field] = publicUrl;
       markDirty();
       renderEditors();
@@ -1678,6 +1684,7 @@
       setStatus('No se subió ningún archivo: selecciona un banner de video válido.', 'err');
       return;
     }
+    const startingVideoUrl = String(startingRow.video_url ?? '');
     if (!crypto?.randomUUID) {
       setStatus('No se subió ningún archivo: este navegador no ofrece crypto.randomUUID() para una ruta segura.', 'err');
       return;
@@ -1710,6 +1717,7 @@
       if (!context.isCurrent() || state.contextKey !== sessionKey) return;
       const row = state.data?.banners?.find(item => String(item.id) === targetId);
       if (!row || row.media_type !== 'video') throw new Error('El banner cambió durante la carga. El video queda sin referencia y no se eliminará automáticamente.');
+      if (!canApplyUploadToField(row, 'video_url', startingVideoUrl)) throw new Error('La URL del video cambió durante la carga. Se conservó tu edición más reciente; el archivo subido quedó sin asociar y no se eliminará automáticamente.');
       row.video_url = publicUrl;
       markDirty();
       renderEditors();
