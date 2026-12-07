@@ -298,11 +298,11 @@ assert.match(js, /document\.hidden/);
 assert.match(js, /prefers-reduced-motion: reduce/);
 assert.match(js, /data-slider-toggle/, 'the carousel exposes a user-operated pause and resume control');
 assert.match(js, /autoplayPausedByUser/, 'manual pause state must govern both slide rotation and video playback');
-assert.match(js, /const canPlay = !document.hidden && !reducedMotionEnabled\\(\\) && !autoplayPausedByUser/,
+assert.match(js, /const canPlay = !document.hidden && !reducedMotionEnabled\(\) && !autoplayPausedByUser/,
   'the active hero video must pause when the visitor pauses carousel motion');
-assert.match(css, /\\.homepage-slider-toggle:focus-visible/,
+assert.match(css, /\.homepage-slider-toggle:focus-visible/,
   'the pause control must retain a visible keyboard focus indicator');
-assert.match(css, /\\.homepage-slider-toggle\\[hidden\\]\\s*\\{\\s*display:\\s*none\\s*!important/);
+assert.match(css, /\.homepage-slider-toggle\[hidden\]\s*\{\s*display:\s*none\s*!important/);
 
 const pauseToggleState = vm.runInNewContext(`(() => {
   const button = { textContent: '', hidden: false, attributes: {}, setAttribute(name, value) { this.attributes[name] = String(value); } };
