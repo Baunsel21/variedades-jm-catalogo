@@ -127,6 +127,8 @@ jobs:
         run: node tests/storefront_homepage_image_fallback_runtime_regression.mjs
       - name: Run Ruby theme regression
         run: node tests/storefront_ruby_theme_regression.mjs
+      - name: Run minimal catalog card content regression
+        run: node tests/storefront_catalog_card_minimal_content_regression.mjs
       - name: Run homepage dynamic behavior regression
         run: node tests/storefront_homepage_dynamic_regression.mjs
       - name: Run homepage runtime integration regression
