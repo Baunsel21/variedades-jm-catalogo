@@ -201,3 +201,41 @@ Validación del PR #160:
 - Prueba física Android: seleccionar, reemplazar y eliminar fotos principales, galería, guía y variantes desde el teléfono.
 
 No se ha fusionado ninguna rama, activado Pages Actions, cambiado DNS/Cloudflare, desplegado el preview, aplicado migraciones remotas, cambiado secretos ni tocado Producción.
+
+
+## Continuación adicional del 07-dic — snapshot seguro de videos del Hero
+
+Último head de la rama #159: `b61af195648592c34577be49f7208f3d1f36fabf`.
+
+### Mejora de carga MP4/WebM
+
+El editor de banners de video ya no valida únicamente los primeros 12 bytes y después sube directamente el objeto temporal del selector. Ahora:
+- Lee el archivo completo con fallback `File.arrayBuffer → Blob.slice().arrayBuffer → Blob.stream() con Response → FileReader`.
+- Comprueba que el tamaño leído coincide con el tamaño original y rechaza lectura truncada.
+- Crea un `File` estable con MIME validado antes de iniciar Storage.
+- Verifica la firma MP4 (`ftyp`) o WebM (EBML) sobre el snapshot estable.
+- Permite MIME `application/octet-stream` solo como valor genérico de entrada; el tipo MIME de salida se deriva de extensión y firma verificada.
+- Mantiene límite 20 MiB, bucket separado de Sandbox, ruta de usuario, control de sesión y revisión del proyecto `xfrxvpzmderenmudegqt`.
+
+La carga del bucket usa ahora `details.file` (snapshot verificado), no el objeto temporal original.
+
+### Pruebas nuevas
+
+`tests/admin_storefront_homepage_regression.mjs` cubre:
+- MP4 y WebM válidos.
+- Firma falsa.
+- Extensión/MIME contradictorios.
+- Límite de 20 MiB.
+- Proveedor Android con `arrayBuffer()` fallido recuperado mediante `slice()`.
+- Proveedor que solo expone `stream()`.
+- MIME genérico inferido correctamente tras verificar la firma.
+- Rechazo de lecturas truncadas.
+- Contrato estático de que el upload usa el snapshot, no `sourceFile`.
+
+### CI
+
+- Push #47721230315: **success**.
+- PR #47721235154: **success**.
+- Incluye regresiones de portada, imágenes, Wompi, inventario, envíos, Telegram, SEO y validador estático completo.
+
+No se alteró el HTML privado del administrador, el catálogo real, la migración de video, el bucket remoto, las credenciales ni Producción. Esta mejora sigue en la rama aislada Sandbox y no se ha desplegado.
