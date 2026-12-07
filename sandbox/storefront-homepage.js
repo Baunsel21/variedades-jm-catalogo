@@ -15,6 +15,7 @@
   let sliderHovered = false;
   let sliderFocused = false;
   let autoplayPausedByUser = false;
+  let sliderInViewport = true;
   let reducedMotionQuery = null;
 
   try {
@@ -204,6 +205,7 @@
     syncSliderFocusState(slider);
     if (!banners.length) sliderHovered = false;
     if (banners.length) {
+      observeSliderVisibility(slider);
       bindSlider(slider);
       syncAutoplay();
     }
@@ -286,7 +288,7 @@
   function syncVideoPlayback() {
     const slider = node('homepageSlider');
     if (!slider) return;
-    const canPlay = !document.hidden && !reducedMotionEnabled() && !autoplayPausedByUser;
+    const canPlay = !document.hidden && sliderInViewport && !reducedMotionEnabled() && !autoplayPausedByUser;
     slider.querySelectorAll('video[data-homepage-video]').forEach((video) => {
       const active = video.closest('[data-home-slide]')?.classList.contains('is-active') === true;
       if (active && canPlay) {
@@ -322,6 +324,27 @@
     sliderFocused = !!slider && !!document.activeElement && slider.contains(document.activeElement);
   }
 
+  function observeSliderVisibility(slider) {
+    if (!slider || slider.dataset.homepageVisibilityObserved === 'true') return;
+    if (typeof IntersectionObserver !== 'function') {
+      sliderInViewport = true;
+      return;
+    }
+    try {
+      sliderInViewport = false;
+      const observer = new IntersectionObserver((entries) => {
+        const entry = entries.find((item) => item.target === slider);
+        if (!entry) return;
+        sliderInViewport = entry.isIntersecting === true && entry.intersectionRatio >= 0.1;
+        syncAutoplay();
+      }, { threshold: [0, 0.1] });
+      observer.observe(slider);
+      slider.dataset.homepageVisibilityObserved = 'true';
+    } catch (_) {
+      sliderInViewport = true;
+    }
+  }
+
   function syncAutoplayToggle() {
     const button = node('homepageSliderToggle');
     if (!button) return;
@@ -345,7 +368,7 @@
     const slider = node('homepageSlider');
     syncVideoPlayback();
     syncAutoplayToggle();
-    if (!slider || slider.hidden || document.hidden || sliderHovered || sliderFocused || reducedMotionEnabled() || autoplayPausedByUser) return;
+    if (!slider || slider.hidden || document.hidden || !sliderInViewport || sliderHovered || sliderFocused || reducedMotionEnabled() || autoplayPausedByUser) return;
     if (slider.querySelectorAll('[data-home-slide]').length < 2) return;
     const delay = homepageConfig?.slide_interval_ms;
     if (!Number.isSafeInteger(delay) || delay <= 0) return;
