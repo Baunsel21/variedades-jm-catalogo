@@ -4440,7 +4440,7 @@ function openMobileMenu(event){
  if(box){
   // Keep category names in data attributes so apostrophes and other valid characters
   // cannot break an inline JavaScript string in the generated menu.
-  box.innerHTML=cats.map(c=>`<button type="button" data-mobile-category="${esc(c)}">✦ ${esc(c)}</button>`).join('');
+  box.innerHTML=cats.map(c=>`<button type="button" data-mobile-category="${esc(c)}">${esc(c)}</button>`).join('');
   box.onclick=event=>{
    const button=event.target.closest('button[data-mobile-category]');
    if(button&&box.contains(button))selectCategoryFromMenu(button.dataset.mobileCategory||'');
