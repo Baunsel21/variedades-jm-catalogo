@@ -166,7 +166,7 @@ assert.match(js, /String\(section\.title \?\? ''\)\.trim\(\)/);
 assert.match(js, /html\(section\.title\)/, 'editorial headings come from the config title');
 assert.match(js, /section\.product_ids/);
 assert.match(js, /productById\(key\)/);
-assert.match(js, /productStockTotal\(product\) <= 0/, 'unavailable products are excluded');
+assert.match(js, /!Number\.isSafeInteger\(stock\) \|\| stock <= 0/, 'public sections require a finite safe positive integer stock count');
 assert.match(js, /productImages\(product\)/, 'editorial cards use the current public product image helper');
 assert.match(js, /productPublicPriceMarkup\(product\)/, 'editorial cards use the existing current price helper');
 assert.match(js, /productCommercialBadgeMarkup\(product\)/, 'editorial cards use existing truthful commercial badges');
@@ -215,6 +215,27 @@ assert.deepEqual(JSON.parse(JSON.stringify(publicSectionProducts({
   product_ids: homepageTestProducts.map(product => product.id), product_limit: 8
 }).map(product => product.id))), [homepageTestProducts[2].id],
   'public sections must render the real catalog item only, never either Wompi test SKU');
+const stockAvailability = [
+  { value: 3, visible: true },
+  { value: 0, visible: false },
+  { value: -1, visible: false },
+  { value: Number.NaN, visible: false },
+  { value: Number.POSITIVE_INFINITY, visible: false },
+  { value: 1.5, visible: false },
+  { value: undefined, visible: false },
+  { value: '3', visible: false }
+];
+for (const scenario of stockAvailability) {
+  const selectedWithStock = vm.runInNewContext(`(${sectionProductsSource})`, {
+    productById: () => homepageTestProducts[2],
+    isCommercialHomepageProduct: () => true,
+    productStockTotal: () => scenario.value,
+    Number
+  })({ product_ids: [homepageTestProducts[2].id], product_limit: 8 });
+  assert.equal(selectedWithStock.length === 1, scenario.visible,
+    `homepage stock must fail closed for stock value ${String(scenario.value)}`);
+}
+
 const publicBannerAction = vm.runInNewContext(`(${extractFunction(js, 'bannerAction')})`, {
   homepageConfig: { sections: [] },
   productById: id => homepageTestProducts.find(product => product.id === String(id)) || null,
