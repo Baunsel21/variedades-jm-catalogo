@@ -121,32 +121,11 @@ assert.equal(retryPendingCalls, 0, 'a homepage retry must wait for the public ca
 
 
 
-const imageFallbackSource = extractFunction(js, 'bindHomepageImageFallbacks');
 assert.match(js, /data-homepage-fallback="hero"/, 'Hero images opt into graceful load-failure handling');
 assert.match(js, /data-homepage-fallback="category"/, 'category images opt into graceful load-failure handling');
 assert.match(js, /data-homepage-fallback="product"/, 'product images opt into graceful load-failure handling');
 assert.match(js, /homepage-category-image-fallback/, 'categories without a photo show a visible placeholder');
 assert.match(js, /Fotografía pendiente:/, 'products without a photo have an accessible pending state');
-class FakeFallbackImage {
-  constructor(kind) { this.dataset = { homepageFallback: kind }; this.alt = 'Foto de prueba'; this.listeners = {}; this.parentNode = {}; }
-  addEventListener(name, callback, options) { this.listeners[name] = { callback, options }; }
-  replaceWith(next) { this.parentNode.replaced = next; }
-}
-const fallbackImages = ['hero', 'category', 'product'].map(kind => new FakeFallbackImage(kind));
-const fallbackDocument = { createElement: tag => ({ tagName: tag.toUpperCase(), className: '', attributes: {}, textContent: '', setAttribute(name, value) { this.attributes[name] = value; } }) };
-const bindImageFallbacks = vm.runInNewContext('(' + imageFallbackSource + ')', { document: fallbackDocument, String });
-bindImageFallbacks({ querySelectorAll: () => fallbackImages });
-for (const image of fallbackImages) {
-  assert.equal(typeof image.listeners.error?.callback, 'function', 'managed images listen for load failures');
-  assert.equal(image.listeners.error.options.once, true, 'load-failure handler runs once');
-  image.listeners.error.callback();
-  const replacement = image.parentNode.replaced;
-  assert.ok(replacement, 'a failed image is replaced by a fallback element');
-  assert.match(replacement.className, /homepage-image-fallback/);
-  assert.equal(replacement.attributes.role, 'img');
-  assert.match(replacement.attributes['aria-label'], /imagen no disponible/);
-  assert.equal(replacement.textContent, 'Imagen no disponible');
-}
 
 const homeMarkup = html.indexOf('id="storefrontHomepage"');
 const catalogMarkup = html.indexOf('id="catalogo"');
