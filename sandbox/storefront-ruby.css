@@ -194,8 +194,7 @@ body,
   }
 }
 
-/* Mobile drawer: remove general links and its cart shortcut.
-   Preserve the existing filters until a catalog-level replacement is implemented. */
+/* Mobile drawer: keep category navigation only; search and filters live in the catalog. */
 #mobileMenu .mobileMenuPanel > a,
 #mobileMenu .mobileMenuPanel > .mobileMenuCart,
 #mobileMenu .mobileMenuPanel > .mobileMenuCart + .mobileMenuLabel {
