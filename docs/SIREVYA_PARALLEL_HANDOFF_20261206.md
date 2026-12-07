@@ -486,3 +486,45 @@ Verificación posterior a la sección anterior; esta sección prevalece sobre cu
 
 ### Límites
 No fusionar PRs, desplegar Pages/Cloudflare, aplicar migraciones remotas, tocar secretos, modificar Producción ni cambiar Wompi/pagos, pedidos, reservas o inventario. No repetir las 36 pruebas R2 ni el scratch PostgreSQL sin cambios en esos archivos. Usar Manus 2.0 únicamente para los pasos que requieren su entorno privado/credenciales y devolver diff exacto, SHA y evidencia real.
+
+
+## Auditoría integral de lectura — 07-dic-2026
+
+### GitHub / ramas
+- PR #159 sigue Draft, sin merge. HEAD PR actual al consultar: `07ffae6aa14ecf18ee740a5f2366e061a11041ca`; último HEAD de código probado: `8abda2e10509a1cf2c76257fb4d570baa5642aaa`.
+- Push #47743094053 SUCCESS; PR #47743099529 (homepage/admin + SQL scratch) y #47743099595 (R2 scratch) SUCCESS.
+- PR #160 sigue Draft y sin merge; hotfix Android comparte `admin.html` con #159. Reconciliar por hunks, no acumular ambos.
+- El navegador de esta sesión no pudo abrir `https://sirevya.com.co/`; la revisión de index/admin corresponde a los archivos GitHub, no a una prueba visual live. PR #159 no está desplegada.
+
+### Supabase / cuotas
+- Organización Variedades JM: plan Free, dos proyectos activos (límite de dos).
+- Producción `hnlbbtnfmbnbkcgegufa`: ACTIVE_HEALTHY, PostgreSQL 17.6, DB 45,042,835 bytes (~43 MB); Supabase Storage 202 objetos / 77,200,444 bytes (~73.6 MiB).
+- Sandbox `xfrxvpzmderenmudegqt`: ACTIVE_HEALTHY, PostgreSQL 17.11, DB 40,892,083 bytes (~39 MB); Supabase Storage 4 objetos / 47,432 bytes.
+- Cuotas Free de referencia: DB 500 MB/proyecto, Storage 1 GB/organización, egress 5 GB uncached + 5 GB cached, 500,000 invocaciones Edge, 2 millones mensajes Realtime y 50,000 MAU.
+- La sesión no expone consumo mensual exacto de egress/Edge/Realtime ni estado del grace period. En logs consultados de las últimas 24 h no aparecieron HTTP 402; los dos proyectos siguen activos.
+- Sandbox tiene tres cron jobs cada minuto y 1,440 ejecuciones SUCCESS por job en 24 h. Solo `wompi-expiry-reconciler-sandbox` llama a Edge Function cada minuto (aprox. 43,200 invocaciones/mes si se mantiene); los otros jobs son SQL/cron.
+- Supabase Issues: cero hallazgos críticos en ambos proyectos. Producción muestra advertencias del linter: 20 funciones SECURITY DEFINER ejecutables por anon, 69 por authenticated y protección de contraseñas filtradas deshabilitada. Revisar guardas/ACL función por función; no revocar en bloque porque varias son RPC públicas/admin intencionales.
+
+### R2 / imágenes / WebP
+- La migración R2 sí está aplicada en Sandbox: historial versión `20261207033159`, nombre `20261207022000_sandbox_r2_image_deletion_serialization`. Existen `sirevya_private`, `r2_reference_serialization`, `r2_product_image_state` y funciones de guard/serialización.
+- No hay verificación de despliegue/health del Worker Cloudflare desde esta sesión (sin conector Cloudflare; URL health no accesible por navegador). No afirmar PUT/DELETE real.
+- `admin.html` fuerza WebP para fotos principales, galerías, guías y variantes; valida MIME/bytes, máximo 15 MB y 24 MP, rechaza GIF animado para no perder animación. CI incluye regresiones WebP/Android; prueba física Android y subida R2 real pendientes.
+
+### Telegram
+- Producción: Edge Function `telegram-dispatch` ACTIVE v8; `enabled=true`, `dispatcher_ready=true`; cron activo cada minuto. Outbox: 70 sent, 2 dead; última entrega 2026-11-29.
+- Sandbox: Edge Function ACTIVE v1; `enabled=false`, `dispatcher_ready=false`, outbox vacío. Es deliberado para no enviar mensajes de prueba sin habilitarlo.
+- Cron jobs tuvieron 1,440 ejecuciones SUCCESS en 24 h; no hubo logs recientes de llamada a `telegram-dispatch`. Producción está configurada y tiene historial de entregas, pero falta prueba de envío actual autorizada. Revisar los 2 dead (`reservation_unlinked`) sin reintentar a ciegas.
+
+### Catálogo / categorías / combos
+- Producción: 90 productos y 4 categorías: CORSET, CINTURILLA, CADENA DE CUERPO, CAMISONES.
+- Sandbox: 2 SKU sintéticos `SBX-WOMPI-001/002` y una categoría Sandbox; no publicar.
+- Tablas/RPC/UI CRUD de combos existen (reglas por producto/categoría, descuentos, calendario, ubicación y prioridad), pero 0 combos configurados en ambos proyectos.
+- Portada configurable y RPCs existen en Sandbox; falta contenido comercial real aprobado y assets.
+
+### Wompi / PSE
+- Producción: `online_payments_enabled=false`; ledger con 2 APPROVED, 2 ERROR y 4 INITIATED. En `orders`: 123 Wompi PENDING, todos >7 días; 119 no tienen intento enlazado al ledger nuevo. No cancelar ni borrar; conciliar cada referencia contra el proveedor.
+- Sandbox: `online_payments_enabled=true`; ledger: 11 APPROVED, 3 DECLINED, 1 ERROR, 1 EXPIRED_BEFORE_SUBMISSION y 17 INITIATED (2 con `NO_TRANSACTION_VERIFIED`). En `orders`: 16 PENDING, 14 >7 días. Webhook inbox: 6 eventos `processed`, último 2026-12-04.
+- El código tiene firma/expiration-time, reintento con reserva original de 600 s, idempotencia, webhook firmado y ledger; funciones Edge activas. PSE específico no está verificado de extremo a extremo. No modificar pagos ni pedidos durante esta auditoría.
+
+### Límites
+Auditoría de solo lectura; no se ejecutaron writes, deploys, compras, envíos de Telegram ni cambios de secretos. No se tocó Producción. Los pendientes externos son Worker/PUT-DELETE real, administrador privado, prueba Android, contenido comercial aprobado, prueba PSE controlada y conciliación Wompi histórica.
