@@ -376,6 +376,21 @@ assert.match(imagePickerSource, /input\.disabled = !sandboxProject \|\| !adminCo
 assert.match(imagePickerSource, /Inicia sesión y verifica permisos administrativos para cargar imágenes/);
 assert.match(videoPickerSource, /input\.disabled = !isSandboxProject\(\) \|\| !currentContext\(\)/);
 
+// A late upload response must never replace a newer manual URL edit.
+const canApplyUploadToField = vm.runInNewContext(`(${extractFunction(editor, 'canApplyUploadToField')})`);
+const uploadFieldDraft = { image_url: 'https://images.example.test/original.webp', video_url: '' };
+const originalImageUrl = uploadFieldDraft.image_url;
+assert.equal(canApplyUploadToField(uploadFieldDraft, 'image_url', originalImageUrl), true);
+uploadFieldDraft.image_url = 'https://images.example.test/manual-edit.webp';
+assert.equal(canApplyUploadToField(uploadFieldDraft, 'image_url', originalImageUrl), false,
+  'a late image upload must not overwrite a newer manual URL edit');
+const originalVideoUrl = uploadFieldDraft.video_url;
+uploadFieldDraft.video_url = 'https://media.example.test/manual-edit.mp4';
+assert.equal(canApplyUploadToField(uploadFieldDraft, 'video_url', originalVideoUrl), false,
+  'a late video upload must not overwrite a newer manual URL edit');
+assert.match(editor, /canApplyUploadToField\(row, field, startingFieldValue\)/);
+assert.match(editor, /canApplyUploadToField\(row, 'video_url', startingVideoUrl\)/);
+
 // Sandbox storage must keep the existing WebP path intact and isolate bounded, admin-only video uploads.
 assert.match(editor, /const UPLOAD_BUCKET = 'sirevya-sandbox-admin'/);
 assert.match(editor, /const VIDEO_UPLOAD_BUCKET = 'sirevya-sandbox-homepage-video'/);
