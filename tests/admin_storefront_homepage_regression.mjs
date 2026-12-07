@@ -485,6 +485,10 @@ assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-invalid')
 assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-sandbox-b'))), {
   name: 'Producto de prueba Sandbox (excluido del contenido comercial)', imageUrl: '', salePrice: null, promoPrice: null, stock: null
 }, 'the local preview must not disclose a test SKU as commercial product content');
+const productPreviewSource = extractFunction(editor, 'productPreviewData');
+assert.ok(productPreviewSource.indexOf("typeof saleAvailableQuantity") < productPreviewSource.indexOf("typeof productStockTotal"),
+  'homepage editor preview must prefer the admin availability helper that accounts for reservations');
+assert.match(productPreviewSource, /productPromotionPrice\(product\)/);
 assert.ok(productPreviewSource.indexOf("typeof saleAvailableQuantity") < productPreviewSource.indexOf("typeof productStockTotal"),
   'homepage editor preview must prefer the admin availability helper that accounts for reservations');
 const fallbackProductPreviewData = vm.runInNewContext(`(${extractFunction(editor, 'productPreviewData')})`, {
@@ -509,7 +513,6 @@ assert.match(previewSource, /data\.promoPrice !== null/);
 assert.match(previewSource, /data\.stock === null/);
 assert.match(previewSource, /data\.stock > 0/);
 assert.match(previewSource, /Agotado: no aparecerá en la portada pública/);
-const productPreviewSource = extractFunction(editor, 'productPreviewData');
 assert.match(productPreviewSource, /productPromotionPrice\(product\)/);
 assert.match(productPreviewSource, /productImages\(product\)/);
 assert.match(previewSource, /regularPrice\.className = 'commercialOldPrice'/);
