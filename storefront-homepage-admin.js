@@ -3,6 +3,7 @@
 
   const SECTION_KEYS = Object.freeze(['best_sellers', 'promotions', 'favorites', 'special_offers']);
   const NON_COMMERCIAL_PRODUCT_CODES = new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']);
+  const NON_COMMERCIAL_PRODUCT_NAMES = new Set(['producto sandbox a', 'producto sandbox b']);
   const LINK_TYPES = Object.freeze(['none', 'catalog', 'product', 'category', 'section', 'url']);
   const UPLOAD_BUCKET = 'sirevya-sandbox-admin';
   const VIDEO_UPLOAD_BUCKET = 'sirevya-sandbox-homepage-video';
@@ -258,7 +259,7 @@
     const toolbar = element('div');
     toolbar.className = 'homepage-admin-toolbar';
     const addBanner = button('＋ Banner', 'add-banner', { className: 'primary' });
-    const addCategory = button('＋ Categoría', 'add-category', { className: 'softbtn' });
+    const addCategory = button('＋ Añadir mosaico', 'add-category', { className: 'softbtn' });
     const categoryPicker = element('select');
     categoryPicker.setAttribute('aria-label', 'Elegir categoría existente');
     categoryPicker.dataset.categoryPicker = 'true';
@@ -453,8 +454,8 @@
 
   function isCommercialHomepageProduct(product) {
     const code = String(product?.code || '').trim().toUpperCase();
-    const name = String(product?.name || product?.product_name || product?.title || '').trim();
-    return !NON_COMMERCIAL_PRODUCT_CODES.has(code) && !/^producto sandbox [ab]$/i.test(name);
+    const name = String(product?.name || product?.product_name || product?.title || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    return !NON_COMMERCIAL_PRODUCT_CODES.has(code) && !NON_COMMERCIAL_PRODUCT_NAMES.has(name);
   }
 
   function isNonCommercialHomepageProductId(id) {
@@ -855,6 +856,9 @@
     const categoryGrid = element('div');
     categoryGrid.className = 'homepage-admin-grid';
     if (!state.data.categories.length) categoryGrid.append(emptyMessage('No hay mosaicos seleccionados. Elige una categoría existente para añadirla.'));
+    const categoryHelp = element('p', 'Las categorías reales se crean, renombran, ordenan o eliminan en el módulo Categorías del administrador. Aquí eliges cuáles destacar y configuras el nombre visible, la fotografía, el orden y la visibilidad del mosaico.');
+    categoryHelp.className = 'homepage-admin-preview-note';
+    categories.append(categoryHelp);
     state.data.categories.forEach((row, index) => categoryGrid.append(renderCategory(row, index, state.data.categories.length)));
     categories.append(categoryGrid);
 
@@ -931,6 +935,7 @@
       .homepage-admin-preview-category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
       .homepage-admin-preview-category{min-width:0;overflow:hidden;border:1px solid #eee6ec;border-radius:13px;background:#fff}
       .homepage-admin-preview-category-media{display:block;width:100%;height:auto;aspect-ratio:1.35/1;object-fit:cover;border:0;border-radius:0;background:#fbf5f8}
+      .homepage-admin-preview-category-placeholder{display:grid;place-items:center;padding:12px;color:#716c73;font-size:12px;text-align:center}
       .homepage-admin-preview-category-name{display:block;padding:9px 10px;color:#2b2830;font:600 13px/1.25 Georgia,'Times New Roman',serif}
       .homepage-admin-preview-section-list{display:grid;gap:12px}
       .homepage-admin-preview-section{min-width:0;padding:12px;border:1px solid #eee6ec;border-radius:14px;background:#fff}
@@ -1106,18 +1111,28 @@
     });
     preview.append(bannerTitle, bannerGrid);
 
-    const activeCategories = state.data.categories.filter(row => row.active);
+    const activeCategories = state.data.categories
+      .filter(row => row.active && row.is_featured === true && String(row.display_name || '').trim())
+      .map(row => ({ row, categoryName: String(state.categories?.find(category => String(category.id) === String(row.category_id))?.name || '').trim() }))
+      .filter(entry => entry.categoryName)
+      .sort((left, right) => sortByConfiguredOrder(left.row, right.row));
     const categoryTitle = element('h4', `Categorías activas (${activeCategories.length})`);
     const categoryGrid = element('div');
     categoryGrid.className = 'homepage-admin-preview-category-grid';
-    if (!activeCategories.length) categoryGrid.append(emptyMessage('No hay categorías activas.'));
-    activeCategories.forEach(row => {
+    if (!activeCategories.length) categoryGrid.append(emptyMessage('No hay categorías destacadas activas con origen válido.'));
+    activeCategories.forEach(({ row }) => {
       const item = element('article');
       item.className = 'homepage-admin-preview-category';
       const image = readImagePreview(row.image_url, row.alt_text || row.display_name);
       if (image) {
         image.className = 'homepage-admin-preview-category-media';
         item.append(image);
+      } else {
+        const placeholder = element('div', 'Fotografía pendiente');
+        placeholder.className = 'homepage-admin-preview-category-media homepage-admin-preview-category-placeholder';
+        placeholder.setAttribute('role', 'img');
+        placeholder.setAttribute('aria-label', `Fotografía pendiente: ${row.display_name || 'categoría'}`);
+        item.append(placeholder);
       }
       const name = element('strong', row.display_name || 'Categoría sin nombre');
       name.className = 'homepage-admin-preview-category-name';
@@ -1129,9 +1144,12 @@
     const sectionTitle = element('h4', 'Secciones visibles');
     const sectionGrid = element('div');
     sectionGrid.className = 'homepage-admin-preview-section-list';
-    const visibleSections = state.data.sections.filter(row => row.active).sort((a, b) => a.sort_order - b.sort_order);
-    if (!visibleSections.length) sectionGrid.append(emptyMessage('No hay secciones visibles.'));
-    visibleSections.forEach(row => {
+    const visibleSections = state.data.sections
+      .filter(row => row.active && SECTION_KEYS.includes(row.key) && ['rail', 'grid'].includes(row.layout))
+      .sort((a, b) => sortByConfiguredOrder(a, b) || SECTION_KEYS.indexOf(a.key) - SECTION_KEYS.indexOf(b.key))
+      .map(row => ({ row, products: previewSectionProducts(row) }));
+    if (!visibleSections.length) sectionGrid.append(emptyMessage('No hay secciones visibles con productos comerciales disponibles.'));
+    visibleSections.forEach(({ row, products: previewProducts }) => {
       const item = element('article');
       item.className = 'homepage-admin-preview-section';
       const sectionHead = element('div');
@@ -1142,8 +1160,7 @@
       item.append(sectionHead);
       const products = element('div');
       products.className = `homepage-admin-preview-products${row.layout === 'grid' ? '' : ' is-rail'}`;
-      row.product_ids.slice(0, row.product_limit).forEach(id => {
-        const data = productPreviewData(id);
+      previewProducts.forEach(({ id, data }) => {
         const product = element('article');
         product.className = 'homepage-admin-preview-product';
         if (data.imageUrl) {
