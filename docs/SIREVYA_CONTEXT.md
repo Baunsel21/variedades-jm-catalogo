@@ -22,7 +22,7 @@ El usuario quiere que ChatGPT avance directamente en el código cuando las herra
 - PR principal: [#159](https://github.com/Baunsel21/variedades-jm-catalogo/pull/159), Draft, abierto, no fusionado.
 - Rama de PR #159: `assist/sirevya-homepage-admin-layout-preview-20261206`.
 - Rama base: `integrate/sirevya-unified-closure-20261203`.
-- HEAD de la rama en esta actualización: `d5c00a22b12c20526f228ed7e05aa90e0d05a3d5` (último commit documental).
+- Snapshot de HEAD al crear este documento: `d5c00a22b12c20526f228ed7e05aa90e0d05a3d5`. Después se añadieron más commits documentales y de pruebas; **este SHA no es el HEAD actual**. Consultar siempre la rama en vivo antes de actuar.
 - Último commit de código/pruebas del drawer: `5f61ff83e6051f7f8ca834b1756a86762a841336`.
 - CI del HEAD documental: [run #47740058462](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47740058462), **SUCCESS**. Jobs `homepage-admin-regression` y `homepage-sql-scratch` completados correctamente. La suite incluye el validador completo y PostgreSQL 17 scratch.
 - PR Android independiente: [#160](https://github.com/Baunsel21/variedades-jm-catalogo/pull/160), Draft, abierto, sin merge/despliegue. Rama `fix/sirevya-admin-image-android-hotfix-20261207`, base `main`. El código de carga Android de `admin.html` se solapa con PR #159: no fusionar ambos acumulativamente. Comparar y reconciliar una sola vez.
