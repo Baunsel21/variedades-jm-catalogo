@@ -627,7 +627,7 @@ async function runHomepageSaveReadback(verifiedConfig, options = {}) {
     ${extractAsyncFunction(editor, 'saveConfig')}
     await saveConfig();
     return { calls, dirty: state.dirty, saving: state.saving, status, statusType, rendered, data: state.data, slideInterval: state.data.slide_interval_ms };
-  })()`, { payload, verificationData: verifiedConfig });
+  })()`, { payload, verificationData: verifiedConfig, options });
 }
 
 const homepageSavedPayload = {
