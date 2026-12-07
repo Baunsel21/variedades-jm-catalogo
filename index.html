@@ -6861,7 +6861,7 @@ async function loadSeasonalPromoFromSupabase({force=false}={}){
   maybeShowSeasonalPromo(sirevyaPromoConfig);return sirevyaPromoConfig;
  }catch(error){console.info('La promoción emergente no está configurada todavía; el catálogo continúa normalmente.',error?.message||error);return null}
 }
-const FLOATING_PROMO_DISMISSAL_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_floating_promo_dismissed_v1`; 
+const FLOATING_PROMO_DISMISSAL_KEY='sirevya_floating_promo_dismissed_v1';
 const FLOATING_PROMO_KEYS=['best_selling','trending','top_product'];
 let floatingPromoCampaign=null,floatingPromoStartTimer=null,floatingPromoAutoCloseTimer=null,floatingPromoCycleToken=0,floatingPromoDismissedSessionVersion='';
 function normalizeFloatingPromoCampaign(payload){
