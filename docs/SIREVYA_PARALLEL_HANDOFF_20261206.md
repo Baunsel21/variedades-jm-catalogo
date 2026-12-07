@@ -335,3 +335,21 @@ Sigue pendiente recibir su diff privado para:
 
 **Límites mantenidos:** ninguna de estas pruebas aplica migraciones al Supabase Sandbox remoto; no hay cambios en Supabase Production, secretos, pagos, datos reales, Pages, DNS, Cloudflare o despliegues. PR #159 y PR #160 permanecen Draft.
 
+## Aislamiento adicional de almacenamiento del navegador (07-dic)
+
+Se corrigió el solapamiento entre `/` y `/sandbox/` para las claves de favoritos, borrador COD y promociones, que compartían el mismo origen del navegador.
+
+- En Sandbox, las claves usan el prefijo `sandbox:` para favoritos, borrador COD, sesión de promoción estacional y cierre de promoción flotante.
+- En Producción se conservaron las claves históricas originales de favoritos y COD, y la clave histórica de cierre de promoción flotante. No se copian, migran ni borran valores de Producción desde Sandbox.
+- El namespace Wompi no se modificó: sus prefijos Production/Sandbox, claves de reserva/carrito y TTL de 600 segundos permanecen intactos.
+- La ruta `/sandbox/` activa el namespace Sandbox incluso si falta el meta marcador, como defensa adicional ante una página parcialmente configurada.
+- Se agregó `tests/storefront_browser_storage_environment_isolation_regression.mjs` y se conectó al workflow para comprobar los cuatro espacios de claves y la preservación de los valores legacy de Producción.
+
+Durante la primera validación se encontraron dependencias de compatibilidad que exigían declaraciones literales de las claves de Producción para favoritos, COD y promoción flotante. Se preservaron esas declaraciones originales sin cambiar el comportamiento ni editar las pruebas existentes reservadas. La prueba nueva refleja explícitamente esos contratos.
+
+Última ejecución tras estos cambios: push workflow #47728552001, todavía en cola/en ejecución al registrar esta actualización. No declarar PASS hasta que termine también `node scripts/validate.mjs`.
+
+### Nota de duplicación entre PRs
+
+El diff de `admin.html` en PR #159 y PR #160 fue comparado: el bloque de lectura/snapshot Android es idéntico en ambos. PR #160 sigue siendo el hotfix mínimo contra `main`; PR #159 lo lleva como parte de la rama de integración. Mantener ambos Draft y decidir la ruta de integración una sola vez para no aplicar dos veces el mismo cambio. No fusionar ambos de manera acumulativa sin reconciliar primero el archivo compartido.
+
