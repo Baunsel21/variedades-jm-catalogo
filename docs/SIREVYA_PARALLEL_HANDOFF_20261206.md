@@ -363,3 +363,29 @@ El diff de `admin.html` en PR #159 y PR #160 fue comparado: el bloque de lectura
 
 PR #159 sigue Draft; PR #160 sigue Draft. No hubo merge, deploy, migraciones remotas, cambios de secretos ni mutaciones de Producción.
 
+
+## Continuación autónoma adicional — limpieza y accesibilidad del drawer móvil (07-dic)
+
+Cambios incrementales añadidos después del cierre anterior, únicamente en la rama Sandbox de ChatGPT:
+
+- sandbox/index.html: las categorías del drawer se renderizan sin estrella ni icono decorativo; los nombres se mantienen escapados mediante esc(c) y el valor se conserva en data-mobile-category, sin interpolación en handlers inline.
+- El grupo #mobileMenuCategories ahora tiene role=group y un nombre accesible.
+- Cada categoría expone aria-pressed según la categoría seleccionada actualmente.
+- Al seleccionar una categoría desde el drawer, se cierra el menú y se devuelve el foco al botón que lo abrió.
+- sandbox/storefront-ruby.css: categorías con altura mínima de 48px, tipografía de 16px semibold, separadores discretos y estados active/focus en rubí. Se actualizó un comentario CSS que estaba desfasado sobre la ubicación de filtros.
+- tests/storefront_ruby_theme_regression.mjs protege la ausencia de estrellas/iconos y el tamaño legible de categorías.
+- tests/storefront_mobile_drawer_categories_only_regression.mjs verifica el renderer dinámico, aria-pressed, grupo accesible, ausencia de iconos y restauración del foco tras seleccionar una categoría.
+
+Commits de esta continuación:
+- e5f0e5639f3979e815848f9b423d71cf1d7d284c — retirar estrella decorativa de categorías.
+- f013494d9eed7f4ae5c18b6ce0b89acdf751cb03 — mejorar legibilidad visual de categorías.
+- 97ddbf6f36cebc4dc99f9c9e30fc9b743358c4ba — proteger contrato visual del drawer.
+- d0694b265e33d5e402eb35a7d309d657c09aa0a2 — corregir comentario obsoleto.
+- c082056af05304bf7d891e5df2eda014ddacb41f — estado accesible de selección y retorno de foco.
+- 29c048b76b285fd04d502543c642bdc40509267c — prueba de selección y restauración del foco.
+- 9a0a849364416e767c085f63234e8f1018e895eb — grupo de categorías con nombre accesible.
+- 5f61ff83e6051f7f8ca834b1756a86762a841336 — regresión del grupo accesible.
+
+La CI de 37ed6d031d609c32ebd936cc90621569d221e33b terminó success en los runs #47739682594 y #47739688558. Los runs correspondientes a los cambios de drawer más recientes se dispararon después; el head 5f61ff83e6051f7f8ca834b1756a86762a841336 está pendiente de validación completa en GitHub Actions. No declarar PASS hasta que finalicen homepage-admin-regression y homepage-sql-scratch.
+
+Estos cambios no tocan index.html, el HTML privado de Manus, checkout/Wompi, SQL remoto, Supabase, R2, pedidos, inventario, Telegram, secretos, Production, Pages, DNS ni Cloudflare. Deben reconciliarse con Manus si su diff toca sandbox/index.html o el CSS del drawer; no copiar el archivo completo ni hacer cherry-pick ciego.
