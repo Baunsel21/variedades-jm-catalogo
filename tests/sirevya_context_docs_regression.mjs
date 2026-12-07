@@ -31,7 +31,7 @@ for (const required of [
 
 for (const required of [
   'Worker Cloudflare R2',
-  'Prueba física Android',
+  'Prueba Android física',
   'preview',
   'administrador privado Sandbox',
   'contenido comercial real aprobado'
