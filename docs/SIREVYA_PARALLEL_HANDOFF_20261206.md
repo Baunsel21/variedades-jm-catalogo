@@ -452,3 +452,37 @@ Las regresiones verdes no completan las pruebas externas pendientes. Siguen pend
 
 ### Próxima acción mínima para Manus
 Usar Manus 2.0. Comparar HEAD `fa92539a44a9827ccaab9fff9adb6d386d62d7a3` y no repetir las 36 pruebas Worker ni el scratch PostgreSQL ya aprobados. Solo: aplicar la migración por el flujo oficial al proyecto Sandbox tras revisar el manifiesto; desplegar el Worker con binding exclusivamente al bucket Sandbox y el origen exacto allowlisted; ejecutar health y PUT/DELETE autenticado controlado; probar el HTML privado del administrador y el guardado/lectura de portada; preparar preview aislado y ejecutar la prueba física Android. No tocar Producción ni hacer merge/publicación.
+
+
+## Actualización de continuidad — HEAD 8abda2e (07-dic-2026)
+
+Verificación posterior a la sección anterior; esta sección prevalece sobre cualquier HEAD o estado anterior indicado arriba.
+
+### Estado GitHub
+- PR #159 sigue abierto en Draft, sin merge.
+- Rama: `assist/sirevya-homepage-admin-layout-preview-20261206`.
+- HEAD de código más reciente verificado: `8abda2e10509a1cf2c76257fb4d570baa5642aaa`.
+- Push run [#47738022765](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47738022765) y PR run [#47738028152](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47738028152): SUCCESS en `homepage-admin-regression` y `homepage-sql-scratch`.
+- El gate R2 completo pasó anteriormente en `fa92539a`, run [#47742504925](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47742504925): 36/36 pruebas Worker y scratch PostgreSQL 17 PASS. Los commits posteriores hasta `8abda2e` son de interfaz/estilos y pruebas de portada, no cambian Worker ni migración R2.
+- PR #160 sigue Draft y se solapa con #159 en `admin.html`; no acumular ambos cambios sin reconciliar.
+
+### Avances de código confirmados después de fa92539a
+- La barra real de filtros está en el catálogo, fuera del drawer: categoría, orden, disponibilidad, destacados/novedades/ofertas, color y talla. El drawer móvil conserva solo categorías. No queda pendiente “mover filtros desde el drawer”: el HTML actual confirma que ya están en el panel del catálogo.
+- Drawer móvil: categorías sin estrellas, con nombre accesible, `aria-pressed`, selección que cierra el drawer y devuelve foco al botón que lo abrió.
+- Favoritos: acceso al filtro se oculta cuando no hay favoritos y aparece al guardar el primero.
+- WhatsApp: marca verde visible junto al texto “Asesoría”, sin círculo verde envolvente.
+- Portada: fallbacks accesibles para imágenes ausentes o que fallan al cargar, con estilos responsive y regresiones.
+- El namespace de almacenamiento entre Production y Sandbox para favoritos, borrador COD y promociones ya está implementado en la rama; claves legacy de Production preservadas. Wompi mantiene sus claves y retornos existentes.
+- La documentación de entrada rápida se refrescó en commit `35b47b7ea772f39e6e387f4b2131c5dc00f0ffc3`.
+
+### Pendientes externos reales
+- Aplicar migración R2 `20261207022000` mediante flujo oficial versionado al proyecto Sandbox; la comprobación previa confirmó que aún no está aplicada.
+- Desplegar Worker `sirevya-images-sandbox` con binding solo a `sirevya-sandbox-images`, verificar health y hacer PUT/DELETE autenticado controlado. No hay evidencia de que esto se haya desplegado.
+- Probar HTML privado del administrador Sandbox con sesión real, incluyendo guardado y lectura posterior de portada. Los archivos privados de Manus no están versionados en esta rama.
+- Preparar preview de origen realmente aislado; `/sandbox/` bajo el mismo dominio no constituye aislamiento de origen.
+- Prueba física en Android para selección, reemplazo y eliminación de imágenes. CI Android es simulada.
+- Cargar contenido comercial e imágenes aprobadas. Sandbox tiene 0 banners activos, 0 categorías destacadas y 4 secciones editoriales inactivas; sus dos productos son SKU sintéticos de prueba y no deben publicarse.
+- Revisar y conciliar la entrega/diff de Manus cuando esté disponible. En la actividad de GitHub consultada no aparece aún un commit suyo publicado para comparar.
+
+### Límites
+No fusionar PRs, desplegar Pages/Cloudflare, aplicar migraciones remotas, tocar secretos, modificar Producción ni cambiar Wompi/pagos, pedidos, reservas o inventario. No repetir las 36 pruebas R2 ni el scratch PostgreSQL sin cambios en esos archivos. Usar Manus 2.0 únicamente para los pasos que requieren su entorno privado/credenciales y devolver diff exacto, SHA y evidencia real.
