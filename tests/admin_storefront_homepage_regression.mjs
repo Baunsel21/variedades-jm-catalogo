@@ -428,7 +428,7 @@ assert.match(editor, /video_url: videoUrl/);
 assert.match(editor, /readVideoPreview\(row\.video_url, row\.image_url/);
 
 const previewProducts = [
-  { id: 'product-real', name: 'Producto real Sandbox', image_url: 'products/real.webp', sale_price: 25700 },
+  { id: 'product-real', name: 'Producto real Sandbox', image_url: 'products/real.webp', image_paths: ['products/gallery-one.webp'], sale_price: 25700 },
   { id: 'product-no-media', name: 'Producto sin imagen o precio', image_url: '', sale_price: null },
   { id: 'product-invalid', name: 'Producto con datos inválidos', image_url: 'http://images.example.test/item.jpg', sale_price: -1 },
   { id: 'product-sandbox-b', code: 'SBX-WOMPI-002', name: 'Producto Sandbox B', image_url: 'https://images.example.test/test.webp', sale_price: 1000 }
@@ -437,27 +437,34 @@ const productPreviewData = vm.runInNewContext(`(${extractFunction(editor, 'produ
   productos: previewProducts,
   isCommercialHomepageProduct,
   getImageUrl: value => value === 'products/real.webp' ? 'https://images.example.test/products/real.webp' : value,
+  productImages: product => product.image_paths?.map(path => path === 'products/gallery-one.webp' ? 'https://images.example.test/gallery-one.webp' : path) || [],
+  productPromotionPrice: product => product.id === 'product-real' ? 19900 : null,
   safeHttpsUrl
 });
 assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-real'))), {
-  name: 'Producto real Sandbox', imageUrl: 'https://images.example.test/products/real.webp', salePrice: 25700
+  name: 'Producto real Sandbox', imageUrl: 'https://images.example.test/gallery-one.webp', salePrice: 25700, promoPrice: 19900
 }, 'homepage preview must read the real catalog photo and sale price');
 assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-no-media'))), {
-  name: 'Producto sin imagen o precio', imageUrl: '', salePrice: null
+  name: 'Producto sin imagen o precio', imageUrl: '', salePrice: null, promoPrice: null
 }, 'missing photo and price must remain missing rather than being invented');
 assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-invalid'))), {
-  name: 'Producto con datos inválidos', imageUrl: '', salePrice: null
+  name: 'Producto con datos inválidos', imageUrl: '', salePrice: null, promoPrice: null
 }, 'unsafe image URLs and negative sale prices must fail closed');
 assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-sandbox-b'))), {
-  name: 'Producto de prueba Sandbox (excluido del contenido comercial)', imageUrl: '', salePrice: null
+  name: 'Producto de prueba Sandbox (excluido del contenido comercial)', imageUrl: '', salePrice: null, promoPrice: null
 }, 'the local preview must not disclose a test SKU as commercial product content');
 assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-removed'))), {
-  name: 'Producto no disponible en el catálogo', imageUrl: '', salePrice: null
+  name: 'Producto no disponible en el catálogo', imageUrl: '', salePrice: null, promoPrice: null
 }, 'stale IDs must not be presented as a valid catalog product');
 const previewSource = extractFunction(editor, 'renderPreview');
 assert.match(previewSource, /productPreviewData\(id\)/);
 assert.match(previewSource, /image\.src = data\.imageUrl/);
-assert.match(previewSource, /money\(data\.salePrice\)/);
+assert.match(previewSource, /data\.promoPrice !== null/);
+assert.match(previewSource, /productPromotionPrice\(product\)/);
+assert.match(previewSource, /productImages\(product\)/);
+assert.match(previewSource, /regularPrice\.className = 'commercialOldPrice'/);
+assert.match(previewSource, /promotionalPrice\.className = 'commercialPromoPrice'/);
+assert.match(previewSource, /formatPrice\(data\.salePrice\)/);
 assert.match(previewSource, /Sin fotografía configurada/);
 assert.match(previewSource, /Precio no configurado/);
 assert.match(extractFunction(editor, 'sectionsHelp'), /Promociones de un producto con otro/);
