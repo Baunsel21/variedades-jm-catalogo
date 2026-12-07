@@ -389,3 +389,25 @@ Commits de esta continuación:
 La CI de 37ed6d031d609c32ebd936cc90621569d221e33b terminó success en los runs #47739682594 y #47739688558. Los runs correspondientes a los cambios de drawer más recientes se dispararon después; el head 5f61ff83e6051f7f8ca834b1756a86762a841336 está pendiente de validación completa en GitHub Actions. No declarar PASS hasta que finalicen homepage-admin-regression y homepage-sql-scratch.
 
 Estos cambios no tocan index.html, el HTML privado de Manus, checkout/Wompi, SQL remoto, Supabase, R2, pedidos, inventario, Telegram, secretos, Production, Pages, DNS ni Cloudflare. Deben reconciliarse con Manus si su diff toca sandbox/index.html o el CSS del drawer; no copiar el archivo completo ni hacer cherry-pick ciego.
+
+## Cierre de validación del drawer + memoria persistente entre conversaciones (07-dic)
+
+### Validación final del drawer móvil
+- La ejecución [#47740019145](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47740019145), head `5f61ff83e6051f7f8ca834b1756a86762a841336`, terminó **SUCCESS**.
+- Ambos jobs terminaron correctamente: `homepage-admin-regression` y `homepage-sql-scratch` (PostgreSQL 17). No hubo pasos fallidos.
+- La siguiente ejecución del HEAD documental [#47740058462](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47740058462) también terminó **SUCCESS** en ambos jobs.
+- Por tanto, la nota anterior que indicaba CI pendiente para el head `5f61ff83...` queda supersedida: ya está validado.
+
+### Contexto duradero para reanudar en cualquier chat
+- Se creó `docs/SIREVYA_CONTEXT.md`: contexto maestro canónico con objetivos, arquitectura, implementaciones terminadas, estado real de Sandbox, Wompi/PSE/inventario, R2, pendientes, reglas de seguridad, coordinación con Manus e instrucciones para nuevas conversaciones.
+- Se actualizó `docs/SIREVYA_START_HERE.md`: entrada rápida con la instrucción de leer el contexto maestro y verificar el estado real de GitHub antes de continuar.
+- Este handoff conserva la bitácora técnica detallada y sus evidencias históricas. Si una nota antigua contradice el estado actual, prevalece la sección más reciente y la verificación directa de GitHub.
+- Instrucción para el usuario en un chat nuevo: `Lee el contexto de Sirevya y continúa`. El asistente debe leer ambos documentos desde la rama activa, consultar PR/HEAD/Actions y continuar sin pedir al usuario que repita contexto.
+
+### HEAD documental actualizado
+- `docs/SIREVYA_CONTEXT.md` creado en commit `1ccd4bf6cb9038ac67a63ddd8f56ceca70f75371`.
+- `docs/SIREVYA_START_HERE.md` actualizado en commit `5472674edc123baed7a0c20b2cdca3ff200ab02e`.
+- Este bloque de handoff se añade después; verificar el HEAD actual al reanudar.
+
+### Qué NO significa este cierre
+Las regresiones verdes no completan las pruebas externas pendientes. Siguen pendientes el guard definitivo en Worker R2, PUT/DELETE real en Sandbox, prueba física Android, administrador privado autenticado, preview de origen aislado y contenido comercial real aprobado. No se ha hecho merge, deploy, publicación, migración remota ni modificación de Producción.
