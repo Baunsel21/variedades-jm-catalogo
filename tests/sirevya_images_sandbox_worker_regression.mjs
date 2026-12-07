@@ -447,6 +447,15 @@ test("blocks disallowed browser origins before preflight succeeds", async () => 
   assert.equal((await responseJson(response)).error, "ORIGIN_NOT_ALLOWED");
 });
 
+test("rejects sibling preview subdomains instead of allowing a wildcard Pages origin", async () => {
+  const response = await invoke(request("/health", {
+    method: "OPTIONS",
+    origin: "https://attacker.sirevya-sandbox-preview.pages.dev",
+  }), envWith().env);
+  assert.equal(response.status, 403);
+  assert.equal((await responseJson(response)).error, "ORIGIN_NOT_ALLOWED");
+});
+
 test("supports only the legacy product deletion contract and deletes within the Sandbox binding", async () => {
   const bucket = new MemoryBucket();
   const { env } = envWith(bucket);
