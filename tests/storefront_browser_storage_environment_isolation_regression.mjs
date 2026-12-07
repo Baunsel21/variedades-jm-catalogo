@@ -30,7 +30,8 @@ assert.equal(evaluate(sandbox, '/sandbox/', 'sandbox'), 'sandbox:');
 assert.equal(evaluate(sandbox, '/sandbox/index.html', 'sandbox'), 'sandbox:');
 assert.equal(evaluate(sandbox, '/sandbox/', null), 'sandbox:', 'Sandbox path must fail into its own namespace even if marker is missing');
 for (const [constant, legacy] of names) {
-  const declaration = 'const ' + constant + '=\`${SIREVYA_BROWSER_STORAGE_NAMESPACE}' + legacy + '\`';
+  const tick = String.fromCharCode(96);
+  const declaration = 'const ' + constant + '=' + tick + '${SIREVYA_BROWSER_STORAGE_NAMESPACE}' + legacy + tick;
   assert.ok(production.includes(declaration), 'Production keeps exact legacy key for ' + constant);
   assert.ok(sandbox.includes(declaration), 'Sandbox namespaces ' + constant);
 }
