@@ -1545,18 +1545,69 @@
     }
   }
 
+  async function readHomepageVideoFileBytes(file) {
+    const expectedSize = Number(file?.size) || 0;
+    const failures = [];
+    const validateBytes = (value, source) => {
+      if (!(value instanceof ArrayBuffer) || !value.byteLength) throw new Error(source + ' no devolvió bytes válidos para el video.');
+      if (expectedSize > 0 && value.byteLength !== expectedSize) throw new Error('La lectura del video quedó incompleta.');
+      return value;
+    };
+    if (typeof file?.arrayBuffer === 'function') {
+      try { return validateBytes(await file.arrayBuffer(), 'File.arrayBuffer()'); }
+      catch (error) { failures.push(error); }
+    }
+    if (typeof file?.slice === 'function') {
+      try {
+        const part = file.slice(0, expectedSize || undefined);
+        if (typeof part?.arrayBuffer === 'function') return validateBytes(await part.arrayBuffer(), 'Blob.slice().arrayBuffer()');
+      } catch (error) { failures.push(error); }
+    }
+    if (typeof file?.stream === 'function' && typeof Response === 'function') {
+      try { return validateBytes(await new Response(file.stream()).arrayBuffer(), 'Blob.stream()'); }
+      catch (error) { failures.push(error); }
+    }
+    if (typeof FileReader === 'function') {
+      try {
+        const result = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => reader.result instanceof ArrayBuffer ? resolve(reader.result) : reject(new Error('El lector no devolvió los bytes del video.'));
+          reader.onerror = () => reject(reader.error || new Error('No se pudo leer el video seleccionado.'));
+          reader.onabort = () => reject(new Error('La lectura del video fue cancelada.'));
+          try { reader.readAsArrayBuffer(file); } catch (error) { reject(error); }
+        });
+        return validateBytes(result, 'FileReader');
+      } catch (error) { failures.push(error); }
+    }
+    if (failures.length) throw failures[failures.length - 1];
+    throw new Error('Este navegador no ofrece un método compatible para leer el video seleccionado.');
+  }
+
+  async function snapshotHomepageVideoFile(file, mimeType) {
+    const bytes = await readHomepageVideoFileBytes(file);
+    if (typeof File !== 'function') throw new Error('Este navegador no permite crear una copia estable del video seleccionado.');
+    return new File([bytes], String(file.name || 'banner-video'), {
+      type: mimeType,
+      lastModified: Number(file.lastModified) || Date.now()
+    });
+  }
+
   async function videoFileDetails(file) {
     const name = String(file?.name || '').toLowerCase();
     const extension = name.endsWith('.mp4') ? 'mp4' : name.endsWith('.webm') ? 'webm' : '';
     if (!extension) throw new Error('El archivo debe terminar en .mp4 o .webm.');
     const mimeType = extension === 'mp4' ? 'video/mp4' : 'video/webm';
-    if (file.type && String(file.type).toLowerCase() !== mimeType) throw new Error(`El tipo MIME no coincide con ${extension.toUpperCase()}.`);
+    const suppliedType = String(file?.type || '').toLowerCase();
+    if (suppliedType && suppliedType !== mimeType && suppliedType !== 'application/octet-stream') {
+      throw new Error(`El tipo MIME no coincide con ${extension.toUpperCase()}.`);
+    }
     if (!Number(file.size) || Number(file.size) > MAX_VIDEO_BYTES) throw new Error('El video debe pesar como máximo 20 MiB.');
-    const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const snapshot = await snapshotHomepageVideoFile(file, mimeType);
+    const header = new Uint8Array(await snapshot.slice(0, 12).arrayBuffer());
     const isValidMp4 = extension === 'mp4' && header.length >= 8 && String.fromCharCode(...header.slice(4, 8)) === 'ftyp';
     const isValidWebm = extension === 'webm' && header.length >= 4 && header[0] === 0x1a && header[1] === 0x45 && header[2] === 0xdf && header[3] === 0xa3;
     if (!isValidMp4 && !isValidWebm) throw new Error('La firma del archivo no coincide con un video MP4/WebM válido.');
-    return { extension, mimeType };
+    return { extension, mimeType, file: snapshot };
   }
 
   async function uploadVideo(index, sourceFile) {
@@ -1594,7 +1645,7 @@
       if (!isSandboxProject()) throw new Error(`La carga se canceló: el proyecto debe ser exactamente ${EXPECTED_PROJECT_REF}.`);
       const objectPath = `homepage-video/${context.userId}/${crypto.randomUUID()}.${details.extension}`;
       const storage = sb.storage.from(VIDEO_UPLOAD_BUCKET);
-      const uploaded = await storage.upload(objectPath, sourceFile, {
+      const uploaded = await storage.upload(objectPath, details.file, {
         upsert: false,
         contentType: details.mimeType,
         cacheControl: '31536000'
