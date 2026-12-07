@@ -411,3 +411,44 @@ Estos cambios no tocan index.html, el HTML privado de Manus, checkout/Wompi, SQL
 
 ### Qué NO significa este cierre
 Las regresiones verdes no completan las pruebas externas pendientes. Siguen pendientes el guard definitivo en Worker R2, PUT/DELETE real en Sandbox, prueba física Android, administrador privado autenticado, preview de origen aislado y contenido comercial real aprobado. No se ha hecho merge, deploy, publicación, migración remota ni modificación de Producción.
+
+## Continuación ChatGPT — cierre de código R2 y comprobaciones de entorno (07-dic)
+
+### Cambios adicionales aplicados en esta continuación
+- `infra/cloudflare/sirevya-images-sandbox.mjs`: CORS ahora permite únicamente el origen exacto previsto `https://sandbox-preview.sirevya-sandbox-preview.pages.dev`; se eliminó la aceptación de subdominios hermanos por sufijo.
+- `tests/sirevya_images_sandbox_worker_regression.mjs`: nueva regresión que rechaza un subdominio Pages hermano.
+- El endpoint individual de borrado ahora exige la ruta exacta `/_admin/image`; no acepta rutas parecidas como `/_admin/images`.
+- Se añadió una regresión que demuestra que la ruta parecida devuelve 405, no llama a Supabase y no intenta borrar en R2.
+- Se eliminaron espacios finales y línea extra al final de los archivos señalados por el primer `git diff --check` fallido del workflow R2.
+
+### Commits de esta continuación
+- `3934f90887255bb4fd82fded8355fd4ca2632ab4` — CORS de origen exacto.
+- `113d17ee9623d50b19c877e68a35f17f244a8fe6` — prueba de subdominio hermano.
+- `df354b6973644e6f37b616cc4d403a3c0649ed0e` — ruta exacta para borrado individual.
+- `fa92539a44a9827ccaab9fff9adb6d386d62d7a3` — regresión de ruta parecida; HEAD de código validado.
+- `456e91319855664c8ae23e894b1d734f567f70f8` — actualización de `docs/SIREVYA_START_HERE.md`.
+
+### Evidencia CI
+- Push run [#47742499752](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47742499752): SUCCESS.
+- PR run [#47742504894](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47742504894): SUCCESS en `homepage-admin-regression` y `homepage-sql-scratch`.
+- PR run [#47742504925](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47742504925): SUCCESS en `r2-sandbox-regressions`.
+- Worker mock: 36 pruebas, 36 PASS, 0 FAIL. Incluye rechazo de subdominio no autorizado y ruta parecida.
+- PostgreSQL 17 scratch: migración aplicada dos veces en entorno desechable; pruebas de referencias, tombstones, leases, permisos, errores fail-closed y carreras concurrentes PASS. El runner confirma que no contactó sistemas remotos.
+- La suite general de administración también pasó en el mismo HEAD.
+
+### Verificación de solo lectura en Supabase Sandbox
+- Proyecto `xfrxvpzmderenmudegqt`: `ACTIVE_HEALTHY`, PostgreSQL 17.11.
+- El preflight de columnas requeridas por la migración R2 devolvió OK para las 13 columnas/tablas inspeccionadas.
+- La búsqueda de relaciones de archivo de pedidos no registradas devolvió cero resultados.
+- Sin embargo, `20261207022000` todavía NO aparece en el historial remoto y no existen `sirevya_private`, las tablas `r2_reference_serialization` / `r2_product_image_state` ni los RPC de claim/upload. La migración R2 no está aplicada en Sandbox.
+- No se aplicó la migración mediante el conector: el despliegue debe hacerse con el flujo oficial versionado para preservar la versión exacta del manifiesto y evitar registrar una versión distinta.
+
+### Estado y límites después de esta continuación
+- El guard/lock servidor ya está implementado en la rama y validado en scratch; no está activo en el Supabase Sandbox remoto hasta aplicar la migración y desplegar el Worker.
+- No hay evidencia de despliegue del Worker Cloudflare desde esta sesión; no hay conector Cloudflare disponible aquí.
+- No se hizo PUT/DELETE real en R2, ni prueba física Android, ni preview Pages aislado, ni carga de contenido comercial.
+- El editor de portada contiene guardas de proyecto Sandbox, sesión administrativa vigente, RPC de lectura/escritura y verificación de lectura posterior al guardado. La vista previa local DEMO no publica ni crea datos. Falta la prueba real en el HTML privado autenticado de Manus.
+- PR #159 sigue Draft; PR #160 sigue Draft. Sin merge, deploy, Pages/DNS, cambios de secretos, Producción, pagos/Wompi, pedidos, reservas o inventario.
+
+### Próxima acción mínima para Manus
+Usar Manus 2.0. Comparar HEAD `fa92539a44a9827ccaab9fff9adb6d386d62d7a3` y no repetir las 36 pruebas Worker ni el scratch PostgreSQL ya aprobados. Solo: aplicar la migración por el flujo oficial al proyecto Sandbox tras revisar el manifiesto; desplegar el Worker con binding exclusivamente al bucket Sandbox y el origen exacto allowlisted; ejecutar health y PUT/DELETE autenticado controlado; probar el HTML privado del administrador y el guardado/lectura de portada; preparar preview aislado y ejecutar la prueba física Android. No tocar Producción ni hacer merge/publicación.
