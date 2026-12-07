@@ -287,8 +287,8 @@ const reorderedPayload = buildPayloadFor({ ...validHomepagePayload, sections: mo
 assert.deepEqual(normalizeConfig(reorderedPayload).sections.map(({ key }) => key), [
   'favorites', 'promotions', 'best_sellers', 'special_offers'
 ], 'the saved payload must render the persisted order immediately instead of snapping back to canonical key order');
-assert.match(editor, /state\.data = normalizeConfig\(payload\)/,
-  'successful save must normalize the payload by sort_order before rendering the editor');
+assert.match(editor, /state\.data = persistedConfig/,
+  'successful save must render the configuration read back from authenticated Supabase persistence');
 assert.match(editor, /product_limit:\s*clampInteger\([^\n]+1,\s*12/);
 assert.match(editor, /sort_order:\s*clampInteger\([^\n]+0,\s*99/);
 assert.match(editor, /layout:\s*row\.layout\s*===\s*'grid'\s*\?\s*'grid'\s*:\s*'rail'/);
@@ -499,6 +499,17 @@ const saveConfigRpc = homepageAdminSave.indexOf("sb.rpc('admin_save_homepage_con
 assert.ok(saveSandboxGuard >= 0 && saveConfigRpc > saveSandboxGuard,
   'the editor must reject Production before calling its homepage save RPC');
 assert.match(homepageAdminSave, /No se modificó Producción/);
+assert.match(homepageAdminSave, /const verification = await sb\.rpc\('admin_get_homepage_config'\)/,
+  'a successful save must be read back through the authenticated admin RPC');
+const readBackRpc = homepageAdminSave.indexOf("sb.rpc('admin_get_homepage_config'");
+assert.ok(readBackRpc > saveConfigRpc,
+  'the persistence read-back must happen after the write RPC');
+assert.match(homepageAdminSave, /const persistedConfig = normalizeConfig\(verification\?\.data\)/);
+assert.match(homepageAdminSave, /JSON\.stringify\(persistedConfig\) !== JSON\.stringify\(submittedConfig\)/,
+  'the UI must compare the server-persisted state to the submitted configuration');
+assert.match(homepageAdminSave, /state\.data = persistedConfig/);
+assert.match(homepageAdminSave, /state\.dirty = false/);
+
 assert.match(editor, /const EXPECTED_PROJECT_REF = 'xfrxvpzmderenmudegqt'/,
   'the editor must use the explicitly authorized Sandbox project identifier');
 
