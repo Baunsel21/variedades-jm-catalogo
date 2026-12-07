@@ -114,6 +114,8 @@ jobs:
         run: node tests/seo_pages_deploy_workflow_regression.mjs
       - name: Verify Production and Sandbox Wompi storage isolation
         run: node tests/wompi_environment_storage_isolation_regression.mjs
+      - name: Verify favorites, COD draft and promotion storage isolation
+        run: node tests/storefront_browser_storage_environment_isolation_regression.mjs
       - name: Run homepage visual contract regression
         run: node tests/storefront_homepage_visual_contract_regression.mjs
       - name: Run Ruby theme regression
