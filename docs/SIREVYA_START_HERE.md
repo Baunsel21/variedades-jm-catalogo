@@ -8,7 +8,7 @@ Repositorio: `Baunsel21/variedades-jm-catalogo`.
 - **PR de integración en curso:** [#159](https://github.com/Baunsel21/variedades-jm-catalogo/pull/159)
 - Rama: `assist/sirevya-homepage-admin-layout-preview-20261206`
 - Base: `integrate/sirevya-unified-closure-20261203`
-- HEAD de código verificado antes de este resumen: `104b6841210f10a05efe747d1e16416913769d66`
+- Último HEAD de código verificado: `9e78dfe9fb779e8d186de3b1691dee636398f721`
 - Estado: Draft, abierta, no fusionada, no desplegada.
 - Handoff técnico detallado: [docs/SIREVYA_PARALLEL_HANDOFF_20261206.md](SIREVYA_PARALLEL_HANDOFF_20261206.md). Leer primero este resumen y consultar el handoff solo para detalles de implementación/evidencias.
 
@@ -21,8 +21,9 @@ Archivos modificados:
 - `tests/storefront_homepage_dynamic_regression.mjs`
 
 Validación sobre HEAD `104b6841210f10a05efe747d1e16416913769d66`:
-- GitHub Actions push run **#47735016134 — SUCCESS**.
-- GitHub Actions PR run **#47735018738 — SUCCESS**.
+- GitHub Actions push run **#47735655849 (run #472) — SUCCESS**.
+- GitHub Actions PR run **#47735657960 (run #473) — SUCCESS**.
+- Se corrigió el filtro `pull_request.paths`: ahora `supabase-sandbox/**` también dispara el gate de regresión de PR; una prueba estática evita que vuelva a faltar.
 - Ambos jobs: `homepage-admin-regression` y `homepage-sql-scratch`.
 - Incluye la regresión dinámica nueva, `node scripts/validate.mjs` y PostgreSQL 17 aislado.
 - El PR sigue Draft; estos resultados no autorizan merge ni despliegue.
@@ -39,6 +40,17 @@ Validación sobre HEAD `104b6841210f10a05efe747d1e16416913769d66`:
 - Aislamiento de favoritos, borrador COD, promociones y sesión de métricas entre Producción y Sandbox. Producción conserva claves legacy. Recuperación legacy de Wompi y sus claves de entorno se mantienen intactas.
 - Regresiones automatizadas conectadas a CI para portada, tema, filtros, accesibilidad, Android simulado, R2 cliente, almacenamiento, Wompi, Telegram y otros contratos existentes.
 
+## Estado real del proyecto Sandbox (consulta de solo lectura, 06-dic)
+
+Proyecto `xfrxvpzmderenmudegqt`: ACTIVE_HEALTHY, PostgreSQL 17.11. Las migraciones de portada/video `20261204210357`, `20261205033753` y `20261205052759` están registradas como aplicadas. Los buckets `sirevya-sandbox-admin` y `sirevya-sandbox-homepage-video` existen; el de video está limitado a 20 MiB y MP4/WebM.
+
+Sin embargo, el contenido real todavía está vacío:
+- Configuración existe, pero hay 0 banners, 0 categorías destacadas y las 4 secciones editoriales están inactivas.
+- No hay objetos de imagen/video cargados en las rutas de portada.
+- El catálogo Sandbox contiene únicamente 2 productos sintéticos `SBX-WOMPI-001/002` y una categoría `Sandbox`. El módulo público los excluye deliberadamente.
+
+Por eso la portada dinámica se oculta correctamente: no hay datos comerciales aprobados que mostrar. No activar ni mostrar esos SKU como productos reales, ni inventar promociones. Para ver la portada completa, Manus debe abrir el editor privado autenticado y cargar/seleccionar productos, categorías y banners aprobados, o preparar una vista DEMO separada y claramente marcada que nunca alimente la tienda real. La consulta fue de solo lectura; no se modificaron filas ni objetos.
+
 ## Trabajo que sigue pendiente (no declarar terminado)
 
 1. **Worker R2:** falta el guard/lock del lado servidor para cerrar la carrera entre la última comprobación de referencias y DELETE. La fuente del Worker de imágenes no está versionada en este repo; Manus está trabajando con el Worker real.
@@ -47,6 +59,7 @@ Validación sobre HEAD `104b6841210f10a05efe747d1e16416913769d66`:
 4. **Persistencia autenticada y contenido comercial:** completar/validar desde el administrador Sandbox real el guardado y recuperación de portada, imágenes, categorías, productos y promociones. No publicar placeholders DEMO como contenido comercial.
 5. **Vista previa:** para que se pueda revisar en móvil/PC, preparar un origen independiente y protegido. La ruta `/sandbox/` comparte origen y almacenamiento del navegador con `/`; no debe considerarse aislamiento suficiente.
 6. **Integración Manus:** recibir el diff/patch exacto y hashes por archivo; comparar primero contra el HEAD vigente. Integrar selectivamente sin reemplazar archivos completos ni duplicar trabajo.
+7. **Vista previa visible:** el backend está listo, pero falta contenido comercial aprobado y una URL de preview realmente aislada. No desplegar públicamente ni activar Pages para resolverlo de forma improvisada.
 
 ## PR Android independiente
 
