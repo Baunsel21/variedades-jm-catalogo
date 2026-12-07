@@ -319,11 +319,53 @@ assert.match(js, /document\.hidden/);
 assert.match(js, /prefers-reduced-motion: reduce/);
 assert.match(js, /data-slider-toggle/, 'the carousel exposes a user-operated pause and resume control');
 assert.match(js, /autoplayPausedByUser/, 'manual pause state must govern both slide rotation and video playback');
-assert.match(js, /const canPlay = !document.hidden && !reducedMotionEnabled\(\) && !autoplayPausedByUser/,
+assert.match(js, /const canPlay = !document.hidden && sliderInViewport && !reducedMotionEnabled\(\) && !autoplayPausedByUser/,
   'the active hero video must pause when the visitor pauses carousel motion');
 assert.match(css, /\.homepage-slider-toggle:focus-visible/,
   'the pause control must retain a visible keyboard focus indicator');
 assert.match(css, /\.homepage-slider-toggle\[hidden\]\s*\{\s*display:\s*none\s*!important/);
+
+
+const visibilityObserverState = vm.runInNewContext(`(() => {
+  let sliderInViewport = true;
+  let syncCount = 0;
+  let callback = null;
+  let observerOptions = null;
+  class TestIntersectionObserver {
+    constructor(handler, options) { callback = handler; observerOptions = options; }
+    observe(target) { this.target = target; }
+  }
+  const IntersectionObserver = TestIntersectionObserver;
+  const slider = { dataset: {} };
+  function syncAutoplay() { syncCount += 1; }
+  ${extractFunction(js, 'observeSliderVisibility')}
+  observeSliderVisibility(slider);
+  const waitingForFirstVisibility = sliderInViewport;
+  callback([{ target: slider, isIntersecting: false, intersectionRatio: 0 }]);
+  const outsideViewport = sliderInViewport;
+  callback([{ target: slider, isIntersecting: true, intersectionRatio: 0.2 }]);
+  const insideViewport = sliderInViewport;
+  const observedOnce = slider.dataset.homepageVisibilityObserved;
+  observeSliderVisibility(slider);
+  return { waitingForFirstVisibility, outsideViewport, insideViewport, observedOnce, syncCount, thresholds: observerOptions.threshold };
+})()`);
+assert.deepEqual(JSON.parse(JSON.stringify(visibilityObserverState)), {
+  waitingForFirstVisibility: false,
+  outsideViewport: false,
+  insideViewport: true,
+  observedOnce: 'true',
+  syncCount: 2,
+  thresholds: [0, 0.1]
+}, 'Hero visibility observer pauses offscreen carousel/video and resumes when visible');
+
+const visibilityFallback = vm.runInNewContext(`(() => {
+  let sliderInViewport = false;
+  const slider = { dataset: {} };
+  ${extractFunction(js, 'observeSliderVisibility')}
+  observeSliderVisibility(slider);
+  return sliderInViewport;
+})()`, {});
+assert.equal(visibilityFallback, true, 'browsers without IntersectionObserver keep the existing autoplay behavior');
 
 const pauseToggleState = vm.runInNewContext(`(() => {
   const button = { textContent: '', hidden: false, attributes: {}, setAttribute(name, value) { this.attributes[name] = String(value); } };
