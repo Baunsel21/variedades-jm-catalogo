@@ -6217,7 +6217,7 @@ async function payWithWompi(confirmedSnapshot){
 }
 
 let contraEntregaInProgress=false;
-const COD_ORDER_DRAFT_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}jm_cod_order_draft_v1`; 
+const COD_ORDER_DRAFT_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}jm_cod_order_draft_v1`;
 let codDraftIdentityFingerprint='';
 function sanitizeCODOrderDraft(){
  try{
@@ -6952,7 +6952,7 @@ window.addEventListener('pageshow',()=>{if(catalogInitialLoadComplete&&document.
 
 
 // === Promoción de temporada configurable desde el administrador ===
-const SIREVYA_PROMO_SESSION_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_seasonal_promo_shown_v2`; 
+const SIREVYA_PROMO_SESSION_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_seasonal_promo_shown_v2`;
 function seasonalPromoSessionKey(config){const version=String(config?.updated_at||'legacy');return `${SIREVYA_PROMO_SESSION_KEY}:${version}`}
 const SIREVYA_PROMO_PRESETS={
  halloween:{background_color:'#21132f',accent_color:'#ff914d',particles:['🕸️','🎃','🕷️','✦','🦇'],eyebrow:'TEMPORADA DE HALLOWEEN',title:'¡Halloween con estilo!',message:'Descubre la temporada y consulta las tarifas vigentes al elegir tu ciudad.',button_label:'Ver promoción'},
@@ -7070,7 +7070,7 @@ async function loadSeasonalPromoFromSupabase({force=false}={}){
   maybeShowSeasonalPromo(sirevyaPromoConfig);return sirevyaPromoConfig;
  }catch(error){console.info('La promoción emergente no está configurada todavía; el catálogo continúa normalmente.',error?.message||error);return null}
 }
-const FLOATING_PROMO_DISMISSAL_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_floating_promo_dismissed_v1`; 
+const FLOATING_PROMO_DISMISSAL_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_floating_promo_dismissed_v1`;
 const FLOATING_PROMO_KEYS=['best_selling','trending','top_product'];
 let floatingPromoCampaign=null,floatingPromoStartTimer=null,floatingPromoAutoCloseTimer=null,floatingPromoCycleToken=0,floatingPromoDismissedSessionVersion='';
 function normalizeFloatingPromoCampaign(payload){
