@@ -4199,6 +4199,32 @@ function esErrorCodigoDuplicado(error){
 	 const t=String(error?.message||"").toLowerCase();
 	 return error?.code==="23505" || t.includes("duplicate key") || t.includes("products_user_code_idx") || t.includes("unique constraint");
 }
+function adminOrderSnapshotReferencesKey(value,key,seen=[]){
+ if(!value)return false;
+ if(typeof value==='string'){
+  const raw=value.trim();
+  if((raw.startsWith('{')&&raw.endsWith('}'))||(raw.startsWith('[')&&raw.endsWith(']'))){
+   try{return adminOrderSnapshotReferencesKey(JSON.parse(raw),key,seen)}catch{return false}
+  }
+  return false;
+ }
+ if(typeof value!=='object'||seen.includes(value))return false;
+ seen.push(value);
+ if(Array.isArray(value))return value.some(child=>adminOrderSnapshotReferencesKey(child,key,seen));
+ for(const [field,child] of Object.entries(value)){
+  const name=String(field).toLowerCase();
+  if(['image_url','image_path'].includes(name)){
+   const refs=Array.isArray(child)?child:[child];
+   if(refs.some(ref=>typeof ref==='string'&&imageObjectKey(ref)===key))return true;
+  }
+  if(['image_paths','images','gallery'].includes(name)&&Array.isArray(child)){
+   if(child.some(ref=>typeof ref==='string'&&imageObjectKey(ref)===key))return true;
+  }
+  if(child&&typeof child==='object'&&adminOrderSnapshotReferencesKey(child,key,seen))return true;
+  if(typeof child==='string'&&((child.trim().startsWith('{')&&child.trim().endsWith('}'))||(child.trim().startsWith('[')&&child.trim().endsWith(']')))&&adminOrderSnapshotReferencesKey(child,key,seen))return true;
+ }
+ return false;
+}
 function adminProductImageRowReferencesKey(row,key){
 	 if(!row||!key)return false;
 	 return [row.image_url,row.size_guide_image,...parseVariants(row.variants).map(variant=>variant.image_path)]
@@ -4230,7 +4256,21 @@ async function adminProductImageHasReference(imagePath,isCurrent=()=>true){
 	  if(data.some(row=>imageObjectKey(row.image_path)===key))return true;
 	  if(data.length<pageSize)break;
 	 }
-	 return false;
+\t // Wompi orders may keep historical image_url snapshots after a product photo changes.
+\t // Scan active COD orders too, including legacy/custom items payloads.
+\t for(const source of ['wompi','cod']){
+\t  const orders=await fetchAllAdminOrderRows(source);
+\t  ensureAdminOperationCurrent(isCurrent);
+\t  if(orders?.error)throw new Error('No se pudieron comprobar las referencias de pedidos '+source+' antes de limpiar R2: '+(orders.error.message||orders.error));
+\t  if(!Array.isArray(orders?.data))throw new Error('Supabase no devolvió el historial completo de pedidos '+source+' antes de limpiar R2.');
+\t  if(orders.data.some(order=>adminOrderSnapshotReferencesKey(order?.items,key)))return true;
+\t }
+\t const archived=await fetchAllOrderArchiveEntries();
+\t ensureAdminOperationCurrent(isCurrent);
+\t if(archived?.error)throw new Error('No se pudo comprobar el historial archivado antes de limpiar R2: '+(archived.error.message||archived.error));
+\t if(!Array.isArray(archived?.data))throw new Error('Supabase no devolvió el historial archivado completo antes de limpiar R2.');
+\t if(archived.data.some(row=>adminOrderSnapshotReferencesKey(row?.order_data,key)))return true;
+\t return false;
 }
 async function cleanupProductR2ObjectsIfUnreferenced(productId,uploadedKeys,isCurrent=()=>true){
 	 const result={deleted:[],referenced:[],pending:[]};
