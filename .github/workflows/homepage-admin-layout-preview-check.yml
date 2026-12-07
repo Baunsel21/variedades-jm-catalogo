@@ -17,6 +17,9 @@ on:
       - 'sandbox/index.html'
       - 'index.html'
       - 'scripts/validate.mjs'
+      - 'docs/SIREVYA_CONTEXT.md'
+      - 'docs/SIREVYA_START_HERE.md'
+      - 'docs/SIREVYA_PARALLEL_HANDOFF_20261206.md'
       - 'supabase-sandbox/**'
       - 'tests/**'
       - 'tests/catalog_navigation_history_regression.mjs'
@@ -58,6 +61,9 @@ on:
       - 'sandbox/index.html'
       - 'index.html'
       - 'scripts/validate.mjs'
+      - 'docs/SIREVYA_CONTEXT.md'
+      - 'docs/SIREVYA_START_HERE.md'
+      - 'docs/SIREVYA_PARALLEL_HANDOFF_20261206.md'
       - 'supabase-sandbox/**'
       - 'tests/**'
       - 'tests/catalog_navigation_history_regression.mjs'
@@ -121,6 +127,8 @@ jobs:
         run: node tests/wompi_environment_storage_isolation_regression.mjs
       - name: Verify favorites, COD draft and promotion storage isolation
         run: node tests/storefront_browser_storage_environment_isolation_regression.mjs
+      - name: Verify Sirevya cross-chat context and handoff docs
+        run: node tests/sirevya_context_docs_regression.mjs
       - name: Run homepage visual contract regression
         run: node tests/storefront_homepage_visual_contract_regression.mjs
       - name: Run homepage image fallback runtime regression
