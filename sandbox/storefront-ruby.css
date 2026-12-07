@@ -420,3 +420,6 @@ select {
   background: var(--sirevya-soft) !important;
   color: var(--sirevya-ruby) !important;
 }
+
+/* Catalog cards show the product name, public price and favorite heart — never the internal SKU reference. */
+#grid .card .productReference { display: none !important; }
