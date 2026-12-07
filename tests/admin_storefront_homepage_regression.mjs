@@ -513,5 +513,78 @@ assert.match(homepageAdminSave, /state\.dirty = false/);
 assert.match(editor, /const EXPECTED_PROJECT_REF = 'xfrxvpzmderenmudegqt'/,
   'the editor must use the explicitly authorized Sandbox project identifier');
 
+
+async function runHomepageSaveReadback(verifiedConfig) {
+  const payload = {
+    version: 1, slide_interval_ms: 5000,
+    banners: [], categories: [],
+    sections: [
+      { key: 'best_sellers', title: 'Más vendidos', active: false, product_limit: 8, show_view_more: true, sort_order: 0, layout: 'rail', product_ids: [] },
+      { key: 'promotions', title: 'Promociones', active: false, product_limit: 8, show_view_more: true, sort_order: 1, layout: 'rail', product_ids: [] },
+      { key: 'favorites', title: 'Favoritos', active: false, product_limit: 8, show_view_more: true, sort_order: 2, layout: 'rail', product_ids: [] },
+      { key: 'special_offers', title: 'Ofertas', active: false, product_limit: 8, show_view_more: true, sort_order: 3, layout: 'rail', product_ids: [] }
+    ]
+  };
+  return await vm.runInNewContext(`(async () => {
+    const state = { loaded: true, migrationReady: true, dirty: true, saving: false, operation: 0, data: null };
+    const context = { userId: 'sandbox-admin', authEpoch: 1, isCurrent: () => true };
+    const calls = [];
+    let status = '';
+    let statusType = '';
+    let rendered = 0;
+    async function assertAdminContext() {}
+    function currentContext() { return context; }
+    function isSandboxProject() { return true; }
+    function buildPayload() { return payload; }
+    function normalizeConfig(value) { return value; }
+    function unwrapRpcData(value) { return value; }
+    function setStatus(value, type) { status = value; statusType = type; }
+    function syncSaveButton() {}
+    function renderEditors() { rendered += 1; }
+    function displayError(error) { return String(error?.message || error); }
+    const sb = { rpc: async name => {
+      calls.push(name);
+      if (name === 'admin_save_homepage_config') return { data: { success: true } };
+      if (name === 'admin_get_homepage_config') return { data: verificationData };
+      throw new Error('Unexpected RPC ' + name);
+    } };
+    ${extractAsyncFunction(editor, 'saveConfig')}
+    await saveConfig();
+    return { calls, dirty: state.dirty, saving: state.saving, status, statusType, rendered, data: state.data };
+  })()`, { payload, verificationData: verifiedConfig });
+}
+
+const homepageSavedPayload = {
+  version: 1, slide_interval_ms: 5000, banners: [], categories: [],
+  sections: [
+    { key: 'best_sellers', title: 'Más vendidos', active: false, product_limit: 8, show_view_more: true, sort_order: 0, layout: 'rail', product_ids: [] },
+    { key: 'promotions', title: 'Promociones', active: false, product_limit: 8, show_view_more: true, sort_order: 1, layout: 'rail', product_ids: [] },
+    { key: 'favorites', title: 'Favoritos', active: false, product_limit: 8, show_view_more: true, sort_order: 2, layout: 'rail', product_ids: [] },
+    { key: 'special_offers', title: 'Ofertas', active: false, product_limit: 8, show_view_more: true, sort_order: 3, layout: 'rail', product_ids: [] }
+  ]
+};
+const verifiedSave = await runHomepageSaveReadback(homepageSavedPayload);
+assert.deepEqual(JSON.parse(JSON.stringify(verifiedSave.calls)),
+  ['admin_save_homepage_config', 'admin_get_homepage_config'],
+  'a successful write must be followed by an authenticated persisted-state read');
+assert.equal(verifiedSave.dirty, false, 'the editor clears dirty only after persisted state matches');
+assert.equal(verifiedSave.saving, false, 'the save lock is always released after successful verification');
+assert.match(verifiedSave.status, /guardada correctamente/i);
+assert.equal(verifiedSave.statusType, 'ok');
+assert.equal(verifiedSave.rendered, 1);
+
+const mismatchedServerConfig = {
+  ...homepageSavedPayload, slide_interval_ms: 7000
+};
+const unverifiedSave = await runHomepageSaveReadback(mismatchedServerConfig);
+assert.equal(unverifiedSave.dirty, true,
+  'a mismatched read-back must preserve the local dirty state for recovery');
+assert.equal(unverifiedSave.saving, false, 'the save lock is released after verification failure');
+assert.match(unverifiedSave.status, /lectura de verificación no coincide/i);
+assert.equal(unverifiedSave.statusType, 'err');
+assert.equal(unverifiedSave.rendered, 0,
+  'an unverified save must not render the server response as a confirmed success');
+
+
 console.log('PASS: storefront homepage editor contract, Sandbox project guard, RPC-only writes, bounded WebP/video uploads, section editing and local preview.');
 console.log('NOTE: this static regression cannot prove server-side RPC permissions; admin RPCs must enforce authorization independently.');
