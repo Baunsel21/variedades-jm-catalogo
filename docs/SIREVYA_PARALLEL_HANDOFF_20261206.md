@@ -239,3 +239,43 @@ La carga del bucket usa ahora `details.file` (snapshot verificado), no el objeto
 - Incluye regresiones de portada, imágenes, Wompi, inventario, envíos, Telegram, SEO y validador estático completo.
 
 No se alteró el HTML privado del administrador, el catálogo real, la migración de video, el bucket remoto, las credenciales ni Producción. Esta mejora sigue en la rama aislada Sandbox y no se ha desplegado.
+
+
+## Continuación final del bloque — preservación de cambios concurrentes en el editor (07-dic)
+
+Último head de la rama #159: `74e198d4210985ac12f733b1b77b34dd93532604`.
+
+### Problema y corrección
+
+Los controles de texto/orden pueden continuar editándose mientras una llamada de guardado está pendiente. Antes, si el servidor respondía con la versión inicial, `saveConfig()` podía reemplazar el borrador con la respuesta persistida y limpiar `dirty`, aun cuando el administrador hubiese modificado otros campos mientras esperaba.
+
+Ahora:
+- El estado del editor mantiene un contador monotónico `revision`.
+- Cada `markDirty()` incrementa esa revisión.
+- `saveConfig()` captura la revisión al iniciar el guardado.
+- Tras confirmar el guardado y leer de vuelta el valor persistido, compara la revisión actual con la inicial y revisa `uploadKeys`.
+- Si hubo ediciones nuevas o cargas aún pendientes, conserva el borrador actual, mantiene `dirty=true`, no sobrescribe los datos locales y comunica que la versión enviada se guardó, pero quedan cambios nuevos pendientes.
+- Solo reemplaza el estado local y limpia `dirty` cuando la configuración persistida coincide y no hubo mutaciones posteriores.
+
+### Regresiones
+
+`tests/admin_storefront_homepage_regression.mjs` simula:
+- Guardado persistido y lectura de verificación coincidente.
+- Discrepancia del valor devuelto por Supabase.
+- Edición de campo durante la RPC.
+- Carga de banner todavía pendiente al llegar la respuesta.
+
+La prueba confirma que el segundo borrador no se sobrescribe y que el guardado no marca falsamente todo como terminado.
+
+### Validación consolidada
+
+- Push #47721708033: **success**.
+- PR #47721713339: **success**.
+- El validador general completo también terminó PASS.
+
+### Estado conjunto
+
+- PR #159: Draft, sin merge ni deploy.
+- PR #160: Draft, hotfix separado contra main para lector Android del administrador original; CI dedicado y regresiones amplias aprobadas.
+- Aún no se recibió diff nuevo del worktree privado de Manus en GitHub.
+- No se fusionaron ramas, no se cambió Pages/DNS/Cloudflare, no se desplegó, no se tocaron datos/secretos/Producción y no se ejecutaron pagos.
