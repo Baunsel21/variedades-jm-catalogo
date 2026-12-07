@@ -415,7 +415,9 @@
       if (!key || used.has(key)) continue;
       used.add(key);
       const product = productById(key);
-      if (!product || !isCommercialHomepageProduct(product) || typeof productStockTotal !== 'function' || productStockTotal(product) <= 0) continue;
+      if (!product || !isCommercialHomepageProduct(product) || typeof productStockTotal !== 'function') continue;
+      const stock = productStockTotal(product);
+      if (!Number.isSafeInteger(stock) || stock <= 0) continue;
       selected.push(product);
       if (selected.length >= limit) break;
     }
