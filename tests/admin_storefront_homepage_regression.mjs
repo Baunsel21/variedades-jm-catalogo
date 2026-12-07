@@ -260,7 +260,12 @@ assert.equal(webmDetails.file.type, 'video/webm');
 assert.deepEqual([...webmDetails.file._bytes], [...webmBytes]);
 await assert.rejects(videoFunctions({ ...mp4File(), size: 20 * 1024 * 1024 + 1 }), /20 MiB/);
 await assert.rejects(videoFunctions(mp4File(mp4Bytes, 'video/webm')), /MIME/);
-await assert.rejects(videoFunctions({ ...mp4File(), name: 'fake.mp4', slice: (start = 0, end = 16) => ({ arrayBuffer: async () => new Uint8Array(16).buffer }) }), /firma del archivo/);
+const fakeVideoBytes = new Uint8Array(16);
+await assert.rejects(videoFunctions({
+  name: 'fake.mp4', type: 'video/mp4', size: fakeVideoBytes.length,
+  arrayBuffer: async () => fakeVideoBytes.slice().buffer,
+  slice: (start = 0, end = fakeVideoBytes.length) => ({ arrayBuffer: async () => fakeVideoBytes.slice(start, end).buffer })
+}), /firma del archivo/);
 
 // Android-like provider: arrayBuffer rejects, but Blob.slice provides a complete source.
 const sliceOnlyVideo = {
