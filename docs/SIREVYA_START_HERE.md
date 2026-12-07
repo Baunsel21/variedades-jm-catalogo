@@ -1,6 +1,6 @@
 # Sirevya — punto de continuación
 
-Última actualización: 6 de diciembre de 2026 (hora Colombia).  
+Última actualización: 7 de diciembre de 2026 (hora Colombia).  
 Repositorio: `Baunsel21/variedades-jm-catalogo`.
 
 ## Fuente de verdad del trabajo
@@ -8,13 +8,13 @@ Repositorio: `Baunsel21/variedades-jm-catalogo`.
 - **PR de integración en curso:** [#159](https://github.com/Baunsel21/variedades-jm-catalogo/pull/159)
 - Rama: `assist/sirevya-homepage-admin-layout-preview-20261206`
 - Base: `integrate/sirevya-unified-closure-20261203`
-- Último HEAD de código verificado: `9e78dfe9fb779e8d186de3b1691dee636398f721`
+- Último HEAD de código verificado: `8abda2e10509a1cf2c76257fb4d570baa5642aaa`
 - Estado: Draft, abierta, no fusionada, no desplegada.
 - Handoff técnico detallado: [docs/SIREVYA_PARALLEL_HANDOFF_20261206.md](SIREVYA_PARALLEL_HANDOFF_20261206.md). Leer primero este resumen y consultar el handoff solo para detalles de implementación/evidencias.
 
 ## Último cambio y validación
 
-Último HEAD verificado de la rama: `f1e5b5f40a88bbf907581a092cf2d6479fb35e1c`.
+Último HEAD verificado de la rama: `8abda2e10509a1cf2c76257fb4d570baa5642aaa`.
 
 Se añadieron tres controles autónomos sin modificar archivos compartidos reservados a Manus:
 - `tests/storefront_homepage_runtime_integration_regression.mjs`: verifica integración completa de Hero, categorías y secciones en Sandbox, orden de CSS/JS, aislamiento de Producción y marca PWA Ruby.
@@ -32,6 +32,13 @@ Ajustes visuales aplicados:
 - Las nuevas regresiones, `node scripts/validate.mjs` y SQL scratch con PostgreSQL 17 finalizaron correctamente.
 
 La navegación de Hero/secciones/catálogo conserva el ajuste de desplazamiento bajo cabeceras sticky y respeta `prefers-reduced-motion`.
+
+**Mejora adicional — recuperación visual de fotografías (07-dic):**
+- Las imágenes del Hero, categorías y productos ahora registran fallos de carga y se sustituyen por espacios de respaldo de la paleta rubí, con etiquetas accesibles; no queda el ícono roto del navegador.
+- Las categorías sin imagen y los productos sin fotografía configurada muestran un estado pendiente visible.
+- Se añadieron regresiones JS y CSS para los tres tipos de imagen y los tamaños responsive.
+- Push run [#47738022765](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47738022765): **SUCCESS**.
+- PR run [#47738028152](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47738028152): **SUCCESS**. Ambos jobs (`homepage-admin-regression` y `homepage-sql-scratch`) finalizaron correctamente.
 
 PR #159 continúa Draft, sin merge ni despliegue. La CI no sustituye la prueba física Android ni la revisión del administrador privado autenticado.
 
