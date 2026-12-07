@@ -34,6 +34,8 @@ for (const [constant, legacy] of names) {
   const declaration = 'const ' + constant + '=' + tick + '${SIREVYA_BROWSER_STORAGE_NAMESPACE}' + legacy + tick;
   if (constant === 'COD_ORDER_DRAFT_KEY') {
     assert.ok(production.includes("const COD_ORDER_DRAFT_KEY='jm_cod_order_draft_v1';"), 'Production keeps the exact COD legacy declaration for recovery compatibility');
+  } else if (constant === 'SIREVYA_CATALOG_FAVORITES_KEY') {
+    assert.ok(production.includes("const SIREVYA_CATALOG_FAVORITES_KEY='sirevya_catalog_favorites_v1';"), 'Production keeps the exact favorites key for existing customer preferences');
   } else if (constant === 'FLOATING_PROMO_DISMISSAL_KEY') {
     assert.ok(production.includes("const FLOATING_PROMO_DISMISSAL_KEY='sirevya_floating_promo_dismissed_v1';"), 'Production keeps the exact floating-promotion dismissal key');
   } else {
