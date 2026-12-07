@@ -48,7 +48,17 @@ BEGIN
     jsonb_set(v_video,'{banners,0,video_url}','"https://user:pass@media.example.test/homepage.mp4"'::jsonb,true),
     jsonb_set(v_video,'{banners,0,video_url}','"https://media.example.test/homepage.m3u8"'::jsonb,true),
     jsonb_set(v_video,'{banners,0,video_url}','"https://media.example.test/homepage.mp4?token=private"'::jsonb,true),
-    jsonb_set(v_video,'{banners,0,media_type}','"iframe"'::jsonb,true)
+    jsonb_set(v_video,'{banners,0,media_type}','"iframe"'::jsonb,true),
+    jsonb_set(v_video,'{banners,0,image_url}','"https://user:pass@assets.example/banner.webp"'::jsonb,true),
+    jsonb_set(v_video,'{banners,0,mobile_image_url}','"https://user:pass@assets.example/banner-mobile.webp"'::jsonb,true),
+    jsonb_set(
+      jsonb_set(
+        jsonb_set(v_video,'{banners,0,link_type}','"url"'::jsonb,true),
+        '{banners,0,link_product_id}','null'::jsonb,true
+      ),
+      '{banners,0,external_url}','"https://user:pass@links.example/collection"'::jsonb,true
+    ),
+    jsonb_set(v_video,'{categories,0,image_url}','"https://user:pass@assets.example/category.webp"'::jsonb,true)
   ] LOOP
     v_blocked:=false;
     BEGIN
