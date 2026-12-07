@@ -311,17 +311,17 @@ const pauseToggleState = vm.runInNewContext(`(() => {
   function reducedMotionEnabled() { return false; }
   ${extractFunction(js, 'syncAutoplayToggle')}
   syncAutoplayToggle();
-  const running = { text: button.textContent, label: button.attributes['aria-label'], hidden: button.hidden };
+  const running = { text: button.textContent, label: button.attributes['aria-label'], pressed: button.attributes['aria-pressed'], hidden: button.hidden };
   autoplayPausedByUser = true;
   syncAutoplayToggle();
-  const paused = { text: button.textContent, label: button.attributes['aria-label'], hidden: button.hidden };
+  const paused = { text: button.textContent, label: button.attributes['aria-label'], pressed: button.attributes['aria-pressed'], hidden: button.hidden };
   return { running, paused };
 })()`);
 assert.deepEqual(JSON.parse(JSON.stringify(pauseToggleState.running)), {
-  text: 'Pausar', label: 'Pausar rotación automática', hidden: false
+  text: 'Pausar', label: 'Pausar rotación automática', pressed: 'false', hidden: false
 });
 assert.deepEqual(JSON.parse(JSON.stringify(pauseToggleState.paused)), {
-  text: 'Reanudar', label: 'Reanudar rotación automática', hidden: false
+  text: 'Reanudar', label: 'Reanudar rotación automática', pressed: 'true', hidden: false
 });
 
 const toggleTransition = vm.runInNewContext(`(() => {
