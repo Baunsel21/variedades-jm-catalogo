@@ -145,7 +145,7 @@ Después se añadió `node scripts/validate.mjs` al workflow y se detectó un fa
 3. La prueba Android es automatizada con proveedores simulados. Falta repetir en el teléfono físico la edición, reemplazo, eliminación de foto principal, galería, guía de tallas y variantes.
 4. La vista previa segura accesible desde móvil/PC todavía requiere un origen aislado y configuración Sandbox verificada. No asumir que `/sandbox/` en el mismo origen aísla localStorage/sessionStorage.
 5. El namespace de favoritos/COD/promociones entre Producción y Sandbox sigue siendo trabajo de Manus sobre `index.html` y `sandbox/index.html`; no se alteró para evitar solapamiento. Conservar la excepción de recuperación Wompi legacy.
-6. El meta theme-color de `sandbox/index.html` todavía necesita alinearse con el manifiesto Ruby (`#7b1730`) en la integración coordinada.
+6. El meta theme-color de `sandbox/index.html` ya quedó alineado con `sandbox/manifest.webmanifest` en `#7b1730` (corrección posterior a esta lista histórica). El `index.html` de Producción todavía declara `#e7193f`; no se cambió para evitar conflicto con el trabajo de Manus en ese HTML compartido.
 
 ### Coordinación final
 
@@ -279,3 +279,59 @@ La prueba confirma que el segundo borrador no se sobrescribe y que el guardado n
 - PR #160: Draft, hotfix separado contra main para lector Android del administrador original; CI dedicado y regresiones amplias aprobadas.
 - Aún no se recibió diff nuevo del worktree privado de Manus en GitHub.
 - No se fusionaron ramas, no se cambió Pages/DNS/Cloudflare, no se desplegó, no se tocaron datos/secretos/Producción y no se ejecutaron pagos.
+
+## Continuación adicional — accesibilidad del Hero y validación SQL real de portada (07-dic)
+
+Último head de la rama #159: `457464d84f9464718c5972e104cf94823e8882e9`.
+PR #159 sigue **Draft**, abierto, sin merge ni despliegue.
+
+### Hero: pausa/reanudación accesible
+
+En `sandbox/storefront-homepage.js` y `sandbox/storefront-homepage.css`:
+- El carrusel muestra un control explícito **Pausar / Reanudar** cuando hay más de un banner.
+- Pausar detiene la rotación automática y la reproducción del video activo; reanudar restablece ambos comportamientos.
+- El control comunica su estado mediante `aria-pressed` y un nombre accesible que cambia entre pausar y reanudar.
+- El control se oculta cuando el sistema operativo solicita movimiento reducido; esa preferencia no puede ser anulada por el botón.
+- Se agregó foco visible para teclado y ajuste de tamaño/espaciado en móviles pequeños.
+
+La regresión `tests/storefront_homepage_dynamic_regression.mjs` simula estados activo/pausado, transiciones de pausa/reanudación y la preferencia de movimiento reducido. Se corrigieron tres expresiones regulares de esa prueba tras detectar que el primer intento escapaba caracteres de más; el código del carrusel ya había pasado la comprobación de sintaxis.
+
+### Nueva validación PostgreSQL 17 para las migraciones de la portada
+
+Se detectó que existían pruebas SQL para las migraciones de portada, video y almacenamiento, pero no había un runner dedicado que las ejecutara automáticamente. Se agregó:
+- `tests/run_storefront_homepage_scratch.sh`.
+- Un job independiente `homepage-sql-scratch` en `.github/workflows/homepage-admin-layout-preview-check.yml`.
+- El filtro del workflow incluye ahora `supabase-sandbox/**`, de modo que cambios futuros en esas migraciones vuelven a disparar la validación.
+
+El runner crea bases temporales aisladas en PostgreSQL 17, utiliza exclusivamente fixtures sintéticos y aplica los archivos del directorio de Sandbox:
+1. `20261204210357_sandbox_configurable_storefront_homepage.sql`
+2. `20261205033753_sandbox_homepage_video_section_order_20261204.sql`
+3. `20261205052759_sandbox_homepage_video_upload_bucket_20261205.sql`
+
+Comprueba los rechazos de preflight de las tres migraciones sobre un esquema vacío y confirma que no queda DDL parcial; prueba el guardado/lectura administrativa, salida pública activa, validación de referencias, compatibilidad de banners de imagen/video, ACL/RLS de Storage, inserción MP4/WebM por administrador, rechazo de MIME/ruta/actor incorrectos y reejecución de las dos migraciones aditivas. Las bases scratch se eliminan al terminar.
+
+### CI consolidada
+
+- Workflow push #47723199551, head `457464d84f9464718c5972e104cf94823e8882e9`: **success**.
+- Job `homepage-sql-scratch`: **success** (PostgreSQL 17).
+- Job `homepage-admin-regression`: **success**, incluida la suite de regresión completa y `node scripts/validate.mjs`.
+- La primera ejecución del runner había encontrado una expansión de variable Bash en una aserción DO; se sustituyó por un heredoc literal y el workflow completo posterior pasó.
+
+### Estado de aislamiento y pendientes de Manus
+
+La lectura directa de ambos HTML versionados confirma que todavía comparten claves de navegador no relacionadas con Wompi:
+- `sirevya_catalog_favorites_v1`
+- `jm_cod_order_draft_v1`
+- `sirevya_seasonal_promo_shown_v2`
+- `sirevya_floating_promo_dismissed_v1`
+
+La regresión actual de Wompi comprueba el namespace de sus claves y del carrito, pero no sustituye el aislamiento de favoritos, borrador COD y promociones. Manus debe separar el namespace Sandbox y preservar las claves antiguas solo en Producción; no migrar ni borrar claves históricas Wompi sin respetar la recuperación verificada. No se tocaron `index.html` ni `sandbox/index.html` porque forman parte del trabajo compartido de Manus.
+
+Sigue pendiente recibir su diff privado para:
+- Conciliar `index.html`, `sandbox/index.html`, `admin.html` y el HTML privado `sandbox/admin.sandbox-test.html`.
+- Conectar y probar el editor de portada con autenticación real Sandbox y guardar contenido comercial real aprobado.
+- Preparar una vista previa móvil/PC con origen genuinamente aislado, no solo una ruta `/sandbox/` en el mismo origen.
+- Ejecutar la prueba física Android de seleccionar, reemplazar y eliminar imágenes desde el dispositivo.
+
+**Límites mantenidos:** ninguna de estas pruebas aplica migraciones al Supabase Sandbox remoto; no hay cambios en Supabase Production, secretos, pagos, datos reales, Pages, DNS, Cloudflare o despliegues. PR #159 y PR #160 permanecen Draft.
+
