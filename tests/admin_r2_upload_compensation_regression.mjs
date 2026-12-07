@@ -29,7 +29,7 @@ const declarations = [
   'async function assertCurrentAdminAuthorization(userId,epoch){__state.authorizationCalls++;if(!adminAuthOperationStillCurrent(userId,epoch))throw new Error("authorization/session unavailable")}',
   'function imageObjectKey(value){return String(value||"").trim()}',
   'function parseVariants(value){if(Array.isArray(value))return value;try{return JSON.parse(value||"[]")}catch{return []}}',
-  'function isMissingTableError(error,table){return error?.code==="42P01"&&table==="product_images"}',
+  'function isMissingTableError(error,table){return ["42P01","PGRST205"].includes(error?.code)&&table==="product_images"}',
   'const sb={from(table){return{select(){const query={order(column,options){__state.calls.push({table,order:column,ascending:options?.ascending});return query},range(start,end){__state.calls.push({table,start,end});const pages=__state.pages[table]||{};return Promise.resolve(pages[start]||{data:[],error:null})}};return query}}}};',
   'async function fetchAllAdminOrderRows(source){__state.orderCalls.push(source);return __state.orders[source]||{data:[],error:null}}',
   'async function fetchAllOrderArchiveEntries(){__state.archiveCalls++;return __state.archives}',
@@ -171,6 +171,18 @@ const queryFailure = await api.cleanup(productId, [key], () => true);
 assert.equal(queryFailure.deleted.length, 0, 'a failed gallery reference query must fail closed');
 assert.equal(queryFailure.pending.length, 1, 'failed reference confirmation must be reported as pending');
 assert.equal(api.state.deleteCalls, 0, 'query failure must not issue a physical DELETE');
+
+api.setPages({
+  products: { 0: emptyProducts },
+  product_images: { 0: { data: null, error: { code: 'PGRST205', message: 'Could not find the table public.product_images in the schema cache' } } },
+});
+const gallerySchemaCacheFailure = await api.cleanup(productId, [key], () => true);
+assert.equal(gallerySchemaCacheFailure.deleted.length, 0,
+  'a PostgREST schema-cache miss is ambiguous and must not be treated as proof that the optional gallery table is absent');
+assert.equal(gallerySchemaCacheFailure.pending.length, 1,
+  'ambiguous gallery schema-cache failures must be reported as pending');
+assert.equal(api.state.deleteCalls, 0,
+  'an ambiguous gallery schema-cache failure must never authorize a physical R2 DELETE');
 
 api.setPages({ products: { 0: emptyProducts }, product_images: { 0: emptyGallery } });
 api.setOrders(
