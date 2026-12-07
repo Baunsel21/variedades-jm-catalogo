@@ -372,6 +372,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
     <nav class="sidebarNav" aria-label="Navegación del administrador">
     <div class="navtitle">Principal</div>
     <button class="navbtn active" data-view="inicio" onclick="show('inicio',this)">🏠 <span>Inicio</span></button>
+    <button class="navbtn" data-view="homepage" onclick="show('homepage',this)">🛍️ <span>Página de inicio</span></button>
     <button class="navbtn" data-view="inventario" onclick="show('inventario',this)">📦 <span>Inventario</span></button>
     <button class="navbtn" data-view="ventas" onclick="show('ventas',this)">🛒 <span>Ventas</span></button>
     <button class="navbtn" data-view="pedidos" onclick="show('pedidos',this)">📋 <span>Pedidos</span></button>
@@ -965,6 +966,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
           </div>
         </div>
       </section>
+      <section id="homepage" class="view" aria-labelledby="homepageTitle"><div id="storefrontHomepageAdmin"></div></section>
     </main>
   </div>
 </div>
@@ -6500,6 +6502,7 @@ window.addEventListener('change',event=>{if(event.target?.closest?.('#seasonalPr
 window.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('seasonalPromoOverlay')?.hidden)closeSeasonalPromo()});
 
 </script>
+<script src="./storefront-homepage-admin.js"></script>
 <script type="module" src="./scripts/admin_csv_preview.mjs"></script>
 </body>
 </html>
