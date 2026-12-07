@@ -73,7 +73,15 @@ db_psql -d "$DB_HOME" -f "$MIGRATION_VIDEO_CONFIG" >/dev/null
 db_psql -d "$DB_HOME" -f tests/storefront_homepage_video_config_scratch_regression.sql >/dev/null
 # Re-applying the additive video-config migration must keep the 16-field config valid.
 db_psql -d "$DB_HOME" -f "$MIGRATION_VIDEO_CONFIG" >/dev/null
-db_psql -d "$DB_HOME" -c "DO \\$verify_video_reapply\\$ BEGIN IF jsonb_array_length((SELECT homepage_config->'banners' FROM public.store_settings WHERE id=1))<>3 THEN RAISE EXCEPTION 'TEST FAILED: video-config reapply changed persisted banners'; END IF; END \\$verify_video_reapply\\$;" >/dev/null
+db_psql -d "$DB_HOME" <<'SQL'
+DO $verify_video_reapply$
+BEGIN
+  IF jsonb_array_length((SELECT homepage_config->'banners' FROM public.store_settings WHERE id=1))<>3 THEN
+    RAISE EXCEPTION 'TEST FAILED: video-config reapply changed persisted banners';
+  END IF;
+END
+$verify_video_reapply$;
+SQL
 
 db_psql -d postgres -c "CREATE DATABASE \"$DB_VIDEO\"" >/dev/null
 db_psql -d "$DB_VIDEO" -f tests/fixtures/homepage_video_storage_scratch_setup.sql >/dev/null
