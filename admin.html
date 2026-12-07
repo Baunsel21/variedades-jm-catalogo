@@ -4256,20 +4256,20 @@ async function adminProductImageHasReference(imagePath,isCurrent=()=>true){
 	  if(data.some(row=>imageObjectKey(row.image_path)===key))return true;
 	  if(data.length<pageSize)break;
 	 }
-\t // Wompi orders may keep historical image_url snapshots after a product photo changes.
-\t // Scan active COD orders too, including legacy/custom items payloads.
-\t for(const source of ['wompi','cod']){
-\t  const orders=await fetchAllAdminOrderRows(source);
-\t  ensureAdminOperationCurrent(isCurrent);
-\t  if(orders?.error)throw new Error('No se pudieron comprobar las referencias de pedidos '+source+' antes de limpiar R2: '+(orders.error.message||orders.error));
-\t  if(!Array.isArray(orders?.data))throw new Error('Supabase no devolvió el historial completo de pedidos '+source+' antes de limpiar R2.');
-\t  if(orders.data.some(order=>adminOrderSnapshotReferencesKey(order?.items,key)))return true;
-\t }
-\t const archived=await fetchAllOrderArchiveEntries();
-\t ensureAdminOperationCurrent(isCurrent);
-\t if(archived?.error)throw new Error('No se pudo comprobar el historial archivado antes de limpiar R2: '+(archived.error.message||archived.error));
-\t if(!Array.isArray(archived?.data))throw new Error('Supabase no devolvió el historial archivado completo antes de limpiar R2.');
-\t if(archived.data.some(row=>adminOrderSnapshotReferencesKey(row?.order_data,key)))return true;
+	 // Wompi orders may keep historical image_url snapshots after a product photo changes.
+	 // Scan active COD orders too, including legacy/custom items payloads.
+	 for(const source of ['wompi','cod']){
+	  const orders=await fetchAllAdminOrderRows(source);
+	  ensureAdminOperationCurrent(isCurrent);
+	  if(orders?.error)throw new Error('No se pudieron comprobar las referencias de pedidos '+source+' antes de limpiar R2: '+(orders.error.message||orders.error));
+	  if(!Array.isArray(orders?.data))throw new Error('Supabase no devolvió el historial completo de pedidos '+source+' antes de limpiar R2.');
+	  if(orders.data.some(order=>adminOrderSnapshotReferencesKey(order?.items,key)))return true;
+	 }
+	 const archived=await fetchAllOrderArchiveEntries();
+	 ensureAdminOperationCurrent(isCurrent);
+	 if(archived?.error)throw new Error('No se pudo comprobar el historial archivado antes de limpiar R2: '+(archived.error.message||archived.error));
+	 if(!Array.isArray(archived?.data))throw new Error('Supabase no devolvió el historial archivado completo antes de limpiar R2.');
+	 if(archived.data.some(row=>adminOrderSnapshotReferencesKey(row?.order_data,key)))return true;
 \t return false;
 }
 async function cleanupProductR2ObjectsIfUnreferenced(productId,uploadedKeys,isCurrent=()=>true){
