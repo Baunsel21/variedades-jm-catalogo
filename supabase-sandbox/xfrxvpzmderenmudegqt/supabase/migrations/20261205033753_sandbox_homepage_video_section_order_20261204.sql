@@ -100,9 +100,11 @@ BEGIN
        OR jsonb_typeof(v_item->'image_url')<>'string'
        OR char_length(v_item->>'image_url')>2048
        OR (v_item->>'image_url') !~ '^https://[^[:space:]/?#]+([/?#][^[:space:]]*)?$'
+       OR position('@' in substring(v_item->>'image_url' from '^https://([^/?#]+)')) > 0
        OR jsonb_typeof(v_item->'mobile_image_url')<>'string'
        OR char_length(v_item->>'mobile_image_url')>2048
        OR (v_item->>'mobile_image_url')<>'' AND (v_item->>'mobile_image_url') !~ '^https://[^[:space:]/?#]+([/?#][^[:space:]]*)?$'
+       OR (v_item->>'mobile_image_url')<>'' AND position('@' in substring(v_item->>'mobile_image_url' from '^https://([^/?#]+)')) > 0
        OR jsonb_typeof(COALESCE(v_item->'media_type','"image"'::jsonb))<>'string'
        OR COALESCE(v_item->>'media_type','image') NOT IN ('image','video')
        OR jsonb_typeof(COALESCE(v_item->'video_url','""'::jsonb))<>'string'
@@ -116,6 +118,7 @@ BEGIN
        OR v_item->>'link_type' NOT IN ('none','catalog','product','category','section','url')
        OR jsonb_typeof(v_item->'external_url')<>'string' OR char_length(v_item->>'external_url')>2048
        OR (v_item->>'external_url')<>'' AND (v_item->>'external_url') !~ '^https://[^[:space:]/?#]+([/?#][^[:space:]]*)?$'
+       OR (v_item->>'external_url')<>'' AND position('@' in substring(v_item->>'external_url' from '^https://([^/?#]+)')) > 0
        OR jsonb_typeof(v_item->'sort_order')<>'number'
        OR (v_item->>'sort_order') !~ '^(0|[1-9][0-9]{0,5})$'
        OR jsonb_typeof(v_item->'active')<>'boolean' THEN
@@ -172,6 +175,7 @@ BEGIN
        OR jsonb_typeof(v_item->'image_url')<>'string'
        OR char_length(v_item->>'image_url')>2048
        OR (v_item->>'image_url') !~ '^https://[^[:space:]/?#]+([/?#][^[:space:]]*)?$'
+       OR position('@' in substring(v_item->>'image_url' from '^https://([^/?#]+)')) > 0
        OR jsonb_typeof(v_item->'alt_text')<>'string' OR char_length(v_item->>'alt_text') NOT BETWEEN 1 AND 200
        OR jsonb_typeof(v_item->'is_featured')<>'boolean'
        OR jsonb_typeof(v_item->'active')<>'boolean'
