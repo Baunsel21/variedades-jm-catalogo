@@ -1449,9 +1449,19 @@
       if (response?.error) throw response.error;
       const result = unwrapRpcData(response?.data);
       if (result?.success === false) throw new Error(String(result.message || 'Supabase no confirmó el guardado.'));
+      // Verify the committed configuration through the authenticated read RPC before
+      // clearing the dirty state or telling the administrator that the save is complete.
+      const verification = await sb.rpc('admin_get_homepage_config');
+      if (!context.isCurrent() || operation !== state.operation) return;
+      if (verification?.error) throw verification.error;
+      const persistedConfig = normalizeConfig(verification?.data);
+      const submittedConfig = normalizeConfig(payload);
+      if (JSON.stringify(persistedConfig) !== JSON.stringify(submittedConfig)) {
+        throw new Error('Supabase recibió el guardado, pero la lectura de verificación no coincide. Tus cambios locales se conservaron; vuelve a cargar o intenta guardar nuevamente.');
+      }
       await assertAdminContext(context);
       if (!context.isCurrent() || operation !== state.operation) return;
-      state.data = normalizeConfig(payload);
+      state.data = persistedConfig;
       state.dirty = false;
       state.migrationReady = true;
       renderEditors();
