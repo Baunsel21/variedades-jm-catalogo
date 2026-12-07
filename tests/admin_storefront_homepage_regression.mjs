@@ -464,6 +464,7 @@ const previewProducts = [
   { id: 'product-sandbox-b', code: 'SBX-WOMPI-002', name: 'Producto Sandbox B', image_url: 'https://images.example.test/test.webp', sale_price: 1000 }
 ];
 const productPreviewData = vm.runInNewContext(`(${extractFunction(editor, 'productPreviewData')})`, {
+  state: { productGalleryByProduct: new Map() },
   productos: previewProducts,
   isCommercialHomepageProduct,
   getImageUrl: value => value === 'products/real.webp' ? 'https://images.example.test/products/real.webp' : value,
@@ -492,6 +493,7 @@ assert.match(productPreviewSource, /productPromotionPrice\(product\)/);
 assert.ok(productPreviewSource.indexOf("typeof saleAvailableQuantity") < productPreviewSource.indexOf("typeof productStockTotal"),
   'homepage editor preview must prefer the admin availability helper that accounts for reservations');
 const fallbackProductPreviewData = vm.runInNewContext(`(${extractFunction(editor, 'productPreviewData')})`, {
+  state: { productGalleryByProduct: new Map() },
   productos: previewProducts,
   isCommercialHomepageProduct,
   getImageUrl: () => '',
