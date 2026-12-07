@@ -469,11 +469,12 @@ const productPreviewData = vm.runInNewContext(`(${extractFunction(editor, 'produ
   getImageUrl: value => value === 'products/real.webp' ? 'https://images.example.test/products/real.webp' : value,
   productImages: product => product.image_paths?.map(path => path === 'products/gallery-one.webp' ? 'https://images.example.test/gallery-one.webp' : path) || [],
   productPromotionPrice: product => product.id === 'product-real' ? 19900 : null,
-  productStockTotal: product => product.id === 'product-real' ? 5 : product.id === 'product-no-media' ? 0 : Number.NaN,
+  saleAvailableQuantity: product => product.id === 'product-real' ? 4 : product.id === 'product-no-media' ? 0 : Number.NaN,
+  productStockTotal: product => product.id === 'product-real' ? 99 : product.id === 'product-no-media' ? 8 : 7,
   safeHttpsUrl
 });
 assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-real'))), {
-  name: 'Producto real Sandbox', imageUrl: 'https://images.example.test/gallery-one.webp', salePrice: 25700, promoPrice: 19900, stock: 5
+  name: 'Producto real Sandbox', imageUrl: 'https://images.example.test/gallery-one.webp', salePrice: 25700, promoPrice: 19900, stock: 4
 }, 'homepage preview must read the real catalog photo and sale price');
 assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-no-media'))), {
   name: 'Producto sin imagen o precio', imageUrl: '', salePrice: null, promoPrice: null, stock: 0
@@ -484,6 +485,20 @@ assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-invalid')
 assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-sandbox-b'))), {
   name: 'Producto de prueba Sandbox (excluido del contenido comercial)', imageUrl: '', salePrice: null, promoPrice: null, stock: null
 }, 'the local preview must not disclose a test SKU as commercial product content');
+assert.ok(productPreviewSource.indexOf("typeof saleAvailableQuantity") < productPreviewSource.indexOf("typeof productStockTotal"),
+  'homepage editor preview must prefer the admin availability helper that accounts for reservations');
+const fallbackProductPreviewData = vm.runInNewContext(`(${extractFunction(editor, 'productPreviewData')})`, {
+  productos: previewProducts,
+  isCommercialHomepageProduct,
+  getImageUrl: () => '',
+  productImages: () => [],
+  productPromotionPrice: () => null,
+  productStockTotal: product => product.id === 'product-real' ? 6 : 0,
+  safeHttpsUrl
+});
+assert.equal(fallbackProductPreviewData('product-real').stock, 6,
+  'public stock helper remains a fallback only when the admin availability helper is unavailable');
+
 assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-removed'))), {
   name: 'Producto no disponible en el catálogo', imageUrl: '', salePrice: null, promoPrice: null, stock: null
 }, 'stale IDs must not be presented as a valid catalog product');
