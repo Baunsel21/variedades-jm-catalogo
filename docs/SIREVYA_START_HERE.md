@@ -21,7 +21,7 @@ El CONTEXTO MAESTRO es la fuente canónica de objetivos, decisiones, arquitectur
 - PR principal: [#159 — Draft](https://github.com/Baunsel21/variedades-jm-catalogo/pull/159), abierto, no fusionado.
 - Rama: `assist/sirevya-homepage-admin-layout-preview-20261206`.
 - Base: `integrate/sirevya-unified-closure-20261203`.
-- HEAD verificado al actualizar este archivo: `1ccd4bf6cb9038ac67a63ddd8f56ceca70f75371` (commit de documentación; revisar HEAD al iniciar).
+- El HEAD de este archivo es solo una referencia histórica y cambia con cada commit. Consultar siempre el HEAD de la rama en vivo antes de modificar o integrar código.
 - Último código y pruebas del drawer: `5f61ff83e6051f7f8ca834b1756a86762a841336`.
 - Última CI comprobada: [#47740058462](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47740058462) **SUCCESS**. Ambos jobs: `homepage-admin-regression` y `homepage-sql-scratch`.
 - PR Android separado: [#160 — Draft](https://github.com/Baunsel21/variedades-jm-catalogo/pull/160), base `main`. Se solapa con #159 en `admin.html`; no integrar ambos acumulativamente.
