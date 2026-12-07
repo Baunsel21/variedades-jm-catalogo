@@ -4270,7 +4270,7 @@ async function adminProductImageHasReference(imagePath,isCurrent=()=>true){
 	 if(archived?.error)throw new Error('No se pudo comprobar el historial archivado antes de limpiar R2: '+(archived.error.message||archived.error));
 	 if(!Array.isArray(archived?.data))throw new Error('Supabase no devolvió el historial archivado completo antes de limpiar R2.');
 	 if(archived.data.some(row=>adminOrderSnapshotReferencesKey(row?.order_data,key)))return true;
-\t return false;
+	 return false;
 }
 async function cleanupProductR2ObjectsIfUnreferenced(productId,uploadedKeys,isCurrent=()=>true){
 	 const result={deleted:[],referenced:[],pending:[]};
