@@ -634,17 +634,25 @@
     if (!isCommercialHomepageProduct(product)) return { name: 'Producto de prueba Sandbox (excluido del contenido comercial)', imageUrl: '', salePrice: null };
     let imageUrl = '';
     try {
+      const galleryImages = typeof productImages === 'function' ? productImages(product) : [];
       const reference = String(product.image_url || '').trim();
-      const resolved = reference && typeof getImageUrl === 'function' ? getImageUrl(reference) : reference;
-      imageUrl = safeHttpsUrl(resolved);
+      const fallbackImage = reference && typeof getImageUrl === 'function' ? getImageUrl(reference) : reference;
+      const candidates = [...(Array.isArray(galleryImages) ? galleryImages : []), fallbackImage];
+      imageUrl = candidates.map(safeHttpsUrl).find(Boolean) || '';
     } catch { imageUrl = ''; }
     const rawPrice = product.sale_price;
     const numericPrice = Number(rawPrice);
     const hasPrice = rawPrice !== null && rawPrice !== undefined && String(rawPrice).trim() !== '';
+    const salePrice = hasPrice && Number.isFinite(numericPrice) && numericPrice >= 0 ? numericPrice : null;
+    const rawPromoPrice = typeof productPromotionPrice === 'function' ? productPromotionPrice(product) : null;
+    const promoPrice = salePrice !== null && Number.isFinite(rawPromoPrice) && rawPromoPrice > 0 && rawPromoPrice < salePrice
+      ? rawPromoPrice
+      : null;
     return {
       name: String(product.name || product.product_name || product.title || product.code || 'Producto sin nombre'),
       imageUrl,
-      salePrice: hasPrice && Number.isFinite(numericPrice) && numericPrice >= 0 ? numericPrice : null
+      salePrice,
+      promoPrice
     };
   }
 
@@ -1056,10 +1064,22 @@
         copy.className = 'homepage-admin-preview-product-copy';
         const name = element('strong', data.name);
         name.className = 'homepage-admin-preview-product-name';
-        const price = element('span', data.salePrice === null
-          ? 'Precio no configurado'
-          : typeof money === 'function' ? money(data.salePrice) : `COP ${data.salePrice}`);
+        const price = element('span');
         price.className = 'homepage-admin-preview-product-price';
+        if (data.salePrice === null) {
+          price.textContent = 'Precio no configurado';
+        } else {
+          const formatPrice = value => typeof money === 'function' ? money(value) : `COP ${value}`;
+          if (data.promoPrice !== null) {
+            const regularPrice = element('del', formatPrice(data.salePrice));
+            regularPrice.className = 'commercialOldPrice';
+            const promotionalPrice = element('strong', formatPrice(data.promoPrice));
+            promotionalPrice.className = 'commercialPromoPrice';
+            price.append(regularPrice, promotionalPrice);
+          } else {
+            price.textContent = formatPrice(data.salePrice);
+          }
+        }
         copy.append(name, price);
         product.append(copy);
         products.append(product);
