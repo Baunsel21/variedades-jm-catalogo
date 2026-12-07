@@ -56,4 +56,8 @@ assert.doesNotMatch(workflow, /^  pull_request_target:\s*$/m,
 assert.doesNotMatch(workflow, /(?:supabase functions deploy|wrangler deploy|vercel deploy|npm publish|cloudflare\/pages-action|supabase\/setup-cli)/i,
   'the regression workflow must never deploy or publish artifacts');
 
+const pullRequestTrigger = workflow.slice(workflow.indexOf('  pull_request:'), workflow.indexOf('\npermissions:'));
+assert.match(pullRequestTrigger, /- 'supabase-sandbox\/\*\*'/,
+  'changes to Sandbox-only homepage migrations must trigger the PR regression gate, not only the branch push workflow');
+
 console.log('PASS homepage_admin_workflow_safety_regression: read-only token, bounded/cancelled runs, Node 22, no privileged PR trigger or deployment action.');
