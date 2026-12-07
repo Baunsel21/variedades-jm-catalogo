@@ -15,6 +15,7 @@ on:
       - 'sandbox/index.html'
       - 'index.html'
       - 'scripts/validate.mjs'
+      - 'supabase-sandbox/**'
       - 'tests/**'
       - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/catalog_card_image_preview_regression.mjs'
@@ -178,3 +179,37 @@ jobs:
         env:
           SIREVYA_SKIP_TICKER_BROWSER: '1'
         run: node scripts/validate.mjs
+
+  homepage-sql-scratch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sirevya_homepage_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply Sandbox homepage migrations and run isolated SQL regressions
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_homepage_scratch_only
+        run: bash tests/run_storefront_homepage_scratch.sh
