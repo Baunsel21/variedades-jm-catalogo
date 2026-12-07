@@ -123,6 +123,8 @@ jobs:
         run: node tests/storefront_browser_storage_environment_isolation_regression.mjs
       - name: Run homepage visual contract regression
         run: node tests/storefront_homepage_visual_contract_regression.mjs
+      - name: Run homepage image fallback runtime regression
+        run: node tests/storefront_homepage_image_fallback_runtime_regression.mjs
       - name: Run Ruby theme regression
         run: node tests/storefront_ruby_theme_regression.mjs
       - name: Run homepage dynamic behavior regression
