@@ -115,3 +115,40 @@ Después se añadió `node scripts/validate.mjs` al workflow y se detectó un fa
 - No se debe desplegar directamente la rama sobre el dominio actual para dar una vista previa: Production y Sandbox comparten origen, y las claves browser storage de ambos entornos todavía requieren aislamiento completo. Una preview segura debe tener URL/origen independiente (idealmente worker/host preview aislado), sin rutas de checkout ni credenciales reales, y no debe modificar Pages/Cloudflare ni activar pagos sin autorización.
 - Solicitud a Manus: preparar una vista previa visual de Sandbox actualizable desde la rama de integración en un origen aislado, con autenticación o protección de acceso y sin apuntar a Production/Supabase Production. Antes de crearla, documentar proveedor, hostname, fuente/branch, proceso de actualización, datos y backend utilizados. No usar un subpath del mismo origen como sustituto del aislamiento de storage.
 - Mientras no exista esa preview aislada, la única forma de ver los cambios en el sitio oficial es una publicación controlada tras integración y validación; no hacerla de forma anticipada.
+
+
+## Continuación autónoma de ChatGPT — estado consolidado 06-dic, última actualización
+
+Último head de la rama de ChatGPT: `500f018898c4d1efe28eec588d364c86de710e02`. PR #159 sigue Draft, abierto, sin merge ni deploy.
+
+### Correcciones y mejoras añadidas después del handoff previo
+
+- Android: se corrigió el guard inicial de `snapshotAdminUploadFile()` para aceptar proveedores que exponen `Blob.slice()` o `Blob.stream()` sin exponer `File.arrayBuffer()` ni `FileReader`. Prueba slice-only añadida a `tests/admin_mobile_image_upload_behavior_regression.mjs`. Commits `c8065537` y `e15eaa6f`.
+- Eliminación de fotografías: `tests/admin_product_image_removal_regression.mjs` verifica que quitar una foto de galería o guía no intente leer/convertir un archivo inexistente; que la referencia principal se actualice antes de borrar el objeto físico; que un DELETE de galería con cero filas no se trate como éxito; y que la eliminación de R2 siga a la confirmación de referencias. Conectada al workflow por `2eca7ee4`. Esta prueba es estática sobre el contrato del código; no sustituye prueba E2E del administrador real.
+- Editor de portada aislado: `loadConfig()` y `saveConfig()` comprueban `isSandboxProject()` antes de hacer RPC. Si no están conectados al proyecto autorizado `xfrxvpzmderenmudegqt`, bloquean y explican que Production no fue consultada ni modificada. Prueba añadida en `tests/admin_storefront_homepage_regression.mjs`. Commit `1f110635`.
+- Renderer público aislado: `sandbox/storefront-homepage.js` exige el marcador explícito `<meta name="sirevya-environment" content="sandbox">` antes de invocar `get_public_homepage_config`. Fuera de la página Sandbox, oculta la portada y no llama ninguna RPC. Prueba de Sandbox y Production añadida en `tests/storefront_homepage_dynamic_regression.mjs`. Commits `f66a8a54`, `3a463743`, `a1a69e06`, `d4fa8e85`.
+- Recuperación de portada: tras un error transitorio, la configuración puede volver a consultarse cuando se restaura la red, vuelve a mostrarse la página o la pestaña vuelve a estar visible. No duplica una solicitud pendiente ni consulta antes de que el catálogo termine de cargar. Prueba de estados/reintentos incluida. Commits `15ef8d3a` y `500f0188`.
+- Diseño: se sustituyeron en `sandbox/storefront-homepage.css` los tonos marrones heredados de títulos, tarjetas, fondos, controles y sombras por blanco, carbón y rojo rubí. La regresión visual impide reintroducir los valores de la paleta anterior. Commits `99db4afb`, `42f979c5`, `37aa96b9`.
+
+### Validación consolidada más reciente
+
+- Push run #47719524079: **success**.
+- PR run #47719530324: **success**.
+- Ambos ejecutaron las regresiones de portada, guardas de entorno, eliminación de imágenes, carga Android/WebP, tema Ruby, módulos administrativos, Wompi fail-closed/quote, Telegram, SEO y `node scripts/validate.mjs`.
+- Ejecuciones intermedias canceladas por `concurrency.cancel-in-progress` al entrar commits más recientes: son cancelaciones esperadas de runs obsoletos, no fallos de código.
+- Resultado PASS aplica al último head arriba; cualquier commit posterior requiere nueva validación.
+
+### Pendientes que no se deben marcar como terminados
+
+1. Los HTML privados `sandbox/admin.sandbox-test.html` y `sandbox/index.sandbox.html` no están versionados y pertenecen al worktree local de Manus. El test de CI lo declara SKIP si no están presentes. Manus debe entregar su diff real para comparar y conectar el editor `#storefrontHomepageAdmin` al panel privado correcto.
+2. La portada comercial todavía necesita guardar/recuperar configuración con sesión de administrador real, y contenido comercial real (banners, categorías, productos con stock) aprobado por el usuario. Los placeholders DEMO del editor no son contenido publicable.
+3. La prueba Android es automatizada con proveedores simulados. Falta repetir en el teléfono físico la edición, reemplazo, eliminación de foto principal, galería, guía de tallas y variantes.
+4. La vista previa segura accesible desde móvil/PC todavía requiere un origen aislado y configuración Sandbox verificada. No asumir que `/sandbox/` en el mismo origen aísla localStorage/sessionStorage.
+5. El namespace de favoritos/COD/promociones entre Producción y Sandbox sigue siendo trabajo de Manus sobre `index.html` y `sandbox/index.html`; no se alteró para evitar solapamiento. Conservar la excepción de recuperación Wompi legacy.
+6. El meta theme-color de `sandbox/index.html` todavía necesita alinearse con el manifiesto Ruby (`#7b1730`) en la integración coordinada.
+
+### Coordinación final
+
+- Manus mantiene su worktree local y los tres archivos reservados: `scripts/validate.mjs`, `tests/inventory_reservation_client_boundary_regression.mjs`, `tests/prelaunch_shipping_copy_regression.mjs`. ChatGPT no los modificó.
+- No se han fusionado ramas, desplegado la vista previa, aplicado migraciones remotas, cambiado secretos, configurado DNS/Pages/Cloudflare, modificado Production ni ejecutado pagos/compras.
+- Al recibir el diff de Manus, comparar SHA y archivos solapados antes de integrar. No repetir auditorías o suites que siguen cubiertas y PASS sin cambios en su superficie.
