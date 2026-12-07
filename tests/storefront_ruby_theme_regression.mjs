@@ -201,11 +201,18 @@ assert.ok(!/class="[^"]*(?:cart|buy|addToCart)[^"]*"/i.test(cardTemplate), 'cata
 assert.ok(css.includes('#grid .card .productReference {\n  display: none !important;\n}'),
   'internal product references stay hidden on catalog cards only');
 
-/* Keep the mobile drawer limited to the requested category navigation. */
+/* Keep the mobile drawer limited to navigation and expose filters from the catalog itself. */
 assert.ok(html.includes('id="mobileMenuCategories"'), 'the category list remains present in the Sandbox drawer');
 assert.ok(html.includes('class="iconBtn cartTop"'), 'the cart remains available from the main header after removing its drawer entry');
-assert.ok(html.includes('class="mobileMenuCart"'), 'the regression observes the legacy cart entry before hiding it');
-assert.ok(html.includes('class="filterPanel mobileMenuFilterSection"'), 'the regression observes the legacy filter section before hiding it');
+assert.ok(html.includes('class="mobileMenuCart"'), 'legacy drawer cart markup remains present for its existing exclusion rule');
+assert.ok(html.includes('<button id="catalogFilterToggle" class="catalogFilterToggle" type="button" aria-expanded="false" aria-controls="filterPanel"'), 'a visible catalog-level filter button replaces the drawer filter section');
+assert.ok(html.includes('<div id="filterPanel" class="filterPanel" hidden>'), 'the full filter panel starts collapsed outside mobile navigation');
+const mobileMenuStart = html.indexOf('<div id="mobileMenu"');
+const mainStart = html.indexOf('<main id="inicio"', mobileMenuStart);
+assert.ok(mobileMenuStart >= 0 && mainStart > mobileMenuStart, 'mobile menu and catalog have clear DOM boundaries');
+const mobileMenuMarkup = html.slice(mobileMenuStart, mainStart);
+assert.ok(!mobileMenuMarkup.includes('id="filterPanel"'), 'filter controls do not occupy the mobile navigation drawer');
+assert.ok(!mobileMenuMarkup.includes('id="filterCategory"'), 'category filter select is not hidden in the drawer');
 for (const selector of [
   '#mobileMenu .mobileMenuPanel > a',
   '#mobileMenu .mobileMenuPanel > .mobileMenuCart',
@@ -213,10 +220,9 @@ for (const selector of [
 ]) {
   assert.ok(css.includes(selector), 'mobile drawer cleanup rule is required: ' + selector);
 }
-assert.ok(!css.includes('#mobileMenu .mobileMenuPanel > .mobileMenuFilterSection'),
-  'do not hide the only existing filter section until a catalog-level replacement exists');
-assert.ok(!css.includes('#mobileMenu .mobileMenuPanel > #filterPanel'),
-  'preserve access to the existing filter panel until it is moved outside the drawer');
+assert.ok(css.includes('.catalogFilterToggle:focus-visible'), 'the catalog-level filter control has a visible keyboard focus state');
+assert.ok(!css.includes('#mobileMenu .mobileMenuPanel > .mobileMenuFilterSection'), 'the old drawer filter section is not hidden as a substitute for a real catalog control');
+assert.ok(!css.includes('#mobileMenu .mobileMenuPanel > #filterPanel'), 'the filter panel is no longer styled as a drawer child');
 assert.ok(css.includes('display: none !important;'), 'only excluded navigation/cart entries are hidden without changing handlers');
 
 console.log('PASS: local page assets and Ruby action palette are protected.');
