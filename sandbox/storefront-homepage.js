@@ -68,6 +68,26 @@
     }
   }
 
+  function bindHomepageImageFallbacks(root) {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+    root.querySelectorAll('img[data-homepage-fallback]').forEach((image) => {
+      if (image.dataset.homepageFallbackBound === 'true') return;
+      image.dataset.homepageFallbackBound = 'true';
+      image.addEventListener('error', () => {
+        if (!image.parentNode || image.dataset.homepageFallbackApplied === 'true') return;
+        image.dataset.homepageFallbackApplied = 'true';
+        const kind = String(image.dataset.homepageFallback || 'product');
+        const fallback = document.createElement('span');
+        const fallbackClass = kind === 'hero' ? 'homepage-slide-image-fallback' : kind === 'category' ? 'homepage-category-image-fallback' : 'homepage-product-no-image';
+        fallback.className = fallbackClass + ' homepage-image-fallback';
+        fallback.setAttribute('role', 'img');
+        fallback.setAttribute('aria-label', String(image.alt || 'Fotografía') + ' (imagen no disponible)');
+        fallback.textContent = 'Imagen no disponible';
+        image.replaceWith(fallback);
+      }, { once: true });
+    });
+  }
+
   function numericSortOrder(row) {
     const value = Number(row?.sort_order);
     return Number.isFinite(value) ? value : 0;
@@ -175,7 +195,7 @@
     const picture = videoUrl
       ? `<video class="homepage-slide-video" data-homepage-video="true" muted loop playsinline preload="none"${poster ? ` poster="${html(poster)}"` : ''} aria-hidden="true"><source src="${html(videoUrl)}" type="${videoType}"></video>`
       : desktopImage
-      ? `<picture>${mobileImage && mobileImage !== desktopImage ? `<source media="(max-width: 760px)" srcset="${html(mobileImage)}">` : ''}<img class="homepage-slide-image" src="${html(desktopImage)}" alt="${html(alt)}" loading="${loading}" decoding="async"${priority}></picture>`
+      ? `<picture>${mobileImage && mobileImage !== desktopImage ? `<source media="(max-width: 760px)" srcset="${html(mobileImage)}">` : ''}<img class="homepage-slide-image" data-homepage-fallback="hero" src="${html(desktopImage)}" alt="${html(alt)}" loading="${loading}" decoding="async"${priority}></picture>`
       : '';
     const action = bannerActionMarkup(banner);
     return `<article class="homepage-slide${index === 0 ? ' is-active' : ''}" data-home-slide="${index}" role="group" aria-roledescription="slide" aria-label="${index + 1} de ${count}" aria-hidden="${index === 0 ? 'false' : 'true'}"${index === 0 ? '' : ' hidden'}>${picture}<div class="homepage-slide-shade" aria-hidden="true"></div><div class="homepage-slide-copy">${title ? `<h2>${html(title)}</h2>` : ''}${subtitle ? `<p>${html(subtitle)}</p>` : ''}${action}</div></article>`;
@@ -205,6 +225,7 @@
     syncSliderFocusState(slider);
     if (!banners.length) sliderHovered = false;
     if (banners.length) {
+      bindHomepageImageFallbacks(slider);
       observeSliderVisibility(slider);
       bindSlider(slider);
       syncAutoplay();
@@ -441,10 +462,13 @@
       const name = String(category.display_name ?? '').trim();
       const image = safeHttpsUrl(category.image_url);
       const alt = String(category.alt_text ?? '').trim() || name;
-      const imageMarkup = image ? `<img src="${html(image)}" alt="${html(alt)}" loading="lazy" decoding="async">` : '';
+      const imageMarkup = image
+        ? `<img src="${html(image)}" alt="${html(alt)}" data-homepage-fallback="category" loading="lazy" decoding="async">`
+        : `<span class="homepage-category-image-fallback" role="img" aria-label="Fotografía pendiente: ${html(name)}">Imagen pendiente</span>`;
       return `<button type="button" class="homepage-category-tile" data-home-category="${html(String(category.category_name).trim())}">${imageMarkup}<span>${html(name)}</span></button>`;
     }).join('');
     region.hidden = categories.length === 0;
+    bindHomepageImageFallbacks(grid);
     grid.querySelectorAll('[data-home-category]').forEach((button) => {
       button.addEventListener('click', () => {
         if (typeof selectCategory === 'function') selectCategory(button.dataset.homeCategory);
@@ -485,7 +509,9 @@
 
   function sectionCardMarkup(product) {
     const data = productCardData(product);
-    const media = data.image ? `<img src="${html(data.image)}" alt="${html(data.name)}" loading="lazy" decoding="async">` : '<span class="homepage-product-no-image" aria-hidden="true"></span>';
+    const media = data.image
+      ? `<img src="${html(data.image)}" alt="${html(data.name)}" data-homepage-fallback="product" loading="lazy" decoding="async">`
+      : `<span class="homepage-product-no-image" role="img" aria-label="Fotografía pendiente: ${html(data.name)}">Imagen pendiente</span>`;
     const favoriteAction = data.favorite ? 'Quitar' : 'Añadir';
     const favoriteVerb = data.favorite ? 'de' : 'a';
     return `<article class="homepage-product-card"><button type="button" class="homepage-product-open" data-home-product-id="${html(data.id)}" aria-label="Ver detalles de ${html(data.name)}"><span class="homepage-product-media">${media}</span><span class="homepage-product-name">${html(data.name)}</span>${data.badges}<span class="homepage-product-price">${data.price}</span></button><button type="button" class="homepage-favorite-button" data-favorite-id="${html(data.id)}" aria-pressed="${data.favorite ? 'true' : 'false'}" aria-label="${favoriteAction} ${html(data.name)} ${favoriteVerb} favoritos" onclick="toggleCatalogFavorite(event,this)"><span aria-hidden="true">${data.favorite ? '♥' : '♡'}</span></button></article>`;
@@ -510,6 +536,7 @@
       return `<section id="homepage-section-${html(section.key)}" class="homepage-editorial-section" data-home-section="${html(section.key)}"><div class="homepage-section-heading"><h2>${html(section.title)}</h2>${viewMore}</div><div class="homepage-product-list homepage-product-list--${section.layout}">${products.map(sectionCardMarkup).join('')}</div></section>`;
     }).join('');
     region.hidden = sections.length === 0;
+    bindHomepageImageFallbacks(region);
     region.querySelectorAll('[data-home-product-id]').forEach((card) => {
       const open = (event) => {
         if (typeof openProductDetail === 'function') openProductDetail(card.dataset.homeProductId, event);
