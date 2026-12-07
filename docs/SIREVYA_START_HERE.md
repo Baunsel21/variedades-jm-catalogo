@@ -1,0 +1,69 @@
+# Sirevya — punto de continuación
+
+Última actualización: 6 de diciembre de 2026 (hora Colombia).  
+Repositorio: `Baunsel21/variedades-jm-catalogo`.
+
+## Fuente de verdad del trabajo
+
+- **PR de integración en curso:** [#159](https://github.com/Baunsel21/variedades-jm-catalogo/pull/159)
+- Rama: `assist/sirevya-homepage-admin-layout-preview-20261206`
+- Base: `integrate/sirevya-unified-closure-20261203`
+- HEAD de código verificado antes de este resumen: `104b6841210f10a05efe747d1e16416913769d66`
+- Estado: Draft, abierta, no fusionada, no desplegada.
+- Handoff técnico detallado: [docs/SIREVYA_PARALLEL_HANDOFF_20261206.md](SIREVYA_PARALLEL_HANDOFF_20261206.md). Leer primero este resumen y consultar el handoff solo para detalles de implementación/evidencias.
+
+## Último cambio y validación
+
+Se ajustó el desplazamiento de los enlaces del Hero, enlaces a secciones y controles «Ver más»/catálogo para que el contenido no quede oculto detrás de la cabecera sticky y del panel sticky de categorías. La navegación respeta `prefers-reduced-motion` y limita posiciones negativas.
+
+Archivos modificados:
+- `sandbox/storefront-homepage.js`
+- `tests/storefront_homepage_dynamic_regression.mjs`
+
+Validación sobre HEAD `104b6841210f10a05efe747d1e16416913769d66`:
+- GitHub Actions push run **#47735016134 — SUCCESS**.
+- GitHub Actions PR run **#47735018738 — SUCCESS**.
+- Ambos jobs: `homepage-admin-regression` y `homepage-sql-scratch`.
+- Incluye la regresión dinámica nueva, `node scripts/validate.mjs` y PostgreSQL 17 aislado.
+- El PR sigue Draft; estos resultados no autorizan merge ni despliegue.
+
+## Ya implementado en la rama #159
+
+- Portada dinámica Sandbox: Hero con imagen/video, categorías destacadas y secciones configurables de Más vendidos, Promociones, Favoritos y Ofertas especiales.
+- Estilo boutique blanco/carbón/rojo rubí; se conserva verde de WhatsApp y colores semánticos de estados.
+- Tarjetas de catálogo: nombre, precio y favorito; sin carrito individual ni referencia interna visible.
+- Navegación móvil simplificada y panel de filtros accesible desde «Filtros» en el catálogo, conservando controles y handlers existentes.
+- Editor de portada Sandbox, validación del guardado mediante lectura posterior y protección frente a cambios concurrentes.
+- Carga de banners de imagen y video con snapshots estables, validación de bytes/firma y fallbacks para proveedores Android.
+- Protección cliente de R2 fail-closed: referencias de productos, variantes, galerías y pedidos históricos; compensación de subidas fallidas.
+- Aislamiento de favoritos, borrador COD, promociones y sesión de métricas entre Producción y Sandbox. Producción conserva claves legacy. Recuperación legacy de Wompi y sus claves de entorno se mantienen intactas.
+- Regresiones automatizadas conectadas a CI para portada, tema, filtros, accesibilidad, Android simulado, R2 cliente, almacenamiento, Wompi, Telegram y otros contratos existentes.
+
+## Trabajo que sigue pendiente (no declarar terminado)
+
+1. **Worker R2:** falta el guard/lock del lado servidor para cerrar la carrera entre la última comprobación de referencias y DELETE. La fuente del Worker de imágenes no está versionada en este repo; Manus está trabajando con el Worker real.
+2. **Prueba real:** falta probar desde el Android físico selección, reemplazo y eliminación de fotos (principal, galería, guía y variantes), además de una carga PUT/DELETE controlada contra R2 Sandbox. CI usa mocks y no sustituye estas pruebas.
+3. **Administrador privado Sandbox:** revisar el diff/hash que entregue Manus para `sandbox/admin.sandbox-test.html` y `sandbox/index.sandbox.html`; esos archivos no están versionados en esta rama.
+4. **Persistencia autenticada y contenido comercial:** completar/validar desde el administrador Sandbox real el guardado y recuperación de portada, imágenes, categorías, productos y promociones. No publicar placeholders DEMO como contenido comercial.
+5. **Vista previa:** para que se pueda revisar en móvil/PC, preparar un origen independiente y protegido. La ruta `/sandbox/` comparte origen y almacenamiento del navegador con `/`; no debe considerarse aislamiento suficiente.
+6. **Integración Manus:** recibir el diff/patch exacto y hashes por archivo; comparar primero contra el HEAD vigente. Integrar selectivamente sin reemplazar archivos completos ni duplicar trabajo.
+
+## PR Android independiente
+
+- **PR #160:** [Safe Production admin hotfix for Android product image editing](https://github.com/Baunsel21/variedades-jm-catalogo/pull/160)
+- Rama: `fix/sirevya-admin-image-android-hotfix-20261207`, base `main`.
+- Draft, sin merge ni despliegue; CI automatizada aprobada.
+- Se solapa con el código Android de `admin.html` en PR #159. No fusionar ambos acumulativamente. Comparar/reconciliar una sola vez antes de integrar, porque Pages publica Producción desde `main`.
+
+## Reglas de trabajo y seguridad
+
+- ChatGPT y Manus trabajan sobre la misma referencia Git; antes de modificar un archivo compartido, consultar HEAD, SHA y diff actuales.
+- No repetir auditorías o suites que ya pasaron si no cambió su superficie. Ejecutar pruebas focalizadas y luego la CI consolidada cuando corresponda.
+- Preservar el comportamiento existente; cambios pequeños, verificables y con regresiones específicas.
+- No hacer merge, publicar, desplegar, cambiar Pages/DNS/Cloudflare, aplicar migraciones remotas, alterar secretos, pagos/Wompi, pedidos o inventario sin autorización expresa y validación específica.
+- No tratar CI simulada como prueba física o de entorno real.
+- No inventar imágenes, precios, productos, promociones ni políticas comerciales. El contenido definitivo debe venir de datos/materiales reales aprobados.
+
+## Próxima acción al recibir a Manus
+
+Leer su respuesta y patch/diff. Comparar sus cambios con el HEAD real de PR #159 y la rama/PR #160; clasificar cada archivo como idéntico, compatible o conflictivo; integrar solo hunks no duplicados. Priorizar el guard Worker R2, el administrador privado, el origen aislado de preview y las pruebas reales. No repetir la auditoría histórica.
