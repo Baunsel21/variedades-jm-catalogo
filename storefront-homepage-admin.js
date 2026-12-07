@@ -630,8 +630,8 @@
 
   function productPreviewData(id) {
     const product = (Array.isArray(productos) ? productos : []).find(row => String(row?.id) === String(id));
-    if (!product) return { name: 'Producto no disponible en el catálogo', imageUrl: '', salePrice: null };
-    if (!isCommercialHomepageProduct(product)) return { name: 'Producto de prueba Sandbox (excluido del contenido comercial)', imageUrl: '', salePrice: null };
+    if (!product) return { name: 'Producto no disponible en el catálogo', imageUrl: '', salePrice: null, promoPrice: null, stock: null };
+    if (!isCommercialHomepageProduct(product)) return { name: 'Producto de prueba Sandbox (excluido del contenido comercial)', imageUrl: '', salePrice: null, promoPrice: null, stock: null };
     let imageUrl = '';
     try {
       const galleryImages = typeof productImages === 'function' ? productImages(product) : [];
@@ -648,11 +648,14 @@
     const promoPrice = salePrice !== null && Number.isFinite(rawPromoPrice) && rawPromoPrice > 0 && rawPromoPrice < salePrice
       ? rawPromoPrice
       : null;
+    const rawStock = typeof productStockTotal === 'function' ? productStockTotal(product) : null;
+    const stock = Number.isSafeInteger(rawStock) && rawStock >= 0 ? rawStock : null;
     return {
       name: String(product.name || product.product_name || product.title || product.code || 'Producto sin nombre'),
       imageUrl,
       salePrice,
-      promoPrice
+      promoPrice,
+      stock
     };
   }
 
@@ -848,6 +851,8 @@
       .homepage-admin-preview-product-copy{display:grid;gap:4px;min-width:0}
       .homepage-admin-preview-product-name{color:#2b2830;font-weight:700;overflow-wrap:anywhere}
       .homepage-admin-preview-product-price{color:#7b1730;font-size:12px;font-weight:800}
+      .homepage-admin-preview-product-price del{margin-right:6px;color:#8a8388;font-size:10px;font-weight:600}.homepage-admin-preview-product-price strong{color:#7b1730}
+      .homepage-admin-preview-product-stock{font-size:10px;line-height:1.35;font-weight:700}.homepage-admin-preview-product-stock.is-available{color:#42634d}.homepage-admin-preview-product-stock.is-unavailable{color:#8a4e26}
       .homepage-admin-preview-products.is-rail .homepage-admin-preview-product{flex:0 0 min(150px,42vw);scroll-snap-align:start}
       .homepage-admin-preview-view-more{display:inline-flex;margin-top:9px;color:#7b1730;font-size:11px;font-weight:700}
       @media(max-width:780px){.homepage-admin-preview{padding:12px}.homepage-admin-preview-hero{min-height:190px;aspect-ratio:1.8/1}.homepage-admin-preview-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.homepage-admin-preview-products{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1081,7 +1086,13 @@
           }
         }
         copy.append(name, price);
-        product.append(copy);
+        const availability = element('small', data.stock === null
+          ? 'Existencias no verificadas: no aparecerá en la portada hasta confirmarlas.'
+          : data.stock > 0
+            ? 'Disponible para la portada pública.'
+            : 'Agotado: no aparecerá en la portada pública.');
+        availability.className = `homepage-admin-preview-product-stock${data.stock === null || data.stock === 0 ? ' is-unavailable' : ' is-available'}`;
+        product.append(copy, availability);
         products.append(product);
       });
       if (!row.product_ids.length) products.append(emptyMessage('Sin productos seleccionados.'));
