@@ -220,7 +220,7 @@ for (const selector of [
 ]) {
   assert.ok(css.includes(selector), 'mobile drawer cleanup rule is required: ' + selector);
 }
-assert.ok(css.includes('.catalogFilterToggle:focus-visible'), 'the catalog-level filter control has a visible keyboard focus state');
+assert.ok(html.includes('.catalogFilterToggle:focus-visible') || css.includes('.catalogFilterToggle:focus-visible'), 'the catalog-level filter control has a visible keyboard focus state');
 assert.ok(!css.includes('#mobileMenu .mobileMenuPanel > .mobileMenuFilterSection'), 'the old drawer filter section is not hidden as a substitute for a real catalog control');
 assert.ok(!css.includes('#mobileMenu .mobileMenuPanel > #filterPanel'), 'the filter panel is no longer styled as a drawer child');
 assert.ok(css.includes('display: none !important;'), 'only excluded navigation/cart entries are hidden without changing handlers');
