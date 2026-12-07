@@ -368,6 +368,33 @@ const visibilityFallback = vm.runInNewContext(`(() => {
 assert.equal(visibilityFallback, true, 'browsers without IntersectionObserver keep the existing autoplay behavior');
 
 
+
+const reducedMotionVideoLoad = vm.runInNewContext(`(() => {
+  let sliderInViewport = true;
+  let autoplayPausedByUser = false;
+  let reducedMotion = true;
+  let loadCount = 0;
+  let playCount = 0;
+  let pauseCount = 0;
+  const video = {
+    dataset: {}, preload: 'none',
+    closest: () => ({ classList: { contains: () => true } }),
+    load() { loadCount += 1; },
+    play() { playCount += 1; return Promise.resolve(); },
+    pause() { pauseCount += 1; }
+  };
+  const slider = { querySelectorAll: () => [video] };
+  const document = { hidden: false };
+  function node(id) { return id === 'homepageSlider' ? slider : null; }
+  function reducedMotionEnabled() { return reducedMotion; }
+  ${extractFunction(js, 'syncVideoPlayback')}
+  syncVideoPlayback();
+  return { loadCount, playCount, pauseCount, preload: video.preload };
+})()`);
+assert.deepEqual(JSON.parse(JSON.stringify(reducedMotionVideoLoad)), {
+  loadCount: 0, playCount: 0, pauseCount: 1, preload: 'none'
+}, 'reduced-motion visitors must not trigger even the initial Hero video metadata load');
+
 const inactiveVideoLoadState = vm.runInNewContext(`(() => {
   let sliderInViewport = true;
   let autoplayPausedByUser = false;
