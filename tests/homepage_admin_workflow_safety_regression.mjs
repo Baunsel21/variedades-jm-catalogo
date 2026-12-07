@@ -3,6 +3,30 @@ import fs from 'node:fs';
 
 const workflowPath = new URL('../.github/workflows/homepage-admin-layout-preview-check.yml', import.meta.url);
 const workflow = fs.readFileSync(workflowPath, 'utf8');
+const adminPath = new URL('../admin.html', import.meta.url);
+const editorPath = new URL('../storefront-homepage-admin.js', import.meta.url);
+const admin = fs.readFileSync(adminPath, 'utf8');
+const editor = fs.readFileSync(editorPath, 'utf8');
+
+// The editor must be reachable from the authenticated admin navigation.
+// A standalone module file without its mount, nav entry, or script tag is not an implementation.
+assert.match(admin, /data-view="homepage"[^>]*onclick="show\('homepage',this\)"/,
+  'admin navigation must expose the Página de inicio view');
+assert.match(admin, /<section id="homepage"[^>]*>[\s\S]*?id="storefrontHomepageAdmin"/,
+  'admin HTML must provide the editor mount inside its own view');
+assert.match(admin, /<script src="\.\/storefront-homepage-admin\.js"><\/script>/,
+  'admin HTML must load the homepage editor module');
+assert.ok(admin.indexOf('id="storefrontHomepageAdmin"') < admin.indexOf('src="./storefront-homepage-admin.js"'),
+  'the editor mount must exist before its script initializes');
+assert.match(editor, /function installShowHook\(\)/,
+  'the editor must connect to the existing admin view navigation');
+assert.match(editor, /if \(id === 'homepage'\)[\s\S]*?loadConfig\(false\)/,
+  'opening the homepage view must load the authenticated configuration');
+assert.match(editor, /sb\.rpc\('admin_get_homepage_config'\)/,
+  'homepage configuration must be loaded from the authenticated read RPC');
+assert.match(editor, /sb\.rpc\('admin_save_homepage_config'/,
+  'homepage configuration must be saved through the admin RPC');
+
 
 // This workflow is a read-only regression gate, never a deployment pipeline.
 assert.match(workflow, /^permissions:\s*\n\s+contents:\s*read\s*$/m,
