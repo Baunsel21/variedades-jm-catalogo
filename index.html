@@ -4595,7 +4595,7 @@ const SIREVYA_BROWSER_STORAGE_NAMESPACE = (() => {
   const pathname = String(window.location?.pathname || '');
   return marker === 'sandbox' || /^\/sandbox(?:\/|$)/i.test(pathname) ? 'sandbox:' : '';
 })();
-const SIREVYA_CATALOG_FAVORITES_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_catalog_favorites_v1`;
+const SIREVYA_CATALOG_FAVORITES_KEY='sirevya_catalog_favorites_v1';
 const CATALOG_FAVORITES_LIMIT=500;
 let favoriteProductIds=loadCatalogFavorites();
 let catalogFavoritesOnly=false;
