@@ -1261,6 +1261,11 @@
   async function loadConfig(force = false) {
     buildShell();
     if (!shell) return;
+    if (state.saving) {
+      setStatus('Espera a que termine el guardado antes de recargar la configuración.', 'err');
+      syncSaveButton();
+      return;
+    }
     if (state.uploadKeys.size > 0) {
       setStatus('Espera a que terminen las cargas de imágenes o videos antes de recargar la configuración.', 'err');
       syncSaveButton();
@@ -1465,6 +1470,16 @@
   }
 
   async function saveConfig() {
+    if (state.saving) {
+      setStatus('Ya hay un guardado en curso. Espera a que termine antes de iniciar otro.', 'err');
+      syncSaveButton();
+      return;
+    }
+    if (state.loading) {
+      setStatus('Espera a que termine la carga de configuración antes de guardar.', 'err');
+      syncSaveButton();
+      return;
+    }
     if (state.uploadKeys.size > 0) {
       setStatus('Espera a que terminen las cargas de imágenes o videos antes de guardar la configuración.', 'err');
       syncSaveButton();
