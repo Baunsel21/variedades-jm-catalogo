@@ -4205,7 +4205,7 @@ function adminOrderSnapshotReferencesKey(value,key,seen=[]){
   const raw=value.trim();
   // A JSON-looking historical payload that cannot be parsed is not proof that
   // the object is unused. Preserve the R2 key rather than treating corruption as absence.
-  if(raw.startsWith('{')||raw.startsWith('[')){
+  if(raw.charCodeAt(0)===123||raw.charCodeAt(0)===91){
    try{return adminOrderSnapshotReferencesKey(JSON.parse(raw),key,seen)}catch{return true}
   }
   return false;
