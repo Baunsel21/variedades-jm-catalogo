@@ -21,9 +21,9 @@ El CONTEXTO MAESTRO es la fuente canónica de objetivos, decisiones, arquitectur
 - PR principal: [#159 — Draft](https://github.com/Baunsel21/variedades-jm-catalogo/pull/159), abierto, no fusionado.
 - Rama: `assist/sirevya-homepage-admin-layout-preview-20261206`.
 - Base: `integrate/sirevya-unified-closure-20261203`.
-- El HEAD de este archivo es solo una referencia histórica y cambia con cada commit. Consultar siempre el HEAD de la rama en vivo antes de modificar o integrar código.
-- Último código y pruebas del drawer: `5f61ff83e6051f7f8ca834b1756a86762a841336`.
-- Última CI comprobada: [#47740058462](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47740058462) **SUCCESS**. Ambos jobs: `homepage-admin-regression` y `homepage-sql-scratch`.
+- HEAD de código verificado en esta continuación: `fa92539a44a9827ccaab9fff9adb6d386d62d7a3`.
+- Push run [#47742499752](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47742499752): **SUCCESS**.
+- PR runs [#47742504894](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47742504894) (**homepage-admin-regression + homepage-sql-scratch: SUCCESS**) y [#47742504925](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47742504925) (**r2-sandbox-regressions: SUCCESS**).
 - PR Android separado: [#160 — Draft](https://github.com/Baunsel21/variedades-jm-catalogo/pull/160), base `main`. Se solapa con #159 en `admin.html`; no integrar ambos acumulativamente.
 
 ## Hecho y verificado
@@ -36,23 +36,25 @@ El CONTEXTO MAESTRO es la fuente canónica de objetivos, decisiones, arquitectur
 - Favoritos: filtro oculto con cero elementos, visible después del primer favorito.
 - Fallbacks visuales para imágenes ausentes o fallidas.
 - Aislamiento de claves de navegador Production/Sandbox para favoritos, COD y promociones; claves legacy de Producción preservadas.
-- Protecciones cliente R2, regresiones de Android simulado y compensación de cargas.
-- Migraciones de portada/video validadas en PostgreSQL 17 scratch.
-- CI #47740058462 aprobó suite administrativa y SQL scratch.
+- Worker R2 Sandbox y migración de guard/lock versionados en la rama; 35 regresiones de Worker y PostgreSQL 17 scratch verifican concurrencia, referencias, leases, permisos y fallos fail-closed.
+- El Worker restringe CORS al origen exacto de preview previsto y la ruta de borrado individual exige coincidencia exacta; regresión adicional rechaza rutas parecidas.
+- El editor de portada ya carga y guarda mediante RPC administrativas autenticadas, vuelve a leer la configuración persistida y compara el resultado antes de confirmar. La vista previa local incluye mapa DEMO no publicable.
+- CI de push y ambos gates de PR #159 aprobados en HEAD `fa92539a`.
 
 ## Pendientes reales — no declarar el proyecto terminado
 
-1. Guard/lock definitivo del lado servidor en Worker Cloudflare R2 para evitar carrera TOCTOU antes de DELETE.
-2. PUT/DELETE autenticado real en R2 Sandbox.
-3. Prueba física Android: seleccionar, reemplazar y eliminar imágenes principales, galerías, guías y variantes.
-4. Revisar y conciliar HTML privado del administrador Sandbox que Manus no versionó aquí.
-5. Verificar guardado y lectura autenticada de la portada desde el administrador Sandbox.
-6. Crear preview realmente aislado por origen, no solo `/sandbox/` en el mismo origen.
-7. Cargar contenido comercial real aprobado; no mostrar SKU sintéticos ni inventar productos/promociones.
+1. Aplicar la migración R2 `20261207022000` mediante el flujo oficial de migraciones de Sandbox. **No está aplicada**: la consulta de solo lectura confirma que aún no existen el esquema privado, las tablas de estado ni los RPC de claim.
+2. Desplegar el Worker `sirevya-images-sandbox` con el binding exclusivo `sirevya-sandbox-images` y verificar `/health`; todavía no hay evidencia de despliegue desde esta sesión.
+3. Ejecutar PUT/DELETE autenticado real en R2 Sandbox después de aplicar migración y desplegar Worker.
+4. Prueba física Android: seleccionar, reemplazar y eliminar imágenes principales, galerías, guías y variantes.
+5. Revisar y conciliar el HTML privado del administrador Sandbox que Manus no versionó aquí.
+6. Verificar el guardado y la lectura autenticada de la portada desde el administrador privado en navegador real.
+7. Crear preview realmente aislado por origen, no solo `/sandbox/` en el mismo origen.
+8. Cargar contenido comercial real aprobado; no mostrar SKU sintéticos ni inventar productos/promociones.
 
 ## Límites
 
-No merge, deploy, publicación, Pages/DNS/Cloudflare, migraciones remotas, secretos, cambios de Wompi/pagos, compras, pedidos, reservas ni inventario sin autorización expresa y prueba específica. No tocar Producción. No sobrescribir archivos privados de Manus; integrar diffs por hunks. No confundir CI simulada con prueba física o con validación del entorno real.
+No merge, deploy, publicación, Pages/DNS/Cloudflare ni migraciones remotas por el conector de esta sesión. La migración R2 se validó en scratch y el preflight de esquema Sandbox pasó en lectura; su aplicación debe realizarse con el flujo oficial y revisión final de Manus. No tocar secretos, Wompi/pagos, compras, pedidos, reservas ni inventario. No tocar Producción. No sobrescribir archivos privados de Manus; integrar diffs por hunks. No confundir CI simulada con prueba física o con validación del entorno real.
 
 ## Para Manus
 
