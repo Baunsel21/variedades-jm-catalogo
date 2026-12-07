@@ -57,4 +57,3 @@ No merge, deploy, publicación, Pages/DNS/Cloudflare, migraciones remotas, secre
 ## Para Manus
 
 Usar Manus 2.0. Antes de tocar nada, leer CONTEXTO MAESTRO y BITÁCORA, verificar HEAD y comparar diffs. No repetir lo ya completado. Concentrarse solo en Worker R2, administrador privado Sandbox, preview aislado y pruebas reales Android/R2. Devolver patch/diff exacto, SHA por archivo, evidencia de pruebas y confirmación de que Producción no fue tocada.
-
