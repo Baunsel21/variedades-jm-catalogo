@@ -296,6 +296,57 @@ assert.match(js, /event\.key === 'ArrowRight'/);
 assert.match(js, /pointerStart/);
 assert.match(js, /document\.hidden/);
 assert.match(js, /prefers-reduced-motion: reduce/);
+assert.match(js, /data-slider-toggle/, 'the carousel exposes a user-operated pause and resume control');
+assert.match(js, /autoplayPausedByUser/, 'manual pause state must govern both slide rotation and video playback');
+assert.match(js, /const canPlay = !document.hidden && !reducedMotionEnabled\\(\\) && !autoplayPausedByUser/,
+  'the active hero video must pause when the visitor pauses carousel motion');
+assert.match(css, /\\.homepage-slider-toggle:focus-visible/,
+  'the pause control must retain a visible keyboard focus indicator');
+assert.match(css, /\\.homepage-slider-toggle\\[hidden\\]\\s*\\{\\s*display:\\s*none\\s*!important/);
+
+const pauseToggleState = vm.runInNewContext(`(() => {
+  const button = { textContent: '', hidden: false, attributes: {}, setAttribute(name, value) { this.attributes[name] = String(value); } };
+  let autoplayPausedByUser = false;
+  function node(id) { return id === 'homepageSliderToggle' ? button : null; }
+  function reducedMotionEnabled() { return false; }
+  ${extractFunction(js, 'syncAutoplayToggle')}
+  syncAutoplayToggle();
+  const running = { text: button.textContent, label: button.attributes['aria-label'], hidden: button.hidden };
+  autoplayPausedByUser = true;
+  syncAutoplayToggle();
+  const paused = { text: button.textContent, label: button.attributes['aria-label'], hidden: button.hidden };
+  return { running, paused };
+})()`);
+assert.deepEqual(JSON.parse(JSON.stringify(pauseToggleState.running)), {
+  text: 'Pausar', label: 'Pausar rotación automática', hidden: false
+});
+assert.deepEqual(JSON.parse(JSON.stringify(pauseToggleState.paused)), {
+  text: 'Reanudar', label: 'Reanudar rotación automática', hidden: false
+});
+
+const toggleTransition = vm.runInNewContext(`(() => {
+  let autoplayPausedByUser = false;
+  let syncCount = 0;
+  function reducedMotionEnabled() { return false; }
+  function syncAutoplay() { syncCount += 1; }
+  ${extractFunction(js, 'toggleAutoplay')}
+  toggleAutoplay();
+  const paused = autoplayPausedByUser;
+  toggleAutoplay();
+  return { paused, resumed: !autoplayPausedByUser, syncCount };
+})()`);
+assert.deepEqual(JSON.parse(JSON.stringify(toggleTransition)), { paused: true, resumed: true, syncCount: 2 });
+const reducedMotionToggle = vm.runInNewContext(`(() => {
+  let autoplayPausedByUser = false;
+  let syncCount = 0;
+  function reducedMotionEnabled() { return true; }
+  function syncAutoplay() { syncCount += 1; }
+  ${extractFunction(js, 'toggleAutoplay')}
+  toggleAutoplay();
+  return { autoplayPausedByUser, syncCount };
+})()`);
+assert.deepEqual(JSON.parse(JSON.stringify(reducedMotionToggle)), { autoplayPausedByUser: false, syncCount: 0 },
+  'manual toggle must not override the operating-system reduced-motion preference');
 assert.match(js, /function syncVideoPlayback\(\)[\s\S]*?!reducedMotionEnabled\(\)[\s\S]*?video\.pause\(\)/,
   'video playback must pause for reduced-motion users and inactive slides');
 assert.match(js, /section\.sort_order/);
