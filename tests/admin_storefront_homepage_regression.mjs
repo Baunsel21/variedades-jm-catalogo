@@ -525,13 +525,16 @@ function findPreviewNodes(node, predicate, matches = []) {
 const renderedProductCards = findPreviewNodes(renderedPreview, node => node.className === 'homepage-admin-preview-product');
 assert.equal(renderedProductCards.length, 3, 'local preview must render the selected products');
 assert.equal(findPreviewNodes(renderedProductCards[0], node => node.tagName === 'img')[0]?.src,
-  'https://images.example.test/products/real.webp', 'local preview card must render the real catalog photo');
+  'https://images.example.test/gallery-one.webp', 'local preview card must prefer the first valid gallery photo used by the public catalog');
 assert.match(renderedProductCards[0].textContent, /Producto real Sandbox.*COP 25700/,
   'local preview card must render the real product name and price');
 assert.match(renderedProductCards[1].textContent, /Sin fotografía configurada.*Precio no configurado/,
   'local preview must explain missing catalog photo and price');
 assert.match(renderedProductCards[2].textContent, /Producto no disponible en el catálogo.*Precio no configurado/,
   'local preview must not display a stale product ID as valid content');
+assert.match(renderedProductCards[0].textContent, /Disponible para la portada pública/);
+assert.match(renderedProductCards[1].textContent, /Agotado: no aparecerá en la portada pública/);
+assert.match(renderedProductCards[2].textContent, /Existencias no verificadas/);
 
 // Existing categories are read-only selection sources; duplicate category tiles are rejected.
 assert.match(editor, /sb\.from\('categories'\)\.select\('id,name'\)/);
