@@ -38,5 +38,7 @@ jobs:
           node-version: '22'
       - name: Run Android image snapshot, fallback and WebP regression
         run: node tests/admin_mobile_image_upload_behavior_regression.mjs
+      - name: Run remove-only image editing regression
+        run: node tests/admin_product_image_removal_regression.mjs
       - name: Verify patch whitespace
         run: git diff --check
