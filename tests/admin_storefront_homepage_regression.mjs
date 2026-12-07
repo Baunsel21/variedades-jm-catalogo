@@ -212,23 +212,73 @@ assert.throws(() => buildPayloadFor({ ...validHomepagePayload, categories: [{ ..
 assert.throws(() => buildPayloadFor({ ...validHomepagePayload, categories: [{ ...validHomepagePayload.categories[0], alt_text: '' }] }), /texto alternativo de la categoría/i, 'every category tile requires accessible alt text');
 assert.throws(() => buildPayloadFor({ ...validHomepagePayload, categories: [{ ...validHomepagePayload.categories[0], display_name: 'x'.repeat(81) }] }), /nombre visible.*1 y 80/i, 'category names cannot exceed the database limit');
 assert.throws(() => buildPayloadFor({ ...validHomepagePayload, sections: validHomepagePayload.sections.map((section, index) => index ? section : { ...section, title: 'x'.repeat(81) }) }), /título de la sección.*1 y 80/i, 'section titles cannot exceed the database limit');
-const videoFileDetails = vm.runInNewContext(`(${extractAsyncFunction(editor, 'videoFileDetails')})`, {
+class TestHomepageVideoFile {
+  constructor(parts, name, options = {}) {
+    this._bytes = new Uint8Array(parts[0]);
+    this.name = name;
+    this.type = options.type || '';
+    this.lastModified = options.lastModified || 1;
+    this.size = this._bytes.byteLength;
+  }
+  async arrayBuffer() { return this._bytes.slice().buffer; }
+  slice(start = 0, end = this.size) {
+    const bytes = this._bytes.slice(start, end);
+    return { arrayBuffer: async () => bytes.slice().buffer };
+  }
+}
+const videoFunctions = await vm.runInNewContext(`(async () => {
+  ${extractAsyncFunction(editor, 'readHomepageVideoFileBytes')}
+  ${extractAsyncFunction(editor, 'snapshotHomepageVideoFile')}
+  ${extractAsyncFunction(editor, 'videoFileDetails')}
+  return videoFileDetails;
+})()`, {
   MAX_VIDEO_BYTES: 20 * 1024 * 1024,
-  Uint8Array
+  Uint8Array, File: TestHomepageVideoFile, Date
 });
-const mp4File = (size = 128, type = 'video/mp4') => ({
-  name: 'hero.mp4', type, size,
-  slice: () => ({ arrayBuffer: async () => Uint8Array.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0, 0, 0, 0]).buffer })
+const mp4Bytes = Uint8Array.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0, 0, 0, 0, 1, 2, 3, 4]);
+const webmBytes = Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4]);
+const mp4File = (bytes = mp4Bytes, type = 'video/mp4') => ({
+  name: 'hero.mp4', type, size: bytes.length,
+  arrayBuffer: async () => bytes.slice().buffer,
+  slice: (start = 0, end = bytes.length) => ({ arrayBuffer: async () => bytes.slice(start, end).buffer })
 });
-const webmFile = (size = 128, type = 'video/webm') => ({
-  name: 'hero.webm', type, size,
-  slice: () => ({ arrayBuffer: async () => Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0, 0, 0, 0, 0]).buffer })
+const webmFile = (bytes = webmBytes, type = 'video/webm') => ({
+  name: 'hero.webm', type, size: bytes.length,
+  arrayBuffer: async () => bytes.slice().buffer,
+  slice: (start = 0, end = bytes.length) => ({ arrayBuffer: async () => bytes.slice(start, end).buffer })
 });
-assert.deepEqual(JSON.parse(JSON.stringify(await videoFileDetails(mp4File()))), { extension: 'mp4', mimeType: 'video/mp4' });
-assert.deepEqual(JSON.parse(JSON.stringify(await videoFileDetails(webmFile()))), { extension: 'webm', mimeType: 'video/webm' });
-await assert.rejects(videoFileDetails(mp4File(20 * 1024 * 1024 + 1)), /20 MiB/);
-await assert.rejects(videoFileDetails(mp4File(128, 'video/webm')), /MIME/);
-await assert.rejects(videoFileDetails({ ...mp4File(), name: 'fake.mp4', slice: () => ({ arrayBuffer: async () => new Uint8Array(12).buffer }) }), /firma del archivo/);
+const mp4Details = await videoFunctions(mp4File());
+const webmDetails = await videoFunctions(webmFile());
+assert.equal(mp4Details.extension, 'mp4');
+assert.equal(mp4Details.mimeType, 'video/mp4');
+assert.equal(mp4Details.file.type, 'video/mp4');
+assert.equal(mp4Details.file.size, mp4Bytes.length);
+assert.deepEqual([...mp4Details.file._bytes], [...mp4Bytes], 'video upload must use a stable full-byte snapshot');
+assert.equal(webmDetails.extension, 'webm');
+assert.equal(webmDetails.mimeType, 'video/webm');
+assert.equal(webmDetails.file.type, 'video/webm');
+assert.deepEqual([...webmDetails.file._bytes], [...webmBytes]);
+await assert.rejects(videoFunctions({ ...mp4File(), size: 20 * 1024 * 1024 + 1 }), /20 MiB/);
+await assert.rejects(videoFunctions(mp4File(mp4Bytes, 'video/webm')), /MIME/);
+await assert.rejects(videoFunctions({ ...mp4File(), name: 'fake.mp4', slice: (start = 0, end = 16) => ({ arrayBuffer: async () => new Uint8Array(16).buffer }) }), /firma del archivo/);
+
+// Android-like provider: arrayBuffer rejects, but Blob.slice provides a complete source.
+const sliceOnlyVideo = {
+  name: 'mobile.mp4', type: 'video/mp4', size: mp4Bytes.length,
+  arrayBuffer: async () => { throw new Error('temporary provider read failure'); },
+  slice: (start = 0, end = mp4Bytes.length) => ({ arrayBuffer: async () => mp4Bytes.slice(start, end).buffer })
+};
+const recoveredVideo = await videoFunctions(sliceOnlyVideo);
+assert.deepEqual([...recoveredVideo.file._bytes], [...mp4Bytes],
+  'a video provider with a broken arrayBuffer must be recovered through Blob.slice');
+
+// Do not accept a silently truncated provider even when no fallback can recover it.
+const truncatedVideo = {
+  name: 'truncated.mp4', type: 'video/mp4', size: 64,
+  arrayBuffer: async () => new Uint8Array(12).buffer,
+  slice: () => ({ arrayBuffer: async () => new Uint8Array(12).buffer })
+};
+await assert.rejects(videoFunctions(truncatedVideo), /lectura del video quedó incompleta/i);
 const editableState = { data: { slide_interval_ms: 7000 } };
 let dirtyUpdates = 0;
 const setDataField = vm.runInNewContext(`(${extractFunction(editor, 'setDataField')})`, {
