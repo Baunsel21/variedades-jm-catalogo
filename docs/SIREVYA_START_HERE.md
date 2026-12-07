@@ -21,9 +21,9 @@ El CONTEXTO MAESTRO es la fuente canónica de objetivos, decisiones, arquitectur
 - PR principal: [#159 — Draft](https://github.com/Baunsel21/variedades-jm-catalogo/pull/159), abierto, no fusionado.
 - Rama: `assist/sirevya-homepage-admin-layout-preview-20261206`.
 - Base: `integrate/sirevya-unified-closure-20261203`.
-- HEAD de código verificado en esta continuación: `fa92539a44a9827ccaab9fff9adb6d386d62d7a3`.
-- Push run [#47742499752](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47742499752): **SUCCESS**.
-- PR runs [#47742504894](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47742504894) (**homepage-admin-regression + homepage-sql-scratch: SUCCESS**) y [#47742504925](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47742504925) (**r2-sandbox-regressions: SUCCESS**).
+- HEAD de código verificado en esta continuación: `8abda2e10509a1cf2c76257fb4d570baa5642aaa`.
+- Push run [#47738022765](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47738022765) y PR run [#47738028152](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47738028152): **SUCCESS** en `homepage-admin-regression` y `homepage-sql-scratch` para HEAD `8abda2e`.
+- El gate `r2-sandbox-regressions` pasó en el HEAD previo `fa92539a` (run [#47742504925](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47742504925)): 36/36 pruebas Worker y PostgreSQL 17 scratch PASS. No se repitió tras los commits visuales posteriores porque no modificaron Worker ni migración.
 - PR Android separado: [#160 — Draft](https://github.com/Baunsel21/variedades-jm-catalogo/pull/160), base `main`. Se solapa con #159 en `admin.html`; no integrar ambos acumulativamente.
 
 ## Hecho y verificado
@@ -31,15 +31,16 @@ El CONTEXTO MAESTRO es la fuente canónica de objetivos, decisiones, arquitectur
 - Portada dinámica Sandbox: Hero imagen/video, categorías destacadas y secciones Más vendidos, Promociones, Favoritos y Ofertas especiales.
 - Estilo boutique blanco/carbón/rojo rubí; WhatsApp conserva verde.
 - Catálogo simplificado: nombre, precio y corazón; sin carrito individual ni referencia interna visible.
-- Drawer móvil centrado en categorías, sin estrellas decorativas, sin accesos duplicados ni filtros dentro del drawer. Filtros permanecen en el catálogo.
+- Drawer móvil centrado en categorías, sin estrellas decorativas ni accesos duplicados; filtros reales permanecen en el panel del catálogo (fuera del drawer).
 - Accesibilidad del drawer: grupo con nombre, `aria-pressed`, foco restaurado al cerrar.
 - Favoritos: filtro oculto con cero elementos, visible después del primer favorito.
 - Fallbacks visuales para imágenes ausentes o fallidas.
 - Aislamiento de claves de navegador Production/Sandbox para favoritos, COD y promociones; claves legacy de Producción preservadas.
-- Worker R2 Sandbox y migración de guard/lock versionados en la rama; 35 regresiones de Worker y PostgreSQL 17 scratch verifican concurrencia, referencias, leases, permisos y fallos fail-closed.
+- Worker R2 Sandbox y migración de guard/lock versionados en la rama; 36 regresiones de Worker y PostgreSQL 17 scratch verifican concurrencia, referencias, leases, permisos y fallos fail-closed.
 - El Worker restringe CORS al origen exacto de preview previsto y la ruta de borrado individual exige coincidencia exacta; regresión adicional rechaza rutas parecidas.
 - El editor de portada ya carga y guarda mediante RPC administrativas autenticadas, vuelve a leer la configuración persistida y compara el resultado antes de confirmar. La vista previa local incluye mapa DEMO no publicable.
-- CI de push y ambos gates de PR #159 aprobados en HEAD `fa92539a`.
+- Mejoras posteriores: control de filtros real en el catálogo, corazones de favoritos y marca WhatsApp corregidos, fallbacks accesibles de imágenes rotas/ausentes, drawer móvil con `aria-pressed` y retorno de foco.
+- CI de push y ambos gates principales de PR #159 aprobados en HEAD `8abda2e`.
 
 ## Pendientes reales — no declarar el proyecto terminado
 
