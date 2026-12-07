@@ -58,6 +58,7 @@ on:
       - 'sandbox/index.html'
       - 'index.html'
       - 'scripts/validate.mjs'
+      - 'supabase-sandbox/**'
       - 'tests/**'
       - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/catalog_card_image_preview_regression.mjs'
