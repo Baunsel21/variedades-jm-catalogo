@@ -324,6 +324,7 @@
     const paused = autoplayPausedByUser || reducedMotion;
     button.textContent = paused ? 'Reanudar' : 'Pausar';
     button.setAttribute('aria-label', paused ? 'Reanudar rotación automática' : 'Pausar rotación automática');
+    button.setAttribute('aria-pressed', String(paused));
   }
 
   function toggleAutoplay() {
