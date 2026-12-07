@@ -488,6 +488,24 @@ test("invalid Sandbox session prevents DELETE before the reference RPC or R2", a
   } finally { supabase.restore(); }
 });
 
+test("admin image deletion route does not match lookalike path prefixes", async () => {
+  const bucket = new MemoryBucket();
+  const { env } = envWith(bucket);
+  await bucket.put(PRODUCT_KEY, validWebp(), { customMetadata: {} });
+  const supabase = mockSupabase();
+  try {
+    const response = await invoke(request(`/_admin/images?key=${encodeURIComponent(PRODUCT_KEY)}`, {
+      method: "DELETE",
+      token: "sandbox-admin-token",
+      origin: PREVIEW_ORIGIN,
+    }), env);
+    assert.equal(response.status, 405);
+    assert.equal(bucket.deleteAttempts, 0);
+    assert.equal(bucket.objects.has(PRODUCT_KEY), true);
+    assert.equal(supabase.requests.length, 0);
+  } finally { supabase.restore(); }
+});
+
 test("product-prefix cleanup preserves every referenced object", async () => {
   const bucket = new MemoryBucket();
   const { env } = envWith(bucket);
