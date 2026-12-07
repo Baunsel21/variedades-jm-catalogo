@@ -3,7 +3,7 @@ const SANDBOX_SUPABASE_ORIGIN = `https://${SANDBOX_PROJECT_REF}.supabase.co`;
 const SANDBOX_BUCKET_NAME = "sirevya-sandbox-images";
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";
-const PREVIEW_SUFFIX = ".sirevya-sandbox-preview.pages.dev";
+const ADMIN_PREVIEW_ORIGIN = "https://sandbox-preview.sirevya-sandbox-preview.pages.dev";
 const PRODUCT_SECTIONS = new Set(["gallery", "variants", "size-guide"]);
 const READ_MIMES = new Set([
   "image/jpeg",
@@ -36,9 +36,7 @@ function isAllowedAdminOrigin(origin) {
   if (!origin) return true;
   try {
     const parsed = new URL(origin);
-    if (parsed.protocol === "https:" &&
-        (parsed.hostname === "sirevya-sandbox-preview.pages.dev" ||
-         parsed.hostname.endsWith(PREVIEW_SUFFIX))) return true;
+    if (parsed.protocol === "https:" && parsed.origin === ADMIN_PREVIEW_ORIGIN) return true;
     return parsed.protocol === "http:" &&
       ["localhost", "127.0.0.1"].includes(parsed.hostname) &&
       ["4173", "5173", "8080"].includes(parsed.port);
