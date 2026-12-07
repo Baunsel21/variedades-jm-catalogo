@@ -26,6 +26,12 @@ assert.match(admin, /files\.forEach\(\(_file,index\)=>setProductPhotoState\(inde
   'a failed gallery batch must mark each affected file as retryable/error');
 assert.match(admin, /No crees el producto otra vez/);
 assert.match(admin, /await verifyVariantPhotoReferences\(originalProductId,updatedVariants,variantFiles,isCurrent\)/);
+assert.ok(admin.includes('const variantPhotoPreparedFiles=new Map();'), 'variant photos must be retained independently of Android temporary FileList handles');
+assert.ok(admin.includes("async function prepareVariantPhotoInput(input,statusId='')"), 'variant photos must be prepared before product save');
+assert.ok(admin.includes('onPrepared:prepared=>{if(!isCurrent())return;entry.file=prepared'), 'the prepared WebP snapshot must be retained only while its editor operation is current');
+assert.ok(admin.includes('const file=prepared?.file||inputs.get(key)?.files?.[0];'), 'product save must upload the stable prepared variant file rather than relying on the original picker handle');
+assert.ok(admin.includes('function renamePreparedVariantPhotos'), 'prepared variant photos must follow a color rename without losing the selected file');
+assert.ok(admin.includes('clearVariantPhotoPreparations();'), 'prepared variant photo snapshots and preview URLs must be released when the editor is cleared');
 assert.match(inventoryFix, /IF v_legacy THEN/);
 assert.match(inventoryFix, /already_finalized/);
 assert.match(inventoryFix, /jsonb_set/);
