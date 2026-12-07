@@ -22,7 +22,7 @@ function extractFunction(source, name) {
 
 const declarations = [
   "let adminSessionUserId='authorized-admin',adminAuthEpoch=3,adminAuthorized=true;",
-  'const __state={pages:{},calls:[],deleteCalls:0,authorizationCalls:0,orders:{wompi:{data:[],error:null},cod:{data:[],error:null}},archives:{data:[],error:null},orderCalls:[],archiveCalls:0};',
+  'const __state={pages:{},calls:[],deleteCalls:0,authorizationCalls:0,orders:{wompi:{data:[],error:null},cod:{data:[],error:null}},archives:{data:[],error:null},rpcResponses:{},rpcCalls:[],orderCalls:[],archiveCalls:0};',
   'function adminAuthOperationStillCurrent(userId,epoch){return adminAuthorized&&userId===adminSessionUserId&&epoch===adminAuthEpoch}',
   extractFunction(admin, 'ensureAdminOperationCurrent'),
   extractFunction(admin, 'captureAdminOperationContext'),
@@ -30,15 +30,15 @@ const declarations = [
   'function imageObjectKey(value){return String(value||"").trim()}',
   'function parseVariants(value){if(Array.isArray(value))return value;try{return JSON.parse(value||"[]")}catch{return []}}',
   'function isMissingTableError(error,table){return ["42P01","PGRST205"].includes(error?.code)&&table==="product_images"}',
-  'const sb={from(table){return{select(){const query={order(column,options){__state.calls.push({table,order:column,ascending:options?.ascending});return query},range(start,end){__state.calls.push({table,start,end});const pages=__state.pages[table]||{};return Promise.resolve(pages[start]||{data:[],error:null})}};return query}}}};',
-  'async function fetchAllAdminOrderRows(source){__state.orderCalls.push(source);return __state.orders[source]||{data:[],error:null}}',
-  'async function fetchAllOrderArchiveEntries(){__state.archiveCalls++;return __state.archives}',
+  'const sb={from(table){return{select(){const query={order(column,options){__state.calls.push({table,order:column,ascending:options?.ascending});return query},range(start,end){__state.calls.push({table,start,end});const pages=__state.pages[table]||{};return Promise.resolve(pages[start]||{data:[],error:null})}};return query}}},rpc(name,args){__state.rpcCalls.push({name,args});return Promise.resolve(__state.rpcResponses[name]??{data:[],error:null})}};',
+  extractFunction(admin, 'fetchAllAdminOrderRows'),
+  extractFunction(admin, 'fetchAllOrderArchiveEntries'),
   'async function deleteSingleProductImageFromR2(productId,key,isCurrent){ensureAdminOperationCurrent(isCurrent);__state.deleteCalls++;return{ok:true}}',
   extractFunction(admin, 'adminOrderSnapshotReferencesKey'),
   extractFunction(admin, 'adminProductImageRowReferencesKey'),
   extractFunction(admin, 'adminProductImageHasReference'),
   extractFunction(admin, 'cleanupProductR2ObjectsIfUnreferenced'),
-  'globalThis.__api={state:__state,hasReference:adminProductImageHasReference,cleanup:cleanupProductR2ObjectsIfUnreferenced,setPages(pages){__state.pages=pages;__state.calls=[];__state.deleteCalls=0;__state.authorizationCalls=0;__state.orders={wompi:{data:[],error:null},cod:{data:[],error:null}};__state.archives={data:[],error:null};__state.orderCalls=[];__state.archiveCalls=0},setOrders(orders,archives={data:[],error:null}){__state.orders=orders;__state.archives=archives;__state.orderCalls=[];__state.archiveCalls=0},setAuthorized(value){adminAuthorized=value}};',
+  'globalThis.__api={state:__state,hasReference:adminProductImageHasReference,cleanup:cleanupProductR2ObjectsIfUnreferenced,setPages(pages){__state.pages=pages;__state.calls=[];__state.deleteCalls=0;__state.authorizationCalls=0;__state.orders={wompi:{data:[],error:null},cod:{data:[],error:null}};__state.archives={data:[],error:null};__state.rpcResponses={admin_list_wompi_orders_with_environment:__state.orders.wompi,admin_list_active_cod_orders:__state.orders.cod,admin_list_order_archives:__state.archives};__state.rpcCalls=[];__state.orderCalls=[];__state.archiveCalls=0},setOrders(orders,archives={data:[],error:null}){__state.orders=orders;__state.archives=archives;__state.rpcResponses={admin_list_wompi_orders_with_environment:orders.wompi,admin_list_active_cod_orders:orders.cod,admin_list_order_archives:archives};__state.rpcCalls=[];__state.orderCalls=[];__state.archiveCalls=0},setRpc(name,result){__state.rpcResponses[name]=result;__state.rpcCalls=[]},setAuthorized(value){adminAuthorized=value}};',
 ].join('\n');
 
 const context = vm.createContext({ Array, Error, Map, Promise, Set, String, console });
@@ -212,5 +212,42 @@ assert.equal(sessionFailure.deleted.length, 0, 'a missing or stale administrativ
 assert.equal(sessionFailure.pending.length, 1);
 assert.equal(api.state.deleteCalls, 0, 'session failure must not issue a physical DELETE');
 assert.equal(api.state.calls.length, 0, 'no reference query may run after the current session check fails');
+
+
+api.setPages({ products: { 0: emptyProducts }, product_images: { 0: emptyGallery } });
+api.setOrders(
+  { wompi: { data: { items: [] }, error: null }, cod: { data: [], error: null } },
+  { data: [], error: null },
+);
+const malformedWompiResponse = await api.cleanup(productId, [key], () => true);
+assert.equal(malformedWompiResponse.deleted.length, 0,
+  'a non-array Wompi RPC payload must not be normalized into an empty history');
+assert.equal(malformedWompiResponse.pending.length, 1);
+assert.equal(api.state.deleteCalls, 0,
+  'a malformed Wompi RPC payload must fail closed before R2 DELETE');
+
+api.setPages({ products: { 0: emptyProducts }, product_images: { 0: emptyGallery } });
+api.setOrders(
+  { wompi: { data: [], error: null }, cod: { data: { items: [] }, error: null } },
+  { data: [], error: null },
+);
+const malformedCodResponse = await api.cleanup(productId, [key], () => true);
+assert.equal(malformedCodResponse.deleted.length, 0,
+  'a non-array COD RPC payload must not be normalized into an empty history');
+assert.equal(malformedCodResponse.pending.length, 1);
+assert.equal(api.state.deleteCalls, 0,
+  'a malformed COD RPC payload must fail closed before R2 DELETE');
+
+api.setPages({ products: { 0: emptyProducts }, product_images: { 0: emptyGallery } });
+api.setOrders(
+  { wompi: { data: [], error: null }, cod: { data: [], error: null } },
+  { data: { order_data: [] }, error: null },
+);
+const malformedArchiveResponse = await api.cleanup(productId, [key], () => true);
+assert.equal(malformedArchiveResponse.deleted.length, 0,
+  'a non-array archive RPC payload must not be normalized into an empty history');
+assert.equal(malformedArchiveResponse.pending.length, 1);
+assert.equal(api.state.deleteCalls, 0,
+  'a malformed archive RPC payload must fail closed before R2 DELETE');
 
 console.log('admin_r2_upload_compensation_regression: PASS (product/gallery refs, active and archived order snapshots, legacy schema fallback, deterministic pagination, confirmed absence, query-error and session fail-closed).');
