@@ -324,6 +324,30 @@ assert.deepEqual(JSON.parse(JSON.stringify(pauseToggleState.paused)), {
   text: 'Reanudar', label: 'Reanudar rotación automática', pressed: 'true', hidden: false
 });
 
+
+const sliderFocusState = vm.runInNewContext(`(() => {
+  let sliderFocused = true;
+  const slider = { contains: target => target === 'slider' || target === 'child' };
+  let document = { activeElement: 'child' };
+  ${extractFunction(js, 'syncSliderFocusState')}
+  syncSliderFocusState(slider);
+  const focusedInside = sliderFocused;
+  document.activeElement = 'body';
+  syncSliderFocusState(slider);
+  const focusReleasedAfterChildReplacement = !sliderFocused;
+  document.activeElement = 'slider';
+  syncSliderFocusState(slider);
+  const outerSliderFocusPreserved = sliderFocused;
+  return { focusedInside, focusReleasedAfterChildReplacement, outerSliderFocusPreserved };
+})()`);
+assert.deepEqual(JSON.parse(JSON.stringify(sliderFocusState)), {
+  focusedInside: true,
+  focusReleasedAfterChildReplacement: true,
+  outerSliderFocusPreserved: true
+}, 'rebuilding carousel controls must not leave a removed button keeping autoplay paused');
+assert.match(js, /slider\.innerHTML = slidesMarkup \+ controlsMarkup;[\s\S]*?region\.hidden = banners\.length === 0;[\s\S]*?syncSliderFocusState\(slider\)/,
+  'focus state is recomputed after the carousel controls are replaced');
+
 const toggleTransition = vm.runInNewContext(`(() => {
   let autoplayPausedByUser = false;
   let syncCount = 0;
