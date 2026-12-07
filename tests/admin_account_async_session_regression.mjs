@@ -208,7 +208,7 @@ const productSaver = run(saveProductSource, {
     from: () => ({ update: () => ({ eq: () => { productUpdateStarted.resolve(); return productUpdateA.promise; } }) }),
   },
   $: id => productFields[id] || (id === 'formTitle' ? { textContent: '' } : null),
-  document: { querySelector: () => null }, collectVariantDraft: () => [], hiddenAdminVariantsWithData: () => [], selectedVariantFiles: () => ({}), totalVariantStock: () => 1,
+  document: { querySelector: () => null }, variantPhotoPreparedFiles: new Map(), removeVariantPhotoPreparation() {}, collectVariantDraft: () => [], hiddenAdminVariantsWithData: () => [], parseVariants: value => Array.isArray(value) ? value : [], imageObjectKey: value => value || '', selectedVariantFiles: () => ({}), totalVariantStock: () => 1,
   uploadProductImages: async () => [], uploadVariantPhotos: async () => [], uploadSizeGuidePhoto: async () => '',
   notifyPublicCatalogChanged() { productNotifications++; }, limpiarProducto() { productCleanups++; }, cargarTodo: async () => {},
   toast() { productToasts++; }, alert() { productAlerts++; }, console: consoleStub,
@@ -290,8 +290,8 @@ for (const name of ['uploadProductImages', 'uploadVariantPhotos', 'uploadSizeGui
   assert.match(source, /isCurrent=\(\)=>true/);
   assert.match(source, /ensureAdminOperationCurrent/);
 }
-assert.match(saveProductSource, /uploadProductImages\([^;]*,isCurrent\)/);
-assert.match(saveProductSource, /uploadVariantPhotos\([^;]*,isCurrent\)/);
-assert.match(saveProductSource, /uploadSizeGuidePhoto\([^;]*,isCurrent\)/);
+assert.match(saveProductSource, /uploadProductImages\([^;]*,isCurrent,uploadedR2Keys\)/);
+assert.match(saveProductSource, /uploadVariantPhotos\([^;]*,isCurrent,uploadedR2Keys\)/);
+assert.match(saveProductSource, /uploadSizeGuidePhoto\([^;]*,isCurrent,uploadedR2Keys\)/);
 
 console.log('OK admin_account_async_session_regression: pagos, Wompi, categorías, métricas, editor de producto y galería A→B; sin llamadas reales.');
