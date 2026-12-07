@@ -5,6 +5,8 @@ const htmlPath = new URL('../sandbox/index.html', import.meta.url);
 const cssPath = new URL('../sandbox/storefront-ruby.css', import.meta.url);
 const html = fs.readFileSync(htmlPath, 'utf8');
 const css = fs.readFileSync(cssPath, 'utf8');
+const visualPolishPath = new URL('../sandbox/storefront-visual-polish.css', import.meta.url);
+const visualPolish = fs.readFileSync(visualPolishPath, 'utf8');
 
 assert.match(
   html,
@@ -77,6 +79,21 @@ for (const selector of [
 }
 assert.ok(css.includes('color: var(--sirevya-ink) !important;'),
   'general text and product names must use neutral charcoal instead of warm brown');
+
+for (const obsoleteWarmTone of [
+  '#786e67', '#302720', '#554944', '#554b46', '#342c29', '#342c27',
+  '#594c48', '#6f625c', '#5b504b', '#8a8581', '#f7eeee', '#fffdf9',
+  '#fffdfb', '#f0e7e4', '#e9ded9', '#e5d9d4', '#e4d9d4', '#ebe1dc',
+  '#ead9dd', '#e6d9d5', '#eadfda', '#efe4df'
+]) {
+  assert.equal(visualPolish.toLowerCase().includes(obsoleteWarmTone), false,
+    'legacy visual polish must not reintroduce the rejected brown/beige tone: ' + obsoleteWarmTone);
+}
+assert.ok(visualPolish.includes('--sirevya-muted: #716c73;'),
+  'complementary legacy polish must use the approved neutral secondary text tone');
+assert.ok(visualPolish.includes('--sirevya-ink: #2b2830;'),
+  'complementary legacy polish must use neutral charcoal ink');
+
 
 /* Contact and privacy dialogs retain the clean white/charcoal visual contract. */
 for (const selector of ['.contactBox', '.privacyBox', '.privacyHead', '.contactTitle', '.privacyTitle']) {
