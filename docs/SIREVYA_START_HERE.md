@@ -51,6 +51,8 @@ Sin embargo, el contenido real todavía está vacío:
 
 Por eso la portada dinámica se oculta correctamente: no hay datos comerciales aprobados que mostrar. No activar ni mostrar esos SKU como productos reales, ni inventar promociones. Para ver la portada completa, Manus debe abrir el editor privado autenticado y cargar/seleccionar productos, categorías y banners aprobados, o preparar una vista DEMO separada y claramente marcada que nunca alimente la tienda real. La consulta fue de solo lectura; no se modificaron filas ni objetos.
 
+Los RPC también están verificados en el Sandbox: `admin_get_homepage_config()` y `admin_save_homepage_config(jsonb)` existen con `SECURITY DEFINER`, `search_path=pg_catalog` y EXECUTE solo para `authenticated`; `get_public_homepage_config()` existe para `anon`/`authenticated`. Las ACL de estas funciones están correctas.
+
 ## Trabajo que sigue pendiente (no declarar terminado)
 
 1. **Worker R2:** falta el guard/lock del lado servidor para cerrar la carrera entre la última comprobación de referencias y DELETE. La fuente del Worker de imágenes no está versionada en este repo; Manus está trabajando con el Worker real.
