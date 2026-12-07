@@ -4258,7 +4258,10 @@ async function adminProductImageHasReference(imagePath,isCurrent=()=>true){
 	 for(let offset=0;;offset+=pageSize){
 	  const {data,error}=await sb.from('product_images').select('id,image_path').order('id',{ascending:true}).range(offset,offset+pageSize-1);
 	  ensureAdminOperationCurrent(isCurrent);
-	  if(error&&isMissingTableError(error,'product_images'))break;
+	  // Only PostgreSQL's explicit undefined_table proves the optional table is absent.
+  // PGRST205/schema-cache failures are ambiguous (the relation may exist but be invisible
+  // to PostgREST); an incomplete gallery scan must never authorize an R2 DELETE.
+  if(error?.code==='42P01')break;
 	  if(error)throw new Error('No se pudieron confirmar las referencias de galería antes de limpiar R2: '+(error.message||error));
 	  if(!Array.isArray(data))throw new Error('Supabase no devolvió una lectura completa de la galería de imágenes.');
 	  if(data.some(row=>imageObjectKey(row.image_path)===key))return true;
