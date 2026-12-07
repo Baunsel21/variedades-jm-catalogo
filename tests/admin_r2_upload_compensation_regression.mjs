@@ -22,7 +22,7 @@ function extractFunction(source, name) {
 
 const declarations = [
   "let adminSessionUserId='authorized-admin',adminAuthEpoch=3,adminAuthorized=true;",
-  'const __state={pages:{},calls:[],deleteCalls:0,authorizationCalls:0};',
+  'const __state={pages:{},calls:[],deleteCalls:0,authorizationCalls:0,orders:{wompi:{data:[],error:null},cod:{data:[],error:null}},archives:{data:[],error:null},orderCalls:[],archiveCalls:0};',
   'function adminAuthOperationStillCurrent(userId,epoch){return adminAuthorized&&userId===adminSessionUserId&&epoch===adminAuthEpoch}',
   extractFunction(admin, 'ensureAdminOperationCurrent'),
   extractFunction(admin, 'captureAdminOperationContext'),
@@ -31,11 +31,14 @@ const declarations = [
   'function parseVariants(value){if(Array.isArray(value))return value;try{return JSON.parse(value||"[]")}catch{return []}}',
   'function isMissingTableError(error,table){return error?.code==="42P01"&&table==="product_images"}',
   'const sb={from(table){return{select(){const query={order(column,options){__state.calls.push({table,order:column,ascending:options?.ascending});return query},range(start,end){__state.calls.push({table,start,end});const pages=__state.pages[table]||{};return Promise.resolve(pages[start]||{data:[],error:null})}};return query}}}};',
+  'async function fetchAllAdminOrderRows(source){__state.orderCalls.push(source);return __state.orders[source]||{data:[],error:null}}',
+  'async function fetchAllOrderArchiveEntries(){__state.archiveCalls++;return __state.archives}',
   'async function deleteSingleProductImageFromR2(productId,key,isCurrent){ensureAdminOperationCurrent(isCurrent);__state.deleteCalls++;return{ok:true}}',
+  extractFunction(admin, 'adminOrderSnapshotReferencesKey'),
   extractFunction(admin, 'adminProductImageRowReferencesKey'),
   extractFunction(admin, 'adminProductImageHasReference'),
   extractFunction(admin, 'cleanupProductR2ObjectsIfUnreferenced'),
-  'globalThis.__api={state:__state,hasReference:adminProductImageHasReference,cleanup:cleanupProductR2ObjectsIfUnreferenced,setPages(pages){__state.pages=pages;__state.calls=[];__state.deleteCalls=0;__state.authorizationCalls=0},setAuthorized(value){adminAuthorized=value}};',
+  'globalThis.__api={state:__state,hasReference:adminProductImageHasReference,cleanup:cleanupProductR2ObjectsIfUnreferenced,setPages(pages){__state.pages=pages;__state.calls=[];__state.deleteCalls=0;__state.authorizationCalls=0;__state.orders={wompi:{data:[],error:null},cod:{data:[],error:null}};__state.archives={data:[],error:null};__state.orderCalls=[];__state.archiveCalls=0},setOrders(orders,archives={data:[],error:null}){__state.orders=orders;__state.archives=archives;__state.orderCalls=[];__state.archiveCalls=0},setAuthorized(value){adminAuthorized=value}};',
 ].join('\n');
 
 const context = vm.createContext({ Array, Error, Map, Promise, Set, String, console });
@@ -65,6 +68,35 @@ const galleryReference = await api.cleanup(productId, [key], () => true);
 assert.deepEqual(Array.from(galleryReference.referenced), [key], 'product_images.image_path must preserve the object');
 assert.equal(api.state.deleteCalls, 0, 'gallery reference must prevent physical deletion');
 
+api.setPages({ products: { 0: emptyProducts }, product_images: { 0: emptyGallery } });
+api.setOrders(
+  { wompi: { data: [{ id: 'old-wompi-order', items: [{ id: 'deleted-product', image_url: key }] }], error: null },
+    cod: { data: [], error: null } },
+  { data: [], error: null },
+);
+const historicalWompiReference = await api.cleanup(productId, [key], () => true);
+assert.deepEqual(Array.from(historicalWompiReference.referenced), [key], 'a historical Wompi order item image_url snapshot must preserve the R2 object');
+assert.equal(api.state.deleteCalls, 0, 'historical Wompi image snapshots must block physical deletion');
+
+api.setPages({ products: { 0: emptyProducts }, product_images: { 0: emptyGallery } });
+api.setOrders(
+  { wompi: { data: [], error: null },
+    cod: { data: [{ id: 'legacy-cod-order', items: JSON.stringify([{ image_path: key }]) }], error: null } },
+  { data: [], error: null },
+);
+const legacyCodReference = await api.cleanup(productId, [key], () => true);
+assert.deepEqual(Array.from(legacyCodReference.referenced), [key], 'legacy COD order JSON image_path snapshots must preserve the R2 object');
+assert.equal(api.state.deleteCalls, 0, 'legacy COD image snapshots must block physical deletion');
+
+api.setPages({ products: { 0: emptyProducts }, product_images: { 0: emptyGallery } });
+api.setOrders(
+  { wompi: { data: [], error: null }, cod: { data: [], error: null } },
+  { data: [{ order_data: { items: [{ image_url: key }] } }], error: null },
+);
+const archivedReference = await api.cleanup(productId, [key], () => true);
+assert.deepEqual(Array.from(archivedReference.referenced), [key], 'archived order_data image snapshots must preserve the R2 object');
+assert.equal(api.state.deleteCalls, 0, 'archived order image snapshots must block physical deletion');
+
 const productRows = Array.from({ length: 500 }, (_, index) => ({ id: `p-${String(index).padStart(3, '0')}`, image_url: '', size_guide_image: '', variants: [] }));
 const galleryRows = Array.from({ length: 500 }, (_, index) => ({ id: `g-${String(index).padStart(3, '0')}`, image_path: `products/other/${index}.webp` }));
 api.setPages({
@@ -92,6 +124,17 @@ assert.equal(queryFailure.pending.length, 1, 'failed reference confirmation must
 assert.equal(api.state.deleteCalls, 0, 'query failure must not issue a physical DELETE');
 
 api.setPages({ products: { 0: emptyProducts }, product_images: { 0: emptyGallery } });
+api.setOrders(
+  { wompi: { data: null, error: { code: '42501', message: 'orders RPC permission denied' } },
+    cod: { data: [], error: null } },
+  { data: [], error: null },
+);
+const orderQueryFailure = await api.cleanup(productId, [key], () => true);
+assert.equal(orderQueryFailure.deleted.length, 0, 'a failed historical order reference scan must fail closed');
+assert.equal(orderQueryFailure.pending.length, 1);
+assert.equal(api.state.deleteCalls, 0, 'order query failure must not issue a physical DELETE');
+
+api.setPages({ products: { 0: emptyProducts }, product_images: { 0: emptyGallery } });
 api.setAuthorized(false);
 const sessionFailure = await api.cleanup(productId, [key], () => true);
 assert.equal(sessionFailure.deleted.length, 0, 'a missing or stale administrative session must fail closed');
@@ -99,4 +142,4 @@ assert.equal(sessionFailure.pending.length, 1);
 assert.equal(api.state.deleteCalls, 0, 'session failure must not issue a physical DELETE');
 assert.equal(api.state.calls.length, 0, 'no reference query may run after the current session check fails');
 
-console.log('admin_r2_upload_compensation_regression: PASS (main/guide/variant/gallery references, deterministic pagination, confirmed absence, query-error and session fail-closed).');
+console.log('admin_r2_upload_compensation_regression: PASS (product/gallery refs, active and archived order snapshots, deterministic pagination, confirmed absence, query-error and session fail-closed).');
