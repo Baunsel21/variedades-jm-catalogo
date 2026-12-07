@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 
 const pages = [
   ['Production source', '../index.html'],
@@ -46,5 +47,40 @@ for (const [label, relativePath] of pages) {
   assert.ok(searchStart > mainStart && filterStart > searchStart && filterPanelStart > filterStart,
     label + ': search and filters remain in the catalog flow, outside the drawer');
 }
+
+
+/* Sandbox category entries must be clean, expose the selected state, and return focus after selection. */
+const sandbox = fs.readFileSync(new URL('../sandbox/index.html', import.meta.url), 'utf8');
+const rendererStart = sandbox.indexOf('box.innerHTML=cats.map');
+const rendererEnd = sandbox.indexOf('box.onclick=event=>', rendererStart);
+assert.ok(rendererStart >= 0 && rendererEnd > rendererStart, 'Sandbox category renderer exists');
+const categoryRenderer = sandbox.slice(rendererStart, rendererEnd);
+assert.match(categoryRenderer, /data-mobile-category=/);
+assert.match(categoryRenderer, /aria-pressed=/, 'selected category is announced to assistive technology');
+assert.doesNotMatch(categoryRenderer, /[✦★☆⭐]/, 'category names have no decorative stars or icons');
+
+const selectionStart = sandbox.indexOf('function selectCategoryFromMenu(');
+assert.ok(selectionStart >= 0, 'Sandbox category selection handler exists');
+const selectionOpen = sandbox.indexOf('{', selectionStart);
+let selectionDepth = 0;
+let selectionEnd = -1;
+for (let i = selectionOpen; i < sandbox.length; i += 1) {
+  if (sandbox[i] === '{') selectionDepth += 1;
+  else if (sandbox[i] === '}') {
+    selectionDepth -= 1;
+    if (selectionDepth === 0) { selectionEnd = i + 1; break; }
+  }
+}
+assert.ok(selectionEnd > selectionOpen, 'Sandbox category selection handler is complete');
+const calls = [];
+const context = vm.createContext({
+  closeMobileMenu: (...args) => calls.push(['close', ...args]),
+  $: () => ({ classList: { contains: () => false } }),
+  selectCategory: value => calls.push(['select', value])
+});
+vm.runInContext(sandbox.slice(selectionStart, selectionEnd), context);
+context.selectCategoryFromMenu('Bodys');
+assert.deepEqual(JSON.parse(JSON.stringify(calls)), [['close', null, true], ['select', 'Bodys']],
+  'selecting a category closes the drawer, restores focus to its opener, and applies the selected category');
 
 console.log('PASS storefront_mobile_drawer_categories_only_regression: drawer contains only brand/close/category navigation; header cart and catalog filters remain in their own locations.');
