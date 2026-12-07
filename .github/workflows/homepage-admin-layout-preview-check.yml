@@ -153,6 +153,8 @@ jobs:
         run: node tests/admin_r2_upload_compensation_regression.mjs
       - name: Run mobile menu accessibility regression
         run: node tests/mobile_menu_accessibility_regression.mjs
+      - name: Run category-only mobile drawer regression
+        run: node tests/storefront_mobile_drawer_categories_only_regression.mjs
       - name: Run catalog filter panel accessibility regression
         run: node tests/catalog_filter_panel_accessibility_regression.mjs
       - name: Run product detail modal accessibility regression
