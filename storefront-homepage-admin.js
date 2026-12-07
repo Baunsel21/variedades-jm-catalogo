@@ -27,6 +27,11 @@
     revision: 0,
     uploadKeys: new Set(),
     categoryLoadMessage: '',
+    productGalleryByProduct: new Map(),
+    productGalleryLoadedIds: new Set(),
+    productGalleryContextKey: '',
+    productGalleryLoadPromise: null,
+    productGalleryNote: '',
     message: '',
     messageKind: ''
   };
@@ -628,6 +633,89 @@
     return state.products.find(item => item.id === String(id))?.name || String(id);
   }
 
+  function isOptionalProductGalleryTableMissing(error) {
+    const code = String(error?.code || '');
+    const message = String(error?.message || error || '');
+    return code === '42P01' || code === 'PGRST205'
+      || /relation [^\n]*product_images[^\n]*does not exist|could not find the table [^\n]*product_images/i.test(message);
+  }
+
+  async function loadProductGalleryForPreview(context) {
+    if (!context || !state.preview || !state.data || !isSandboxProject()) return false;
+    if (state.contextKey !== context.key || !context.isCurrent()) return false;
+    if (state.productGalleryContextKey !== context.key) {
+      state.productGalleryByProduct = new Map();
+      state.productGalleryLoadedIds = new Set();
+      state.productGalleryNote = '';
+      state.productGalleryContextKey = context.key;
+    }
+    if (state.productGalleryLoadPromise) {
+      await state.productGalleryLoadPromise;
+      if (state.contextKey !== context.key || !context.isCurrent()) return false;
+    }
+    const ids = [...new Set(state.data.sections.flatMap(section => section.product_ids || []).map(String).filter(isUuid))];
+    const pendingIds = ids.filter(id => !state.productGalleryLoadedIds.has(id));
+    if (!pendingIds.length) return true;
+
+    const operation = state.operation;
+    const sessionKey = context.key;
+    const task = (async () => {
+      await assertAdminContext(context);
+      for (let start = 0; start < pendingIds.length; start += 100) {
+        const batch = pendingIds.slice(start, start + 100);
+        let offset = 0;
+        let completed = false;
+        for (let page = 0; page < 20; page += 1) {
+          const response = await sb.from('product_images')
+            .select('product_id,image_path,sort_order')
+            .in('product_id', batch)
+            .order('sort_order', { ascending: true })
+            .range(offset, offset + 499);
+          if (!context.isCurrent() || state.contextKey !== sessionKey || state.operation !== operation) return false;
+          if (response?.error) {
+            if (isOptionalProductGalleryTableMissing(response.error)) {
+              state.productGalleryNote = 'La galería adicional no está instalada en este esquema; la vista previa usa la foto principal del catálogo.';
+              pendingIds.forEach(id => state.productGalleryLoadedIds.add(id));
+              completed = true;
+              break;
+            }
+            throw response.error;
+          }
+          const rows = Array.isArray(response?.data) ? response.data : [];
+          for (const row of rows) {
+            const id = String(row?.product_id || '');
+            const path = String(row?.image_path || '').trim();
+            if (!isUuid(id) || !batch.includes(id) || !path) continue;
+            const existing = state.productGalleryByProduct.get(id) || [];
+            if (!existing.includes(path)) existing.push(path);
+            state.productGalleryByProduct.set(id, existing);
+          }
+          if (rows.length < 500) {
+            completed = true;
+            break;
+          }
+          offset += 500;
+        }
+        if (!completed) throw new Error('La galería de productos supera el límite de lectura segura para la vista previa.');
+        if (!context.isCurrent() || state.contextKey !== sessionKey || state.operation !== operation) return false;
+      }
+      pendingIds.forEach(id => state.productGalleryLoadedIds.add(id));
+      state.productGalleryNote = '';
+      return true;
+    })();
+    state.productGalleryLoadPromise = task;
+    try {
+      return await task;
+    } catch (error) {
+      if (context.isCurrent() && state.contextKey === sessionKey && state.operation === operation) {
+        state.productGalleryNote = 'No se pudo leer la galería completa desde Supabase; se muestran las fotos principales disponibles. ' + String(error?.message || error);
+      }
+      return false;
+    } finally {
+      if (state.productGalleryLoadPromise === task) state.productGalleryLoadPromise = null;
+    }
+  }
+
   function productPreviewData(id) {
     const product = (Array.isArray(productos) ? productos : []).find(row => String(row?.id) === String(id));
     if (!product) return { name: 'Producto no disponible en el catálogo', imageUrl: '', salePrice: null, promoPrice: null, stock: null };
@@ -637,7 +725,10 @@
       const galleryImages = typeof productImages === 'function' ? productImages(product) : [];
       const reference = String(product.image_url || '').trim();
       const fallbackImage = reference && typeof getImageUrl === 'function' ? getImageUrl(reference) : reference;
-      const candidates = [...(Array.isArray(galleryImages) ? galleryImages : []), fallbackImage];
+      const cachedPaths = state.productGalleryByProduct.get(String(id)) || [];
+      const cachedGallery = cachedPaths.map(path => typeof getImageUrl === 'function' ? getImageUrl(path) : path);
+      const inlinePaths = Array.isArray(product.image_paths) ? product.image_paths : [];
+      const candidates = [...(Array.isArray(galleryImages) ? galleryImages : []), ...cachedGallery, ...inlinePaths, fallbackImage];
       imageUrl = candidates.map(safeHttpsUrl).find(Boolean) || '';
     } catch { imageUrl = ''; }
     const rawPrice = product.sale_price;
@@ -964,7 +1055,12 @@
     const preview = shell.preview;
     preview.replaceChildren();
     const heading = element('h3', 'Vista previa local · borrador actual');
-    preview.append(heading, element('p', 'Esta simulación se genera en este dispositivo con los cambios no guardados; no consulta ni modifica la tienda.'));
+    preview.append(heading, element('p', 'Esta simulación se genera en este dispositivo con los cambios no guardados; no modifica la tienda.'));
+    if (state.productGalleryNote) {
+      const galleryNote = element('small', state.productGalleryNote);
+      galleryNote.className = 'homepage-admin-preview-note';
+      preview.append(galleryNote);
+    }
     renderPreviewLayoutMap(preview);
 
     const activeBanners = state.data.banners.filter(row => row.active);
@@ -1218,7 +1314,13 @@
       state.preview = !state.preview;
       shell.preview.hidden = !state.preview;
       shell.previewButton.textContent = state.preview ? 'Ocultar vista previa' : 'Vista previa local';
-      if (state.preview) renderPreview();
+      if (state.preview) {
+        renderPreview();
+        const context = currentContext();
+        if (context) void loadProductGalleryForPreview(context).then(() => {
+          if (state.preview && state.contextKey === context.key && context.isCurrent()) renderPreview();
+        });
+      }
     } else if (action === 'reload') {
       if (state.dirty && !window.confirm('Descartar los cambios locales y volver a cargar la configuración?')) return;
       void loadConfig(true);
@@ -1373,6 +1475,11 @@
     state.preview = false;
     state.uploadKeys.clear();
     state.categoryLoadMessage = '';
+    state.productGalleryByProduct = new Map();
+    state.productGalleryLoadedIds = new Set();
+    state.productGalleryContextKey = '';
+    state.productGalleryLoadPromise = null;
+    state.productGalleryNote = '';
     if (shell) {
       shell.editors.replaceChildren();
       shell.preview.replaceChildren();
