@@ -20,7 +20,8 @@ assert.equal(exists('assets/reference-demo/category-product-atlas.webp'), true,
 
 for (const imagePath of [
   'assets/reference-demo/reference-hero-model.webp',
-  'assets/reference-demo/category-product-atlas.webp'
+  'assets/reference-demo/category-product-atlas.webp',
+  'assets/homepage-demo-hero.webp'
 ]) {
   const imageBytes = fs.readFileSync(path.join(root, imagePath));
   assert.ok(imageBytes.length > 1024, imagePath + ' must not be an empty/truncated file');
