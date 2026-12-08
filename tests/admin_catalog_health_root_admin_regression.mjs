@@ -17,6 +17,12 @@ assert.ok(admin.indexOf('id="sirevyaCatalogHealthMount"') < admin.indexOf('id="i
   'catalog health belongs in the existing inventory view, before the existing product list');
 assert.ok(admin.includes('<script src="./admin/catalog-health-panel.js"></script>'));
 assert.ok(admin.includes('<script src="./admin/catalog-health-admin-integration.js"></script>'));
+assert.match(admin, /<title id="docTitle">Sirevya • Panel administrativo<\/title>/);
+assert.match(admin, /<h2>Sirevya<\/h2>/);
+assert.doesNotMatch(admin, /Variedades JM|Sistema de gestión|Gestión del negocio/,
+  'the administrative identity must use the same Sirevya brand as the storefront');
+assert.match(admin, /\.brand small[^\n]*Panel administrativo|forEach\(x=>x\.textContent="Panel administrativo"\)/,
+  'dynamic brand application must keep the shared Sirevya admin descriptor');
 assert.ok(!admin.includes('./admin/catalog-health-panel-integration.js'),
   'the separate Sandbox-only adapter must not be loaded into the authenticated root admin');
 
