@@ -45,7 +45,9 @@ const elements = {
   homepageDemoStatus: element(),
   homepageFeaturedCategoriesTarget: element()
 };
+const bodyClasses = new Set();
 const sandboxDocument = {
+  body: { classList: { add: value => bodyClasses.add(value) } },
   hidden: false,
   activeElement: null,
   querySelector(selector) {
@@ -74,6 +76,7 @@ const renderDemo = vm.runInContext(`(() => {
 assert.equal(renderDemo(), true, 'the isolated preview should render when all existing homepage containers are present');
 assert.equal(elements.storefrontHomepage.hidden, false, 'the homepage root must become visible');
 assert.equal(elements.storefrontHomepage.classList.values.has('homepage-visual-demo'), true);
+assert.equal(bodyClasses.has('sirevya-homepage-demo-mode'), true, 'the visual preview must opt into its isolated shell');
 assert.equal(elements.homepageBannerRegion.hidden, false, 'the hero region must be visible');
 assert.equal(elements.homepageFeaturedCategories.hidden, false, 'featured categories must be visible');
 assert.equal(elements.homepageEditorialSections.hidden, false, 'editorial placeholders must be visible');
