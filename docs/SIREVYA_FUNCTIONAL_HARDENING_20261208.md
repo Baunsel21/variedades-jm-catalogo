@@ -59,3 +59,20 @@ The regression accepts valid RIFF payloads with trailing container data but reje
 **Publication remains intentionally separate:** the CI deploy job is skipped for pull requests. A maintainer/Manus must trigger the approved Sandbox-only deployment after integrating the stack; this does not authorize Production deployment.
 
 The workflow filters include the consolidated PR #167 base so PR #168's catalog and Preview regressions run while stacked.
+
+
+## 5. Catálogo DEMO ampliado — controles de uso y navegación
+
+La capa visual del Preview ahora incorpora controles funcionales adicionales en sandbox/storefront-reference-demo.js y sandbox/storefront-reference-demo.css:
+
+- Barra de catálogo con selector de categoría (Todas, Corsets, Lencería, Bodys y Conjuntos).
+- Orden local por destacados, nombre A–Z, nombre Z–A y categoría.
+- Acción «Limpiar filtros» que restablece búsqueda, categoría y favoritos temporales.
+- Contador accesible de tarjetas visibles.
+- Sincronización entre las tarjetas de categoría y el selector de la barra.
+- Botón flotante para volver al inicio, con soporte para movimiento reducido.
+- Pruebas de regresión para verificar que los controles se incluyan en el bundle.
+
+Estos controles solo operan sobre tarjetas ilustrativas del Preview. No agregan productos reales, no inventan precios, no habilitan compra ni modifican carrito, inventario, cuenta o datos persistentes. El botón de carrito sigue siendo informativo hasta conectar el catálogo comercial real.
+
+Los nuevos cambios están cubiertos por tests/sandbox_preview_build_regression.mjs. El build y la verificación de seguridad del artefacto pasaron en run #48137503251; la suite de módulos del catálogo seguía ejecutándose al redactar esta actualización. Confirmar el resultado final de todos los checks antes de integrar.
