@@ -1,0 +1,100 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+const root = process.cwd();
+const source = path.join(root, 'sandbox');
+const output = path.join(root, 'dist', 'sandbox-preview');
+const previewOrigin = 'https://sandbox-preview.sirevya-sandbox-preview.pages.dev';
+const blockedName = /(^\.|(^|[-_.])(admin|recovery|debug|secret|credential|private)([-_.]|$)|\.map$|\.sql$|\.env(?:\.|$))/i;
+const textExtensions = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.txt', '.xml', '.svg', '.md']);
+
+async function exists(file) {
+  try { await fs.access(file); return true; } catch { return false; }
+}
+
+async function copySafeTree(from, to, relative = '') {
+  const entries = await fs.readdir(from, { withFileTypes: true });
+  await fs.mkdir(to, { recursive: true });
+  for (const entry of entries) {
+    if (blockedName.test(entry.name)) continue;
+    const sourcePath = path.join(from, entry.name);
+    const targetPath = path.join(to, entry.name);
+    const childRelative = path.join(relative, entry.name);
+    if (entry.isSymbolicLink()) {
+      throw new Error('Sandbox preview packaging does not accept symlinks: ' + childRelative);
+    }
+    if (entry.isDirectory()) {
+      await copySafeTree(sourcePath, targetPath, childRelative);
+      continue;
+    }
+    if (!entry.isFile()) continue;
+    const extension = path.extname(entry.name).toLowerCase();
+    if (textExtensions.has(extension)) {
+      let content = await fs.readFile(sourcePath, 'utf8');
+      content = content
+        .replaceAll('/sandbox/', '/')
+        .replaceAll('https://sirevya.com.co/sandbox/', previewOrigin + '/')
+        .replaceAll('http://sirevya.com.co/sandbox/', previewOrigin + '/');
+      await fs.writeFile(targetPath, content, 'utf8');
+    } else {
+      await fs.copyFile(sourcePath, targetPath);
+    }
+  }
+}
+
+if (!(await exists(path.join(source, 'index.html')))) {
+  throw new Error('sandbox/index.html is required to build the isolated preview');
+}
+await fs.rm(output, { recursive: true, force: true });
+await copySafeTree(source, output);
+
+const indexPath = path.join(output, 'index.html');
+let index = await fs.readFile(indexPath, 'utf8');
+if (!/<meta\s+name=["']sirevya-environment["']\s+content=["']sandbox["']/i.test(index)) {
+  throw new Error('The isolated preview must retain the explicit Sandbox environment marker');
+}
+if (!/<meta\s+name=["']robots["']\s+content=["']noindex,nofollow["']/i.test(index)) {
+  throw new Error('The isolated preview must remain noindex,nofollow');
+}
+if (index.includes('/sandbox/')) {
+  throw new Error('Unrewritten /sandbox/ root path remains in the preview HTML');
+}
+await fs.writeFile(indexPath, index, 'utf8');
+
+const manifestPath = path.join(output, 'manifest.webmanifest');
+if (await exists(manifestPath)) {
+  const manifest = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
+  manifest.id = '/';
+  manifest.start_url = '/?visual-demo=1';
+  manifest.scope = '/';
+  manifest.name = 'Sirevya — Vista previa Sandbox';
+  manifest.short_name = 'Sirevya Demo';
+  await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+}
+
+await fs.writeFile(path.join(output, 'robots.txt'), 'User-agent: *\nDisallow: /\n', 'utf8');
+await fs.writeFile(path.join(output, '_headers'), [
+  '/*',
+  '  X-Robots-Tag: noindex, nofollow, noarchive',
+  '  X-Content-Type-Options: nosniff',
+  '  Referrer-Policy: strict-origin-when-cross-origin',
+  '  Cache-Control: no-store',
+  ''
+].join('\n'), 'utf8');
+
+const files = [];
+async function collect(dir, prefix = '') {
+  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+    const rel = path.posix.join(prefix, entry.name);
+    if (entry.isDirectory()) await collect(path.join(dir, entry.name), rel);
+    else files.push(rel);
+  }
+}
+await collect(output);
+const required = ['index.html', 'storefront-homepage.js', 'storefront-homepage.css', 'storefront-ruby.css', 'storefront-visual-polish.css', 'manifest.webmanifest', 'robots.txt', '_headers'];
+for (const file of required) {
+  if (!files.includes(file)) throw new Error('Required Sandbox preview file missing: ' + file);
+}
+console.log('Built isolated Sirevya Sandbox preview:', output);
+console.log('Files:', files.length);
+console.log('Preview origin:', previewOrigin);
