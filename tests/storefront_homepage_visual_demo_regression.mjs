@@ -96,7 +96,7 @@ const visibleMarkup = [
 assert.match(visibleMarkup, /Vista de diseño|VISTA PREVIA|Por configurar/);
 assert.doesNotMatch(visibleMarkup, /Pagar pedido|Agregar al carrito|Comprar ahora|checkout|addToCart|\$\s?\d/i,
   'the visual preview must not invent commercial prices or expose purchase actions');
-assert.equal(elements.storefrontHomepage.listeners.click instanceof Function, true,
+assert.equal(typeof elements.storefrontHomepage.listeners.click, 'function',
   'category and anchor handlers are delegated from the preview root');
 renderDemo();
 assert.equal(elements.storefrontHomepage.classList.values.size, 1,
