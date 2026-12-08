@@ -73,10 +73,14 @@ if (!(await exists(referenceCssPath)) || !(await exists(referenceJsPath))) {
   throw new Error('Sandbox visual reference CSS and JS must both be present in the isolated preview bundle');
 }
 if (!index.includes('storefront-reference-demo.css')) {
-  index = index.replace('</head>', '  <link rel="stylesheet" href="/storefront-reference-demo.css" data-sirevya-reference-demo>\\n</head>');
+  index = index.replace('</head>', '  <link rel="stylesheet" href="/storefront-reference-demo.css" data-sirevya-reference-demo>\n</head>');
 }
 if (!index.includes('storefront-reference-demo.js')) {
-  index = index.replace(/<\\/body>/i, '  <script defer src="/storefront-reference-demo.js" data-sirevya-reference-demo><\\/script>\\n</body>');
+  const bodyClose = index.lastIndexOf('</body>');
+  if (bodyClose < 0) throw new Error('Sandbox preview HTML must retain a closing body tag');
+  index = index.slice(0, bodyClose)
+    + '  <script defer src="/storefront-reference-demo.js" data-sirevya-reference-demo></script>\n'
+    + index.slice(bodyClose);
 }
 await fs.writeFile(indexPath, index, 'utf8');
 
