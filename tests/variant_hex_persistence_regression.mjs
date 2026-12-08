@@ -246,6 +246,7 @@ function runAdminUi(handler, initial) {
     variantEditorCollisionError: '',
     alert(message) { alerts.push(String(message)); },
     confirm(message) { confirmations.push(String(message)); return initial.confirmResult ?? true; },
+    clearPreparedVariantPhotosForColor() {},
   });
   context.$ = id => fields[id] || null;
   context.renderAdminColorPalette = () => renderCalls.push('palette');
