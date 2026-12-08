@@ -144,6 +144,9 @@ assert.equal(productionDemoCalls, 0, 'Production must never render the Sandbox v
 assert.equal(productionLoadCalls, 1, 'Production continues through its existing homepage path');
 
 assert.match(css, /\.homepage-visual-demo-notice/);
+assert.match(css, /body\.sirevya-homepage-demo-mode #catalogo/);
+assert.match(css, /body\.sirevya-homepage-demo-mode #grid/);
+assert.match(css, /body\.sirevya-homepage-demo-mode \.cartTop/);
 assert.match(css, /\.homepage-demo-slide/);
 assert.match(css, /\.homepage-demo-category-grid/);
 assert.match(css, /\.homepage-demo-editorial-placeholder/);
