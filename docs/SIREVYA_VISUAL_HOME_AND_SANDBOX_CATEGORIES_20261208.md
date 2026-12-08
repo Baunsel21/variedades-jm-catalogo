@@ -8,12 +8,14 @@ Esta entrega amplía la implementación de portada ya existente sin editar los H
 
 - La ruta Sandbox puede activar el diseño local mediante el parámetro explícito `?visual-demo=1`.
 - El modo requiere el marcador de entorno `sirevya-environment=sandbox`; Production no lo renderiza.
-- No consulta Supabase ni necesita que `homepage_config` tenga banners/categorías guardados.
-- Construye Hero editorial, mosaicos de categorías y bloques informativos de Más vendidos, Promociones y Ofertas especiales.
-- No crea productos, precios, stock, descuentos ni acciones de carrito/checkout.
+- No consulta Supabase ni necesita que `homepage_config` tenga banners/categorías guardados; se renderiza al cargar el DOM, aunque el catálogo todavía no haya terminado.
+- El Hero utiliza el fondo editorial original `sandbox/assets/homepage-demo-hero.webp` (WebP optimizado, sin texto ni fotografía de producto) con texto editable encima y fallback accesible ante error de carga.
+- Construye cuatro mosaicos de categorías y bloques de Más vendidos, Promociones y Ofertas especiales. Cada bloque incluye tres tarjetas visuales de demostración con texto «Producto por vincular», «Fotografía comercial pendiente» y «Precio pendiente del catálogo».
+- En este modo se ocultan exclusivamente el catálogo técnico vacío, la pestaña `SANDBOX`, el contador de cero productos, la búsqueda, los filtros, los accesos a menú/carrito y el carrito. El pie de página y contacto siguen disponibles.
+- No crea SKUs, productos, precios, stock, descuentos ni acciones de carrito/checkout. Los placeholders están marcados como demostración.
 - Favoritos no se muestra como sección editorial en esta demo; se conserva la regla de mantenerlo oculto hasta que el comprador tenga favoritos reales.
-- Los cuatro mosaicos son ilustraciones vectoriales abstractas en CSS, no fotografías de producto. El administrador debe recibir las fotografías comerciales aprobadas antes de publicar la portada final.
-- Los bloques editoriales vacíos muestran que su contenido se debe conectar/configurar, en vez de simular ofertas o productos.
+- Las cuatro tarjetas de categoría siguen siendo ilustraciones vectoriales CSS, no fotografías de producto. Las imágenes comerciales aprobadas deben cargarse desde el administrador antes de publicar la portada final.
+- Los bloques editoriales no simulan ofertas o productos: indican qué contenido debe configurarse y vincularse.
 
 Archivos:
 - `sandbox/storefront-homepage.js`
@@ -29,10 +31,11 @@ Se añadieron solo cuatro nombres de categoría que ya existen en el catálogo c
 
 | ID Sandbox | Categoría | Orden |
 |---:|---|---:|
-| 5 | CADENA DE CUERPO | 200 |
-| 6 | CAMISONES | 300 |
-| 7 | CINTURILLA | 400 |
-| 8 | CORSET | 500 |
+| 1 | Sandbox (técnica) | 0 |
+| 8 | CORSET | 100 |
+| 7 | CINTURILLA | 200 |
+| 5 | CADENA DE CUERPO | 300 |
+| 6 | CAMISONES | 400 |
 
 La categoría técnica `Sandbox` se conservó. No se copiaron productos, fotografías, inventario, precios, costos, clientes, pedidos ni movimientos.
 
@@ -55,7 +58,14 @@ HEAD validado antes del seed SQL/documental:
 - La nueva regresión `storefront_homepage_visual_demo_regression.mjs` pasó junto con las pruebas existentes de portada, almacenamiento, menú, filtros, accesibilidad y el validador general.
 - El scratch SQL de portada y los tests de vida de imagen R2 pasaron en CI aislada.
 
-El seed SQL se añadió en un commit posterior al HEAD anterior; por tanto requiere que el siguiente run confirme el nuevo HEAD. No se debe interpretar el PASS anterior como validación del archivo seed recién añadido.
+HEAD probado de la rama: `192e07ea9ecbec3494ed7180adb2b272c41626d7`.
+
+- Push #47996144739 — SUCCESS.
+- PR #47996151944 — SUCCESS (incluye `storefront_homepage_visual_demo_regression.mjs`, `sandbox_homepage_category_seed_regression.mjs` y `node scripts/validate.mjs`).
+- Sandbox R2 lifecycle #47996152027 — SUCCESS.
+- Ambos jobs de portada (`homepage-admin-regression` y `homepage-sql-scratch`) terminaron en verde. El seed también pasó la regresión idempotente; los archivos se mantuvieron fuera de la ruta de migraciones de Producción.
+
+Los commits de documentación posteriores no cambian la lógica probada. La rama no está fusionada ni desplegada.
 
 ## Activación de la vista
 
@@ -72,9 +82,10 @@ Si el Preview temporal todavía sirve los 12 archivos de staging antiguos, actua
 
 1. Manus debe entregar sus HTML privados de administrador Sandbox y la URL autenticada del puerto administrativo; esta rama no modifica esos archivos.
 2. Probar que el panel autenticado cargue las categorías recién agregadas, elegir sus mosaicos y guardar/leer configuración persistente con las imágenes aprobadas.
-3. Proporcionar fotos comerciales de Hero y categorías o subirlas desde el administrador; los gráficos CSS de esta demo son solo una maqueta visual.
+3. Sustituir el fondo editorial de demostración del Hero por la campaña/fotografía final aprobada y cargar fotos comerciales reales de categorías desde el administrador; las ilustraciones CSS de categorías y las tarjetas skeleton no son mercancía.
 4. Vincular productos reales únicamente después de que exista un catálogo comercial aprobado y un procedimiento seguro para datos Sandbox. No exponer precios, inventario o fotos de Production directamente en el Preview.
-5. Completar verificación E2E de administrador, PUT/DELETE autenticado R2 y Android físico.
+5. Actualizar el staging del Preview temporal desde el HEAD actual de PR #159 y abrir `/sandbox/?visual-demo=1`; el código está versionado y pasa CI, pero no se ha demostrado aún que el job temporal de Manus lo esté sirviendo.
+6. Completar verificación E2E de administrador, PUT/DELETE autenticado R2 y Android físico.
 
 ## Límites
 
