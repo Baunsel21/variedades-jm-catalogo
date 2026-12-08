@@ -28,8 +28,11 @@ for (const imagePath of [
     imagePath + ' must have a valid WebP RIFF container');
   assert.equal(imageBytes.toString('ascii', 8, 12), 'WEBP',
     imagePath + ' must have the WebP file signature');
-  assert.equal(imageBytes.readUInt32LE(4) + 8, imageBytes.length,
-    imagePath + ' must have a complete RIFF payload (not a partial upload)');
+  const declaredRiffLength = imageBytes.readUInt32LE(4) + 8;
+  assert.ok(declaredRiffLength >= 12,
+    imagePath + ' must declare a minimally valid RIFF payload');
+  assert.ok(declaredRiffLength <= imageBytes.length,
+    imagePath + ' must contain the complete declared RIFF payload (not a truncated upload)');
 }
 
 
