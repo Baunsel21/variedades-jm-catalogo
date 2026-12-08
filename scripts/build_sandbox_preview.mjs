@@ -16,7 +16,7 @@ async function copySafeTree(from, to, relative = '') {
   const entries = await fs.readdir(from, { withFileTypes: true });
   await fs.mkdir(to, { recursive: true });
   for (const entry of entries) {
-    if (blockedName.test(entry.name)) continue;
+    if (blockedName.test(entry.name)) continue;\n    if (entry.isDirectory() && blockedDirectories.has(entry.name.toLowerCase())) continue;
     const sourcePath = path.join(from, entry.name);
     const targetPath = path.join(to, entry.name);
     const childRelative = path.join(relative, entry.name);
