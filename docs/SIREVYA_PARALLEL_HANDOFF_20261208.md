@@ -139,3 +139,18 @@ La rama `assist/sirevya-catalog-image-quality-20261208` añade detección estát
 - Prueba específica de referencias seguras/inseguras y workflow añadido.
 
 No realiza requests ni modifica productos. No verifica que una URL exista; eso requeriría una comprobación R2/CDN separada. Guía: `docs/SIREVYA_IMAGE_REFERENCE_QUALITY_20261208.md`.
+
+
+## Nueva mejora de calidad de referencias de imágenes — PR #170
+
+PR #170: https://github.com/Baunsel21/variedades-jm-catalogo/pull/170
+Rama: `assist/sirevya-catalog-image-quality-20261208`, apilada después de #168.
+
+- El panel read-only distingue fotos ausentes de referencias inseguras/inválidas (`invalid_image`).
+- Rechaza estáticamente HTTP, protocolos de ejecución/archivos, blobs, FTP, protocol-relative y esquemas explícitos no permitidos.
+- Acepta HTTPS con host, rutas relativas y data URI raster Base64 soportadas.
+- Métrica nueva de resumen y filtro por incidencia.
+- No realiza requests ni modifica productos.
+- CI #48148886085 — sintaxis, filtro COP y panel de salud: **SUCCESS**.
+
+Guía: `docs/SIREVYA_IMAGE_REFERENCE_QUALITY_20261208.md`.
