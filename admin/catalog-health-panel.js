@@ -1,0 +1,315 @@
+(function attachSirevyaCatalogHealth(global) {
+  'use strict';
+
+  if (!global || global.SirevyaCatalogHealth) return;
+
+  const ISSUE_META = Object.freeze({
+    missing_name: { label: 'Nombre pendiente', severity: 'error' },
+    missing_code: { label: 'Referencia / SKU pendiente', severity: 'warning' },
+    duplicate_code: { label: 'Referencia / SKU duplicado', severity: 'error' },
+    invalid_price: { label: 'Precio por revisar', severity: 'error' },
+    missing_category: { label: 'Categoría pendiente', severity: 'warning' },
+    missing_image: { label: 'Fotografía principal pendiente', severity: 'warning' }
+  });
+
+  function cleanText(value) {
+    return String(value ?? '').replace(/\s+/g, ' ').trim();
+  }
+
+  function defaultImageUrls(product) {
+    const values = [];
+    const candidates = [
+      product?.image_url, product?.image_path, product?.image,
+      product?.main_image, product?.photo_url, product?.cover_image,
+      product?.images, product?.gallery, product?.product_images
+    ];
+    function collect(value) {
+      if (typeof value === 'string') {
+        const text = cleanText(value);
+        if (!text) return;
+        if ((text.startsWith('[') || text.startsWith('{')) && text.length < 200000) {
+          try { collect(JSON.parse(text)); return; } catch (_) {}
+        }
+        values.push(text);
+        return;
+      }
+      if (Array.isArray(value)) {
+        value.forEach(collect);
+        return;
+      }
+      if (value && typeof value === 'object') {
+        collect(value.url ?? value.image_url ?? value.image_path ?? value.path ?? value.src);
+      }
+    }
+    candidates.forEach(collect);
+    return [...new Set(values)];
+  }
+
+  function defaultStock(product) {
+    if (product?.stock_metadata_available === true) {
+      return product.stock_reliable === true
+        && Number.isSafeInteger(product.available_stock)
+        && product.available_stock >= 0
+        ? product.available_stock
+        : null;
+    }
+    if (Array.isArray(product?.variants) && product.variants.length) {
+      let total = 0;
+      for (const variant of product.variants) {
+        const value = Number(variant?.stock);
+        if (!Number.isSafeInteger(value) || value < 0) return null;
+        total += value;
+        if (!Number.isSafeInteger(total)) return null;
+      }
+      return total;
+    }
+    if (product?.quantity === null || product?.quantity === undefined || product?.quantity === '') return null;
+    const quantity = Number(product.quantity);
+    return Number.isSafeInteger(quantity) && quantity >= 0 ? quantity : null;
+  }
+
+  function analyze(products, adapters = {}) {
+    const rows = Array.isArray(products) ? products.filter(row => row && typeof row === 'object') : [];
+    const getName = typeof adapters.getName === 'function'
+      ? adapters.getName
+      : product => product.name ?? product.product_name ?? product.title;
+    const getCode = typeof adapters.getCode === 'function'
+      ? adapters.getCode
+      : product => product.code ?? product.sku ?? product.reference;
+    const getPrice = typeof adapters.getPrice === 'function'
+      ? adapters.getPrice
+      : product => product.sale_price ?? product.price;
+    const getCategory = typeof adapters.getCategory === 'function'
+      ? adapters.getCategory
+      : product => product.category ?? product.category_name ?? product.category_id;
+    const getImageUrls = typeof adapters.getImageUrls === 'function'
+      ? adapters.getImageUrls
+      : defaultImageUrls;
+    const getStock = typeof adapters.getStock === 'function'
+      ? adapters.getStock
+      : defaultStock;
+
+    const issues = [];
+    const issuesByProduct = new Map();
+    const codeGroups = new Map();
+    let productsWithStock = 0;
+    let outOfStock = 0;
+    let unknownStock = 0;
+    let inStock = 0;
+
+    function addIssue(product, code, index) {
+      const meta = ISSUE_META[code];
+      const item = {
+        code,
+        label: meta.label,
+        severity: meta.severity,
+        product,
+        productId: cleanText(product.id ?? product.product_id ?? ''),
+        productName: cleanText(getName(product)) || 'Producto sin nombre',
+        productCode: cleanText(getCode(product))
+      };
+      issues.push(item);
+      if (!issuesByProduct.has(index)) issuesByProduct.set(index, []);
+      issuesByProduct.get(index).push(item);
+    }
+
+    rows.forEach((product, index) => {
+      const name = cleanText(getName(product));
+      const code = cleanText(getCode(product));
+      const codeKey = code.toLocaleUpperCase('es-CO');
+      const rawPrice = getPrice(product);
+      const price = rawPrice === null || rawPrice === undefined || rawPrice === ''
+        ? NaN
+        : Number(rawPrice);
+      const category = getCategory(product);
+      let imageUrls = [];
+      try {
+        const candidate = getImageUrls(product);
+        imageUrls = Array.isArray(candidate) ? candidate.filter(value => cleanText(value)) : [];
+      } catch (_) {
+        imageUrls = [];
+      }
+
+      if (!name) addIssue(product, 'missing_name', index);
+      if (!code) addIssue(product, 'missing_code', index);
+      else {
+        if (!codeGroups.has(codeKey)) codeGroups.set(codeKey, []);
+        codeGroups.get(codeKey).push({ product, index });
+      }
+      if (!Number.isSafeInteger(price) || price <= 0) addIssue(product, 'invalid_price', index);
+      if (category === null || category === undefined || cleanText(category) === '') {
+        addIssue(product, 'missing_category', index);
+      }
+      if (!imageUrls.length) addIssue(product, 'missing_image', index);
+
+      let stock = null;
+      try {
+        const rawStock = getStock(product);
+        stock = rawStock === null || rawStock === undefined || rawStock === ''
+          ? null
+          : Number(rawStock);
+      } catch (_) {
+        stock = null;
+      }
+      if (Number.isSafeInteger(stock) && stock >= 0) {
+        productsWithStock += 1;
+        if (stock === 0) outOfStock += 1;
+        else inStock += 1;
+      } else {
+        unknownStock += 1;
+      }
+    });
+
+    for (const group of codeGroups.values()) {
+      if (group.length < 2) continue;
+      for (const item of group) addIssue(item.product, 'duplicate_code', item.index);
+    }
+
+    const healthy = rows.filter((_, index) => !issuesByProduct.has(index)).length;
+    const counts = Object.fromEntries(Object.keys(ISSUE_META).map(code => [
+      code,
+      issues.filter(issue => issue.code === code).length
+    ]));
+    const productIssueCount = issuesByProduct.size;
+    return {
+      total: rows.length,
+      healthy,
+      needsReview: productIssueCount,
+      issueCount: issues.length,
+      healthPercent: rows.length ? Math.round((healthy / rows.length) * 100) : 100,
+      productsWithStock,
+      inStock,
+      outOfStock,
+      unknownStock,
+      counts,
+      issues,
+      issuesByProduct,
+      products: rows
+    };
+  }
+
+  function make(document, tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = String(text);
+    return element;
+  }
+
+  function mount(root, options = {}) {
+    if (!root || !root.ownerDocument) return null;
+    const document = root.ownerDocument;
+    let products = Array.isArray(options.products) ? options.products : [];
+    let selectedIssue = 'all';
+    let report = null;
+
+    function render() {
+      report = analyze(products, options);
+      root.replaceChildren();
+      const panel = make(document, 'section', 'sirevya-catalog-health');
+      panel.setAttribute('aria-labelledby', 'sirevyaCatalogHealthTitle');
+      const header = make(document, 'header', 'sirevya-catalog-health-header');
+      const heading = make(document, 'div', 'sirevya-catalog-health-heading');
+      heading.append(
+        make(document, 'h2', '', 'Salud del catálogo'),
+        make(document, 'p', '', 'Revisión de calidad de solo lectura. No modifica productos ni inventario.')
+      );
+      const score = make(document, 'div', 'sirevya-catalog-health-score');
+      score.append(
+        make(document, 'strong', '', report.healthPercent + '%'),
+        make(document, 'span', '', 'registros completos')
+      );
+      header.append(heading, score);
+      panel.appendChild(header);
+
+      const metrics = make(document, 'div', 'sirevya-catalog-health-metrics');
+      const metricValues = [
+        ['Productos', report.total],
+        ['Sin fotografía', report.counts.missing_image],
+        ['Precio por revisar', report.counts.invalid_price],
+        ['Sin categoría', report.counts.missing_category],
+        ['SKU duplicados', report.counts.duplicate_code],
+        ['Stock sin verificar', report.unknownStock]
+      ];
+      for (const [label, value] of metricValues) {
+        const card = make(document, 'div', 'sirevya-catalog-health-metric');
+        card.append(make(document, 'strong', '', value), make(document, 'span', '', label));
+        metrics.appendChild(card);
+      }
+      panel.appendChild(metrics);
+
+      const tools = make(document, 'div', 'sirevya-catalog-health-tools');
+      tools.appendChild(make(document, 'label', '', 'Incidencias para revisar'));
+      const select = make(document, 'select', 'sirevya-catalog-health-select');
+      select.setAttribute('aria-label', 'Filtrar incidencias del catálogo');
+      const all = make(document, 'option', '', 'Todas las incidencias');
+      all.value = 'all';
+      select.appendChild(all);
+      for (const [code, meta] of Object.entries(ISSUE_META)) {
+        if (!report.counts[code]) continue;
+        const option = make(document, 'option', '', meta.label + ' (' + report.counts[code] + ')');
+        option.value = code;
+        select.appendChild(option);
+      }
+      select.value = selectedIssue;
+      select.addEventListener('change', () => {
+        selectedIssue = select.value;
+        render();
+      });
+      tools.appendChild(select);
+      panel.appendChild(tools);
+
+      const list = make(document, 'ul', 'sirevya-catalog-health-list');
+      const visibleIssues = report.issues.filter(issue => selectedIssue === 'all' || issue.code === selectedIssue);
+      const groups = new Map();
+      for (const issue of visibleIssues) {
+        const key = issue.productId || issue.productCode || issue.productName;
+        if (!groups.has(key)) groups.set(key, { product: issue.product, name: issue.productName, code: issue.productCode, labels: [] });
+        groups.get(key).labels.push(issue.label);
+      }
+      for (const item of [...groups.values()].slice(0, 100)) {
+        const row = make(document, 'li', 'sirevya-catalog-health-row');
+        const copy = make(document, 'div', 'sirevya-catalog-health-row-copy');
+        copy.append(make(document, 'strong', '', item.name));
+        if (item.code) copy.appendChild(make(document, 'small', '', 'Ref. ' + item.code));
+        copy.appendChild(make(document, 'span', '', [...new Set(item.labels)].join(' · ')));
+        row.appendChild(copy);
+        if (typeof options.onOpenProduct === 'function') {
+          const action = make(document, 'button', 'sirevya-catalog-health-open', 'Revisar producto');
+          action.type = 'button';
+          action.addEventListener('click', () => options.onOpenProduct(item.product));
+          row.appendChild(action);
+        }
+        list.appendChild(row);
+      }
+      if (!groups.size) {
+        const empty = make(document, 'li', 'sirevya-catalog-health-empty',
+          report.total ? 'No hay incidencias para este filtro.' : 'Todavía no se han cargado productos.');
+        list.appendChild(empty);
+      }
+      panel.appendChild(list);
+      const footer = make(document, 'p', 'sirevya-catalog-health-footer',
+        'En stock: ' + report.inStock + ' · Agotados: ' + report.outOfStock
+        + ' · Registros con stock no verificable: ' + report.unknownStock + '.');
+      panel.appendChild(footer);
+      root.appendChild(panel);
+    }
+
+    render();
+    return {
+      refresh(nextProducts) {
+        products = Array.isArray(nextProducts) ? nextProducts : [];
+        render();
+        return report;
+      },
+      getReport() {
+        return report;
+      },
+      destroy() {
+        root.replaceChildren();
+        report = null;
+      }
+    };
+  }
+
+  global.SirevyaCatalogHealth = Object.freeze({ analyze, mount, issueMeta: ISSUE_META });
+})(typeof window !== 'undefined' ? window : globalThis);
