@@ -16,6 +16,8 @@ No se ha modificado \`admin.html\`, \`admin.js\`, autenticación, persistencia, 
 
 ## Integración segura
 
+Para el `admin.html` legacy que ya tiene `.sidebar`, `.navbtn`, `.main`, `.topbar` y `.content`, hay un atajo de compatibilidad: cargar el CSS y añadir `sirevya-admin-reference-legacy` a `body` **solo después** de que la guardia de autenticación existente haya validado la sesión/rol. Eso recolorea la estructura existente sin cambiar markup ni listeners. Para una estructura nueva, usar `.sirevya-admin-reference` y sus clases de layout.
+
 1. En la rama unificada de Manus, añadir \`<link rel="stylesheet" href="./catalog-admin-reference.css">\` dentro del HTML administrativo Sandbox después de la hoja actual del administrador. Ajustar la ruta final al lugar real en que se copie el archivo; no usar una URL pública de producción.
 2. Envolver únicamente el layout visual autenticado existente en \`.sirevya-admin-reference\`. Mantener la comprobación de sesión/rol actual como guardia; el CSS no es control de acceso.
 3. Aplicar las clases a los elementos existentes, reutilizando los callbacks actuales para abrir secciones, cambiar imagen, reordenar, activar/desactivar y guardar.
