@@ -4876,6 +4876,44 @@ async function prepareVariantPhotoInput(input,statusId=''){
  const liveStatus=$(variantPhotoStatusId(entry.key));if(liveStatus)liveStatus.textContent=entry.message;
  return true;
 }
+function reassignHiddenAdminVariants(){
+ if(variantEditorCollisionError){alert(variantEditorCollisionError);return false}
+ variantDraft=collectVariantDraft();
+ if(variantEditorCollisionError)return false;
+ const activeRows=[...document.querySelectorAll('#variantEditorRows .variantAdminStock')].map(input=>({color:String(input.dataset.varColor||''),size:String(input.dataset.varSize||''),stock:Math.max(0,Number(input.value)||0)}));
+ const activeKeys=new Set(activeRows.map(v=>variantKey(v.color,v.size)));
+ const source=parseVariants(variantMemory.length?variantMemory:variantDraft);
+ const hidden=source.filter(v=>!activeKeys.has(variantKey(v.color,v.size))&&adminVariantHasProtectedData(v));
+ if(!hidden.length){alert('No hay variantes ocultas con stock, fotos o HEX pendientes de asignar.');return false}
+ if(!activeRows.length){alert('Primero define los colores y tallas de destino. No se modificó el inventario.');return false}
+ const moves=[];
+ for(const item of hidden){
+  const options=activeRows.filter(target=>variantKey(target.color,target.size)!==variantKey(item.color,item.size));
+  if(!options.length){alert('No hay combinaciones activas disponibles para reasignar '+(item.color||'sin color')+' / '+(item.size||'sin talla')+'. No se modificó nada.');return false}
+  const choices=options.map((target,index)=>{const existing=source.find(v=>variantKey(v.color,v.size)===variantKey(target.color,target.size));return (index+1)+'. '+(target.color||'Sin color')+' / '+(target.size||'Sin talla')+' (stock actual: '+(existing?.stock||target.stock||0)+')'}).join('\n');
+  const answer=prompt('La variante '+(item.color||'Sin color')+' / '+(item.size||'Sin talla')+' conserva stock '+(Number(item.stock)||0)+(item.image_path?' y una fotografía':'')+'. ¿A qué combinación activa deseas trasladarla?\n\n'+choices,'1');
+  const choice=Number(answer)-1;
+  if(!Number.isInteger(choice)||!options[choice]){alert('Reasignación cancelada. No se modificó el inventario.');return false}
+  const target=options[choice],existing=source.find(v=>variantKey(v.color,v.size)===variantKey(target.color,target.size));
+  if(existing?.image_path&&item.image_path&&existing.image_path!==item.image_path){alert('La combinación de destino ya tiene una fotografía distinta. Resuelve las dos fotos antes de trasladar esta variante; no se modificó nada.');return false}
+  moves.push({from:item,to:target,existing});
+ }
+ const summary=moves.map(move=>(move.from.color||'Sin color')+' / '+(move.from.size||'Sin talla')+' → '+(move.to.color||'Sin color')+' / '+(move.to.size||'Sin talla')+' · '+(Number(move.from.stock)||0)+' unidades').join('\n');
+ if(!confirm('Se conservará todo el stock y las fotos compatibles. Si el destino ya tiene unidades, se sumarán.\n\n'+summary+'\n\n¿Confirmas estas reasignaciones?'))return false;
+ const next=new Map(source.map(v=>[variantKey(v.color,v.size),{...v}]));
+ for(const move of moves){
+  const fromKey=variantKey(move.from.color,move.from.size),toKey=variantKey(move.to.color,move.to.size);
+  const from=next.get(fromKey),to=next.get(toKey)||{color:move.to.color,size:move.to.size,stock:0,image_path:''};
+  to.stock=Math.max(0,Number(to.stock)||0)+Math.max(0,Number(from?.stock)||0);
+  if(!to.image_path)to.image_path=from?.image_path||'';
+  if(!normalizeVariantHex(to.color_hex)&&normalizeVariantText(to.color)===normalizeVariantText(from?.color)){const hex=normalizeVariantHex(from?.color_hex);if(hex)to.color_hex=hex}
+  next.set(toKey,to);next.delete(fromKey);
+ }
+ const result=[...next.values()];
+ if(adminVariantKeyCollisions(result).length){alert('La reasignación produciría combinaciones duplicadas. No se modificó nada.');return false}
+ variantMemory=result;variantDraft=result;renderVariantEditor(result);variantDraft=collectVariantDraft();updateAdminVariantTotal();toast('Variantes reasignadas; el stock y las fotos compatibles se conservaron.');return true;
+}
+
 function renderVariantEditor(existing=variantDraft){
  const box=$("variantEditor"), rows=$("variantEditorRows"); if(!box||!rows)return;
  const colors=[...new Set(String($("pColores")?.value||'').split(',').map(x=>x.trim()).filter(Boolean))];
@@ -4890,7 +4928,8 @@ function renderVariantEditor(existing=variantDraft){
  const colorsWithPhoto=colors.length?colors:["Sin color"];
  const displayGrid=colorsWithPhoto.flatMap(displayColor=>ss.map(sz=>({color:colors.length?displayColor:'',size:sz})));
  if(adminVariantKeyCollisions(displayGrid).length){variantEditorCollisionError=adminVariantCollisionMessage();rows.innerHTML=`<div class="variantCollisionWarning" role="alert">${esc(variantEditorCollisionError)}<br><button type="button" class="action" onclick="repairAdminVariantConflicts()">Resolver duplicadas</button></div>`;return}
-	rows.innerHTML=`<div class="variantAdminTable">
+	const hiddenProtected=hiddenAdminVariantsWithData(prior,displayGrid),reassignAction=hiddenProtected.length?'<div class="variantCollisionWarning" role="status"><strong>'+hiddenProtected.length+' variante(s) fuera de las opciones actuales conservan stock, fotos o HEX.</strong><p>Reasigna sus datos a una combinación activa para poder guardar sin perder inventario.</p><button type="button" class="action" onclick="reassignHiddenAdminVariants()">Reasignar variantes y conservar stock</button></div>':'';
+	rows.innerHTML=reassignAction+`<div class="variantAdminTable">
 	<div class="variantAdminRow variantAdminHead"><div>Color / HEX</div><div>Talla</div><div>Stock</div><div>📸 Foto de esta referencia</div></div>`+
 	colorsWithPhoto.flatMap(displayColor=>ss.map(sz=>{
 	  const colorValue=colors.length?displayColor:"";
@@ -5062,7 +5101,7 @@ function notifyPublicCatalogChanged(type='catalog',details={}){
 	variantDraft=collectVariantDraft();
 	if(variantEditorCollisionError){alert(variantEditorCollisionError);return false}
 	const hiddenData=hiddenAdminVariantsWithData(variantMemory,variantDraft),hiddenStock=hiddenData.find(v=>Number(v.stock)>0);
-	if(hiddenStock){alert(`No se guardó: la variante ${hiddenStock.color||'sin color'} / ${hiddenStock.size||'sin talla'} aún tiene stock. Restablece esa talla/color o lleva su stock a cero primero.`);return false}
+	if(hiddenStock){alert(`No se guardó: la variante ${hiddenStock.color||'sin color'} / ${hiddenStock.size||'sin talla'} aún tiene stock. En el editor de variantes usa “Reasignar variantes y conservar stock” para trasladarlo a una combinación activa. Si realmente vas a retirar esa variante, primero verifica y ajusta su inventario.`);return false}
 	const hiddenPhotos=hiddenData.filter(v=>String(v.image_path||'').trim());
 	if(hiddenPhotos.length&&!confirm(`${hiddenPhotos.length} variante(s) que vas a ocultar tienen fotos asignadas. ¿Desvincularlas del producto? Los archivos de imagen no se borrarán.`))return false;
 	const hiddenHexOnly=hiddenData.filter(v=>normalizeVariantHex(v.color_hex)&&!String(v.image_path||'').trim());
