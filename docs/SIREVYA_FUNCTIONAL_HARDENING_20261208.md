@@ -48,10 +48,14 @@ This catches truncated/incorrectly uploaded reference imagery before the artifac
 Run the dedicated GitHub Actions workflows on this addendum branch/PR before integrating it after #167.
 
 
-## 4. Real asset-integrity blocker found during CI
+## 4. Resolved asset-integrity blocker
 
-The new Preview regression correctly found that `sandbox/assets/reference-demo/category-product-atlas.webp` is not complete: its file is about 5.7 KB while its RIFF header declares a payload of about 12.7 KB. The companion hero WebP has a consistent declared payload. This is not a false-positive from trailing bytes; the atlas declares more bytes than are present.
+The first CI run correctly found that `sandbox/assets/reference-demo/category-product-atlas.webp` was truncated (about 5.7 KB while the RIFF header declared about 12.7 KB). I replaced it with a complete 2×2 WebP atlas, preserving the existing crop/layout contract. The updated Preview workflow now passes both artifact completeness and safety checks.
 
-**Do not publish the Preview with the current atlas.** Manus must replace the atlas with a complete valid WebP (four quadrants: corset, lingerie, bodys, sets), then rerun the Preview build regression. The test intentionally remains strict and blocks an incomplete asset instead of weakening the check. The existing CSS expects a 2×2 atlas, so preserve that aspect/coordinate contract or update the CSS and tests together.
+Validation: run **#48134321336 — SUCCESS**. The dedicated catalog regression run **#48134321321 — SUCCESS**. The current PR #168 head is `e89758dd6f8df95a9aff6472c27040d2350f56d7`.
 
-The workflow filters now include the consolidated PR #167 base so PR #168's catalog and Preview regressions run while stacked.
+The regression accepts valid RIFF payloads with trailing container data but rejects truncated payloads (declared length greater than the actual file length). Do not weaken this check.
+
+**Publication remains intentionally separate:** the CI deploy job is skipped for pull requests. A maintainer/Manus must trigger the approved Sandbox-only deployment after integrating the stack; this does not authorize Production deployment.
+
+The workflow filters include the consolidated PR #167 base so PR #168's catalog and Preview regressions run while stacked.
