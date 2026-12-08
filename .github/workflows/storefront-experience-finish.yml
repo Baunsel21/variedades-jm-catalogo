@@ -11,6 +11,8 @@ on:
       - 'sandbox/storefront-back-to-top.js'
       - 'sandbox/storefront-commerce-unified.css'
       - 'sandbox/index.html'
+      - 'sandbox/storefront-homepage.js'
+      - 'storefront-homepage-admin.js'
       - 'scripts/build_sandbox_commerce.mjs'
       - 'tests/storefront_experience_finish_regression.mjs'
       - 'tests/sandbox_commerce_integration_regression.mjs'
