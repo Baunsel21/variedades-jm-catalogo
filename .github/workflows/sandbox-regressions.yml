@@ -2,7 +2,7 @@ name: Sirevya Sandbox regressions
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, assist/sirevya-final-consolidated-20261208]
     paths:
       - 'sandbox/**'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
