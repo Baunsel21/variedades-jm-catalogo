@@ -2,21 +2,21 @@
   'use strict';
   if (!global || global.SirevyaLiveCatalogAdapter) return;
 
-  const clean = value => String(value ?? '').replace(/\\s+/g, ' ').trim();
+  const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim();
   const first = (...values) => values.find(value => value !== null && value !== undefined && value !== '');
   const number = value => {
     if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? value : null;
     if (typeof value !== 'string') return null;
-    const normalized = value.trim().replace(/[.$\\s]/g, '').replace(/,/g, '');
-    if (!normalized || !/^\\d+(?:\\.\\d+)?$/.test(normalized)) return null;
+    const normalized = value.trim().replace(/[.$\s]/g, '').replace(/,/g, '');
+    if (!normalized || !/^\d+(?:\.\d+)?$/.test(normalized)) return null;
     const parsed = Number(normalized);
     return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
   };
   const safeImage = value => {
     const url = clean(value);
     if (!url || url.startsWith('//')) return '';
-    if (/^https:\\/\\//i.test(url) || /^(?:\\.?\\.?\\/|assets\\/|storage\\/)/i.test(url)) return url;
-    if (/^data:image\\/(?:png|jpe?g|webp|avif|gif);base64,/i.test(url)) return url;
+    if (/^https:\/\//i.test(url) || /^(?:\.?\.?\/|assets\/|storage\/)/i.test(url)) return url;
+    if (/^data:image\/(?:png|jpe?g|webp|avif|gif);base64,/i.test(url)) return url;
     return '';
   };
   const imageCandidates = product => {
