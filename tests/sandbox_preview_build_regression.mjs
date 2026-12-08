@@ -14,7 +14,7 @@ const headers = read('_headers');
 
 assert.match(index, /name=["']sirevya-environment["'] content=["']sandbox["']/i);
 assert.match(index, /name=["']robots["'] content=["']noindex,nofollow["']/i);
-assert.match(index, /visual-demo=1/);
+assert.match(homepageJs, /visual-demo=1/, 'the visual demo must be opt-in through the URL query parameter');
 assert.match(index, /xfrxvpzmderenmudegqt\.supabase\.co/,
   'isolated preview must point to the Sandbox Supabase project');
 assert.doesNotMatch(index, /hnlbbtnfmbnbkcgegufa/,
