@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const SECTION_KEYS = Object.freeze(['best_sellers', 'promotions', 'favorites', 'special_offers']);
+  const SECTION_KEYS = Object.freeze(['best_sellers', 'promotions', 'favorites', 'special_offers', 'new_arrivals']);
   const NON_COMMERCIAL_PRODUCT_CODES = new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']);
   const NON_COMMERCIAL_PRODUCT_NAMES = new Set(['producto sandbox a', 'producto sandbox b']);
   const LINK_TYPES = Object.freeze(['none', 'catalog', 'product', 'category', 'section', 'url']);
@@ -42,7 +42,8 @@
     best_sellers: 'Más vendidos',
     promotions: 'Promociones',
     favorites: 'Favoritos',
-    special_offers: 'Ofertas especiales'
+    special_offers: 'Ofertas especiales',
+    new_arrivals: 'Novedades'
   });
   const LINK_LABELS = Object.freeze({
     none: 'Sin enlace',
@@ -397,7 +398,7 @@
         product_ids: [...new Set(row.product_ids.map(String))]
       });
     }
-    if (SECTION_KEYS.some(key => !sectionsByKey.has(key))) throw new Error('La configuración debe incluir las cuatro secciones del catálogo.');
+    if (SECTION_KEYS.some(key => !sectionsByKey.has(key))) throw new Error('La configuración debe incluir las cinco secciones del catálogo.');
     const orderedSections = SECTION_KEYS.map(key => sectionsByKey.get(key)).sort((left, right) =>
       left.sort_order - right.sort_order || SECTION_KEYS.indexOf(left.key) - SECTION_KEYS.indexOf(right.key));
     orderedSections.forEach((row, index) => { row.sort_order = index; });
@@ -1021,7 +1022,8 @@
       { key: 'best_sellers', title: 'Más vendidos', active: false },
       { key: 'promotions', title: 'Promociones', active: false },
       { key: 'favorites', title: 'Favoritos', active: false },
-      { key: 'special_offers', title: 'Ofertas especiales', active: false }
+      { key: 'special_offers', title: 'Ofertas especiales', active: false },
+      { key: 'new_arrivals', title: 'Novedades', active: false }
     ];
     (sections.length ? sections : fallbackSections).forEach(section => {
       const card = element('article');
@@ -1572,7 +1574,7 @@
       };
     });
     const bySection = new Map(state.data.sections.map(section => [section.key, section]));
-    if (SECTION_KEYS.some(key => !bySection.has(key))) throw new Error('Las cuatro secciones son obligatorias.');
+    if (SECTION_KEYS.some(key => !bySection.has(key))) throw new Error('Las cinco secciones son obligatorias.');
     const sections = SECTION_KEYS.map(key => {
       const row = bySection.get(key);
       const title = String(row.title || '').trim();
