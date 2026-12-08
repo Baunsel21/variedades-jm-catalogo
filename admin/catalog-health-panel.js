@@ -70,6 +70,9 @@
 
   function analyze(products, adapters = {}) {
     const rows = Array.isArray(products) ? products.filter(row => row && typeof row === 'object') : [];
+    const safeRead = (reader, product) => {
+      try { return reader(product); } catch (_) { return null; }
+    };
     const getName = typeof adapters.getName === 'function'
       ? adapters.getName
       : product => product.name ?? product.product_name ?? product.title;
@@ -115,18 +118,20 @@
     }
 
     rows.forEach((product, index) => {
-      const name = cleanText(getName(product));
-      const code = cleanText(getCode(product));
+      const name = cleanText(safeRead(getName, product));
+      const code = cleanText(safeRead(getCode, product));
       const codeKey = code.toLocaleUpperCase('es-CO');
-      const rawPrice = getPrice(product);
+      const rawPrice = safeRead(getPrice, product);
       const price = rawPrice === null || rawPrice === undefined || rawPrice === ''
         ? NaN
         : Number(rawPrice);
-      const category = getCategory(product);
+      const category = safeRead(getCategory, product);
       let imageUrls = [];
       try {
-        const candidate = getImageUrls(product);
-        imageUrls = Array.isArray(candidate) ? candidate.filter(value => cleanText(value)) : [];
+        const candidate = safeRead(getImageUrls, product);
+        imageUrls = Array.isArray(candidate)
+          ? candidate.filter(value => cleanText(value))
+          : (typeof candidate === 'string' && cleanText(candidate) ? [candidate] : []);
       } catch (_) {
         imageUrls = [];
       }
@@ -145,7 +150,7 @@
 
       let stock = null;
       try {
-        const rawStock = getStock(product);
+        const rawStock = safeRead(getStock, product);
         stock = rawStock === null || rawStock === undefined || rawStock === ''
           ? null
           : Number(rawStock);
@@ -251,6 +256,7 @@
         option.value = code;
         select.appendChild(option);
       }
+      if (selectedIssue !== 'all' && !report.counts[selectedIssue]) selectedIssue = 'all';
       select.value = selectedIssue;
       select.addEventListener('change', () => {
         selectedIssue = select.value;
