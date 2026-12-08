@@ -32,6 +32,11 @@ const original = JSON.stringify(products);
 const report = api.analyze(products);
 
 assert.equal(report.total, 4);
+const emptyReport = api.analyze([]);
+assert.equal(emptyReport.total, 0);
+assert.equal(emptyReport.healthy, 0);
+assert.equal(emptyReport.healthPercent, null,
+  'an empty catalog must show an unavailable score, not a misleading perfect score');
 assert.equal(report.inStock, 2);
 assert.equal(report.outOfStock, 1);
 assert.equal(report.unknownStock, 1);
