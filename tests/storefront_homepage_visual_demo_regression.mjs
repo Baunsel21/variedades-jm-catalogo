@@ -46,6 +46,7 @@ const elements = {
   homepageFeaturedCategoriesTarget: element()
 };
 const bodyClasses = new Set();
+let fallbackBindings = 0;
 const sandboxDocument = {
   body: { classList: { add: value => bodyClasses.add(value) } },
   hidden: false,
@@ -67,6 +68,7 @@ const sandboxContext = vm.createContext({
   Math,
   html: value => String(value ?? '').replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]),
   node: id => elements[id] || null,
+  bindHomepageImageFallbacks: root => { if (root === elements.homepageSlider) fallbackBindings += 1; },
   scrollToElementWithStickyOffset: () => {}
 });
 const renderDemo = vm.runInContext(`(() => {
@@ -77,6 +79,7 @@ assert.equal(renderDemo(), true, 'the isolated preview should render when all ex
 assert.equal(elements.storefrontHomepage.hidden, false, 'the homepage root must become visible');
 assert.equal(elements.storefrontHomepage.classList.values.has('homepage-visual-demo'), true);
 assert.equal(bodyClasses.has('sirevya-homepage-demo-mode'), true, 'the visual preview must opt into its isolated shell');
+assert.equal(fallbackBindings, 1, 'the generated Hero image must use the existing accessible fallback binding');
 assert.equal(elements.homepageBannerRegion.hidden, false, 'the hero region must be visible');
 assert.equal(elements.homepageFeaturedCategories.hidden, false, 'featured categories must be visible');
 assert.equal(elements.homepageEditorialSections.hidden, false, 'editorial placeholders must be visible');
