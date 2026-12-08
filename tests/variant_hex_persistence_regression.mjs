@@ -407,4 +407,67 @@ assert.deepEqual(JSON.parse(JSON.stringify(transferContext.variantMemory)), [
 ], 'La reasignación explícita suma el stock y conserva la foto de la variante legacy sin color.');
 assert.equal(transferRendered, true, 'La cuadrícula se vuelve a renderizar tras reasignar.');
 
+const cancelledMemory = [
+  { color: 'Sin color', size: 'M', stock: 4, image_path: 'products/synthetic/legacy-m.jpg' },
+  { color: 'Rojo', size: 'M', stock: 2, image_path: '' },
+];
+const cancelContext = vm.createContext({
+  document: { querySelectorAll() { return transferRows; } },
+  variantDraft: [{ color: 'Rojo', size: 'M', stock: 2, image_path: '' }],
+  variantMemory: cancelledMemory.map(v => ({ ...v })),
+  variantEditorCollisionError: '',
+  collectVariantDraft() { return [{ color: 'Rojo', size: 'M', stock: 2, image_path: '' }]; },
+  prompt() { return null; },
+  confirm() { throw new Error('No debe confirmar si se cancela el prompt.'); },
+  alert() {},
+  renderVariantEditor() {},
+  updateAdminVariantTotal() {},
+  toast() {},
+});
+vm.runInContext([
+  extractFunction(admin, 'variantKey'),
+  extractFunction(admin, 'normalizeVariantText'),
+  extractFunction(admin, 'normalizeAdminColorName'),
+  extractFunction(admin, 'normalizeVariantHex'),
+  extractFunction(admin, 'parseVariants'),
+  extractFunction(admin, 'adminVariantHasProtectedData'),
+  extractFunction(admin, 'adminVariantKeyCollisions'),
+  extractFunction(admin, 'reassignHiddenAdminVariants'),
+].join('\n'), cancelContext);
+assert.equal(cancelContext.reassignHiddenAdminVariants(), false);
+assert.deepEqual(JSON.parse(JSON.stringify(cancelContext.variantMemory)), cancelledMemory,
+  'Cancelar la selección no debe mover ni modificar inventario.');
+
+const photoConflictMemory = [
+  { color: 'Sin color', size: 'M', stock: 4, image_path: 'products/synthetic/legacy-m.jpg' },
+  { color: 'Rojo', size: 'M', stock: 2, image_path: 'products/synthetic/red-m.jpg' },
+];
+const photoConflictContext = vm.createContext({
+  document: { querySelectorAll() { return transferRows; } },
+  variantDraft: [{ color: 'Rojo', size: 'M', stock: 2, image_path: 'products/synthetic/red-m.jpg' }],
+  variantMemory: photoConflictMemory.map(v => ({ ...v })),
+  variantEditorCollisionError: '',
+  collectVariantDraft() { return [{ color: 'Rojo', size: 'M', stock: 2, image_path: 'products/synthetic/red-m.jpg' }]; },
+  prompt() { return '1'; },
+  confirm() { throw new Error('No debe confirmar si hay conflicto de fotos.'); },
+  alert() {},
+  renderVariantEditor() {},
+  updateAdminVariantTotal() {},
+  toast() {},
+});
+vm.runInContext([
+  extractFunction(admin, 'variantKey'),
+  extractFunction(admin, 'normalizeVariantText'),
+  extractFunction(admin, 'normalizeAdminColorName'),
+  extractFunction(admin, 'normalizeVariantHex'),
+  extractFunction(admin, 'parseVariants'),
+  extractFunction(admin, 'adminVariantHasProtectedData'),
+  extractFunction(admin, 'adminVariantKeyCollisions'),
+  extractFunction(admin, 'reassignHiddenAdminVariants'),
+].join('\n'), photoConflictContext);
+assert.equal(photoConflictContext.reassignHiddenAdminVariants(), false);
+assert.deepEqual(JSON.parse(JSON.stringify(photoConflictContext.variantMemory)), photoConflictMemory,
+  'Una foto de origen no puede sobrescribir una foto distinta del destino ni perderse al reasignar.');
+
+
 console.log('PASS variant HEX regression: collision guards, no Map data loss, legacy mapping, stock/photo protection, HEX validation, and public swatch.');
