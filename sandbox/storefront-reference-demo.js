@@ -1,0 +1,168 @@
+(function applySirevyaReferenceDemo() {
+  'use strict';
+
+  function isSandboxDemo() {
+    const marker = document.querySelector('meta[name="sirevya-environment"]')?.getAttribute('content');
+    if (marker !== 'sandbox') return false;
+    const host = String(window.location?.hostname || '');
+    const query = new URLSearchParams(String(window.location?.search || ''));
+    return host === 'sandbox-preview.sirevya-sandbox-preview.pages.dev'
+      || query.get('visual-demo') === '1';
+  }
+
+  function setHeading(node, first, second) {
+    if (!node) return;
+    node.replaceChildren(document.createTextNode(first), document.createElement('br'), document.createTextNode(second));
+  }
+
+  function addSectionNav(root, editorial) {
+    if (!root || !editorial || root.querySelector('.homepage-demo-section-nav')) return;
+    const nav = document.createElement('nav');
+    nav.className = 'homepage-demo-section-nav';
+    nav.setAttribute('aria-label', 'Explorar secciones de la portada');
+    const entries = [
+      ['Más vendidos', 'homepage-section-best_sellers'],
+      ['Promociones', 'homepage-section-promotions'],
+      ['Novedades', 'homepage-section-new_arrivals'],
+      ['Ofertas', 'homepage-section-special_offers']
+    ];
+    for (const [label, target] of entries) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.dataset.demoSectionTarget = target;
+      button.setAttribute('aria-label', 'Ver sección ' + label);
+      nav.appendChild(button);
+    }
+    editorial.parentNode.insertBefore(nav, editorial);
+    nav.addEventListener('click', event => {
+      const button = event.target.closest('[data-demo-section-target]');
+      if (!button) return;
+      const section = document.getElementById(button.dataset.demoSectionTarget);
+      if (section) section.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      nav.querySelectorAll('button').forEach(item => {
+        item.classList.toggle('is-active', item === button);
+        item.setAttribute('aria-current', item === button ? 'location' : 'false');
+      });
+    });
+  }
+
+  function addNewArrivalsSection(editorial) {
+    if (!editorial || document.getElementById('homepage-section-new_arrivals')) return;
+    const section = document.createElement('section');
+    section.id = 'homepage-section-new_arrivals';
+    section.className = 'homepage-editorial-section homepage-demo-editorial homepage-demo-new-arrivals';
+    section.dataset.homeSection = 'new_arrivals';
+    section.innerHTML = [
+      '<div class="homepage-section-heading"><div><span class="homepage-demo-eyebrow">RECIÉN LLEGADOS</span><h2>Novedades</h2></div><span class="homepage-demo-pending-label">Contenido por vincular</span></div>',
+      '<p class="homepage-demo-section-description">Las nuevas referencias aparecerán aquí cuando se publiquen desde el catálogo.</p>',
+      '<div class="homepage-product-list homepage-product-list--rail homepage-demo-product-list">',
+      Array.from({ length: 4 }, (_, index) => '<article class="homepage-demo-product-card"><span class="homepage-demo-product-art homepage-demo-product-art--new-' + index + '" role="img" aria-label="Espacio de fotografía pendiente"></span><span class="homepage-demo-product-copy"><strong>Nueva referencia</strong><small>Fotografía pendiente</small><span>Precio por configurar</span></span></article>').join(''),
+      '</div>'
+    ].join('');
+    editorial.appendChild(section);
+  }
+
+  function completeProductRails(root) {
+    if (!root) return;
+    root.querySelectorAll('.homepage-demo-product-list').forEach(list => {
+      const first = list.querySelector('.homepage-demo-product-card');
+      if (!first) return;
+      while (list.children.length < 4) {
+        const clone = first.cloneNode(true);
+        const copy = clone.querySelector('.homepage-demo-product-copy');
+        if (copy) {
+          const strong = copy.querySelector('strong');
+          const small = copy.querySelector('small');
+          const price = copy.querySelector('span');
+          if (strong) strong.textContent = 'Referencia por vincular';
+          if (small) small.textContent = 'Imagen comercial pendiente';
+          if (price) price.textContent = 'Precio por configurar';
+        }
+        const art = clone.querySelector('.homepage-demo-product-art');
+        if (art) art.setAttribute('aria-label', 'Espacio ilustrativo sin producto real');
+        list.appendChild(clone);
+      }
+    });
+  }
+
+  function apply() {
+    if (!isSandboxDemo()) return;
+    const root = document.getElementById('storefrontHomepage');
+    if (!root || !root.classList.contains('homepage-visual-demo')) return;
+    if (root.dataset.referenceLayoutApplied === 'true') return;
+    root.dataset.referenceLayoutApplied = 'true';
+    document.body.classList.add('sirevya-reference-layout');
+
+    const hero = root.querySelector('.homepage-demo-slide');
+    if (hero) {
+      const heading = hero.querySelector('.homepage-slide-copy h2');
+      setHeading(heading, 'Moda íntima', 'que realza tu estilo');
+      const paragraph = hero.querySelector('.homepage-slide-copy p');
+      if (paragraph) paragraph.textContent = 'Corsets, lencería, bodys y conjuntos para sentirte segura y femenina.';
+      const cta = hero.querySelector('.homepage-cta');
+      if (cta) cta.textContent = 'Explorar ahora';
+      const index = hero.querySelector('.homepage-demo-hero-index');
+      if (index) index.remove();
+      const eyebrow = hero.querySelector('.homepage-demo-eyebrow');
+      if (eyebrow) eyebrow.textContent = 'SIREVYA · MODA ÍNTIMA';
+    }
+
+    const categories = [
+      { name: 'Corsets', art: 'corsets' },
+      { name: 'Lencería', art: 'lenceria' },
+      { name: 'Bodys', art: 'bodys' },
+      { name: 'Conjuntos', art: 'conjuntos' }
+    ];
+    root.querySelectorAll('.homepage-demo-category-tile').forEach((tile, index) => {
+      const item = categories[index];
+      if (!item) return;
+      tile.dataset.homeDemoCategory = item.name;
+      tile.setAttribute('aria-label', item.name + ' — categoría de muestra, aún no vinculada');
+      const art = tile.querySelector('.homepage-demo-category-art');
+      if (art) {
+        art.classList.remove('homepage-demo-art--corsets', 'homepage-demo-art--cinturillas', 'homepage-demo-art--cadenas', 'homepage-demo-art--camisones');
+        art.classList.add('homepage-demo-art--' + item.art);
+        art.setAttribute('aria-label', 'Imagen ilustrativa de ' + item.name);
+      }
+      const title = tile.querySelector('.homepage-demo-category-copy strong');
+      if (title) title.textContent = item.name;
+      const note = tile.querySelector('.homepage-demo-category-copy small');
+      if (note) note.textContent = 'Explora la colección';
+      const link = tile.querySelector('.homepage-demo-category-link');
+      if (link) link.textContent = 'Ver colección →';
+    });
+
+    const categoryIntro = root.querySelector('.homepage-demo-section-intro');
+    if (categoryIntro) {
+      const title = categoryIntro.querySelector('h2');
+      if (title) title.textContent = 'Categorías destacadas';
+      const text = categoryIntro.querySelector('p');
+      if (text) text.textContent = 'Encuentra las prendas que van contigo.';
+    }
+
+    root.querySelectorAll('.homepage-demo-editorial .homepage-section-heading h2').forEach(heading => {
+      if (heading.textContent.trim() === 'Ofertas especiales') heading.textContent = 'Ofertas';
+    });
+    const editorial = document.getElementById('homepageEditorialSections');
+    addNewArrivalsSection(editorial);
+    addSectionNav(root, editorial);
+    completeProductRails(root);
+
+    const status = root.querySelector('#homepageDemoStatus');
+    if (status) status.textContent = 'Vista de diseño de referencia. Categorías, productos, fotografías y precios se vincularán desde el administrador antes de habilitar la tienda comercial.';
+    root.addEventListener('click', event => {
+      const category = event.target.closest('[data-home-demo-category]');
+      if (category) {
+        const message = root.querySelector('#homepageDemoStatus');
+        if (message) message.textContent = '“' + category.dataset.homeDemoCategory + '” es una etiqueta visual de referencia. La categoría y su catálogo se configurarán desde el administrador Sandbox.';
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', apply, { once: true });
+  } else {
+    apply();
+  }
+})();
