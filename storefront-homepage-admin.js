@@ -881,7 +881,7 @@
   }
 
   function sectionsHelp() {
-    const note = element('p', 'Las cuatro secciones son independientes. Los productos, sus fotos y precios se toman del catálogo real; la vista previa indica claramente si falta una foto o un precio. Los SKU de prueba SBX-WOMPI-001 y SBX-WOMPI-002 quedan excluidos. La selección editorial de “Favoritos” no cambia los favoritos personales. Para crear descuentos y vigencias, abre Configuración y usa “Promociones de un producto con otro” o “Cupones de descuento”; seleccionar productos aquí no crea una oferta con descuento.');
+    const note = element('p', 'Las cinco secciones son independientes. Los productos, sus fotos y precios se toman del catálogo real; la vista previa indica claramente si falta una foto o un precio. Los SKU de prueba SBX-WOMPI-001 y SBX-WOMPI-002 quedan excluidos. La selección editorial de “Favoritos” no cambia los favoritos personales. Para crear descuentos y vigencias, abre Configuración y usa “Promociones de un producto con otro” o “Cupones de descuento”; seleccionar productos aquí no crea una oferta con descuento.');
     note.className = 'homepage-admin-preview-note';
     return note;
   }
@@ -1048,7 +1048,7 @@
       sectionGrid.append(card);
     });
     sectionsBlock.append(sectionGrid);
-    const sectionNote = element('p', 'Más vendidos, promociones, favoritos y ofertas utilizan productos reales del catálogo. Los descuentos y sus vigencias se configuran en el módulo comercial, no al destacar un producto.');
+    const sectionNote = element('p', 'Más vendidos, promociones, favoritos, novedades y ofertas utilizan productos reales del catálogo. Los descuentos y sus vigencias se configuran en el módulo comercial, no al destacar un producto.');
     sectionNote.className = 'homepage-admin-layout-map-foot';
     sectionsBlock.append(sectionNote);
     wrapper.append(sectionsBlock);
