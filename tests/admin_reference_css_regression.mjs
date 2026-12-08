@@ -16,7 +16,14 @@ for (const selector of [
   '.sirevya-admin-form-grid',
   '.sirevya-admin-section-list',
   '.sirevya-admin-switch',
-  '.sirevya-admin-savebar'
+  '.sirevya-admin-savebar',
+  '.sirevya-admin-dropzone',
+  '.sirevya-admin-image-actions',
+  '.sirevya-admin-image-remove',
+  '.sirevya-admin-media-grid',
+  '.sirevya-admin-settings-layout',
+  '.sirevya-admin-settings-preview',
+  '.sirevya-admin-preview-frame'
 ]) assert.ok(css.includes(selector), 'missing admin reference selector: ' + selector);
 
 assert.match(css, /--sar-ruby:\s*#7b1730/i);
