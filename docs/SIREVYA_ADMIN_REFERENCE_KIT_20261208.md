@@ -51,6 +51,8 @@ Adaptar la estructura a los nodos reales del administrador; no pegarla como reem
 - Encabezado de página y breadcrumb.
 - Cards blancas, grid de formulario, inputs/select/textarea con focus visible.
 - Editor de hero de dos columnas, preview de imagen y acciones de carga.
+- Dropzone visual, barra de acciones de imagen, botón separado de eliminar y cuadrícula de medios.
+- Layout de configuración con preview sticky de 16:9 y copia de ejemplo.
 - Lista visual de secciones con handle para reusar el ordenamiento ya existente.
 - Switch visual que representa el estado aria-checked que el controlador actual ya administra.
 - Barra sticky de acciones Guardar/Cancelar.
