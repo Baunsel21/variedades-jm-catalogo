@@ -913,3 +913,155 @@ body.sirevya-reference-layout .homepage-demo-product-card[hidden],
 body.sirevya-reference-layout .homepage-demo-category-tile[hidden] {
   display: none !important;
 }
+
+
+/* Product detail preview, category selection and search controls. */
+body.sirevya-reference-layout .homepage-demo-search-clear {
+  position:absolute;
+  right:43px;
+  display:grid;
+  width:27px;
+  height:27px;
+  place-items:center;
+  border:0;
+  border-radius:50%;
+  background:#f7eef1;
+  color:#7b1730;
+  font:500 20px/1 Arial,sans-serif;
+  cursor:pointer;
+}
+body.sirevya-reference-layout .homepage-demo-search-clear[hidden] { display:none; }
+body.sirevya-reference-layout .homepage-demo-category-tile.is-active {
+  border-color:#7b1730;
+  box-shadow:0 0 0 2px rgba(123,23,48,.12),0 7px 19px rgba(43,40,48,.07);
+}
+body.sirevya-reference-layout .homepage-demo-category-tile.is-active .homepage-demo-category-copy strong {
+  color:#7b1730;
+}
+body.sirevya-reference-layout .homepage-demo-view-details {
+  justify-self:start;
+  min-height:30px;
+  margin-top:4px;
+  padding:6px 11px;
+  border:1px solid #ead6dd;
+  border-radius:999px;
+  background:#fff8fa;
+  color:#7b1730;
+  font:750 10px/1 Inter,system-ui,sans-serif;
+  cursor:pointer;
+}
+body.sirevya-reference-layout .homepage-demo-view-details:hover {
+  border-color:#7b1730;
+  background:#7b1730;
+  color:#fff;
+}
+body.sirevya-reference-layout .homepage-demo-view-details:focus-visible,
+body.sirevya-reference-layout .homepage-demo-search-clear:focus-visible {
+  outline:3px solid #c77b91;
+  outline-offset:2px;
+}
+body.sirevya-reference-layout .homepage-demo-product-dialog {
+  width:min(680px,calc(100vw - 28px));
+  max-width:680px;
+  max-height:min(88vh,760px);
+  padding:0;
+  overflow:visible;
+  border:1px solid #ead6dd;
+  border-radius:20px;
+  background:#fff;
+  color:#2b2830;
+  box-shadow:0 24px 70px rgba(35,15,24,.28);
+}
+body.sirevya-reference-layout .homepage-demo-product-dialog::backdrop {
+  background:rgba(24,13,18,.58);
+  backdrop-filter:blur(3px);
+}
+body.sirevya-reference-layout .homepage-demo-dialog-shell {
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:0;
+  overflow:hidden;
+  border-radius:19px;
+}
+body.sirevya-reference-layout .homepage-demo-dialog-image {
+  min-height:360px;
+  background-image:url('/assets/reference-demo/category-product-atlas.webp');
+  background-size:200% 200%;
+  background-repeat:no-repeat;
+  background-position:0% 0%;
+}
+body.sirevya-reference-layout .homepage-demo-dialog-content {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:flex-start;
+  padding:30px;
+}
+body.sirevya-reference-layout .homepage-demo-dialog-content h2 {
+  margin:10px 0 12px;
+  color:#5b1024;
+  font:700 clamp(25px,4vw,34px)/1.05 Georgia,'Times New Roman',serif;
+}
+body.sirevya-reference-layout .homepage-demo-dialog-note {
+  margin:0;
+  color:#756a70;
+  font-size:13px;
+  line-height:1.65;
+}
+body.sirevya-reference-layout .homepage-demo-dialog-status {
+  margin:20px 0 0;
+  padding:9px 11px;
+  border:1px solid #eee3e7;
+  border-radius:10px;
+  background:#fff8fa;
+  color:#7b1730;
+  font-size:11px;
+  font-weight:700;
+  line-height:1.45;
+}
+body.sirevya-reference-layout .homepage-demo-dialog-close {
+  position:absolute;
+  z-index:3;
+  top:10px;
+  right:10px;
+  display:grid;
+  width:36px;
+  height:36px;
+  place-items:center;
+  border:1px solid #ead6dd;
+  border-radius:50%;
+  background:rgba(255,255,255,.96);
+  color:#7b1730;
+  font:500 25px/1 Arial,sans-serif;
+  cursor:pointer;
+}
+body.sirevya-reference-layout .homepage-demo-dialog-close:focus-visible {
+  outline:3px solid #c77b91;
+  outline-offset:2px;
+}
+body.sirevya-reference-layout .homepage-demo-product-card[hidden],
+body.sirevya-reference-layout .homepage-demo-category-tile[hidden] {
+  display:none !important;
+}
+@media (max-width:760px) {
+  body.sirevya-reference-layout .homepage-demo-product-dialog {
+    width:calc(100vw - 22px);
+    max-height:90vh;
+    border-radius:16px;
+  }
+  body.sirevya-reference-layout .homepage-demo-dialog-shell {
+    grid-template-columns:1fr;
+    max-height:90vh;
+    overflow-y:auto;
+  }
+  body.sirevya-reference-layout .homepage-demo-dialog-image {
+    min-height:0;
+    aspect-ratio:1.25 / 1;
+  }
+  body.sirevya-reference-layout .homepage-demo-dialog-content {
+    padding:20px;
+  }
+  body.sirevya-reference-layout .homepage-demo-dialog-content h2 { font-size:27px; }
+  body.sirevya-reference-layout .homepage-demo-dialog-note { font-size:12px; }
+}
