@@ -111,3 +111,20 @@ El atlas WebP truncado fue reemplazado en PR #168 por un recurso completo 2×2. 
 **Lo que sigue pendiente no es una corrección del asset:** #167 y #168 siguen abiertos y apilados sobre #159; el deploy automático de PR permanece SKIPPED. Manus debe integrar la pila en su rama activa, preservar su trabajo Android/admin y disparar únicamente el deploy del proyecto dedicado `sirevya-sandbox-preview` después de confirmar el destino. No desplegar a Producción.
 
 La prueba comprueba integridad de archivo, no la inspección visual real en móvil. Ver `docs/SIREVYA_FUNCTIONAL_HARDENING_20261208.md`.
+
+
+## Ampliación del catálogo visual — actualización de esta entrega
+
+En la rama apilada de PR #168 amplié la interacción de catálogo DEMO sin tocar los archivos privados ni el flujo comercial:
+
+- Selector de categoría sincronizado con las tarjetas visuales.
+- Ordenamiento local: destacados, nombre ascendente/descendente y categoría.
+- Botón para limpiar todos los filtros.
+- Contador accesible de resultados visibles.
+- Botón flotante para regresar al inicio.
+- Estilos responsive rubí/blush y foco accesible.
+- Regresiones del empaquetado para comprobar que los controles y acciones existan.
+
+Todo sigue siendo DEMO local: no conecta precios, stock, carrito, checkout, Supabase ni persistencia. El catálogo real debe conectarse por Manus con las fuentes actuales, no reemplazarse por estos ejemplos.
+
+Commits de esta ampliación: 0742dbaf98bc3d95acc9debd793df68755677a1d, e738ce7e4f91738180a57db370dca5bcf2461d1a, ea3d72ad3711004627507b8efb1eeddc69355f9e, d9b3182a32f0fc8b6883a02994929d3ea05eae29.
