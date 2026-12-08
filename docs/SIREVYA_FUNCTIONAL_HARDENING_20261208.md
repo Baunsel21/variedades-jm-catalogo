@@ -30,7 +30,7 @@ Regression: \`tests/admin_catalog_health_module_regression.mjs\` asserts both su
 
 File: \`tests/sandbox_preview_build_regression.mjs\`
 
-In addition to checking that the two reference images exist, the build regression reads both packaged files and verifies:
+The build regression checks the three packaged WebP assets (homepage hero, reference hero, and category/product atlas) and verifies:
 - File size is greater than 1 KiB.
 - RIFF container signature.
 - WebP signature.
@@ -76,3 +76,8 @@ La capa visual del Preview ahora incorpora controles funcionales adicionales en 
 Estos controles solo operan sobre tarjetas ilustrativas del Preview. No agregan productos reales, no inventan precios, no habilitan compra ni modifican carrito, inventario, cuenta o datos persistentes. El botón de carrito sigue siendo informativo hasta conectar el catálogo comercial real.
 
 Los nuevos cambios están cubiertos por tests/sandbox_preview_build_regression.mjs. El build y la verificación de seguridad del artefacto pasaron en run #48137503251 (**SUCCESS**). La suite de módulos del catálogo pasó en run #48137503340 (**SUCCESS**). El push build #48137487567 también terminó **SUCCESS**; su job deploy quedó **SKIPPED** de forma intencional.
+
+
+## 5. Asset repair verified in the packaged artifact
+
+PR #168 HEAD `a843815061121020b7423509d5a58c775e445bb2` replaces the broken homepage hero and extends the regression to validate all three WebP assets. Run #48137806355 completed successfully: build, artifact integrity/safety, and artifact upload all **SUCCESS**; deploy remained **SKIPPED** because publication is deliberately gated. I downloaded and inspected the exact artifact: all four packaged WebP files (including the logo) decode successfully, and each RIFF declared length matches the actual file size. The new editorial hero is 800×450. This is a static design preview, not proof of live catalog data, admin persistence, Android device behavior, or checkout.
