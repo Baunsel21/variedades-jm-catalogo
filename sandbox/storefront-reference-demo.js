@@ -15,6 +15,21 @@
     node.replaceChildren(document.createTextNode(first), document.createElement('br'), document.createTextNode(second));
   }
 
+  function addTrustStrip(root, bannerRegion) {
+    if (!root || !bannerRegion || root.querySelector('.homepage-demo-trust-strip')) return;
+    const strip = document.createElement('section');
+    strip.className = 'homepage-demo-trust-strip';
+    strip.setAttribute('aria-label', 'Beneficios de compra');
+    const items = [
+      { icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v11H3zM14 10h4l3 3v5h-7zM7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm11 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></svg>', title: 'Envíos', detail: 'A toda Colombia' },
+      { icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M3 9h18M7 15h4"/></svg>', title: 'Pagos', detail: 'Seguros y confiables' },
+      { icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 20 6v5.2c0 5-3.3 8.2-8 10-4.7-1.8-8-5-8-10V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg>', title: 'Compra segura', detail: 'Tu información protegida' },
+      { icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><path d="M4 13H2v5h5v-5H4Zm16 0h2v5h-5v-5h3ZM12 21h3"/></svg>', title: 'Atención', detail: 'Asesoría personalizada' }
+    ];
+    strip.innerHTML = items.map(item => '<article class="homepage-demo-trust-item"><span class="homepage-demo-trust-icon">' + item.icon + '</span><span><strong>' + item.title + '</strong><small>' + item.detail + '</small></span></article>').join('');
+    bannerRegion.parentNode.insertBefore(strip, bannerRegion.nextSibling);
+  }
+
   function addSectionNav(root, editorial) {
     if (!root || !editorial || root.querySelector('.homepage-demo-section-nav')) return;
     const nav = document.createElement('nav');
@@ -69,7 +84,13 @@
       const first = list.querySelector('.homepage-demo-product-card');
       if (!first) return;
       while (list.children.length < 4) {
+        const cloneIndex = list.children.length;
         const clone = first.cloneNode(true);
+        const cloneArt = clone.querySelector('.homepage-demo-product-art');
+        if (cloneArt) {
+          cloneArt.className = 'homepage-demo-product-art homepage-demo-product-art--reference-' + cloneIndex;
+          cloneArt.setAttribute('aria-label', 'Ilustración de referencia, fotografía comercial pendiente');
+        }
         const copy = clone.querySelector('.homepage-demo-product-copy');
         if (copy) {
           const strong = copy.querySelector('strong');
@@ -144,6 +165,7 @@
     root.querySelectorAll('.homepage-demo-editorial .homepage-section-heading h2').forEach(heading => {
       if (heading.textContent.trim() === 'Ofertas especiales') heading.textContent = 'Ofertas';
     });
+    addTrustStrip(root, root.querySelector('#homepageBannerRegion'));
     const editorial = document.getElementById('homepageEditorialSections');
     addNewArrivalsSection(editorial);
     addSectionNav(root, editorial);
