@@ -25,7 +25,7 @@ for (const selector of [
   '.sirevya-back-to-top'
 ]) assert.ok(css.includes(selector), 'the finish layer must style ' + selector);
 
-assert.match(css, /\\.filterPanel:not\\(\\[hidden\\]\\) \\{/,
+assert.match(css, /\.filterPanel:not\(\[hidden\]\) \{/ ,
   'the finish layer must not override the native hidden state of the filter panel');
 assert.match(css, /@media \(max-width: 760px\)/);
 assert.match(css, /@media \(max-width: 420px\)/);
