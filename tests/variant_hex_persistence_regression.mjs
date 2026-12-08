@@ -119,6 +119,20 @@ const duplicateCollision = [
   { color: 'Menta', size: 'M', stock: 4, image_path: 'products/synthetic/menta-m-legacy.jpg', color_hex: '#123456' },
 ];
 assert.equal(adminContext.adminVariantKeyCollisions(duplicateCollision).length, 1, 'Se detectan claves exactas que el Map colapsaría.');
+
+const uncoloredAliasDuplicate = [
+  { color: '', size: 'M', stock: 4, image_path: 'products/synthetic/no-color.jpg' },
+  { color: 'Sin color', size: 'M', stock: 4, image_path: 'products/synthetic/legacy-no-color.jpg' },
+];
+assert.equal(adminContext.adminVariantKeyCollisions(uncoloredAliasDuplicate).length, 1,
+  'La variante vacía y su alias legacy “Sin color” se consideran la misma clave y nunca se fusionan silenciosamente.');
+assert.deepEqual(JSON.parse(JSON.stringify(adminContext.hiddenAdminVariantsWithData(
+  [{ color: 'Sin color', size: 'M', stock: 4, image_path: 'products/synthetic/legacy-no-color.jpg' }],
+  [{ color: '', size: 'M', stock: 4, image_path: 'products/synthetic/legacy-no-color.jpg' }],
+))), [], 'Una variante legacy Sin color visible en la cuadrícula sin color no se marca como oculta.');
+assert.match(admin, /Reasignar variantes y conservar stock/);
+assert.match(admin, /function reassignHiddenAdminVariants\(\)/);
+
 assert.equal(adminContext.addAdminColorVariants(duplicateCollision, 'Naranja', ['M'], '#ee8844'), null, 'No se opera sobre un arreglo ya colisionado.');
 assert.equal(adminContext.assignUncoloredAdminVariants([
   { color: '', size: 'M', stock: 4, image_path: 'products/synthetic/legacy-m.jpg' },
@@ -143,6 +157,35 @@ vm.runInContext([
 ].join('\n'), collectedContext);
 const collected = JSON.parse(JSON.stringify(collectedContext.collectVariantDraft()));
 assert.deepEqual(collected, [{ color: 'Azul petróleo', size: 'M', stock: 7, image_path: 'products/synthetic/m.jpg', color_hex: '#2468ac' }]);
+
+const legacyNoColorPhoto = 'products/synthetic/legacy-no-color-m.jpg';
+const legacyNoColorContext = vm.createContext({
+  document: { querySelectorAll(selector) {
+    return selector === '#variantEditorRows .variantAdminStock'
+      ? [{ dataset: { varColor: '', varSize: 'M' }, value: '4' }]
+      : [];
+  } },
+  variantDraft: [],
+  variantMemory: [{ color: 'Sin color', size: 'M', stock: 4, image_path: legacyNoColorPhoto }],
+  variantEditorCollisionError: '',
+});
+vm.runInContext([
+  extractFunction(admin, 'variantKey'),
+  extractFunction(admin, 'normalizeVariantText'),
+  extractFunction(admin, 'normalizeAdminColorName'),
+  extractFunction(admin, 'normalizeVariantHex'),
+  extractFunction(admin, 'parseVariants'),
+  extractFunction(admin, 'adminVariantKeyCollisions'),
+  extractFunction(admin, 'adminVariantCollisionMessage'),
+  extractFunction(admin, 'collectVariantDraft'),
+].join('\n'), legacyNoColorContext);
+assert.deepEqual(JSON.parse(JSON.stringify(legacyNoColorContext.collectVariantDraft())), [
+  { color: '', size: 'M', stock: 4, image_path: legacyNoColorPhoto },
+], 'El editor convierte el alias Sin color a la clave vacía activa sin duplicar el stock.');
+assert.deepEqual(JSON.parse(JSON.stringify(legacyNoColorContext.variantMemory)), [
+  { color: '', size: 'M', stock: 4, image_path: legacyNoColorPhoto },
+], 'La memoria del editor elimina la clave legacy duplicada y conserva la foto y las unidades una sola vez.');
+
 
 const publicFunctions = ['normalizeText', 'normalizeVariantKeyText', 'parseVariantList', 'normalizeVariants', 'variantList', 'variantStock', 'colorStock', 'colorToCss'].map(name => extractFunction(storefront, name));
 const publicContext = vm.createContext({});
