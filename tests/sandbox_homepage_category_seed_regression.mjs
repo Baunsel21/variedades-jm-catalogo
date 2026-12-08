@@ -6,8 +6,9 @@ const manifest = fs.readFileSync(new URL('../tests/fixtures/sandbox_migration_hi
 const executableSql = seed.split(/\r?\n/).filter(line => !line.trimStart().startsWith('--')).join('\n');
 const productionMigrations = fs.readdirSync(new URL('../supabase/migrations/', import.meta.url));
 
-for (const category of ['CORSET', 'CAMISONES', 'CADENA DE CUERPO', 'CINTURILLA']) {
-  assert.ok(seed.includes("('" + category + "'"), 'Sandbox seed must include ' + category);
+const expectedOrder = [['CORSET', 100], ['CINTURILLA', 200], ['CADENA DE CUERPO', 300], ['CAMISONES', 400]];
+for (const [category, order] of expectedOrder) {
+  assert.ok(seed.includes("('" + category + "', " + order + ')'), 'Sandbox seed must preserve the established order for ' + category);
 }
 assert.match(executableSql, /insert\s+into\s+public\.categories\s*\(name,\s*sort_order\)/i);
 assert.match(executableSql, /where\s+not\s+exists\s*\([\s\S]*lower\(btrim\(existing\.name\)\)/i,
