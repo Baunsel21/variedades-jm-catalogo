@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const SECTION_KEYS = Object.freeze(['best_sellers', 'promotions', 'special_offers']);
+  const SECTION_KEYS = Object.freeze(['best_sellers', 'promotions', 'favorites', 'special_offers']);
   const NON_COMMERCIAL_PRODUCT_CODES = new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']);
   const NON_COMMERCIAL_PRODUCT_NAMES = new Set(['producto sandbox a', 'producto sandbox b']);
   const LINK_TYPES = Object.freeze(['none', 'catalog', 'product', 'category', 'section', 'url']);
@@ -41,6 +41,7 @@
   const SECTION_LABELS = Object.freeze({
     best_sellers: 'Más vendidos',
     promotions: 'Promociones',
+    favorites: 'Favoritos',
     special_offers: 'Ofertas especiales'
   });
   const LINK_LABELS = Object.freeze({
@@ -879,7 +880,7 @@
   }
 
   function sectionsHelp() {
-    const note = element('p', 'Las cuatro secciones son independientes. Los productos, sus fotos y precios se toman del catálogo real; la vista previa indica claramente si falta una foto o un precio. Los SKU de prueba SBX-WOMPI-001 y SBX-WOMPI-002 quedan excluidos. Para crear descuentos y vigencias, abre Configuración y usa “Promociones de un producto con otro” o “Cupones de descuento”; seleccionar productos aquí no crea una oferta con descuento.');
+    const note = element('p', 'Las cuatro secciones son independientes. Los productos, sus fotos y precios se toman del catálogo real; la vista previa indica claramente si falta una foto o un precio. Los SKU de prueba SBX-WOMPI-001 y SBX-WOMPI-002 quedan excluidos. La selección editorial de “Favoritos” no cambia los favoritos personales. Para crear descuentos y vigencias, abre Configuración y usa “Promociones de un producto con otro” o “Cupones de descuento”; seleccionar productos aquí no crea una oferta con descuento.');
     note.className = 'homepage-admin-preview-note';
     return note;
   }
@@ -1019,6 +1020,7 @@
     const fallbackSections = [
       { key: 'best_sellers', title: 'Más vendidos', active: false },
       { key: 'promotions', title: 'Promociones', active: false },
+      { key: 'favorites', title: 'Favoritos', active: false },
       { key: 'special_offers', title: 'Ofertas especiales', active: false }
     ];
     (sections.length ? sections : fallbackSections).forEach(section => {
@@ -1044,7 +1046,7 @@
       sectionGrid.append(card);
     });
     sectionsBlock.append(sectionGrid);
-    const sectionNote = element('p', 'Más vendidos, promociones y ofertas utilizan productos reales del catálogo. Los descuentos y sus vigencias se configuran en el módulo comercial, no al destacar un producto.');
+    const sectionNote = element('p', 'Más vendidos, promociones, favoritos y ofertas utilizan productos reales del catálogo. Los descuentos y sus vigencias se configuran en el módulo comercial, no al destacar un producto.');
     sectionNote.className = 'homepage-admin-layout-map-foot';
     sectionsBlock.append(sectionNote);
     wrapper.append(sectionsBlock);
