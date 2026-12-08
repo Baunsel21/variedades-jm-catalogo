@@ -615,3 +615,46 @@ body.sirevya-reference-layout .homepage-demo-product-art--reference-3::after {
 @media (prefers-reduced-motion:reduce) {
   body.sirevya-reference-layout .homepage-demo-top-links button::after { transition:none; }
 }
+
+
+body.sirevya-reference-layout .homepage-demo-product-card {
+  position:relative;
+}
+body.sirevya-reference-layout .homepage-demo-favorite {
+  position:absolute;
+  z-index:2;
+  top:9px;
+  right:9px;
+  display:grid;
+  width:31px;
+  height:31px;
+  place-items:center;
+  padding:0 0 2px;
+  border:1px solid rgba(123,23,48,.13);
+  border-radius:50%;
+  background:rgba(255,255,255,.96);
+  color:var(--reference-ruby);
+  box-shadow:0 2px 8px rgba(43,40,48,.10);
+  font:700 22px/1 Arial,sans-serif;
+  cursor:pointer;
+  transition:background .16s ease,transform .16s ease;
+}
+body.sirevya-reference-layout .homepage-demo-favorite[aria-pressed="true"] {
+  background:#fff0f3;
+  color:#a51f43;
+}
+body.sirevya-reference-layout .homepage-demo-favorite:hover {
+  transform:scale(1.06);
+}
+body.sirevya-reference-layout .homepage-demo-favorite:focus-visible {
+  outline:3px solid #c77b91;
+  outline-offset:2px;
+}
+@media (max-width:760px) {
+  body.sirevya-reference-layout .homepage-demo-favorite {
+    top:7px;right:7px;width:29px;height:29px;font-size:21px;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  body.sirevya-reference-layout .homepage-demo-favorite { transition:none; }
+}
