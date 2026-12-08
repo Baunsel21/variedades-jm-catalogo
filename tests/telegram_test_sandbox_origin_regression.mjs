@@ -6,6 +6,9 @@ import {
 
 const OFFICIAL_ORIGIN = 'https://8767-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer';
 const PRIVATE_PREVIEW_ORIGIN = 'https://8768-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer';
+const ARCHIVED_PREVIEW_ORIGIN = 'https://8799-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer';
+const PRIVATE_ADMIN_ORIGINS = ['http://localhost:4180', 'http://127.0.0.1:4180'];
+const AUTHORIZED_TEST_ORIGINS = new Set([OFFICIAL_ORIGIN, PRIVATE_PREVIEW_ORIGIN, ARCHIVED_PREVIEW_ORIGIN, ...PRIVATE_ADMIN_ORIGINS]);
 const SANDBOX_PROJECT_URL = 'https://xfrxvpzmderenmudegqt.supabase.co';
 const ANON_KEY = 'sandbox-anon-fixture-only';
 const ACCESS_TOKEN = 'eyJhbGciOiJub25lIn0.eyJzdWIiOiJzYW5kYm94LWZpeHR1cmUifQ.fixture-signature';
@@ -29,7 +32,7 @@ function makeRequest({
   const headers = { 'Content-Type': contentType };
   if (!omitOrigin) headers.Origin = origin;
   if (authorization) headers.Authorization = authorization;
-  if (!omitOrigin && [OFFICIAL_ORIGIN, PRIVATE_PREVIEW_ORIGIN].includes(origin)) headers.apikey = ANON_KEY;
+  if (!omitOrigin && AUTHORIZED_TEST_ORIGINS.has(origin)) headers.apikey = ANON_KEY;
   return new Request('https://functions-fixture.example/telegram-test', {
     method: 'POST',
     headers,
@@ -132,6 +135,13 @@ assert.equal(privatePreviewPreflight.status, 204);
 assert.equal(privatePreviewPreflight.headers.get('access-control-allow-origin'), PRIVATE_PREVIEW_ORIGIN);
 assertNoWildcardCors(privatePreviewPreflight, 'private preview preflight');
 assert.equal(preflightCalls.length, 0);
+for (const origin of [ARCHIVED_PREVIEW_ORIGIN, ...PRIVATE_ADMIN_ORIGINS]) {
+  const response = await preflightHandler(makePreflight({ origin }));
+  assert.equal(response.status, 204, `${origin}: explicit Sandbox origin is accepted`);
+  assert.equal(response.headers.get('access-control-allow-origin'), origin);
+  assertNoWildcardCors(response, `preflight ${origin}`);
+  assert.equal(preflightCalls.length, 0, 'preflight must not contact Supabase or Telegram');
+}
 
 const deniedOrigins = [
   { label: 'production origin', origin: 'https://sirevya.com.co' },
@@ -139,6 +149,8 @@ const deniedOrigins = [
   { label: 'attacker suffix', origin: `${OFFICIAL_ORIGIN}.attacker.example` },
   { label: 'attacker prefix', origin: 'https://attacker.8767-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer' },
   { label: 'HTTP instead of HTTPS', origin: 'http://8767-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer' },
+  { label: 'unlisted localhost port', origin: 'http://localhost:4181' },
+  { label: 'unlisted 127.0.0.1 port', origin: 'http://127.0.0.1:4181' },
   { label: 'null origin', origin: 'null' },
   { label: 'absent origin', omitOrigin: true },
 ];
@@ -154,6 +166,8 @@ for (const denied of deniedOrigins) {
 // Denial is enforced on ordinary requests too, before any backend or Telegram traffic.
 for (const denied of [
   { label: 'production origin POST', origin: 'https://sirevya.com.co' },
+  { label: 'unlisted localhost port POST', origin: 'http://localhost:4181' },
+  { label: 'unlisted 127.0.0.1 port POST', origin: 'http://127.0.0.1:4181' },
   { label: 'null origin POST', origin: 'null' },
   { label: 'absent origin POST', omitOrigin: true },
 ]) {
@@ -198,6 +212,16 @@ assert.deepEqual(JSON.parse(telegramCall.init.body), {
 });
 assert.equal(telegramCall.init.headers.Authorization, undefined, 'Bot token is not sent as an Authorization header');
 assert.equal(telegramCall.init.headers.apikey, undefined);
+for (const origin of PRIVATE_ADMIN_ORIGINS) {
+  const calls = [];
+  const response = await createTelegramTestHandler({ env: ENV, fetcher: mockFetch({ calls }) })(makeRequest({ origin }));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('access-control-allow-origin'), origin);
+  assert.equal(calls.length, 3, 'The loopback admin test uses mocked auth and Telegram requests only.');
+  assert.equal(calls[2].url, `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`);
+  assert.equal(JSON.parse(calls[2].init.body).text, TELEGRAM_TEST_MESSAGE);
+  assert.equal(JSON.stringify(await response.json()).includes(BOT_TOKEN), false);
+}
 
 now += 59_999;
 const cooldownResponse = await successHandler(makeRequest());

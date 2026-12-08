@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../admin/catalog-health-panel.js', import.meta.url), 'utf8');
-const sandbox = { window: {}, Number, String, Map, Set, Object, Array };
+const sandbox = { window: {}, Number, String, Map, Set, Object, Array, URL };
 vm.runInNewContext(source, sandbox);
 const api = sandbox.window.SirevyaCatalogHealth;
 assert.ok(api && typeof api.analyze === 'function', 'the standalone read-only catalog audit API is exposed');
@@ -26,26 +26,31 @@ const products = [
     id: '4', name: 'Producto sin medios', code: 'SKU-04', sale_price: 45000,
     category: 'CAMISONES', stock_metadata_available: true,
     stock_reliable: false, available_stock: null
+  },
+  {
+    id: '5', name: 'Producto con URL inválida', code: 'SKU-05', sale_price: 45000,
+    category: 'CAMISONES', image_url: 'https://:bad/image.webp', quantity: 1
   }
 ];
 const original = JSON.stringify(products);
 const report = api.analyze(products);
 
-assert.equal(report.total, 4);
+assert.equal(report.total, 5);
 const emptyReport = api.analyze([]);
 assert.equal(emptyReport.total, 0);
 assert.equal(emptyReport.healthy, 0);
 assert.equal(emptyReport.healthPercent, null,
   'an empty catalog must show an unavailable score, not a misleading perfect score');
-assert.equal(report.inStock, 2);
+assert.equal(report.inStock, 3);
 assert.equal(report.outOfStock, 1);
 assert.equal(report.unknownStock, 1);
 assert.equal(report.counts.invalid_price, 1);
 assert.equal(report.counts.missing_image, 2);
+assert.equal(report.counts.invalid_image, 1);
 assert.equal(report.counts.missing_category, 1);
 assert.equal(report.counts.duplicate_code, 2,
   'all records sharing a normalized duplicate SKU are flagged');
-assert.equal(report.needsReview, 4,
+assert.equal(report.needsReview, 5,
   'every product in a duplicate-SKU group is flagged for review');
 assert.equal(report.healthy, 0);
 assert.equal(report.healthPercent, 0);
@@ -68,6 +73,41 @@ const stringImageAdapter = api.analyze([{ id: 'y', name: 'Bodys', code: 'B-1', s
 });
 assert.equal(stringImageAdapter.healthy, 1,
   'a single image URL supplied by the host adapter is accepted');
+
+const unsafeImageReferences = [
+  'https://:bad/image.webp',
+  'https://cdn.example.test:99999/image.webp',
+  'https://cdn.example.test:abc/image.webp',
+  'https://user:pass@cdn.example.test/image.webp',
+  'https://cdn.example.test\\@evil.test/image.webp',
+  'https://cdn.example.test/ image.webp',
+  '//cdn.example.test/image.webp',
+  'http://cdn.example.test/image.webp',
+  'javascript:alert(1)',
+  'data:image/webp;base64,',
+  'data:image/png;base64,%%%'
+];
+for (const imageUrl of unsafeImageReferences) {
+  const result = api.analyze([{
+    id: 'unsafe', name: 'Imagen de prueba', code: 'SAFE-1', sale_price: 1,
+    category: 'TEST', image_url: imageUrl, quantity: 1
+  }]);
+  assert.equal(result.counts.invalid_image, 1, 'unsafe image reference is rejected: ' + imageUrl);
+}
+
+const safeImageReferences = [
+  '/media/corset.webp',
+  'assets/photo.webp',
+  'https://cdn.example.test/corset.webp',
+  'data:image/png;base64,aGVsbG8='
+];
+for (const imageUrl of safeImageReferences) {
+  const result = api.analyze([{
+    id: 'safe', name: 'Imagen de prueba', code: 'SAFE-2', sale_price: 1,
+    category: 'TEST', image_url: imageUrl, quantity: 1
+  }]);
+  assert.equal(result.counts.invalid_image, 0, 'valid image reference remains accepted: ' + imageUrl);
+}
 
 const malformed = api.analyze([{ id: 'z' }], {
   getName: () => { throw new Error('bad product name'); },

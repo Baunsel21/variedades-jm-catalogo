@@ -39,7 +39,7 @@ function isAllowedAdminOrigin(origin) {
     if (parsed.protocol === "https:" && parsed.origin === ADMIN_PREVIEW_ORIGIN) return true;
     return parsed.protocol === "http:" &&
       ["localhost", "127.0.0.1"].includes(parsed.hostname) &&
-      ["4173", "5173", "8080"].includes(parsed.port);
+      ["4173", "5173", "8080", "4180"].includes(parsed.port);
   } catch {
     return false;
   }

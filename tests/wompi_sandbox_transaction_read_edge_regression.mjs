@@ -13,6 +13,8 @@ assert.match(source, /EXPECTED_PROJECT_ID = "xfrxvpzmderenmudegqt"/);
 assert.match(source, /ALLOWED_ORIGINS = new Set<string>\(\[/);
 assert.match(source, /"https:\/\/xfrxvpzmderenmudegqt\.supabase\.co"/);
 assert.match(source, /"https:\/\/8765-iruz6enbbvbz3yret8sx2-a320424f\.us3\.manus\.computer"/);
+assert.match(source, /"http:\/\/localhost:4180"/);
+assert.match(source, /"http:\/\/127\.0\.0\.1:4180"/);
 assert.doesNotMatch(source, /https:\/\/sirevya\.com\.co/);
 assert.doesNotMatch(source, /https:\/\/[^"\s]*\.manus\.space/);
 assert.match(source, /https:\/\/sandbox\.wompi\.co\/v1\/transactions\//);
@@ -49,6 +51,7 @@ const ORDER = "SBX-74245C28357F4FBE87122F72736A7C39";
 const CHECKOUT = "616ef5f2-69a4-41da-8599-40715c58db02";
 const ORIGIN = "https://xfrxvpzmderenmudegqt.supabase.co";
 const PANEL_ORIGIN = "https://8765-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer";
+const PRIVATE_ADMIN_ORIGINS = ["http://localhost:4180", "http://127.0.0.1:4180"];
 const PROJECT_URL = "https://xfrxvpzmderenmudegqt.supabase.co";
 let calls, isAdmin, userStatus, provider, throwProvider, local;
 const res = (status, data) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
@@ -145,6 +148,21 @@ assert.equal(response.status, 200);
 assert.equal(response.headers.get("access-control-allow-origin"), PANEL_ORIGIN);
 assert.equal(response.headers.get("access-control-allow-methods"), "POST, OPTIONS");
 assert.equal(calls.length, 0);
+for (const origin of PRIVATE_ADMIN_ORIGINS) {
+  reset();
+  response = await handler(new Request("https://edge.local/lookup", { method: "OPTIONS", headers: { origin } }));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("access-control-allow-origin"), origin);
+  assert.equal(response.headers.get("access-control-allow-methods"), "POST, OPTIONS");
+  assert.equal(calls.length, 0, "private-admin preflight must not call Supabase or Wompi");
+}
+for (const origin of ["http://localhost:4181", "http://127.0.0.1:4181"]) {
+  reset();
+  response = await handler(new Request("https://edge.local/lookup", { method: "OPTIONS", headers: { origin } }));
+  assert.equal(response.status, 403);
+  assert.equal(response.headers.get("access-control-allow-origin"), null);
+  assert.equal(calls.length, 0);
+}
 
 // Direct transaction-ID lookup uses the one documented commerce Sandbox endpoint.
 reset();

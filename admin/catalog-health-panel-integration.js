@@ -113,12 +113,33 @@
       getCode: product => product?.code ?? product?.sku ?? product?.reference,
       getPrice: product => product?.sale_price ?? product?.price,
       getCategory: product => product?.category ?? product?.category_name ?? product?.category_id,
-      getImageUrls: product => [
-        product?.image_url,
-        product?.image_path,
-        product?.images,
-        product?.gallery
-      ],
+      getImageUrls(product) {
+        const urls = [];
+        const collect = value => {
+          if (typeof value === 'string') {
+            const text = value.trim();
+            if (!text) return;
+            if ((text.startsWith('[') || text.startsWith('{')) && text.length < 200000) {
+              try { collect(JSON.parse(text)); return; } catch (_) {}
+            }
+            try {
+              const mapped = typeof global.getImageUrl === 'function' ? global.getImageUrl(text) : text;
+              urls.push(String(mapped || text).trim());
+            } catch (_) { urls.push(text); }
+            return;
+          }
+          if (Array.isArray(value)) {
+            value.forEach(collect);
+            return;
+          }
+          if (value && typeof value === 'object') {
+            collect(value.url ?? value.image_url ?? value.image_path ?? value.path ?? value.src);
+          }
+        };
+        [product?.image_url, product?.image_path, product?.images, product?.gallery,
+          product?.image_paths, product?.product_images].forEach(collect);
+        return [...new Set(urls.filter(Boolean))];
+      },
       getStock(product) {
         if (typeof global.availableQuantity === 'function') return global.availableQuantity(product);
         if (product?.availableQuantity !== undefined && product?.availableQuantity !== null) return product.availableQuantity;

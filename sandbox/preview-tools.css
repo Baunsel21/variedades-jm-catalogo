@@ -1,0 +1,24 @@
+.sirevya-preview-tools-link {
+  position: fixed;
+  z-index: 80;
+  left: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  min-height: 39px;
+  align-items: center;
+  padding: 8px 13px;
+  border: 1px solid #ead6dd;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .97);
+  color: #7b1730;
+  box-shadow: 0 6px 18px rgba(65, 15, 34, .12);
+  font: 750 11px/1.2 Inter, system-ui, sans-serif;
+  text-decoration: none;
+}
+.sirevya-preview-tools-link:hover { background: #fff5f7; }
+.sirevya-preview-tools-link:focus-visible { outline: 3px solid #c77b91; outline-offset: 3px; }
+
+body.sirevya-homepage-demo-mode #inicio #error { display:none !important; }
+@media (max-width:760px) {
+  .sirevya-preview-tools-link { position:relative; left:auto; bottom:auto; margin:10px 11px; }
+}

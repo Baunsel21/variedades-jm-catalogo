@@ -447,6 +447,21 @@ test("blocks disallowed browser origins before preflight succeeds", async () => 
   assert.equal((await responseJson(response)).error, "ORIGIN_NOT_ALLOWED");
 });
 
+test("allows only the exact private admin loopback port for local R2 operations", async () => {
+  const env = envWith().env;
+  for (const origin of ["http://localhost:4180", "http://127.0.0.1:4180"]) {
+    const response = await invoke(request("/health", { method: "OPTIONS", origin }), env);
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get("access-control-allow-origin"), origin);
+  }
+  for (const origin of ["http://localhost:4181", "http://127.0.0.1:4181", "https://localhost:4180"]) {
+    const response = await invoke(request("/health", { method: "OPTIONS", origin }), env);
+    assert.equal(response.status, 403);
+    assert.equal(response.headers.get("access-control-allow-origin"), null);
+    assert.equal((await responseJson(response)).error, "ORIGIN_NOT_ALLOWED");
+  }
+});
+
 test("rejects sibling preview subdomains instead of allowing a wildcard Pages origin", async () => {
   const response = await invoke(request("/health", {
     method: "OPTIONS",

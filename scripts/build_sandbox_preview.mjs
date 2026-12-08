@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const root = process.cwd();
 const source = path.join(root, 'sandbox');
@@ -53,8 +54,70 @@ if (!(await exists(path.join(source, 'index.html')))) {
 await fs.rm(output, { recursive: true, force: true });
 await copySafeTree(source, output);
 
+const previewHealthAssets = [
+  ['admin/catalog-health-panel.js', 'catalog-health-panel.js'],
+  ['admin/catalog-health-panel.css', 'catalog-health-panel.css']
+];
+for (const [from, to] of previewHealthAssets) {
+  const sourcePath = path.join(root, from);
+  if (!(await exists(sourcePath))) throw new Error('Required read-only catalog panel asset is missing: ' + from);
+  await fs.copyFile(sourcePath, path.join(output, to));
+}
+
+const previewPwaAssets = [
+  ['assets/pwa/icon-192.png', 'assets/pwa/icon-192.png'],
+  ['assets/pwa/icon-512.png', 'assets/pwa/icon-512.png']
+];
+for (const [from, to] of previewPwaAssets) {
+  const sourcePath = path.join(root, from);
+  if (!(await exists(sourcePath))) throw new Error('Required local PWA icon is missing: ' + from);
+  const destination = path.join(output, to);
+  await fs.mkdir(path.dirname(destination), { recursive: true });
+  await fs.copyFile(sourcePath, destination);
+}
+
+const approvedHeroPath = path.join(output, 'assets', 'homepage-demo-hero.webp');
+const approvedHeroSha256 = '38f0f2177d6fea6ed415fbd258f310215003007c19399de2eb8bbc476b76e1c1';
+const approvedHeroHash = createHash('sha256').update(await fs.readFile(approvedHeroPath)).digest('hex');
+if (approvedHeroHash !== approvedHeroSha256) {
+  throw new Error('Sandbox preview hero does not match the final approved #168 asset');
+}
+
 const indexPath = path.join(output, 'index.html');
 let index = await fs.readFile(indexPath, 'utf8');
+index = index.replace(/<link\b[^>]*\brel=["'][^"']*\b(?:preconnect|dns-prefetch)\b[^"']*["'][^>]*>\s*/gi, '');
+index = index.replace(/<script\b[^>]*\bsrc=["']https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js[^"']*["'][^>]*>\s*<\/script>/gi, '');
+const supabaseClientInit = 'const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);';
+const offlineSupabaseClient = `const sb=(()=>{
+ const result=()=>({data:[],error:null,count:0,status:200,statusText:'OK'});
+ const makeQuery=()=>{
+  const query={
+   then(resolve,reject){return Promise.resolve(result()).then(resolve,reject)},
+   single(){return Promise.resolve({data:null,error:null})},
+   maybeSingle(){return Promise.resolve({data:null,error:null})}
+  };
+  return new Proxy(query,{get(target,key,receiver){
+   if(key in target||typeof key==='symbol')return Reflect.get(target,key,receiver);
+   return ()=>query;
+  }});
+ };
+ const channel=()=>{const value={on(){return value},subscribe(){return value},unsubscribe(){return Promise.resolve({error:null})}};return value};
+ return {
+  rpc:async()=>({data:null,error:null}),
+  from:()=>makeQuery(),
+  auth:{getSession:async()=>({data:{session:null},error:null}),getUser:async()=>({data:{user:null},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
+  channel
+ };
+})();`;
+if (!index.includes(supabaseClientInit)) {
+  throw new Error('Could not locate the Supabase client initializer to replace in the isolated preview');
+}
+index = index.replace(supabaseClientInit, offlineSupabaseClient);
+const supabaseKeyAssignments = index.match(/const SUPABASE_KEY="[^"]+";/g) || [];
+if (supabaseKeyAssignments.length !== 1) {
+  throw new Error('Could not safely redact the embedded Sandbox publishable key');
+}
+index = index.replace(supabaseKeyAssignments[0], 'const SUPABASE_KEY="preview-disabled";');
 if (!/<meta\s+name=["']sirevya-environment["']\s+content=["']sandbox["']/i.test(index)) {
   throw new Error('The isolated preview must retain the explicit Sandbox environment marker');
 }
@@ -66,17 +129,47 @@ if (!/<meta\s+name=["']theme-color["']\s+content=["']#[0-9a-f]{3,8}["']/i.test(i
   throw new Error('The Sandbox HTML must declare a theme-color meta tag');
 }
 index = index.replace(/(<meta\s+name=["']theme-color["']\s+content=["'])#[0-9a-f]{3,8}(["'])/i, '$1#7b1730$2');
+if (!index.includes('data-sirevya-preview-favicon')) {
+  index = index.replace('</head>', '  <link rel="icon" type="image/png" sizes="192x192" href="/assets/pwa/icon-192.png" data-sirevya-preview-favicon>\n</head>');
+}
+const previewCsp = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'none'; img-src 'self' data: blob:; form-action 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'";
+if (!/http-equiv=["']Content-Security-Policy["']/i.test(index)) {
+  index = index.replace('</head>', '  <meta http-equiv="Content-Security-Policy" content="' + previewCsp + '">\n</head>');
+}
+if (!index.includes('catalog-health-preview.html')) {
+  const bodyTag = index.match(/<body\b[^>]*>/i);
+  if (!bodyTag) throw new Error('Sandbox preview HTML must retain a body element for the isolated panel shortcut');
+  index = index.replace(bodyTag[0], bodyTag[0] + '\n  <a class="sirevya-preview-tools-link" href="/catalog-health-preview.html">Panel de salud · demo vacía</a>');
+}
+if (!index.includes('preview-tools.css')) {
+  index = index.replace('</head>', '  <link rel="stylesheet" href="/preview-tools.css" data-sirevya-preview-tools>\n</head>');
+}
 
 const referenceCssPath = path.join(output, 'storefront-reference-demo.css');
 const referenceJsPath = path.join(output, 'storefront-reference-demo.js');
 if (!(await exists(referenceCssPath)) || !(await exists(referenceJsPath))) {
   throw new Error('Sandbox visual reference CSS and JS must both be present in the isolated preview bundle');
 }
+let referenceRuntime = await fs.readFile(referenceJsPath, 'utf8');
+const referenceDemoGate = [
+  "    const host = String(window.location?.hostname || '');",
+  "    const query = new URLSearchParams(String(window.location?.search || ''));",
+  "    return host === 'sandbox-preview.sirevya-sandbox-preview.pages.dev'",
+  "      || query.get('visual-demo') === '1';"
+].join('\n');
+if (!referenceRuntime.includes(referenceDemoGate)) {
+  throw new Error('Could not locate the explicit Sandbox visual-reference gate');
+}
+referenceRuntime = referenceRuntime.replace(referenceDemoGate, '    return true;');
+await fs.writeFile(referenceJsPath, referenceRuntime, 'utf8');
 const priceFilterCssPath = path.join(output, 'catalog-price-filter.css');
 const priceFilterJsPath = path.join(output, 'catalog-price-filter.js');
 const priceFilterIntegrationPath = path.join(output, 'catalog-price-filter-integration.js');
 if (!(await exists(priceFilterCssPath)) || !(await exists(priceFilterJsPath)) || !(await exists(priceFilterIntegrationPath))) {
   throw new Error('Sandbox COP price filter module, stylesheet and catalog integration must all be present in the isolated preview bundle');
+}
+for (const file of ['catalog-health-preview.html', 'catalog-health-preview.js', 'catalog-health-preview.css', 'preview-tools.css', 'catalog-health-panel.js', 'catalog-health-panel.css']) {
+  if (!(await exists(path.join(output, file)))) throw new Error('Required isolated catalog health preview file missing: ' + file);
 }
 if (!index.includes('storefront-reference-demo.css')) {
   index = index.replace('</head>', '  <link rel="stylesheet" href="/storefront-reference-demo.css" data-sirevya-reference-demo>\n</head>');
@@ -111,11 +204,7 @@ const demoGate = [
   "const visualDemoRequested = isSandboxStorefrontPage()",
   "      && /(?:^|[?&])visual-demo=1(?:&|$)/.test(String(window.location?.search || ''));"
 ].join('\n');
-const isolatedDemoGate = [
-  "const visualDemoRequested = isSandboxStorefrontPage()",
-  "      && (window.location?.hostname === 'sandbox-preview.sirevya-sandbox-preview.pages.dev'",
-  "        || /(?:^|[?&])visual-demo=1(?:&|$)/.test(String(window.location?.search || '')));"
-].join('\n');
+const isolatedDemoGate = 'const visualDemoRequested = isSandboxStorefrontPage();';
 if (!homepageRuntime.includes(demoGate)) {
   throw new Error('Could not locate the explicit Sandbox visual-demo gate in the homepage runtime');
 }
@@ -139,6 +228,7 @@ await fs.writeFile(path.join(output, '_headers'), [
   '/*',
   '  X-Robots-Tag: noindex, nofollow, noarchive',
   '  X-Content-Type-Options: nosniff',
+  '  Content-Security-Policy: default-src \'self\'; script-src \'self\' \'unsafe-inline\'; style-src \'self\' \'unsafe-inline\'; font-src \'self\' data:; connect-src \'none\'; img-src \'self\' data: blob:; form-action \'none\'; frame-src \'none\'; object-src \'none\'; base-uri \'self\'',
   '  Referrer-Policy: strict-origin-when-cross-origin',
   '  Cache-Control: no-store',
   ''
@@ -153,14 +243,18 @@ async function collect(dir, prefix = '') {
   }
 }
 await collect(output);
+const privateCredentialPattern = /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\bsb_secret_[a-z0-9_-]+|\bsb_publishable_[a-z0-9_-]+|\bsk_live_[a-z0-9_-]+|\bwhsec_[a-z0-9_-]+|\bpub_prod_[a-z0-9_-]+|\bSUPABASE_SERVICE_ROLE_KEY\b/i;
 for (const relative of files) {
   if (!textExtensions.has(path.extname(relative).toLowerCase())) continue;
   const content = await fs.readFile(path.join(output, relative), 'utf8');
   if (content.includes('hnlbbtnfmbnbkcgegufa') || content.includes('sirevya.com.co')) {
     throw new Error('Production project/origin reference found in isolated preview file: ' + relative);
   }
+  if (privateCredentialPattern.test(content)) {
+    throw new Error('Private or production credential pattern found in isolated preview file: ' + relative);
+  }
 }
-const required = ['index.html', 'storefront-homepage.js', 'storefront-homepage.css', 'storefront-ruby.css', 'storefront-visual-polish.css', 'storefront-reference-demo.css', 'storefront-reference-demo.js', 'catalog-price-filter.css', 'catalog-price-filter.js', 'catalog-price-filter-integration.js', 'assets/reference-demo/reference-hero-model.webp', 'assets/reference-demo/category-product-atlas.webp', 'manifest.webmanifest', 'robots.txt', '_headers'];
+const required = ['index.html', 'storefront-homepage.js', 'storefront-homepage.css', 'storefront-ruby.css', 'storefront-visual-polish.css', 'storefront-reference-demo.css', 'storefront-reference-demo.js', 'homepage-controls-preview.html', 'homepage-controls-preview.css', 'homepage-controls-preview.js', 'catalog-price-filter.css', 'catalog-price-filter.js', 'catalog-price-filter-integration.js', 'catalog-health-preview.html', 'catalog-health-preview.js', 'catalog-health-preview.css', 'catalog-health-panel.js', 'catalog-health-panel.css', 'preview-tools.css', 'assets/homepage-demo-hero.webp', 'assets/reference-demo/reference-hero-model.webp', 'assets/reference-demo/category-product-atlas.webp', 'assets/pwa/icon-192.png', 'assets/pwa/icon-512.png', 'manifest.webmanifest', 'robots.txt', '_headers'];
 for (const file of required) {
   if (!files.includes(file)) throw new Error('Required Sandbox preview file missing: ' + file);
 }

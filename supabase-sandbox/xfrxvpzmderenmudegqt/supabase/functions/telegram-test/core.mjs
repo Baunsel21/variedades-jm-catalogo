@@ -2,6 +2,9 @@
 const AUTHORIZED_SANDBOX_ORIGINS = new Set([
   "https://8767-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer",
   "https://8768-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer",
+  "https://8799-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer",
+  "http://localhost:4180",
+  "http://127.0.0.1:4180",
 ]);
 const SANDBOX_PROJECT_URL = "https://xfrxvpzmderenmudegqt.supabase.co";
 const MAX_BODY_CHARS = 1024;

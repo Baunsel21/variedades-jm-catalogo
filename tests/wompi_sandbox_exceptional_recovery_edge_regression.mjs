@@ -36,6 +36,7 @@ const { handler } = await import(pathToFileURL(file).href);
 const ADMIN = "0b0a0c0d-0000-4000-8000-000000000001";
 const TX = "SBXTX-SYNTH-1";
 const REF = "SBX-" + "A".repeat(32);
+const PRIVATE_ADMIN_ORIGINS = ["http://localhost:4180", "http://127.0.0.1:4180"];
 let calls;
 let wompi;
 let isAdmin;
@@ -64,7 +65,7 @@ const okBody = { transaction_id: TX, order_reference: REF, confirm_exceptional_r
 let r;
 
 // 0. CORS preflight: exact Sandbox origins are allowed; arbitrary origins stay denied.
-for (const origin of ["https://sirevya.com.co", "https://8765-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer"]) {
+for (const origin of ["https://sirevya.com.co", "https://8765-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer", ...PRIVATE_ADMIN_ORIGINS]) {
   reset();
   r = await handler(new Request("https://edge.local/fn", { method: "OPTIONS", headers: {
     origin, "access-control-request-method": "POST", "access-control-request-headers": "authorization, apikey, content-type, x-client-info",
@@ -81,6 +82,13 @@ r = await handler(new Request("https://edge.local/fn", { method: "OPTIONS", head
 assert.equal(r.status, 403);
 assert.equal(r.headers.get("Access-Control-Allow-Origin"), null);
 assert.equal(calls.length, 0, "rejected preflight must have no side effects");
+for (const origin of ["http://localhost:4181", "http://127.0.0.1:4181"]) {
+  reset();
+  r = await handler(new Request("https://edge.local/fn", { method: "OPTIONS", headers: { origin } }));
+  assert.equal(r.status, 403);
+  assert.equal(r.headers.get("Access-Control-Allow-Origin"), null);
+  assert.equal(calls.length, 0, "unlisted loopback ports must remain denied");
+}
 
 // 1. Happy path: GET by ID to Wompi Sandbox, sanitised evidence to the RPC.
 reset();
@@ -102,6 +110,14 @@ assert.equal(sent.p_provider.amount_in_cents, 600000);
 assert.ok(!("customer_email" in sent.p_provider) && !("payment_method" in sent.p_provider), "no PII forwarded");
 assert.ok(!JSON.stringify(out).includes("prv_test"), "key never echoed");
 assert.ok(calls.indexOf(wompiCall) < calls.indexOf(rpcCall), "provider read happens before RPC");
+for (const origin of PRIVATE_ADMIN_ORIGINS) {
+  reset();
+  r = await handler(req(okBody, { origin }));
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("Access-Control-Allow-Origin"), origin);
+  assert.ok(calls.some((c) => c.url.startsWith("https://sandbox.wompi.co/")));
+  assert.ok(calls.some((c) => c.url.includes("recover_storefront_wompi_exceptional_approved_sandbox")));
+}
 
 // 2. Wrong origin, missing session, non-admin, bad body, non-test key, wrong project: no Wompi call, no RPC.
 const noSideEffects = () => assert.ok(!calls.some((c) => c.url.includes("wompi.co") || c.url.includes("recover_storefront")));
