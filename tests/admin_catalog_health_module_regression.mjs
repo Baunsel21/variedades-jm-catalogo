@@ -40,8 +40,8 @@ assert.equal(report.counts.missing_image, 2);
 assert.equal(report.counts.missing_category, 1);
 assert.equal(report.counts.duplicate_code, 2,
   'all records sharing a normalized duplicate SKU are flagged');
-assert.equal(report.needsReview, 3,
-  'records with at least one issue are counted once in the review total');
+assert.equal(report.needsReview, 4,
+  'every product in a duplicate-SKU group is flagged for review');
 assert.equal(report.healthy, 0);
 assert.equal(report.healthPercent, 0);
 assert.equal(JSON.stringify(products), original,
