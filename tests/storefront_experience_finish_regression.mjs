@@ -8,6 +8,7 @@ const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
 const css = read('sandbox/storefront-experience-finish.css');
 const commerceCss = read('sandbox/storefront-commerce-unified.css');
 const storefront = read('sandbox/index.html');
+const homepage = read('sandbox/storefront-homepage.js');
 const builder = read('scripts/build_sandbox_commerce.mjs');
 const runtimeSource = read('sandbox/storefront-back-to-top.js');
 
@@ -29,6 +30,16 @@ assert.match(css, /#cartBar \.cartItems \{[^}]*max-height: none !important;/,
   'the cart item list must be allowed to use the available drawer height');
 assert.match(css, /\.filterPanel:not\(\[hidden\]\) \{/ ,
   'the finish layer must not override the native hidden state of the filter panel');
+assert.match(css, /min-height: clamp\(455px, 122vw, 640px\)/,
+  'the mobile hero must use the taller, full-bleed reference proportion');
+assert.match(css, /#homepageFeaturedCategories[\s\S]*?#homepageCategoryTiles/,
+  'featured category cards must remain directly below the homepage hero');
+assert.match(css, /#favoritesOnlyToggle[\s\S]*?display: none !important/,
+  'favorites controls must be removed from the customer-facing experience');
+assert.doesNotMatch(storefront, /id="favoritesOnlyToggle"|class="productFavoriteButton"/,
+  'the public catalog must not render favorite controls');
+assert.doesNotMatch(homepage, /homepage-favorite-button|['"]favorites['"]/,
+  'homepage product cards and editorial sections must not expose favorites');
 assert.match(css, /@media \(max-width: 760px\)/);
 assert.match(css, /@media \(max-width: 420px\)/);
 assert.match(css, /prefers-reduced-motion: reduce/);
