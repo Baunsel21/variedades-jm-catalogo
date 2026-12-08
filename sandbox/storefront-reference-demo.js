@@ -15,6 +15,70 @@
     node.replaceChildren(document.createTextNode(first), document.createElement('br'), document.createTextNode(second));
   }
 
+  function setDemoStatus(root, message) {
+    const status = root?.querySelector('#homepageDemoStatus');
+    if (status) status.textContent = message;
+  }
+
+  function addDemoHeader(root) {
+    if (!root || root.querySelector('.homepage-demo-header')) return;
+    const header = document.createElement('header');
+    header.className = 'homepage-demo-header';
+    header.innerHTML = [
+      '<a class="homepage-demo-header-brand" href="#inicio" aria-label="Sirevya, inicio">',
+      '<strong>Sirevya</strong><small>TU ESTILO, NUESTRA PASIÓN</small></a>',
+      '<label class="homepage-demo-header-search"><span class="sr-only">Buscar productos</span>',
+      '<input type="search" id="homepageDemoSearch" placeholder="Buscar productos..." autocomplete="off" aria-label="Buscar productos en la vista previa">',
+      '<button type="button" data-demo-search-focus aria-label="Enfocar búsqueda"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button></label>',
+      '<div class="homepage-demo-header-actions">',
+      '<button type="button" data-demo-header-favorites aria-label="Ver favoritos de demostración">♡<span id="demoFavoriteCount">0</span></button>',
+      '<button type="button" data-demo-header-cart aria-label="Carrito de demostración"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"></path><path d="M8 8V6a4 4 0 0 1 8 0v2"></path></svg><span>0</span></button>',
+      '</div>'
+    ].join('');
+    const notice = root.querySelector('#homepageVisualDemoNotice');
+    if (notice) notice.insertAdjacentElement('afterend', header);
+    else root.insertBefore(header, root.firstChild);
+
+    const search = header.querySelector('#homepageDemoSearch');
+    search?.addEventListener('input', () => {
+      const term = search.value.trim();
+      setDemoStatus(root, term
+        ? 'La búsqueda “' + term + '” se conectará al catálogo real cuando se integren los productos autorizados.'
+        : 'Vista de diseño de referencia. El catálogo comercial se conectará desde el administrador.');
+    });
+    header.addEventListener('click', event => {
+      const searchButton = event.target.closest('[data-demo-search-focus]');
+      if (searchButton) {
+        search?.focus();
+        return;
+      }
+      if (event.target.closest('[data-demo-header-favorites]')) {
+        const firstCard = root.querySelector('.homepage-demo-product-card');
+        firstCard?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+        setDemoStatus(root, 'Los corazones de esta vista son demostrativos y no se guardan en la cuenta.');
+        return;
+      }
+      if (event.target.closest('[data-demo-header-cart]')) {
+        setDemoStatus(root, 'El carrito se activará cuando el catálogo comercial y el inventario estén conectados.');
+      }
+    });
+  }
+
+  function updateDemoTicker() {
+    const lines = [
+      'Compra segura',
+      'Envíos a toda Colombia',
+      'Pago contra entrega en ciudades habilitadas'
+    ];
+    document.querySelectorAll('.jmTickerSequence').forEach(sequence => {
+      sequence.replaceChildren(...lines.map(label => {
+        const span = document.createElement('span');
+        span.textContent = label;
+        return span;
+      }));
+    });
+  }
+
   function addTopNavigation(root) {
     if (!root || root.querySelector('.homepage-demo-top-nav')) return;
     const nav = document.createElement('nav');
@@ -29,7 +93,9 @@
       '<button type="button" data-demo-top-target="homepage-section-special_offers">Ofertas</button>',
       '</div>'
     ].join('');
-    root.insertBefore(nav, root.firstChild);
+    const header = root.querySelector('.homepage-demo-header');
+    if (header) header.insertAdjacentElement('afterend', nav);
+    else root.insertBefore(nav, root.firstChild);
     nav.addEventListener('click', event => {
       const button = event.target.closest('[data-demo-top-target]');
       if (!button) return;
@@ -102,39 +168,41 @@
       Array.from({ length: 4 }, (_, index) => '<article class="homepage-demo-product-card"><span class="homepage-demo-product-art homepage-demo-product-art--new-' + index + '" role="img" aria-label="Espacio de fotografía pendiente"></span><span class="homepage-demo-product-copy"><strong>Nueva referencia</strong><small>Fotografía pendiente</small><span>Precio por configurar</span></span></article>').join(''),
       '</div>'
     ].join('');
-    editorial.appendChild(section);
+    const offers = document.getElementById('homepage-section-special_offers');
+    if (offers) editorial.insertBefore(section, offers);
+    else editorial.appendChild(section);
   }
 
   function completeProductRails(root) {
     if (!root) return;
+    const sampleNames = {
+      best_sellers: ['Corset moldeador', 'Body encaje', 'Body control', 'Corset clásico'],
+      promotions: ['Selección especial', 'Estilo rubí', 'Favoritos Sirevya', 'Edición limitada'],
+      new_arrivals: ['Nueva silueta', 'Nuevo diseño', 'Nueva colección', 'Nueva referencia'],
+      special_offers: ['Oportunidad especial', 'Selección de temporada', 'Últimas referencias', 'Oferta destacada']
+    };
     root.querySelectorAll('.homepage-demo-product-list').forEach(list => {
       const first = list.querySelector('.homepage-demo-product-card');
       if (!first) return;
-      Array.from(list.children).forEach((card, index) => {
+      const sectionKey = list.closest('[data-home-section]')?.dataset.homeSection || 'best_sellers';
+      const names = sampleNames[sectionKey] || sampleNames.best_sellers;
+      while (list.children.length < 4) list.appendChild(first.cloneNode(true));
+      Array.from(list.children).slice(0, 4).forEach((card, index) => {
         const art = card.querySelector('.homepage-demo-product-art');
-        if (art) art.className = 'homepage-demo-product-art homepage-demo-product-art--reference-' + index;
-      });
-      while (list.children.length < 4) {
-        const cloneIndex = list.children.length;
-        const clone = first.cloneNode(true);
-        const cloneArt = clone.querySelector('.homepage-demo-product-art');
-        if (cloneArt) {
-          cloneArt.className = 'homepage-demo-product-art homepage-demo-product-art--reference-' + cloneIndex;
-          cloneArt.setAttribute('aria-label', 'Ilustración de referencia, fotografía comercial pendiente');
+        if (art) {
+          art.className = 'homepage-demo-product-art homepage-demo-product-art--reference-' + (index % 4);
+          art.setAttribute('aria-label', 'Imagen de referencia de moda íntima; no representa inventario disponible');
         }
-        const copy = clone.querySelector('.homepage-demo-product-copy');
+        const copy = card.querySelector('.homepage-demo-product-copy');
         if (copy) {
           const strong = copy.querySelector('strong');
           const small = copy.querySelector('small');
           const price = copy.querySelector('span');
-          if (strong) strong.textContent = 'Referencia por vincular';
-          if (small) small.textContent = 'Imagen comercial pendiente';
+          if (strong) strong.textContent = names[index];
+          if (small) small.textContent = 'Imagen de referencia · producto por vincular';
           if (price) price.textContent = 'Precio por configurar';
         }
-        const art = clone.querySelector('.homepage-demo-product-art');
-        if (art) art.setAttribute('aria-label', 'Espacio ilustrativo sin producto real');
-        list.appendChild(clone);
-      }
+      });
     });
   }
 
@@ -160,6 +228,12 @@
       favorite.setAttribute('aria-pressed', String(active));
       favorite.textContent = active ? '♥' : '♡';
       favorite.setAttribute('aria-label', active ? 'Quitar de favoritos de demostración' : 'Agregar a favoritos de demostración');
+      const count = root.querySelectorAll('[data-demo-favorite][aria-pressed="true"]').length;
+      const countNode = root.querySelector('#demoFavoriteCount');
+      if (countNode) countNode.textContent = String(count);
+      setDemoStatus(root, active
+        ? 'Agregaste esta tarjeta a los favoritos temporales de la vista previa.'
+        : 'Quitaste esta tarjeta de los favoritos temporales de la vista previa.');
     });
   }
 
@@ -170,11 +244,14 @@
     if (root.dataset.referenceLayoutApplied === 'true') return;
     root.dataset.referenceLayoutApplied = 'true';
     document.body.classList.add('sirevya-reference-layout');
-
+    updateDemoTicker();
+    addDemoHeader(root);
     addTopNavigation(root);
 
     const hero = root.querySelector('.homepage-demo-slide');
     if (hero) {
+      const heroImage = hero.querySelector('.homepage-demo-hero-image');
+      if (heroImage) heroImage.src = '/sandbox/assets/reference-demo/reference-hero-model.webp';
       const heading = hero.querySelector('.homepage-slide-copy h2');
       setHeading(heading, 'Moda íntima', 'que realza tu estilo');
       const paragraph = hero.querySelector('.homepage-slide-copy p');
