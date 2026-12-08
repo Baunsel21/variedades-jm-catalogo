@@ -658,3 +658,252 @@ body.sirevya-reference-layout .homepage-demo-favorite:focus-visible {
 @media (prefers-reduced-motion:reduce) {
   body.sirevya-reference-layout .homepage-demo-favorite { transition:none; }
 }
+
+
+/* True storefront header, image crops and product-card photography from the owner-approved reference mockup.
+   All imagery is confined to the explicit, non-commercial Sandbox demo. */
+body.sirevya-homepage-demo-mode .top {
+  display:none !important;
+}
+body.sirevya-homepage-demo-mode .jmTicker {
+  border:0;
+  border-radius:0;
+  background:linear-gradient(90deg,#690e29,#8d1738 55%,#6d102c);
+  color:#fff;
+  box-shadow:none;
+}
+body.sirevya-homepage-demo-mode .jmTickerTrack,
+body.sirevya-homepage-demo-mode .jmTickerSequence,
+body.sirevya-homepage-demo-mode .jmTickerSequence span {
+  color:#fff;
+  font-size:11px;
+  font-weight:650;
+}
+body.sirevya-reference-layout .homepage-demo-header {
+  display:grid;
+  grid-template-columns:minmax(150px,205px) minmax(190px,1fr) auto;
+  align-items:center;
+  gap:22px;
+  margin:0 0 12px;
+  padding:3px 2px 8px;
+}
+body.sirevya-reference-layout .homepage-demo-header-brand {
+  display:flex;
+  min-width:0;
+  flex-direction:column;
+  align-items:flex-start;
+  color:#5b1024;
+  text-decoration:none;
+}
+body.sirevya-reference-layout .homepage-demo-header-brand strong {
+  color:#5b1024;
+  font:500 clamp(30px,3vw,39px)/.95 Georgia,'Times New Roman',serif;
+  letter-spacing:-1.3px;
+}
+body.sirevya-reference-layout .homepage-demo-header-brand small {
+  margin-top:5px;
+  color:#756a70;
+  font:750 8px/1.2 Inter,system-ui,sans-serif;
+  letter-spacing:.18em;
+}
+body.sirevya-reference-layout .homepage-demo-header-search {
+  position:relative;
+  display:flex;
+  width:100%;
+  min-width:0;
+  align-items:center;
+}
+body.sirevya-reference-layout .homepage-demo-header-search input {
+  width:100%;
+  min-width:0;
+  min-height:43px;
+  box-sizing:border-box;
+  padding:10px 48px 10px 16px;
+  border:1px solid #e7dce0;
+  border-radius:999px;
+  outline:none;
+  background:#fff;
+  color:#2b2830;
+  box-shadow:0 2px 8px rgba(43,40,48,.045);
+  font:400 13px/1.2 Inter,system-ui,sans-serif;
+}
+body.sirevya-reference-layout .homepage-demo-header-search input::placeholder { color:#91858b; }
+body.sirevya-reference-layout .homepage-demo-header-search input:focus-visible {
+  border-color:#7b1730;
+  outline:2px solid rgba(123,23,48,.15);
+  outline-offset:2px;
+}
+body.sirevya-reference-layout .homepage-demo-header-search button {
+  position:absolute;
+  right:5px;
+  display:grid;
+  width:35px;
+  height:35px;
+  place-items:center;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  color:#7b1730;
+  cursor:pointer;
+}
+body.sirevya-reference-layout .homepage-demo-header-search svg {
+  width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+body.sirevya-reference-layout .homepage-demo-header-actions {
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+body.sirevya-reference-layout .homepage-demo-header-actions button {
+  position:relative;
+  display:grid;
+  min-width:38px;
+  min-height:40px;
+  place-items:center;
+  border:0;
+  background:transparent;
+  color:#7b1730;
+  font:400 28px/1 Georgia,serif;
+  cursor:pointer;
+}
+body.sirevya-reference-layout .homepage-demo-header-actions button span {
+  position:absolute;
+  top:0;
+  right:-2px;
+  display:grid;
+  min-width:17px;
+  height:17px;
+  place-items:center;
+  border-radius:50%;
+  padding:0 4px;
+  background:#7b1730;
+  color:#fff;
+  font:750 9px/1 Inter,system-ui,sans-serif;
+}
+body.sirevya-reference-layout .homepage-demo-header-actions button svg {
+  width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+body.sirevya-reference-layout .homepage-demo-header-actions button:focus-visible,
+body.sirevya-reference-layout .homepage-demo-header-search button:focus-visible {
+  outline:3px solid #c77b91;
+  outline-offset:2px;
+}
+body.sirevya-reference-layout .homepage-demo-slide .homepage-demo-hero-image {
+  position:absolute;
+  top:0;
+  right:0;
+  left:auto;
+  width:49%;
+  height:100%;
+  object-fit:cover;
+  object-position:center 40%;
+  opacity:1;
+}
+body.sirevya-reference-layout .homepage-demo-slide .homepage-slide-shade {
+  background:linear-gradient(90deg,
+    #f7e7eb 0%,
+    rgba(247,231,235,.98) 35%,
+    rgba(247,231,235,.88) 47%,
+    rgba(247,231,235,.18) 64%,
+    rgba(247,231,235,0) 82%);
+}
+body.sirevya-reference-layout .homepage-demo-category-art {
+  background-image:url('/sandbox/assets/reference-demo/category-product-atlas.webp');
+  background-size:200% 200%;
+  background-repeat:no-repeat;
+}
+body.sirevya-reference-layout .homepage-demo-art--corsets { background-position:0% 0%; }
+body.sirevya-reference-layout .homepage-demo-art--lenceria { background-position:100% 0%; }
+body.sirevya-reference-layout .homepage-demo-art--bodys { background-position:0% 100%; }
+body.sirevya-reference-layout .homepage-demo-art--conjuntos { background-position:100% 100%; }
+body.sirevya-reference-layout .homepage-demo-category-art::before,
+body.sirevya-reference-layout .homepage-demo-category-art::after,
+body.sirevya-reference-layout .homepage-demo-category-art i,
+body.sirevya-reference-layout .homepage-demo-category-art b {
+  display:none !important;
+}
+body.sirevya-reference-layout .homepage-demo-product-art {
+  background-image:url('/sandbox/assets/reference-demo/category-product-atlas.webp');
+  background-size:200% 200%;
+  background-repeat:no-repeat;
+}
+body.sirevya-reference-layout .homepage-demo-product-art::before,
+body.sirevya-reference-layout .homepage-demo-product-art::after {
+  display:none !important;
+}
+body.sirevya-reference-layout .homepage-demo-product-art--reference-0 { background-position:0% 0%; }
+body.sirevya-reference-layout .homepage-demo-product-art--reference-1 { background-position:100% 0%; }
+body.sirevya-reference-layout .homepage-demo-product-art--reference-2 { background-position:0% 100%; }
+body.sirevya-reference-layout .homepage-demo-product-art--reference-3 { background-position:100% 100%; }
+body.sirevya-reference-layout .homepage-demo-product-copy strong {
+  font-size:11px;
+}
+body.sirevya-reference-layout .homepage-demo-product-copy span {
+  color:#7b1730;
+  font-size:12px;
+  font-weight:850;
+}
+body.sirevya-reference-layout .homepage-demo-product-card {
+  border-radius:13px;
+}
+body.sirevya-reference-layout .homepage-demo-product-art {
+  aspect-ratio:1 / 1.02;
+}
+body.sirevya-reference-layout .sr-only,
+body.sirevya-reference-layout .homepage-demo-header-search .sr-only {
+  position:absolute;
+  width:1px;height:1px;
+  padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0,0,0,0);
+  white-space:nowrap;border:0;
+}
+@media (max-width:760px) {
+  body.sirevya-reference-layout .homepage-demo-header {
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:9px 12px;
+    margin-bottom:9px;
+    padding:4px 3px 7px;
+  }
+  body.sirevya-reference-layout .homepage-demo-header-brand strong {
+    font-size:30px;
+  }
+  body.sirevya-reference-layout .homepage-demo-header-brand small {
+    font-size:7px;
+    letter-spacing:.13em;
+  }
+  body.sirevya-reference-layout .homepage-demo-header-search {
+    grid-column:1 / -1;
+    grid-row:2;
+  }
+  body.sirevya-reference-layout .homepage-demo-header-search input {
+    min-height:39px;
+    font-size:12px;
+  }
+  body.sirevya-reference-layout .homepage-demo-header-actions {
+    gap:4px;
+  }
+  body.sirevya-reference-layout .homepage-demo-header-actions button {
+    min-width:35px;
+    min-height:37px;
+    font-size:25px;
+  }
+  body.sirevya-reference-layout .homepage-demo-slide .homepage-demo-hero-image {
+    width:58%;
+    object-position:center 34%;
+  }
+  body.sirevya-reference-layout .homepage-demo-slide .homepage-slide-shade {
+    background:linear-gradient(90deg,
+      rgba(247,231,235,.99) 0%,
+      rgba(247,231,235,.96) 39%,
+      rgba(247,231,235,.76) 53%,
+      rgba(247,231,235,.10) 80%);
+  }
+  body.sirevya-reference-layout .homepage-demo-category-art {
+    height:clamp(118px,34vw,150px);
+  }
+  body.sirevya-reference-layout .homepage-demo-product-art {
+    aspect-ratio:1 / 1.08;
+  }
+}
