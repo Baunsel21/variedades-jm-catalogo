@@ -567,6 +567,7 @@
     if (!root || !bannerRegion || !slider || !categoryRegion || !editorialRegion) return false;
 
     root.classList.add('homepage-visual-demo');
+    document.body?.classList?.add('sirevya-homepage-demo-mode');
     let notice = node('homepageVisualDemoNotice');
     if (!notice) {
       notice = document.createElement('p');
