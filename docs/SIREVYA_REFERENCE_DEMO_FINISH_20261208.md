@@ -1,0 +1,40 @@
+# Sirevya — acabado visual de referencia para Preview Sandbox
+
+Fecha: 8 de diciembre de 2026
+
+## Objetivo
+
+Acercar el modo DEMO del Preview aislado al modelo visual elegido por el propietario: Hero claro rosa/blush con texto vino, navegación de secciones, cuatro mosaicos de categorías (Corsets, Lencería, Bodys, Conjuntos), cuatro tarjetas por bloque y presentación responsive.
+
+## Archivos nuevos
+
+- sandbox/storefront-reference-demo.css
+- sandbox/storefront-reference-demo.js
+
+## Activación
+
+Estos recursos se inyectan únicamente en el artefacto raíz generado por scripts/build_sandbox_preview.mjs. No se añaden al storefront Production ni alteran el catálogo normal de /sandbox/.
+
+La lógica verifica el marcador meta sirevya-environment=sandbox y el origen de Preview aislado o el parámetro ?visual-demo=1. Solo entonces cambia texto y etiquetas de la vista DEMO; no crea registros ni modifica Supabase.
+
+## Qué cambia visualmente
+
+- Hero con fondo claro, texto color vino, mensaje “Moda íntima que realza tu estilo” y CTA rubí.
+- Categorías de referencia: Corsets, Lencería, Bodys y Conjuntos.
+- Barra de navegación de secciones: Más vendidos, Promociones, Novedades y Ofertas.
+- Nueva sección de Novedades en estado ilustrativo.
+- Cuatro tarjetas de muestra por bloque, sin SKU, precio o acciones de compra.
+- Ajustes de escritorio/móvil, foco visible y movimiento reducido.
+- El panel administrativo y sus HTML permanecen intactos; el editor original de portada se conserva.
+
+## Límite comercial
+
+Las tarjetas e ilustraciones son placeholders. No son fotografías de inventario real ni productos vendibles. La vista DEMO muestra “Precio por configurar” y no introduce carrito ni checkout. Para lograr una coincidencia fotográfica completa con la imagen de referencia, el administrador debe cargar las fotografías comerciales reales aprobadas y vincular categorías/productos existentes. No se copian productos, precios, stock, imágenes ni datos personales de Producción a Sandbox.
+
+## Validación
+
+El empaquetador verifica que los dos archivos existan, que queden incluidos en el bundle y que el HTML aislado los cargue. La regresión del empaquetado verifica los textos, CSS rubí, responsive y que no se añadan precios ni compra. El workflow que valida esta mejora es el de PR #162.
+
+## Seguridad
+
+No cambia checkout, pagos, Supabase, R2, Worker, Wompi, Telegram, pedidos, inventario, reservas, autenticación, secretos, Producción, Pages de Producción ni DNS. No hace despliegue automático. El Preview sigue noindex/nofollow.
