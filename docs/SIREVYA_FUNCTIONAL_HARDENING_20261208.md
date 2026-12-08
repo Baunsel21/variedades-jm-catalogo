@@ -75,4 +75,4 @@ La capa visual del Preview ahora incorpora controles funcionales adicionales en 
 
 Estos controles solo operan sobre tarjetas ilustrativas del Preview. No agregan productos reales, no inventan precios, no habilitan compra ni modifican carrito, inventario, cuenta o datos persistentes. El botón de carrito sigue siendo informativo hasta conectar el catálogo comercial real.
 
-Los nuevos cambios están cubiertos por tests/sandbox_preview_build_regression.mjs. El build y la verificación de seguridad del artefacto pasaron en run #48137503251; la suite de módulos del catálogo seguía ejecutándose al redactar esta actualización. Confirmar el resultado final de todos los checks antes de integrar.
+Los nuevos cambios están cubiertos por tests/sandbox_preview_build_regression.mjs. El build y la verificación de seguridad del artefacto pasaron en run #48137503251 (**SUCCESS**). La suite de módulos del catálogo pasó en run #48137503340 (**SUCCESS**). El push build #48137487567 también terminó **SUCCESS**; su job deploy quedó **SKIPPED** de forma intencional.
