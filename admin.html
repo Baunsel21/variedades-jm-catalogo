@@ -4886,7 +4886,7 @@ function reassignHiddenAdminVariants(){
  const hidden=source.filter(v=>!activeKeys.has(variantKey(v.color,v.size))&&adminVariantHasProtectedData(v));
  if(!hidden.length){alert('No hay variantes ocultas con stock, fotos o HEX pendientes de asignar.');return false}
  if(!activeRows.length){alert('Primero define los colores y tallas de destino. No se modificó el inventario.');return false}
- const moves=[];
+ const moves=[],plannedPhotoByTarget=new Map();
  for(const item of hidden){
   const options=activeRows.filter(target=>variantKey(target.color,target.size)!==variantKey(item.color,item.size));
   if(!options.length){alert('No hay combinaciones activas disponibles para reasignar '+(item.color||'sin color')+' / '+(item.size||'sin talla')+'. No se modificó nada.');return false}
@@ -4895,7 +4895,9 @@ function reassignHiddenAdminVariants(){
   const choice=Number(answer)-1;
   if(!Number.isInteger(choice)||!options[choice]){alert('Reasignación cancelada. No se modificó el inventario.');return false}
   const target=options[choice],existing=source.find(v=>variantKey(v.color,v.size)===variantKey(target.color,target.size));
-  if(existing?.image_path&&item.image_path&&existing.image_path!==item.image_path){alert('La combinación de destino ya tiene una fotografía distinta. Resuelve las dos fotos antes de trasladar esta variante; no se modificó nada.');return false}
+  const targetKey=variantKey(target.color,target.size),plannedPhoto=plannedPhotoByTarget.get(targetKey)||existing?.image_path||'';
+  if(plannedPhoto&&item.image_path&&plannedPhoto!==item.image_path){alert('La combinación de destino ya tiene otra fotografía o más de una variante de origen trae fotos distintas. Asigna cada foto manualmente antes de trasladar el stock; no se modificó nada.');return false}
+  if(item.image_path)plannedPhotoByTarget.set(targetKey,item.image_path);
   moves.push({from:item,to:target,existing});
  }
  const summary=moves.map(move=>(move.from.color||'Sin color')+' / '+(move.from.size||'Sin talla')+' → '+(move.to.color||'Sin color')+' / '+(move.to.size||'Sin talla')+' · '+(Number(move.from.stock)||0)+' unidades').join('\n');
