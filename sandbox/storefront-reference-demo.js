@@ -61,6 +61,7 @@
     }
     const hasActiveFilter = !!term || !!activeCategory || favoritesOnly;
     empty.hidden = !hasActiveFilter || visibleCards > 0;
+    root.dispatchEvent(new CustomEvent('sirevya:demo-filters-updated'));
     return { visibleCards, visibleCategories, term, activeCategory, favoritesOnly };
   }
 
@@ -280,6 +281,104 @@
     });
   }
 
+  function addCatalogToolbar(root, editorial) {
+    if (!root || !editorial || root.querySelector('.homepage-demo-catalog-toolbar')) return;
+    const toolbar = document.createElement('section');
+    toolbar.className = 'homepage-demo-catalog-toolbar';
+    toolbar.setAttribute('aria-label', 'Controles del catálogo de demostración');
+    toolbar.innerHTML = [
+      '<div class="homepage-demo-toolbar-heading"><strong>Explora el catálogo</strong><small>Filtros ilustrativos · sin inventario comercial</small></div>',
+      '<label><span>Categoría</span><select data-demo-toolbar-category><option value="">Todas</option><option value="corsets">Corsets</option><option value="lenceria">Lencería</option><option value="bodys">Bodys</option><option value="conjuntos">Conjuntos</option></select></label>',
+      '<label><span>Ordenar</span><select data-demo-toolbar-sort><option value="featured">Destacados</option><option value="name-asc">Nombre: A a Z</option><option value="name-desc">Nombre: Z a A</option><option value="category">Por categoría</option></select></label>',
+      '<button type="button" data-demo-clear-filters>Limpiar filtros</button>',
+      '<output data-demo-toolbar-count aria-live="polite">Tarjetas de muestra</output>'
+    ].join('');
+    const sectionNav = root.querySelector('.homepage-demo-section-nav');
+    if (sectionNav) sectionNav.insertAdjacentElement('afterend', toolbar);
+    else editorial.insertAdjacentElement('beforebegin', toolbar);
+
+    const categorySelect = toolbar.querySelector('[data-demo-toolbar-category]');
+    const sortSelect = toolbar.querySelector('[data-demo-toolbar-sort]');
+    const countOutput = toolbar.querySelector('[data-demo-toolbar-count]');
+    const cards = () => [...root.querySelectorAll('.homepage-demo-product-card')];
+
+    function sortCards() {
+      const mode = sortSelect?.value || 'featured';
+      root.querySelectorAll('.homepage-demo-product-list').forEach(list => {
+        const items = [...list.querySelectorAll('.homepage-demo-product-card')];
+        items.sort((a, b) => {
+          const nameA = a.querySelector('.homepage-demo-product-copy strong')?.textContent.trim() || '';
+          const nameB = b.querySelector('.homepage-demo-product-copy strong')?.textContent.trim() || '';
+          const categoryA = a.dataset.demoProductCategory || '';
+          const categoryB = b.dataset.demoProductCategory || '';
+          if (mode === 'name-asc') return nameA.localeCompare(nameB, 'es');
+          if (mode === 'name-desc') return nameB.localeCompare(nameA, 'es');
+          if (mode === 'category') return categoryA.localeCompare(categoryB, 'es') || nameA.localeCompare(nameB, 'es');
+          return Number(a.dataset.demoOriginalOrder || 0) - Number(b.dataset.demoOriginalOrder || 0);
+        });
+        items.forEach(item => list.appendChild(item));
+      });
+    }
+
+    function updateCount() {
+      const visible = cards().filter(card => !card.hidden).length;
+      if (countOutput) countOutput.textContent = visible + ' tarjetas visibles · demostración';
+    }
+
+    categorySelect?.addEventListener('change', () => {
+      root.dataset.demoActiveCategory = categorySelect.value;
+      root.dataset.demoFavoritesOnly = 'false';
+      const search = root.querySelector('#homepageDemoSearch');
+      if (search) search.value = '';
+      applyDemoFilters(root);
+      updateCount();
+      setDemoStatus(root, categorySelect.value
+        ? 'Filtro de categoría aplicado a tarjetas ilustrativas. No representa disponibilidad comercial.'
+        : 'Mostrando todas las categorías de demostración.');
+    });
+    sortSelect?.addEventListener('change', () => {
+      sortCards();
+      updateCount();
+      setDemoStatus(root, 'Orden visual actualizado. Las tarjetas siguen siendo ilustrativas y no representan inventario.');
+    });
+    toolbar.querySelector('[data-demo-clear-filters]')?.addEventListener('click', () => {
+      const search = root.querySelector('#homepageDemoSearch');
+      if (search) search.value = '';
+      if (categorySelect) categorySelect.value = '';
+      if (sortSelect) sortSelect.value = 'featured';
+      root.dataset.demoActiveCategory = '';
+      root.dataset.demoFavoritesOnly = 'false';
+      applyDemoFilters(root);
+      sortCards();
+      updateCount();
+      setDemoStatus(root, 'Filtros limpiados. Mostrando todas las tarjetas ilustrativas.');
+    });
+
+    cards().forEach((card, index) => {
+      if (!card.dataset.demoOriginalOrder) card.dataset.demoOriginalOrder = String(index);
+    });
+    root.addEventListener('sirevya:demo-filters-updated', updateCount);
+    updateCount();
+  }
+
+  function addBackToTop(root) {
+    if (!root || root.querySelector('[data-demo-back-to-top]')) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'homepage-demo-back-to-top';
+    button.dataset.demoBackToTop = 'true';
+    button.setAttribute('aria-label', 'Volver al inicio');
+    button.textContent = '↑';
+    button.hidden = true;
+    root.appendChild(button);
+    button.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+    window.addEventListener('scroll', () => {
+      button.hidden = window.scrollY < 480;
+    }, { passive: true });
+  }
+
   function addDemoFavorites(root) {
     if (!root) return;
     root.querySelectorAll('.homepage-demo-product-card').forEach((card, index) => {
@@ -456,6 +555,8 @@
     addSectionNav(root, editorial);
     completeProductRails(root);
     addDemoFavorites(root);
+    addCatalogToolbar(root, editorial);
+    addBackToTop(root);
 
     const status = root.querySelector('#homepageDemoStatus');
     if (status) status.textContent = 'Vista de diseño de referencia. Categorías, productos, fotografías y precios se vincularán desde el administrador antes de habilitar la tienda comercial.';
