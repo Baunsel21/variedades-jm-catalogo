@@ -1,0 +1,43 @@
+name: Sirevya storefront experience finish
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+      - sandbox/sirevya-preview-20261208
+    paths:
+      - 'sandbox/storefront-experience-finish.css'
+      - 'sandbox/storefront-back-to-top.js'
+      - 'sandbox/storefront-commerce-unified.css'
+      - 'sandbox/index.html'
+      - 'scripts/build_sandbox_commerce.mjs'
+      - 'tests/storefront_experience_finish_regression.mjs'
+      - 'tests/sandbox_commerce_integration_regression.mjs'
+      - '.github/workflows/storefront-experience-finish.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'sandbox/storefront-experience-finish.css'
+      - 'sandbox/storefront-back-to-top.js'
+      - 'sandbox/storefront-commerce-unified.css'
+      - 'sandbox/index.html'
+      - 'scripts/build_sandbox_commerce.mjs'
+      - 'tests/storefront_experience_finish_regression.mjs'
+      - 'tests/sandbox_commerce_integration_regression.mjs'
+      - '.github/workflows/storefront-experience-finish.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  experience-finish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Sirevya experience finish regression
+        run: node tests/storefront_experience_finish_regression.mjs
