@@ -64,4 +64,4 @@ for (const file of packagedFiles) {
     'no packaged text file may contain the Production project ID or public domain: ' + file);
 }
 
-console.log('PASS sandbox_preview_build_regression: isolated root paths, Sandbox-only Supabase, no Production origin, default visual demo, noindex headers, no private admin/recovery/env files, and complete visual assets.');
+console.log('PASS sandbox_preview_build_regression: isolated root paths, Sandbox-only Supabase, no Production origin, default visual demo, noindex headers, recursive private-file exclusion, no Production origin, and complete visual assets.');
