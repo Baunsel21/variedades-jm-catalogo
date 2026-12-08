@@ -25,6 +25,8 @@ for (const selector of [
   '.sirevya-back-to-top'
 ]) assert.ok(css.includes(selector), 'the finish layer must style ' + selector);
 
+assert.match(css, /#cartBar \.cartItems \{[^}]*max-height: none !important;/,
+  'the cart item list must be allowed to use the available drawer height');
 assert.match(css, /\.filterPanel:not\(\[hidden\]\) \{/ ,
   'the finish layer must not override the native hidden state of the filter panel');
 assert.match(css, /@media \(max-width: 760px\)/);
