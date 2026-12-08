@@ -24,6 +24,7 @@ const requestId = "00000000-0000-4000-8000-000000000001";
 const reference = `SBX-${"A".repeat(32)}`;
 const phoneHash = "a".repeat(64);
 const privatePreviewOrigin = "https://8768-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer";
+const commercePreviewOrigin = "https://4178-ij84orp74mv6432u9rco4-6435058c.us5.manus.computer";
 const fetchCalls = [];
 let checkoutHandler;
 
@@ -77,6 +78,10 @@ assert.equal(fetchCalls[0].path, "/rest/v1/rpc/cancel_storefront_wompi_checkout_
 assert.equal(fetchCalls[0].body.p_request_id, requestId);
 assert.equal(fetchCalls[0].body.p_reference, reference);
 assert.equal(fetchCalls[0].body.p_customer_phone_hash, phoneHash);
+const commerceAllowed = await checkoutHandler(cancelRequest(commercePreviewOrigin));
+assert.equal(commerceAllowed.status, 200, "the exact connected commerce Preview origin must be allowed");
+assert.equal((await commerceAllowed.json()).success, true);
+assert.equal(fetchCalls.length, 2, "the exact commerce Preview cancellation calls the owned RPC once");
 assert.equal(fetchCalls.some(call => call.origin.endsWith("wompi.co")), false, "the regression must not call Wompi");
 
 console.log("PASS: Sandbox cancel_request accepts only the exact private preview origin and still denies unrelated origins; only the Supabase RPC mock was used.");

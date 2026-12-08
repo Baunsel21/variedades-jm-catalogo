@@ -5,6 +5,12 @@ import vm from 'node:vm';
 
 const healthSource = fs.readFileSync(new URL('../admin/catalog-health-panel.js', import.meta.url), 'utf8');
 const adapterSource = fs.readFileSync(new URL('../admin/catalog-health-panel-integration.js', import.meta.url), 'utf8');
+assert.match(adapterSource, /typeof global\.getImageUrl === 'function' \? global\.getImageUrl\(text\) : text/,
+  'the integration must map cached R2 object paths through the admin’s existing Sandbox image URL helper');
+assert.match(adapterSource, /product\?\.image_paths, product\?\.product_images/,
+  'image health must include image references already present in the cached product rows');
+assert.doesNotMatch(adapterSource, /\bsb\.(?:from|rpc)\s*\(/,
+  'the health integration must not issue duplicate catalog queries');
 
 class FakeClassList {
   values = new Set();
@@ -17,6 +23,7 @@ class FakeElement {
     this.ownerDocument = ownerDocument;
     this.children = [];
     this.attributes = new Map();
+    this.dataset = Object.create(null);
     this.listeners = new Map();
     this.classList = new FakeClassList();
     this.parentNode = null;
@@ -99,6 +106,7 @@ function makeContext(environment, authorized) {
   const window = {
     document,
     console,
+    getImageUrl(value) { return String(value).startsWith('https://') ? value : `https://sirevya-images-sandbox.variedadesjm99.workers.dev/${String(value).replace(/^\/+/, '')}`; },
     openProduct(id) { opened.push(String(id)); },
     availableQuantity(product) { return Number(product.quantity); },
     renderProductos() { renderCount += 1; return Promise.resolve(true); }

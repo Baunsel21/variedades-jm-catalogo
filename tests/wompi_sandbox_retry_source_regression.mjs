@@ -38,6 +38,8 @@ assert.match(edge, /The original reservation TTL is never extended here/);
 // It records a human Dashboard check; it does not query Wompi or claim provider evidence.
 assert.match(admin, /EXPECTED_PROJECT_ID = "xfrxvpzmderenmudegqt"/);
 assert.match(admin, /WOMPI_ADMIN_ATTESTATION_RECORDED/);
+assert.match(admin, /"http:\/\/localhost:4180"/);
+assert.match(admin, /"http:\/\/127\.0\.0\.1:4180"/);
 assert.match(admin, /verify_storefront_wompi_no_transaction/);
 assert.match(admin, /is_store_admin/);
 assert.match(admin, /provider_response: false/);

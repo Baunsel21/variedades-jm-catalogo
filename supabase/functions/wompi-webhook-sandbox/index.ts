@@ -393,16 +393,47 @@ async function updateWompiWebhookInbox(
   try {
     const url = new URL(`${supabaseUrl}/rest/v1/storefront_wompi_webhook_inbox`);
     url.searchParams.set("event_key", `eq.${eventKey}`);
+    url.searchParams.set("select", "event_key,processing_state");
     if (patch.processing_state !== "processed") url.searchParams.set("processing_state", "neq.processed");
     const response = await fetch(url.toString(), {
       method: "PATCH",
-      headers: { ...supabaseHeaders(serviceRoleKey), Prefer: "return=minimal" },
+      headers: { ...supabaseHeaders(serviceRoleKey), Prefer: "return=representation" },
       body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }),
     });
-    return response.ok;
+    if (!response.ok) return false;
+    const updatedRows = await responseJson(response);
+    if (Array.isArray(updatedRows) && updatedRows.length === 1 &&
+        updatedRows[0]?.event_key === eventKey &&
+        updatedRows[0]?.processing_state === patch.processing_state) return true;
+
+    // A duplicate delivery may encounter an already-processed row excluded by
+    // processing_state=neq.processed. Accept that no-op only after reading the row.
+    if (patch.processing_state !== "processed" && Array.isArray(updatedRows) && updatedRows.length === 0) {
+      const verifyUrl = new URL(`${supabaseUrl}/rest/v1/storefront_wompi_webhook_inbox`);
+      verifyUrl.searchParams.set("event_key", `eq.${eventKey}`);
+      verifyUrl.searchParams.set("select", "event_key,processing_state");
+      verifyUrl.searchParams.set("limit", "1");
+      const verifyResponse = await fetch(verifyUrl.toString(), { headers: supabaseHeaders(serviceRoleKey) });
+      if (!verifyResponse.ok) return false;
+      const verifiedRows = await responseJson(verifyResponse);
+      return Array.isArray(verifiedRows) && verifiedRows.length === 1 &&
+        verifiedRows[0]?.event_key === eventKey && verifiedRows[0]?.processing_state === "processed";
+    }
+    return false;
   } catch {
     return false;
   }
+}
+
+async function markWompiWebhookInboxProcessed(
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  eventKey: string | null,
+): Promise<boolean> {
+  if (!eventKey) return true;
+  return updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventKey, {
+    processing_state: "processed", processed_at: new Date().toISOString(), last_error_code: null,
+  });
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -616,10 +647,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
     const supportedStatuses = new Set(["PENDING", "APPROVED", "DECLINED", "VOIDED", "ERROR"]);
     if (!supportedStatuses.has(status)) {
-      if (eventInboxKey) await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
-        processing_state: "ignored", provider_status: status, provider_verified_at: new Date().toISOString(),
-        last_error_code: "WOMPI_PROVIDER_STATUS_UNSUPPORTED",
-      });
+      if (eventInboxKey) {
+        const inboxIgnored = await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
+          processing_state: "ignored", provider_status: status, provider_verified_at: new Date().toISOString(),
+          last_error_code: "WOMPI_PROVIDER_STATUS_UNSUPPORTED",
+        });
+        if (!inboxIgnored) {
+          console.error("El estado Wompi no soportado no pudo registrarse en el inbox durable; se reintentará.", { transactionId });
+          return json({ error: "No se pudo guardar el estado ignorado en el inbox durable; el evento debe reintentarse." }, 503);
+        }
+      }
       if (internalReconciliation) return json({ received: false, ignored: true, reason: "Estado actual de transacción no soportado." }, 409);
       return json({ received: true, ignored: true, reason: "Estado actual de transacción no soportado." });
     }
@@ -717,19 +754,27 @@ Deno.serve(async (req: Request): Promise<Response> => {
           details: { late_attempt_approval: true, attempt_reference: attemptReference, legacy_attempt: isLegacyAttempt },
           orderAlreadyMarked: true,
         });
-        if (eventInboxKey) await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
-          processing_state: reconciliationStored ? "processed" : "review",
-          last_error_code: reconciliationStored ? null : "LATE_APPROVAL_RECONCILIATION_FAILED",
-          processed_at: reconciliationStored ? new Date().toISOString() : null,
-        });
+        if (eventInboxKey) {
+          const inboxUpdated = await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
+            processing_state: reconciliationStored ? "processed" : "review",
+            last_error_code: reconciliationStored ? null : "LATE_APPROVAL_RECONCILIATION_FAILED",
+            processed_at: reconciliationStored ? new Date().toISOString() : null,
+          });
+          if (!inboxUpdated) {
+            console.error("La aprobación tardía quedó para conciliación, pero el inbox no confirmó su estado durable; se reintentará.", { transactionId: confirmedId });
+            return json({ error: "La aprobación tardía quedó aislada, pero el cierre durable del inbox no se confirmó; el evento debe reintentarse.", reconciliationRequired: true, reconciliationStored }, 502);
+          }
+        }
         return json({ received: reconciliationStored, reference: orderReference, attemptReference,
           status: "APPROVED_LATE", reconciliationRequired: true, reconciliationStored,
           reason: "La aprobación quedó aislada para conciliación; no se modificó inventario ni cupón." }, reconciliationStored ? 200 : 502);
       }
       if (transition.is_current !== true) {
-        if (eventInboxKey) await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
-          processing_state: "processed", processed_at: new Date().toISOString(), last_error_code: null,
-        });
+        const inboxProcessed = await markWompiWebhookInboxProcessed(supabaseUrl, serviceRoleKey, eventInboxKey);
+        if (!inboxProcessed) {
+          console.error("El intento ya no está vigente, pero no se pudo cerrar el inbox del evento duplicado; se reintentará.", { transactionId: confirmedId });
+          return json({ error: "El intento ya fue procesado, pero no se pudo registrar el cierre del evento duplicado; Wompi debe reintentarlo." }, 502);
+        }
         return json({ received: true, reference: orderReference, attemptReference,
           status: String(transition.status ?? status), ignored: true,
           reason: "El intento ya no es el vigente; no se modificaron pedido, inventario ni cupón." }, 200);
@@ -822,9 +867,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const storedStatus = String(order.payment_status ?? "").toUpperCase();
     if (storedStatus === "APPROVED" && status !== "APPROVED") {
       // Never downgrade a payment already confirmed by a previous verified event.
+      const inboxProcessed = await markWompiWebhookInboxProcessed(supabaseUrl, serviceRoleKey, eventInboxKey);
+      if (!inboxProcessed) {
+        console.error("El pedido aprobado no se modificó, pero el inbox no confirmó el ACK durable; se reintentará.", { transactionId: confirmedId });
+        return json({ error: "El pedido ya está aprobado, pero no se pudo confirmar el cierre durable del evento." }, 502);
+      }
       return json({ received: true, reference: orderReference, status: storedStatus, ignored: true, reason: "No se reduce un pago ya aprobado." });
     }
     if (["DECLINED", "VOIDED", "ERROR"].includes(storedStatus) && status !== "APPROVED") {
+      const inboxProcessed = await markWompiWebhookInboxProcessed(supabaseUrl, serviceRoleKey, eventInboxKey);
+      if (!inboxProcessed) {
+        console.error("El estado terminal no aprobado ya existía, pero no se pudo cerrar el inbox durable; se reintentará.", { transactionId: confirmedId, status: storedStatus });
+        return json({ error: "El pago ya conserva un estado terminal, pero no se pudo confirmar el cierre durable del evento." }, 502);
+      }
       return json({ received: true, reference: orderReference, status: storedStatus, ignored: true, reason: "No se reabre ni cambia un estado terminal no aprobado." });
     }
 
@@ -891,6 +946,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (!pendingLock.success) {
         return json({ error: "El pago requiere conciliación manual y no se pudo conservar el lock preventivo." }, 502);
       }
+      const inboxProcessed = await markWompiWebhookInboxProcessed(supabaseUrl, serviceRoleKey, eventInboxKey);
+      if (!inboxProcessed) {
+        console.error("El pedido ya estaba en conciliación, pero no se confirmó el cierre durable del inbox; se reintentará.", { transactionId: confirmedId });
+        return json({ error: "El pedido requiere conciliación, pero no se pudo confirmar el cierre durable del evento." }, 502);
+      }
       return json({ received: true, reference: orderReference, transactionId: confirmedId,
         status: storedStatus, ignored: true, reconciliationRequired: true,
         couponReconciliationRequired: order.coupon_reconciliation_required === true,
@@ -918,6 +978,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
           });
           return json({ error: reason, reference: orderReference, transactionId: confirmedId,
             reconciliationRequired: true, reconciliationStored }, 500);
+        }
+        const inboxProcessed = await markWompiWebhookInboxProcessed(supabaseUrl, serviceRoleKey, eventInboxKey);
+        if (!inboxProcessed) {
+          console.error("La aprobación ya estaba procesada, pero no se pudo cerrar el inbox del evento duplicado; se reintentará.", { transactionId: confirmedId });
+          return json({ error: "La aprobación ya estaba procesada, pero no se pudo registrar el cierre del evento; Wompi debe reintentarlo." }, 502);
         }
         return json({ received: true, reference: orderReference, transactionId: confirmedId,
           status: "APPROVED", idempotent: true, lockFinalized: !couponReconciliationStored,
@@ -1055,6 +1120,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
         otherReference: otherPendingReference ?? checkoutLockPending.otherReference,
         reconciliationStored,
       });
+      const inboxProcessed = await markWompiWebhookInboxProcessed(supabaseUrl, serviceRoleKey, eventInboxKey);
+      if (!inboxProcessed) {
+        console.error("La aprobación se guardó para conciliación, pero no se confirmó el cierre durable del inbox; se reintentará.", { transactionId: confirmedId });
+        return json({ error: "La aprobación requiere conciliación, pero no se confirmó el cierre durable del evento.", reconciliationRequired: true, reconciliationStored }, 502);
+      }
       return json({ received: true, reference: orderReference, transactionId: confirmedId,
         status, reconciliationRequired: true, reconciliationStored, lateApprovalConflict: true }, 200);
     }
@@ -1218,10 +1288,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
     }
     if (eventInboxKey) {
-      const inboxProcessed = await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
-        processing_state: "processed", processed_at: new Date().toISOString(), last_error_code: null,
-      });
-      if (!inboxProcessed) console.error("El pedido se procesó, pero el inbox no pudo registrar el cierre del evento; conserva la captura durable.", { transactionId: confirmedId });
+      const inboxProcessed = await markWompiWebhookInboxProcessed(supabaseUrl, serviceRoleKey, eventInboxKey);
+      if (!inboxProcessed) {
+        console.error("El pedido se procesó, pero el inbox no confirmó el cierre durable; se solicita reintento idempotente.", { transactionId: confirmedId });
+        return json({ error: "El pedido se procesó, pero el cierre durable del inbox no se confirmó; el evento debe reintentarse.", reference: orderReference, transactionId: confirmedId }, 502);
+      }
     }
     console.log("Evento Wompi procesado.", { reference: orderReference, transactionId: confirmedId, status, inventoryProcessed, couponReconciliationRequired, environment: expectedEnvironment });
     return json({ received: true, reference: orderReference, transactionId: confirmedId, status, inventoryProcessed, reconciliationRequired: couponReconciliationRequired, couponReconciliationRequired });

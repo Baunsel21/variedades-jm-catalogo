@@ -21,6 +21,9 @@ const healthPage = read('catalog-health-preview.html');
 const healthInit = read('catalog-health-preview.js');
 const healthModule = read('catalog-health-panel.js');
 const previewToolsCss = read('preview-tools.css');
+const homepageControlsPage = read('homepage-controls-preview.html');
+const homepageControlsJs = read('homepage-controls-preview.js');
+const homepageControlsCss = read('homepage-controls-preview.css');
 assert.equal(exists('catalog-price-filter.js'), true);
 assert.equal(exists('catalog-price-filter.css'), true);
 assert.equal(exists('catalog-price-filter-integration.js'), true);
@@ -32,6 +35,8 @@ assert.equal(exists('catalog-health-preview.html'), true,
   'the isolated preview must include a standalone read-only catalog-health route');
 assert.equal(exists('catalog-health-panel.js'), true,
   'only the reusable health module, not the admin page, is copied into the preview');
+assert.equal(exists('homepage-controls-preview.html'), true,
+  'the isolated Preview includes a separate local homepage-controls prototype');
 const approvedHero = fs.readFileSync(path.join(root, 'assets/homepage-demo-hero.webp'));
 assert.equal(createHash('sha256').update(approvedHero).digest('hex'), '38f0f2177d6fea6ed415fbd258f310215003007c19399de2eb8bbc476b76e1c1',
   'the root preview must preserve the final hero image from #168');
@@ -56,8 +61,12 @@ for (const imagePath of [
 
 assert.match(index, /name=["']sirevya-environment["'] content=["']sandbox["']/i);
 assert.match(index, /name=["']robots["'] content=["']noindex,nofollow["']/i);
-assert.match(index, /Content-Security-Policy["'] content=["']connect-src 'none'/i,
+assert.match(index, /Content-Security-Policy["'] content=["'][^"]*connect-src 'none'/i,
   'the storefront Preview must block remote connections, external images and form submissions');
+assert.match(index, /script-src 'self' 'unsafe-inline'/i,
+  'the Preview must allow only its own scripts and inline app code, not CDN JavaScript');
+assert.doesNotMatch(index, /cdn\.jsdelivr\.net|rel=["'][^"']*\b(?:preconnect|dns-prefetch)\b/i,
+  'the standalone visual preview must not load or preconnect to remote libraries');
 assert.match(index, /xfrxvpzmderenmudegqt\.supabase\.co/,
   'isolated preview must point to the Sandbox Supabase project');
 assert.doesNotMatch(index, /hnlbbtnfmbnbkcgegufa/,
@@ -105,7 +114,7 @@ assert.doesNotMatch(priceFilterIntegration, /\bfetch\s*\(|\.rpc\s*\(|localStorag
   'the filter adapter must not make backend calls or store browser data');
 assert.match(priceFilterCss, /sirevya-price-filter/);
 assert.match(priceFilterJs, /SirevyaCatalogPriceFilter/);
-assert.match(referenceJs, /Moda íntima/);
+assert.match(referenceJs, /Siéntete/);
 assert.match(referenceJs, /addTopNavigation/,
   'the reference demo must render the top category and editorial navigation');
 
@@ -114,9 +123,26 @@ assert.match(referenceJs, /addDemoHeader/,
 assert.match(referenceJs, /homepageDemoSearch/);
 assert.ok(referenceJs.includes('card.hidden = !visible'), 'demo search filters only the illustrative sample cards locally');
 assert.ok(referenceJs.includes('tile.hidden = !visible'), 'demo search filters the illustrative category tiles locally');
-for (const forbidden of ['fetch(', 'localStorage', 'sessionStorage', 'sb.rpc', 'addToCart', 'checkoutConfirmBtn']) {
+for (const forbidden of ['fetch(', 'sessionStorage', 'sb.rpc', 'addToCart', 'checkoutConfirmBtn']) {
   assert.equal(referenceJs.includes(forbidden), false, 'the design-only demo must not invoke ' + forbidden);
 }
+assert.match(referenceJs, /sirevya\.homepage-config-preview\.v1/,
+  'the storefront may read only the namespaced local settings from its separate Preview configurator');
+assert.match(referenceJs, /SAFE_DEMO_IMAGES/,
+  'local configuration image paths are restricted to bundled Sandbox assets');
+assert.match(homepageControlsPage, /name=["']sirevya-environment["'] content=["']sandbox["']/i);
+assert.match(homepageControlsPage, /connect-src 'none'/i);
+assert.match(homepageControlsPage, /noindex,nofollow/i);
+assert.match(homepageControlsPage, /Prototipo local · sin tienda real/);
+assert.match(homepageControlsPage, /banner principal \(slider\)/i);
+assert.match(homepageControlsPage, /Explora por categoría/i);
+assert.match(homepageControlsPage, /Secciones de portada/i);
+assert.match(homepageControlsPage, /Estilo general/i);
+assert.match(homepageControlsJs, /localStorage\.setItem\(SETTINGS_KEY/);
+assert.match(homepageControlsPage, /no se envían a Producción ni al administrador real/i);
+assert.doesNotMatch(homepageControlsJs, /\bfetch\s*\(|\.rpc\s*\(|https?:\/\/|wompi|checkout|addToCart/i,
+  'the separate configurator must remain local-only and unconnected to commerce or remote data');
+assert.match(homepageControlsCss, /@media \(max-width:600px\)/);
 assert.ok(referenceCss.includes('homepage-demo-product-card[hidden]'));
 assert.ok(referenceCss.includes('homepage-demo-category-tile[hidden]'));
 assert.ok(referenceJs.includes('homepage-demo-hero.webp'), 'the demo hero uses the final corrected image from #168');
@@ -176,6 +202,10 @@ assert.match(referenceCss, /body\.sirevya-reference-layout/);
 assert.match(referenceCss, /#7b1730/);
 assert.match(referenceCss, /@media \(max-width: 760px\)/,
   'reference styling must include a mobile layout');
+assert.match(referenceCss, /body\.sirevya-reference-layout #homepageCategoryTiles/,
+  'reference layout must override the source catalog grid with explicit desktop and mobile columns');
+assert.match(referenceCss, /homepage-demo-category-copy \{ left:12px; right:42px; \}/,
+  'mobile category labels must not collide with their action arrows');
 assert.match(referenceCss, /prefers-reduced-motion: reduce/);
 assert.doesNotMatch(referenceJs, /\$\s?\d|Pagar pedido|Comprar ahora|checkout/,
   'the reference preview must not invent prices or purchase actions');
@@ -183,6 +213,14 @@ assert.match(index, /storefront-homepage\.css/);
 assert.match(homepageJs, /renderVisualDemoHomepage/);
 assert.match(homepageJs, /const visualDemoRequested = isSandboxStorefrontPage\(\);/,
   'the isolated Sandbox bundle must open the visual demo by default on any Preview host');
+assert.doesNotMatch(index, /supabase\.createClient\(/,
+  'the isolated preview must not initialize the remote Supabase SDK');
+assert.match(index, /const sb=\(\(\)=>\{/,
+  'the storefront app must receive a local no-network client so its inline declarations can finish loading');
+assert.match(index, /const SUPABASE_KEY="preview-disabled";/,
+  'the preview bundle must not carry the Sandbox publishable key');
+assert.doesNotMatch(index, /sb_publishable_[a-z0-9_-]+/i,
+  'the preview bundle must not expose a Supabase publishable key');
 assert.doesNotMatch(homepageJs, /hnlbbtnfmbnbkcgegufa/);
 assert.doesNotMatch(homepageJs, /\/sandbox\//);
 assert.match(homepageCss, /homepage-demo-category-grid/);
@@ -194,12 +232,16 @@ assert.equal(manifest.theme_color, '#7b1730',
   'the PWA browser chrome must use the approved Sirevya ruby');
 assert.match(index, /<meta\s+name=["']theme-color["']\s+content=["']#7b1730["']/i,
   'the browser theme-color must match the ruby PWA manifest');
+assert.match(index, /href="\/assets\/pwa\/icon-192\.png"[^>]*data-sirevya-preview-favicon/,
+  'the browser favicon must point at a packaged local Sirevya icon');
 assert.match(robots, /Disallow: \//);
 assert.match(headers, /X-Robots-Tag: noindex, nofollow, noarchive/);
-assert.match(headers, /Content-Security-Policy: connect-src 'none'/,
+assert.match(headers, /Content-Security-Policy: default-src 'self';.*connect-src 'none'/,
   'the isolated Preview must block remote data connections and form submissions');
 assert.match(headers, /Cache-Control: no-store/);
 assert.ok(exists('assets/homepage-demo-hero.webp'), 'the final #168 editorial hero must be included');
+assert.ok(exists('assets/pwa/icon-192.png') && exists('assets/pwa/icon-512.png'),
+  'the manifest icons must resolve from safe local assets');
 assert.ok(exists('preguntas-frecuentes.html') || exists('preguntas-frecuentes/index.html'),
   'public help page should remain available in the isolated preview');
 assert.ok(!exists('admin.html'), 'private admin HTML must never be packaged');

@@ -26,6 +26,10 @@ on:
       - 'tests/telegram_sandbox_migration_isolation_regression.mjs'
       - 'tests/telegram_sandbox_migration_isolation_regression.sql'
       - 'tests/run_telegram_sandbox_migration_postgres17_scratch.sh'
+      - 'supabase/functions/wompi-webhook-sandbox/**'
+      - '.github/workflows/deploy-wompi-webhook-sandbox.yml'
+      - 'tests/wompi_sandbox_webhook_inbox_durable_ack_regression.mjs'
+      - 'tests/wompi_sandbox_webhook_runtime_regression.mjs'
       - 'supabase/functions/wompi-create-checkout-sandbox/**'
       - 'supabase/functions/admin-wompi-sandbox-recovery/**'
       - 'tests/wompi_sandbox_retry_source_regression.mjs'
@@ -103,6 +107,10 @@ on:
       - 'tests/telegram_sandbox_migration_isolation_regression.mjs'
       - 'tests/telegram_sandbox_migration_isolation_regression.sql'
       - 'tests/run_telegram_sandbox_migration_postgres17_scratch.sh'
+      - 'supabase/functions/wompi-webhook-sandbox/**'
+      - '.github/workflows/deploy-wompi-webhook-sandbox.yml'
+      - 'tests/wompi_sandbox_webhook_inbox_durable_ack_regression.mjs'
+      - 'tests/wompi_sandbox_webhook_runtime_regression.mjs'
       - 'supabase/functions/wompi-create-checkout-sandbox/**'
       - 'supabase/functions/admin-wompi-sandbox-recovery/**'
       - 'tests/wompi_sandbox_retry_source_regression.mjs'
@@ -185,6 +193,10 @@ jobs:
         run: node tests/wompi_production_return_recovery_regression.mjs
       - name: Wompi attempt retry and webhook regression
         run: node tests/wompi_attempt_retry_webhook_regression.mjs
+      - name: Sandbox Wompi webhook durable inbox acknowledgement
+        run: node tests/wompi_sandbox_webhook_inbox_durable_ack_regression.mjs
+      - name: Sandbox Wompi webhook signed runtime regression
+        run: node tests/wompi_sandbox_webhook_runtime_regression.mjs
       - name: Wompi expiry reconciler identity guard
         run: node tests/wompi_expiry_reconciler_regression.mjs
       - name: Sandbox Wompi admin panel isolation

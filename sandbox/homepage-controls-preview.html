@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="sirevya-environment" content="sandbox">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#7b1730">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; form-action 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'">
+  <title>Configuración de portada · Preview Sandbox</title>
+  <link rel="stylesheet" href="/homepage-controls-preview.css">
+  <script defer src="/homepage-controls-preview.js"></script>
+</head>
+<body>
+  <main class="config-app">
+    <header class="config-topbar">
+      <a class="config-brand" href="/" aria-label="Volver al Preview de tienda">
+        <span class="config-brand-mark" aria-hidden="true">✿</span>
+        <span><strong>Sirevya</strong><small>Administración · Sandbox</small></span>
+      </a>
+      <div class="config-topbar-actions">
+        <span class="local-only-badge">Prototipo local · sin tienda real</span>
+        <a class="store-link" href="/" data-action="open-store">Abrir portada ↗</a>
+      </div>
+    </header>
+
+    <section class="config-heading">
+      <p class="config-eyebrow">SIREVYA · PORTADA (HOME)</p>
+      <h1>Editor de portada</h1>
+      <p>Ordena las secciones, cambia nombres y activa o desactiva los elementos visibles en la vista previa.</p>
+      <div class="config-safety-note" role="note">
+        <strong>Sandbox aislado.</strong> Los cambios se guardan sólo en este navegador para probar el diseño; no se envían a Producción ni al administrador real.
+      </div>
+    </section>
+
+    <div class="config-layout">
+      <div class="config-editors">
+        <section class="config-card" aria-labelledby="bannerHeading">
+          <header class="config-card-heading">
+            <div><span class="config-icon" aria-hidden="true">▧</span><h2 id="bannerHeading">Banner principal (slider)</h2></div>
+            <button class="button button-soft" type="button" data-action="add-banner">＋ Agregar banner</button>
+          </header>
+          <p class="config-help">Edita texto, imagen y orden. La portada de demostración muestra el primer banner activo.</p>
+          <div id="bannerEditors" class="editor-list"></div>
+        </section>
+
+        <section class="config-card" aria-labelledby="categoryHeading">
+          <header class="config-card-heading">
+            <div><span class="config-icon" aria-hidden="true">◇</span><h2 id="categoryHeading">Explora por categoría</h2></div>
+          </header>
+          <p class="config-help">Activa, renombra y ordena las categorías destacadas. Los nombres no crean productos ni inventario.</p>
+          <div id="categoryEditors" class="editor-list"></div>
+        </section>
+
+        <section class="config-card" aria-labelledby="sectionHeading">
+          <header class="config-card-heading">
+            <div><span class="config-icon" aria-hidden="true">☷</span><h2 id="sectionHeading">Secciones de portada</h2></div>
+          </header>
+          <p class="config-help">Elige cuáles mostrar, cambia sus títulos y define categorías ilustrativas para cada bloque.</p>
+          <div id="sectionEditors" class="editor-list"></div>
+        </section>
+
+        <section class="config-card" aria-labelledby="themeHeading">
+          <header class="config-card-heading">
+            <div><span class="config-icon" aria-hidden="true">◉</span><h2 id="themeHeading">Estilo general</h2></div>
+          </header>
+          <div class="color-controls">
+            <label>Color rubí <input type="color" data-theme-color="ruby" value="#7b1730"></label>
+            <label>Fondo blush <input type="color" data-theme-color="blush" value="#f7e7eb"></label>
+          </div>
+        </section>
+      </div>
+
+      <aside class="config-preview-column" aria-label="Vista previa de cambios">
+        <section class="config-card live-preview-card">
+          <header class="config-card-heading preview-heading">
+            <div><span class="config-icon" aria-hidden="true">◫</span><h2>Vista previa</h2></div>
+            <a class="button button-soft" href="/" target="_blank" rel="noopener noreferrer" data-action="open-store">Abrir tienda</a>
+          </header>
+          <p class="config-help">La vista de esta tarjeta es ilustrativa. Guarda y abre la portada para revisar los ajustes aplicados.</p>
+          <div class="store-preview" aria-live="polite">
+            <div class="store-preview-header">
+              <span class="preview-menu-mark" aria-hidden="true">☰</span>
+              <div class="preview-logo"><span>∞</span><strong>SIREVYA</strong><small>Lencería &amp; Moda</small></div>
+              <span class="preview-search-mark" aria-hidden="true">⌕</span>
+            </div>
+            <div id="liveHero" class="store-preview-hero">
+              <img id="liveHeroImage" src="/assets/homepage-demo-hero.webp" alt="Imagen de referencia de portada">
+              <div class="store-preview-hero-copy"><small id="liveEyebrow">SIREVYA · MODA ÍNTIMA</small><h3><span id="liveTitleFirst">Siéntete</span><br><em id="liveTitleSecond">Increíble</em></h3><p id="liveHeroBody">Corsets, bodys, conjuntos y más para resaltar tu estilo.</p><span id="liveCta" class="preview-cta">Descubrir colección</span></div>
+            </div>
+            <div class="store-preview-section-heading"><span></span><strong>Explora por Categoría</strong><span></span></div>
+            <div id="liveCategories" class="live-category-grid"></div>
+            <div id="liveSections" class="live-section-list"></div>
+            <div class="preview-disclaimer">Imágenes de referencia · sin productos, precios ni compras reales</div>
+          </div>
+        </section>
+
+        <section class="config-card result-card">
+          <h2>Alcance de esta demo</h2>
+          <ul>
+            <li>Los controles sólo cambian la vista previa de portada.</li>
+            <li>No hay conexión a catálogo, inventario, pedidos o pagos.</li>
+            <li>El administrador real y Producción permanecen intactos.</li>
+          </ul>
+          <a href="/catalog-health-preview.html">Abrir panel de salud vacío →</a>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="config-footer">
+      <p id="saveStatus" role="status" aria-live="polite">Los cambios actuales aún no se han guardado.</p>
+      <div>
+        <button class="button button-quiet" type="button" data-action="reset">Restablecer demo</button>
+        <button class="button button-primary" type="button" data-action="save">Guardar configuración local</button>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

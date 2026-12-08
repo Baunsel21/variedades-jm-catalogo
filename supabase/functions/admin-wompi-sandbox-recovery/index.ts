@@ -6,6 +6,8 @@ const EXPECTED_PROJECT_ID = "xfrxvpzmderenmudegqt";
 const ALLOWED_ORIGINS = new Set([
   "https://sirevya.com.co",
   "https://8765-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer",
+  "http://localhost:4180",
+  "http://127.0.0.1:4180",
 ]);
 const ORDER_PATTERN = /^(SBX-[A-Z0-9]{32}|JMRES-[A-Z0-9-]{20,120})$/;
 const ATTEMPT_PATTERN = /^SW-[A-F0-9]{32}$/;

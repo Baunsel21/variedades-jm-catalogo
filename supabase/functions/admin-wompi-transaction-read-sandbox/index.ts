@@ -2,6 +2,8 @@ const EXPECTED_PROJECT_ID = "xfrxvpzmderenmudegqt";
 const ALLOWED_ORIGINS = new Set<string>([
   "https://xfrxvpzmderenmudegqt.supabase.co",
   "https://8765-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer",
+  "http://localhost:4180",
+  "http://127.0.0.1:4180",
 ]);
 const WOMPI_SANDBOX_TRANSACTIONS = "https://sandbox.wompi.co/v1/transactions/";
 const TX_PATTERN = /^[A-Za-z0-9_-]{1,120}$/;

@@ -64,6 +64,18 @@ for (const [from, to] of previewHealthAssets) {
   await fs.copyFile(sourcePath, path.join(output, to));
 }
 
+const previewPwaAssets = [
+  ['assets/pwa/icon-192.png', 'assets/pwa/icon-192.png'],
+  ['assets/pwa/icon-512.png', 'assets/pwa/icon-512.png']
+];
+for (const [from, to] of previewPwaAssets) {
+  const sourcePath = path.join(root, from);
+  if (!(await exists(sourcePath))) throw new Error('Required local PWA icon is missing: ' + from);
+  const destination = path.join(output, to);
+  await fs.mkdir(path.dirname(destination), { recursive: true });
+  await fs.copyFile(sourcePath, destination);
+}
+
 const approvedHeroPath = path.join(output, 'assets', 'homepage-demo-hero.webp');
 const approvedHeroSha256 = '38f0f2177d6fea6ed415fbd258f310215003007c19399de2eb8bbc476b76e1c1';
 const approvedHeroHash = createHash('sha256').update(await fs.readFile(approvedHeroPath)).digest('hex');
@@ -73,6 +85,39 @@ if (approvedHeroHash !== approvedHeroSha256) {
 
 const indexPath = path.join(output, 'index.html');
 let index = await fs.readFile(indexPath, 'utf8');
+index = index.replace(/<link\b[^>]*\brel=["'][^"']*\b(?:preconnect|dns-prefetch)\b[^"']*["'][^>]*>\s*/gi, '');
+index = index.replace(/<script\b[^>]*\bsrc=["']https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js[^"']*["'][^>]*>\s*<\/script>/gi, '');
+const supabaseClientInit = 'const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);';
+const offlineSupabaseClient = `const sb=(()=>{
+ const result=()=>({data:[],error:null,count:0,status:200,statusText:'OK'});
+ const makeQuery=()=>{
+  const query={
+   then(resolve,reject){return Promise.resolve(result()).then(resolve,reject)},
+   single(){return Promise.resolve({data:null,error:null})},
+   maybeSingle(){return Promise.resolve({data:null,error:null})}
+  };
+  return new Proxy(query,{get(target,key,receiver){
+   if(key in target||typeof key==='symbol')return Reflect.get(target,key,receiver);
+   return ()=>query;
+  }});
+ };
+ const channel=()=>{const value={on(){return value},subscribe(){return value},unsubscribe(){return Promise.resolve({error:null})}};return value};
+ return {
+  rpc:async()=>({data:null,error:null}),
+  from:()=>makeQuery(),
+  auth:{getSession:async()=>({data:{session:null},error:null}),getUser:async()=>({data:{user:null},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
+  channel
+ };
+})();`;
+if (!index.includes(supabaseClientInit)) {
+  throw new Error('Could not locate the Supabase client initializer to replace in the isolated preview');
+}
+index = index.replace(supabaseClientInit, offlineSupabaseClient);
+const supabaseKeyAssignments = index.match(/const SUPABASE_KEY="[^"]+";/g) || [];
+if (supabaseKeyAssignments.length !== 1) {
+  throw new Error('Could not safely redact the embedded Sandbox publishable key');
+}
+index = index.replace(supabaseKeyAssignments[0], 'const SUPABASE_KEY="preview-disabled";');
 if (!/<meta\s+name=["']sirevya-environment["']\s+content=["']sandbox["']/i.test(index)) {
   throw new Error('The isolated preview must retain the explicit Sandbox environment marker');
 }
@@ -84,7 +129,10 @@ if (!/<meta\s+name=["']theme-color["']\s+content=["']#[0-9a-f]{3,8}["']/i.test(i
   throw new Error('The Sandbox HTML must declare a theme-color meta tag');
 }
 index = index.replace(/(<meta\s+name=["']theme-color["']\s+content=["'])#[0-9a-f]{3,8}(["'])/i, '$1#7b1730$2');
-const previewCsp = "connect-src 'none'; img-src 'self' data: blob:; form-action 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'";
+if (!index.includes('data-sirevya-preview-favicon')) {
+  index = index.replace('</head>', '  <link rel="icon" type="image/png" sizes="192x192" href="/assets/pwa/icon-192.png" data-sirevya-preview-favicon>\n</head>');
+}
+const previewCsp = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'none'; img-src 'self' data: blob:; form-action 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'";
 if (!/http-equiv=["']Content-Security-Policy["']/i.test(index)) {
   index = index.replace('</head>', '  <meta http-equiv="Content-Security-Policy" content="' + previewCsp + '">\n</head>');
 }
@@ -180,7 +228,7 @@ await fs.writeFile(path.join(output, '_headers'), [
   '/*',
   '  X-Robots-Tag: noindex, nofollow, noarchive',
   '  X-Content-Type-Options: nosniff',
-  '  Content-Security-Policy: connect-src \'none\'; img-src \'self\' data: blob:; form-action \'none\'; frame-src \'none\'; object-src \'none\'; base-uri \'self\'',
+  '  Content-Security-Policy: default-src \'self\'; script-src \'self\' \'unsafe-inline\'; style-src \'self\' \'unsafe-inline\'; font-src \'self\' data:; connect-src \'none\'; img-src \'self\' data: blob:; form-action \'none\'; frame-src \'none\'; object-src \'none\'; base-uri \'self\'',
   '  Referrer-Policy: strict-origin-when-cross-origin',
   '  Cache-Control: no-store',
   ''
@@ -195,7 +243,7 @@ async function collect(dir, prefix = '') {
   }
 }
 await collect(output);
-const privateCredentialPattern = /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\bsb_secret_[a-z0-9_-]+|\bsk_live_[a-z0-9_-]+|\bwhsec_[a-z0-9_-]+|\bpub_prod_[a-z0-9_-]+|\bSUPABASE_SERVICE_ROLE_KEY\b/i;
+const privateCredentialPattern = /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\bsb_secret_[a-z0-9_-]+|\bsb_publishable_[a-z0-9_-]+|\bsk_live_[a-z0-9_-]+|\bwhsec_[a-z0-9_-]+|\bpub_prod_[a-z0-9_-]+|\bSUPABASE_SERVICE_ROLE_KEY\b/i;
 for (const relative of files) {
   if (!textExtensions.has(path.extname(relative).toLowerCase())) continue;
   const content = await fs.readFile(path.join(output, relative), 'utf8');
@@ -206,7 +254,7 @@ for (const relative of files) {
     throw new Error('Private or production credential pattern found in isolated preview file: ' + relative);
   }
 }
-const required = ['index.html', 'storefront-homepage.js', 'storefront-homepage.css', 'storefront-ruby.css', 'storefront-visual-polish.css', 'storefront-reference-demo.css', 'storefront-reference-demo.js', 'catalog-price-filter.css', 'catalog-price-filter.js', 'catalog-price-filter-integration.js', 'catalog-health-preview.html', 'catalog-health-preview.js', 'catalog-health-preview.css', 'catalog-health-panel.js', 'catalog-health-panel.css', 'preview-tools.css', 'assets/homepage-demo-hero.webp', 'assets/reference-demo/reference-hero-model.webp', 'assets/reference-demo/category-product-atlas.webp', 'manifest.webmanifest', 'robots.txt', '_headers'];
+const required = ['index.html', 'storefront-homepage.js', 'storefront-homepage.css', 'storefront-ruby.css', 'storefront-visual-polish.css', 'storefront-reference-demo.css', 'storefront-reference-demo.js', 'homepage-controls-preview.html', 'homepage-controls-preview.css', 'homepage-controls-preview.js', 'catalog-price-filter.css', 'catalog-price-filter.js', 'catalog-price-filter-integration.js', 'catalog-health-preview.html', 'catalog-health-preview.js', 'catalog-health-preview.css', 'catalog-health-panel.js', 'catalog-health-panel.css', 'preview-tools.css', 'assets/homepage-demo-hero.webp', 'assets/reference-demo/reference-hero-model.webp', 'assets/reference-demo/category-product-atlas.webp', 'assets/pwa/icon-192.png', 'assets/pwa/icon-512.png', 'manifest.webmanifest', 'robots.txt', '_headers'];
 for (const file of required) {
   if (!files.includes(file)) throw new Error('Required Sandbox preview file missing: ' + file);
 }

@@ -34,6 +34,7 @@
 <link id="favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='4' y='4' width='92' height='92' rx='22' fill='%23101827'/%3E%3Ctext x='50' y='64' text-anchor='middle' font-family='Arial,sans-serif' font-size='42' font-weight='900' fill='white'%3EJM%3C/text%3E%3C/svg%3E">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Sirevya","url":"https://sirevya.com.co/","telephone":"+573025469983","email":"sirevya99@gmail.com","sameAs":["https://wa.me/573025469983"]}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
+<script src="/sandbox/storefront-live-catalog-adapter.js"></script>
 <style>
 :root{--bg:#050505;--surface:#0d0d0f;--text:#fff;--muted:#aaa;--red:#e7193f;--gold:#f2d18b;--border:#2c2c31;--success:#43d17a;--radius:18px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;background:radial-gradient(circle at 50% -10%,#240711 0,#080808 32%,#050505 72%);color:var(--text)}button,input,select,a{font:inherit}button{cursor:pointer;border:0}a{text-decoration:none;color:inherit}.wrap{max-width:1240px;margin:auto;padding:0 22px}
@@ -1742,6 +1743,8 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 </style>
 <link rel="stylesheet" href="/sandbox/storefront-visual-polish.css">
 <link rel="stylesheet" href="/sandbox/storefront-ruby.css">
+<link rel="stylesheet" href="/sandbox/catalog-price-filter.css">
+<link rel="stylesheet" href="/sandbox/storefront-commerce-unified.css">
 </head>
 <body>
 <header class="top">
@@ -2070,8 +2073,13 @@ function isWompiSandboxEnvironmentSafe(){
   const projectUrl=new URL(SUPABASE_URL);
   const edgeUrl=new URL(WOMPI_SIGNATURE_ENDPOINT);
   const entryMarker=document.querySelector('meta[name="sirevya-environment"]')?.content;
+  const commercePreviewOrigin=document.querySelector('meta[name="sirevya-commerce-preview-origin"]')?.content||'';
+  const currentOrigin=new URL(window.location.href).origin;
   const entryPath=new URL(window.location.href).pathname;
-  return entryMarker==='sandbox'&&(entryPath.toLowerCase()==='/sandbox/'||entryPath.toLowerCase()==='/sandbox/index.html'||entryPath.toLowerCase().endsWith('/index.sandbox.html'))&&
+  const normalSandboxEntry=entryPath.toLowerCase()==='/sandbox/'||entryPath.toLowerCase()==='/sandbox/index.html'||entryPath.toLowerCase().endsWith('/index.sandbox.html');
+  const explicitlyGatedCommercePreview=!!commercePreviewOrigin&&commercePreviewOrigin===currentOrigin&&/^https:\/\/\d+-[a-z0-9-]+\.us5\.manus\.computer$/i.test(commercePreviewOrigin)&&
+   (entryPath==='/'||entryPath.toLowerCase()==='/index.html');
+  return entryMarker==='sandbox'&&(normalSandboxEntry||explicitlyGatedCommercePreview)&&
    projectUrl.protocol==='https:'&&projectUrl.hostname===`${WOMPI_SANDBOX_PROJECT_REF}.supabase.co`&&
    edgeUrl.protocol==='https:'&&edgeUrl.hostname===projectUrl.hostname&&edgeUrl.pathname==='/functions/v1/wompi-create-checkout-sandbox'&&
    WOMPI_PUBLIC_ENVIRONMENT==='test'&&WOMPI_PUBLIC_KEY.startsWith('pub_test_');
@@ -6612,7 +6620,9 @@ async function load(){
   const base=await baseTask;
   if(base.error)throw base.error;
 
-  productos=(base.data||[]).map(p=>applyPublicCommercialRow({
+  const catalogAdapter=window.SirevyaStorefrontLiveCatalogAdapter;
+  if(!catalogAdapter||typeof catalogAdapter.adaptRows!=='function')throw new Error('Adaptador del catálogo público no disponible.');
+  productos=catalogAdapter.adaptRows(base.data||[]).map(p=>applyPublicCommercialRow({
     ...p,description:String(p.description||'').trim(),size_guide:String(p.size_guide||'').trim(),
     size_guide_image:String(p.size_guide_image||'').trim(),quantity:Number(p.quantity)||0,
     colors:parseVariantList(p.colors),sizes:parseVariantList(p.sizes),variants:normalizeVariants(p.variants),image_paths:[]
@@ -7289,4 +7299,6 @@ function runTickerPhysicalDiagnostic(){
 runTickerPhysicalDiagnostic();
 </script>
 <script src="/sandbox/storefront-homepage.js"></script>
+<script src="/sandbox/catalog-price-filter.js"></script>
+<script src="/sandbox/catalog-price-filter-integration.js"></script>
 </body></html>
