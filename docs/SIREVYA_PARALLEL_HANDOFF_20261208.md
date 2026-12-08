@@ -107,3 +107,31 @@ PR #168 se apila sobre la rama de PR #167; no reemplaza ni cambia los archivos p
 ### Bloqueo de publicación encontrado por la nueva prueba de integridad
 
 El asset `sandbox/assets/reference-demo/category-product-atlas.webp` está incompleto: el RIFF declara aproximadamente 12.7 KB, pero el archivo tiene aproximadamente 5.7 KB. La suite lo detectó y detuvo correctamente el empaquetado. **No publicar Preview hasta que Manus sustituya el atlas por un WebP completo 2×2** (corset, lencería, bodys y conjuntos) y vuelva a ejecutar la suite. No debilitar la aserción ni quitar el test. La imagen hero compañera sí declara un tamaño compatible. Ver `docs/SIREVYA_FUNCTIONAL_HARDENING_20261208.md`.
+
+
+## Consolidación final limpia sobre la última base de portada — 8 dic 2026
+
+Para resolver el desfase de base detectado entre #159 y #167, se creó una nueva rama final basada directamente en el HEAD actual de #159, manteniendo los 23 archivos auxiliares de #167/#168:
+
+- Rama final: `assist/sirevya-final-consolidated-20261208`
+- HEAD: `325a9b889b5d15e60bf18d5da28edf62e705910a`
+- Base exacta: `assist/sirevya-homepage-admin-layout-preview-20261206` en `3b644ca6dacc41a86ca2556608677b316bfc6b78`
+- Archivos auxiliares: 23; `admin.html`, `index.html` y lógica autenticada no fueron reemplazados.
+- Esta rama contiene el Preview builder/DEMO, atlas WebP completo, filtro COP, panel de salud, hoja visual admin namespaced, pruebas y guías. Incluye el fix de filtro inválido y métricas nombre/SKU faltantes.
+
+### Últimas pruebas tras corregir el atlas
+
+- Preview build run #48134308303: **SUCCESS**; validación de imágenes WebP, bundle Sandbox y artefacto subido. Deploy **SKIPPED**.
+- Catálogo run #48134321321: **SUCCESS**; sintaxis + regresión de filtro COP + panel de calidad.
+- Preview artifact: `sirevya-sandbox-preview-site`, 256,658 bytes, SHA-256 `f24c3826f7c419e90858296d45f629141cc2ecdc549effd2fc59072363a3ff74`.
+- El WebP de categorías fue reemplazado por un 2×2 completo. La prueba RIFF/WebP ahora pasa; no retirar la aserción.
+
+PR #169 se abre desde esta rama y se apila directamente sobre #159 actual. Preferir #169 como punto único de integración en vez de intentar sincronizar la #167 antigua (su base había quedado atrasada) y #168 por separado.
+
+### Lo que sigue siendo integración real de Manus
+
+- Integrar Preview, filtro y panel de salud en el catálogo/admin existente, reusando handlers y datos auténticos.
+- Cargar imágenes autorizadas y productos reales de Sandbox; las imágenes del mockup son ilustrativas, no inventario.
+- Montar CSS del administrador solo después del guard de sesión/rol; no cambiar autenticación.
+- Publicar manualmente el Preview aislado tras revisar la URL y sesión. No publicar Producción.
+- Validar persistencia tras recarga y nuevo login, Android físico y flujos R2/PSE con evidencia; no declarar cerrados por pasar pruebas estáticas.
