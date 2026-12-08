@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#7b1730">
 <meta name="robots" content="noindex,nofollow">
-<title id="docTitle">Variedades JM • Sistema de gestión</title>
+<title id="docTitle">Sirevya • Panel administrativo</title>
 <link id="appFavicon" rel="icon" href="">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
 <style>
@@ -387,12 +387,14 @@ table th{background:#fff2f5!important;color:#6d293c!important}.tableWrap,.orderC
 @media(max-width:500px){.content{padding:12px 10px 24px}.cards,.productGrid{gap:10px}.primary,.softbtn,.iconbtn,.dangerbtn,.action{min-height:40px}.photoPreview .photoItem{width:min(104px,calc(50% - 6px))}.photoPreview .photoItem img{width:100%;height:auto;aspect-ratio:1}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
 </style>
+<link rel="stylesheet" href="./admin/catalog-admin-reference.css">
+<link rel="stylesheet" href="./admin/catalog-health-panel.css">
 </head>
 <body>
 
 <div id="loginScreen" class="loginScreen">
   <div class="loginCard">
-    <div class="loginBrand"><div class="logo">✦</div><h2>Variedades JM</h2><p class="muted">Tu negocio, organizado en un solo lugar.</p></div>
+    <div class="loginBrand"><div class="logo">S</div><h2>Sirevya</h2><p class="muted">Administración de tu tienda</p></div>
     <div id="adminLoginFields">
       <div class="field"><label>Correo<input id="email" type="email" autocomplete="username" placeholder="correo@ejemplo.com"></label></div>
       <div class="field"><label>Contraseña<input id="password" type="password" autocomplete="current-password" placeholder="Tu contraseña"></label></div>
@@ -408,7 +410,7 @@ table th{background:#fff2f5!important;color:#6d293c!important}.tableWrap,.orderC
 <div id="app" class="app hidden">
   <aside class="sidebar">
     <div class="sidebarHeader">
-      <div class="brand"><div class="logo">✦</div><div><b>Variedades JM</b><small>Gestión del negocio</small></div></div>
+      <div class="brand"><div class="logo">✦</div><div><b>Sirevya</b><small>Panel administrativo</small></div></div>
       <button class="iconbtn sidebarClose" onclick="closeSidebar()">✕ Cerrar menú</button>
     </div>
     <nav class="sidebarNav" aria-label="Navegación del administrador">
@@ -480,6 +482,12 @@ table th{background:#fff2f5!important;color:#6d293c!important}.tableWrap,.orderC
         <div class="rowBetween"><div><h2 style="margin:0">📦 Inventario</h2><p class="muted">Consulta tu stock disponible. Las unidades reservadas temporalmente no aparecen disponibles hasta que se liberen.</p></div><button class="primary" onclick="show('producto',document.querySelector('[data-view=producto]'))">＋ Nuevo producto</button></div>
         <div class="searchbar"><input id="buscar" placeholder="🔎 Buscar por código, nombre, categoría o ubicación" oninput="renderProductos()"><select id="filtroCat" style="max-width:190px" onchange="renderProductos()"><option value="">Todas las categorías</option></select><select id="filtroStock" style="max-width:170px" onchange="renderProductos()"><option value="">Todo el stock</option><option value="ok">Con stock</option><option value="low">Stock bajo</option><option value="out">Agotados</option></select></div>
         <div class="rowBetween" style="margin-bottom:10px"><span class="muted" id="inventoryCount">0 productos</span><div><button class="softbtn" onclick="setInventoryMode('cards')">▦ Tarjetas</button> <button class="softbtn" onclick="setInventoryMode('table')">☷ Tabla</button></div></div>
+        <details id="sirevyaCatalogHealthDisclosure" class="box sirevya-catalog-health-disclosure">
+          <summary><span><strong>Salud del catálogo</strong><small>Revisa la calidad de tus fichas sin modificar productos ni inventario</small></span><span class="sirevya-catalog-health-disclosure-chevron" aria-hidden="true">⌄</span></summary>
+          <div id="sirevyaCatalogHealthMount" class="sirevya-catalog-health-mount" role="region" aria-label="Revisión de calidad del catálogo">
+            <p class="muted">El panel se actualizará con los productos cargados en el inventario.</p>
+          </div>
+        </details>
         <div id="inventoryCards" class="productGrid"></div>
         <div id="inventoryTable" class="tableWrap hidden"><table><thead><tr><th>Foto</th><th>Código</th><th>Producto</th><th>Categoría</th><th>Disponible</th><th>Compra</th><th>Venta</th><th>Ganancia/unid.</th><th>Ubicación</th><th>Acciones</th></tr></thead><tbody id="tablaProductos"></tbody></table></div>
       </section>
@@ -2547,6 +2555,7 @@ function lockAdminPanel(message='Tu sesión terminó. Vuelve a entrar.'){
  ['orderTrackingCarrier','orderTrackingNumber','orderTrackingUrl','orderTrackingHistoryList'].forEach(id=>{const field=$(id);if(field)field.textContent='';if(field&&'value'in field)field.value='';});
  const trackingSaveButton=$('orderTrackingSave');if(trackingSaveButton)trackingSaveButton.disabled=false;
  adminSessionAuthorized=false;adminSessionUserId='';adminPasswordRecoveryMode=false;
+ document.body.classList.remove('sirevya-admin-reference-legacy');
  updateWompiApprovedRecoveryControl();
  brandName='Variedades JM';brandIcon='';brandIconPath='';
  if(typeof clearLegacyAdminBrandCache==='function')clearLegacyAdminBrandCache();
@@ -2830,6 +2839,7 @@ async function startApp(){
   if(confirmedUserError||!confirmedUser||confirmedUser.id!==user.id){lockAdminPanel('La cuenta cambió durante la validación. Inicia sesión nuevamente.');await sb.auth.signOut({scope:'local'});return}
   $('retryLogout').classList.add('hidden');
   adminSessionAuthorized=true;adminSessionUserId=user.id;
+  document.body.classList.add('sirevya-admin-reference-legacy');
   updateWompiApprovedRecoveryControl();
   refreshTelegramTestButton();
   $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
@@ -6748,6 +6758,8 @@ window.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('seasonalP
 
 </script>
 <script src="./storefront-homepage-admin.js"></script>
+<script src="./admin/catalog-health-panel.js"></script>
+<script src="./admin/catalog-health-panel-integration.js"></script>
 <script type="module" src="./scripts/admin_csv_preview.mjs"></script>
 </body>
 </html>
