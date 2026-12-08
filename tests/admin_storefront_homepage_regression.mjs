@@ -442,7 +442,7 @@ assert.doesNotMatch(editor, /cloudflare|\bR2\b|storage\.remove\s*\(|FOR\s+DELETE
 assert.doesNotMatch(editor, /\b(?:sb_secret_[a-z0-9_]+|service_role["'=: ]+[a-z0-9._-]{8,})/i);
 
 // The five independent catalog sections and their manual product controls are present.
-for (const key of ['best_sellers', 'promotions', 'favorites', 'special_offers']) {
+for (const key of ['best_sellers', 'promotions', 'favorites', 'special_offers', 'new_arrivals']) {
   assert.ok(editor.includes(`'${key}'`), `Missing independently editable section ${key}`);
 }
 assert.match(editor, /section-add-product/);
@@ -715,7 +715,8 @@ async function runHomepageSaveReadback(verifiedConfig, options = {}) {
       { key: 'best_sellers', title: 'Más vendidos', active: false, product_limit: 8, show_view_more: true, sort_order: 0, layout: 'rail', product_ids: [] },
       { key: 'promotions', title: 'Promociones', active: false, product_limit: 8, show_view_more: true, sort_order: 1, layout: 'rail', product_ids: [] },
       { key: 'favorites', title: 'Favoritos', active: false, product_limit: 8, show_view_more: true, sort_order: 2, layout: 'rail', product_ids: [] },
-      { key: 'special_offers', title: 'Ofertas', active: false, product_limit: 8, show_view_more: true, sort_order: 3, layout: 'rail', product_ids: [] }
+      { key: 'special_offers', title: 'Ofertas', active: false, product_limit: 8, show_view_more: true, sort_order: 3, layout: 'rail', product_ids: [] },
+      { key: 'new_arrivals', title: 'Novedades', active: false, product_limit: 8, show_view_more: true, sort_order: 4, layout: 'rail', product_ids: [] }
     ]
   };
   return await vm.runInNewContext(`(async () => {
@@ -753,7 +754,8 @@ const homepageSavedPayload = {
     { key: 'best_sellers', title: 'Más vendidos', active: false, product_limit: 8, show_view_more: true, sort_order: 0, layout: 'rail', product_ids: [] },
     { key: 'promotions', title: 'Promociones', active: false, product_limit: 8, show_view_more: true, sort_order: 1, layout: 'rail', product_ids: [] },
     { key: 'favorites', title: 'Favoritos', active: false, product_limit: 8, show_view_more: true, sort_order: 2, layout: 'rail', product_ids: [] },
-    { key: 'special_offers', title: 'Ofertas', active: false, product_limit: 8, show_view_more: true, sort_order: 3, layout: 'rail', product_ids: [] }
+    { key: 'special_offers', title: 'Ofertas', active: false, product_limit: 8, show_view_more: true, sort_order: 3, layout: 'rail', product_ids: [] },
+      { key: 'new_arrivals', title: 'Novedades', active: false, product_limit: 8, show_view_more: true, sort_order: 4, layout: 'rail', product_ids: [] }
   ]
 };
 const verifiedSave = await runHomepageSaveReadback(homepageSavedPayload);
