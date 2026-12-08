@@ -46,4 +46,7 @@ assert.doesNotMatch(css, /(^|\n)\s*(body|button|input|form|nav|aside)\s*[{,]/,
 assert.match(doc, /integración se realizó en admin[.]html/i);
 assert.match(doc, /autenticación/);
 assert.match(doc, /no es control de acceso/);
+assert.match(css, /body\.sirevya-admin-reference-legacy #storefrontHomepageAdmin \.homepage-admin-card/);
+assert.match(css, /body\.sirevya-admin-reference-legacy #storefrontHomepageAdmin \.homepage-admin-preview/);
+assert.match(css, /--primary:\s*#7b1730/);
 console.log('PASS sirevya_admin_reference_css_regression: namespaced sidebar, hero editor, form controls, section toggles, savebar, responsive/mobile and accessibility contracts.');
