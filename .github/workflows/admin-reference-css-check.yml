@@ -1,0 +1,44 @@
+name: Sirevya admin reference CSS checks
+
+on:
+  push:
+    branches:
+      - assist/sirevya-admin-reference-kit-20261208
+    paths:
+      - 'admin/catalog-admin-reference.css'
+      - 'docs/SIREVYA_ADMIN_REFERENCE_KIT_20261208.md'
+      - 'tests/admin_reference_css_regression.mjs'
+      - '.github/workflows/admin-reference-css-check.yml'
+  pull_request:
+    branches:
+      - integrate/sirevya-unified-closure-20261203
+    paths:
+      - 'admin/catalog-admin-reference.css'
+      - 'docs/SIREVYA_ADMIN_REFERENCE_KIT_20261208.md'
+      - 'tests/admin_reference_css_regression.mjs'
+      - '.github/workflows/admin-reference-css-check.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sirevya-admin-reference-\${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  admin-reference-css:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check test syntax
+        run: node --check tests/admin_reference_css_regression.mjs
+      - name: Run namespaced CSS regression
+        run: node tests/admin_reference_css_regression.mjs
