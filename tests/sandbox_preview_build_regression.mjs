@@ -57,15 +57,15 @@ assert.doesNotMatch(index, /\/sandbox\//,
 assert.match(index, /storefront-homepage\.js/);
 assert.match(index, /href=["']\/storefront-reference-demo\.css["']/,
   'the isolated Sandbox visual preview must load the design-reference stylesheet');
-assert.match(index, /href=["']\\/storefront-unified-experience\\.css["']/,
+assert.match(index, /href=["']\/storefront-unified-experience\.css["']/);
   'the isolated preview must load the same final visual layer as the full Sandbox storefront');
 assert.ok(index.indexOf('storefront-unified-experience.css') > index.indexOf('storefront-ruby.css'),
   'the unified visual layer must load after the Ruby design tokens');
 for (const selector of ['#contactanos.footer', '#contactanos .footerFeature', '#orderSuccess .orderSuccessBox', '#orderSuccess .orderSuccessBox button']) {
   assert.ok(unifiedCss.includes(selector), 'unified storefront CSS must cover ' + selector);
 }
-assert.match(unifiedCss, /--sirevya-ruby:\\s*#7b1730/);
-assert.match(unifiedCss, /@media \\(max-width: 760px\\)/);
+assert.match(unifiedCss, /--sirevya-ruby:\s*#7b1730/);
+assert.match(unifiedCss, /@media \(max-width: 760px\)/);
 
 assert.match(index, /src=["']\/storefront-reference-demo\.js["']/,
   'the isolated Sandbox visual preview must load the reference-only demo enhancer');
