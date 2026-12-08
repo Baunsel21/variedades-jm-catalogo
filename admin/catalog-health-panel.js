@@ -104,7 +104,7 @@
         label: meta.label,
         severity: meta.severity,
         product,
-        productId: cleanText(product.id ?? product.product_id ?? ''),
+        productId: cleanText(product.id ?? product.product_id ?? ''),\n        index,
         productName: cleanText(getName(product)) || 'Producto sin nombre',
         productCode: cleanText(getCode(product))
       };
@@ -262,7 +262,7 @@
       const visibleIssues = report.issues.filter(issue => selectedIssue === 'all' || issue.code === selectedIssue);
       const groups = new Map();
       for (const issue of visibleIssues) {
-        const key = issue.productId || issue.productCode || issue.productName;
+        const key = issue.productId || (issue.productCode ? issue.productCode + ':' + issue.index : issue.productName + ':' + issue.index);
         if (!groups.has(key)) groups.set(key, { product: issue.product, name: issue.productName, code: issue.productCode, labels: [] });
         groups.get(key).labels.push(issue.label);
       }
