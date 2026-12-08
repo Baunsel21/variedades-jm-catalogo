@@ -104,6 +104,10 @@ Pruebas ampliadas: `tests/catalog_price_filter_module_regression.mjs`, `tests/ad
 PR #168 se apila sobre la rama de PR #167; no reemplaza ni cambia los archivos privados del administrador. Esperar sus workflows antes de integrar.
 
 
-### Bloqueo de publicación encontrado por la nueva prueba de integridad
+### Estado actualizado — 8 dic 2026
 
-El asset `sandbox/assets/reference-demo/category-product-atlas.webp` está incompleto: el RIFF declara aproximadamente 12.7 KB, pero el archivo tiene aproximadamente 5.7 KB. La suite lo detectó y detuvo correctamente el empaquetado. **No publicar Preview hasta que Manus sustituya el atlas por un WebP completo 2×2** (corset, lencería, bodys y conjuntos) y vuelva a ejecutar la suite. No debilitar la aserción ni quitar el test. La imagen hero compañera sí declara un tamaño compatible. Ver `docs/SIREVYA_FUNCTIONAL_HARDENING_20261208.md`.
+El atlas WebP truncado fue reemplazado en PR #168 por un recurso completo 2×2. La validación del paquete pasó en run #48134321336 (**SUCCESS**); las regresiones de catálogo pasaron en #48134321321 (**SUCCESS**). HEAD actual de #168: `e89758dd6f8df95a9aff6472c27040d2350f56d7`.
+
+**Lo que sigue pendiente no es una corrección del asset:** #167 y #168 siguen abiertos y apilados sobre #159; el deploy automático de PR permanece SKIPPED. Manus debe integrar la pila en su rama activa, preservar su trabajo Android/admin y disparar únicamente el deploy del proyecto dedicado `sirevya-sandbox-preview` después de confirmar el destino. No desplegar a Producción.
+
+La prueba comprueba integridad de archivo, no la inspección visual real en móvil. Ver `docs/SIREVYA_FUNCTIONAL_HARDENING_20261208.md`.
