@@ -36,6 +36,12 @@
   window.addEventListener('online', retryHomepageConfigIfNeeded);
   window.addEventListener('pageshow', retryHomepageConfigIfNeeded);
   document.addEventListener('DOMContentLoaded', () => {
+    const visualDemoRequested = isSandboxStorefrontPage()
+      && /(?:^|[?&])visual-demo=1(?:&|$)/.test(String(window.location?.search || ''));
+    if (visualDemoRequested) {
+      refreshStorefrontHomepage();
+      return;
+    }
     if (typeof catalogInitialLoadComplete !== 'undefined' && catalogInitialLoadComplete) refreshStorefrontHomepage();
   }, { once: true });
 
