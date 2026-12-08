@@ -23,7 +23,13 @@ for (const selector of [
   '.sirevya-admin-media-grid',
   '.sirevya-admin-settings-layout',
   '.sirevya-admin-settings-preview',
-  '.sirevya-admin-preview-frame'
+  '.sirevya-admin-preview-frame',
+  'body.sirevya-admin-reference-legacy .sidebar',
+  'body.sirevya-admin-reference-legacy .navbtn.active',
+  'body.sirevya-admin-reference-legacy .main',
+  'body.sirevya-admin-reference-legacy .topbar',
+  'body.sirevya-admin-reference-legacy .content',
+  'body.sirevya-admin-reference-legacy .hero'
 ]) assert.ok(css.includes(selector), 'missing admin reference selector: ' + selector);
 
 assert.match(css, /--sar-ruby:\s*#7b1730/i);
