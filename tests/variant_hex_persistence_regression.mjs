@@ -242,6 +242,7 @@ function runAdminUi(handler, initial) {
     document: { querySelectorAll(selector) { return selector === '#variantEditorRows .variantAdminStock' ? rows : []; } },
     variantDraft: JSON.parse(JSON.stringify(initial.variantDraft || [])),
     variantMemory: JSON.parse(JSON.stringify(initial.variantMemory || [])),
+    variantPhotoPreparedFiles: new Map(),
     variantEditorCollisionError: '',
     alert(message) { alerts.push(String(message)); },
     confirm(message) { confirmations.push(String(message)); return initial.confirmResult ?? true; },
