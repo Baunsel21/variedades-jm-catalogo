@@ -89,6 +89,11 @@ assert.equal(malformed.unknownStock, 1);
 assert.doesNotMatch(source, /\bfetch\s*\(|\.rpc\s*\(|localStorage|sessionStorage|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM/i,
   'the catalog health module must remain read-only and must not call backend or browser storage APIs');
 assert.match(source, /Revisión de calidad de solo lectura/);
+assert.ok(source.includes("['Nombre pendiente', report.counts.missing_name]"),
+  'the admin summary must surface products with missing names without opening the issue filter');
+assert.ok(source.includes("['Referencia pendiente', report.counts.missing_code]"),
+  'the admin summary must surface products without SKU/reference');
+
 assert.match(source, /onOpenProduct/,
   'the host admin explicitly supplies its existing product-editor action');
 console.log('PASS admin_catalog_health_module_regression: catalog quality issues, duplicate SKU detection, stock trust handling, adapters, immutability and read-only contract.');
