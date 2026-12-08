@@ -1,0 +1,128 @@
+# Sirevya — módulos independientes de catálogo y control administrativo
+
+Fecha: 8 de diciembre de 2026
+
+## Alcance y estado
+
+Este paquete añade dos herramientas autocontenidas para integrar después en las páginas existentes. No modifica sandbox/index.html, index.html, admin.html, storefront-homepage.js, storefront-homepage-admin.js, checkout, pagos, inventario, Supabase, R2 ni secretos.
+
+Los módulos están listos en archivos nuevos; todavía no están conectados al HTML, por lo que no aparecen en la página hasta que Manus realice los puntos de integración indicados más abajo.
+
+## 1. Catálogo público — filtro de rango de precio COP
+
+Archivos:
+- sandbox/catalog-price-filter.js
+- sandbox/catalog-price-filter.css
+- tests/catalog_price_filter_module_regression.mjs
+
+Qué añade:
+- Precio mínimo y máximo, o cualquiera de los dos por separado.
+- Límites inclusivos en pesos colombianos enteros.
+- Usa el precio público efectivo, por lo que puede recibir productPublicUnitPrice(product) y respetar promociones vigentes.
+- Valida valores negativos, decimales, notación exponencial y rangos invertidos.
+- Si el rango está temporalmente inválido, no oculta productos mientras el comprador corrige los valores.
+- Botón para quitar el rango, estado accesible aria-live y estilo rubí/blanco.
+- No guarda preferencias en localStorage, no llama Supabase y no cambia el estado de stock.
+
+Integración requerida por Manus:
+1. Cargar catalog-price-filter.css después de storefront-ruby.css.
+2. Cargar catalog-price-filter.js como script clásico después del módulo del catálogo, antes de cerrar body.
+3. Crear una instancia con el productPublicUnitPrice que ya usa la tienda y render como callback de cambio.
+4. Montar el control dentro del #filterPanel existente.
+5. Añadir la condición if (!sirevyaPriceFilter.matches(p)) return false; dentro del predicado de productos.filter, después de los filtros existentes de disponibilidad, comerciales, favoritos, texto/categoría y variante.
+
+Ejemplo de integración (usar en el ámbito donde ya existen render y productPublicUnitPrice):
+
+    const sirevyaPriceFilter = window.SirevyaCatalogPriceFilter.create({
+      getPrice: product => productPublicUnitPrice(product),
+      onChange: () => render()
+    });
+    sirevyaPriceFilter.mount(document.getElementById('filterPanel'));
+
+La instancia devuelta por mount expone matches(product), getRange(), setRange(), clear() y destroy().
+
+No reemplazar el panel actual ni su lógica de filtros. La nueva condición es aditiva.
+
+## 2. Administrador — salud y calidad del catálogo
+
+Nota de coexistencia: el administrador existente ya incluye la herramienta «Importación CSV · vista previa». Este paquete no crea otro importador ni reemplaza ese flujo; añade un control de calidad del catálogo como herramienta complementaria.
+
+Archivos:
+- admin/catalog-health-panel.js
+- admin/catalog-health-panel.css
+- tests/admin_catalog_health_module_regression.mjs
+
+Qué añade:
+- Porcentaje de registros sin incidencias detectadas.
+- Alertas de nombre vacío, referencia/SKU ausente o duplicado, precio no válido, categoría ausente y fotografía principal ausente.
+- Resumen de productos en stock, agotados y stock no verificable.
+- Filtro de incidencias y botón opcional para abrir el producto usando la acción que ya tenga el administrador.
+- Adaptadores para que Manus conecte el modelo real de productos, su cálculo de stock y el resolvedor actual de imágenes.
+
+Integración requerida por Manus:
+1. Cargar el CSS y JS en el administrador Sandbox solo después de verificar la sesión y el rol administrativo.
+2. Crear un contenedor propio (por ejemplo #catalogHealthPanel) en la sección administrativa de catálogo.
+3. Montarlo cuando la lista real de productos esté cargada.
+
+Ejemplo de integración (sustituir openExistingProductEditor por la función real del panel):
+
+    const catalogHealthController = window.SirevyaCatalogHealth.mount(
+      document.getElementById('catalogHealthPanel'), {
+        products: productos,
+        getStock: product => productStockTotal(product),
+        getImageUrls: product => productImages(product),
+        getPrice: product => product.sale_price,
+        onOpenProduct: product => openExistingProductEditor(product.id)
+      }
+    );
+
+Después de recargar el catálogo en el administrador, llamar:
+
+    catalogHealthController.refresh(productos);
+
+Este módulo es de solo lectura. No contiene llamadas de red, Supabase, almacenamiento del navegador ni operaciones de escritura. No crea ni cambia productos, precios, fotografías, stock, SKU o categorías. Los campos y adaptadores deben verificarse con el HTML privado y el modelo de producto que Manus esté usando antes de montarlo.
+
+## 3. Validación
+
+Workflow independiente: .github/workflows/catalog-admin-toolkit-check.yml
+
+Ejecuta:
+- node --check para los dos módulos.
+- tests/catalog_price_filter_module_regression.mjs.
+- tests/admin_catalog_health_module_regression.mjs.
+
+El workflow tiene permisos contents: read, no despliega y no requiere secretos.
+
+## 4. Reglas de integración
+
+- No copiar estos archivos dentro de admin.html o sandbox/index.html; cargarlos como módulos externos.
+- No renombrar los globales SirevyaCatalogPriceFilter y SirevyaCatalogHealth sin actualizar las pruebas.
+- No duplicar el sistema actual de búsqueda, variantes, disponibilidad, promociones, favoritos o categorías.
+- El filtro de precio debe combinarse con los predicados existentes, no sustituirlos.
+- La auditoría debe consumir la misma función confiable de stock y el mismo resolvedor de imágenes que el administrador ya utiliza.
+- La auditoría debe ejecutarse solo para administradores autenticados; no cargarla en la tienda pública.
+- Conservar el tema #7b1730 rubí, superficies blancas y texto carbón.
+- No fusionar ni desplegar a Producción como parte de esta integración.
+
+## Para Manus
+
+Revisar esta guía y los cuatro módulos/pruebas. Integrar los dos scripts externos en el lugar apropiado de las páginas que ya está trabajando, hacer la unión con los callbacks reales del proyecto y entregar evidencia E2E en Sandbox. Mantener separados los archivos nuevos y evitar reescribir la lógica ya existente.
+
+
+## Evidencia de validación
+
+HEAD de código final de los dos módulos: 247187a145e17496c54bdf45f8a0928ffeaf7ceb.
+
+- GitHub Actions PR run #48002968436 — SUCCESS (primera integración de ambos módulos).\n- GitHub Actions push run #48003137164 — SUCCESS (hardening de filas malformadas y estado vacío del catálogo).
+- Sintaxis Node 22 de ambos módulos — PASS.
+- Prueba del rango COP — PASS.
+- Prueba de auditoría de catálogo, SKU duplicados, adaptadores, filas malformadas e inmutabilidad — PASS.
+
+La validación cubre los módulos aislados. No sustituye la prueba E2E después de conectarlos a los HTML privados y públicos que Manus está preparando.
+
+
+## Estado de integración del filtro (8 dic 2026)
+
+El módulo ya no está solo aislado: la rama final de PR #169 incorpora `sandbox/catalog-price-filter-integration.js` al builder del Preview. El adaptador monta el filtro dentro del panel existente del catálogo Sandbox, usa `productPublicUnitPrice` para respetar promociones, compone `productMatchesCommercialFilters` sin reescribir `render()` y solicita render tras cada cambio. La prueba `tests/catalog_price_filter_integration_regression.mjs` cubre montaje, promoción, rango válido/inválido y limpieza.
+
+El montaje queda limitado al Preview aislado con marcador explícito Sandbox. La página pública/Producción no carga este adaptador. Para integrar el control en la tienda comercial después, Manus deberá hacer una conexión deliberada y validada con el catálogo autorizado, no copiar automáticamente el script del Preview.
