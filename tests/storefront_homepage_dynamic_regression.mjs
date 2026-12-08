@@ -181,6 +181,13 @@ assert.match(js, /if \(signature === sectionSignature\) return;/,
 assert.match(js, /section\.show_view_more === true/);
 assert.match(js, /button\.dataset\.homeViewMore === 'best_sellers'/);
 assert.match(js, /sort\.value = 'best_selling'/);
+assert.match(js, /button\.dataset\.homeViewMore === 'new_arrivals'/,
+  'Novedades Ver más is a distinct action and does not reuse best-selling sort');
+assert.match(js, /button\.dataset\.homeViewMore === 'new_arrivals'[\s\S]*?sectionSort = 'newest'/,
+  'Novedades Ver más switches the catalog to its existing newest-first sort');
+assert.match(js, /'new_arrivals'/,
+  'the public homepage recognizes the configured Novedades section key');
+
 
 assert.doesNotMatch(js, /\b(?:productIds|featuredProducts|homepageProducts)\s*=\s*\[/i,
   'no hardcoded product list is shipped in the public module');
@@ -246,7 +253,7 @@ const publicBannerAction = vm.runInNewContext(`(${extractFunction(js, 'bannerAct
   homepageConfig: { sections: [] },
   productById: id => homepageTestProducts.find(product => product.id === String(id)) || null,
   isCommercialHomepageProduct: publicCommercialProductGuard,
-  SECTION_KEYS: new Set(['best_sellers', 'promotions', 'favorites', 'special_offers'])
+  SECTION_KEYS: new Set(['best_sellers', 'promotions', 'favorites', 'special_offers', 'new_arrivals'])
 });
 assert.equal(publicBannerAction({ link_type: 'product', link_product_id: homepageTestProducts[0].id }), null,
   'public banners must not expose a Wompi test SKU as a commercial destination');
