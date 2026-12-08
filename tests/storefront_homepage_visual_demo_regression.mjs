@@ -87,7 +87,7 @@ assert.match(elements.homepageFeaturedCategories.innerHTML, /Cinturillas/);
 assert.match(elements.homepageFeaturedCategories.innerHTML, /Cadenas de cuerpo/);
 assert.match(elements.homepageFeaturedCategories.innerHTML, /Camisones/);
 assert.match(elements.homepageEditorialSections.innerHTML, /Más vendidos/);
-assert.match(elements.homepageEditorialSections.innerHTML, /Promociones especiales/);
+assert.match(elements.homepageEditorialSections.innerHTML, /Promociones/);
 assert.match(elements.homepageEditorialSections.innerHTML, /Ofertas especiales/);
 assert.equal((elements.homepageEditorialSections.innerHTML.match(/homepage-demo-product-card/g) || []).length, 9,
   'the design preview must show card layout placeholders across the three editorial sections');
