@@ -671,3 +671,131 @@
   .sirevya-admin-media-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .sirevya-admin-dropzone { min-height:102px;padding:14px; }
 }
+
+
+/* Compatibility adapter for the current legacy admin.html structure (#159).
+   Manus can add this class to the body only after the existing admin auth guard succeeds.
+   The adapter recolors existing .sidebar/.navbtn/.main/.topbar/.content/.hero/.box/.primary nodes
+   without replacing their markup or event handlers. */
+body.sirevya-admin-reference-legacy {
+  --bg:#f7f6f7;
+  --surface:#fff;
+  --surface2:#f8f1f3;
+  --text:#26232a;
+  --muted:#81767c;
+  --primary:#7b1730;
+  --primary2:#5b1024;
+  --border:#ece4e7;
+  --danger:#a52b3d;
+  --success:#2d8050;
+  --shadow:0 8px 24px rgba(38,35,42,.055);
+  --radius:15px;
+  background:var(--bg);
+  color:var(--text);
+}
+body.sirevya-admin-reference-legacy .sidebar {
+  background:#19191e;
+  color:#fff;
+  border-right:1px solid rgba(255,255,255,.06);
+}
+body.sirevya-admin-reference-legacy .brand b {
+  color:#fff;
+  font:500 25px/.98 Georgia,"Times New Roman",serif;
+  letter-spacing:-.5px;
+}
+body.sirevya-admin-reference-legacy .brand small { color:#d1c7cc; }
+body.sirevya-admin-reference-legacy .logo {
+  border-color:rgba(255,255,255,.17);
+  background:#2a1820;
+}
+body.sirevya-admin-reference-legacy .navtitle { color:#a9a0a5; }
+body.sirevya-admin-reference-legacy .navbtn {
+  border:1px solid transparent;
+  border-radius:10px;
+  color:#d1c9cd;
+  font-size:12px;
+}
+body.sirevya-admin-reference-legacy .navbtn:hover,
+body.sirevya-admin-reference-legacy .navbtn.active {
+  border-color:rgba(255,255,255,.08);
+  background:var(--sar-ruby);
+  color:#fff;
+}
+body.sirevya-admin-reference-legacy .main { background:var(--bg); }
+body.sirevya-admin-reference-legacy .topbar {
+  background:rgba(255,255,255,.94);
+  border-bottom-color:var(--sar-border);
+  box-shadow:0 2px 10px rgba(38,35,42,.035);
+}
+body.sirevya-admin-reference-legacy .topTitle h1 {
+  color:var(--sar-ink);
+  font:700 25px/1.08 Georgia,"Times New Roman",serif;
+}
+body.sirevya-admin-reference-legacy .topTitle p { color:var(--sar-muted); }
+body.sirevya-admin-reference-legacy .content { color:var(--sar-ink); }
+body.sirevya-admin-reference-legacy .card,
+body.sirevya-admin-reference-legacy .box,
+body.sirevya-admin-reference-legacy .adminSettingsAccordion {
+  border-color:var(--sar-border);
+  border-radius:14px;
+  background:#fff;
+  box-shadow:var(--sar-shadow);
+}
+body.sirevya-admin-reference-legacy .adminSettingsAccordion>summary {
+  color:var(--sar-ink);
+}
+body.sirevya-admin-reference-legacy .adminSettingsAccordion>summary:hover {
+  background:#fff8fa;
+}
+body.sirevya-admin-reference-legacy .primary {
+  border-color:var(--sar-ruby);
+  background:var(--sar-ruby);
+  color:#fff;
+  box-shadow:0 6px 16px rgba(123,23,48,.16);
+}
+body.sirevya-admin-reference-legacy .primary:hover {
+  background:var(--sar-ruby-dark);
+}
+body.sirevya-admin-reference-legacy .softbtn,
+body.sirevya-admin-reference-legacy .iconbtn {
+  border:1px solid var(--sar-border);
+  background:#fff;
+  color:var(--sar-ruby);
+}
+body.sirevya-admin-reference-legacy .hero {
+  border:1px solid #ead6dd;
+  background:linear-gradient(120deg,#f8e9ed,#f0dce2 58%,#fff8fa);
+  color:var(--sar-ruby-dark);
+}
+body.sirevya-admin-reference-legacy .hero h2 {
+  color:var(--sar-ruby-dark);
+  font:700 clamp(25px,3vw,34px)/1.04 Georgia,"Times New Roman",serif;
+}
+body.sirevya-admin-reference-legacy .hero p { color:#655159; }
+body.sirevya-admin-reference-legacy .heroChip {
+  border-color:#e3c8d1;
+  background:rgba(255,255,255,.68);
+  color:var(--sar-ruby);
+}
+body.sirevya-admin-reference-legacy .stat .bubble { background:var(--sar-ruby-soft);color:var(--sar-ruby); }
+body.sirevya-admin-reference-legacy :where(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+  border-color:#e7dfe2;
+  border-radius:9px;
+  background:#fff;
+  color:var(--sar-ink);
+}
+body.sirevya-admin-reference-legacy :where(input,select,textarea):focus-visible {
+  border-color:var(--sar-ruby);
+  outline:3px solid rgba(123,23,48,.12);
+  outline-offset:1px;
+}
+body.sirevya-admin-reference-legacy .sidebarOverlay { background:rgba(24,15,19,.48); }
+@media (max-width:760px) {
+  body.sirevya-admin-reference-legacy .topbar {
+    background:rgba(255,255,255,.96);
+  }
+  body.sirevya-admin-reference-legacy .content {
+    padding-right:13px;
+    padding-left:13px;
+  }
+}
