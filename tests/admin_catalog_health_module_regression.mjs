@@ -69,6 +69,7 @@ const stringImageAdapter = api.analyze([{ id: 'y', name: 'Bodys', code: 'B-1', s
 assert.equal(stringImageAdapter.healthy, 1,
   'a single image URL supplied by the host adapter is accepted');
 
+// Image references are classified statically; the analyzer must not probe remote URLs.
 const imageReferenceAudit = api.analyze([
   { id: 'img-1', name: 'Foto HTTPS', code: 'IMG-1', sale_price: 10000, category: 'CORSET', image_url: 'https://cdn.example.test/corset.webp', quantity: 1 },
   { id: 'img-2', name: 'Foto HTTP', code: 'IMG-2', sale_price: 10000, category: 'CORSET', image_url: 'http://cdn.example.test/corset.webp', quantity: 1 },
