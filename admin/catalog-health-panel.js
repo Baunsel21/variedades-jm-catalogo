@@ -109,8 +109,8 @@
         product,
         productId: cleanText(product.id ?? product.product_id ?? ''),
         index,
-        productName: cleanText(getName(product)) || 'Producto sin nombre',
-        productCode: cleanText(getCode(product))
+        productName: cleanText(safeRead(getName, product)) || 'Producto sin nombre',
+        productCode: cleanText(safeRead(getCode, product))
       };
       issues.push(item);
       if (!issuesByProduct.has(index)) issuesByProduct.set(index, []);
