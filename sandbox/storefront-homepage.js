@@ -617,20 +617,28 @@
       <p id="homepageDemoStatus" class="homepage-demo-status" role="status" aria-live="polite">Vista de diseño: las colecciones se conectarán al catálogo comercial al completar la configuración de Sandbox.</p>`;
 
     const sections = [
-      { key: 'best_sellers', title: 'Los favoritos de la colección', eyebrow: 'DESTACADOS', description: 'Aquí aparecerán los productos más vendidos que estén publicados, disponibles y con inventario confirmado.' },
-      { key: 'promotions', title: 'Promociones especiales', eyebrow: 'OPORTUNIDADES', description: 'Las promociones se mostrarán únicamente cuando estén configuradas y vigentes en el administrador.' },
-      { key: 'special_offers', title: 'Descubre nuestras ofertas', eyebrow: 'SELECCIÓN SIREVYA', description: 'Este espacio se activará con productos reales, precios confirmados e imágenes aprobadas.' }
+      { key: 'best_sellers', title: 'Más vendidos', eyebrow: 'LO MÁS ELEGIDO', description: 'Los productos más vendidos aparecerán aquí cuando se conecte el catálogo con ventas e inventario confirmados.' },
+      { key: 'promotions', title: 'Promociones', eyebrow: 'OPORTUNIDADES', description: 'Aquí se mostrarán únicamente promociones configuradas, aprobadas y vigentes.' },
+      { key: 'special_offers', title: 'Ofertas especiales', eyebrow: 'SELECCIÓN SIREVYA', description: 'Este espacio se activará con productos reales, precios confirmados e imágenes aprobadas.' }
     ];
     editorialRegion.hidden = false;
-    editorialRegion.innerHTML = sections.map(section => `
+    editorialRegion.innerHTML = sections.map((section, sectionIndex) => `
       <section id="homepage-section-${section.key}" class="homepage-editorial-section homepage-demo-editorial" data-home-section="${section.key}">
         <div class="homepage-section-heading">
           <div><span class="homepage-demo-eyebrow">${section.eyebrow}</span><h2>${section.title}</h2></div>
-          <span class="homepage-demo-pending-label">Por configurar</span>
+          <span class="homepage-demo-pending-label">Contenido por vincular</span>
         </div>
-        <div class="homepage-demo-editorial-placeholder">
-          <span class="homepage-demo-editorial-mark" aria-hidden="true"></span>
-          <p>${section.description}</p>
+        <p class="homepage-demo-section-description">${section.description}</p>
+        <div class="homepage-product-list homepage-product-list--rail homepage-demo-product-list">
+          ${[0, 1, 2].map((cardIndex) => `
+            <article class="homepage-demo-product-card">
+              <span class="homepage-demo-product-art homepage-demo-product-art--${sectionIndex}-${cardIndex}" role="img" aria-label="Imagen ilustrativa pendiente de cargar"></span>
+              <span class="homepage-demo-product-copy">
+                <strong>Producto por vincular</strong>
+                <small>Fotografía comercial pendiente</small>
+                <span>Precio pendiente del catálogo</span>
+              </span>
+            </article>`).join('')}
         </div>
       </section>`).join('');
 
