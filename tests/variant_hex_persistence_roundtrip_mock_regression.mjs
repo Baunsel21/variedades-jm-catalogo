@@ -129,6 +129,8 @@ const context = vm.createContext({
   variantEditorCollisionError: '',
   variantDraft: structuredClone(initialProduct.variants),
   variantMemory: structuredClone(initialProduct.variants),
+  variantPhotoPreparedFiles: new Map(),
+  clearVariantPhotoPreparations() {},
   productos: [structuredClone(initialProduct)],
   sb: {
     auth: { async getUser() { return { data: { user: { id: adminId } }, error: null }; } },
@@ -150,6 +152,7 @@ const context = vm.createContext({
     },
   },
   hiddenAdminVariantsWithData() { return []; },
+  imageObjectKey(value) { return String(value || ''); },
   selectedVariantFiles() { return {}; },
   snapshotAdminUploadFile: async file => file,
   resetAdminNewColorForm() {},

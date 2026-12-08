@@ -1,3 +1,5 @@
+@import url('./storefront-experience-finish.css');
+
 /* Unified Ruby/blush commerce layer for the existing live Sandbox storefront.
    Presentation only: catalog data, cart state, shipping, orders and payments stay
    owned by the existing public RPCs and storefront handlers. */

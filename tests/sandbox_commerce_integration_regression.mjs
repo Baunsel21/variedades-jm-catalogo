@@ -32,6 +32,9 @@ assert.match(source, /get_public_catalog/);
 assert.match(source, /catalog-price-filter\.js/);
 assert.match(source, /catalog-price-filter-integration\.js/);
 assert.match(source, /storefront-commerce-unified\.css/);
+assert.match(source, /storefront-back-to-top\.js/);
+assert.match(source, /storefront-experience-finish\.css/);
+assert.match(fs.readFileSync(path.join(root, 'sandbox', 'storefront-commerce-unified.css'), 'utf8'), /^@import url\('\.\/storefront-experience-finish\.css'\);/);
 assert.match(homepageSource, /get_public_homepage_config/);
 assert.match(homepageSource, /function renderHomepage\(/);
 assert.match(homepageSource, /if \(!homepageConfig\) return hideHomepage\(\)/,
@@ -134,6 +137,7 @@ walk(output);
 const expected = new Set([
   'index.html', 'storefront-live-catalog-adapter.js', 'storefront-homepage.js', 'storefront-homepage.css',
   'storefront-ruby.css', 'storefront-visual-polish.css', 'storefront-commerce-unified.css',
+  'storefront-experience-finish.css', 'storefront-back-to-top.js',
   'catalog-price-filter.js', 'catalog-price-filter-integration.js', 'catalog-price-filter.css',
   'logo-sirevya-circular.webp', 'preguntas-frecuentes.html', 'politica-privacidad.html',
   'cambios-devoluciones.html', 'assets/pwa/icon-192.png', 'assets/pwa/icon-512.png',
