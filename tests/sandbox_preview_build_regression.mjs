@@ -57,7 +57,7 @@ assert.doesNotMatch(index, /\/sandbox\//,
 assert.match(index, /storefront-homepage\.js/);
 assert.match(index, /href=["']\/storefront-reference-demo\.css["']/,
   'the isolated Sandbox visual preview must load the design-reference stylesheet');
-assert.match(index, /href=["']\/storefront-unified-experience\.css["']/);
+assert.match(index, /href=["']\/storefront-unified-experience\.css["']/,
   'the isolated preview must load the same final visual layer as the full Sandbox storefront');
 assert.ok(index.indexOf('storefront-unified-experience.css') > index.indexOf('storefront-ruby.css'),
   'the unified visual layer must load after the Ruby design tokens');
