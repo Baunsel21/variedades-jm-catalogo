@@ -272,7 +272,7 @@
     const hero = root.querySelector('.homepage-demo-slide');
     if (hero) {
       const heroImage = hero.querySelector('.homepage-demo-hero-image');
-      if (heroImage) heroImage.src = '/sandbox/assets/reference-demo/reference-hero-model.webp';
+      if (heroImage) heroImage.src = '/assets/reference-demo/reference-hero-model.webp';
       const heading = hero.querySelector('.homepage-slide-copy h2');
       setHeading(heading, 'Moda íntima', 'que realza tu estilo');
       const paragraph = hero.querySelector('.homepage-slide-copy p');
