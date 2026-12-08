@@ -102,3 +102,8 @@ Guía: `docs/SIREVYA_FUNCTIONAL_HARDENING_20261208.md`.
 Pruebas ampliadas: `tests/catalog_price_filter_module_regression.mjs`, `tests/admin_catalog_health_module_regression.mjs` y `tests/sandbox_preview_build_regression.mjs`.
 
 PR #168 se apila sobre la rama de PR #167; no reemplaza ni cambia los archivos privados del administrador. Esperar sus workflows antes de integrar.
+
+
+### Bloqueo de publicación encontrado por la nueva prueba de integridad
+
+El asset `sandbox/assets/reference-demo/category-product-atlas.webp` está incompleto: el RIFF declara aproximadamente 12.7 KB, pero el archivo tiene aproximadamente 5.7 KB. La suite lo detectó y detuvo correctamente el empaquetado. **No publicar Preview hasta que Manus sustituya el atlas por un WebP completo 2×2** (corset, lencería, bodys y conjuntos) y vuelva a ejecutar la suite. No debilitar la aserción ni quitar el test. La imagen hero compañera sí declara un tamaño compatible. Ver `docs/SIREVYA_FUNCTIONAL_HARDENING_20261208.md`.
