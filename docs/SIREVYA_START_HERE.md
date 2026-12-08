@@ -28,6 +28,8 @@ El CONTEXTO MAESTRO es la fuente canónica de objetivos, decisiones, arquitectur
 ## Hecho y verificado
 
 - Portada dinámica Sandbox: Hero imagen/video, categorías destacadas y secciones Más vendidos, Promociones, Favoritos y Ofertas especiales.
+- Modo de previsualización visual local para Sandbox (`/sandbox/?visual-demo=1`): Hero, categorías comerciales existentes, tarjetas editoriales de demostración y bloques pendientes; no consulta RPC ni muestra productos/precios/checkout ficticios. Oculta el catálogo técnico vacío únicamente en ese modo.
+- Metadatos de categorías creados en Sandbox para Corset, Cinturilla, Cadena de cuerpo y Camisones, en el mismo orden comercial observado. Solo nombres/orden; no se copiaron productos, imágenes, inventario ni precios. Seed reproducible: `supabase-sandbox/xfrxvpzmderenmudegqt/seeds/20261208_homepage_demo_categories.sql`.
 - Estilo boutique blanco/carbón/rojo rubí; WhatsApp conserva verde.
 - Catálogo simplificado: nombre, precio y corazón; sin carrito individual ni referencia interna visible.
 - Drawer móvil centrado en categorías, sin estrellas decorativas ni accesos duplicados; filtros reales permanecen en el panel del catálogo (fuera del drawer).
@@ -51,6 +53,7 @@ El CONTEXTO MAESTRO es la fuente canónica de objetivos, decisiones, arquitectur
 5. Verificar el guardado y la lectura autenticada de la portada desde el administrador privado en navegador real.
 6. Crear preview realmente aislado por origen, no solo `/sandbox/` en el mismo origen.
 7. Cargar contenido comercial real aprobado; no mostrar SKU sintéticos ni inventar productos/promociones.
+8. Actualizar el staging del Preview temporal desde el HEAD vigente de PR #159 para que se pueda abrir `/sandbox/?visual-demo=1`; la ruta demo está versionada y probada, pero aún no se ha demostrado que el proceso temporal de Manus esté sirviendo esta revisión.
 
 ## Límites
 
