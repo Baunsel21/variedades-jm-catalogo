@@ -333,7 +333,7 @@ const tiedOrderConfig = {
   slide_interval_ms: 7000,
   banners: [{ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', media_type: 'video', video_url: 'https://media.example.test/hero.mp4' }],
   categories: [],
-  sections: sectionKeys.map((key, index) => ({ key, title: key, active: false, product_limit: 8, show_view_more: true, sort_order: [2, 2, 1, 2][index], layout: 'rail', product_ids: [] }))
+  sections: sectionKeys.map((key, index) => ({ key, title: key, active: false, product_limit: 8, show_view_more: true, sort_order: [2, 2, 1, 2, 4][index], layout: 'rail', product_ids: [] }))
 };
 const normalizedOrder = normalizeConfig(tiedOrderConfig);
 assert.deepEqual(JSON.parse(JSON.stringify(normalizedOrder.sections.map(({ key, sort_order }) => [key, sort_order]))), [
