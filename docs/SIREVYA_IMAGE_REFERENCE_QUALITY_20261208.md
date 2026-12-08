@@ -33,3 +33,9 @@ No se hacen peticiones HTTP, comprobaciones de existencia en R2 ni cambios en lo
 ## Integración
 
 Cargar el módulo dentro del administrador Sandbox autenticado, pasar el catálogo actual al adaptador y reutilizar `onOpenProduct`. No copiar ni consultar productos de Producción para generar el informe. El módulo no debe cargar antes de que la sesión administrativa esté validada.
+
+
+## Validación
+
+- CI #48148886085: sintaxis de módulos, regresión del filtro COP y regresión de calidad de catálogo **SUCCESS**.
+- Se corrigió un matcher HTTPS sobreescapado detectado por la primera ejecución de CI; la versión final acepta HTTPS con host y mantiene rechazados HTTP/script/protocolo relativo.
