@@ -56,3 +56,74 @@ assert.equal(changes.length, 1, 'clearing an active range notifies the host so t
 assert.match(source, /data-sirevya-price-filter/);
 assert.match(source, /aria-live/);
 console.log('PASS catalog_price_filter_module_regression: COP ranges, inclusive bounds, invalid ranges, clear behavior and no implicit side effects.');
+
+
+class FakeClassList {
+  constructor() { this.values = new Set(); }
+  add(value) { this.values.add(value); }
+  remove(value) { this.values.delete(value); }
+}
+class FakeElement {
+  constructor(tagName, ownerDocument) {
+    this.tagName = tagName;
+    this.ownerDocument = ownerDocument;
+    this.children = [];
+    this.attributes = new Map();
+    this.listeners = new Map();
+    this.classList = new FakeClassList();
+    this.value = '';
+    this.textContent = '';
+    this.hidden = false;
+  }
+  appendChild(child) { this.children.push(child); return child; }
+  append(...children) { children.forEach(child => this.appendChild(child)); }
+  insertBefore(child, before) {
+    const index = this.children.indexOf(before);
+    if (index < 0) this.children.push(child);
+    else this.children.splice(index, 0, child);
+    return child;
+  }
+  prepend(child) { this.children.unshift(child); }
+  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  addEventListener(name, callback) {
+    if (!this.listeners.has(name)) this.listeners.set(name, []);
+    this.listeners.get(name).push(callback);
+  }
+  dispatch(name, event = {}) {
+    for (const callback of this.listeners.get(name) || []) callback({ target: this, key: '', preventDefault() {}, ...event });
+  }
+  remove() {
+    const index = this.parentNode?.children?.indexOf(this) ?? -1;
+    if (index >= 0) this.parentNode.children.splice(index, 1);
+  }
+}
+const fakeDocument = {
+  createElement(tagName) { return new FakeElement(tagName, fakeDocument); }
+};
+const panel = new FakeElement('div', fakeDocument);
+const mountedChanges = [];
+const mountedFilter = api.create({
+  getPrice: product => product.currentPrice,
+  onChange: range => mountedChanges.push(range)
+});
+const mounted = mountedFilter.mount(panel);
+assert.ok(mounted && mounted.root, 'the price filter mounts into the existing filter panel');
+const fields = mounted.root.children[1];
+const minimumInput = fields.children[0].children[1];
+const maximumInput = fields.children[1].children[1];
+
+minimumInput.value = '50000';
+maximumInput.value = '125000';
+maximumInput.dispatch('change');
+assert.equal(mountedChanges.length, 1, 'a valid mounted input change asks the host catalog to rerender');
+
+minimumInput.value = '90000';
+maximumInput.value = '50000';
+maximumInput.dispatch('change');
+assert.equal(mountedChanges.length, 2,
+  'an invalid mounted input change must also ask the host catalog to rerender');
+assert.equal(mountedChanges.at(-1).valid, false);
+assert.equal(mountedFilter.matches(products[0]), true,
+  'the host rerender sees invalid range as fail-open and restores products while the user corrects the fields');
+assert.match(mounted.root.children[2].children[0].textContent, /no puede superar/,
+  'the mounted control explains why the temporary range is invalid');
