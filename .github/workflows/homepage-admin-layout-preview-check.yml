@@ -141,6 +141,8 @@ jobs:
         run: node tests/storefront_homepage_dynamic_regression.mjs
       - name: Run isolated visual homepage demo regression
         run: node tests/storefront_homepage_visual_demo_regression.mjs
+      - name: Verify Sandbox homepage category metadata seed
+        run: node tests/sandbox_homepage_category_seed_regression.mjs
       - name: Run homepage runtime integration regression
         run: node tests/storefront_homepage_runtime_integration_regression.mjs
       - name: Run favorites filter visibility regression
