@@ -4892,6 +4892,7 @@ function reassignHiddenAdminVariants(){
   if(!options.length){alert('No hay combinaciones activas disponibles para reasignar '+(item.color||'sin color')+' / '+(item.size||'sin talla')+'. No se modificó nada.');return false}
   const choices=options.map((target,index)=>{const existing=source.find(v=>variantKey(v.color,v.size)===variantKey(target.color,target.size));return (index+1)+'. '+(target.color||'Sin color')+' / '+(target.size||'Sin talla')+' (stock actual: '+(existing?.stock||target.stock||0)+')'}).join('\n');
   const answer=prompt('La variante '+(item.color||'Sin color')+' / '+(item.size||'Sin talla')+' conserva stock '+(Number(item.stock)||0)+(item.image_path?' y una fotografía':'')+'. ¿A qué combinación activa deseas trasladarla?\n\n'+choices,'1');
+  if(answer===null||!String(answer).trim()){alert('Reasignación cancelada. No se modificó el inventario.');return false}
   const choice=Number(answer)-1;
   if(!Number.isInteger(choice)||!options[choice]){alert('Reasignación cancelada. No se modificó el inventario.');return false}
   const target=options[choice],existing=source.find(v=>variantKey(v.color,v.size)===variantKey(target.color,target.size));
