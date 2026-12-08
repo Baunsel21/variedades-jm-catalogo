@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const SECTION_KEYS = new Set(['best_sellers', 'promotions', 'favorites', 'special_offers']);
+  const SECTION_KEYS = new Set(['best_sellers', 'promotions', 'favorites', 'special_offers', 'new_arrivals']);
   const NON_COMMERCIAL_PRODUCT_CODES = new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']);
   const LINK_TYPES = new Set(['none', 'catalog', 'product', 'category', 'section', 'url']);
   let configPromise = null;
@@ -551,10 +551,15 @@
     });
     region.querySelectorAll('[data-home-view-more]').forEach((button) => {
       button.addEventListener('click', () => {
-        if (button.dataset.homeViewMore === 'best_sellers') {
+        const sectionSort = button.dataset.homeViewMore === 'best_sellers'
+          ? 'best_selling'
+          : button.dataset.homeViewMore === 'new_arrivals'
+            ? 'newest'
+            : '';
+        if (sectionSort) {
           const sort = node('sort');
-          if (sort && sort.value !== 'best_selling') {
-            sort.value = 'best_selling';
+          if (sort && sort.value !== sectionSort) {
+            sort.value = sectionSort;
             if (typeof syncPriceOrderFromSort === 'function') syncPriceOrderFromSort();
             if (typeof render === 'function') render();
           }
@@ -626,6 +631,7 @@
     const sections = [
       { key: 'best_sellers', title: 'Más vendidos', eyebrow: 'LO MÁS ELEGIDO', description: 'Los productos más vendidos aparecerán aquí cuando se conecte el catálogo con ventas e inventario confirmados.' },
       { key: 'promotions', title: 'Promociones', eyebrow: 'OPORTUNIDADES', description: 'Aquí se mostrarán únicamente promociones configuradas, aprobadas y vigentes.' },
+      { key: 'new_arrivals', title: 'Novedades', eyebrow: 'RECIÉN LLEGADO', description: 'Aquí se destacarán las referencias nuevas seleccionadas desde el administrador.' },
       { key: 'special_offers', title: 'Ofertas especiales', eyebrow: 'SELECCIÓN SIREVYA', description: 'Este espacio se activará con productos reales, precios confirmados e imágenes aprobadas.' }
     ];
     editorialRegion.hidden = false;
