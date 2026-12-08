@@ -70,7 +70,6 @@ CI #48127192693: **SUCCESS**. Esta regresión valida el contrato del CSS namespa
 - PR #165 actual HEAD: `3801eb54fb1d241ddb16ed765a7710637cf817f3`; última prueba de bundle: #48127938409 SUCCESS.
 - PR #166 actual HEAD: `016509646c0667794742103c785d1c6f4701170c`; última prueba CSS: #48127828288 SUCCESS.
 
-
 ## PR consolidada de entrega para Manus
 
 Se creó una rama/PR única para evitar que Manus tenga que integrar las ramas auxiliares una por una:
