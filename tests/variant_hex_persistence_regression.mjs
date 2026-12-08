@@ -247,6 +247,7 @@ function runAdminUi(handler, initial) {
     alert(message) { alerts.push(String(message)); },
     confirm(message) { confirmations.push(String(message)); return initial.confirmResult ?? true; },
     clearPreparedVariantPhotosForColor() {},
+    renamePreparedVariantPhotos() { return true; },
   });
   context.$ = id => fields[id] || null;
   context.renderAdminColorPalette = () => renderCalls.push('palette');
