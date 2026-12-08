@@ -1,0 +1,184 @@
+/* One Sirevya visual language for the remaining public storefront surfaces.
+   The product, detail, cart and checkout systems keep their existing markup and behaviour. */
+:root {
+  --sirevya-ink: #2b2830;
+  --sirevya-muted: #716c73;
+  --sirevya-ruby: #7b1730;
+  --sirevya-ruby-deep: #5b1024;
+  --sirevya-blush: #fff2f5;
+  --sirevya-line: #ece4e7;
+  --sirevya-surface: #ffffff;
+}
+
+#contactanos.footer {
+  margin-top: 34px !important;
+  padding: 28px clamp(15px, 3vw, 34px) 24px !important;
+  border-top: 1px solid var(--sirevya-line) !important;
+  background: #ffffff !important;
+  background-image: none !important;
+  color: var(--sirevya-ink) !important;
+  text-align: center;
+}
+#contactanos.footer::before,
+#contactanos.footer::after {
+  display: none !important;
+  content: none !important;
+}
+#contactanos .footerFeatures {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  max-width: 1120px;
+  margin: 0 auto 24px !important;
+}
+#contactanos .footerFeature {
+  min-width: 0;
+  min-height: 82px;
+  padding: 14px 15px !important;
+  border: 1px solid var(--sirevya-line) !important;
+  border-radius: 14px !important;
+  background: linear-gradient(145deg, #fff 0%, #fff9fb 100%) !important;
+  color: var(--sirevya-ink) !important;
+  box-shadow: 0 4px 15px rgba(43, 40, 48, .035) !important;
+  text-align: left;
+}
+#contactanos .footerFeature b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sirevya-ruby) !important;
+  font-size: 13px;
+  font-weight: 750;
+}
+#contactanos .footerFeatureIcon {
+  color: var(--sirevya-ruby) !important;
+}
+#contactanos .footerFeatureText {
+  display: block;
+  margin-top: 5px;
+  color: var(--sirevya-muted) !important;
+  font-size: 11px;
+  line-height: 1.45;
+}
+#contactanos .footerBrand {
+  margin-top: 2px !important;
+  color: var(--sirevya-ruby) !important;
+  font: 500 34px/.98 Georgia, "Times New Roman", serif !important;
+  letter-spacing: -.7px;
+}
+#contactanos .footerSub {
+  margin-top: 6px !important;
+  color: var(--sirevya-muted) !important;
+  font-size: 10px !important;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+#contactanos .contactInfo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 18px;
+  max-width: 650px;
+  margin: 18px auto 0 !important;
+  padding: 13px 16px;
+  border: 1px solid var(--sirevya-line);
+  border-radius: 13px;
+  background: #fff !important;
+  color: var(--sirevya-ink) !important;
+}
+#contactanos .contactInfo b {
+  color: var(--sirevya-ruby) !important;
+  font-size: 12px;
+}
+#contactanos .contactInfo a {
+  color: var(--sirevya-ink) !important;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+}
+#contactanos .contactInfo a:hover {
+  color: var(--sirevya-ruby) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#contactanos .footerPolicyLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  margin: 17px auto 0 !important;
+}
+#contactanos .footerPolicyLink {
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--sirevya-muted) !important;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+#contactanos .footerPolicyLink:hover {
+  color: var(--sirevya-ruby) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Order confirmation uses the same white/blush card and ruby action as checkout. */
+#orderSuccess.orderSuccess {
+  background: rgba(40, 25, 32, .48) !important;
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+#orderSuccess .orderSuccessBox {
+  width: min(440px, 100%);
+  max-width: 440px !important;
+  padding: clamp(23px, 5vw, 32px) !important;
+  border: 1px solid var(--sirevya-line) !important;
+  border-radius: 21px !important;
+  background: #ffffff !important;
+  color: var(--sirevya-ink) !important;
+  box-shadow: 0 24px 70px rgba(36, 18, 26, .22) !important;
+}
+#orderSuccess .orderSuccessBox h3 {
+  margin: 0 0 12px !important;
+  color: var(--sirevya-ruby) !important;
+  font: 700 27px/1.12 Georgia, "Times New Roman", serif !important;
+}
+#orderSuccess .orderSuccessBox p {
+  color: var(--sirevya-muted) !important;
+  font-size: 13px;
+  line-height: 1.55;
+}
+#orderSuccess .orderSuccessBox button {
+  min-height: 43px;
+  margin-top: 18px !important;
+  padding: 12px 24px !important;
+  border: 1px solid var(--sirevya-ruby) !important;
+  border-radius: 999px !important;
+  background: var(--sirevya-ruby) !important;
+  color: #ffffff !important;
+  font-size: 13px;
+  font-weight: 750;
+  box-shadow: 0 6px 16px rgba(123, 23, 48, .15);
+}
+#orderSuccess .orderSuccessBox button:hover {
+  background: var(--sirevya-ruby-deep) !important;
+}
+
+@media (max-width: 760px) {
+  #contactanos.footer { padding: 23px 13px 20px !important; }
+  #contactanos .footerFeatures { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+  #contactanos .footerFeature { min-height: 76px; padding: 11px !important; }
+  #contactanos .footerFeature b { font-size: 12px; }
+  #contactanos .footerFeatureText { font-size: 10px; }
+  #contactanos .contactInfo { gap: 8px 12px; }
+  #contactanos .footerPolicyLinks { gap: 8px 12px; }
+}
+@media (max-width: 360px) {
+  #contactanos .footerFeatures { grid-template-columns: 1fr !important; }
+  #contactanos .footerFeature { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #contactanos *, #orderSuccess * { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
