@@ -24,8 +24,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: sirevya-isolated-sandbox-preview
-  cancel-in-progress: true
+  group: sirevya-isolated-sandbox-preview-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   build:
