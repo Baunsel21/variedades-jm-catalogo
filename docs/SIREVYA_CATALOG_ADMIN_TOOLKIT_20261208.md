@@ -119,3 +119,10 @@ HEAD de código final de los dos módulos: 247187a145e17496c54bdf45f8a0928ffeaf7
 - Prueba de auditoría de catálogo, SKU duplicados, adaptadores, filas malformadas e inmutabilidad — PASS.
 
 La validación cubre los módulos aislados. No sustituye la prueba E2E después de conectarlos a los HTML privados y públicos que Manus está preparando.
+
+
+## Estado de integración del filtro (8 dic 2026)
+
+El módulo ya no está solo aislado: la rama final de PR #169 incorpora `sandbox/catalog-price-filter-integration.js` al builder del Preview. El adaptador monta el filtro dentro del panel existente del catálogo Sandbox, usa `productPublicUnitPrice` para respetar promociones, compone `productMatchesCommercialFilters` sin reescribir `render()` y solicita render tras cada cambio. La prueba `tests/catalog_price_filter_integration_regression.mjs` cubre montaje, promoción, rango válido/inválido y limpieza.
+
+El montaje queda limitado al Preview aislado con marcador explícito Sandbox. La página pública/Producción no carga este adaptador. Para integrar el control en la tienda comercial después, Manus deberá hacer una conexión deliberada y validada con el catálogo autorizado, no copiar automáticamente el script del Preview.
