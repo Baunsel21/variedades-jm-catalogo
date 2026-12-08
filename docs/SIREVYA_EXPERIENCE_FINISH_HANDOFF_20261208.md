@@ -59,6 +59,10 @@ Changes made on this same branch:
 
 Image upload code already includes Android file snapshots, WebP validation/conversion, authenticated R2 PUT, finite retry behavior, object verification, upload compensation and retry messaging. The prior context also records that an authenticated Android PUT/DELETE test in R2 Sandbox remained pending; do not report this as manually verified. The exact older second error screenshot is not present in the recovered context, so Manus must ask the owner to resend it if it is still occurring rather than guessing.
 
+### CI result for product-editor hardening
+
+GitHub Actions run `48185619382` completed with **success** on commit `01cc30cc6c7ba7e0393edfcbfa1f29695121e6c7`. The storefront visual regression, variant identity/stock/photo preservation suite, product photo upload/retry suite, and mobile variant editor job all completed successfully. This is automated CI evidence; it does not replace the pending authenticated Android Sandbox upload/delete test or visual/manual product editing on a real phone.
+
 ### Required product-editor verification
 
 Run in the Manus workspace from the latest combined branch (do not overwrite its worktree):
