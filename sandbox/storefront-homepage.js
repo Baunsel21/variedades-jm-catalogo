@@ -14,6 +14,8 @@
   let pointerStart = null;
   let sliderHovered = false;
   let sliderFocused = false;
+  let autoplayPausedByUser = false;
+  let sliderInViewport = true;
   let reducedMotionQuery = null;
 
   try {
@@ -27,8 +29,19 @@
     reducedMotionQuery = null;
   }
 
-  document.addEventListener('visibilitychange', syncAutoplay);
+  document.addEventListener('visibilitychange', () => {
+    syncAutoplay();
+    retryHomepageConfigIfNeeded();
+  });
+  window.addEventListener('online', retryHomepageConfigIfNeeded);
+  window.addEventListener('pageshow', retryHomepageConfigIfNeeded);
   document.addEventListener('DOMContentLoaded', () => {
+    const visualDemoRequested = isSandboxStorefrontPage()
+      && /(?:^|[?&])visual-demo=1(?:&|$)/.test(String(window.location?.search || ''));
+    if (visualDemoRequested) {
+      refreshStorefrontHomepage();
+      return;
+    }
     if (typeof catalogInitialLoadComplete !== 'undefined' && catalogInitialLoadComplete) refreshStorefrontHomepage();
   }, { once: true });
 
@@ -59,6 +72,26 @@
     } catch (_) {
       return '';
     }
+  }
+
+  function bindHomepageImageFallbacks(root) {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+    root.querySelectorAll('img[data-homepage-fallback]').forEach((image) => {
+      if (image.dataset.homepageFallbackBound === 'true') return;
+      image.dataset.homepageFallbackBound = 'true';
+      image.addEventListener('error', () => {
+        if (!image.parentNode || image.dataset.homepageFallbackApplied === 'true') return;
+        image.dataset.homepageFallbackApplied = 'true';
+        const kind = String(image.dataset.homepageFallback || 'product');
+        const fallback = document.createElement('span');
+        const fallbackClass = kind === 'hero' ? 'homepage-slide-image-fallback' : kind === 'category' ? 'homepage-category-image-fallback' : 'homepage-product-no-image';
+        fallback.className = fallbackClass + ' homepage-image-fallback';
+        fallback.setAttribute('role', 'img');
+        fallback.setAttribute('aria-label', String(image.alt || 'Fotografía') + ' (imagen no disponible)');
+        fallback.textContent = 'Imagen no disponible';
+        image.replaceWith(fallback);
+      }, { once: true });
+    });
   }
 
   function numericSortOrder(row) {
@@ -166,9 +199,9 @@
     const poster = isMobileViewport ? mobileImage || desktopImage : desktopImage || mobileImage;
     const videoType = /\.webm$/i.test(new URL(videoUrl || 'https://invalid.example/video.mp4').pathname) ? 'video/webm' : 'video/mp4';
     const picture = videoUrl
-      ? `<video class="homepage-slide-video" data-homepage-video="true" muted loop playsinline preload="metadata"${poster ? ` poster="${html(poster)}"` : ''} aria-hidden="true"><source src="${html(videoUrl)}" type="${videoType}"></video>`
+      ? `<video class="homepage-slide-video" data-homepage-video="true" muted loop playsinline preload="none"${poster ? ` poster="${html(poster)}"` : ''} aria-hidden="true"><source src="${html(videoUrl)}" type="${videoType}"></video>`
       : desktopImage
-      ? `<picture>${mobileImage && mobileImage !== desktopImage ? `<source media="(max-width: 760px)" srcset="${html(mobileImage)}">` : ''}<img class="homepage-slide-image" src="${html(desktopImage)}" alt="${html(alt)}" loading="${loading}" decoding="async"${priority}></picture>`
+      ? `<picture>${mobileImage && mobileImage !== desktopImage ? `<source media="(max-width: 760px)" srcset="${html(mobileImage)}">` : ''}<img class="homepage-slide-image" data-homepage-fallback="hero" src="${html(desktopImage)}" alt="${html(alt)}" loading="${loading}" decoding="async"${priority}></picture>`
       : '';
     const action = bannerActionMarkup(banner);
     return `<article class="homepage-slide${index === 0 ? ' is-active' : ''}" data-home-slide="${index}" role="group" aria-roledescription="slide" aria-label="${index + 1} de ${count}" aria-hidden="${index === 0 ? 'false' : 'true'}"${index === 0 ? '' : ' hidden'}>${picture}<div class="homepage-slide-shade" aria-hidden="true"></div><div class="homepage-slide-copy">${title ? `<h2>${html(title)}</h2>` : ''}${subtitle ? `<p>${html(subtitle)}</p>` : ''}${action}</div></article>`;
@@ -191,11 +224,15 @@
     const slidesMarkup = banners.map((banner, index) => bannerMarkup(banner, index, banners.length)).join('');
     const dotsMarkup = banners.map((_, index) => `<button type="button" class="homepage-slider-dot${index === 0 ? ' is-active' : ''}" data-slide-index="${index}" aria-label="Mostrar diapositiva ${index + 1}" aria-pressed="${index === 0 ? 'true' : 'false'}"></button>`).join('');
     const controlsMarkup = banners.length > 1
-      ? `<div class="homepage-slider-controls"><button type="button" class="homepage-slider-arrow" data-slide-step="-1" aria-label="Diapositiva anterior">‹</button><div class="homepage-slider-dots" role="group" aria-label="Diapositivas">${dotsMarkup}</div><button type="button" class="homepage-slider-arrow" data-slide-step="1" aria-label="Diapositiva siguiente">›</button></div>`
+      ? `<div class="homepage-slider-controls"><button type="button" id="homepageSliderToggle" class="homepage-slider-toggle" data-slider-toggle aria-label="Pausar rotación automática">Pausar</button><button type="button" class="homepage-slider-arrow" data-slide-step="-1" aria-label="Diapositiva anterior">‹</button><div class="homepage-slider-dots" role="group" aria-label="Diapositivas">${dotsMarkup}</div><button type="button" class="homepage-slider-arrow" data-slide-step="1" aria-label="Diapositiva siguiente">›</button></div>`
       : '';
     slider.innerHTML = slidesMarkup + controlsMarkup;
     region.hidden = banners.length === 0;
+    syncSliderFocusState(slider);
+    if (!banners.length) sliderHovered = false;
     if (banners.length) {
+      bindHomepageImageFallbacks(slider);
+      observeSliderVisibility(slider);
       bindSlider(slider);
       syncAutoplay();
     }
@@ -205,6 +242,11 @@
     if (slider.dataset.homepageWired === 'true') return;
     slider.dataset.homepageWired = 'true';
     slider.addEventListener('click', (event) => {
+      const toggle = event.target.closest('[data-slider-toggle]');
+      if (toggle) {
+        toggleAutoplay();
+        return;
+      }
       const step = event.target.closest('[data-slide-step]');
       if (step) {
         changeSlide(Number(step.dataset.slideStep) || 0);
@@ -273,10 +315,19 @@
   function syncVideoPlayback() {
     const slider = node('homepageSlider');
     if (!slider) return;
-    const canPlay = !document.hidden && !reducedMotionEnabled();
+    const canPlay = !document.hidden && sliderInViewport && !reducedMotionEnabled() && !autoplayPausedByUser;
     slider.querySelectorAll('video[data-homepage-video]').forEach((video) => {
       const active = video.closest('[data-home-slide]')?.classList.contains('is-active') === true;
       if (active && canPlay) {
+        if (video.dataset.homepageLoadRequested !== 'true') {
+          video.dataset.homepageLoadRequested = 'true';
+          video.preload = 'metadata';
+          try {
+            if (typeof video.load === 'function') video.load();
+          } catch (_) {
+            video.dataset.homepageLoadRequested = 'false';
+          }
+        }
         const playback = video.play();
         if (playback && typeof playback.catch === 'function') playback.catch(() => {});
       } else {
@@ -305,12 +356,55 @@
     }
   }
 
+  function syncSliderFocusState(slider) {
+    sliderFocused = !!slider && !!document.activeElement && slider.contains(document.activeElement);
+  }
+
+  function observeSliderVisibility(slider) {
+    if (!slider || slider.dataset.homepageVisibilityObserved === 'true') return;
+    if (typeof IntersectionObserver !== 'function') {
+      sliderInViewport = true;
+      return;
+    }
+    try {
+      sliderInViewport = false;
+      const observer = new IntersectionObserver((entries) => {
+        const entry = entries.find((item) => item.target === slider);
+        if (!entry) return;
+        sliderInViewport = entry.isIntersecting === true && entry.intersectionRatio >= 0.1;
+        syncAutoplay();
+      }, { threshold: [0, 0.1] });
+      observer.observe(slider);
+      slider.dataset.homepageVisibilityObserved = 'true';
+    } catch (_) {
+      sliderInViewport = true;
+    }
+  }
+
+  function syncAutoplayToggle() {
+    const button = node('homepageSliderToggle');
+    if (!button) return;
+    const reducedMotion = reducedMotionEnabled();
+    button.hidden = reducedMotion;
+    const paused = autoplayPausedByUser || reducedMotion;
+    button.textContent = paused ? 'Reanudar' : 'Pausar';
+    button.setAttribute('aria-label', paused ? 'Reanudar rotación automática' : 'Pausar rotación automática');
+    button.setAttribute('aria-pressed', String(paused));
+  }
+
+  function toggleAutoplay() {
+    if (reducedMotionEnabled()) return;
+    autoplayPausedByUser = !autoplayPausedByUser;
+    syncAutoplay();
+  }
+
   function syncAutoplay() {
     clearTimeout(autoplayTimer);
     autoplayTimer = 0;
     const slider = node('homepageSlider');
     syncVideoPlayback();
-    if (!slider || slider.hidden || document.hidden || sliderHovered || sliderFocused || reducedMotionEnabled()) return;
+    syncAutoplayToggle();
+    if (!slider || slider.hidden || document.hidden || !sliderInViewport || sliderHovered || sliderFocused || reducedMotionEnabled() || autoplayPausedByUser) return;
     if (slider.querySelectorAll('[data-home-slide]').length < 2) return;
     const delay = homepageConfig?.slide_interval_ms;
     if (!Number.isSafeInteger(delay) || delay <= 0) return;
@@ -320,11 +414,27 @@
     }, delay);
   }
 
+  function scrollToElementWithStickyOffset(target) {
+    if (!target || typeof target.getBoundingClientRect !== 'function') return;
+    const header = document.querySelector('header.top');
+    const categoryPanel = document.querySelector('.categoryPanel');
+    const headerHeight = header && !header.hidden
+      ? Math.max(0, Number(header.getBoundingClientRect()?.height) || 0)
+      : 0;
+    const categoryHeight = categoryPanel && !categoryPanel.hidden
+      ? Math.max(0, Number(categoryPanel.getBoundingClientRect()?.height) || 0)
+      : 0;
+    const targetTop = Number(target.getBoundingClientRect()?.top);
+    if (!Number.isFinite(targetTop)) return;
+    const pageOffset = Number(window.pageYOffset) || 0;
+    const top = Math.max(0, targetTop + pageOffset - headerHeight - categoryHeight - 10);
+    window.scrollTo({ top, behavior: reducedMotionEnabled() ? 'auto' : 'smooth' });
+  }
+
   function scrollToCatalog() {
     const catalog = node('catalogo');
     if (!catalog) return;
-    const behavior = reducedMotionEnabled() ? 'auto' : 'smooth';
-    catalog.scrollIntoView({ behavior, block: 'start' });
+    scrollToElementWithStickyOffset(catalog);
   }
 
   function handleBannerAction(button, event) {
@@ -342,7 +452,7 @@
     } else if (action === 'section') {
       event.preventDefault();
       const section = node(`homepage-section-${button.dataset.sectionKey}`);
-      if (section) section.scrollIntoView({ behavior: reducedMotionEnabled() ? 'auto' : 'smooth', block: 'start' });
+      if (section) scrollToElementWithStickyOffset(section);
     }
   }
 
@@ -358,10 +468,13 @@
       const name = String(category.display_name ?? '').trim();
       const image = safeHttpsUrl(category.image_url);
       const alt = String(category.alt_text ?? '').trim() || name;
-      const imageMarkup = image ? `<img src="${html(image)}" alt="${html(alt)}" loading="lazy" decoding="async">` : '';
+      const imageMarkup = image
+        ? `<img src="${html(image)}" alt="${html(alt)}" data-homepage-fallback="category" loading="lazy" decoding="async">`
+        : `<span class="homepage-category-image-fallback" role="img" aria-label="Fotografía pendiente: ${html(name)}">Imagen pendiente</span>`;
       return `<button type="button" class="homepage-category-tile" data-home-category="${html(String(category.category_name).trim())}">${imageMarkup}<span>${html(name)}</span></button>`;
     }).join('');
     region.hidden = categories.length === 0;
+    bindHomepageImageFallbacks(grid);
     grid.querySelectorAll('[data-home-category]').forEach((button) => {
       button.addEventListener('click', () => {
         if (typeof selectCategory === 'function') selectCategory(button.dataset.homeCategory);
@@ -380,7 +493,9 @@
       if (!key || used.has(key)) continue;
       used.add(key);
       const product = productById(key);
-      if (!product || !isCommercialHomepageProduct(product) || typeof productStockTotal !== 'function' || productStockTotal(product) <= 0) continue;
+      if (!product || !isCommercialHomepageProduct(product) || typeof productStockTotal !== 'function') continue;
+      const stock = productStockTotal(product);
+      if (!Number.isSafeInteger(stock) || stock <= 0) continue;
       selected.push(product);
       if (selected.length >= limit) break;
     }
@@ -400,7 +515,9 @@
 
   function sectionCardMarkup(product) {
     const data = productCardData(product);
-    const media = data.image ? `<img src="${html(data.image)}" alt="${html(data.name)}" loading="lazy" decoding="async">` : '<span class="homepage-product-no-image" aria-hidden="true"></span>';
+    const media = data.image
+      ? `<img src="${html(data.image)}" alt="${html(data.name)}" data-homepage-fallback="product" loading="lazy" decoding="async">`
+      : `<span class="homepage-product-no-image" role="img" aria-label="Fotografía pendiente: ${html(data.name)}">Imagen pendiente</span>`;
     const favoriteAction = data.favorite ? 'Quitar' : 'Añadir';
     const favoriteVerb = data.favorite ? 'de' : 'a';
     return `<article class="homepage-product-card"><button type="button" class="homepage-product-open" data-home-product-id="${html(data.id)}" aria-label="Ver detalles de ${html(data.name)}"><span class="homepage-product-media">${media}</span><span class="homepage-product-name">${html(data.name)}</span>${data.badges}<span class="homepage-product-price">${data.price}</span></button><button type="button" class="homepage-favorite-button" data-favorite-id="${html(data.id)}" aria-pressed="${data.favorite ? 'true' : 'false'}" aria-label="${favoriteAction} ${html(data.name)} ${favoriteVerb} favoritos" onclick="toggleCatalogFavorite(event,this)"><span aria-hidden="true">${data.favorite ? '♥' : '♡'}</span></button></article>`;
@@ -425,6 +542,7 @@
       return `<section id="homepage-section-${html(section.key)}" class="homepage-editorial-section" data-home-section="${html(section.key)}"><div class="homepage-section-heading"><h2>${html(section.title)}</h2>${viewMore}</div><div class="homepage-product-list homepage-product-list--${section.layout}">${products.map(sectionCardMarkup).join('')}</div></section>`;
     }).join('');
     region.hidden = sections.length === 0;
+    bindHomepageImageFallbacks(region);
     region.querySelectorAll('[data-home-product-id]').forEach((card) => {
       const open = (event) => {
         if (typeof openProductDetail === 'function') openProductDetail(card.dataset.homeProductId, event);
@@ -446,6 +564,111 @@
     });
   }
 
+  function renderVisualDemoHomepage() {
+    const root = node('storefrontHomepage');
+    const bannerRegion = node('homepageBannerRegion');
+    const slider = node('homepageSlider');
+    const categoryRegion = node('homepageFeaturedCategories');
+    const editorialRegion = node('homepageEditorialSections');
+    if (!root || !bannerRegion || !slider || !categoryRegion || !editorialRegion) return false;
+
+    root.classList.add('homepage-visual-demo');
+    document.body?.classList?.add('sirevya-homepage-demo-mode');
+    let notice = node('homepageVisualDemoNotice');
+    if (!notice) {
+      notice = document.createElement('p');
+      notice.id = 'homepageVisualDemoNotice';
+      notice.className = 'homepage-visual-demo-notice';
+      notice.setAttribute('role', 'note');
+      notice.textContent = 'VISTA PREVIA DE DISEÑO · Sin productos, precios ni compras reales. El contenido comercial se conectará desde el administrador.';
+      root.insertBefore(notice, root.firstChild);
+    }
+
+    bannerRegion.hidden = false;
+    slider.innerHTML = `
+      <article class="homepage-slide homepage-demo-slide is-active" data-home-slide="0" role="group" aria-roledescription="slide" aria-label="Portada de Sirevya" aria-hidden="false">
+        <img class="homepage-demo-hero-image" data-homepage-fallback="hero" src="/sandbox/assets/homepage-demo-hero.webp" alt="" loading="eager" decoding="async" fetchpriority="high">
+        <div class="homepage-slide-shade" aria-hidden="true"></div>
+        <div class="homepage-slide-copy">
+          <span class="homepage-demo-eyebrow">SIREVYA · MODA FEMENINA</span>
+          <h2>Tu estilo,<br>nuestra pasión.</h2>
+          <p>Descubre una selección de prendas pensada para acompañarte y resaltar tu estilo.</p>
+          <button type="button" class="homepage-cta" data-home-demo-scroll="homepageFeaturedCategories">Explorar colecciones</button>
+        </div>
+        <span class="homepage-demo-hero-index" aria-hidden="true">01 / COLECCIÓN</span>
+      </article>`;
+    slider.setAttribute('aria-label', 'Portada visual de demostración');
+    bindHomepageImageFallbacks(slider);
+
+    const categories = [
+      { name: 'Corsets', art: 'corsets', note: 'Siluetas y diseños' },
+      { name: 'Cinturillas', art: 'cinturillas', note: 'Prendas de control' },
+      { name: 'Cadenas de cuerpo', art: 'cadenas', note: 'Detalles que destacan' },
+      { name: 'Camisones', art: 'camisones', note: 'Piezas para descansar' }
+    ];
+    categoryRegion.hidden = false;
+    categoryRegion.innerHTML = `
+      <div class="homepage-demo-section-intro">
+        <span class="homepage-demo-eyebrow">DESCUBRE SIREVYA</span>
+        <h2>Encuentra tu estilo</h2>
+        <p>Explora nuestras categorías principales.</p>
+      </div>
+      <div id="homepageCategoryTiles" class="homepage-demo-category-grid">
+        ${categories.map((category, index) => `
+          <button type="button" class="homepage-category-tile homepage-demo-category-tile" data-home-demo-category="${html(category.name)}">
+            <span class="homepage-demo-category-art homepage-demo-art--${html(category.art)}" role="img" aria-label="Imagen ilustrativa de ${html(category.name)}"><i aria-hidden="true"></i><b aria-hidden="true"></b></span>
+            <span class="homepage-demo-category-copy"><strong>${html(category.name)}</strong><small>${html(category.note)}</small></span>
+            <span class="homepage-demo-category-link" aria-hidden="true">Descubrir <span>→</span></span>
+          </button>`).join('')}
+      </div>
+      <p id="homepageDemoStatus" class="homepage-demo-status" role="status" aria-live="polite">Vista de diseño: las colecciones se conectarán al catálogo comercial al completar la configuración de Sandbox.</p>`;
+
+    const sections = [
+      { key: 'best_sellers', title: 'Más vendidos', eyebrow: 'LO MÁS ELEGIDO', description: 'Los productos más vendidos aparecerán aquí cuando se conecte el catálogo con ventas e inventario confirmados.' },
+      { key: 'promotions', title: 'Promociones', eyebrow: 'OPORTUNIDADES', description: 'Aquí se mostrarán únicamente promociones configuradas, aprobadas y vigentes.' },
+      { key: 'special_offers', title: 'Ofertas especiales', eyebrow: 'SELECCIÓN SIREVYA', description: 'Este espacio se activará con productos reales, precios confirmados e imágenes aprobadas.' }
+    ];
+    editorialRegion.hidden = false;
+    editorialRegion.innerHTML = sections.map((section, sectionIndex) => `
+      <section id="homepage-section-${section.key}" class="homepage-editorial-section homepage-demo-editorial" data-home-section="${section.key}">
+        <div class="homepage-section-heading">
+          <div><span class="homepage-demo-eyebrow">${section.eyebrow}</span><h2>${section.title}</h2></div>
+          <span class="homepage-demo-pending-label">Contenido por vincular</span>
+        </div>
+        <p class="homepage-demo-section-description">${section.description}</p>
+        <div class="homepage-product-list homepage-product-list--rail homepage-demo-product-list">
+          ${[0, 1, 2].map((cardIndex) => `
+            <article class="homepage-demo-product-card">
+              <span class="homepage-demo-product-art homepage-demo-product-art--${sectionIndex}-${cardIndex}" role="img" aria-label="Imagen ilustrativa pendiente de cargar"></span>
+              <span class="homepage-demo-product-copy">
+                <strong>Producto por vincular</strong>
+                <small>Fotografía comercial pendiente</small>
+                <span>Precio pendiente del catálogo</span>
+              </span>
+            </article>`).join('')}
+        </div>
+      </section>`).join('');
+
+    root.hidden = false;
+    if (root.dataset.homepageDemoEvents !== 'true') {
+      root.dataset.homepageDemoEvents = 'true';
+      root.addEventListener('click', event => {
+        const category = event.target?.closest?.('[data-home-demo-category]');
+        if (category) {
+          const status = node('homepageDemoStatus');
+          if (status) status.textContent = `“${category.dataset.homeDemoCategory}” es una categoría comercial existente. Su catálogo se habilitará cuando se conecte el contenido autorizado a Sandbox.`;
+          return;
+        }
+        const scroll = event.target?.closest?.('[data-home-demo-scroll]');
+        if (scroll) {
+          const target = node(scroll.dataset.homeDemoScroll);
+          if (target) scrollToElementWithStickyOffset(target);
+        }
+      });
+    }
+    return true;
+  }
+
   function renderHomepage() {
     if (!homepageConfig) return hideHomepage();
     renderBannerArea();
@@ -464,8 +687,20 @@
     });
   }
 
+  function isSandboxStorefrontPage() {
+    const marker = document.querySelector('meta[name="sirevya-environment"]');
+    return marker?.getAttribute('content') === 'sandbox';
+  }
+
+  function retryHomepageConfigIfNeeded() {
+    if (typeof catalogInitialLoadComplete === 'undefined' || !catalogInitialLoadComplete) return;
+    if (document.hidden || homepageConfig || configPromise) return;
+    refreshStorefrontHomepage();
+  }
+
   async function loadHomepageConfig() {
     try {
+      if (!isSandboxStorefrontPage()) throw new Error('Sandbox homepage is disabled outside the explicitly marked Sandbox page.');
       if (typeof sb === 'undefined' || !sb || typeof sb.rpc !== 'function') throw new Error('Public homepage RPC unavailable');
       const { data, error } = await sb.rpc('get_public_homepage_config');
       if (error) throw error;
@@ -480,6 +715,12 @@
   }
 
   function refreshStorefrontHomepage() {
+    const visualDemoRequested = isSandboxStorefrontPage()
+      && /(?:^|[?&])visual-demo=1(?:&|$)/.test(String(window.location?.search || ''));
+    if (visualDemoRequested) {
+      renderVisualDemoHomepage();
+      return;
+    }
     if (!configPromise) configPromise = loadHomepageConfig();
     if (homepageConfig) renderHomepage();
   }

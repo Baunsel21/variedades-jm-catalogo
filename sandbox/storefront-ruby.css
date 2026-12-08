@@ -1,0 +1,449 @@
+/* Sirevya Ruby theme — loaded last by sandbox/index.html.
+   Keep this file focused on visual tokens and action hierarchy.
+   No checkout logic, data, payment, inventory, or navigation behavior lives here. */
+:root {
+  --sirevya-ruby: #7b1730;
+  --sirevya-ruby-deep: #5b1024;
+  --sirevya-ink: #2b2830;
+  --sirevya-muted: #756a70;
+  --sirevya-surface: #ffffff;
+  --sirevya-soft: #fbf5f6;
+  --sirevya-line: #eee3e7;
+  /* Alias legacy tokens so old components inherit the approved Ruby accent. */
+  --red: var(--sirevya-ruby);
+  --gold: var(--sirevya-ruby);
+  --text: var(--sirevya-ink);
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface2: var(--sirevya-soft);
+  --muted: var(--sirevya-muted);
+  --border: var(--sirevya-line);
+  --promo-accent: var(--sirevya-ruby);
+  --promo-button-text: #ffffff;
+}
+
+#storefrontHomepage {
+  --home-ink: var(--sirevya-ink);
+  --home-muted: var(--sirevya-muted);
+  --home-rose: var(--sirevya-ruby);
+  --home-blush: var(--sirevya-soft);
+  --home-cream: #ffffff;
+  color: var(--sirevya-ink);
+}
+
+
+/* Neutral charcoal typography replaces the legacy warm-brown text tone. */
+body,
+.brand,
+.categoryTitle,
+.productsHeading h2,
+#grid .card .name,
+.detailHeaderWordmark strong {
+  color: var(--sirevya-ink) !important;
+}
+
+/* Primary purchase and conversion actions share one ruby treatment.
+   Neutral/icon controls intentionally remain secondary rather than red. */
+.homepage-cta,
+#checkoutModal .checkoutConfirm,
+#cartBar .cartActions .cartSend,
+#productDetailModal .detailPurchaseActions .detailAdd,
+#productDetailModal .detailPurchaseActions .detailBuyNow,
+.detailComboButton,
+.storefrontComboCatalogAction,
+.sirevyaPromoCta,
+.checkoutCouponRow button:not([data-coupon-action="remove"]),
+.orderSuccessBox button,
+.floatingPromoAction {
+  border-color: var(--sirevya-ruby) !important;
+  background: var(--sirevya-ruby) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  box-shadow: 0 7px 18px rgba(123, 23, 48, .16) !important;
+}
+
+.homepage-cta:hover,
+#checkoutModal .checkoutConfirm:hover,
+#cartBar .cartActions .cartSend:hover,
+#productDetailModal .detailPurchaseActions .detailAdd:hover,
+#productDetailModal .detailPurchaseActions .detailBuyNow:hover,
+.detailComboButton:hover,
+.storefrontComboCatalogAction:hover,
+.sirevyaPromoCta:hover,
+.checkoutCouponRow button:not([data-coupon-action="remove"]):hover,
+.orderSuccessBox button:hover,
+.floatingPromoAction:hover {
+  border-color: var(--sirevya-ruby-deep) !important;
+  background: var(--sirevya-ruby-deep) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+}
+
+.homepage-cta:focus-visible,
+#checkoutModal .checkoutConfirm:focus-visible,
+#cartBar .cartActions .cartSend:focus-visible,
+#productDetailModal .detailPurchaseActions .detailAdd:focus-visible,
+#productDetailModal .detailPurchaseActions .detailBuyNow:focus-visible,
+.detailComboButton:focus-visible,
+.storefrontComboCatalogAction:focus-visible,
+.sirevyaPromoCta:focus-visible,
+.checkoutCouponRow button:focus-visible,
+.orderSuccessBox button:focus-visible,
+.floatingPromoAction:focus-visible,
+.floatingPromoClose:focus-visible {
+  outline: 3px solid #c77b91 !important;
+  outline-offset: 3px !important;
+}
+
+/* Secondary controls stay white with ruby text and a light outline. */
+#cartBar .cartActions button:not(.cartSend),
+#headerSearchBtn,
+.cartTop,
+.detailHeaderBack,
+.detailHeaderMenu,
+.detailHeaderCart,
+#mobileMenu .mobileMenuHead > button,
+.detailClose,
+.galleryClose,
+.contactClose,
+.privacyClose,
+#cartBar .cartClose,
+#checkoutModal .checkoutCouponTrigger,
+#productDetailModal .detailShare,
+#productDetailModal .detailPersonalizedLink,
+#checkoutModal .checkoutCancel,
+#checkoutModal .checkoutClose,
+.checkoutCouponRow button[data-coupon-action="remove"],
+#productDetailModal .detailPurchaseActions .detailSecondary,
+.floatingPromoClose {
+  border-color: var(--sirevya-line) !important;
+  background: #ffffff !important;
+  background-image: none !important;
+  color: var(--sirevya-ruby) !important;
+  box-shadow: none !important;
+}
+
+/* Top navigation categories remain white; selection is shown by a ruby underline. */
+.categoryButtons .categoryBtn,
+.categoryButtons .categoryBtn:hover,
+.categoryButtons .categoryBtn:focus-visible,
+.categoryButtons .categoryBtn.active,
+.categoryButtons .categoryBtn[aria-pressed="true"] {
+  border-color: transparent !important;
+  background: #ffffff !important;
+  color: var(--sirevya-ruby) !important;
+}
+
+.categoryButtons .categoryBtn:focus-visible {
+  outline: 2px solid #c77b91 !important;
+  outline-offset: 2px !important;
+}
+
+.categoryTitle::before,
+.productsHeading .star,
+.detailComboImage,
+.detailComboCopy strong {
+  color: var(--sirevya-ruby) !important;
+}
+
+.categoryButtons .categoryBtn.active::after,
+.categoryButtons .categoryBtn[aria-pressed="true"]::after {
+  background: var(--sirevya-ruby) !important;
+}
+
+/* Preserve the favorite control as an icon affordance, not a purchase CTA. */
+#grid .productFavoriteButton,
+.homepage-favorite-button,
+.productFavoriteButton,
+.favoritesFilterButton {
+  border-color: var(--sirevya-line) !important;
+  background: #ffffff !important;
+  color: var(--sirevya-ruby) !important;
+}
+
+#grid .productFavoriteButton[aria-pressed="true"],
+.homepage-favorite-button[aria-pressed="true"],
+.productFavoriteButton[aria-pressed="true"],
+.favoritesFilterButton[aria-pressed="true"] {
+  border-color: var(--sirevya-ruby) !important;
+  background: var(--sirevya-ruby) !important;
+  color: #ffffff !important;
+}
+
+/* Keep WhatsApp recognizable and separate from the boutique action palette. */
+.waHelpFloat {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: #24533a !important;
+  box-shadow: none !important;
+}
+
+.waHelpIcon {
+  background: transparent !important;
+  color: #25d366 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .homepage-cta,
+  .homepage-cta:hover,
+  .detailComboButton,
+  .storefrontComboCatalogAction,
+  .sirevyaPromoCta {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Mobile drawer: keep category navigation only; search and filters live in the catalog. */
+#mobileMenu .mobileMenuPanel > a,
+#mobileMenu .mobileMenuPanel > .mobileMenuCart,
+#mobileMenu .mobileMenuPanel > .mobileMenuCart + .mobileMenuLabel {
+  display: none !important;
+}
+
+/* Product cards: the catalog shows name, price and favorite action, not the internal reference. */
+#grid .card .productReference {
+  display: none !important;
+}
+
+/* Contact and privacy dialogs use the same clean white/charcoal surface. */
+.contactBox,
+.privacyBox {
+  background: #ffffff !important;
+  color: var(--sirevya-ink) !important;
+  border-color: var(--sirevya-line) !important;
+}
+.privacyHead {
+  background: #ffffff !important;
+  color: var(--sirevya-ink) !important;
+}
+.contactTitle,
+.privacyTitle {
+  color: var(--sirevya-ink) !important;
+}
+.contactIntro,
+.privacyUpdated,
+.contactLink small,
+.privacyPageLink,
+.checkoutPrivacyNote {
+  color: var(--sirevya-muted) !important;
+}
+
+/* Remaining legacy storefront surfaces: neutral typography and white form surfaces. */
+.mainNav a,
+.detailHeaderBrand,
+.brandName,
+#productDetailModal .detailName,
+.detailName,
+#productDetailModal .detailAdditionalContent,
+.detailAdditionalContent,
+#productDetailModal .detailRelatedName,
+.detailRelatedName,
+#productDetailModal .detailSectionHeading h3,
+#productDetailModal .detailAccordion summary,
+.detailShippingHeadline b,
+.detailShippingRule b,
+.checkoutBox,
+.checkoutTitle,
+.checkoutGrid label,
+.checkoutTotal,
+.paymentOption,
+.cartTitle,
+.cartName,
+.cartMeta,
+.toast,
+.waHelpLabel b,
+.comboManualPickerGrid label,
+.checkoutCouponRow input {
+  color: var(--sirevya-ink) !important;
+}
+
+.mainNav a:hover,
+.mainNav a.active {
+  color: var(--sirevya-ruby) !important;
+  background: var(--sirevya-soft) !important;
+}
+
+.brandSub,
+.detailVariants .variantLabel,
+#cartBar .cartSummary,
+#cartBar .cartMeta,
+main#inicio > .benefits .benefit small,
+.detailComboCopy p,
+.detailShippingRule,
+.detailRelatedPriceLabel,
+.checkoutPrivacyNote {
+  color: var(--sirevya-muted) !important;
+}
+
+.checkoutBox,
+.paymentOption,
+.toast,
+.checkoutGrid input,
+.checkoutGrid select,
+.checkoutCouponRow input {
+  background: #ffffff !important;
+  border-color: var(--sirevya-line) !important;
+}
+
+#productDetailModal .detailRelatedCard {
+  background: #ffffff !important;
+  border-color: var(--sirevya-line) !important;
+}
+
+
+/* Complete the white + Ruby boutique shell; token remapping alone cannot remove
+   the old inline black gradients and dark legacy header surfaces. */
+html,
+body {
+  min-height: 100%;
+  background: #ffffff !important;
+  background-image: none !important;
+}
+body {
+  color: var(--sirevya-ink) !important;
+}
+.top {
+  background: rgba(255, 255, 255, .97) !important;
+  border-bottom: 1px solid var(--sirevya-line) !important;
+  box-shadow: 0 5px 18px rgba(43, 40, 48, .055) !important;
+}
+.top .wrap,
+.top .topin {
+  background: transparent !important;
+}
+.brandName,
+.mainNav a,
+.headerActions .iconBtn,
+.mobileMenuBtn {
+  color: var(--sirevya-ink) !important;
+}
+.brandSub {
+  color: var(--sirevya-muted) !important;
+}
+.mainNav a:hover,
+.mainNav a.active {
+  color: var(--sirevya-ruby) !important;
+  background: var(--sirevya-soft) !important;
+}
+.headerActions .iconBtn,
+.mobileMenuBtn {
+  border-color: var(--sirevya-line) !important;
+  background: #ffffff !important;
+}
+.benefits {
+  background: #ffffff !important;
+  border: 1px solid var(--sirevya-line) !important;
+  border-top: 0 !important;
+  box-shadow: 0 8px 22px rgba(43, 40, 48, .035) !important;
+}
+.benefit {
+  border-color: var(--sirevya-line) !important;
+}
+.benefit b {
+  color: var(--sirevya-ink) !important;
+}
+.benefit small {
+  color: var(--sirevya-muted) !important;
+}
+.categoryPanel {
+  background: #ffffff !important;
+  border-bottom: 1px solid var(--sirevya-line) !important;
+  box-shadow: 0 5px 16px rgba(43, 40, 48, .035) !important;
+}
+.categoryTitle {
+  color: var(--sirevya-ink) !important;
+}
+.categoryTitle::before {
+  content: none !important;
+  display: none !important;
+}
+.categoryHint {
+  color: var(--sirevya-muted) !important;
+}
+.categoryButtons .categoryBtn,
+.categoryButtons .categoryBtn:hover,
+.categoryButtons .categoryBtn:focus-visible {
+  border: 1px solid var(--sirevya-line) !important;
+  background: #ffffff !important;
+  color: var(--sirevya-ruby) !important;
+  box-shadow: none !important;
+}
+.categoryButtons .categoryBtn.active,
+.categoryButtons .categoryBtn[aria-pressed="true"] {
+  border-color: var(--sirevya-ruby) !important;
+  background: var(--sirevya-ruby) !important;
+  color: #ffffff !important;
+}
+.categoryButtons .categoryBtn.active .catIcon,
+.categoryButtons .categoryBtn[aria-pressed="true"] .catIcon {
+  color: #ffffff !important;
+}
+.categoryButtons .categoryBtn .catIcon {
+  color: var(--sirevya-ruby) !important;
+}
+.toolbar .search,
+.search,
+select {
+  border: 1px solid var(--sirevya-line) !important;
+  background: #ffffff !important;
+  color: var(--sirevya-ink) !important;
+  box-shadow: none !important;
+}
+.search::placeholder {
+  color: #958b91 !important;
+}
+.empty,
+.loading {
+  border-color: var(--sirevya-line) !important;
+  background: #ffffff !important;
+  color: var(--sirevya-muted) !important;
+}
+#grid .card .photo,
+#grid .card .noimg {
+  background: var(--sirevya-soft) !important;
+}
+#mobileMenu .mobileMenuPanel {
+  border-color: var(--sirevya-line) !important;
+  background: #ffffff !important;
+  color: var(--sirevya-ink) !important;
+}
+#mobileMenu .mobileMenuCategories button {
+  border-color: var(--sirevya-line) !important;
+  background: #ffffff !important;
+  color: var(--sirevya-ink) !important;
+}
+#mobileMenu .mobileMenuCategories button[aria-pressed="true"],
+#mobileMenu .mobileMenuCategories button.active {
+  border-color: var(--sirevya-ruby) !important;
+  background: var(--sirevya-soft) !important;
+  color: var(--sirevya-ruby) !important;
+}
+
+/* Catalog cards show the product name, public price and favorite heart — never the internal SKU reference. */
+#grid .card .productReference { display: none !important; }
+
+
+/* Category-only mobile drawer: readable, clean labels without decorative icons. */
+#mobileMenu .mobileMenuCategories button {
+  min-height: 48px;
+  padding: 13px 20px !important;
+  border-bottom: 1px solid var(--sirevya-line) !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  color: var(--sirevya-ink) !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  text-align: left !important;
+}
+#mobileMenu .mobileMenuCategories button:active,
+#mobileMenu .mobileMenuCategories button[aria-pressed="true"],
+#mobileMenu .mobileMenuCategories button.active {
+  background: var(--sirevya-soft) !important;
+  color: var(--sirevya-ruby) !important;
+}
+#mobileMenu .mobileMenuCategories button:focus-visible {
+  outline: 2px solid #c77b91 !important;
+  outline-offset: -2px !important;
+}

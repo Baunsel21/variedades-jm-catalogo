@@ -1,0 +1,34 @@
+{
+  "binding_contract_only": true,
+  "script_name": "sirevya-images-sandbox",
+  "main_module": "sirevya-images-sandbox.mjs",
+  "compatibility_date": "2026-12-05",
+  "workers_dev": true,
+  "bindings": [
+    {
+      "type": "r2_bucket",
+      "name": "IMAGES",
+      "bucket_name": "sirevya-sandbox-images"
+    },
+    {
+      "type": "plain_text",
+      "name": "DEPLOYMENT_ENV",
+      "text": "sandbox"
+    },
+    {
+      "type": "plain_text",
+      "name": "SUPABASE_PROJECT_REF",
+      "text": "xfrxvpzmderenmudegqt"
+    },
+    {
+      "type": "plain_text",
+      "name": "SUPABASE_URL",
+      "text": "https://xfrxvpzmderenmudegqt.supabase.co"
+    },
+    {
+      "type": "plain_text",
+      "name": "SUPABASE_ANON_KEY",
+      "text_source": "sandbox/admin.sandbox-test.html:SUPABASE_ANON_KEY (publishable Sandbox key)"
+    }
+  ]
+}

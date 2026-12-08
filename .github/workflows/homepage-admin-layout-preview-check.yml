@@ -1,0 +1,254 @@
+name: Sirevya homepage admin layout preview
+
+on:
+  push:
+    branches:
+      - assist/sirevya-homepage-admin-layout-preview-20261206
+    paths:
+      - 'storefront-homepage-admin.js'
+      - 'admin.html'
+      - 'supabase/migrations/20261115020000_fix_inventory_finalization_idempotency.sql'
+      - 'tests/admin_image_upload_resilience_regression.mjs'
+      - 'tests/admin_mobile_image_upload_regression.mjs'
+      - 'tests/admin_mobile_image_upload_behavior_regression.mjs'
+      - 'tests/admin_product_gallery_webp_regression.mjs'
+      - 'tests/admin_r2_upload_compensation_regression.mjs'
+      - 'tests/admin_account_async_session_regression.mjs'
+      - 'sandbox/index.html'
+      - 'index.html'
+      - 'scripts/validate.mjs'
+      - 'docs/SIREVYA_CONTEXT.md'
+      - 'docs/SIREVYA_START_HERE.md'
+      - 'docs/SIREVYA_PARALLEL_HANDOFF_20261206.md'
+      - 'supabase-sandbox/**'
+      - 'tests/**'
+      - 'tests/catalog_navigation_history_regression.mjs'
+      - 'tests/catalog_card_image_preview_regression.mjs'
+      - 'tests/coupon_feature_toggle_regression.mjs'
+      - 'supabase/migrations/20261110010000_storefront_coupon_feature_toggle.sql'
+      - 'tests/mobile_menu_accessibility_regression.mjs'
+      - 'tests/catalog_product_modal_accessibility_regression.mjs'
+      - 'tests/storefront_mobile_presentation_regression.mjs'
+      - 'tests/catalog_detail_whatsapp_context_regression.mjs'
+      - 'sandbox/storefront-homepage.js'
+      - 'sandbox/storefront-homepage.css'
+      - 'tests/storefront_homepage_dynamic_regression.mjs'
+      - 'tests/admin_storefront_homepage_regression.mjs'
+      - 'sandbox/manifest.webmanifest'
+      - 'sandbox/storefront-ruby.css'
+      - 'sandbox/storefront-visual-polish.css'
+      - 'tests/storefront_ruby_theme_regression.mjs'
+      - 'tests/sandbox_manifest_branding_regression.mjs'
+      - 'tests/wompi_environment_storage_isolation_regression.mjs'
+      - 'tests/sandbox_html_isolation_regression.mjs'
+      - 'tests/storefront_homepage_visual_contract_regression.mjs'
+      - '.github/workflows/seo-pages.yml'
+      - 'tests/seo_pages_deploy_workflow_regression.mjs'
+      - '.github/workflows/homepage-admin-layout-preview-check.yml'
+  pull_request:
+    branches:
+      - integrate/sirevya-unified-closure-20261203
+    paths:
+      - 'storefront-homepage-admin.js'
+      - 'admin.html'
+      - 'supabase/migrations/20261115020000_fix_inventory_finalization_idempotency.sql'
+      - 'tests/admin_image_upload_resilience_regression.mjs'
+      - 'tests/admin_mobile_image_upload_regression.mjs'
+      - 'tests/admin_mobile_image_upload_behavior_regression.mjs'
+      - 'tests/admin_product_gallery_webp_regression.mjs'
+      - 'tests/admin_r2_upload_compensation_regression.mjs'
+      - 'tests/admin_account_async_session_regression.mjs'
+      - 'sandbox/index.html'
+      - 'index.html'
+      - 'scripts/validate.mjs'
+      - 'docs/SIREVYA_CONTEXT.md'
+      - 'docs/SIREVYA_START_HERE.md'
+      - 'docs/SIREVYA_PARALLEL_HANDOFF_20261206.md'
+      - 'supabase-sandbox/**'
+      - 'tests/**'
+      - 'tests/catalog_navigation_history_regression.mjs'
+      - 'tests/catalog_card_image_preview_regression.mjs'
+      - 'tests/coupon_feature_toggle_regression.mjs'
+      - 'supabase/migrations/20261110010000_storefront_coupon_feature_toggle.sql'
+      - 'tests/mobile_menu_accessibility_regression.mjs'
+      - 'tests/catalog_product_modal_accessibility_regression.mjs'
+      - 'tests/storefront_mobile_presentation_regression.mjs'
+      - 'tests/catalog_detail_whatsapp_context_regression.mjs'
+      - 'sandbox/storefront-homepage.js'
+      - 'sandbox/storefront-homepage.css'
+      - 'tests/storefront_homepage_dynamic_regression.mjs'
+      - 'tests/admin_storefront_homepage_regression.mjs'
+      - 'sandbox/manifest.webmanifest'
+      - 'sandbox/storefront-ruby.css'
+      - 'sandbox/storefront-visual-polish.css'
+      - 'tests/storefront_ruby_theme_regression.mjs'
+      - 'tests/sandbox_manifest_branding_regression.mjs'
+      - 'tests/wompi_environment_storage_isolation_regression.mjs'
+      - 'tests/storefront_homepage_visual_contract_regression.mjs'
+      - '.github/workflows/seo-pages.yml'
+      - 'tests/seo_pages_deploy_workflow_regression.mjs'
+      - '.github/workflows/homepage-admin-layout-preview-check.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sirevya-homepage-layout-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  homepage-admin-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check editor syntax
+        run: node --check storefront-homepage-admin.js
+      - name: Check public homepage module syntax
+        run: node --check sandbox/storefront-homepage.js
+      - name: Run homepage admin regressions
+        run: node tests/admin_storefront_homepage_regression.mjs
+      - name: Verify regression workflow remains read-only and bounded
+        run: node tests/homepage_admin_workflow_safety_regression.mjs
+      - name: Run Sandbox PWA branding regression
+        run: node tests/sandbox_manifest_branding_regression.mjs
+      - name: Run Sandbox HTML isolation regression
+        run: node tests/sandbox_html_isolation_regression.mjs
+      - name: Verify Pages deployment stays manual and main-only
+        run: node tests/seo_pages_deploy_workflow_regression.mjs
+      - name: Verify Production and Sandbox Wompi storage isolation
+        run: node tests/wompi_environment_storage_isolation_regression.mjs
+      - name: Verify favorites, COD draft and promotion storage isolation
+        run: node tests/storefront_browser_storage_environment_isolation_regression.mjs
+      - name: Verify Sirevya cross-chat context and handoff docs
+        run: node tests/sirevya_context_docs_regression.mjs
+      - name: Run homepage visual contract regression
+        run: node tests/storefront_homepage_visual_contract_regression.mjs
+      - name: Run homepage image fallback runtime regression
+        run: node tests/storefront_homepage_image_fallback_runtime_regression.mjs
+      - name: Run Ruby theme regression
+        run: node tests/storefront_ruby_theme_regression.mjs
+      - name: Run minimal catalog card content regression
+        run: node tests/storefront_catalog_card_minimal_content_regression.mjs
+      - name: Run homepage dynamic behavior regression
+        run: node tests/storefront_homepage_dynamic_regression.mjs
+      - name: Run isolated visual homepage demo regression
+        run: node tests/storefront_homepage_visual_demo_regression.mjs
+      - name: Verify Sandbox homepage category metadata seed
+        run: node tests/sandbox_homepage_category_seed_regression.mjs
+      - name: Run homepage runtime integration regression
+        run: node tests/storefront_homepage_runtime_integration_regression.mjs
+      - name: Run favorites filter visibility regression
+        run: node tests/storefront_favorites_filter_visibility_regression.mjs
+      - name: Run WhatsApp advisor branding regression
+        run: node tests/storefront_whatsapp_advisor_branding_regression.mjs
+      - name: Run admin image upload resilience regression
+        run: node tests/admin_image_upload_resilience_regression.mjs
+      - name: Run mobile image upload source regression
+        run: node tests/admin_mobile_image_upload_regression.mjs
+      - name: Run mobile image snapshot behavior regression
+        run: node tests/admin_mobile_image_upload_behavior_regression.mjs
+      - name: Run product image removal regression
+        run: node tests/admin_product_image_removal_regression.mjs
+      - name: Run product gallery WebP regression
+        run: node tests/admin_product_gallery_webp_regression.mjs
+      - name: Run admin async-session safety regression
+        run: node tests/admin_account_async_session_regression.mjs
+      - name: Run R2 upload compensation regression
+        run: node tests/admin_r2_upload_compensation_regression.mjs
+      - name: Run mobile menu accessibility regression
+        run: node tests/mobile_menu_accessibility_regression.mjs
+      - name: Run category-only mobile drawer regression
+        run: node tests/storefront_mobile_drawer_categories_only_regression.mjs
+      - name: Run catalog filter panel accessibility regression
+        run: node tests/catalog_filter_panel_accessibility_regression.mjs
+      - name: Run product detail modal accessibility regression
+        run: node tests/catalog_product_modal_accessibility_regression.mjs
+      - name: Run mobile storefront presentation regression
+        run: node tests/storefront_mobile_presentation_regression.mjs
+      - name: Run contextual product WhatsApp regression
+        run: node tests/catalog_detail_whatsapp_context_regression.mjs
+      - name: Run catalog navigation history regression
+        run: node tests/catalog_navigation_history_regression.mjs
+      - name: Run catalog card image preview regression
+        run: node tests/catalog_card_image_preview_regression.mjs
+      - name: Run coupon feature toggle regression
+        run: node tests/coupon_feature_toggle_regression.mjs
+      - name: Run admin city shipping UI regression
+        run: node tests/admin_city_shipping_ui_regression.mjs
+      - name: Run admin sales dashboard periods regression
+        run: node tests/admin_dashboard_sales_periods_regression.mjs
+      - name: Run admin Wompi dashboard review regression
+        run: node tests/admin_dashboard_wompi_review_regression.mjs
+      - name: Run admin history pagination regression
+        run: node tests/admin_history_pagination_regression.mjs
+      - name: Run Wompi fail-closed edge regression
+        run: node tests/wompi_edge_fail_closed_regression.mjs
+      - name: Run Wompi checkout quote integration regression
+        run: node tests/wompi_checkout_quote_integration_regression.mjs
+      - name: Run admin product CSV export regression
+        run: node tests/admin_product_export_csv_regression.mjs
+      - name: Run admin settings accordion regression
+        run: node tests/admin_settings_accordion_regression.mjs
+      - name: Run Telegram admin UI regression
+        run: node tests/telegram_admin_ui_regression.mjs
+      - name: Run Telegram admin order deep-link regression
+        run: node tests/telegram_admin_order_deeplink_regression.mjs
+      - name: Run Telegram dispatch worker regression
+        run: node tests/telegram_dispatch_worker_regression.mjs
+      - name: Run Android ticker diagnostic regression
+        run: node tests/ticker_android_diagnostic_regression.mjs
+      - name: Run Cloudflare maintenance worker regression
+        run: node tests/cloudflare/maintenance_worker_regression.mjs
+      - name: Run SEO route regression
+        run: node tests/seo_routes_regression.mjs
+      - name: Run SEO prerender regression
+        run: node tests/seo_prerender_regression.mjs
+      - name: Run Supabase backup restore preflight regression
+        run: node tests/supabase_backup_restore_preflight_regression.mjs
+
+      - name: Run full repository static validator
+        env:
+          SIREVYA_SKIP_TICKER_BROWSER: '1'
+        run: node scripts/validate.mjs
+
+  homepage-sql-scratch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sirevya_homepage_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply Sandbox homepage migrations and run isolated SQL regressions
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_homepage_scratch_only
+        run: bash tests/run_storefront_homepage_scratch.sh

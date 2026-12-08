@@ -211,6 +211,33 @@ BEGIN
   BEGIN PERFORM public.admin_save_homepage_config(v_bad); EXCEPTION WHEN SQLSTATE '22023' THEN v_blocked:=true; END;
   IF NOT v_blocked THEN RAISE EXCEPTION 'TEST FAILED: nonexistent banner category was accepted'; END IF;
 
+  FOREACH v_bad IN ARRAY ARRAY[
+    jsonb_set(v_config,'{categories,0,image_url}',to_jsonb('https://user:pass@assets.example/category.webp'::text),true),
+    jsonb_set(v_config,'{banners,0,image_url}',to_jsonb('https://user:pass@assets.example/banner.webp'::text),true),
+    jsonb_set(v_config,'{banners,0,mobile_image_url}',to_jsonb('https://user:pass@assets.example/banner-mobile.webp'::text),true),
+    jsonb_set(
+      jsonb_set(
+        jsonb_set(v_config,'{banners,0,link_type}',to_jsonb('url'::text),true),
+        '{banners,0,link_product_id}','null'::jsonb,true
+      ),
+      '{banners,0,external_url}',to_jsonb('https://user:pass@links.example/collection'::text),true
+    )
+  ] LOOP
+    v_blocked:=false;
+    BEGIN
+      PERFORM public.admin_save_homepage_config(v_bad);
+    EXCEPTION WHEN SQLSTATE '22023' THEN
+      v_blocked:=true;
+    END;
+    IF NOT v_blocked THEN RAISE EXCEPTION 'TEST FAILED: homepage URL with embedded credentials was accepted: %',v_bad; END IF;
+  END LOOP;
+
+  v_bad:=jsonb_set(v_config,'{categories,0,image_url}',to_jsonb('https://assets.example/category.webp?contact=user@example.com'::text),true);
+  IF public.admin_save_homepage_config(v_bad) IS DISTINCT FROM v_bad THEN
+    RAISE EXCEPTION 'TEST FAILED: safe @ character in URL query was rejected';
+  END IF;
+  PERFORM public.admin_save_homepage_config(v_config);
+
   IF public.admin_get_homepage_config() IS DISTINCT FROM v_config THEN
     RAISE EXCEPTION 'TEST FAILED: rejected config changed persisted homepage data';
   END IF;

@@ -43,6 +43,47 @@ function extractAsyncFunction(source, name) {
 
 // Parse the standalone implementation without executing its browser integrations.
 new vm.Script(editor, { filename: 'storefront-homepage-admin.js' });
+
+const layoutPreviewNode = (tagName, text = '') => ({
+  tagName,
+  textContent: String(text),
+  className: '',
+  children: [],
+  append(...nodes) { this.children.push(...nodes); },
+});
+const layoutPreviewState = {
+  data: {
+    banners: [],
+    categories: [],
+    sections: ['best_sellers', 'promotions', 'favorites', 'special_offers'].map((key, sort_order) => ({
+      key, title: ({ best_sellers: 'Más vendidos', promotions: 'Promociones', favorites: 'Favoritos', special_offers: 'Ofertas especiales' })[key],
+      active: false, sort_order, product_ids: []
+    }))
+  }
+};
+const renderPreviewLayoutMap = vm.runInNewContext(
+  `(${extractFunction(editor, 'renderPreviewLayoutMap')})`,
+  {
+    element: layoutPreviewNode,
+    state: layoutPreviewState,
+    SECTION_LABELS: { best_sellers: 'Más vendidos', promotions: 'Promociones', favorites: 'Favoritos', special_offers: 'Ofertas especiales' }
+  }
+);
+const layoutPreviewRoot = layoutPreviewNode('div');
+renderPreviewLayoutMap(layoutPreviewRoot);
+function flattenPreviewText(node) {
+  return [node.textContent, ...node.children.map(flattenPreviewText)].filter(Boolean).join(' ');
+}
+const layoutPreviewText = flattenPreviewText(layoutPreviewRoot);
+assert.match(layoutPreviewText, /Mapa visual de la portada · DEMO/, 'the local editor preview must show the complete homepage layout guide');
+assert.match(layoutPreviewText, /Imagen para escritorio y móvil/, 'the guide must reserve a responsive Hero slot');
+assert.match(layoutPreviewText, /Categorías destacadas/, 'the guide must show the featured categories area');
+for (const label of ['Más vendidos', 'Promociones', 'Favoritos', 'Ofertas especiales']) {
+  assert.ok(layoutPreviewText.includes(label), `the guide must include the ${label} section`);
+}
+assert.match(layoutPreviewText, /Los bloques de ejemplo no se publican/, 'the guide must clearly identify placeholders as non-published demo content');
+assert.doesNotMatch(layoutPreviewText, /Producto Sandbox A|Producto Sandbox B|SBX-WOMPI-001|SBX-WOMPI-002/, 'the guide must never use Sandbox test products as homepage content');
+
 const isCategoryId = vm.runInNewContext(`(${extractFunction(editor, 'isCategoryId')})`, {
   CATEGORY_ID_PATTERN: /^(0|[1-9][0-9]{0,18})$/,
   MAX_CATEGORY_ID: '9223372036854775807'
@@ -56,10 +97,13 @@ assert.equal(isCategoryId('11111111-1111-4111-8111-111111111111'), false, 'categ
 const homepageProducts = [
   { id: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000001', code: 'SBX-WOMPI-001', name: 'Producto Sandbox A' },
   { id: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000002', code: 'SBX-WOMPI-002', name: 'Producto Sandbox B' },
+  { id: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000003', code: 'TEST-CODE-003', name: 'Producto   Sandbox   A' },
+  { id: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000004', code: 'TEST-CODE-004', name: 'Producto Sandbox B colección comercial' },
   { id: '11111111-1111-4111-8111-111111111111', code: 'SKU-REAL-001', name: 'Producto comercial real' }
 ];
 const isCommercialHomepageProduct = vm.runInNewContext(`(${extractFunction(editor, 'isCommercialHomepageProduct')})`, {
-  NON_COMMERCIAL_PRODUCT_CODES: new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002'])
+  NON_COMMERCIAL_PRODUCT_CODES: new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']),
+  NON_COMMERCIAL_PRODUCT_NAMES: new Set(['producto sandbox a', 'producto sandbox b'])
 });
 const isNonCommercialHomepageProductId = vm.runInNewContext(`(${extractFunction(editor, 'isNonCommercialHomepageProductId')})`, {
   productos: homepageProducts,
@@ -70,8 +114,8 @@ const editorProductOptions = vm.runInNewContext(`(${extractFunction(editor, 'pro
   isUuid: value => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || '')),
   isCommercialHomepageProduct
 });
-assert.deepEqual(JSON.parse(JSON.stringify(editorProductOptions().map(row => row.id))), [homepageProducts[2].id],
-  'the editor selector must omit the two Wompi Sandbox test SKUs while retaining real catalog products');
+assert.deepEqual(JSON.parse(JSON.stringify(editorProductOptions().map(row => row.id))), [homepageProducts[3].id, homepageProducts[4].id],
+  'the editor selector must omit exact normalized Wompi Sandbox names/codes while retaining similar commercial catalog products');
 
 const requiredFields = [
   'version', 'slide_interval_ms', 'banners', 'categories', 'sections',
@@ -171,23 +215,91 @@ assert.throws(() => buildPayloadFor({ ...validHomepagePayload, categories: [{ ..
 assert.throws(() => buildPayloadFor({ ...validHomepagePayload, categories: [{ ...validHomepagePayload.categories[0], alt_text: '' }] }), /texto alternativo de la categoría/i, 'every category tile requires accessible alt text');
 assert.throws(() => buildPayloadFor({ ...validHomepagePayload, categories: [{ ...validHomepagePayload.categories[0], display_name: 'x'.repeat(81) }] }), /nombre visible.*1 y 80/i, 'category names cannot exceed the database limit');
 assert.throws(() => buildPayloadFor({ ...validHomepagePayload, sections: validHomepagePayload.sections.map((section, index) => index ? section : { ...section, title: 'x'.repeat(81) }) }), /título de la sección.*1 y 80/i, 'section titles cannot exceed the database limit');
-const videoFileDetails = vm.runInNewContext(`(${extractAsyncFunction(editor, 'videoFileDetails')})`, {
+class TestHomepageVideoFile {
+  constructor(parts, name, options = {}) {
+    this._bytes = new Uint8Array(parts[0]);
+    this.name = name;
+    this.type = options.type || '';
+    this.lastModified = options.lastModified || 1;
+    this.size = this._bytes.byteLength;
+  }
+  async arrayBuffer() { return this._bytes.slice().buffer; }
+  slice(start = 0, end = this.size) {
+    const bytes = this._bytes.slice(start, end);
+    return { arrayBuffer: async () => bytes.slice().buffer };
+  }
+}
+const videoFunctions = await vm.runInNewContext(`(async () => {
+  ${extractAsyncFunction(editor, 'readHomepageVideoFileBytes')}
+  ${extractAsyncFunction(editor, 'snapshotHomepageVideoFile')}
+  ${extractAsyncFunction(editor, 'videoFileDetails')}
+  return videoFileDetails;
+})()`, {
   MAX_VIDEO_BYTES: 20 * 1024 * 1024,
-  Uint8Array
+  ArrayBuffer, Uint8Array, File: TestHomepageVideoFile, Date, Response, ReadableStream
 });
-const mp4File = (size = 128, type = 'video/mp4') => ({
-  name: 'hero.mp4', type, size,
-  slice: () => ({ arrayBuffer: async () => Uint8Array.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0, 0, 0, 0]).buffer })
+const mp4Bytes = Uint8Array.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0, 0, 0, 0, 1, 2, 3, 4]);
+const webmBytes = Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4]);
+const mp4File = (bytes = mp4Bytes, type = 'video/mp4') => ({
+  name: 'hero.mp4', type, size: bytes.length,
+  arrayBuffer: async () => bytes.slice().buffer,
+  slice: (start = 0, end = bytes.length) => ({ arrayBuffer: async () => bytes.slice(start, end).buffer })
 });
-const webmFile = (size = 128, type = 'video/webm') => ({
-  name: 'hero.webm', type, size,
-  slice: () => ({ arrayBuffer: async () => Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0, 0, 0, 0, 0]).buffer })
+const webmFile = (bytes = webmBytes, type = 'video/webm') => ({
+  name: 'hero.webm', type, size: bytes.length,
+  arrayBuffer: async () => bytes.slice().buffer,
+  slice: (start = 0, end = bytes.length) => ({ arrayBuffer: async () => bytes.slice(start, end).buffer })
 });
-assert.deepEqual(JSON.parse(JSON.stringify(await videoFileDetails(mp4File()))), { extension: 'mp4', mimeType: 'video/mp4' });
-assert.deepEqual(JSON.parse(JSON.stringify(await videoFileDetails(webmFile()))), { extension: 'webm', mimeType: 'video/webm' });
-await assert.rejects(videoFileDetails(mp4File(20 * 1024 * 1024 + 1)), /20 MiB/);
-await assert.rejects(videoFileDetails(mp4File(128, 'video/webm')), /MIME/);
-await assert.rejects(videoFileDetails({ ...mp4File(), name: 'fake.mp4', slice: () => ({ arrayBuffer: async () => new Uint8Array(12).buffer }) }), /firma del archivo/);
+const mp4Details = await videoFunctions(mp4File());
+const webmDetails = await videoFunctions(webmFile());
+assert.equal(mp4Details.extension, 'mp4');
+assert.equal(mp4Details.mimeType, 'video/mp4');
+assert.equal(mp4Details.file.type, 'video/mp4');
+assert.equal(mp4Details.file.size, mp4Bytes.length);
+assert.deepEqual([...mp4Details.file._bytes], [...mp4Bytes], 'video upload must use a stable full-byte snapshot');
+assert.equal(webmDetails.extension, 'webm');
+assert.equal(webmDetails.mimeType, 'video/webm');
+assert.equal(webmDetails.file.type, 'video/webm');
+assert.deepEqual([...webmDetails.file._bytes], [...webmBytes]);
+await assert.rejects(videoFunctions({ ...mp4File(), size: 20 * 1024 * 1024 + 1 }), /20 MiB/);
+await assert.rejects(videoFunctions(mp4File(mp4Bytes, 'video/webm')), /MIME/);
+const fakeVideoBytes = new Uint8Array(16);
+await assert.rejects(videoFunctions({
+  name: 'fake.mp4', type: 'video/mp4', size: fakeVideoBytes.length,
+  arrayBuffer: async () => fakeVideoBytes.slice().buffer,
+  slice: (start = 0, end = fakeVideoBytes.length) => ({ arrayBuffer: async () => fakeVideoBytes.slice(start, end).buffer })
+}), /firma del archivo/);
+
+// Android-like provider: arrayBuffer rejects, but Blob.slice provides a complete source.
+const sliceOnlyVideo = {
+  name: 'mobile.mp4', type: 'video/mp4', size: mp4Bytes.length,
+  arrayBuffer: async () => { throw new Error('temporary provider read failure'); },
+  slice: (start = 0, end = mp4Bytes.length) => ({ arrayBuffer: async () => mp4Bytes.slice(start, end).buffer })
+};
+const recoveredVideo = await videoFunctions(sliceOnlyVideo);
+assert.deepEqual([...recoveredVideo.file._bytes], [...mp4Bytes],
+  'a video provider with a broken arrayBuffer must be recovered through Blob.slice');
+
+const streamOnlyVideo = {
+  name: 'stream.mp4', type: 'application/octet-stream', size: mp4Bytes.length,
+  stream: () => new ReadableStream({
+    start(controller) { controller.enqueue(mp4Bytes); controller.close(); }
+  })
+};
+const streamedVideo = await videoFunctions(streamOnlyVideo);
+assert.equal(streamedVideo.mimeType, 'video/mp4',
+  'a generic Android MIME type can be safely inferred only after MP4 signature verification');
+assert.deepEqual([...streamedVideo.file._bytes], [...mp4Bytes],
+  'video data must be recoverable from a stream-only provider');
+
+
+// Do not accept a silently truncated provider even when no fallback can recover it.
+const truncatedVideo = {
+  name: 'truncated.mp4', type: 'video/mp4', size: 64,
+  arrayBuffer: async () => new Uint8Array(12).buffer,
+  slice: () => ({ arrayBuffer: async () => new Uint8Array(12).buffer })
+};
+await assert.rejects(videoFunctions(truncatedVideo), /lectura del video quedó incompleta/i);
 const editableState = { data: { slide_interval_ms: 7000 } };
 let dirtyUpdates = 0;
 const setDataField = vm.runInNewContext(`(${extractFunction(editor, 'setDataField')})`, {
@@ -246,8 +358,8 @@ const reorderedPayload = buildPayloadFor({ ...validHomepagePayload, sections: mo
 assert.deepEqual(normalizeConfig(reorderedPayload).sections.map(({ key }) => key), [
   'favorites', 'promotions', 'best_sellers', 'special_offers'
 ], 'the saved payload must render the persisted order immediately instead of snapping back to canonical key order');
-assert.match(editor, /state\.data = normalizeConfig\(payload\)/,
-  'successful save must normalize the payload by sort_order before rendering the editor');
+assert.match(editor, /state\.data = persistedConfig/,
+  'successful save must render the configuration read back from authenticated Supabase persistence');
 assert.match(editor, /product_limit:\s*clampInteger\([^\n]+1,\s*12/);
 assert.match(editor, /sort_order:\s*clampInteger\([^\n]+0,\s*99/);
 assert.match(editor, /layout:\s*row\.layout\s*===\s*'grid'\s*\?\s*'grid'\s*:\s*'rail'/);
@@ -258,6 +370,44 @@ assert.match(editor, /sb\.rpc\('admin_save_homepage_config',\s*\{\s*p_config:\s*
 assert.doesNotMatch(editor, /sb\.from\(['"]store_settings['"]\)\s*\.\s*(?:insert|update|upsert|delete)\s*\(/i);
 assert.doesNotMatch(editor, /store_settings/i);
 assert.match(editor, /RPCs? must independently enforce server-side admin permission/i);
+
+// Image and video file pickers must be disabled unless the same authorized Sandbox session is current.
+const imagePickerSource = extractFunction(editor, 'makeFileInput');
+const videoPickerSource = extractFunction(editor, 'makeVideoFileInput');
+assert.match(imagePickerSource, /const adminContext = currentContext\(\)/);
+assert.match(imagePickerSource, /input\.disabled = !sandboxProject \|\| !adminContext \|\| !converterReady/);
+assert.match(imagePickerSource, /Inicia sesión y verifica permisos administrativos para cargar imágenes/);
+assert.match(videoPickerSource, /input\.disabled = !isSandboxProject\(\) \|\| !currentContext\(\)/);
+
+const guardedLoadConfig = extractAsyncFunction(editor, 'loadConfig');
+const guardedSaveConfig = extractAsyncFunction(editor, 'saveConfig');
+assert.match(guardedLoadConfig, /if \(state\.uploadKeys\.size > 0\)[\s\S]*?return;/,
+  'configuration reload must not race a pending media upload');
+assert.match(guardedSaveConfig, /if \(state\.uploadKeys\.size > 0\)[\s\S]*?return;/,
+  'public save entry point must reject direct saves while media uploads are pending');
+
+// Public editor entry points must serialize loads, saves and media uploads.
+assert.match(guardedLoadConfig, /if \(state\.saving\)[\s\S]*?return;/,
+  'a configuration reload must not invalidate an in-flight save');
+assert.match(guardedSaveConfig, /if \(state\.saving\)[\s\S]*?return;/,
+  'the public save entry point must reject a duplicate save');
+assert.match(guardedSaveConfig, /if \(state\.loading\)[\s\S]*?return;/,
+  'the public save entry point must not run against a configuration that is still loading');
+
+// A late upload response must never replace a newer manual URL edit.
+const canApplyUploadToField = vm.runInNewContext(`(${extractFunction(editor, 'canApplyUploadToField')})`);
+const uploadFieldDraft = { image_url: 'https://images.example.test/original.webp', video_url: '' };
+const originalImageUrl = uploadFieldDraft.image_url;
+assert.equal(canApplyUploadToField(uploadFieldDraft, 'image_url', originalImageUrl), true);
+uploadFieldDraft.image_url = 'https://images.example.test/manual-edit.webp';
+assert.equal(canApplyUploadToField(uploadFieldDraft, 'image_url', originalImageUrl), false,
+  'a late image upload must not overwrite a newer manual URL edit');
+const originalVideoUrl = uploadFieldDraft.video_url;
+uploadFieldDraft.video_url = 'https://media.example.test/manual-edit.mp4';
+assert.equal(canApplyUploadToField(uploadFieldDraft, 'video_url', originalVideoUrl), false,
+  'a late video upload must not overwrite a newer manual URL edit');
+assert.match(editor, /canApplyUploadToField\(row, field, startingFieldValue\)/);
+assert.match(editor, /canApplyUploadToField\(row, 'video_url', startingVideoUrl\)/);
 
 // Sandbox storage must keep the existing WebP path intact and isolate bounded, admin-only video uploads.
 assert.match(editor, /const UPLOAD_BUCKET = 'sirevya-sandbox-admin'/);
@@ -278,9 +428,12 @@ assert.match(editor, /Number\(prepared\.size\)\s*>\s*MAX_WEBP_BYTES/);
 assert.match(editor, /function makeVideoFileInput\(index, rowId\)/);
 assert.match(editor, /input\.accept = 'video\/mp4,video\/webm,\.mp4,\.webm'/);
 assert.match(editor, /function videoFileDetails\(file\)/);
+assert.ok(editor.includes('async function readHomepageVideoFileBytes(file)'), 'video uploads must use a full-file reader with Android-safe fallbacks');
+assert.ok(editor.includes('async function snapshotHomepageVideoFile(file, mimeType)'), 'video uploads must snapshot a temporary mobile file before asynchronous storage upload');
+assert.ok(editor.includes('const snapshot = await snapshotHomepageVideoFile(file, mimeType)'));
 assert.match(editor, /const objectPath = `homepage-video\/\$\{context\.userId\}\/\$\{crypto\.randomUUID\(\)\}\.\$\{details\.extension\}`/);
 assert.match(editor, /sb\.storage\.from\(VIDEO_UPLOAD_BUCKET\)/);
-assert.match(editor, /storage\.upload\(objectPath,\s*sourceFile,\s*\{\s*upsert:\s*false,\s*contentType:\s*details\.mimeType/);
+assert.ok(editor.includes('storage.upload(objectPath, details.file, {'));
 assert.match(editor, /adminSessionAuthorized/);
 assert.match(editor, /row\.media_type !== 'video'/);
 assert.match(editor, /assertAdminContext\(context\)/);
@@ -308,36 +461,109 @@ assert.match(editor, /video_url: videoUrl/);
 assert.match(editor, /readVideoPreview\(row\.video_url, row\.image_url/);
 
 const previewProducts = [
-  { id: 'product-real', name: 'Producto real Sandbox', image_url: 'products/real.webp', sale_price: 25700 },
+  { id: 'product-real', name: 'Producto real Sandbox', image_url: 'products/real.webp', image_paths: ['products/gallery-one.webp'], sale_price: 25700 },
   { id: 'product-no-media', name: 'Producto sin imagen o precio', image_url: '', sale_price: null },
   { id: 'product-invalid', name: 'Producto con datos inválidos', image_url: 'http://images.example.test/item.jpg', sale_price: -1 },
   { id: 'product-sandbox-b', code: 'SBX-WOMPI-002', name: 'Producto Sandbox B', image_url: 'https://images.example.test/test.webp', sale_price: 1000 }
 ];
 const productPreviewData = vm.runInNewContext(`(${extractFunction(editor, 'productPreviewData')})`, {
+  state: { productGalleryByProduct: new Map() },
   productos: previewProducts,
   isCommercialHomepageProduct,
   getImageUrl: value => value === 'products/real.webp' ? 'https://images.example.test/products/real.webp' : value,
+  productImages: product => product.image_paths?.map(path => path === 'products/gallery-one.webp' ? 'https://images.example.test/gallery-one.webp' : path) || [],
+  productPromotionPrice: product => product.id === 'product-real' ? 19900 : null,
+  saleAvailableQuantity: product => product.id === 'product-real' ? 4 : product.id === 'product-no-media' ? 0 : Number.NaN,
+  productStockTotal: product => product.id === 'product-real' ? 99 : product.id === 'product-no-media' ? 8 : 7,
   safeHttpsUrl
 });
 assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-real'))), {
-  name: 'Producto real Sandbox', imageUrl: 'https://images.example.test/products/real.webp', salePrice: 25700
+  name: 'Producto real Sandbox', imageUrl: 'https://images.example.test/gallery-one.webp', salePrice: 25700, promoPrice: 19900, stock: 4
 }, 'homepage preview must read the real catalog photo and sale price');
 assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-no-media'))), {
-  name: 'Producto sin imagen o precio', imageUrl: '', salePrice: null
+  name: 'Producto sin imagen o precio', imageUrl: '', salePrice: null, promoPrice: null, stock: 0
 }, 'missing photo and price must remain missing rather than being invented');
 assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-invalid'))), {
-  name: 'Producto con datos inválidos', imageUrl: '', salePrice: null
+  name: 'Producto con datos inválidos', imageUrl: '', salePrice: null, promoPrice: null, stock: null
 }, 'unsafe image URLs and negative sale prices must fail closed');
 assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-sandbox-b'))), {
-  name: 'Producto de prueba Sandbox (excluido del contenido comercial)', imageUrl: '', salePrice: null
+  name: 'Producto de prueba Sandbox (excluido del contenido comercial)', imageUrl: '', salePrice: null, promoPrice: null, stock: null
 }, 'the local preview must not disclose a test SKU as commercial product content');
+const productPreviewSource = extractFunction(editor, 'productPreviewData');
+assert.ok(productPreviewSource.indexOf("typeof saleAvailableQuantity") < productPreviewSource.indexOf("typeof productStockTotal"),
+  'homepage editor preview must prefer the admin availability helper that accounts for reservations');
+assert.match(productPreviewSource, /productPromotionPrice\(product\)/);
+assert.ok(productPreviewSource.indexOf("typeof saleAvailableQuantity") < productPreviewSource.indexOf("typeof productStockTotal"),
+  'homepage editor preview must prefer the admin availability helper that accounts for reservations');
+const fallbackProductPreviewData = vm.runInNewContext(`(${extractFunction(editor, 'productPreviewData')})`, {
+  state: { productGalleryByProduct: new Map() },
+  productos: previewProducts,
+  isCommercialHomepageProduct,
+  getImageUrl: () => '',
+  productImages: () => [],
+  productPromotionPrice: () => null,
+  productStockTotal: product => product.id === 'product-real' ? 6 : 0,
+  safeHttpsUrl
+});
+assert.equal(fallbackProductPreviewData('product-real').stock, 6,
+  'public stock helper remains a fallback only when the admin availability helper is unavailable');
+
 assert.deepEqual(JSON.parse(JSON.stringify(productPreviewData('product-removed'))), {
-  name: 'Producto no disponible en el catálogo', imageUrl: '', salePrice: null
+  name: 'Producto no disponible en el catálogo', imageUrl: '', salePrice: null, promoPrice: null, stock: null
 }, 'stale IDs must not be presented as a valid catalog product');
+// Product preview gallery is loaded once in batches from the optional, read-only product_images table.
+assert.match(editor, /async function loadProductGalleryForPreview\(context\)/);
+assert.match(editor, /\.from\('product_images'\)[\s\S]*?\.in\('product_id', batch\)/);
+assert.match(editor, /state\.productGalleryByProduct/);
+assert.match(editor, /state\.productGalleryContextKey !== context\.key/);
+const galleryLoaderSource = extractAsyncFunction(editor, 'loadProductGalleryForPreview');
+const galleryLoaderState = {
+  data: { sections: [{ product_ids: ['11111111-1111-4111-8111-111111111111'] }] },
+  preview: true, contextKey: 'admin:epoch-1', operation: 7,
+  productGalleryByProduct: new Map(), productGalleryLoadedIds: new Set(),
+  productGalleryContextKey: 'admin:epoch-1', productGalleryLoadPromise: null, productGalleryNote: ''
+};
+let galleryQueryCount = 0;
+const galleryContext = { key: 'admin:epoch-1', isCurrent: () => true };
+const galleryLoader = vm.runInNewContext(`(${galleryLoaderSource})`, {
+  state: galleryLoaderState,
+  sb: { from: table => ({
+    select: columns => ({
+      in: (column, ids) => ({
+        order: (field, options) => ({
+          range: async (start, end) => {
+            galleryQueryCount += 1;
+            return { data: [{ product_id: ids[0], image_path: 'products/11111111-1111-4111-8111-111111111111/gallery/one.webp', sort_order: 0 }], error: null };
+          }
+        })
+      })
+    })
+  }) },
+  isSandboxProject: () => true,
+  assertAdminContext: async () => {},
+  isUuid: value => /^[0-9a-f-]{36}$/i.test(String(value)),
+  isOptionalProductGalleryTableMissing: () => false
+});
+const galleryLoaded = await galleryLoader(galleryContext);
+assert.equal(galleryLoaded, true);
+assert.deepEqual(JSON.parse(JSON.stringify([...galleryLoaderState.productGalleryByProduct.entries()])), [
+  ['11111111-1111-4111-8111-111111111111', ['products/11111111-1111-4111-8111-111111111111/gallery/one.webp']]
+]);
+assert.equal(galleryLoaderState.productGalleryLoadedIds.has('11111111-1111-4111-8111-111111111111'), true);
+assert.equal(galleryQueryCount, 1, 'selected product gallery references are fetched with one batched query');
+
 const previewSource = extractFunction(editor, 'renderPreview');
 assert.match(previewSource, /productPreviewData\(id\)/);
 assert.match(previewSource, /image\.src = data\.imageUrl/);
-assert.match(previewSource, /money\(data\.salePrice\)/);
+assert.match(previewSource, /data\.promoPrice !== null/);
+assert.match(previewSource, /data\.stock === null/);
+assert.match(previewSource, /data\.stock > 0/);
+assert.match(previewSource, /Agotado: no aparecerá en la portada pública/);
+assert.match(productPreviewSource, /productPromotionPrice\(product\)/);
+assert.match(productPreviewSource, /productImages\(product\)/);
+assert.match(previewSource, /regularPrice\.className = 'commercialOldPrice'/);
+assert.match(previewSource, /promotionalPrice\.className = 'commercialPromoPrice'/);
+assert.match(previewSource, /formatPrice\(data\.salePrice\)/);
 assert.match(previewSource, /Sin fotografía configurada/);
 assert.match(previewSource, /Precio no configurado/);
 assert.match(extractFunction(editor, 'sectionsHelp'), /Promociones de un producto con otro/);
@@ -376,6 +602,7 @@ const previewRenderer = vm.runInNewContext(`(${previewSource})`, {
       product_ids: ['product-real', 'product-no-media', 'product-removed'], show_view_more: true }]
   } },
   injectPreviewStyles: () => {},
+  renderPreviewLayoutMap: () => {},
   element: previewElement,
   emptyMessage: text => { const node = previewElement('p', text); node.className = 'homepage-admin-empty'; return node; },
   productPreviewData,
@@ -392,13 +619,16 @@ function findPreviewNodes(node, predicate, matches = []) {
 const renderedProductCards = findPreviewNodes(renderedPreview, node => node.className === 'homepage-admin-preview-product');
 assert.equal(renderedProductCards.length, 3, 'local preview must render the selected products');
 assert.equal(findPreviewNodes(renderedProductCards[0], node => node.tagName === 'img')[0]?.src,
-  'https://images.example.test/products/real.webp', 'local preview card must render the real catalog photo');
+  'https://images.example.test/gallery-one.webp', 'local preview card must prefer the first valid gallery photo used by the public catalog');
 assert.match(renderedProductCards[0].textContent, /Producto real Sandbox.*COP 25700/,
   'local preview card must render the real product name and price');
 assert.match(renderedProductCards[1].textContent, /Sin fotografía configurada.*Precio no configurado/,
   'local preview must explain missing catalog photo and price');
 assert.match(renderedProductCards[2].textContent, /Producto no disponible en el catálogo.*Precio no configurado/,
   'local preview must not display a stale product ID as valid content');
+assert.match(renderedProductCards[0].textContent, /Disponible para la portada pública/);
+assert.match(renderedProductCards[1].textContent, /Agotado: no aparecerá en la portada pública/);
+assert.match(renderedProductCards[2].textContent, /Existencias no verificadas/);
 
 // Existing categories are read-only selection sources; duplicate category tiles are rejected.
 assert.match(editor, /sb\.from\('categories'\)\.select\('id,name'\)/);
@@ -443,6 +673,125 @@ if (sandboxAdmin) {
 } else {
   console.log('SKIP: private Sandbox admin HTML is not tracked and is unavailable in this clean checkout.');
 }
+
+// The homepage editor must fail closed before even reading configuration outside Sandbox.
+const homepageAdminLoad = extractAsyncFunction(editor, 'loadConfig');
+const homepageAdminSave = extractAsyncFunction(editor, 'saveConfig');
+const loadSandboxGuard = homepageAdminLoad.indexOf('if (!isSandboxProject())');
+const loadConfigRpc = homepageAdminLoad.indexOf("sb.rpc('admin_get_homepage_config'");
+assert.ok(loadSandboxGuard >= 0 && loadConfigRpc > loadSandboxGuard,
+  'the editor must reject Production before querying its homepage config RPC');
+assert.match(homepageAdminLoad, /No se consultó ni modificó Producción/);
+const saveSandboxGuard = homepageAdminSave.indexOf('if (!isSandboxProject())');
+const saveConfigRpc = homepageAdminSave.indexOf("sb.rpc('admin_save_homepage_config'");
+assert.ok(saveSandboxGuard >= 0 && saveConfigRpc > saveSandboxGuard,
+  'the editor must reject Production before calling its homepage save RPC');
+assert.match(homepageAdminSave, /No se modificó Producción/);
+assert.match(homepageAdminSave, /const verification = await sb\.rpc\('admin_get_homepage_config'\)/,
+  'a successful save must be read back through the authenticated admin RPC');
+const readBackRpc = homepageAdminSave.indexOf("sb.rpc('admin_get_homepage_config'");
+assert.ok(readBackRpc > saveConfigRpc,
+  'the persistence read-back must happen after the write RPC');
+assert.match(homepageAdminSave, /const persistedConfig = normalizeConfig\(verification\?\.data\)/);
+assert.match(homepageAdminSave, /JSON\.stringify\(persistedConfig\) !== JSON\.stringify\(submittedConfig\)/,
+  'the UI must compare the server-persisted state to the submitted configuration');
+assert.match(homepageAdminSave, /state\.data = persistedConfig/);
+assert.match(homepageAdminSave, /state\.dirty = false/);
+assert.match(homepageAdminSave, /const startingRevision = state\.revision/);
+assert.match(homepageAdminSave, /state\.revision !== startingRevision \|\| state\.uploadKeys\.size > 0/,
+  'a save must preserve local edits or uploads started while the request is in flight');
+assert.match(editor, /state\.revision \+= 1/);
+
+
+assert.match(editor, /const EXPECTED_PROJECT_REF = 'xfrxvpzmderenmudegqt'/,
+  'the editor must use the explicitly authorized Sandbox project identifier');
+
+
+async function runHomepageSaveReadback(verifiedConfig, options = {}) {
+  const payload = {
+    version: 1, slide_interval_ms: 5000,
+    banners: [], categories: [],
+    sections: [
+      { key: 'best_sellers', title: 'Más vendidos', active: false, product_limit: 8, show_view_more: true, sort_order: 0, layout: 'rail', product_ids: [] },
+      { key: 'promotions', title: 'Promociones', active: false, product_limit: 8, show_view_more: true, sort_order: 1, layout: 'rail', product_ids: [] },
+      { key: 'favorites', title: 'Favoritos', active: false, product_limit: 8, show_view_more: true, sort_order: 2, layout: 'rail', product_ids: [] },
+      { key: 'special_offers', title: 'Ofertas', active: false, product_limit: 8, show_view_more: true, sort_order: 3, layout: 'rail', product_ids: [] }
+    ]
+  };
+  return await vm.runInNewContext(`(async () => {
+    const state = { loaded: true, migrationReady: true, dirty: true, saving: false, operation: 0, revision: 0, uploadKeys: new Set(), data: { ...payload } };
+    const context = { userId: 'sandbox-admin', authEpoch: 1, isCurrent: () => true };
+    const calls = [];
+    let status = '';
+    let statusType = '';
+    let rendered = 0;
+    async function assertAdminContext() {}
+    function currentContext() { return context; }
+    function isSandboxProject() { return true; }
+    function buildPayload() { return { ...payload, slide_interval_ms: state.data.slide_interval_ms }; }
+    function normalizeConfig(value) { return value; }
+    function unwrapRpcData(value) { return value; }
+    function setStatus(value, type) { status = value; statusType = type; }
+    function syncSaveButton() {}
+    function renderEditors() { rendered += 1; }
+    function displayError(error) { return String(error?.message || error); }
+    const sb = { rpc: async name => {
+      calls.push(name);
+      if (name === 'admin_save_homepage_config') { if (options.changeDuringSave) { state.data.slide_interval_ms = 7000; state.revision += 1; } if (options.uploadDuringSave) state.uploadKeys.add('banners:pending'); return { data: { success: true } }; }
+      if (name === 'admin_get_homepage_config') return { data: verificationData };
+      throw new Error('Unexpected RPC ' + name);
+    } };
+    ${extractAsyncFunction(editor, 'saveConfig')}
+    await saveConfig();
+    return { calls, dirty: state.dirty, saving: state.saving, status, statusType, rendered, data: state.data, slideInterval: state.data.slide_interval_ms };
+  })()`, { payload, verificationData: verifiedConfig, options });
+}
+
+const homepageSavedPayload = {
+  version: 1, slide_interval_ms: 5000, banners: [], categories: [],
+  sections: [
+    { key: 'best_sellers', title: 'Más vendidos', active: false, product_limit: 8, show_view_more: true, sort_order: 0, layout: 'rail', product_ids: [] },
+    { key: 'promotions', title: 'Promociones', active: false, product_limit: 8, show_view_more: true, sort_order: 1, layout: 'rail', product_ids: [] },
+    { key: 'favorites', title: 'Favoritos', active: false, product_limit: 8, show_view_more: true, sort_order: 2, layout: 'rail', product_ids: [] },
+    { key: 'special_offers', title: 'Ofertas', active: false, product_limit: 8, show_view_more: true, sort_order: 3, layout: 'rail', product_ids: [] }
+  ]
+};
+const verifiedSave = await runHomepageSaveReadback(homepageSavedPayload);
+assert.deepEqual(JSON.parse(JSON.stringify(verifiedSave.calls)),
+  ['admin_save_homepage_config', 'admin_get_homepage_config'],
+  'a successful write must be followed by an authenticated persisted-state read');
+assert.equal(verifiedSave.dirty, false, 'the editor clears dirty only after persisted state matches');
+assert.equal(verifiedSave.saving, false, 'the save lock is always released after successful verification');
+assert.match(verifiedSave.status, /guardada correctamente/i);
+assert.equal(verifiedSave.statusType, 'ok');
+assert.equal(verifiedSave.rendered, 1);
+
+const mismatchedServerConfig = {
+  ...homepageSavedPayload, slide_interval_ms: 7000
+};
+const unverifiedSave = await runHomepageSaveReadback(mismatchedServerConfig);
+assert.equal(unverifiedSave.dirty, true,
+  'a mismatched read-back must preserve the local dirty state for recovery');
+assert.equal(unverifiedSave.saving, false, 'the save lock is released after verification failure');
+assert.match(unverifiedSave.status, /lectura de verificación no coincide/i);
+assert.equal(unverifiedSave.statusType, 'err');
+assert.equal(unverifiedSave.rendered, 0,
+  'an unverified save must not render the server response as a confirmed success');
+
+const editedDuringSave = await runHomepageSaveReadback(homepageSavedPayload, { changeDuringSave: true });
+assert.equal(editedDuringSave.dirty, true,
+  'edits made after a save starts must remain marked as unsaved');
+assert.equal(editedDuringSave.slideInterval, 7000,
+  'the editor must retain the newer local value instead of replacing it with the older persisted snapshot');
+assert.match(editedDuringSave.status, /cambios nuevos.*pendientes/i);
+assert.equal(editedDuringSave.statusType, '');
+
+const uploadDuringSave = await runHomepageSaveReadback(homepageSavedPayload, { uploadDuringSave: true });
+assert.equal(uploadDuringSave.dirty, true,
+  'a pending banner/media upload must not be cleared by an older save completion');
+assert.match(uploadDuringSave.status, /cambios nuevos.*pendientes/i);
+
+
 
 console.log('PASS: storefront homepage editor contract, Sandbox project guard, RPC-only writes, bounded WebP/video uploads, section editing and local preview.');
 console.log('NOTE: this static regression cannot prove server-side RPC permissions; admin RPCs must enforce authorization independently.');

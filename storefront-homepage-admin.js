@@ -3,6 +3,7 @@
 
   const SECTION_KEYS = Object.freeze(['best_sellers', 'promotions', 'favorites', 'special_offers']);
   const NON_COMMERCIAL_PRODUCT_CODES = new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']);
+  const NON_COMMERCIAL_PRODUCT_NAMES = new Set(['producto sandbox a', 'producto sandbox b']);
   const LINK_TYPES = Object.freeze(['none', 'catalog', 'product', 'category', 'section', 'url']);
   const UPLOAD_BUCKET = 'sirevya-sandbox-admin';
   const VIDEO_UPLOAD_BUCKET = 'sirevya-sandbox-homepage-video';
@@ -24,8 +25,14 @@
     preview: false,
     contextKey: '',
     operation: 0,
+    revision: 0,
     uploadKeys: new Set(),
     categoryLoadMessage: '',
+    productGalleryByProduct: new Map(),
+    productGalleryLoadedIds: new Set(),
+    productGalleryContextKey: '',
+    productGalleryLoadPromise: null,
+    productGalleryNote: '',
     message: '',
     messageKind: ''
   };
@@ -153,13 +160,21 @@
     input.dataset.field = field;
     const row = state.data?.[kind]?.[index];
     const rowId = kind === 'banners' ? row?.id : row?.category_id;
-    input.disabled = !isSandboxProject() || typeof window.prepareProductImageForUpload !== 'function' || state.uploadKeys.has(`${kind}:${rowId}:${field}`);
-    if (!isSandboxProject()) input.title = 'Carga deshabilitada fuera del proyecto Sandbox autorizado.';
-    if (typeof window.prepareProductImageForUpload !== 'function') input.title = 'Falta el convertidor obligatorio a WebP.';
+    const sandboxProject = isSandboxProject();
+    const adminContext = currentContext();
+    const converterReady = typeof window.prepareProductImageForUpload === 'function';
+    input.disabled = !sandboxProject || !adminContext || !converterReady || state.uploadKeys.has(`${kind}:${rowId}:${field}`);
+    if (!sandboxProject) input.title = 'Carga deshabilitada fuera del proyecto Sandbox autorizado.';
+    else if (!adminContext) input.title = 'Inicia sesión y verifica permisos administrativos para cargar imágenes.';
+    else if (!converterReady) input.title = 'Falta el convertidor obligatorio a WebP.';
     wrap.append(caption, input);
-    const note = element('small', isSandboxProject()
-      ? 'Se convierte a WebP. La carga queda restringida a administradores Sandbox; las imágenes del catálogo son públicas para poder mostrarlas.'
-      : 'Carga disponible únicamente en el proyecto Sandbox autorizado.');
+    const note = element('small', !sandboxProject
+      ? 'Carga disponible únicamente en el proyecto Sandbox autorizado.'
+      : !adminContext
+        ? 'Inicia sesión como administrador del proyecto Sandbox para habilitar la carga.'
+        : !converterReady
+          ? 'La carga requiere el convertidor obligatorio a WebP.'
+          : 'Se convierte a WebP. La carga queda restringida a administradores Sandbox; las imágenes del catálogo son públicas para poder mostrarlas.');
     note.className = 'homepage-admin-help';
     wrap.append(note);
     return wrap;
@@ -244,7 +259,7 @@
     const toolbar = element('div');
     toolbar.className = 'homepage-admin-toolbar';
     const addBanner = button('＋ Banner', 'add-banner', { className: 'primary' });
-    const addCategory = button('＋ Categoría', 'add-category', { className: 'softbtn' });
+    const addCategory = button('＋ Añadir mosaico', 'add-category', { className: 'softbtn' });
     const categoryPicker = element('select');
     categoryPicker.setAttribute('aria-label', 'Elegir categoría existente');
     categoryPicker.dataset.categoryPicker = 'true';
@@ -439,8 +454,8 @@
 
   function isCommercialHomepageProduct(product) {
     const code = String(product?.code || '').trim().toUpperCase();
-    const name = String(product?.name || product?.product_name || product?.title || '').trim();
-    return !NON_COMMERCIAL_PRODUCT_CODES.has(code) && !/^producto sandbox [ab]$/i.test(name);
+    const name = String(product?.name || product?.product_name || product?.title || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    return !NON_COMMERCIAL_PRODUCT_CODES.has(code) && !NON_COMMERCIAL_PRODUCT_NAMES.has(name);
   }
 
   function isNonCommercialHomepageProductId(id) {
@@ -619,23 +634,122 @@
     return state.products.find(item => item.id === String(id))?.name || String(id);
   }
 
+  function isOptionalProductGalleryTableMissing(error) {
+    const code = String(error?.code || '');
+    const message = String(error?.message || error || '');
+    return code === '42P01' || code === 'PGRST205'
+      || /relation [^\n]*product_images[^\n]*does not exist|could not find the table [^\n]*product_images/i.test(message);
+  }
+
+  async function loadProductGalleryForPreview(context) {
+    if (!context || !state.preview || !state.data || !isSandboxProject()) return false;
+    if (state.contextKey !== context.key || !context.isCurrent()) return false;
+    if (state.productGalleryContextKey !== context.key) {
+      state.productGalleryByProduct = new Map();
+      state.productGalleryLoadedIds = new Set();
+      state.productGalleryNote = '';
+      state.productGalleryContextKey = context.key;
+    }
+    if (state.productGalleryLoadPromise) {
+      await state.productGalleryLoadPromise;
+      if (state.contextKey !== context.key || !context.isCurrent()) return false;
+    }
+    const ids = [...new Set(state.data.sections.flatMap(section => section.product_ids || []).map(String).filter(isUuid))];
+    const pendingIds = ids.filter(id => !state.productGalleryLoadedIds.has(id));
+    if (!pendingIds.length) return true;
+
+    const operation = state.operation;
+    const sessionKey = context.key;
+    const task = (async () => {
+      await assertAdminContext(context);
+      for (let start = 0; start < pendingIds.length; start += 100) {
+        const batch = pendingIds.slice(start, start + 100);
+        let offset = 0;
+        let completed = false;
+        for (let page = 0; page < 20; page += 1) {
+          const response = await sb.from('product_images')
+            .select('product_id,image_path,sort_order')
+            .in('product_id', batch)
+            .order('sort_order', { ascending: true })
+            .range(offset, offset + 499);
+          if (!context.isCurrent() || state.contextKey !== sessionKey || state.operation !== operation) return false;
+          if (response?.error) {
+            if (isOptionalProductGalleryTableMissing(response.error)) {
+              state.productGalleryNote = 'La galería adicional no está instalada en este esquema; la vista previa usa la foto principal del catálogo.';
+              pendingIds.forEach(id => state.productGalleryLoadedIds.add(id));
+              completed = true;
+              break;
+            }
+            throw response.error;
+          }
+          const rows = Array.isArray(response?.data) ? response.data : [];
+          for (const row of rows) {
+            const id = String(row?.product_id || '');
+            const path = String(row?.image_path || '').trim();
+            if (!isUuid(id) || !batch.includes(id) || !path) continue;
+            const existing = state.productGalleryByProduct.get(id) || [];
+            if (!existing.includes(path)) existing.push(path);
+            state.productGalleryByProduct.set(id, existing);
+          }
+          if (rows.length < 500) {
+            completed = true;
+            break;
+          }
+          offset += 500;
+        }
+        if (!completed) throw new Error('La galería de productos supera el límite de lectura segura para la vista previa.');
+        if (!context.isCurrent() || state.contextKey !== sessionKey || state.operation !== operation) return false;
+      }
+      pendingIds.forEach(id => state.productGalleryLoadedIds.add(id));
+      state.productGalleryNote = '';
+      return true;
+    })();
+    state.productGalleryLoadPromise = task;
+    try {
+      return await task;
+    } catch (error) {
+      if (context.isCurrent() && state.contextKey === sessionKey && state.operation === operation) {
+        state.productGalleryNote = 'No se pudo leer la galería completa desde Supabase; se muestran las fotos principales disponibles. ' + String(error?.message || error);
+      }
+      return false;
+    } finally {
+      if (state.productGalleryLoadPromise === task) state.productGalleryLoadPromise = null;
+    }
+  }
+
   function productPreviewData(id) {
     const product = (Array.isArray(productos) ? productos : []).find(row => String(row?.id) === String(id));
-    if (!product) return { name: 'Producto no disponible en el catálogo', imageUrl: '', salePrice: null };
-    if (!isCommercialHomepageProduct(product)) return { name: 'Producto de prueba Sandbox (excluido del contenido comercial)', imageUrl: '', salePrice: null };
+    if (!product) return { name: 'Producto no disponible en el catálogo', imageUrl: '', salePrice: null, promoPrice: null, stock: null };
+    if (!isCommercialHomepageProduct(product)) return { name: 'Producto de prueba Sandbox (excluido del contenido comercial)', imageUrl: '', salePrice: null, promoPrice: null, stock: null };
     let imageUrl = '';
     try {
+      const galleryImages = typeof productImages === 'function' ? productImages(product) : [];
       const reference = String(product.image_url || '').trim();
-      const resolved = reference && typeof getImageUrl === 'function' ? getImageUrl(reference) : reference;
-      imageUrl = safeHttpsUrl(resolved);
+      const fallbackImage = reference && typeof getImageUrl === 'function' ? getImageUrl(reference) : reference;
+      const cachedPaths = state.productGalleryByProduct.get(String(id)) || [];
+      const cachedGallery = cachedPaths.map(path => typeof getImageUrl === 'function' ? getImageUrl(path) : path);
+      const inlinePaths = Array.isArray(product.image_paths) ? product.image_paths : [];
+      const candidates = [...(Array.isArray(galleryImages) ? galleryImages : []), ...cachedGallery, ...inlinePaths, fallbackImage];
+      imageUrl = candidates.map(safeHttpsUrl).find(Boolean) || '';
     } catch { imageUrl = ''; }
     const rawPrice = product.sale_price;
     const numericPrice = Number(rawPrice);
     const hasPrice = rawPrice !== null && rawPrice !== undefined && String(rawPrice).trim() !== '';
+    const salePrice = hasPrice && Number.isFinite(numericPrice) && numericPrice >= 0 ? numericPrice : null;
+    const rawPromoPrice = typeof productPromotionPrice === 'function' ? productPromotionPrice(product) : null;
+    const promoPrice = salePrice !== null && Number.isFinite(rawPromoPrice) && rawPromoPrice > 0 && rawPromoPrice < salePrice
+      ? rawPromoPrice
+      : null;
+    const rawStock = typeof saleAvailableQuantity === 'function'
+      ? saleAvailableQuantity(product)
+      : typeof productStockTotal === 'function' ? productStockTotal(product) : null;
+    const stock = Number.isSafeInteger(rawStock) && rawStock >= 0 ? rawStock : null;
     return {
       name: String(product.name || product.product_name || product.title || product.code || 'Producto sin nombre'),
       imageUrl,
-      salePrice: hasPrice && Number.isFinite(numericPrice) && numericPrice >= 0 ? numericPrice : null
+      salePrice,
+      promoPrice,
+      stock
     };
   }
 
@@ -742,6 +856,9 @@
     const categoryGrid = element('div');
     categoryGrid.className = 'homepage-admin-grid';
     if (!state.data.categories.length) categoryGrid.append(emptyMessage('No hay mosaicos seleccionados. Elige una categoría existente para añadirla.'));
+    const categoryHelp = element('p', 'Las categorías reales se crean, renombran, ordenan o eliminan en el módulo Categorías del administrador. Aquí eliges cuáles destacar y configuras el nombre visible, la fotografía, el orden y la visibilidad del mosaico.');
+    categoryHelp.className = 'homepage-admin-preview-note';
+    categories.append(categoryHelp);
     state.data.categories.forEach((row, index) => categoryGrid.append(renderCategory(row, index, state.data.categories.length)));
     categories.append(categoryGrid);
 
@@ -780,6 +897,29 @@
     style.id = 'storefrontHomepageAdminPreviewStyles';
     style.textContent = `
       .homepage-admin-preview{gap:16px;padding:16px;border:1px solid #eee6ec;border-radius:18px;background:#fff;color:#2b2830}
+
+      .homepage-admin-layout-map{display:grid;gap:12px;margin:4px 0 18px;padding:14px;border:1px solid #eadde3;border-radius:16px;background:#fff}
+      .homepage-admin-layout-map-kicker{color:#7b1730;font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+      .homepage-admin-layout-map-intro{margin:0;color:#716c73;font-size:12px;line-height:1.5}
+      .homepage-admin-layout-map-hero{display:grid;min-height:150px;align-content:center;gap:8px;padding:20px;border:1px solid #7b1730;border-radius:14px;background:linear-gradient(112deg,#641126 0%,#7b1730 48%,#a34a65 100%);color:#fff}
+      .homepage-admin-layout-map-hero strong{font:600 clamp(22px,3vw,34px)/1.08 Georgia,'Times New Roman',serif}
+      .homepage-admin-layout-map-hero span{color:#fff;font-size:12px;line-height:1.45}
+      .homepage-admin-layout-map-status{display:inline-flex;width:max-content;max-width:100%;padding:5px 8px;border:1px solid #ead6dd;border-radius:999px;background:#fff;color:#7b1730;font-size:10px;font-weight:750;line-height:1.3}
+      .homepage-admin-layout-map-hero .homepage-admin-layout-map-status{border-color:rgba(255,255,255,.65);background:rgba(255,255,255,.94);color:#641126}
+      .homepage-admin-layout-map-block{display:grid;gap:9px}
+      .homepage-admin-layout-map-block>strong{color:#2b2830;font:600 16px/1.2 Georgia,'Times New Roman',serif}
+      .homepage-admin-layout-map-categories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+      .homepage-admin-layout-map-category{display:grid;gap:7px;min-width:0;padding:8px;border:1px solid #eee1e6;border-radius:12px;background:#fff}
+      .homepage-admin-layout-map-photo{display:grid;min-height:72px;place-items:center;padding:8px;border:1px dashed #d8b6c2;border-radius:9px;background:linear-gradient(135deg,#fff8fa,#f7edf1);color:#8a6873;font-size:10px;font-weight:700;text-align:center}
+      .homepage-admin-layout-map-category span:last-child{color:#2b2830;font:600 12px/1.25 Georgia,'Times New Roman',serif;text-align:center}
+      .homepage-admin-layout-map-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+      .homepage-admin-layout-map-section{display:grid;gap:8px;min-width:0;padding:11px;border:1px solid #eee1e6;border-radius:12px;background:#fff}
+      .homepage-admin-layout-map-section strong{color:#2b2830;font:600 14px/1.2 Georgia,'Times New Roman',serif}
+      .homepage-admin-layout-map-products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+      .homepage-admin-layout-map-product{display:grid;min-height:66px;align-content:center;gap:4px;padding:6px;border:1px dashed #e3cbd3;border-radius:8px;background:#fff9fb;color:#8a6873;font-size:9px;line-height:1.25;text-align:center}
+      .homepage-admin-layout-map-product b{color:#7b1730;font-size:9px}
+      .homepage-admin-layout-map-foot{margin:0;color:#716c73;font-size:11px;line-height:1.45}
+      @media(max-width:600px){.homepage-admin-layout-map{padding:10px}.homepage-admin-layout-map-hero{min-height:138px;padding:15px}.homepage-admin-layout-map-categories{gap:6px}.homepage-admin-layout-map-category{padding:6px}.homepage-admin-layout-map-photo{min-height:62px;font-size:9px}.homepage-admin-layout-map-sections{grid-template-columns:1fr}.homepage-admin-layout-map-products{grid-template-columns:repeat(3,minmax(0,1fr))}}
       .homepage-admin-preview h3{color:#2b2830;font:600 20px/1.2 Georgia,'Times New Roman',serif}
       .homepage-admin-preview h4{margin:0 0 9px;color:#7b1730;font:650 15px/1.25 Inter,system-ui,sans-serif}
       .homepage-admin-preview-note{color:#716c73;line-height:1.45}
@@ -795,6 +935,7 @@
       .homepage-admin-preview-category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
       .homepage-admin-preview-category{min-width:0;overflow:hidden;border:1px solid #eee6ec;border-radius:13px;background:#fff}
       .homepage-admin-preview-category-media{display:block;width:100%;height:auto;aspect-ratio:1.35/1;object-fit:cover;border:0;border-radius:0;background:#fbf5f8}
+      .homepage-admin-preview-category-placeholder{display:grid;place-items:center;padding:12px;color:#716c73;font-size:12px;text-align:center}
       .homepage-admin-preview-category-name{display:block;padding:9px 10px;color:#2b2830;font:600 13px/1.25 Georgia,'Times New Roman',serif}
       .homepage-admin-preview-section-list{display:grid;gap:12px}
       .homepage-admin-preview-section{min-width:0;padding:12px;border:1px solid #eee6ec;border-radius:14px;background:#fff}
@@ -808,6 +949,8 @@
       .homepage-admin-preview-product-copy{display:grid;gap:4px;min-width:0}
       .homepage-admin-preview-product-name{color:#2b2830;font-weight:700;overflow-wrap:anywhere}
       .homepage-admin-preview-product-price{color:#7b1730;font-size:12px;font-weight:800}
+      .homepage-admin-preview-product-price del{margin-right:6px;color:#8a8388;font-size:10px;font-weight:600}.homepage-admin-preview-product-price strong{color:#7b1730}
+      .homepage-admin-preview-product-stock{font-size:10px;line-height:1.35;font-weight:700}.homepage-admin-preview-product-stock.is-available{color:#42634d}.homepage-admin-preview-product-stock.is-unavailable{color:#8a4e26}
       .homepage-admin-preview-products.is-rail .homepage-admin-preview-product{flex:0 0 min(150px,42vw);scroll-snap-align:start}
       .homepage-admin-preview-view-more{display:inline-flex;margin-top:9px;color:#7b1730;font-size:11px;font-weight:700}
       @media(max-width:780px){.homepage-admin-preview{padding:12px}.homepage-admin-preview-hero{min-height:190px;aspect-ratio:1.8/1}.homepage-admin-preview-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.homepage-admin-preview-products{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -816,13 +959,114 @@
     document.head.append(style);
   }
 
+  function renderPreviewLayoutMap(preview) {
+    if (!preview || !state.data) return;
+
+    const wrapper = element('section');
+    wrapper.className = 'homepage-admin-layout-map';
+    const kicker = element('span', 'Mapa visual de la portada · DEMO');
+    kicker.className = 'homepage-admin-layout-map-kicker';
+    const intro = element('p', 'Esta guía muestra la estructura prevista aunque todavía falten fotografías o productos reales. Los bloques de ejemplo no se publican, no crean datos y no sustituyen el contenido comercial.');
+    intro.className = 'homepage-admin-layout-map-intro';
+    wrapper.append(kicker, intro);
+
+    const activeBanners = Array.isArray(state.data.banners)
+      ? state.data.banners.filter(row => row && row.active === true).length
+      : 0;
+    const hero = element('article');
+    hero.className = 'homepage-admin-layout-map-hero';
+    const heroLabel = element('span', 'HERO PRINCIPAL · IMAGEN O VIDEO');
+    const heroTitle = element('strong', 'Imagen para escritorio y móvil');
+    const heroCopy = element('span', 'Título, subtítulo, texto del botón y destino configurables desde el administrador.');
+    const heroStatus = element('small', activeBanners
+      ? `${activeBanners} banner(s) activo(s) en el borrador`
+      : 'Pendiente: agrega y activa el banner con tus fotografías reales.');
+    heroStatus.className = 'homepage-admin-layout-map-status';
+    hero.append(heroLabel, heroTitle, heroCopy, heroStatus);
+    wrapper.append(hero);
+
+    const categoryBlock = element('section');
+    categoryBlock.className = 'homepage-admin-layout-map-block';
+    categoryBlock.append(element('strong', 'Categorías destacadas'));
+    const categoryGrid = element('div');
+    categoryGrid.className = 'homepage-admin-layout-map-categories';
+    const activeCategories = Array.isArray(state.data.categories)
+      ? state.data.categories.filter(row => row && row.active === true).length
+      : 0;
+    ['Foto de categoría', 'Foto de categoría', 'Foto de categoría'].forEach((label, index) => {
+      const tile = element('article');
+      tile.className = 'homepage-admin-layout-map-category';
+      const photo = element('span', label);
+      photo.className = 'homepage-admin-layout-map-photo';
+      tile.append(photo, element('span', `Categoría ${index + 1} · configurar`));
+      categoryGrid.append(tile);
+    });
+    categoryBlock.append(categoryGrid);
+    const categoryStatus = element('small', activeCategories
+      ? `${activeCategories} categoría(s) activa(s) en el borrador`
+      : 'Pendiente: elige categorías existentes y carga sus fotografías.');
+    categoryStatus.className = 'homepage-admin-layout-map-foot';
+    categoryBlock.append(categoryStatus);
+    wrapper.append(categoryBlock);
+
+    const sectionsBlock = element('section');
+    sectionsBlock.className = 'homepage-admin-layout-map-block';
+    sectionsBlock.append(element('strong', 'Secciones de productos'));
+    const sectionGrid = element('div');
+    sectionGrid.className = 'homepage-admin-layout-map-sections';
+    const sections = Array.isArray(state.data.sections)
+      ? [...state.data.sections].sort((left, right) => Number(left?.sort_order || 0) - Number(right?.sort_order || 0))
+      : [];
+    const fallbackSections = [
+      { key: 'best_sellers', title: 'Más vendidos', active: false },
+      { key: 'promotions', title: 'Promociones', active: false },
+      { key: 'favorites', title: 'Favoritos', active: false },
+      { key: 'special_offers', title: 'Ofertas especiales', active: false }
+    ];
+    (sections.length ? sections : fallbackSections).forEach(section => {
+      const card = element('article');
+      card.className = 'homepage-admin-layout-map-section';
+      const title = String(section.title || SECTION_LABELS[section.key] || 'Sección');
+      const heading = element('strong', title);
+      const products = element('div');
+      products.className = 'homepage-admin-layout-map-products';
+      ['Foto real', 'Nombre', 'Precio'].forEach(label => {
+        const placeholder = element('span');
+        placeholder.className = 'homepage-admin-layout-map-product';
+        placeholder.append(element('b', 'DEMO'), element('span', label));
+        products.append(placeholder);
+      });
+      const isActive = section.active === true;
+      const productCount = Array.isArray(section.product_ids) ? section.product_ids.length : 0;
+      const status = element('small', isActive
+        ? (productCount ? `Activa · ${productCount} selección(es) en borrador` : 'Activa · faltan productos reales')
+        : 'Inactiva · se puede activar desde el editor');
+      status.className = 'homepage-admin-layout-map-status';
+      card.append(heading, products, status);
+      sectionGrid.append(card);
+    });
+    sectionsBlock.append(sectionGrid);
+    const sectionNote = element('p', 'Más vendidos, promociones, favoritos y ofertas utilizan productos reales del catálogo. Los descuentos y sus vigencias se configuran en el módulo comercial, no al destacar un producto.');
+    sectionNote.className = 'homepage-admin-layout-map-foot';
+    sectionsBlock.append(sectionNote);
+    wrapper.append(sectionsBlock);
+
+    preview.append(wrapper);
+  }
+
   function renderPreview() {
     if (!shell || !state.data) return;
     injectPreviewStyles();
     const preview = shell.preview;
     preview.replaceChildren();
     const heading = element('h3', 'Vista previa local · borrador actual');
-    preview.append(heading, element('p', 'Esta simulación se genera en este dispositivo con los cambios no guardados; no consulta ni modifica la tienda.'));
+    preview.append(heading, element('p', 'Esta simulación se genera en este dispositivo con los cambios no guardados; no modifica la tienda.'));
+    if (state.productGalleryNote) {
+      const galleryNote = element('small', state.productGalleryNote);
+      galleryNote.className = 'homepage-admin-preview-note';
+      preview.append(galleryNote);
+    }
+    renderPreviewLayoutMap(preview);
 
     const activeBanners = state.data.banners.filter(row => row.active);
     const bannerTitle = element('h4', `Banners activos (${activeBanners.length})`);
@@ -867,18 +1111,28 @@
     });
     preview.append(bannerTitle, bannerGrid);
 
-    const activeCategories = state.data.categories.filter(row => row.active);
+    const activeCategories = state.data.categories
+      .filter(row => row.active && row.is_featured === true && String(row.display_name || '').trim())
+      .map(row => ({ row, categoryName: String(state.categories?.find(category => String(category.id) === String(row.category_id))?.name || '').trim() }))
+      .filter(entry => entry.categoryName)
+      .sort((left, right) => sortByConfiguredOrder(left.row, right.row));
     const categoryTitle = element('h4', `Categorías activas (${activeCategories.length})`);
     const categoryGrid = element('div');
     categoryGrid.className = 'homepage-admin-preview-category-grid';
-    if (!activeCategories.length) categoryGrid.append(emptyMessage('No hay categorías activas.'));
-    activeCategories.forEach(row => {
+    if (!activeCategories.length) categoryGrid.append(emptyMessage('No hay categorías destacadas activas con origen válido.'));
+    activeCategories.forEach(({ row }) => {
       const item = element('article');
       item.className = 'homepage-admin-preview-category';
       const image = readImagePreview(row.image_url, row.alt_text || row.display_name);
       if (image) {
         image.className = 'homepage-admin-preview-category-media';
         item.append(image);
+      } else {
+        const placeholder = element('div', 'Fotografía pendiente');
+        placeholder.className = 'homepage-admin-preview-category-media homepage-admin-preview-category-placeholder';
+        placeholder.setAttribute('role', 'img');
+        placeholder.setAttribute('aria-label', `Fotografía pendiente: ${row.display_name || 'categoría'}`);
+        item.append(placeholder);
       }
       const name = element('strong', row.display_name || 'Categoría sin nombre');
       name.className = 'homepage-admin-preview-category-name';
@@ -928,12 +1182,30 @@
         copy.className = 'homepage-admin-preview-product-copy';
         const name = element('strong', data.name);
         name.className = 'homepage-admin-preview-product-name';
-        const price = element('span', data.salePrice === null
-          ? 'Precio no configurado'
-          : typeof money === 'function' ? money(data.salePrice) : `COP ${data.salePrice}`);
+        const price = element('span');
         price.className = 'homepage-admin-preview-product-price';
+        if (data.salePrice === null) {
+          price.textContent = 'Precio no configurado';
+        } else {
+          const formatPrice = value => typeof money === 'function' ? money(value) : `COP ${value}`;
+          if (data.promoPrice !== null) {
+            const regularPrice = element('del', formatPrice(data.salePrice));
+            regularPrice.className = 'commercialOldPrice';
+            const promotionalPrice = element('strong', formatPrice(data.promoPrice));
+            promotionalPrice.className = 'commercialPromoPrice';
+            price.append(regularPrice, promotionalPrice);
+          } else {
+            price.textContent = formatPrice(data.salePrice);
+          }
+        }
         copy.append(name, price);
-        product.append(copy);
+        const availability = element('small', data.stock === null
+          ? 'Existencias no verificadas: no aparecerá en la portada hasta confirmarlas.'
+          : data.stock > 0
+            ? 'Disponible para la portada pública.'
+            : 'Agotado: no aparecerá en la portada pública.');
+        availability.className = `homepage-admin-preview-product-stock${data.stock === null || data.stock === 0 ? ' is-unavailable' : ' is-available'}`;
+        product.append(copy, availability);
         products.append(product);
       });
       if (!row.product_ids.length) products.append(emptyMessage('Sin productos seleccionados.'));
@@ -948,7 +1220,12 @@
     preview.append(sectionTitle, sectionGrid);
   }
 
+  function canApplyUploadToField(row, field, startingValue) {
+    return !!row && String(row[field] ?? '') === String(startingValue ?? '');
+  }
+
   function markDirty() {
+    state.revision += 1;
     state.dirty = true;
     if (!state.loading && !state.saving && state.loaded && state.migrationReady) setStatus('Hay cambios locales pendientes de guardar.', '');
     if (state.preview) renderPreview();
@@ -1052,7 +1329,13 @@
       state.preview = !state.preview;
       shell.preview.hidden = !state.preview;
       shell.previewButton.textContent = state.preview ? 'Ocultar vista previa' : 'Vista previa local';
-      if (state.preview) renderPreview();
+      if (state.preview) {
+        renderPreview();
+        const context = currentContext();
+        if (context) void loadProductGalleryForPreview(context).then(() => {
+          if (state.preview && state.contextKey === context.key && context.isCurrent()) renderPreview();
+        });
+      }
     } else if (action === 'reload') {
       if (state.dirty && !window.confirm('Descartar los cambios locales y volver a cargar la configuración?')) return;
       void loadConfig(true);
@@ -1097,6 +1380,23 @@
   async function loadConfig(force = false) {
     buildShell();
     if (!shell) return;
+    if (state.saving) {
+      setStatus('Espera a que termine el guardado antes de recargar la configuración.', 'err');
+      syncSaveButton();
+      return;
+    }
+    if (state.uploadKeys.size > 0) {
+      setStatus('Espera a que terminen las cargas de imágenes o videos antes de recargar la configuración.', 'err');
+      syncSaveButton();
+      return;
+    }
+    if (!isSandboxProject()) {
+      clearSessionData();
+      state.contextKey = '';
+      setStatus(`El editor de portada solo puede consultar el proyecto Sandbox autorizado (${EXPECTED_PROJECT_REF}). No se consultó ni modificó Producción.`, 'err');
+      syncSaveButton();
+      return;
+    }
     const context = currentContext();
     if (!context) {
       setStatus('Abre esta sección después de iniciar sesión como administrador.', 'err');
@@ -1190,6 +1490,11 @@
     state.preview = false;
     state.uploadKeys.clear();
     state.categoryLoadMessage = '';
+    state.productGalleryByProduct = new Map();
+    state.productGalleryLoadedIds = new Set();
+    state.productGalleryContextKey = '';
+    state.productGalleryLoadPromise = null;
+    state.productGalleryNote = '';
     if (shell) {
       shell.editors.replaceChildren();
       shell.preview.replaceChildren();
@@ -1289,6 +1594,30 @@
   }
 
   async function saveConfig() {
+    if (state.saving) {
+      setStatus('Ya hay un guardado en curso. Espera a que termine antes de iniciar otro.', 'err');
+      syncSaveButton();
+      return;
+    }
+    if (state.loading) {
+      setStatus('Espera a que termine la carga de configuración antes de guardar.', 'err');
+      syncSaveButton();
+      return;
+    }
+    if (state.uploadKeys.size > 0) {
+      setStatus('Espera a que terminen las cargas de imágenes o videos antes de guardar la configuración.', 'err');
+      syncSaveButton();
+      return;
+    }
+    if (!isSandboxProject()) {
+      state.loaded = false;
+      state.migrationReady = false;
+      state.data = null;
+      state.dirty = false;
+      setStatus(`Guardado bloqueado: el editor de portada solo puede escribir en Sandbox (${EXPECTED_PROJECT_REF}). No se modificó Producción.`, 'err');
+      syncSaveButton();
+      return;
+    }
     const context = currentContext();
     if (!context) {
       setStatus('La sesión ya no es válida. Vuelve a iniciar sesión antes de guardar.', 'err');
@@ -1302,6 +1631,7 @@
     let payload;
     try { payload = buildPayload(); }
     catch (error) { setStatus(error.message || 'Revisa los campos antes de guardar.', 'err'); return; }
+    const startingRevision = state.revision;
     const operation = ++state.operation;
     state.saving = true;
     setStatus('Verificando autorización y guardando la configuración…', '');
@@ -1314,9 +1644,28 @@
       if (response?.error) throw response.error;
       const result = unwrapRpcData(response?.data);
       if (result?.success === false) throw new Error(String(result.message || 'Supabase no confirmó el guardado.'));
+      // Verify the committed configuration through the authenticated read RPC before
+      // clearing the dirty state or telling the administrator that the save is complete.
+      const verification = await sb.rpc('admin_get_homepage_config');
+      if (!context.isCurrent() || operation !== state.operation) return;
+      if (verification?.error) throw verification.error;
+      const persistedConfig = normalizeConfig(verification?.data);
+      const submittedConfig = normalizeConfig(payload);
+      if (JSON.stringify(persistedConfig) !== JSON.stringify(submittedConfig)) {
+        throw new Error('Supabase recibió el guardado, pero la lectura de verificación no coincide. Tus cambios locales se conservaron; vuelve a cargar o intenta guardar nuevamente.');
+      }
       await assertAdminContext(context);
       if (!context.isCurrent() || operation !== state.operation) return;
-      state.data = normalizeConfig(payload);
+      if (state.revision !== startingRevision || state.uploadKeys.size > 0) {
+        // The submitted snapshot is persisted, but edits/uploads made while it was
+        // in flight belong to a newer local revision and must never be overwritten.
+        state.dirty = true;
+        state.migrationReady = true;
+        renderEditors();
+        setStatus('La versión enviada se guardó. Hay cambios nuevos o cargas todavía pendientes; revísalos y pulsa Guardar nuevamente.', '');
+        return;
+      }
+      state.data = persistedConfig;
       state.dirty = false;
       state.migrationReady = true;
       renderEditors();
@@ -1353,10 +1702,11 @@
     }
     const startingRow = state.data?.[kind]?.[index];
     const targetId = kind === 'banners' ? String(startingRow?.id || '') : String(startingRow?.category_id || '');
-    if (!startingRow || !targetId) {
-      setStatus('No se subió ningún archivo: no se encontró la fila de destino del borrador.', 'err');
+    if (!startingRow || !targetId || !['image_url', 'mobile_image_url'].includes(field)) {
+      setStatus('No se subió ningún archivo: no se encontró la fila o el campo de destino del borrador.', 'err');
       return;
     }
+    const startingFieldValue = String(startingRow[field] ?? '');
     const uploadKey = `${kind}:${targetId}:${field}`;
     if (state.uploadKeys.has(uploadKey)) return;
     state.uploadKeys.add(uploadKey);
@@ -1385,6 +1735,7 @@
       const rows = state.data?.[kind];
       const row = Array.isArray(rows) ? rows.find(item => String(kind === 'banners' ? item.id : item.category_id) === targetId) : null;
       if (!row || !['image_url', 'mobile_image_url'].includes(field)) throw new Error('La fila de destino cambió durante la carga. El archivo no se eliminará automáticamente.');
+      if (!canApplyUploadToField(row, field, startingFieldValue)) throw new Error('La URL de esta imagen cambió durante la carga. Se conservó tu edición más reciente; el archivo subido quedó sin asociar y no se eliminará automáticamente.');
       row[field] = publicUrl;
       markDirty();
       renderEditors();
@@ -1400,18 +1751,69 @@
     }
   }
 
+  async function readHomepageVideoFileBytes(file) {
+    const expectedSize = Number(file?.size) || 0;
+    const failures = [];
+    const validateBytes = (value, source) => {
+      if (!(value instanceof ArrayBuffer) || !value.byteLength) throw new Error(source + ' no devolvió bytes válidos para el video.');
+      if (expectedSize > 0 && value.byteLength !== expectedSize) throw new Error('La lectura del video quedó incompleta.');
+      return value;
+    };
+    if (typeof file?.arrayBuffer === 'function') {
+      try { return validateBytes(await file.arrayBuffer(), 'File.arrayBuffer()'); }
+      catch (error) { failures.push(error); }
+    }
+    if (typeof file?.slice === 'function') {
+      try {
+        const part = file.slice(0, expectedSize || undefined);
+        if (typeof part?.arrayBuffer === 'function') return validateBytes(await part.arrayBuffer(), 'Blob.slice().arrayBuffer()');
+      } catch (error) { failures.push(error); }
+    }
+    if (typeof file?.stream === 'function' && typeof Response === 'function') {
+      try { return validateBytes(await new Response(file.stream()).arrayBuffer(), 'Blob.stream()'); }
+      catch (error) { failures.push(error); }
+    }
+    if (typeof FileReader === 'function') {
+      try {
+        const result = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => reader.result instanceof ArrayBuffer ? resolve(reader.result) : reject(new Error('El lector no devolvió los bytes del video.'));
+          reader.onerror = () => reject(reader.error || new Error('No se pudo leer el video seleccionado.'));
+          reader.onabort = () => reject(new Error('La lectura del video fue cancelada.'));
+          try { reader.readAsArrayBuffer(file); } catch (error) { reject(error); }
+        });
+        return validateBytes(result, 'FileReader');
+      } catch (error) { failures.push(error); }
+    }
+    if (failures.length) throw failures[failures.length - 1];
+    throw new Error('Este navegador no ofrece un método compatible para leer el video seleccionado.');
+  }
+
+  async function snapshotHomepageVideoFile(file, mimeType) {
+    const bytes = await readHomepageVideoFileBytes(file);
+    if (typeof File !== 'function') throw new Error('Este navegador no permite crear una copia estable del video seleccionado.');
+    return new File([bytes], String(file.name || 'banner-video'), {
+      type: mimeType,
+      lastModified: Number(file.lastModified) || Date.now()
+    });
+  }
+
   async function videoFileDetails(file) {
     const name = String(file?.name || '').toLowerCase();
     const extension = name.endsWith('.mp4') ? 'mp4' : name.endsWith('.webm') ? 'webm' : '';
     if (!extension) throw new Error('El archivo debe terminar en .mp4 o .webm.');
     const mimeType = extension === 'mp4' ? 'video/mp4' : 'video/webm';
-    if (file.type && String(file.type).toLowerCase() !== mimeType) throw new Error(`El tipo MIME no coincide con ${extension.toUpperCase()}.`);
+    const suppliedType = String(file?.type || '').toLowerCase();
+    if (suppliedType && suppliedType !== mimeType && suppliedType !== 'application/octet-stream') {
+      throw new Error(`El tipo MIME no coincide con ${extension.toUpperCase()}.`);
+    }
     if (!Number(file.size) || Number(file.size) > MAX_VIDEO_BYTES) throw new Error('El video debe pesar como máximo 20 MiB.');
-    const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const snapshot = await snapshotHomepageVideoFile(file, mimeType);
+    const header = new Uint8Array(await snapshot.slice(0, 12).arrayBuffer());
     const isValidMp4 = extension === 'mp4' && header.length >= 8 && String.fromCharCode(...header.slice(4, 8)) === 'ftyp';
     const isValidWebm = extension === 'webm' && header.length >= 4 && header[0] === 0x1a && header[1] === 0x45 && header[2] === 0xdf && header[3] === 0xa3;
     if (!isValidMp4 && !isValidWebm) throw new Error('La firma del archivo no coincide con un video MP4/WebM válido.');
-    return { extension, mimeType };
+    return { extension, mimeType, file: snapshot };
   }
 
   async function uploadVideo(index, sourceFile) {
@@ -1431,6 +1833,7 @@
       setStatus('No se subió ningún archivo: selecciona un banner de video válido.', 'err');
       return;
     }
+    const startingVideoUrl = String(startingRow.video_url ?? '');
     if (!crypto?.randomUUID) {
       setStatus('No se subió ningún archivo: este navegador no ofrece crypto.randomUUID() para una ruta segura.', 'err');
       return;
@@ -1449,7 +1852,7 @@
       if (!isSandboxProject()) throw new Error(`La carga se canceló: el proyecto debe ser exactamente ${EXPECTED_PROJECT_REF}.`);
       const objectPath = `homepage-video/${context.userId}/${crypto.randomUUID()}.${details.extension}`;
       const storage = sb.storage.from(VIDEO_UPLOAD_BUCKET);
-      const uploaded = await storage.upload(objectPath, sourceFile, {
+      const uploaded = await storage.upload(objectPath, details.file, {
         upsert: false,
         contentType: details.mimeType,
         cacheControl: '31536000'
@@ -1463,6 +1866,7 @@
       if (!context.isCurrent() || state.contextKey !== sessionKey) return;
       const row = state.data?.banners?.find(item => String(item.id) === targetId);
       if (!row || row.media_type !== 'video') throw new Error('El banner cambió durante la carga. El video queda sin referencia y no se eliminará automáticamente.');
+      if (!canApplyUploadToField(row, 'video_url', startingVideoUrl)) throw new Error('La URL del video cambió durante la carga. Se conservó tu edición más reciente; el archivo subido quedó sin asociar y no se eliminará automáticamente.');
       row.video_url = publicUrl;
       markDirty();
       renderEditors();

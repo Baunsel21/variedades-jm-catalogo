@@ -48,7 +48,17 @@ BEGIN
     jsonb_set(v_video,'{banners,0,video_url}','"https://user:pass@media.example.test/homepage.mp4"'::jsonb,true),
     jsonb_set(v_video,'{banners,0,video_url}','"https://media.example.test/homepage.m3u8"'::jsonb,true),
     jsonb_set(v_video,'{banners,0,video_url}','"https://media.example.test/homepage.mp4?token=private"'::jsonb,true),
-    jsonb_set(v_video,'{banners,0,media_type}','"iframe"'::jsonb,true)
+    jsonb_set(v_video,'{banners,0,media_type}','"iframe"'::jsonb,true),
+    jsonb_set(v_video,'{banners,0,image_url}','"https://user:pass@assets.example/banner.webp"'::jsonb,true),
+    jsonb_set(v_video,'{banners,0,mobile_image_url}','"https://user:pass@assets.example/banner-mobile.webp"'::jsonb,true),
+    jsonb_set(
+      jsonb_set(
+        jsonb_set(v_video,'{banners,0,link_type}','"url"'::jsonb,true),
+        '{banners,0,link_product_id}','null'::jsonb,true
+      ),
+      '{banners,0,external_url}','"https://user:pass@links.example/collection"'::jsonb,true
+    ),
+    jsonb_set(v_video,'{categories,0,image_url}','"https://user:pass@assets.example/category.webp"'::jsonb,true)
   ] LOOP
     v_blocked:=false;
     BEGIN
@@ -58,6 +68,12 @@ BEGIN
     END;
     IF NOT v_blocked THEN RAISE EXCEPTION 'TEST FAILED: unsafe video config was accepted: %',v_bad; END IF;
   END LOOP;
+
+  v_bad:=jsonb_set(v_video,'{categories,0,image_url}',to_jsonb('https://assets.example/category.webp?contact=user@example.com'::text),true);
+  v_saved:=public.admin_save_homepage_config(v_bad);
+  IF v_saved IS DISTINCT FROM v_bad THEN
+    RAISE EXCEPTION 'TEST FAILED: safe @ character in video-config URL query was rejected';
+  END IF;
 
   v_bad:=jsonb_set(v_video,'{sections,1,sort_order}','0'::jsonb,true);
   v_blocked:=false;

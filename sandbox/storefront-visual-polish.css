@@ -1,17 +1,17 @@
 /* Sandbox-only visual refinements. No checkout or payment behavior is changed. */
 :root {
-  --sirevya-ink: #302720;
-  --sirevya-muted: #786e67;
+  --sirevya-ink: #2b2830;
+  --sirevya-muted: #716c73;
   --sirevya-rose: #8d2947;
-  --sirevya-blush: #f7eeee;
-  --sirevya-cream: #fffdf9;
+  --sirevya-blush: #fff2f5;
+  --sirevya-cream: #ffffff;
 }
 
 /* Drawer: real categories first; filters live in the catalog disclosure. */
 #mobileMenu .mobileMenuPanel {
   width: min(88vw, 390px) !important;
   max-width: 390px !important;
-  background: #fffdfb !important;
+  background: #ffffff !important;
   color: var(--sirevya-ink) !important;
   overscroll-behavior: contain;
 }
@@ -30,10 +30,10 @@
   min-height: 48px;
   padding: 12px 10px !important;
   border: 0 !important;
-  border-bottom: 1px solid #f0e7e4 !important;
+  border-bottom: 1px solid #eee1e6 !important;
   border-radius: 0 !important;
   background: transparent !important;
-  color: #342c29 !important;
+  color: #2b2830 !important;
   font: 500 19px/1.2 Georgia, 'Times New Roman', serif !important;
   text-align: left;
   transition: color .16s ease, padding-left .16s ease, background-color .16s ease;
@@ -41,12 +41,12 @@
 #mobileMenu .mobileMenuCategories button:hover,
 #mobileMenu .mobileMenuCategories button:focus-visible {
   padding-left: 16px !important;
-  background: #fbf5f3 !important;
+  background: #fff2f5 !important;
   color: var(--sirevya-rose) !important;
 }
 #mobileMenu .mobileMenuPanel > a {
   padding: 13px 22px !important;
-  color: #554b46 !important;
+  color: #2b2830 !important;
   font-size: 14px !important;
 }
 #mobileMenu .mobileMenuPanel #filterPanel {
@@ -57,7 +57,7 @@
 .catalogFiltersDisclosure {
   margin: 8px 0 13px;
   overflow: hidden;
-  border: 1px solid #e9ded9;
+  border: 1px solid #eee1e6;
   border-radius: 14px;
   background: #fff;
   box-shadow: 0 4px 14px rgba(54, 37, 33, .045);
@@ -69,7 +69,7 @@
   justify-content: flex-start;
   gap: 10px;
   padding: 11px 15px;
-  color: #594c48;
+  color: #2b2830;
   font-size: 13px;
   font-weight: 750;
   cursor: pointer;
@@ -80,10 +80,10 @@
   width: 19px;
   height: 19px;
   flex: 0 0 19px;
-  color: #8a8581;
+  color: #716c73;
 }
 .catalogFiltersDisclosure > summary .filterSummaryLabel {
-  color: #8a8581;
+  color: #716c73;
   font-size: 14px;
   font-weight: 650;
 }
@@ -96,7 +96,7 @@
   transition: transform .16s ease;
 }
 .catalogFiltersDisclosure[open] > summary {
-  border-bottom: 1px solid #f0e7e4;
+  border-bottom: 1px solid #eee1e6;
   color: var(--sirevya-rose);
 }
 .catalogFiltersDisclosure[open] > summary::after { transform: rotate(180deg); }
@@ -118,15 +118,15 @@
 }
 .catalogFiltersDisclosure #filterPanel .filterField {
   min-width: 0;
-  color: #6f625c;
+  color: #716c73;
 }
 .catalogFiltersDisclosure #filterPanel select,
 .catalogFiltersDisclosure #filterPanel .filterColorDropdown {
   min-width: 0;
-  border-color: #e5d9d4 !important;
+  border-color: #eee1e6 !important;
   border-radius: 10px !important;
   background: #fff !important;
-  color: #302720 !important;
+  color: #2b2830 !important;
 }
 .catalogFiltersDisclosure #filterPanel .filterClear {
   justify-self: start;
@@ -138,7 +138,7 @@
 /* Catalog product cards: remove the reference visually, tighten typography and retain real sale data. */
 #grid .card {
   overflow: hidden;
-  border: 1px solid #ece3dd !important;
+  border: 1px solid #eee1e6 !important;
   border-radius: 16px !important;
   background: #fff !important;
   box-shadow: 0 5px 16px rgba(53, 38, 33, .055) !important;
@@ -157,7 +157,7 @@
 #grid .catalogCardTitle { gap: 7px !important; align-items: center !important; }
 #grid .catalogCardTitle .name {
   margin: 2px 0 !important;
-  color: #342c27 !important;
+  color: #2b2830 !important;
   font: 600 clamp(13px, 1vw, 15px)/1.28 Georgia, 'Times New Roman', serif !important;
   letter-spacing: -.012em !important;
 }
@@ -181,7 +181,7 @@
 .homepage-product-card {
   position: relative;
   padding: 0 !important;
-  border-color: #ece3dd !important;
+  border-color: #eee1e6 !important;
   border-radius: 16px !important;
 }
 .homepage-product-open {
@@ -201,7 +201,7 @@
 .homepage-product-card .homepage-product-name {
   min-height: 0;
   margin: 10px 12px 0;
-  color: #342c27;
+  color: #2b2830;
   font: 600 14px/1.28 Georgia, 'Times New Roman', serif;
 }
 .homepage-product-card .commercialBadges { margin: 6px 12px 0; }
@@ -272,7 +272,7 @@
   align-items: stretch !important;
   justify-content: stretch !important;
   overflow: hidden !important;
-  background: #fffaf8 !important;
+  background: #ffffff !important;
 }
 #checkoutModal .checkoutBox {
   display: flex !important;
@@ -290,7 +290,7 @@
   padding: max(14px, env(safe-area-inset-top)) clamp(16px, 4vw, 48px) max(18px, env(safe-area-inset-bottom)) !important;
   border: 0 !important;
   border-radius: 0 !important;
-  background: linear-gradient(180deg, #fffdfb 0%, #fff8f6 100%) !important;
+  background: linear-gradient(180deg, #ffffff 0%, #ffffff 100%) !important;
   box-shadow: none !important;
   color: var(--sirevya-ink) !important;
 }
@@ -305,20 +305,20 @@
   gap: 2px 12px;
   margin: 0 0 12px !important;
   padding: 7px 0 12px !important;
-  border-bottom: 1px solid #efe4df;
-  background: #fffdfb;
+  border-bottom: 1px solid #eee1e6;
+  background: #ffffff;
 }
 #checkoutModal .checkoutHead::before {
   content: "SIREVYA";
   grid-area: brand;
-  color: #302720;
+  color: #2b2830;
   font: 500 24px/1 Georgia, 'Times New Roman', serif;
   letter-spacing: .02em;
 }
 #checkoutModal .checkoutTitle {
   grid-area: title;
   margin: 0 !important;
-  color: #786e67 !important;
+  color: #716c73 !important;
   font-size: 13px !important;
   font-weight: 650 !important;
 }
@@ -326,13 +326,13 @@
   grid-area: close;
   width: 42px !important;
   height: 42px !important;
-  border-color: #eadfda !important;
+  border-color: #eee1e6 !important;
   background: #fff !important;
-  color: #554944 !important;
+  color: #2b2830 !important;
 }
 #checkoutModal .checkoutPaymentNote,
 #checkoutModal .checkoutNote {
-  color: #786e67 !important;
+  color: #716c73 !important;
   line-height: 1.55;
 }
 #checkoutModal .checkoutGrid {
@@ -342,34 +342,34 @@
   gap: 11px !important;
 }
 #checkoutModal .checkoutGrid > label {
-  color: #554944 !important;
+  color: #2b2830 !important;
   font-size: 13px !important;
   font-weight: 700 !important;
 }
 #checkoutModal .checkoutGrid input:not([type="radio"]),
 #checkoutModal .checkoutGrid select {
   min-height: 46px;
-  border-color: #e4d9d4 !important;
+  border-color: #eee1e6 !important;
   border-radius: 12px !important;
   background: #fff !important;
-  color: #302720 !important;
+  color: #2b2830 !important;
 }
 #checkoutModal .paymentOption {
-  border-color: #ebe1dc !important;
+  border-color: #eee1e6 !important;
   border-radius: 13px !important;
   background: #fff !important;
   color: #3c3430 !important;
 }
 #checkoutModal .shippingBox {
-  border-color: #ead9dd !important;
+  border-color: #eee1e6 !important;
   border-radius: 14px !important;
   background: #fff6f7 !important;
-  color: #554944 !important;
+  color: #2b2830 !important;
 }
-#checkoutModal .shippingSmall { color: #786e67 !important; }
+#checkoutModal .shippingSmall { color: #716c73 !important; }
 #checkoutModal .checkoutTotal {
-  border-color: #eadfda !important;
-  color: #302720 !important;
+  border-color: #eee1e6 !important;
+  color: #2b2830 !important;
 }
 #checkoutModal .checkoutConfirm {
   min-height: 48px;
@@ -380,10 +380,10 @@
 }
 #checkoutModal .checkoutCancel {
   min-height: 48px;
-  border: 1px solid #e6d9d5;
+  border: 1px solid #eee1e6;
   border-radius: 13px !important;
   background: #fff !important;
-  color: #5b504b !important;
+  color: #2b2830 !important;
 }
 #checkoutModal .checkoutPrivacyNote {
   width: 100%;
@@ -391,14 +391,14 @@
   align-self: center;
   margin: 18px 0 0 !important;
   padding: 14px 0 0;
-  border-top: 1px solid #efe4df;
-  color: #786e67 !important;
+  border-top: 1px solid #eee1e6;
+  color: #716c73 !important;
   font-size: 11px !important;
   line-height: 1.55;
   text-align: center;
 }
 #checkoutModal .checkoutPrivacyNote a {
-  color: #786e67 !important;
+  color: #716c73 !important;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -601,7 +601,7 @@
 }
 .catalogFiltersDisclosure > summary::after { margin-left: 3px !important; font-size: 16px !important; }
 .catalogFiltersDisclosure[open] > summary { border-bottom: 0 !important; }
-.catalogFiltersDisclosure[open] #filterPanel { border-top: 1px solid #f0e7e4 !important; }
+.catalogFiltersDisclosure[open] #filterPanel { border-top: 1px solid #eee1e6 !important; }
 .catalogFiltersDisclosure #filterPanel { gap: 8px !important; padding: 10px 12px 6px !important; }
 .catalogCountLine { min-height: 28px !important; margin: 0 12px 3px !important; }
 
@@ -633,7 +633,7 @@
   background: transparent !important;
   color: #25d366 !important;
 }
-.waHelpIcon::before { content: none !important; display: none !important; background: transparent !important; }
+.waHelpIcon::before { content: "" !important; display: block !important; width: 22px !important; height: 22px !important; background: #25d366 !important; }
 .waHelpIcon > .waHelpSvg { display: block; width: 35px; height: 35px; fill: none; stroke: currentColor; }
 
 @media (max-width: 390px) {
@@ -703,7 +703,7 @@
   letter-spacing: -.025em !important;
   font-variant-numeric: tabular-nums;
 }
-#checkoutModal .checkoutSummaryOriginal { color: #8a8089 !important; font-weight: 500 !important; font-variant-numeric: tabular-nums; }
+#checkoutModal .checkoutSummaryOriginal { color: #716c73 !important; font-weight: 500 !important; font-variant-numeric: tabular-nums; }
 #checkoutModal .checkoutTotalsBreakdown strong { color: #7b1730 !important; font-weight: 700 !important; font-variant-numeric: tabular-nums; }
 
 #grid .price,
@@ -1018,3 +1018,7 @@ h1, h2, h3, .categoryTitle, .detailName, .homepage-section-heading h2, .homepage
   border-radius: 999px !important;
   background: #7b1730 !important;
 }
+
+
+/* Keep the favorites filter out of the way until the customer saves a product with a heart. */
+#favoritesOnlyToggle.favoritesFilterButton[aria-label$="0 guardados."] { display: none !important; }

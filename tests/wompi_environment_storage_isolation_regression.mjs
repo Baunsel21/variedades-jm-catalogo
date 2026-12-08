@@ -107,6 +107,32 @@ assert.equal(gateCalls.prepare, 0, 'normal visit with no Wompi return never disp
 assert.equal(gateCalls.restore, 0, 'foreign pending records do not trigger recovery-side catalog behavior');
 assert.equal(context.hasWompiRecoveryRecord(), true, 'same-environment pending state remains discoverable for checkout guards');
 
+// A normal Sandbox visit ignores an unbound historical Production request in the shared legacy key.
+const productionLegacyOnly = new Map([[legacyRequestsKey, JSON.stringify([{ ...prodRow, environment: undefined }])]]);
+const sandboxNormalVisit = makeContext('sandbox', sandboxPrefix, productionLegacyOnly, {
+  window: { location: { href: 'https://sirevya.com.co/sandbox/' }, history: { state: null, replaceState() {} } },
+  wompiReturnRecordHint: null,
+});
+for (const name of [
+  'readWompiCheckoutRequestRecords',
+  'readLegacyWompiCheckoutRequestRecordsForReturn',
+  'latestRecoverableWompiRequest',
+  'captureWompiRedirectTransactionId'
+]) {
+  vm.runInContext(extractFunction(sandbox, name), sandboxNormalVisit);
+}
+assert.equal(sandboxNormalVisit.captureWompiRedirectTransactionId(), false,
+  'a normal Sandbox page load must not interpret a Production historical row as a Wompi return');
+assert.equal(sandboxNormalVisit.latestRecoverableWompiRequest(), null,
+  'Sandbox recovery must not expose an unbound Production record');
+assert.equal(productionLegacyOnly.has(sandboxRequestsKey), false,
+  'Sandbox must not copy a legacy Production row into its own namespaced store');
+const untouchedProductionLegacyRow = JSON.parse(productionLegacyOnly.get(legacyRequestsKey))[0];
+assert.equal(untouchedProductionLegacyRow.requestId, prodRow.requestId);
+assert.equal(untouchedProductionLegacyRow.reference, prodRow.reference);
+assert.equal(untouchedProductionLegacyRow.environment, undefined,
+  'the shared historical Production row remains unchanged on a normal Sandbox visit');
+
 // A fully bound Production return is recognized in its own namespace.
 browser.location.href = `https://sirevya.com.co/?id=TX-SYNTHETIC-2&sirevya_checkout_request_id=${prodRow.requestId}&sirevya_reference=${prodRow.reference}&sirevya_attempt_reference=${prodRow.attemptReference}`;
 pageshow({ persisted: false });

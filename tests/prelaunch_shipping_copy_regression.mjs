@@ -131,6 +131,7 @@ function makeContext() {
       },
     },
     sb: { async rpc() { return rpcResult; } },
+    async storefrontRpcWithTimeout(name) { assert.equal(name, 'get_public_storefront_shipping_settings'); return rpcResult; },
     console: { warn() {} },
     renderCart() { context.updateCartShippingProgress(100000); },
     updateContraEntregaAvailability() {},

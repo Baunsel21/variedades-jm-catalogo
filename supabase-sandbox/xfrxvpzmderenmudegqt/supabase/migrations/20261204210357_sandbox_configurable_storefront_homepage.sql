@@ -193,6 +193,7 @@ BEGIN
          OR jsonb_typeof(e.value->'image_url')<>'string'
          OR char_length(e.value->>'image_url')>2048
          OR (e.value->>'image_url') !~ '^https://[^[:space:]/?#]+([/?#][^[:space:]]*)?$'
+         OR position('@' in substring(e.value->>'image_url' from '^https://([^/?#]+)')) > 0
          OR jsonb_typeof(e.value->'alt_text')<>'string' OR char_length(e.value->>'alt_text') NOT BETWEEN 1 AND 200
          OR jsonb_typeof(e.value->'is_featured')<>'boolean'
          OR jsonb_typeof(e.value->'active')<>'boolean'
@@ -221,15 +222,18 @@ BEGIN
          OR jsonb_typeof(e.value->'image_url')<>'string'
          OR char_length(e.value->>'image_url')>2048
          OR (e.value->>'image_url') !~ '^https://[^[:space:]/?#]+([/?#][^[:space:]]*)?$'
+         OR position('@' in substring(e.value->>'image_url' from '^https://([^/?#]+)')) > 0
          OR jsonb_typeof(e.value->'mobile_image_url')<>'string'
          OR char_length(e.value->>'mobile_image_url')>2048
          OR (e.value->>'mobile_image_url')<>'' AND (e.value->>'mobile_image_url') !~ '^https://[^[:space:]/?#]+([/?#][^[:space:]]*)?$'
+         OR (e.value->>'mobile_image_url')<>'' AND position('@' in substring(e.value->>'mobile_image_url' from '^https://([^/?#]+)')) > 0
          OR jsonb_typeof(e.value->'alt_text')<>'string' OR char_length(e.value->>'alt_text') NOT BETWEEN 1 AND 200
          OR jsonb_typeof(e.value->'button_label')<>'string' OR char_length(e.value->>'button_label')>40
          OR jsonb_typeof(e.value->'link_type')<>'string'
          OR e.value->>'link_type' NOT IN ('none','catalog','product','category','section','url')
          OR jsonb_typeof(e.value->'external_url')<>'string' OR char_length(e.value->>'external_url')>2048
          OR (e.value->>'external_url')<>'' AND (e.value->>'external_url') !~ '^https://[^[:space:]/?#]+([/?#][^[:space:]]*)?$'
+         OR (e.value->>'external_url')<>'' AND position('@' in substring(e.value->>'external_url' from '^https://([^/?#]+)')) > 0
          OR jsonb_typeof(e.value->'sort_order')<>'number'
          OR (e.value->>'sort_order') !~ '^(0|[1-9][0-9]{0,5})$'
          OR jsonb_typeof(e.value->'active')<>'boolean'
@@ -393,15 +397,18 @@ BEGIN
        OR jsonb_typeof(v_item->'image_url')<>'string'
        OR char_length(v_item->>'image_url')>2048
        OR (v_item->>'image_url') !~ '^https://[^[:space:]/?#]+([/?#][^[:space:]]*)?$'
+       OR position('@' in substring(v_item->>'image_url' from '^https://([^/?#]+)')) > 0
        OR jsonb_typeof(v_item->'mobile_image_url')<>'string'
        OR char_length(v_item->>'mobile_image_url')>2048
        OR (v_item->>'mobile_image_url')<>'' AND (v_item->>'mobile_image_url') !~ '^https://[^[:space:]/?#]+([/?#][^[:space:]]*)?$'
+       OR (v_item->>'mobile_image_url')<>'' AND position('@' in substring(v_item->>'mobile_image_url' from '^https://([^/?#]+)')) > 0
        OR jsonb_typeof(v_item->'alt_text')<>'string' OR char_length(v_item->>'alt_text') NOT BETWEEN 1 AND 200
        OR jsonb_typeof(v_item->'button_label')<>'string' OR char_length(v_item->>'button_label')>40
        OR jsonb_typeof(v_item->'link_type')<>'string'
        OR v_item->>'link_type' NOT IN ('none','catalog','product','category','section','url')
        OR jsonb_typeof(v_item->'external_url')<>'string' OR char_length(v_item->>'external_url')>2048
        OR (v_item->>'external_url')<>'' AND (v_item->>'external_url') !~ '^https://[^[:space:]/?#]+([/?#][^[:space:]]*)?$'
+       OR (v_item->>'external_url')<>'' AND position('@' in substring(v_item->>'external_url' from '^https://([^/?#]+)')) > 0
        OR jsonb_typeof(v_item->'sort_order')<>'number'
        OR (v_item->>'sort_order') !~ '^(0|[1-9][0-9]{0,5})$'
        OR jsonb_typeof(v_item->'active')<>'boolean' THEN
@@ -458,6 +465,7 @@ BEGIN
        OR jsonb_typeof(v_item->'image_url')<>'string'
        OR char_length(v_item->>'image_url')>2048
        OR (v_item->>'image_url') !~ '^https://[^[:space:]/?#]+([/?#][^[:space:]]*)?$'
+       OR position('@' in substring(v_item->>'image_url' from '^https://([^/?#]+)')) > 0
        OR jsonb_typeof(v_item->'alt_text')<>'string' OR char_length(v_item->>'alt_text') NOT BETWEEN 1 AND 200
        OR jsonb_typeof(v_item->'is_featured')<>'boolean'
        OR jsonb_typeof(v_item->'active')<>'boolean'

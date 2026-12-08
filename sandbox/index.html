@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="sirevya-environment" content="sandbox">
-<meta name="theme-color" content="#e7193f">
+<meta name="theme-color" content="#7b1730">
 <link rel="manifest" href="/sandbox/manifest.webmanifest">
 <link rel="stylesheet" href="/sandbox/storefront-homepage.css">
 <link rel="preconnect" href="https://xfrxvpzmderenmudegqt.supabase.co" crossorigin>
@@ -566,6 +566,12 @@ body{background:linear-gradient(180deg,#fffaf0 0%,#fff6e6 55%,#f8ecd7 100%);colo
 .sortCaption{font-size:12px;color:#81757b}
 .marketplaceSort select{appearance:auto;min-width:0;width:100%;max-width:190px;padding:1px 14px 1px 0;border:0;border-radius:0;background:transparent;color:#393138;font-size:12px;font-weight:650;white-space:nowrap}
 .marketplaceToolbar .count{grid-column:1/-1;margin:0;padding:5px 10px;text-align:right;background:#fcfafb;border-top:1px solid #f1ecef;font-size:11px;color:#8b8186}
+.catalogQuickActions{display:flex;align-items:center;gap:7px;min-width:0;flex:0 1 auto}
+.filterPanel .catalogCommercialFilters,.filterPanel .catalogActiveFilters{grid-column:1/-1}
+.catalogFilterToggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:32px;padding:6px 11px;border:1px solid #e6d9dd;border-radius:999px;background:#fff;color:#7b1730;font-size:12px;font-weight:650;line-height:1;white-space:nowrap;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.catalogFilterToggle svg{width:15px;height:15px;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.catalogFilterToggle[aria-expanded="true"],.catalogFilterToggle.has-active-filters{background:#fbf3f5;border-color:#cdaab4;color:#7b1730}
+.catalogFilterToggle:focus-visible{outline:2px solid #7b1730;outline-offset:2px}
 .filterPanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;background:#fff;border:1px solid #eee7eb;border-top:0;border-radius:0 0 12px 12px;margin:0 0 12px;color:#383138;box-shadow:0 4px 12px rgba(40,20,30,.025)}
 .filterPanel[hidden]{display:none}
 .filterField{display:flex;flex-direction:column;gap:6px;font-size:11px;font-weight:700;color:#766a71}
@@ -1752,16 +1758,28 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 </div></header>
 <div class="jmTicker"><div class="jmTickerTrack"><div class="jmTickerSequence"><span>♥ Tarifas según ciudad</span><span>✦ Compra segura</span><span>♛ La mejor calidad, tu estilo, nuestra pasión</span><span data-shipping-policy>✦ Consulta las condiciones de envío vigentes</span><span>♛ Productos en tendencia</span></div><div class="jmTickerSequence" aria-hidden="true"><span>♥ Tarifas según ciudad</span><span>✦ Compra segura</span><span>♛ La mejor calidad, tu estilo, nuestra pasión</span><span data-shipping-policy-copy>✦ Consulta las condiciones de envío vigentes</span><span>♛ Productos en tendencia</span></div></div></div>
 <div id="mobileMenu" class="mobileMenu" aria-hidden="true" onclick="closeMobileMenu(event)">
-  <div class="mobileMenuPanel">
+  <div class="mobileMenuPanel" role="navigation" aria-label="Navegación por categorías">
     <div class="mobileMenuHead">
       <a class="mobileMenuDrawerBrand" href="#inicio" onclick="return returnToCatalogHome(event)" aria-label="Sirevya, volver al inicio"><img class="mobileMenuLogo" src="logo-sirevya-circular.webp" width="600" height="539" alt="Sirevya" decoding="async" loading="lazy"></a>
       <button type="button" onclick="closeMobileMenu()" aria-label="Cerrar menú">×</button>
     </div>
-    <a href="#inicio" onclick="return returnToCatalogHome(event)">Inicio</a>
-    <a href="#catalogo" onclick="closeProductDetail();closeMobileMenu()">Catálogo</a>
-    <button type="button" class="mobileMenuCart" onclick="closeMobileMenu();toggleCart()"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"></path><path d="M8 8V6a4 4 0 0 1 8 0v2"></path></svg> Mi carrito</span><span class="mobileMenuCartArrow">›</span></button>
-    <div class="mobileMenuLabel">Explora y filtra</div>
-    <div class="filterPanel mobileMenuFilterSection" id="filterPanel">
+    <div class="mobileMenuLabel">Categorías</div>
+    <div id="mobileMenuCategories" class="mobileMenuCategories" role="group" aria-label="Categorías disponibles"></div>
+  </div>
+</div>
+<main id="inicio" class="wrap">
+<section class="benefits"><div class="benefit"><div class="benefitIcon">📍</div><div><b>Cali</b><small>Consulta la tarifa al elegir tu ciudad</small></div></div><div class="benefit"><div class="benefitIcon">🎁</div><div><b>Otras ciudades</b><small>La tarifa se calcula según ciudad o zona</small></div></div><div class="benefit"><div class="benefitIcon">🛡️</div><div><b>Compra segura</b><small>Contra entrega o pago online</small></div></div></section>
+<div id="error" class="error"></div>
+
+
+
+
+<section id="storefrontHomepage" class="storefrontHomepage" aria-label="Portada editorial" hidden> <section id="homepageBannerRegion" aria-label="Promociones destacadas" hidden><div id="homepageSlider" class="homepage-slider" tabindex="0" aria-roledescription="carrusel"></div></section> <section id="homepageFeaturedCategories" aria-label="Categorías destacadas" hidden><div id="homepageCategoryTiles"></div></section> <div id="homepageEditorialSections" hidden></div> </section> <section class="categoryPanel" id="catalogo" tabindex="-1"><h2 class="categoryTitle">Categorías</h2><p class="categoryHint">Selecciona una categoría para ver sus productos.</p><div id="categoryButtons" class="categoryButtons"></div><select id="category" onchange="selectCategory(this.value)" style="display:none"><option value="">Todas las categorías</option></select></section>
+<div class="catalogSearchRow" id="catalogSearchRow">
+  <input id="search" class="search" placeholder="Buscar productos..." oninput="handleSearchInput()" aria-label="Buscar productos">
+</div>
+<div class="catalogCountLine"><div class="catalogQuickActions"><button id="catalogFilterToggle" class="catalogFilterToggle" type="button" aria-expanded="false" aria-controls="filterPanel" onclick="toggleFilterPanel()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="8" cy="18" r="2" fill="currentColor" stroke="none"/></svg><span>Filtros</span></button><button id="favoritesOnlyToggle" class="favoritesFilterButton" type="button" aria-pressed="false" onclick="toggleFavoriteFilter()"><span aria-hidden="true">♡</span> Favoritos <span id="favoriteProductCount">0</span></button></div><span id="count" class="count">Cargando catálogo…</span></div>
+<div id="filterPanel" class="filterPanel" hidden>
       <label class="filterField filterCategoryField" for="filterCategory">Categoría
         <select id="filterCategory" onchange="applyFilterCategory(this.value)">
           <option value="">Todas las categorías</option>
@@ -1820,23 +1838,6 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
       </div>
       <button class="filterClear" type="button" onclick="clearCatalogFilters()">Limpiar filtros</button>
     </div>
-    <div class="mobileMenuLabel">Categorías activas</div>
-    <div id="mobileMenuCategories" class="mobileMenuCategories"></div>
-    <a href="#contactanos" onclick="closeProductDetail();openContact(event);closeMobileMenu()">Contáctanos</a>
-  </div>
-</div>
-<main id="inicio" class="wrap">
-<section class="benefits"><div class="benefit"><div class="benefitIcon">📍</div><div><b>Cali</b><small>Consulta la tarifa al elegir tu ciudad</small></div></div><div class="benefit"><div class="benefitIcon">🎁</div><div><b>Otras ciudades</b><small>La tarifa se calcula según ciudad o zona</small></div></div><div class="benefit"><div class="benefitIcon">🛡️</div><div><b>Compra segura</b><small>Contra entrega o pago online</small></div></div></section>
-<div id="error" class="error"></div>
-
-
-
-
-<section id="storefrontHomepage" class="storefrontHomepage" aria-label="Portada editorial" hidden> <section id="homepageBannerRegion" aria-label="Promociones destacadas" hidden><div id="homepageSlider" class="homepage-slider" tabindex="0" aria-roledescription="carrusel"></div></section> <section id="homepageFeaturedCategories" aria-label="Categorías destacadas" hidden><div id="homepageCategoryTiles"></div></section> <div id="homepageEditorialSections" hidden></div> </section> <section class="categoryPanel" id="catalogo" tabindex="-1"><h2 class="categoryTitle">Categorías</h2><p class="categoryHint">Selecciona una categoría para ver sus productos.</p><div id="categoryButtons" class="categoryButtons"></div><select id="category" onchange="selectCategory(this.value)" style="display:none"><option value="">Todas las categorías</option></select></section>
-<div class="catalogSearchRow" id="catalogSearchRow">
-  <input id="search" class="search" placeholder="Buscar productos..." oninput="handleSearchInput()" aria-label="Buscar productos">
-</div>
-<div class="catalogCountLine"><button id="favoritesOnlyToggle" class="favoritesFilterButton" type="button" aria-pressed="false" onclick="toggleFavoriteFilter()"><span aria-hidden="true">♡</span> Favoritos <span id="favoriteProductCount">0</span></button><span id="count" class="count">Cargando catálogo…</span></div>
 <section id="cartBar" class="cartBar" aria-hidden="true" onclick="if(event.target===this)hideCart()"><div class="cartPanel" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle"><div class="cartDrawerBody"><div class="cartHead"><div><div id="cartDrawerTitle" class="cartTitle">Tu carrito</div><div id="cartSummary" class="cartSummary">0 productos</div></div><button class="cartClose" type="button" onclick="hideCart()" aria-label="Cerrar carrito">×</button></div><div class="cartShippingBox" aria-live="polite"><div id="cartShippingMessage" class="cartShippingMessage">Consultando la tarifa vigente de envío…</div><div class="cartShippingTrack" style="display:none" hidden aria-hidden="true" role="progressbar" aria-label="Progreso para envío gratis fuera de Cali" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="cartShippingFill" class="cartShippingFill"></div><span id="cartShippingTruck" class="cartShippingTruck" aria-hidden="true">🚚</span></div><div class="cartShippingFoot"><span>La tarifa se confirma al seleccionar una ciudad</span><span id="cartShippingPercent">—</span></div><div class="cartShippingLocalNote" hidden>🚚 Envío gratis a Cali también</div></div><div id="cartItems" class="cartItems"></div><div class="cartFooter"><div class="cartFooterTotal"><span>Total estimado</span><strong id="cartDrawerTotal">$0</strong></div><div id="cartDiscountLine" class="cartDiscountSummary" hidden></div><p class="cartFooterNote">El envío se confirma según tu ciudad en el siguiente paso.</p><button id="cartSend" class="cartSend" type="button" onclick="sendCart()">Pagar pedido</button></div></div></div></section>
 <div id="storefrontComboCatalogStatus" class="storefrontComboCatalogStatus" role="status" aria-live="polite" hidden></div>
 <section id="storefrontComboCatalogSection" class="storefrontComboCatalogSection" hidden aria-labelledby="storefrontComboCatalogTitle">
@@ -3844,8 +3845,8 @@ function setStorefrontComboAvailability(state){
 function getStorefrontMarketingSessionKey(){
  if(storefrontMarketingSessionKey)return storefrontMarketingSessionKey;
  try{
-  let key=sessionStorage.getItem('sirevya_marketing_session_key');
-  if(!key){key=(crypto?.randomUUID?.()||([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^Math.random()*16>>c/4).toString(16)));sessionStorage.setItem('sirevya_marketing_session_key',key)}
+  let key=sessionStorage.getItem(SIREVYA_MARKETING_SESSION_KEY);
+  if(!key){key=(crypto?.randomUUID?.()||([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^Math.random()*16>>c/4).toString(16)));sessionStorage.setItem(SIREVYA_MARKETING_SESSION_KEY,key)}
   storefrontMarketingSessionKey=key;
  }catch{storefrontMarketingSessionKey='00000000-0000-4000-8000-'+Math.random().toString(16).slice(2).padEnd(12,'0').slice(0,12)}
  return storefrontMarketingSessionKey;
@@ -4439,7 +4440,8 @@ function openMobileMenu(event){
  if(box){
   // Keep category names in data attributes so apostrophes and other valid characters
   // cannot break an inline JavaScript string in the generated menu.
-  box.innerHTML=cats.map(c=>`<button type="button" data-mobile-category="${esc(c)}">✦ ${esc(c)}</button>`).join('');
+  const selectedCategory=String($('category')?.value||'');
+  box.innerHTML=cats.map(c=>`<button type="button" data-mobile-category="${esc(c)}" aria-pressed="${selectedCategory===c?'true':'false'}">${esc(c)}</button>`).join('');
   box.onclick=event=>{
    const button=event.target.closest('button[data-mobile-category]');
    if(button&&box.contains(button))selectCategoryFromMenu(button.dataset.mobileCategory||'');
@@ -4460,7 +4462,7 @@ function closeMobileMenu(event,restoreFocus=false){
  if(restoreFocus&&wasOpen&&target?.isConnected!==false&&typeof target?.focus==='function')target.focus({preventScroll:true});
 }
 function selectCategoryFromMenu(cat){
- closeMobileMenu();
+ closeMobileMenu(null,true);
  if($('productDetailModal')?.classList.contains('open'))closeProductDetail();
  selectCategory(cat);
 }
@@ -4657,6 +4659,7 @@ function syncCatalogCommercialControls(){
  if($('category')?.value)labels.push('Categoría: '+$('category').value);
  const order=$('sort')?.value||'recent';if(order!=='recent')labels.push('Orden: '+($('sort')?.selectedOptions?.[0]?.textContent||order));
  const box=$('catalogActiveFilters');if(box)box.textContent=labels.length?'Filtros activos: '+labels.join(' · '):'';
+ const filterButton=$('catalogFilterToggle');if(filterButton)filterButton.classList.toggle('has-active-filters',labels.length>0);
 }
 function productMatchesCommercialFilters(p){
  if(catalogCommercialFilters.featured&&p?.is_featured!==true)return false;
@@ -4672,19 +4675,18 @@ function setCatalogAvailabilityFilter(value){
 }
 
 function toggleFilterPanel(force){
- // Los filtros viven directamente dentro del menú lateral; no necesitan un segundo botón "Filtrar".
- const panel=$('filterPanel');
+ const panel=$('filterPanel'),button=$('catalogFilterToggle');
  if(!panel)return;
- if(panel.closest('#mobileMenu')){panel.hidden=false;return;}
  const open=typeof force==='boolean'?force:panel.hidden;
  panel.hidden=!open;
+ if(button)button.setAttribute('aria-expanded',open?'true':'false');
 }
 function applyFilterCategory(value){
  toggleFilterPanel(false);
  selectCategory(value||'');
 }
 function syncPriceOrderFromSort(){
- // El selector único del menú controla los órdenes generales y por precio.
+ // El selector único del panel de filtros controla los órdenes generales y por precio.
  return $('sort')?.value||'recent';
 }
 function applyPriceOrder(value){
@@ -4769,7 +4771,13 @@ return `<article class="card ${blocked?'inventoryUnavailable':''}" data-product-
  scheduleWaHelpCollisionCheck();if(typeof window.refreshStorefrontHomepage==='function')window.refreshStorefrontHomepage();
 }
 
-const SIREVYA_CATALOG_FAVORITES_KEY='sirevya_catalog_favorites_v1';
+const SIREVYA_BROWSER_STORAGE_NAMESPACE = (() => {
+  const marker = document.querySelector('meta[name="sirevya-environment"]')?.content;
+  const pathname = String(window.location?.pathname || '');
+  return marker === 'sandbox' || /^\/sandbox(?:\/|$)/i.test(pathname) ? 'sandbox:' : '';
+})();
+const SIREVYA_MARKETING_SESSION_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_marketing_session_key`;
+const SIREVYA_CATALOG_FAVORITES_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_catalog_favorites_v1`;
 const CATALOG_FAVORITES_LIMIT=500;
 let favoriteProductIds=loadCatalogFavorites();
 let catalogFavoritesOnly=false;
@@ -6209,7 +6217,7 @@ async function payWithWompi(confirmedSnapshot){
 }
 
 let contraEntregaInProgress=false;
-const COD_ORDER_DRAFT_KEY='jm_cod_order_draft_v1';
+const COD_ORDER_DRAFT_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}jm_cod_order_draft_v1`;
 let codDraftIdentityFingerprint='';
 function sanitizeCODOrderDraft(){
  try{
@@ -6944,7 +6952,7 @@ window.addEventListener('pageshow',()=>{if(catalogInitialLoadComplete&&document.
 
 
 // === Promoción de temporada configurable desde el administrador ===
-const SIREVYA_PROMO_SESSION_KEY='sirevya_seasonal_promo_shown_v2';
+const SIREVYA_PROMO_SESSION_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_seasonal_promo_shown_v2`;
 function seasonalPromoSessionKey(config){const version=String(config?.updated_at||'legacy');return `${SIREVYA_PROMO_SESSION_KEY}:${version}`}
 const SIREVYA_PROMO_PRESETS={
  halloween:{background_color:'#21132f',accent_color:'#ff914d',particles:['🕸️','🎃','🕷️','✦','🦇'],eyebrow:'TEMPORADA DE HALLOWEEN',title:'¡Halloween con estilo!',message:'Descubre la temporada y consulta las tarifas vigentes al elegir tu ciudad.',button_label:'Ver promoción'},
@@ -7062,7 +7070,7 @@ async function loadSeasonalPromoFromSupabase({force=false}={}){
   maybeShowSeasonalPromo(sirevyaPromoConfig);return sirevyaPromoConfig;
  }catch(error){console.info('La promoción emergente no está configurada todavía; el catálogo continúa normalmente.',error?.message||error);return null}
 }
-const FLOATING_PROMO_DISMISSAL_KEY='sirevya_floating_promo_dismissed_v1';
+const FLOATING_PROMO_DISMISSAL_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_floating_promo_dismissed_v1`;
 const FLOATING_PROMO_KEYS=['best_selling','trending','top_product'];
 let floatingPromoCampaign=null,floatingPromoStartTimer=null,floatingPromoAutoCloseTimer=null,floatingPromoCycleToken=0,floatingPromoDismissedSessionVersion='';
 function normalizeFloatingPromoCampaign(payload){

@@ -15,7 +15,9 @@ const manifestPath = join(root, "tests", "fixtures", "sandbox_migration_history.
 const appliedMigrations = readFileSync(manifestPath, "utf8").split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
 const pendingManifestPath = join(root, "tests", "fixtures", "sandbox_pending_migrations.manifest");
 const pendingMigrations = readFileSync(pendingManifestPath, "utf8").split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
-assert.equal(appliedMigrations.length, 86, "Applied-history manifest must match the migrations already applied to Sandbox.");
+assert.equal(appliedMigrations.length, 87, "Applied-history manifest must match the migrations already applied to Sandbox.");
+assert.ok(appliedMigrations.includes("20261207033159_sandbox_r2_image_deletion_serialization.sql"),
+  "The R2 image lifecycle migration is applied to Sandbox and must remain in its remote-version history manifest.");
 assert.ok(appliedMigrations.includes("20261204210357_sandbox_configurable_storefront_homepage.sql"),
   "The configurable homepage migration is applied only to Sandbox and must remain in its applied manifest.");
 assert.ok(appliedMigrations.includes("20261205033753_sandbox_homepage_video_section_order_20261204.sql"),
@@ -50,6 +52,7 @@ const sandboxOnlyStandardMigrations = [
   "20261201025000_sandbox_wompi_approved_guard_projection.sql",
   "20261204210357_sandbox_configurable_storefront_homepage.sql",
   "20261205033753_sandbox_homepage_video_section_order_20261204.sql",
+  "20261207033159_sandbox_r2_image_deletion_serialization.sql",
 ];
 for (const name of sandboxOnlyStandardMigrations) {
   assert.ok(!existsSync(join(root, "supabase", "migrations", name)), `${name} must not be in the standard Production migration path`);
