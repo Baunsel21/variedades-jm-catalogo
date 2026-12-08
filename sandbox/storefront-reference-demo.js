@@ -138,6 +138,31 @@
     });
   }
 
+  function addDemoFavorites(root) {
+    if (!root) return;
+    root.querySelectorAll('.homepage-demo-product-card').forEach((card, index) => {
+      if (card.querySelector('[data-demo-favorite]')) return;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'homepage-demo-favorite';
+      button.dataset.demoFavorite = String(index + 1);
+      button.setAttribute('aria-label', 'Agregar a favoritos de demostración');
+      button.setAttribute('aria-pressed', 'false');
+      button.textContent = '♡';
+      card.appendChild(button);
+    });
+    if (root.dataset.demoFavoritesBound === 'true') return;
+    root.dataset.demoFavoritesBound = 'true';
+    root.addEventListener('click', event => {
+      const favorite = event.target.closest('[data-demo-favorite]');
+      if (!favorite) return;
+      const active = favorite.getAttribute('aria-pressed') !== 'true';
+      favorite.setAttribute('aria-pressed', String(active));
+      favorite.textContent = active ? '♥' : '♡';
+      favorite.setAttribute('aria-label', active ? 'Quitar de favoritos de demostración' : 'Agregar a favoritos de demostración');
+    });
+  }
+
   function apply() {
     if (!isSandboxDemo()) return;
     const root = document.getElementById('storefrontHomepage');
@@ -203,6 +228,7 @@
     addNewArrivalsSection(editorial);
     addSectionNav(root, editorial);
     completeProductRails(root);
+    addDemoFavorites(root);
 
     const status = root.querySelector('#homepageDemoStatus');
     if (status) status.textContent = 'Vista de diseño de referencia. Categorías, productos, fotografías y precios se vincularán desde el administrador antes de habilitar la tienda comercial.';
