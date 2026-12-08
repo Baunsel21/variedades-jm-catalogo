@@ -66,7 +66,10 @@
     const inventory = document.getElementById('inventario');
     if (!inventory) return null;
     host = document.getElementById('sirevyaCatalogHealthPanel');
-    if (host) return host;
+    if (host) {
+      host.hidden = false;
+      return host;
+    }
     host = document.createElement('div');
     host.id = 'sirevyaCatalogHealthPanel';
     host.setAttribute('data-sirevya-catalog-health', 'read-only');
@@ -85,7 +88,10 @@
     try { mounted?.destroy?.(); } catch (_) {}
     mounted = null;
     mountedContextKey = '';
-    if (host) host.replaceChildren();
+    if (host) {
+      host.replaceChildren();
+      host.hidden = true;
+    }
   }
 
   async function syncPanel() {
@@ -157,6 +163,16 @@
   wrappedRenderProducts.__sirevyaCatalogHealthWrapped = true;
   global.renderProductos = wrappedRenderProducts;
 
+  const originalLogout = typeof global.logout === 'function' ? global.logout : null;
+  let wrappedLogout = null;
+  if (originalLogout) {
+    wrappedLogout = function sirevyaLogoutWithHealthCleanup(...args) {
+      destroyPanel();
+      return originalLogout.apply(this, args);
+    };
+    global.logout = wrappedLogout;
+  }
+
   global.__sirevyaCatalogHealthAdapter = Object.freeze({
     refresh: syncPanel,
     destroy() {
@@ -164,6 +180,7 @@
       if (global.renderProductos === wrappedRenderProducts) {
         global.renderProductos = originalRenderProducts;
       }
+      if (wrappedLogout && global.logout === wrappedLogout) global.logout = originalLogout;
       delete global.__sirevyaCatalogHealthAdapter;
     }
   });
