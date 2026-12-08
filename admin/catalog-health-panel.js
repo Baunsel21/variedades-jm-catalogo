@@ -21,7 +21,7 @@
     const text = cleanText(value);
     if (!text) return false;
     if (text.startsWith('//')) return true;
-    if (/^https:\/\/[^/\\s?#]+(?:[/?#]|$)/i.test(text)) return false;
+    if (/^https:\/\/[^/\s?#]+(?:[/?#]|$)/i.test(text)) return false;
     if (/^data:image\/(?:png|jpe?g|webp|avif|gif);base64,/i.test(text)) return false;
     return /^(?:https?:|javascript:|vbscript:|file:|blob:|ftp:|data:|about:|filesystem:)/i.test(text)
       || /^[a-z][a-z0-9+.-]*:/i.test(text);
