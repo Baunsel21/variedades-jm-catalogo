@@ -56,7 +56,7 @@ const layoutPreviewState = {
     banners: [],
     categories: [],
     sections: ['best_sellers', 'promotions', 'favorites', 'special_offers', 'new_arrivals'].map((key, sort_order) => ({
-      key, title: ({ best_sellers: 'Más vendidos', promotions: 'Promociones', favorites: 'Favoritos', special_offers: 'Ofertas especiales' })[key],
+      key, title: ({ best_sellers: 'Más vendidos', promotions: 'Promociones', favorites: 'Favoritos', special_offers: 'Ofertas especiales', new_arrivals: 'Novedades' })[key],
       active: false, sort_order, product_ids: []
     }))
   }
