@@ -89,3 +89,16 @@ Validación ejecutada directamente sobre PR #167:
 - Artefacto Preview: 257,104 bytes, SHA-256 `909e045d394896fa1d54cd2098c406d2d703566a293f0414e9d2b1a924e37c42`.
 
 Instrucción para Manus: integrar PR #167 como una unidad en su rama de trabajo #159, preservar las 82 rutas locales reportadas y resolver solo los hunks de `admin.html` frente a su implementación Android. No volver a portar cada rama fuente por separado ni repetir estas tres suites mientras no cambien sus archivos.
+
+
+## Hardening funcional adicional — PR apilada después de #167
+
+Rama: `assist/sirevya-functional-hardening-20261208`. Contiene:
+- Fix del filtro COP: al pasar de un rango válido a uno inválido, vuelve a avisar al catálogo para que renderice en modo fail-open y restituya productos en pantalla.
+- Panel de salud: agrega métricas superiores para nombre faltante y referencia/SKU faltante (ya detectados en la lista de incidencias).
+- Test del paquete: verifica la firma RIFF/WebP y longitud completa de los dos recursos gráficos del Preview.
+
+Guía: `docs/SIREVYA_FUNCTIONAL_HARDENING_20261208.md`.
+Pruebas ampliadas: `tests/catalog_price_filter_module_regression.mjs`, `tests/admin_catalog_health_module_regression.mjs` y `tests/sandbox_preview_build_regression.mjs`.
+
+PR #168 se apila sobre la rama de PR #167; no reemplaza ni cambia los archivos privados del administrador. Esperar sus workflows antes de integrar.
