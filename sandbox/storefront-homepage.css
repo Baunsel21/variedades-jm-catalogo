@@ -777,3 +777,42 @@
 @media (prefers-reduced-motion: reduce) {
   .homepage-demo-category-tile:hover { transform:none; }
 }
+
+
+/* In the explicit visual-only demo, suppress the empty technical Sandbox catalog.
+   The real catalog, search and cart remain untouched outside this query-param mode. */
+body.sirevya-homepage-demo-mode #catalogo,
+body.sirevya-homepage-demo-mode #catalogSearchRow,
+body.sirevya-homepage-demo-mode .catalogCountLine,
+body.sirevya-homepage-demo-mode #filterPanel,
+body.sirevya-homepage-demo-mode #grid,
+body.sirevya-homepage-demo-mode #storefrontComboCatalog,
+body.sirevya-homepage-demo-mode #storefrontCombos,
+body.sirevya-homepage-demo-mode .cartTop,
+body.sirevya-homepage-demo-mode #cartBar,
+body.sirevya-homepage-demo-mode .headerSearchBtn,
+body.sirevya-homepage-demo-mode .mobileMenuBtn,
+body.sirevya-homepage-demo-mode .mainNav,
+body.sirevya-homepage-demo-mode #contactanos > div[style*="margin-top:24px"] {
+  display:none !important;
+}
+body.sirevya-homepage-demo-mode .topin {
+  justify-content:center;
+}
+body.sirevya-homepage-demo-mode .brand {
+  min-width:0;
+  margin:0 auto;
+}
+body.sirevya-homepage-demo-mode .headerLeft,
+body.sirevya-homepage-demo-mode .headerActions {
+  display:none !important;
+}
+body.sirevya-homepage-demo-mode .jmTicker {
+  border-color:#f1e5e9;
+  background:#fff;
+  color:#7b1730;
+}
+body.sirevya-homepage-demo-mode .jmTickerTrack,
+body.sirevya-homepage-demo-mode .jmTickerSequence {
+  color:#7b1730;
+}
