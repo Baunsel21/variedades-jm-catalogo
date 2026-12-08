@@ -29,7 +29,8 @@
       '<strong>Sirevya</strong><small>TU ESTILO, NUESTRA PASIÓN</small></a>',
       '<label class="homepage-demo-header-search"><span class="sr-only">Buscar productos</span>',
       '<input type="search" id="homepageDemoSearch" placeholder="Buscar productos..." autocomplete="off" aria-label="Buscar productos en la vista previa">',
-      '<button type="button" data-demo-search-focus aria-label="Enfocar búsqueda"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button></label>',
+      '<button type="button" data-demo-search-focus aria-label="Enfocar búsqueda"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button>',
+      '<button type="button" class="homepage-demo-search-clear" data-demo-search-clear aria-label="Limpiar búsqueda" hidden>×</button></label>',
       '<div class="homepage-demo-header-actions">',
       '<button type="button" data-demo-header-favorites aria-label="Ver favoritos de demostración">♡<span id="demoFavoriteCount">0</span></button>',
       '<button type="button" data-demo-header-cart aria-label="Carrito de demostración"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"></path><path d="M8 8V6a4 4 0 0 1 8 0v2"></path></svg><span>0</span></button>',
@@ -40,8 +41,10 @@
     else root.insertBefore(header, root.firstChild);
 
     const search = header.querySelector('#homepageDemoSearch');
+    const clearSearch = header.querySelector('[data-demo-search-clear]');
     search?.addEventListener('input', () => {
       const term = search.value.trim().toLocaleLowerCase('es-CO');
+      if (clearSearch) clearSearch.hidden = !term;
       let cardMatches = 0;
       let categoryMatches = 0;
       root.querySelectorAll('.homepage-demo-product-card').forEach(card => {
@@ -66,6 +69,14 @@
       const searchButton = event.target.closest('[data-demo-search-focus]');
       if (searchButton) {
         search?.focus();
+        return;
+      }
+      if (event.target.closest('[data-demo-search-clear]')) {
+        if (search) {
+          search.value = '';
+          search.dispatchEvent(new Event('input', { bubbles: true }));
+          search.focus();
+        }
         return;
       }
       if (event.target.closest('[data-demo-header-favorites]')) {
@@ -230,19 +241,92 @@
   function addDemoFavorites(root) {
     if (!root) return;
     root.querySelectorAll('.homepage-demo-product-card').forEach((card, index) => {
-      if (card.querySelector('[data-demo-favorite]')) return;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'homepage-demo-favorite';
-      button.dataset.demoFavorite = String(index + 1);
-      button.setAttribute('aria-label', 'Agregar a favoritos de demostración');
-      button.setAttribute('aria-pressed', 'false');
-      button.textContent = '♡';
-      card.appendChild(button);
+      if (!card.querySelector('[data-demo-favorite]')) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'homepage-demo-favorite';
+        button.dataset.demoFavorite = String(index + 1);
+        button.setAttribute('aria-label', 'Agregar a favoritos de demostración');
+        button.setAttribute('aria-pressed', 'false');
+        button.textContent = '♡';
+        card.appendChild(button);
+      }
+      const copy = card.querySelector('.homepage-demo-product-copy');
+      if (copy && !copy.querySelector('[data-demo-view-product]')) {
+        const view = document.createElement('button');
+        view.type = 'button';
+        view.className = 'homepage-demo-view-details';
+        view.dataset.demoViewProduct = 'true';
+        view.textContent = 'Ver detalle';
+        copy.appendChild(view);
+      }
     });
+
+    let dialog = root.querySelector('#homepageDemoProductDialog');
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'homepageDemoProductDialog';
+      dialog.className = 'homepage-demo-product-dialog';
+      dialog.setAttribute('aria-labelledby', 'homepageDemoDialogTitle');
+      const shell = document.createElement('div');
+      shell.className = 'homepage-demo-dialog-shell';
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'homepage-demo-dialog-close';
+      close.setAttribute('aria-label', 'Cerrar detalle');
+      close.textContent = '×';
+      const image = document.createElement('div');
+      image.className = 'homepage-demo-dialog-image homepage-demo-product-art--reference-0';
+      image.setAttribute('role', 'img');
+      image.setAttribute('aria-label', 'Imagen ilustrativa de referencia');
+      const content = document.createElement('div');
+      content.className = 'homepage-demo-dialog-content';
+      const eyebrow = document.createElement('span');
+      eyebrow.className = 'homepage-demo-eyebrow';
+      eyebrow.textContent = 'SIREVYA · VISTA PREVIA';
+      const title = document.createElement('h2');
+      title.id = 'homepageDemoDialogTitle';
+      title.textContent = 'Producto de referencia';
+      const note = document.createElement('p');
+      note.className = 'homepage-demo-dialog-note';
+      note.textContent = 'Esta tarjeta es ilustrativa. La fotografía comercial, variantes, disponibilidad y precio se mostrarán cuando el producto real quede conectado al catálogo.';
+      const status = document.createElement('p');
+      status.className = 'homepage-demo-dialog-status';
+      status.setAttribute('role', 'status');
+      status.textContent = 'No disponible para compra en la vista de demostración.';
+      content.append(eyebrow, title, note, status);
+      shell.append(close, image, content);
+      dialog.appendChild(shell);
+      root.appendChild(dialog);
+      dialog.addEventListener('click', event => {
+        if (event.target === dialog || event.target.closest('.homepage-demo-dialog-close')) dialog.close();
+      });
+      dialog.addEventListener('close', () => {
+        const opener = dialog._sirevyaOpener;
+        if (opener && opener.isConnected) opener.focus();
+        dialog._sirevyaOpener = null;
+      });
+    }
+
     if (root.dataset.demoFavoritesBound === 'true') return;
     root.dataset.demoFavoritesBound = 'true';
     root.addEventListener('click', event => {
+      const view = event.target.closest('[data-demo-view-product]');
+      if (view) {
+        const card = view.closest('.homepage-demo-product-card');
+        const title = card?.querySelector('.homepage-demo-product-copy strong')?.textContent || 'Producto de referencia';
+        const art = card?.querySelector('.homepage-demo-product-art');
+        const dialogImage = dialog.querySelector('.homepage-demo-dialog-image');
+        const dialogTitle = dialog.querySelector('#homepageDemoDialogTitle');
+        if (dialogImage && art) {
+          dialogImage.className = 'homepage-demo-dialog-image ' + [...art.classList].filter(name => name.startsWith('homepage-demo-product-art--reference-')).join(' ');
+        }
+        if (dialogTitle) dialogTitle.textContent = title;
+        dialog._sirevyaOpener = view;
+        if (typeof dialog.showModal === 'function') dialog.showModal();
+        else dialog.setAttribute('open', '');
+        return;
+      }
       const favorite = event.target.closest('[data-demo-favorite]');
       if (!favorite) return;
       const active = favorite.getAttribute('aria-pressed') !== 'true';
