@@ -54,13 +54,20 @@ await fs.rm(output, { recursive: true, force: true });
 await copySafeTree(source, output);
 
 const indexPath = path.join(output, 'index.html');
-const index = await fs.readFile(indexPath, 'utf8');
+let index = await fs.readFile(indexPath, 'utf8');
 if (!/<meta\s+name=["']sirevya-environment["']\s+content=["']sandbox["']/i.test(index)) {
   throw new Error('The isolated preview must retain the explicit Sandbox environment marker');
 }
 if (!/<meta\s+name=["']robots["']\s+content=["']noindex,nofollow["']/i.test(index)) {
   throw new Error('The isolated preview must remain noindex,nofollow');
 }
+// Keep browser chrome and the PWA manifest aligned with the approved Sirevya ruby identity.
+if (!/<meta\\s+name=["']theme-color["']\\s+content=["']#[0-9a-f]{3,8}["']/i.test(index)) {
+  throw new Error('The Sandbox HTML must declare a theme-color meta tag');
+}
+index = index.replace(/(<meta\\s+name=["']theme-color["']\\s+content=["'])#[0-9a-f]{3,8}(["'])/i, '$1#7b1730$2');
+await fs.writeFile(indexPath, index, 'utf8');
+
 if (index.includes('/sandbox/')) {
   throw new Error('Unrewritten /sandbox/ root path remains in the preview HTML');
 }
@@ -88,6 +95,7 @@ if (await exists(manifestPath)) {
   manifest.id = '/';
   manifest.start_url = '/?visual-demo=1';
   manifest.scope = '/';
+  manifest.theme_color = '#7b1730';
   manifest.name = 'Sirevya — Vista previa Sandbox';
   manifest.short_name = 'Sirevya Demo';
   await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
