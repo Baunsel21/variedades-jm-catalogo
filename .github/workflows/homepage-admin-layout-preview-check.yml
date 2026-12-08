@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - assist/sirevya-homepage-admin-layout-preview-20261206
+      - assist/sirevya-homepage-new-arrivals-20261208
     paths:
       - 'storefront-homepage-admin.js'
       - 'admin.html'
@@ -48,6 +49,7 @@ on:
   pull_request:
     branches:
       - integrate/sirevya-unified-closure-20261203
+      - assist/sirevya-homepage-new-arrivals-20261208
     paths:
       - 'storefront-homepage-admin.js'
       - 'admin.html'
