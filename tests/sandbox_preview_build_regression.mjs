@@ -48,6 +48,10 @@ for (const forbidden of ['fetch(', 'localStorage', 'sessionStorage', 'sb.rpc', '
 assert.ok(referenceCss.includes('homepage-demo-product-card[hidden]'));
 assert.ok(referenceCss.includes('homepage-demo-category-tile[hidden]'));
 assert.ok(referenceJs.includes('reference-hero-model.webp'), 'the demo hero uses the supplied reference model crop');
+assert.ok(referenceJs.includes("'/assets/reference-demo/reference-hero-model.webp'"), 'the root Preview path must resolve after the builder removes the /sandbox/ prefix');
+assert.ok(referenceCss.includes("url('/assets/reference-demo/category-product-atlas.webp')"), 'the reference category atlas must resolve at the isolated Preview root');
+assert.equal(referenceCss.includes("url('/sandbox/assets/reference-demo/category-product-atlas.webp')"), false);
+
 assert.ok(referenceJs.includes('sequence.replaceChildren(...lines.map'), 'the demo ticker is replaced with safe reference copy');
 assert.match(referenceCss, /homepage-demo-header-search/);
 assert.match(referenceCss, /homepage-demo-header-actions/);
