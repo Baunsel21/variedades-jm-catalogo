@@ -351,12 +351,12 @@ const reorder = vm.runInNewContext(`(${extractFunction(editor, 'reorder')})`, {
 });
 reorder('sections', 1, 1);
 assert.deepEqual(JSON.parse(JSON.stringify(moveState.data.sections.map(({ key, sort_order }) => [key, sort_order]))), [
-  ['favorites', 0], ['promotions', 1], ['best_sellers', 2], ['special_offers', 3]
+  ['favorites', 0], ['promotions', 1], ['best_sellers', 2], ['special_offers', 3], ['new_arrivals', 4]
 ], 'the arrow control must persist a contiguous order after moving a section');
 assert.equal(moveDirty, 1, 'moving a section must mark the editor dirty');
 const reorderedPayload = buildPayloadFor({ ...validHomepagePayload, sections: moveState.data.sections });
 assert.deepEqual(normalizeConfig(reorderedPayload).sections.map(({ key }) => key), [
-  'favorites', 'promotions', 'best_sellers', 'special_offers'
+  'favorites', 'promotions', 'best_sellers', 'special_offers', 'new_arrivals'
 ], 'the saved payload must render the persisted order immediately instead of snapping back to canonical key order');
 assert.match(editor, /state\.data = persistedConfig/,
   'successful save must render the configuration read back from authenticated Supabase persistence');
@@ -441,7 +441,7 @@ assert.match(editor, /adminAuthOperationStillCurrent\(userId, authEpoch\)/);
 assert.doesNotMatch(editor, /cloudflare|\bR2\b|storage\.remove\s*\(|FOR\s+DELETE\s+TO\s+authenticated/i);
 assert.doesNotMatch(editor, /\b(?:sb_secret_[a-z0-9_]+|service_role["'=: ]+[a-z0-9._-]{8,})/i);
 
-// The four independent catalog sections and their manual product controls are present.
+// The five independent catalog sections and their manual product controls are present.
 for (const key of ['best_sellers', 'promotions', 'favorites', 'special_offers']) {
   assert.ok(editor.includes(`'${key}'`), `Missing independently editable section ${key}`);
 }
