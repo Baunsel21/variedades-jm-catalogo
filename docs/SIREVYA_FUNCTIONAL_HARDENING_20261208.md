@@ -55,3 +55,10 @@ The new Preview regression correctly found that `sandbox/assets/reference-demo/c
 **Do not publish the Preview with the current atlas.** Manus must replace the atlas with a complete valid WebP (four quadrants: corset, lingerie, bodys, sets), then rerun the Preview build regression. The test intentionally remains strict and blocks an incomplete asset instead of weakening the check. The existing CSS expects a 2×2 atlas, so preserve that aspect/coordinate contract or update the CSS and tests together.
 
 The workflow filters now include the consolidated PR #167 base so PR #168's catalog and Preview regressions run while stacked.
+
+
+## Resolución del atlas y validación final
+
+El atlas WebP truncado fue sustituido en la rama final por un WebP completo 2×2. CI #48134308303 verificó su firma RIFF/WebP y completitud, construyó el Preview y subió un artefacto. La suite de filtro COP y panel de calidad pasó en #48134321321. El artefacto validado pesa 256,658 bytes, SHA-256 `f24c3826f7c419e90858296d45f629141cc2ecdc549effd2fc59072363a3ff74`.
+
+La suite de Preview no debe degradarse: mantiene comprobaciones para que futuros recursos truncados sean rechazados.
