@@ -96,6 +96,18 @@ assert.match(referenceCss, /homepage-demo-favorite/);
 for (const label of ['Envíos', 'Pagos', 'Compra segura', 'Atención']) {
   assert.ok(referenceJs.includes(label), 'trust strip must include ' + label);
 }
+assert.match(referenceJs, /homepage-demo-catalog-toolbar/,
+  'the demo catalog must expose a dedicated filter and sorting toolbar');
+assert.match(referenceJs, /data-demo-toolbar-category/,
+  'the demo catalog must expose category selection');
+assert.match(referenceJs, /data-demo-toolbar-sort/,
+  'the demo catalog must expose sorting choices');
+assert.match(referenceJs, /data-demo-clear-filters/,
+  'the demo catalog must expose a one-click filter reset');
+assert.match(referenceJs, /addBackToTop/,
+  'the demo catalog must expose a return-to-top action');
+assert.match(referenceCss, /homepage-demo-catalog-toolbar/);
+assert.match(referenceCss, /homepage-demo-back-to-top/);
 assert.match(referenceCss, /homepage-demo-top-nav/);
 assert.match(referenceCss, /homepage-demo-trust-strip/);
 assert.match(referenceCss, /homepage-demo-product-art--reference-3/,
