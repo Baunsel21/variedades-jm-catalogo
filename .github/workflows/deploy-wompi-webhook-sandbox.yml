@@ -43,6 +43,12 @@ jobs:
           grep -Fq 'WOMPI_PRIVATE_KEY_TEST' "$function_file"
           grep -Fq 'WOMPI_EVENT_SECRET_TEST' "$function_file"
           sha256sum "$function_file"
+      - name: Install Node.js for the Sandbox webhook safety regression
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify durable Sandbox webhook inbox acknowledgement before deploy
+        run: node tests/wompi_sandbox_webhook_inbox_durable_ack_regression.mjs
       - name: Install pinned Supabase CLI
         uses: supabase/setup-cli@v3
         with:
