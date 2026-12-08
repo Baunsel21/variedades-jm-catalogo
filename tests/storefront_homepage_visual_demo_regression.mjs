@@ -128,6 +128,8 @@ const refreshDemo = vm.runInNewContext(`(() => {
 refreshDemo();
 assert.equal(demoRenderCalls, 1, 'explicit visual-demo mode renders the local demo');
 assert.equal(rpcCalls, 0, 'the local visual demo must not call Supabase or depend on persisted homepage content');
+assert.match(js, /document\.addEventListener\('DOMContentLoaded',[\s\S]*?if \(visualDemoRequested\) \{\s*refreshStorefrontHomepage\(\);\s*return;/,
+  'the visual demo must render on DOM ready even before the catalog has loaded');
 
 let productionDemoCalls = 0;
 let productionLoadCalls = 0;
