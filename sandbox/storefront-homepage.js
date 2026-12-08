@@ -558,6 +558,101 @@
     });
   }
 
+  function renderVisualDemoHomepage() {
+    const root = node('storefrontHomepage');
+    const bannerRegion = node('homepageBannerRegion');
+    const slider = node('homepageSlider');
+    const categoryRegion = node('homepageFeaturedCategories');
+    const editorialRegion = node('homepageEditorialSections');
+    if (!root || !bannerRegion || !slider || !categoryRegion || !editorialRegion) return false;
+
+    root.classList.add('homepage-visual-demo');
+    let notice = node('homepageVisualDemoNotice');
+    if (!notice) {
+      notice = document.createElement('p');
+      notice.id = 'homepageVisualDemoNotice';
+      notice.className = 'homepage-visual-demo-notice';
+      notice.setAttribute('role', 'note');
+      notice.textContent = 'VISTA PREVIA DE DISEÑO · Sin productos, precios ni compras reales. El contenido comercial se conectará desde el administrador.';
+      root.insertBefore(notice, root.firstChild);
+    }
+
+    bannerRegion.hidden = false;
+    slider.innerHTML = `
+      <article class="homepage-slide homepage-demo-slide is-active" data-home-slide="0" role="group" aria-roledescription="slide" aria-label="Portada de Sirevya" aria-hidden="false">
+        <div class="homepage-demo-hero-art" aria-hidden="true"><span></span><i></i><b></b></div>
+        <div class="homepage-slide-shade" aria-hidden="true"></div>
+        <div class="homepage-slide-copy">
+          <span class="homepage-demo-eyebrow">SIREVYA · MODA FEMENINA</span>
+          <h2>Tu estilo,<br>nuestra pasión.</h2>
+          <p>Descubre una selección de prendas pensada para acompañarte y resaltar tu estilo.</p>
+          <button type="button" class="homepage-cta" data-home-demo-scroll="homepageFeaturedCategories">Explorar colecciones</button>
+        </div>
+        <span class="homepage-demo-hero-index" aria-hidden="true">01 / COLECCIÓN</span>
+      </article>`;
+    slider.setAttribute('aria-label', 'Portada visual de demostración');
+
+    const categories = [
+      { name: 'Corsets', art: 'corsets', note: 'Siluetas y diseños' },
+      { name: 'Cinturillas', art: 'cinturillas', note: 'Prendas de control' },
+      { name: 'Cadenas de cuerpo', art: 'cadenas', note: 'Detalles que destacan' },
+      { name: 'Camisones', art: 'camisones', note: 'Piezas para descansar' }
+    ];
+    categoryRegion.hidden = false;
+    categoryRegion.innerHTML = `
+      <div class="homepage-demo-section-intro">
+        <span class="homepage-demo-eyebrow">DESCUBRE SIREVYA</span>
+        <h2>Encuentra tu estilo</h2>
+        <p>Explora nuestras categorías principales.</p>
+      </div>
+      <div id="homepageCategoryTiles" class="homepage-demo-category-grid">
+        ${categories.map((category, index) => `
+          <button type="button" class="homepage-category-tile homepage-demo-category-tile" data-home-demo-category="${html(category.name)}">
+            <span class="homepage-demo-category-art homepage-demo-art--${html(category.art)}" role="img" aria-label="Imagen ilustrativa de ${html(category.name)}"><i aria-hidden="true"></i><b aria-hidden="true"></b></span>
+            <span class="homepage-demo-category-copy"><strong>${html(category.name)}</strong><small>${html(category.note)}</small></span>
+            <span class="homepage-demo-category-link" aria-hidden="true">Descubrir <span>→</span></span>
+          </button>`).join('')}
+      </div>
+      <p id="homepageDemoStatus" class="homepage-demo-status" role="status" aria-live="polite">Vista de diseño: las colecciones se conectarán al catálogo comercial al completar la configuración de Sandbox.</p>`;
+
+    const sections = [
+      { key: 'best_sellers', title: 'Los favoritos de la colección', eyebrow: 'DESTACADOS', description: 'Aquí aparecerán los productos más vendidos que estén publicados, disponibles y con inventario confirmado.' },
+      { key: 'promotions', title: 'Promociones especiales', eyebrow: 'OPORTUNIDADES', description: 'Las promociones se mostrarán únicamente cuando estén configuradas y vigentes en el administrador.' },
+      { key: 'special_offers', title: 'Descubre nuestras ofertas', eyebrow: 'SELECCIÓN SIREVYA', description: 'Este espacio se activará con productos reales, precios confirmados e imágenes aprobadas.' }
+    ];
+    editorialRegion.hidden = false;
+    editorialRegion.innerHTML = sections.map(section => `
+      <section id="homepage-section-${section.key}" class="homepage-editorial-section homepage-demo-editorial" data-home-section="${section.key}">
+        <div class="homepage-section-heading">
+          <div><span class="homepage-demo-eyebrow">${section.eyebrow}</span><h2>${section.title}</h2></div>
+          <span class="homepage-demo-pending-label">Por configurar</span>
+        </div>
+        <div class="homepage-demo-editorial-placeholder">
+          <span class="homepage-demo-editorial-mark" aria-hidden="true"></span>
+          <p>${section.description}</p>
+        </div>
+      </section>`).join('');
+
+    root.hidden = false;
+    if (root.dataset.homepageDemoEvents !== 'true') {
+      root.dataset.homepageDemoEvents = 'true';
+      root.addEventListener('click', event => {
+        const category = event.target?.closest?.('[data-home-demo-category]');
+        if (category) {
+          const status = node('homepageDemoStatus');
+          if (status) status.textContent = `“${category.dataset.homeDemoCategory}” es una categoría comercial existente. Su catálogo se habilitará cuando se conecte el contenido autorizado a Sandbox.`;
+          return;
+        }
+        const scroll = event.target?.closest?.('[data-home-demo-scroll]');
+        if (scroll) {
+          const target = node(scroll.dataset.homeDemoScroll);
+          if (target) scrollToElementWithStickyOffset(target);
+        }
+      });
+    }
+    return true;
+  }
+
   function renderHomepage() {
     if (!homepageConfig) return hideHomepage();
     renderBannerArea();
@@ -604,6 +699,12 @@
   }
 
   function refreshStorefrontHomepage() {
+    const visualDemoRequested = isSandboxStorefrontPage()
+      && /(?:^|[?&])visual-demo=1(?:&|$)/.test(String(window.location?.search || ''));
+    if (visualDemoRequested) {
+      renderVisualDemoHomepage();
+      return;
+    }
     if (!configPromise) configPromise = loadHomepageConfig();
     if (homepageConfig) renderHomepage();
   }
