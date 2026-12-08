@@ -256,7 +256,7 @@ button:disabled, input:disabled, select:disabled {
   flex-direction: column;
   overflow: hidden;
 }
-#cartBar .cartItems { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
+#cartBar .cartItems { min-height: 0; max-height: none !important; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
 #cartBar .cartHead, #cartBar .cartFooter { flex: 0 0 auto; }
 #cartBar .cartFooter { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
 
