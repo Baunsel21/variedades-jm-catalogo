@@ -370,4 +370,41 @@ assert.deepEqual(JSON.parse(JSON.stringify(legacyAddCollision.context.variantMem
 ]);
 assert.ok(legacyAddCollision.alerts.some(message => message.includes('combinación color/talla duplicada')));
 
+
+const transferRows = [{ dataset: { varColor: 'Rojo', varSize: 'M' }, value: '2' }];
+let transferRendered = false;
+const transferContext = vm.createContext({
+  document: { querySelectorAll(selector) {
+    return selector === '#variantEditorRows .variantAdminStock' ? transferRows : [];
+  } },
+  variantDraft: [{ color: 'Rojo', size: 'M', stock: 2, image_path: '' }],
+  variantMemory: [
+    { color: 'Sin color', size: 'M', stock: 4, image_path: 'products/synthetic/legacy-m.jpg' },
+    { color: 'Rojo', size: 'M', stock: 2, image_path: '' },
+  ],
+  variantEditorCollisionError: '',
+  collectVariantDraft() { return [{ color: 'Rojo', size: 'M', stock: 2, image_path: '' }]; },
+  prompt() { return '1'; },
+  confirm() { return true; },
+  renderVariantEditor() { transferRendered = true; },
+  updateAdminVariantTotal() {},
+  toast() {},
+  alert(message) { throw new Error(message); },
+});
+vm.runInContext([
+  extractFunction(admin, 'variantKey'),
+  extractFunction(admin, 'normalizeVariantText'),
+  extractFunction(admin, 'normalizeAdminColorName'),
+  extractFunction(admin, 'normalizeVariantHex'),
+  extractFunction(admin, 'parseVariants'),
+  extractFunction(admin, 'adminVariantHasProtectedData'),
+  extractFunction(admin, 'adminVariantKeyCollisions'),
+  extractFunction(admin, 'reassignHiddenAdminVariants'),
+].join('\n'), transferContext);
+assert.equal(transferContext.reassignHiddenAdminVariants(), true);
+assert.deepEqual(JSON.parse(JSON.stringify(transferContext.variantMemory)), [
+  { color: 'Rojo', size: 'M', stock: 6, image_path: 'products/synthetic/legacy-m.jpg' },
+], 'La reasignación explícita suma el stock y conserva la foto de la variante legacy sin color.');
+assert.equal(transferRendered, true, 'La cuadrícula se vuelve a renderizar tras reasignar.');
+
 console.log('PASS variant HEX regression: collision guards, no Map data loss, legacy mapping, stock/photo protection, HEX validation, and public swatch.');
