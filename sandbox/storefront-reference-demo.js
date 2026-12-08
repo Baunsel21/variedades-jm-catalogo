@@ -567,6 +567,8 @@
         if (search) search.value = '';
         root.dataset.demoActiveCategory = root.dataset.demoActiveCategory === category.dataset.homeDemoCategoryKey ? '' : category.dataset.homeDemoCategoryKey;
         root.dataset.demoFavoritesOnly = 'false';
+        const categorySelect = root.querySelector('[data-demo-toolbar-category]');
+        if (categorySelect) categorySelect.value = root.dataset.demoActiveCategory;
         const result = applyDemoFilters(root);
         const first = root.querySelector('.homepage-demo-product-card:not([hidden])');
         if (first && root.dataset.demoActiveCategory) first.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
