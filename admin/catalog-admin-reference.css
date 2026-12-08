@@ -81,7 +81,7 @@
   border-radius:10px;
   background:transparent;
   color:var(--sar-sidebar-muted);
-  font:650 12px/1.3 inherit;
+  font:650 12px/1.3 Inter,system-ui,sans-serif;
   text-align:left;
   text-decoration:none;
   cursor:pointer;
@@ -125,7 +125,7 @@
   border-radius:7px;
   background:transparent;
   color:#bdb6bc;
-  font:550 11px/1.3 inherit;
+  font:550 11px/1.3 Inter,system-ui,sans-serif;
   text-align:left;
   text-decoration:none;
   cursor:pointer;
@@ -150,7 +150,7 @@
   border-radius:9px;
   background:transparent;
   color:#d0c9ce;
-  font:600 11px/1.25 inherit;
+  font:600 11px/1.25 Inter,system-ui,sans-serif;
   text-align:left;
   text-decoration:none;
   cursor:pointer;
