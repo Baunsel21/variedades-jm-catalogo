@@ -183,7 +183,7 @@ assert.match(js, /button\.dataset\.homeViewMore === 'best_sellers'/);
 assert.match(js, /sort\.value = 'best_selling'/);
 assert.match(js, /button\.dataset\.homeViewMore === 'new_arrivals'/,
   'Novedades Ver más is a distinct action and does not reuse best-selling sort');
-assert.match(js, /button\.dataset\.homeViewMore === 'new_arrivals'[\s\S]*?sectionSort = 'newest'/,
+assert.match(js, /button\.dataset\.homeViewMore === 'new_arrivals'[\s\S]*?\? 'newest'/,
   'Novedades Ver más switches the catalog to its existing newest-first sort');
 assert.match(js, /'new_arrivals'/,
   'the public homepage recognizes the configured Novedades section key');
