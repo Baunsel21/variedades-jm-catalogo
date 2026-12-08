@@ -13,6 +13,7 @@ on:
       - '.github/workflows/catalog-admin-toolkit-check.yml'
   pull_request:
     branches:
+      - assist/sirevya-visual-catalog-admin-bundle-20261208
       - assist/sirevya-homepage-admin-layout-preview-20261206
     paths:
       - 'sandbox/catalog-price-filter.js'
