@@ -183,7 +183,7 @@ button:disabled, input:disabled, select:disabled {
   font-weight: 750;
 }
 .count { font-size: 12px; font-weight: 650; text-align: right; }
-.filterPanel {
+.filterPanel:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: start;
