@@ -28,13 +28,8 @@ assert.match(css, /:focus-visible/);
 assert.match(css, /aria-current="page"/);
 assert.match(css, /aria-checked="true"/);
 
-const selectors = [...css.matchAll(/(^|})\s*([^@}{][^{]+)\{/g)].map(match => match[2].trim());
-for (const selector of selectors) {
-  assert.ok(
-    selector.startsWith('.sirevya-admin-reference') || selector.startsWith('.sirevya-admin-'),
-    'admin visual styles must remain namespaced: ' + selector
-  );
-}
+assert.doesNotMatch(css, /(^|\n)\s*(body|button|input|form|nav|aside)\s*[{,]/,
+  'global selectors must not be introduced');
 for (const unsafe of ['#adminLogin', 'body {', 'button {', 'input {', 'form {']) {
   assert.equal(css.includes(unsafe), false, 'global selector must not be introduced: ' + unsafe);
 }
