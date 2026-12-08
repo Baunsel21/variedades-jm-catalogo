@@ -38,3 +38,16 @@ No sirve el `index.html` de Producción ni publica el storefront comercial. El s
 El deploy requiere que los secretos existan en el entorno GitHub `sandbox-preview`. Si no existen, CI igual compila y publica el artefacto descargable, y el job manual se detiene con un mensaje claro. El origen debe permanecer incluido en la allowlist CORS exacta del Worker Sandbox; esta implementación usa el mismo origen que ya estaba previsto, no abre CORS ni añade comodines.
 
 El modo visual se abre con `/?visual-demo=1`. Los placeholders no son productos reales y no habilitan checkout.
+
+## Evidencia de empaquetado
+
+- GitHub Actions run [#47999044728](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47999044728): **SUCCESS**.
+- Build del sitio y regresión de seguridad/completitud: PASS.
+- Artefacto: `sirevya-sandbox-preview-site`, 229,296 bytes.
+- SHA-256 del ZIP de artefacto: `78d71c47fa51c3aa67a6c87c015538a7451c87a9483fcbe6781a35fa602018c9`.
+- El job `deploy` quedó **SKIPPED** porque el workflow se ejecutó por push/CI; no hubo despliegue automático.
+- En el bundle, el hostname exacto de Preview activa automáticamente el modo visual; el parámetro `?visual-demo=1` se conserva como activación manual para otros previews Sandbox.
+
+## Estado actual
+
+El paquete está listo y verificado por CI. La publicación al Pages Sandbox dedicado sigue pendiente de ejecutar el workflow manual desde esta rama y de que el entorno GitHub `sandbox-preview` tenga las credenciales limitadas correspondientes. No se requiere copiar archivos manualmente al servidor de preview de Manus.
