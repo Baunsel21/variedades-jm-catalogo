@@ -22,8 +22,20 @@ assert.equal(adapter.filterProducts(mapped, { query: 'encaje', minPrice: 40000, 
 assert.equal(adapter.filterProducts(mapped, { favoritesOnly: true, favorites: ['7'] }).length, 1);
 assert.equal(adapter.filterProducts(mapped, { inStockOnly: true }).length, 1);
 assert.equal(adapter.formatCOP(50000), '$50.000');
+assert.equal(adapter.normalizeProduct({ id: 'decimal-1', name: 'Decimal', price: '50000.00' }).price, 50000,
+  'decimal monetary strings must not be misread as thousands separators');
+assert.equal(adapter.normalizeProduct({ id: 'locale-1', name: 'Locale', price: '$50.000' }).price, 50000,
+  'Colombian thousands separators and currency symbols must be normalized');
+assert.equal(adapter.normalizeProduct({ id: 'locale-2', name: 'Locale decimal', price: '50.000,00' }).price, 50000,
+  'mixed locale separators must be parsed without changing the amount');
 assert.equal(adapter.formatCOP(null), 'Consultar');
 assert.equal(adapter.safeImage('//evil.test/a.png'), '');
+assert.equal(adapter.safeImage('https://user:pass@cdn.example.test/image.webp'), '',
+  'HTTPS URLs with embedded credentials must be rejected');
+assert.equal(adapter.safeImage('https://'), '',
+  'malformed HTTPS URLs must be rejected');
+assert.equal(adapter.safeImage('../images/product.webp'), '../images/product.webp',
+  'relative local asset paths remain supported');
 assert.equal(adapter.safeImage('javascript:alert(1)'), '');
 assert.equal(adapter.safeImage('data:image/svg+xml;base64,PHN2Zz4='), '');
 assert.equal(adapter.safeImage('data:image/png;base64,AAAA'), 'data:image/png;base64,AAAA');
