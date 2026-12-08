@@ -41,9 +41,7 @@ assert.match(referenceJs, /addDemoHeader/,
   'the reference demo must render the brand, search, favorites and cart header');
 assert.match(referenceJs, /homepageDemoSearch/);
 assert.ok(referenceJs.includes('card.hidden = !visible'), 'demo search filters only the illustrative sample cards locally');
-  'demo search filters only the illustrative sample cards locally');
 assert.ok(referenceJs.includes('tile.hidden = !visible'), 'demo search filters the illustrative category tiles locally');
-  'demo search filters the illustrative category tiles locally');
 for (const forbidden of ['fetch(', 'localStorage', 'sessionStorage', 'sb.rpc', 'addToCart', 'checkoutConfirmBtn']) {
   assert.equal(referenceJs.includes(forbidden), false, 'the design-only demo must not invoke ' + forbidden);
 }
