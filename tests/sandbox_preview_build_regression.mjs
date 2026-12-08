@@ -13,6 +13,12 @@ const robots = read('robots.txt');
 const headers = read('_headers');
 const referenceJs = read('storefront-reference-demo.js');
 const referenceCss = read('storefront-reference-demo.css');
+const priceFilterJs = read('catalog-price-filter.js');
+const priceFilterCss = read('catalog-price-filter.css');
+const priceFilterIntegration = read('catalog-price-filter-integration.js');
+assert.equal(exists('catalog-price-filter.js'), true);
+assert.equal(exists('catalog-price-filter.css'), true);
+assert.equal(exists('catalog-price-filter-integration.js'), true);
 assert.equal(exists('assets/reference-demo/reference-hero-model.webp'), true,
   'the isolated preview must include the hero model image from the approved design reference');
 assert.equal(exists('assets/reference-demo/category-product-atlas.webp'), true,
@@ -51,6 +57,24 @@ assert.match(index, /href=["']\/storefront-reference-demo\.css["']/,
   'the isolated Sandbox visual preview must load the design-reference stylesheet');
 assert.match(index, /src=["']\/storefront-reference-demo\.js["']/,
   'the isolated Sandbox visual preview must load the reference-only demo enhancer');
+assert.match(index, /href=["']\/catalog-price-filter\.css["']/,
+  'the isolated Sandbox catalog must load the COP price filter styles');
+assert.match(index, /src=["']\/catalog-price-filter\.js["']/,
+  'the isolated Sandbox catalog must load the reusable COP price filter module');
+assert.match(index, /src=["']\/catalog-price-filter-integration\.js["']/,
+  'the isolated Sandbox catalog must load the adapter for its existing product predicate');
+assert.match(priceFilterIntegration, /environment !== 'sandbox'/,
+  'the catalog price filter adapter must refuse to mount outside the explicit Sandbox environment');
+assert.match(priceFilterIntegration, /productPublicUnitPrice/,
+  'the price filter must use the active public/promotion price from the real catalog');
+assert.match(priceFilterIntegration, /productMatchesCommercialFilters/,
+  'the price filter must compose with the existing catalog predicate instead of replacing it');
+assert.match(priceFilterIntegration, /global\.render\(\)/,
+  'a filter change must re-render the existing catalog');
+assert.doesNotMatch(priceFilterIntegration, /\bfetch\s*\(|\.rpc\s*\(|localStorage|sessionStorage/,
+  'the filter adapter must not make backend calls or store browser data');
+assert.match(priceFilterCss, /sirevya-price-filter/);
+assert.match(priceFilterJs, /SirevyaCatalogPriceFilter/);
 assert.match(referenceJs, /Moda íntima/);
 assert.match(referenceJs, /addTopNavigation/,
   'the reference demo must render the top category and editorial navigation');
