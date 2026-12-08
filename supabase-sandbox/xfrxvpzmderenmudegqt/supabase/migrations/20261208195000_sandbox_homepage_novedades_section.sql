@@ -22,7 +22,21 @@ BEGIN
     SELECT 1 FROM jsonb_array_elements(v_config->'sections') e(value)
     WHERE e.value->>'key'='new_arrivals'
   ) THEN
-    IF jsonb_array_length(v_config->'sections')<>5 THEN
+    SELECT count(*), count(DISTINCT e.value->>'key')
+    INTO v_count, v_distinct_count
+    FROM jsonb_array_elements(v_config->'sections') e(value);
+    IF v_count<>5 OR v_distinct_count<>5
+       OR EXISTS (
+         SELECT 1 FROM jsonb_array_elements(v_config->'sections') e(value)
+         WHERE e.value->>'key' NOT IN ('best_sellers','promotions','favorites','special_offers','new_arrivals')
+       )
+       OR EXISTS (
+         SELECT 1 FROM (VALUES ('best_sellers'),('promotions'),('favorites'),('special_offers'),('new_arrivals')) k(key)
+         WHERE NOT EXISTS (
+           SELECT 1 FROM jsonb_array_elements(v_config->'sections') e(value)
+           WHERE e.value->>'key'=k.key
+         )
+       ) THEN
       RAISE EXCEPTION 'SANDBOX_HOMEPAGE_NEW_ARRIVALS_PREFLIGHT_INVALID_FIVE_SECTION_CONFIG';
     END IF;
   ELSE
@@ -51,17 +65,33 @@ UPDATE public.store_settings s
 SET homepage_config=jsonb_set(
   s.homepage_config,
   '{sections}',
-  COALESCE(s.homepage_config->'sections','[]'::jsonb) ||
-    jsonb_build_array(jsonb_build_object(
-      'key','new_arrivals',
-      'title','Novedades',
-      'active',false,
-      'product_limit',8,
-      'show_view_more',true,
-      'sort_order',4,
-      'layout','rail',
-      'product_ids','[]'::jsonb
-    )),
+  (
+    SELECT jsonb_agg(
+      ranked.value || jsonb_build_object('sort_order',ranked.new_sort_order)
+      ORDER BY ranked.new_sort_order
+    )
+    FROM (
+      SELECT ordered.value,ordered.new_sort_order
+      FROM (
+        SELECT e.value,
+               row_number() OVER (
+                 ORDER BY (e.value->>'sort_order')::integer,e.value->>'key'
+               )-1 AS new_sort_order
+        FROM jsonb_array_elements(s.homepage_config->'sections') e(value)
+      ) ordered
+      UNION ALL
+      SELECT jsonb_build_object(
+        'key','new_arrivals',
+        'title','Novedades',
+        'active',false,
+        'product_limit',8,
+        'show_view_more',true,
+        'sort_order',4,
+        'layout','rail',
+        'product_ids','[]'::jsonb
+      ),4::bigint
+    ) ranked
+  ),
   true
 ),
 updated_at=now()
