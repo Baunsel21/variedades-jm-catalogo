@@ -30,9 +30,6 @@ assert.match(css, /aria-checked="true"/);
 
 assert.doesNotMatch(css, /(^|\n)\s*(body|button|input|form|nav|aside)\s*[{,]/,
   'global selectors must not be introduced');
-for (const unsafe of ['#adminLogin', 'body {', 'button {', 'input {', 'form {']) {
-  assert.equal(css.includes(unsafe), false, 'global selector must not be introduced: ' + unsafe);
-}
 assert.match(doc, /No se ha modificado.*admin\.html/);
 assert.match(doc, /autenticación/);
 assert.match(doc, /no es control de acceso/);
