@@ -19,11 +19,9 @@ BEGIN
   END IF;
 
   IF EXISTS (
-    SELECT 1
-    FROM jsonb_array_elements(v_config->'sections') e(value)
+    SELECT 1 FROM jsonb_array_elements(v_config->'sections') e(value)
     WHERE e.value->>'key'='new_arrivals'
   ) THEN
-    -- A prior manual/test application may already have added the key.
     IF jsonb_array_length(v_config->'sections')<>5 THEN
       RAISE EXCEPTION 'SANDBOX_HOMEPAGE_NEW_ARRIVALS_PREFLIGHT_INVALID_FIVE_SECTION_CONFIG';
     END IF;
@@ -31,7 +29,6 @@ BEGIN
     SELECT count(*), count(DISTINCT e.value->>'key')
     INTO v_count, v_distinct_count
     FROM jsonb_array_elements(v_config->'sections') e(value);
-
     IF v_count<>4 OR v_distinct_count<>4
        OR EXISTS (
          SELECT 1 FROM jsonb_array_elements(v_config->'sections') e(value)
@@ -226,14 +223,14 @@ BEGIN
       RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_SHAPE_INVALID' USING ERRCODE='22023';
     END IF;
     IF jsonb_typeof(v_item->'key')<>'string'
-       OR v_item->>'key' NOT IN ('best_sellers','promotions','favorites','special_offers')
+       OR v_item->>'key' NOT IN ('best_sellers','promotions','favorites','special_offers','new_arrivals')
        OR jsonb_typeof(v_item->'title')<>'string' OR char_length(v_item->>'title') NOT BETWEEN 1 AND 80
        OR jsonb_typeof(v_item->'active')<>'boolean'
        OR jsonb_typeof(v_item->'show_view_more')<>'boolean'
        OR jsonb_typeof(v_item->'product_limit')<>'number'
        OR (v_item->>'product_limit') !~ '^(1|[2-9]|1[0-2])$'
        OR jsonb_typeof(v_item->'sort_order')<>'number'
-       OR (v_item->>'sort_order') !~ '^(0|1|2|3|4)
+       OR (v_item->>'sort_order') !~ '^(0|1|2|3|4)$'
        OR jsonb_typeof(v_item->'layout')<>'string'
        OR v_item->>'layout' NOT IN ('rail','grid')
        OR jsonb_typeof(v_item->'product_ids')<>'array' THEN
@@ -260,45 +257,6 @@ BEGIN
     RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_KEYS_MUST_BE_EXACTLY_FIVE_UNIQUE_KNOWN_KEYS' USING ERRCODE='22023';
   END IF;
   IF (SELECT count(DISTINCT e.value->>'sort_order') FROM jsonb_array_elements(p_config->'sections') e(value))<>5 THEN
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_SORT_ORDER_MUST_BE_UNIQUE_CONTIGUOUS' USING ERRCODE='22023';
-  END IF;
-
-  UPDATE public.store_settings
-  SET homepage_config=p_config,updated_at=now(),updated_by=auth.uid()
-  WHERE id=1;
-  GET DIAGNOSTICS v_changed=ROW_COUNT;
-  IF v_changed<>1 THEN
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SINGLETON_ROW_MISSING' USING ERRCODE='23503';
-  END IF;
-  RETURN p_config;
-END
-$function$;
-       OR jsonb_typeof(v_item->'layout')<>'string'
-       OR v_item->>'layout' NOT IN ('rail','grid')
-       OR jsonb_typeof(v_item->'product_ids')<>'array' THEN
-      RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_FIELD_INVALID' USING ERRCODE='22023';
-    END IF;
-    FOR v_subitem IN SELECT p.value FROM jsonb_array_elements(v_item->'product_ids') p(value) LOOP
-      IF jsonb_typeof(v_subitem.value)<>'string'
-         OR (v_subitem.value#>>'{}') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-         OR NOT EXISTS (SELECT 1 FROM public.products p WHERE p.id=(v_subitem.value#>>'{}')::uuid) THEN
-        RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_PRODUCT_REFERENCE_INVALID' USING ERRCODE='22023';
-      END IF;
-    END LOOP;
-    IF (SELECT count(*) FROM jsonb_array_elements(v_item->'product_ids') p(value)) <>
-       (SELECT count(DISTINCT p.value) FROM jsonb_array_elements(v_item->'product_ids') p(value)) THEN
-      RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_PRODUCT_ID_DUPLICATE' USING ERRCODE='22023';
-    END IF;
-  END LOOP;
-  SELECT count(*),count(DISTINCT e.value->>'key') INTO v_count,v_distinct_count
-  FROM jsonb_array_elements(p_config->'sections') e(value);
-  IF v_count<>4 OR v_distinct_count<>4
-     OR EXISTS (SELECT 1 FROM (VALUES ('best_sellers'),('promotions'),('favorites'),('special_offers')) k(key)
-                WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p_config->'sections') e(value)
-                                  WHERE e.value->>'key'=k.key)) THEN
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_KEYS_MUST_BE_EXACTLY_FOUR_UNIQUE_KNOWN_KEYS' USING ERRCODE='22023';
-  END IF;
-  IF (SELECT count(DISTINCT e.value->>'sort_order') FROM jsonb_array_elements(p_config->'sections') e(value))<>4 THEN
     RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_SORT_ORDER_MUST_BE_UNIQUE_CONTIGUOUS' USING ERRCODE='22023';
   END IF;
 
