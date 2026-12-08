@@ -90,7 +90,7 @@ END
 $no_admin$;
 COMMIT;
 
--- Admin saves a complete valid configuration; each of the four section keys is present exactly once.
+-- Admin saves a complete valid configuration; each of the five section keys is present exactly once.
 BEGIN;
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -114,7 +114,8 @@ DECLARE
       {"key":"best_sellers","title":"Best sellers","active":true,"product_limit":8,"show_view_more":true,"sort_order":0,"layout":"rail","product_ids":["11111111-1111-4111-8111-111111111111"]},
       {"key":"promotions","title":"Promotions","active":false,"product_limit":6,"show_view_more":true,"sort_order":1,"layout":"grid","product_ids":[]},
       {"key":"favorites","title":"Favorites","active":true,"product_limit":4,"show_view_more":false,"sort_order":2,"layout":"rail","product_ids":["22222222-2222-4222-8222-222222222222"]},
-      {"key":"special_offers","title":"Special offers","active":true,"product_limit":3,"show_view_more":true,"sort_order":3,"layout":"grid","product_ids":[]}
+      {"key":"special_offers","title":"Special offers","active":true,"product_limit":3,"show_view_more":true,"sort_order":3,"layout":"grid","product_ids":[]},
+      {"key":"new_arrivals","title":"Novedades","active":true,"product_limit":4,"show_view_more":true,"sort_order":4,"layout":"rail","product_ids":["11111111-1111-4111-8111-111111111111"]}
     ]
   }
   $json$::jsonb;
@@ -151,11 +152,14 @@ BEGIN
      OR v_public->'slide_interval_ms'<>'7000'::jsonb
      OR jsonb_array_length(v_public->'banners')<>2
      OR jsonb_array_length(v_public->'categories')<>2
-     OR jsonb_array_length(v_public->'sections')<>3
+     OR jsonb_array_length(v_public->'sections')<>4
      OR EXISTS (SELECT 1 FROM jsonb_array_elements(v_public->'banners') x(value) WHERE x.value->'active'<>'true'::jsonb)
      OR EXISTS (SELECT 1 FROM jsonb_array_elements(v_public->'categories') x(value) WHERE x.value->'active'<>'true'::jsonb)
      OR EXISTS (SELECT 1 FROM jsonb_array_elements(v_public->'sections') x(value) WHERE x.value->'active'<>'true'::jsonb) THEN
     RAISE EXCEPTION 'TEST FAILED: public getter leaked inactive config or violated contract: %',v_public;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(v_public->'sections') e(value) WHERE e.value->>'key'='new_arrivals' AND e.value->>'title'='Novedades') THEN
+    RAISE EXCEPTION 'TEST FAILED: public getter did not expose active Novedades section';
   END IF;
   IF v_public->'categories'->0->>'category_name'<>'Category A'
      OR v_public->'categories'->1->>'category_name'<>'Category B'
