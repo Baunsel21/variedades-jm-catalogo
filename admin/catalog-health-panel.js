@@ -104,7 +104,8 @@
         label: meta.label,
         severity: meta.severity,
         product,
-        productId: cleanText(product.id ?? product.product_id ?? ''),\n        index,
+        productId: cleanText(product.id ?? product.product_id ?? ''),
+        index,
         productName: cleanText(getName(product)) || 'Producto sin nombre',
         productCode: cleanText(getCode(product))
       };
