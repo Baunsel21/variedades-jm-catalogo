@@ -183,6 +183,20 @@ DECLARE
   v_bad jsonb;
   v_blocked boolean;
 BEGIN
+  -- The five-key contract must reject an old four-section payload.
+  v_bad:=jsonb_set(v_config,'{sections}',(v_config->'sections') - 4,true);
+  v_blocked:=false;
+  BEGIN PERFORM public.admin_save_homepage_config(v_bad); EXCEPTION WHEN SQLSTATE '22023' THEN v_blocked:=true; END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'TEST FAILED: four-section homepage config was accepted after Novedades migration'; END IF;
+
+  -- Banners may link to Novedades using the same validated section-link contract.
+  v_bad:=jsonb_set(v_config,'{banners,1,link_type}',to_jsonb('section'::text),true);
+  v_bad:=jsonb_set(v_bad,'{banners,1,link_section_key}',to_jsonb('new_arrivals'::text),true);
+  IF public.admin_save_homepage_config(v_bad) IS DISTINCT FROM v_bad THEN
+    RAISE EXCEPTION 'TEST FAILED: banner could not link to Novedades section';
+  END IF;
+  PERFORM public.admin_save_homepage_config(v_config);
+
   v_bad:=jsonb_set(v_config,'{sections,0,product_ids}',jsonb_build_array('33333333-3333-4333-8333-333333333333'::text),true);
   v_blocked:=false;
   BEGIN PERFORM public.admin_save_homepage_config(v_bad); EXCEPTION WHEN SQLSTATE '22023' THEN v_blocked:=true; END;
