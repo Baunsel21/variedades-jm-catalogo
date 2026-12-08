@@ -107,3 +107,15 @@ El workflow tiene permisos contents: read, no despliega y no requiere secretos.
 ## Para Manus
 
 Revisar esta guía y los cuatro módulos/pruebas. Integrar los dos scripts externos en el lugar apropiado de las páginas que ya está trabajando, hacer la unión con los callbacks reales del proyecto y entregar evidencia E2E en Sandbox. Mantener separados los archivos nuevos y evitar reescribir la lógica ya existente.
+
+
+## Evidencia de validación
+
+HEAD de código de los dos módulos: 840b33df0770bd9d70b098113a5a64938b4c4783.
+
+- GitHub Actions PR run #48002968436 — SUCCESS.
+- Sintaxis Node 22 de ambos módulos — PASS.
+- Prueba del rango COP — PASS.
+- Prueba de auditoría de catálogo, SKU duplicados, adaptadores, filas malformadas e inmutabilidad — PASS.
+
+La validación cubre los módulos aislados. No sustituye la prueba E2E después de conectarlos a los HTML privados y públicos que Manus está preparando.
