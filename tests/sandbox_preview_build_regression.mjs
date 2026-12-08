@@ -26,7 +26,7 @@ assert.doesNotMatch(index, /\/sandbox\//,
 assert.match(index, /storefront-homepage\.js/);
 assert.match(index, /storefront-homepage\.css/);
 assert.match(homepageJs, /visual-demo=1/);
-assert.match(homepageJs, /renderVisualDemoHomepage/);
+assert.match(homepageJs, /renderVisualDemoHomepage/);\nassert.match(homepageJs, /hostname === 'sandbox-preview\\.sirevya-sandbox-preview\\.pages\\.dev'/,\n  'the isolated preview origin must open the full visual demo without a query parameter');
 assert.doesNotMatch(homepageJs, /hnlbbtnfmbnbkcgegufa/);
 assert.doesNotMatch(homepageJs, /\/sandbox\//);
 assert.match(homepageCss, /homepage-demo-category-grid/);
