@@ -62,3 +62,18 @@ The workflow filters now include the consolidated PR #167 base so PR #168's cata
 El atlas WebP truncado fue sustituido en la rama final por un WebP completo 2×2. CI #48134308303 verificó su firma RIFF/WebP y completitud, construyó el Preview y subió un artefacto. La suite de filtro COP y panel de calidad pasó en #48134321321. El artefacto validado pesa 256,658 bytes, SHA-256 `f24c3826f7c419e90858296d45f629141cc2ecdc549effd2fc59072363a3ff74`.
 
 La suite de Preview no debe degradarse: mantiene comprobaciones para que futuros recursos truncados sean rechazados.
+
+## 5. Montaje real del filtro COP en el Preview Sandbox
+
+Se añadió `sandbox/catalog-price-filter-integration.js` y el empaquetador `scripts/build_sandbox_preview.mjs` ahora incorpora el CSS, el módulo y el adaptador en el artefacto aislado.
+
+El adaptador:
+- Solo se activa con el marcador explícito `sirevya-environment=sandbox`.
+- Inserta el control en el `#filterPanel` ya existente.
+- Lee `productPublicUnitPrice(product)`, por lo que toma en cuenta la promoción vigente.
+- Envuelve el predicado existente `productMatchesCommercialFilters`; conserva todas las reglas comerciales actuales y suma el criterio de precio.
+- Vuelve a ejecutar el `render()` de catálogo en cada cambio, incluido el caso de rango inválido (fail-open) y el botón para quitar rango.
+
+La nueva prueba `tests/catalog_price_filter_integration_regression.mjs` usa un DOM simulado para verificar montaje, precio de promoción, filtrado correcto, fail-open, limpieza y desmontaje. El flujo de Preview la ejecuta antes de subir el artefacto.
+
+No se modifican `index.html`, `sandbox/index.html`, pagos, reservas, Supabase, datos ni Producción. El filtro está activo solamente en el artefacto de Preview Sandbox.
