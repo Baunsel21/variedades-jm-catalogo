@@ -810,7 +810,7 @@ body.sirevya-reference-layout .homepage-demo-slide .homepage-slide-shade {
     rgba(247,231,235,0) 82%);
 }
 body.sirevya-reference-layout .homepage-demo-category-art {
-  background-image:url('/sandbox/assets/reference-demo/category-product-atlas.webp');
+  background-image:url('/assets/reference-demo/category-product-atlas.webp');
   background-size:200% 200%;
   background-repeat:no-repeat;
 }
@@ -825,7 +825,7 @@ body.sirevya-reference-layout .homepage-demo-category-art b {
   display:none !important;
 }
 body.sirevya-reference-layout .homepage-demo-product-art {
-  background-image:url('/sandbox/assets/reference-demo/category-product-atlas.webp');
+  background-image:url('/assets/reference-demo/category-product-atlas.webp');
   background-size:200% 200%;
   background-repeat:no-repeat;
 }
