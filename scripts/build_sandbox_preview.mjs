@@ -6,6 +6,7 @@ const source = path.join(root, 'sandbox');
 const output = path.join(root, 'dist', 'sandbox-preview');
 const previewOrigin = 'https://sandbox-preview.sirevya-sandbox-preview.pages.dev';
 const blockedName = /(^\.|(^|[-_.])(admin|recovery|debug|secret|credential|private)([-_.]|$)|\.map$|\.sql$|\.env(?:\.|$))/i;
+const blockedDirectories = new Set(['functions', 'migrations', 'seeds', 'tests', 'scripts', 'node_modules', '.wrangler']);
 const textExtensions = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.txt', '.xml', '.svg', '.md']);
 
 async function exists(file) {
@@ -16,7 +17,8 @@ async function copySafeTree(from, to, relative = '') {
   const entries = await fs.readdir(from, { withFileTypes: true });
   await fs.mkdir(to, { recursive: true });
   for (const entry of entries) {
-    if (blockedName.test(entry.name)) continue;\n    if (entry.isDirectory() && blockedDirectories.has(entry.name.toLowerCase())) continue;
+    if (blockedName.test(entry.name)) continue;
+    if (entry.isDirectory() && blockedDirectories.has(entry.name.toLowerCase())) continue;
     const sourcePath = path.join(from, entry.name);
     const targetPath = path.join(to, entry.name);
     const childRelative = path.join(relative, entry.name);
@@ -32,9 +34,12 @@ async function copySafeTree(from, to, relative = '') {
     if (textExtensions.has(extension)) {
       let content = await fs.readFile(sourcePath, 'utf8');
       content = content
-        .replaceAll('/sandbox/', '/')
+        .replaceAll('https://sirevya.com.co/share-sirevya.png', previewOrigin + '/assets/homepage-demo-hero.webp')
         .replaceAll('https://sirevya.com.co/sandbox/', previewOrigin + '/')
-        .replaceAll('http://sirevya.com.co/sandbox/', previewOrigin + '/');
+        .replaceAll('http://sirevya.com.co/sandbox/', previewOrigin + '/')
+        .replaceAll('https://sirevya.com.co', previewOrigin)
+        .replaceAll('http://sirevya.com.co', previewOrigin)
+        .replaceAll('/sandbox/', '/');
       await fs.writeFile(targetPath, content, 'utf8');
     } else {
       await fs.copyFile(sourcePath, targetPath);
@@ -49,7 +54,7 @@ await fs.rm(output, { recursive: true, force: true });
 await copySafeTree(source, output);
 
 const indexPath = path.join(output, 'index.html');
-let index = await fs.readFile(indexPath, 'utf8');
+const index = await fs.readFile(indexPath, 'utf8');
 if (!/<meta\s+name=["']sirevya-environment["']\s+content=["']sandbox["']/i.test(index)) {
   throw new Error('The isolated preview must retain the explicit Sandbox environment marker');
 }
@@ -59,7 +64,6 @@ if (!/<meta\s+name=["']robots["']\s+content=["']noindex,nofollow["']/i.test(inde
 if (index.includes('/sandbox/')) {
   throw new Error('Unrewritten /sandbox/ root path remains in the preview HTML');
 }
-await fs.writeFile(indexPath, index, 'utf8');
 
 const manifestPath = path.join(output, 'manifest.webmanifest');
 if (await exists(manifestPath)) {
@@ -85,12 +89,19 @@ await fs.writeFile(path.join(output, '_headers'), [
 const files = [];
 async function collect(dir, prefix = '') {
   for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
-    const rel = path.posix.join(prefix, entry.name);
-    if (entry.isDirectory()) await collect(path.join(dir, entry.name), rel);
-    else files.push(rel);
+    const relative = path.posix.join(prefix, entry.name);
+    if (entry.isDirectory()) await collect(path.join(dir, entry.name), relative);
+    else files.push(relative);
   }
 }
 await collect(output);
+for (const relative of files) {
+  if (!textExtensions.has(path.extname(relative).toLowerCase())) continue;
+  const content = await fs.readFile(path.join(output, relative), 'utf8');
+  if (content.includes('hnlbbtnfmbnbkcgegufa') || content.includes('sirevya.com.co')) {
+    throw new Error('Production project/origin reference found in isolated preview file: ' + relative);
+  }
+}
 const required = ['index.html', 'storefront-homepage.js', 'storefront-homepage.css', 'storefront-ruby.css', 'storefront-visual-polish.css', 'manifest.webmanifest', 'robots.txt', '_headers'];
 for (const file of required) {
   if (!files.includes(file)) throw new Error('Required Sandbox preview file missing: ' + file);
