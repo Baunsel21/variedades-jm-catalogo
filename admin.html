@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#7b1730">
 <meta name="robots" content="noindex,nofollow">
-<title id="docTitle">Variedades JM • Sistema de gestión</title>
+<title id="docTitle">Sirevya • Panel administrativo</title>
 <link id="appFavicon" rel="icon" href="">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
 <style>
@@ -387,12 +387,14 @@ table th{background:#fff2f5!important;color:#6d293c!important}.tableWrap,.orderC
 @media(max-width:500px){.content{padding:12px 10px 24px}.cards,.productGrid{gap:10px}.primary,.softbtn,.iconbtn,.dangerbtn,.action{min-height:40px}.photoPreview .photoItem{width:min(104px,calc(50% - 6px))}.photoPreview .photoItem img{width:100%;height:auto;aspect-ratio:1}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
 </style>
+<link rel="stylesheet" href="./admin/catalog-admin-reference.css">
+<link rel="stylesheet" href="./admin/catalog-health-panel.css">
 </head>
 <body>
 
 <div id="loginScreen" class="loginScreen">
   <div class="loginCard">
-    <div class="loginBrand"><div class="logo">✦</div><h2>Variedades JM</h2><p class="muted">Tu negocio, organizado en un solo lugar.</p></div>
+    <div class="loginBrand"><div class="logo">S</div><h2>Sirevya</h2><p class="muted">Administración de tu tienda</p></div>
     <div id="adminLoginFields">
       <div class="field"><label>Correo<input id="email" type="email" autocomplete="username" placeholder="correo@ejemplo.com"></label></div>
       <div class="field"><label>Contraseña<input id="password" type="password" autocomplete="current-password" placeholder="Tu contraseña"></label></div>
@@ -408,7 +410,7 @@ table th{background:#fff2f5!important;color:#6d293c!important}.tableWrap,.orderC
 <div id="app" class="app hidden">
   <aside class="sidebar">
     <div class="sidebarHeader">
-      <div class="brand"><div class="logo">✦</div><div><b>Variedades JM</b><small>Gestión del negocio</small></div></div>
+      <div class="brand"><div class="logo">✦</div><div><b>Sirevya</b><small>Panel administrativo</small></div></div>
       <button class="iconbtn sidebarClose" onclick="closeSidebar()">✕ Cerrar menú</button>
     </div>
     <nav class="sidebarNav" aria-label="Navegación del administrador">
@@ -480,6 +482,12 @@ table th{background:#fff2f5!important;color:#6d293c!important}.tableWrap,.orderC
         <div class="rowBetween"><div><h2 style="margin:0">📦 Inventario</h2><p class="muted">Consulta tu stock disponible. Las unidades reservadas temporalmente no aparecen disponibles hasta que se liberen.</p></div><button class="primary" onclick="show('producto',document.querySelector('[data-view=producto]'))">＋ Nuevo producto</button></div>
         <div class="searchbar"><input id="buscar" placeholder="🔎 Buscar por código, nombre, categoría o ubicación" oninput="renderProductos()"><select id="filtroCat" style="max-width:190px" onchange="renderProductos()"><option value="">Todas las categorías</option></select><select id="filtroStock" style="max-width:170px" onchange="renderProductos()"><option value="">Todo el stock</option><option value="ok">Con stock</option><option value="low">Stock bajo</option><option value="out">Agotados</option></select></div>
         <div class="rowBetween" style="margin-bottom:10px"><span class="muted" id="inventoryCount">0 productos</span><div><button class="softbtn" onclick="setInventoryMode('cards')">▦ Tarjetas</button> <button class="softbtn" onclick="setInventoryMode('table')">☷ Tabla</button></div></div>
+        <details id="sirevyaCatalogHealthDisclosure" class="box sirevya-catalog-health-disclosure">
+          <summary><span><strong>Salud del catálogo</strong><small>Revisa la calidad de tus fichas sin modificar productos ni inventario</small></span><span class="sirevya-catalog-health-disclosure-chevron" aria-hidden="true">⌄</span></summary>
+          <div id="sirevyaCatalogHealthMount" class="sirevya-catalog-health-mount" role="region" aria-label="Revisión de calidad del catálogo">
+            <p class="muted">El panel se actualizará con los productos cargados en el inventario.</p>
+          </div>
+        </details>
         <div id="inventoryCards" class="productGrid"></div>
         <div id="inventoryTable" class="tableWrap hidden"><table><thead><tr><th>Foto</th><th>Código</th><th>Producto</th><th>Categoría</th><th>Disponible</th><th>Compra</th><th>Venta</th><th>Ganancia/unid.</th><th>Ubicación</th><th>Acciones</th></tr></thead><tbody id="tablaProductos"></tbody></table></div>
       </section>
@@ -981,7 +989,7 @@ table th{background:#fff2f5!important;color:#6d293c!important}.tableWrap,.orderC
           </div>
           <div class="box"><h3>🏪 Personalización</h3>
             <p class="muted">Cambia el nombre y el icono que aparecen en la aplicación.</p>
-            <label>Nombre del negocio<input id="businessName" placeholder="Variedades JM" maxlength="40"></label>
+            <label>Nombre del negocio<input id="businessName" placeholder="Sirevya" maxlength="40"></label>
             <label style="display:block;margin-top:10px">Icono del negocio<input id="businessIcon" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/x-icon,.png,.jpg,.jpeg,.webp,.avif,.ico"><small id="businessIconUploadStatus" class="muted" role="status" aria-live="polite"></small></label>
             <div style="margin-top:10px;display:flex;align-items:center;gap:10px"><div id="iconPreview" class="logo" style="width:72px;height:72px">✦</div><button class="primary" onclick="saveBrand()">💾 Guardar personalización</button><button class="softbtn" onclick="resetBrand()">Restaurar</button></div>
           </div>
@@ -1070,7 +1078,7 @@ let ordersActiveCategory='cod',codOrderStatusOptionsSignature='',wompiOrdersStat
 let wompiOrdersPage=1,wompiOrdersPageSize=20;
 let webOrderTrackingById=Object.create(null),webOrderTrackingRpcState='unknown',webOrderTrackingRequestToken=0,webOrderHistoryRequestToken=0,webOrderTrackingSaveToken=0,orderTrackingReturnFocus=null;
 let pedidosPage=1,pedidosPageSize=20,pedidosLoadError='',ordersFacetOptionsSignature='';
-let brandName="Variedades JM";
+let brandName="Sirevya";
 let brandIcon="";
 let brandIconPath="";
 const defaultCategories=["Cadenas","Accesorios","Zapatos","Otros","CADENAS BODY","CAMISONES","CORSET","MONEDAS COLECCIONABLES","111"];
@@ -2430,8 +2438,8 @@ function applyBrand(){
   document.querySelectorAll(".brand b").forEach(x=>x.textContent=brandName);
   document.querySelectorAll(".hero h2").forEach(x=>x.textContent="Resumen de tu negocio");
   const hs=$("heroSubtitle"); if(hs) hs.textContent="Aquí tienes una vista rápida del estado actual de "+brandName+" y sus ventas.";
-  document.querySelectorAll(".brand small").forEach(x=>x.textContent="Gestión del negocio");
-  $("docTitle").textContent=brandName+" • Sistema de gestión";
+  document.querySelectorAll(".brand small").forEach(x=>x.textContent="Panel administrativo");
+  $("docTitle").textContent=brandName+" • Panel administrativo";
   $("businessName").value=brandName;
   $("iconPreview").innerHTML=brandIcon?`<img class="brandIconImg" src="${esc(brandIcon)}" alt="">`:"✦";
   document.querySelectorAll(".logo").forEach((el,i)=>{
@@ -2463,7 +2471,7 @@ function loadAdminBrandForUser(user){
  const cachedName=localStorage.getItem(adminBrandCacheKey(userId,'name'))||'';
  const cachedIcon=localStorage.getItem(adminBrandCacheKey(userId,'icon'))||'';
  const cachedIconPath=localStorage.getItem(adminBrandCacheKey(userId,'icon_path'))||'';
- brandName=owns('jm_brand_name')?(String(metadata.jm_brand_name||'').trim()||'Variedades JM'):(String(cachedName).trim()||'Variedades JM');
+ brandName=owns('jm_brand_name')?(String(metadata.jm_brand_name||'').trim()||'Sirevya'):(String(cachedName).trim()||'Sirevya');
  if(owns('jm_brand_icon_path')){
   brandIconPath=String(metadata.jm_brand_icon_path||'').trim();
   brandIcon=brandIconPath?publicWorkerImage(brandIconPath):'';
@@ -2484,7 +2492,7 @@ function isLegacyIcoBrandFile(file){
 async function saveBrand(){
   const userId=adminSessionUserId,authEpoch=adminAuthEpoch,isCurrent=()=>adminAuthOperationStillCurrent(userId,authEpoch);
   if(!sb||!isCurrent())return false;
-  const name=$("businessName").value.trim()||"Variedades JM";
+  const name=$("businessName").value.trim()||"Sirevya";
   const file=$("businessIcon").files[0];let nextBrandIcon=brandIcon,nextBrandIconPath=brandIconPath;
   const finish=async()=>{
     if(!isCurrent())return false;
@@ -2525,10 +2533,10 @@ async function resetBrand(){
   if(!sb||!isCurrent()||!confirm("¿Restaurar el nombre e icono originales?"))return false;
   if(!isCurrent())return false;
   let updateError=null;
-  try{const {error}=await sb.auth.updateUser({data:{jm_brand_name:"Variedades JM",jm_brand_icon_path:""}});if(!isCurrent())return false;updateError=error||null}
+  try{const {error}=await sb.auth.updateUser({data:{jm_brand_name:"Sirevya",jm_brand_icon_path:""}});if(!isCurrent())return false;updateError=error||null}
   catch(error){if(!isCurrent())return false;updateError=error}
   if(!isCurrent())return false;
-  brandName="Variedades JM";brandIcon="";brandIconPath="";
+  brandName="Sirevya";brandIcon="";brandIconPath="";
   clearAdminBrandCache(userId);
   $("businessIcon").value="";const brandIconStatus=$("businessIconUploadStatus");if(brandIconStatus)brandIconStatus.textContent="";applyBrand();
   toast(updateError?"Restaurado solo en este dispositivo":"Personalización restaurada en todos tus dispositivos");
@@ -2547,8 +2555,9 @@ function lockAdminPanel(message='Tu sesión terminó. Vuelve a entrar.'){
  ['orderTrackingCarrier','orderTrackingNumber','orderTrackingUrl','orderTrackingHistoryList'].forEach(id=>{const field=$(id);if(field)field.textContent='';if(field&&'value'in field)field.value='';});
  const trackingSaveButton=$('orderTrackingSave');if(trackingSaveButton)trackingSaveButton.disabled=false;
  adminSessionAuthorized=false;adminSessionUserId='';adminPasswordRecoveryMode=false;
+ document.body.classList.remove('sirevya-admin-reference-legacy');
  updateWompiApprovedRecoveryControl();
- brandName='Variedades JM';brandIcon='';brandIconPath='';
+ brandName='Sirevya';brandIcon='';brandIconPath='';
  if(typeof clearLegacyAdminBrandCache==='function')clearLegacyAdminBrandCache();
  if(typeof applyBrand==='function')applyBrand();
  $("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");
@@ -2830,6 +2839,7 @@ async function startApp(){
   if(confirmedUserError||!confirmedUser||confirmedUser.id!==user.id){lockAdminPanel('La cuenta cambió durante la validación. Inicia sesión nuevamente.');await sb.auth.signOut({scope:'local'});return}
   $('retryLogout').classList.add('hidden');
   adminSessionAuthorized=true;adminSessionUserId=user.id;
+  document.body.classList.add('sirevya-admin-reference-legacy');
   updateWompiApprovedRecoveryControl();
   refreshTelegramTestButton();
   $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
@@ -2876,7 +2886,7 @@ function show(id,btn){
  document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));$(id).classList.add("active");
  document.querySelectorAll(".navbtn[data-view]").forEach(x=>x.classList.remove("active"));if(btn)btn.classList.add("active");
  const titles={inicio:"Inicio",inventario:"Inventario",producto:editingId?"Editar producto":"Nuevo producto",ventas:"Ventas",pedidos:"Pedidos",clientes:"Clientes",proveedores:"Proveedores",reportes:"Reportes",gastos:"Gastos",movimientos:"Movimientos",config:"Configuración",csvPreview:"Importación CSV · vista previa"};
- $("pageTitle").textContent=titles[id]||"Variedades JM";
+ $("pageTitle").textContent=titles[id]||"Sirevya";
  if(id==="ventas"){refreshSalePreview();renderVentaCatalogo();}
  if(id==="pedidos"){cargarPedidos();}
  if(id==="clientes")void loadAdminDeferredModule('clients');
@@ -5400,11 +5410,11 @@ function renderSaleVariantSelector(){
 async function compartirProducto(id){
  const p=productos.find(x=>String(x.id)===String(id));
  if(!p)return;
- const text=`Variedades JM 👋\n\n📦 ${p.name}\n🔖 Código: ${p.code}\n🏷️ Categoría: ${p.category||"Producto"}\n💰 Precio: ${money(p.sale_price)}\n${availableQuantity(p)>0?"✅ Disponible":"❌ Agotado"}`;
+ const text=`Sirevya 👋\n\n📦 ${p.name}\n🔖 Código: ${p.code}\n🏷️ Categoría: ${p.category||"Producto"}\n💰 Precio: ${money(p.sale_price)}\n${availableQuantity(p)>0?"✅ Disponible":"❌ Agotado"}`;
  const publicUrl=new URL("https://sirevya.com.co/");publicUrl.searchParams.set("producto",String(p.id));const url=publicUrl.href;
  try{
    if(navigator.share){
-     await navigator.share({title:`${p.name} — Variedades JM`,text,url});
+     await navigator.share({title:`${p.name} — Sirevya`,text,url});
      return;
    }
  }catch(e){
@@ -5716,7 +5726,7 @@ function reciboVenta(id){
  const v=ventas.find(x=>x.id===id);if(!v)return;
  const total=Number(v.quantity)*Number(v.sale_price),gain=Number(v.quantity)*(Number(v.sale_price)-Number(v.cost_price));
  const w=window.open("","_blank","width=480,height=650");if(!w)return;
- w.document.write(`<html><head><title>Recibo ${esc(v.product_code)}</title><style>body{font-family:Arial;padding:25px;color:#222}h1{text-align:center}hr{border:0;border-top:1px dashed #aaa;margin:20px 0}.r{display:flex;justify-content:space-between;margin:10px 0}.total{font-size:24px;font-weight:bold}</style></head><body><h1>Variedades JM</h1><p style="text-align:center">Comprobante de venta</p><hr><div class="r"><b>Producto</b><span>${esc(v.product_code)}</span></div><div class="r"><span>${esc(v.product_name)}</span><span>${v.quantity} × ${money(v.sale_price)}</span></div><div class="r"><b>Fecha</b><span>${v.sale_date}</span></div><hr><div class="r total"><span>TOTAL</span><span>${money(total)}</span></div><p>Ganancia estimada: ${money(gain)}</p><hr><p style="text-align:center">Gracias por tu compra ❤️</p><script>window.print()<\/script></body></html>`);w.document.close();
+ w.document.write(`<html><head><title>Recibo ${esc(v.product_code)}</title><style>body{font-family:Arial;padding:25px;color:#222}h1{text-align:center}hr{border:0;border-top:1px dashed #aaa;margin:20px 0}.r{display:flex;justify-content:space-between;margin:10px 0}.total{font-size:24px;font-weight:bold}</style></head><body><h1>Sirevya</h1><p style="text-align:center">Comprobante de venta</p><hr><div class="r"><b>Producto</b><span>${esc(v.product_code)}</span></div><div class="r"><span>${esc(v.product_name)}</span><span>${v.quantity} × ${money(v.sale_price)}</span></div><div class="r"><b>Fecha</b><span>${v.sale_date}</span></div><hr><div class="r total"><span>TOTAL</span><span>${money(total)}</span></div><p>Ganancia estimada: ${money(gain)}</p><hr><p style="text-align:center">Gracias por tu compra ❤️</p><script>window.print()<\/script></body></html>`);w.document.close();
 }
 function isValidAdminReportDate(value){
  const key=String(value||'').trim(),match=key.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!match)return false;
@@ -6748,6 +6758,8 @@ window.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('seasonalP
 
 </script>
 <script src="./storefront-homepage-admin.js"></script>
+<script src="./admin/catalog-health-panel.js"></script>
+<script src="./admin/catalog-health-admin-integration.js"></script>
 <script type="module" src="./scripts/admin_csv_preview.mjs"></script>
 </body>
 </html>

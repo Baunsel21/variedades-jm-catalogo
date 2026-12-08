@@ -9,6 +9,7 @@ const index = read('index.html');
 const manifest = JSON.parse(read('manifest.webmanifest'));
 const homepageJs = read('storefront-homepage.js');
 const homepageCss = read('storefront-homepage.css');
+const unifiedCss = read('storefront-unified-experience.css');
 const robots = read('robots.txt');
 const headers = read('_headers');
 const referenceJs = read('storefront-reference-demo.js');
@@ -19,6 +20,7 @@ const priceFilterIntegration = read('catalog-price-filter-integration.js');
 assert.equal(exists('catalog-price-filter.js'), true);
 assert.equal(exists('catalog-price-filter.css'), true);
 assert.equal(exists('catalog-price-filter-integration.js'), true);
+assert.equal(exists('storefront-unified-experience.css'), true, 'the isolated preview must include the shared footer and order-confirmation theme');
 assert.equal(exists('assets/reference-demo/reference-hero-model.webp'), true,
   'the isolated preview must include the hero model image from the approved design reference');
 assert.equal(exists('assets/reference-demo/category-product-atlas.webp'), true,
@@ -55,6 +57,16 @@ assert.doesNotMatch(index, /\/sandbox\//,
 assert.match(index, /storefront-homepage\.js/);
 assert.match(index, /href=["']\/storefront-reference-demo\.css["']/,
   'the isolated Sandbox visual preview must load the design-reference stylesheet');
+assert.match(index, /href=["']\/storefront-unified-experience\.css["']/,
+  'the isolated preview must load the same final visual layer as the full Sandbox storefront');
+assert.ok(index.indexOf('storefront-unified-experience.css') > index.indexOf('storefront-ruby.css'),
+  'the unified visual layer must load after the Ruby design tokens');
+for (const selector of ['#contactanos.footer', '#contactanos .footerFeature', '#orderSuccess .orderSuccessBox', '#orderSuccess .orderSuccessBox button']) {
+  assert.ok(unifiedCss.includes(selector), 'unified storefront CSS must cover ' + selector);
+}
+assert.match(unifiedCss, /--sirevya-ruby:\s*#7b1730/);
+assert.match(unifiedCss, /@media \(max-width: 760px\)/);
+
 assert.match(index, /src=["']\/storefront-reference-demo\.js["']/,
   'the isolated Sandbox visual preview must load the reference-only demo enhancer');
 assert.match(index, /href=["']\/catalog-price-filter\.css["']/,

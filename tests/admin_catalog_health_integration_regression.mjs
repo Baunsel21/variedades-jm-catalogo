@@ -17,6 +17,7 @@ class FakeElement {
     this.ownerDocument = ownerDocument;
     this.children = [];
     this.attributes = new Map();
+    this.dataset = Object.create(null);
     this.listeners = new Map();
     this.classList = new FakeClassList();
     this.parentNode = null;

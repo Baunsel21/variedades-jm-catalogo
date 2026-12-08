@@ -799,3 +799,168 @@ body.sirevya-admin-reference-legacy .sidebarOverlay { background:rgba(24,15,19,.
     padding-left:13px;
   }
 }
+
+/* Compact disclosure host for the read-only inventory quality panel. */
+body.sirevya-admin-reference-legacy .sirevya-catalog-health-disclosure {
+  margin: 0 0 15px;
+  padding: 0;
+  overflow: hidden;
+  border-color: var(--sar-border);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--sar-shadow);
+}
+body.sirevya-admin-reference-legacy .sirevya-catalog-health-disclosure > summary {
+  display: flex;
+  min-height: 60px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--sar-ink);
+}
+body.sirevya-admin-reference-legacy .sirevya-catalog-health-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+body.sirevya-admin-reference-legacy .sirevya-catalog-health-disclosure > summary > span:first-child {
+  display: grid;
+  gap: 3px;
+}
+body.sirevya-admin-reference-legacy .sirevya-catalog-health-disclosure > summary strong {
+  color: var(--sar-ruby);
+  font-size: 13px;
+}
+body.sirevya-admin-reference-legacy .sirevya-catalog-health-disclosure > summary small {
+  color: var(--sar-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+body.sirevya-admin-reference-legacy .sirevya-catalog-health-disclosure-chevron {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  margin-left: auto;
+  border: 1px solid var(--sar-border);
+  border-radius: 50%;
+  color: var(--sar-ruby);
+  transition: transform .16s ease;
+}
+body.sirevya-admin-reference-legacy .sirevya-catalog-health-disclosure[open] .sirevya-catalog-health-disclosure-chevron {
+  transform: rotate(180deg);
+}
+.sirevya-catalog-health-mount {
+  padding: 0 14px 15px;
+}
+#loginScreen {
+  background: radial-gradient(circle at top, #f8eaf0 0%, #f7f6f7 58%, #fff 100%) !important;
+}
+#loginScreen .loginCard {
+  border-color: #ece4e7;
+  border-radius: 22px;
+  box-shadow: 0 18px 50px rgba(91,16,36,.10);
+}
+#loginScreen .loginBrand h2 {
+  color: #7b1730;
+  font: 700 29px/1.08 Georgia, "Times New Roman", serif;
+}
+#loginScreen .loginBrand .logo {
+  border-color: #e8d5dc;
+  background: #7b1730;
+  color: #fff;
+}
+#loginScreen .primary {
+  border-color: #7b1730;
+  background: #7b1730;
+  box-shadow: 0 6px 16px rgba(123,23,48,.16);
+}
+#loginScreen .primary:hover { background: #5b1024; }
+
+/* Shared tokens are inherited by the dynamically rendered homepage configurator. */
+body.sirevya-admin-reference-legacy {
+  --bg: #f8f4f6;
+  --surface: #ffffff;
+  --surface2: #fff6f8;
+  --text: #2b2830;
+  --muted: #716c73;
+  --primary: #7b1730;
+  --primary2: #a43a56;
+  --border: #ece4e7;
+  --danger: #b4233d;
+  --success: #287a54;
+  --shadow: 0 10px 30px rgba(51,20,31,.08);
+  --radius: 16px;
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-header h2 {
+  color: var(--sar-ruby);
+  font: 700 24px/1.1 Georgia, "Times New Roman", serif;
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-toolbar {
+  border-color: var(--sar-border);
+  border-radius: 15px;
+  background: #fff8fa;
+  box-shadow: none;
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-card {
+  border-color: var(--sar-border);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(60,24,38,.045);
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-card-head h3 {
+  color: var(--sar-ruby);
+  font: 700 15px/1.25 Georgia, "Times New Roman", serif;
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-field {
+  color: #62545c;
+  font-weight: 700;
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-field input:not([type="checkbox"]):not([type="file"]),
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-field select {
+  min-height: 41px;
+  border-color: var(--sar-border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--sar-ink);
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-field :where(input,select):focus-visible {
+  border-color: var(--sar-ruby);
+  outline: 3px solid rgba(123,23,48,.12);
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-help {
+  color: var(--sar-muted);
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-upload {
+  padding: 12px;
+  border: 1px dashed #d9bac5;
+  border-radius: 12px;
+  background: #fff9fb;
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-preview {
+  border: 1px solid #ead8df;
+  background: #fff9fb;
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-product-row,
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-preview-item {
+  border-color: var(--sar-border);
+  border-radius: 11px;
+  background: #fff;
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-empty {
+  border-color: #ddc2cc;
+  background: #fffafb;
+  color: var(--sar-muted);
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-label {
+  color: #5c4650;
+}
+@media (max-width: 760px) {
+  body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-card {
+    padding: 12px;
+  }
+  body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-toolbar {
+    gap: 8px;
+  }
+}

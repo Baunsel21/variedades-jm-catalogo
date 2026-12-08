@@ -12,7 +12,15 @@ Entregar a Manus un sistema visual reutilizable que acerque el administrador a l
 - \`tests/admin_reference_css_regression.mjs\`: controles de contrato visual.
 - \`.github/workflows/admin-reference-css-check.yml\`: verificación aislada.
 
-No se ha modificado \`admin.html\`, \`admin.js\`, autenticación, persistencia, importación CSV, inventario, Wompi ni Supabase.
+En la rama unificada, la integración se realizó en admin.html con un cambio visual acotado: se carga el CSS namespaced y la clase legacy se activa únicamente después de validar sesión y rol. No se cambia la autenticación ni la persistencia.
+
+## Integración aplicada
+
+La rama unificada carga este CSS desde `admin.html`. La clase `sirevya-admin-reference-legacy` se añade solo después de que `startApp()` confirma la sesión y `is_store_admin()`; `lockAdminPanel()` la retira al cerrar o invalidar la sesión.
+
+El editor de portada renderizado por `storefront-homepage-admin.js` hereda los mismos tokens rubí/blush (`--primary`, `--surface`, `--border`, `--text`) y recibe reglas namespaced para tarjetas, formularios, cargas, vista previa y estados móviles; su lógica de persistencia y validación no se duplica.
+
+El panel de salud también está montado dentro de Inventario. Es de solo lectura, analiza el array `productos` ya cargado por el administrador y abre `editarProducto()` al revisar una incidencia; no realiza consultas propias ni cambia registros.
 
 ## Integración segura
 

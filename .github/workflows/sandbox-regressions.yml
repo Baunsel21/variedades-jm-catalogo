@@ -2,7 +2,7 @@ name: Sirevya Sandbox regressions
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, assist/sirevya-final-image-quality-20261208]
     paths:
       - 'sandbox/**'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
@@ -17,6 +17,15 @@ on:
       - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
       - 'admin.html'
+      - 'admin/**'
+      - 'docs/SIREVYA_ADMIN_REFERENCE_KIT_20261208.md'
+      - 'scripts/build_sandbox_preview.mjs'
+      - 'tests/admin_catalog_health_module_regression.mjs'
+      - 'tests/admin_catalog_health_integration_regression.mjs'
+      - 'tests/admin_catalog_health_root_admin_regression.mjs'
+      - 'tests/admin_reference_css_regression.mjs'
+      - 'tests/sandbox_preview_build_regression.mjs'
+      - 'tests/sandbox_unified_storefront_visual_contract_regression.mjs'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
       - 'supabase/functions/telegram-dispatch/**'
       - 'supabase/migrations/**'
@@ -94,6 +103,15 @@ on:
       - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
       - 'admin.html'
+      - 'admin/**'
+      - 'docs/SIREVYA_ADMIN_REFERENCE_KIT_20261208.md'
+      - 'scripts/build_sandbox_preview.mjs'
+      - 'tests/admin_catalog_health_module_regression.mjs'
+      - 'tests/admin_catalog_health_integration_regression.mjs'
+      - 'tests/admin_catalog_health_root_admin_regression.mjs'
+      - 'tests/admin_reference_css_regression.mjs'
+      - 'tests/sandbox_preview_build_regression.mjs'
+      - 'tests/sandbox_unified_storefront_visual_contract_regression.mjs'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
       - 'supabase/functions/telegram-dispatch/**'
       - 'supabase/migrations/**'
@@ -187,6 +205,18 @@ jobs:
         run: node tests/wompi_attempt_retry_webhook_regression.mjs
       - name: Wompi expiry reconciler identity guard
         run: node tests/wompi_expiry_reconciler_regression.mjs
+      - name: Admin catalog health analysis module
+        run: node tests/admin_catalog_health_module_regression.mjs
+      - name: Admin catalog health Sandbox integration
+        run: node tests/admin_catalog_health_integration_regression.mjs
+      - name: Admin catalog health authenticated root integration
+        run: node tests/admin_catalog_health_root_admin_regression.mjs
+      - name: Admin Ruby visual kit contract
+        run: node tests/admin_reference_css_regression.mjs
+      - name: Unified storefront visual contract
+        run: node tests/sandbox_unified_storefront_visual_contract_regression.mjs
+      - name: Build and verify isolated Sandbox visual preview
+        run: node scripts/build_sandbox_preview.mjs && node tests/sandbox_preview_build_regression.mjs
       - name: Sandbox Wompi admin panel isolation
         run: node tests/sandbox_wompi_admin_panel_isolation_regression.mjs
       - name: Admin Wompi Sandbox transaction-read regression
