@@ -1,6 +1,6 @@
 # Sirevya — lee aquí primero
 
-Última actualización verificada: 7 de diciembre de 2026 (Colombia).
+Última actualización verificada: 8 de diciembre de 2026 (Colombia).
 
 ## Si vienes de una conversación nueva
 
@@ -21,15 +21,15 @@ El CONTEXTO MAESTRO es la fuente canónica de objetivos, decisiones, arquitectur
 - PR principal: [#159 — Draft](https://github.com/Baunsel21/variedades-jm-catalogo/pull/159), abierto, no fusionado.
 - Rama: `assist/sirevya-homepage-admin-layout-preview-20261206`.
 - Base: `integrate/sirevya-unified-closure-20261203`.
-- HEAD remoto verificado al iniciar esta continuación: `07ffae6aa14ecf18ee740a5f2366e061a11041ca`; la rama y el worktree estaban limpios.
-- GitHub Actions para ese SHA remoto: **5/5 PASS**, incluido [el workflow R2](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47743099595). El ajuste de manifiestos descrito aquí aún no se ha publicado ni tiene CI remoto nuevo.
+- HEAD remoto verificado al cierre de esta continuación: `192e07ea9ecbec3494ed7180adb2b272c41626d7` (código/seed y pruebas visuales; el HEAD puede avanzar con documentación posterior).
+- GitHub Actions para el HEAD `192e07e`: **PASS** en [PR #47996151944](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47996151944), [push #47996144739](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47996144739) y [R2 #47996152027](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47996152027). Incluyen la regresión de preview visual, seed de categorías, validador general y SQL scratch de portada.
 - PR Android separado: [#160 — Draft](https://github.com/Baunsel21/variedades-jm-catalogo/pull/160), base `main`. Se solapa con #159 en `admin.html`; no integrar ambos acumulativamente.
 
 ## Hecho y verificado
 
 - Portada dinámica Sandbox: Hero imagen/video, categorías destacadas y secciones Más vendidos, Promociones, Favoritos y Ofertas especiales.
-- Modo de previsualización visual local para Sandbox (`/sandbox/?visual-demo=1`): Hero, categorías comerciales existentes, tarjetas editoriales de demostración y bloques pendientes; no consulta RPC ni muestra productos/precios/checkout ficticios. Oculta el catálogo técnico vacío únicamente en ese modo.
-- Metadatos de categorías creados en Sandbox para Corset, Cinturilla, Cadena de cuerpo y Camisones, en el mismo orden comercial observado. Solo nombres/orden; no se copiaron productos, imágenes, inventario ni precios. Seed reproducible: `supabase-sandbox/xfrxvpzmderenmudegqt/seeds/20261208_homepage_demo_categories.sql`.
+- Modo de previsualización visual local para Sandbox (`/sandbox/?visual-demo=1`): Hero con fondo WebP editorial original `sandbox/assets/homepage-demo-hero.webp`, cuatro categorías, 9 tarjetas de demostración y bloques Más vendidos/Promociones/Ofertas especiales; no consulta RPC ni muestra productos/precios/checkout ficticios. Oculta el catálogo técnico vacío y el carrito únicamente en ese modo.
+- Metadatos de categorías creados en Sandbox para Corset (id 8), Cinturilla (id 7), Cadena de cuerpo (id 5) y Camisones (id 6), en ese orden; `Sandbox` técnica queda al final del orden comercial (sort_order 0). Solo nombres/orden; no se copiaron productos, imágenes, inventario ni precios. Seed reproducible: `supabase-sandbox/xfrxvpzmderenmudegqt/seeds/20261208_homepage_demo_categories.sql`.
 - Estilo boutique blanco/carbón/rojo rubí; WhatsApp conserva verde.
 - Catálogo simplificado: nombre, precio y corazón; sin carrito individual ni referencia interna visible.
 - Drawer móvil centrado en categorías, sin estrellas decorativas ni accesos duplicados; filtros reales permanecen en el panel del catálogo (fuera del drawer).
@@ -54,6 +54,7 @@ El CONTEXTO MAESTRO es la fuente canónica de objetivos, decisiones, arquitectur
 6. Crear preview realmente aislado por origen, no solo `/sandbox/` en el mismo origen.
 7. Cargar contenido comercial real aprobado; no mostrar SKU sintéticos ni inventar productos/promociones.
 8. Actualizar el staging del Preview temporal desde el HEAD vigente de PR #159 para que se pueda abrir `/sandbox/?visual-demo=1`; la ruta demo está versionada y probada, pero aún no se ha demostrado que el proceso temporal de Manus esté sirviendo esta revisión.
+9. Sustituir el fondo editorial y las ilustraciones de demo por fotografías de producto/campaña aprobadas desde el panel; las tarjetas de muestra no son inventario real.
 
 ## Límites
 
