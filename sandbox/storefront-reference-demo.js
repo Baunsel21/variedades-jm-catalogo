@@ -15,6 +15,33 @@
     node.replaceChildren(document.createTextNode(first), document.createElement('br'), document.createTextNode(second));
   }
 
+  function addTopNavigation(root) {
+    if (!root || root.querySelector('.homepage-demo-top-nav')) return;
+    const nav = document.createElement('nav');
+    nav.className = 'homepage-demo-top-nav';
+    nav.setAttribute('aria-label', 'Navegación de la portada');
+    nav.innerHTML = [
+      '<button type="button" class="homepage-demo-category-jump" data-demo-top-target="homepageFeaturedCategories"><span aria-hidden="true">☰</span> Categorías</button>',
+      '<div class="homepage-demo-top-links">',
+      '<button type="button" data-demo-top-target="homepageSlider" aria-current="page">Inicio</button>',
+      '<button type="button" data-demo-top-target="homepage-section-new_arrivals">Novedades</button>',
+      '<button type="button" data-demo-top-target="homepage-section-promotions">Promociones</button>',
+      '<button type="button" data-demo-top-target="homepage-section-special_offers">Ofertas</button>',
+      '</div>'
+    ].join('');
+    root.insertBefore(nav, root.firstChild);
+    nav.addEventListener('click', event => {
+      const button = event.target.closest('[data-demo-top-target]');
+      if (!button) return;
+      const target = document.getElementById(button.dataset.demoTopTarget);
+      if (target) target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      nav.querySelectorAll('[data-demo-top-target]').forEach(item => {
+        item.removeAttribute('aria-current');
+      });
+      button.setAttribute('aria-current', 'page');
+    });
+  }
+
   function addTrustStrip(root, bannerRegion) {
     if (!root || !bannerRegion || root.querySelector('.homepage-demo-trust-strip')) return;
     const strip = document.createElement('section');
@@ -118,6 +145,8 @@
     if (root.dataset.referenceLayoutApplied === 'true') return;
     root.dataset.referenceLayoutApplied = 'true';
     document.body.classList.add('sirevya-reference-layout');
+
+    addTopNavigation(root);
 
     const hero = root.querySelector('.homepage-demo-slide');
     if (hero) {
