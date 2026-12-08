@@ -41,13 +41,13 @@ assert.match(referenceJs, /addDemoHeader/,
   'the reference demo must render the brand, search, favorites and cart header');
 assert.match(referenceJs, /homepageDemoSearch/);
 assert.match(referenceJs, /updateDemoTicker/);
-assert.match(referenceJs, /reference-hero-model\\.webp/);
-assert.match(referenceJs, /replaceChildren\\(\\.\\.\\.lines\\.map/);
+assert.ok(referenceJs.includes('reference-hero-model.webp'), 'the demo hero uses the supplied reference model crop');
+assert.ok(referenceJs.includes('sequence.replaceChildren(...lines.map'), 'the demo ticker is replaced with safe reference copy');
 assert.match(referenceCss, /homepage-demo-header-search/);
 assert.match(referenceCss, /homepage-demo-header-actions/);
-assert.match(referenceCss, /category-product-atlas\\.webp/);
+assert.ok(referenceCss.includes('category-product-atlas.webp'), 'category and product cards use the reference image atlas');
 assert.match(referenceCss, /background-position:100% 100%/);
-assert.match(referenceCss, /body\\.sirevya-homepage-demo-mode \\.top/);assert.match(referenceJs, /addTrustStrip/,
+assert.ok(referenceCss.includes('body.sirevya-homepage-demo-mode .top'), 'the original catalog header is hidden only in visual demo mode');
   'the reference demo must render the four store-service benefits');
 assert.match(referenceJs, /addDemoFavorites/,
   'demo product cards must provide working local wishlist controls');
