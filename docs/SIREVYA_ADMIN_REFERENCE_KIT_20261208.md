@@ -18,6 +18,8 @@ En la rama unificada, la integración se realizó en admin.html con un cambio vi
 
 La rama unificada carga este CSS desde `admin.html`. La clase `sirevya-admin-reference-legacy` se añade solo después de que `startApp()` confirma la sesión y `is_store_admin()`; `lockAdminPanel()` la retira al cerrar o invalidar la sesión.
 
+El editor de portada renderizado por `storefront-homepage-admin.js` hereda los mismos tokens rubí/blush (`--primary`, `--surface`, `--border`, `--text`) y recibe reglas namespaced para tarjetas, formularios, cargas, vista previa y estados móviles; su lógica de persistencia y validación no se duplica.
+
 El panel de salud también está montado dentro de Inventario. Es de solo lectura, analiza el array `productos` ya cargado por el administrador y abre `editarProducto()` al revisar una incidencia; no realiza consultas propias ni cambia registros.
 
 ## Integración segura
