@@ -57,6 +57,30 @@ const custom = api.analyze([{ id: 'x', title: 'Item', key: 'K1', amount: 12000, 
 });
 assert.equal(custom.healthy, 1, 'data-shape adapters allow safe integration with the existing administrator model');
 
+const stringImageAdapter = api.analyze([{ id: 'y', name: 'Bodys', code: 'B-1', sale_price: 35000, category: 'BODYS' }], {
+  getImageUrls: () => '/media/bodys.webp',
+  getStock: () => 1
+});
+assert.equal(stringImageAdapter.healthy, 1,
+  'a single image URL supplied by the host adapter is accepted');
+
+const malformed = api.analyze([{ id: 'z' }], {
+  getName: () => { throw new Error('bad product name'); },
+  getCode: () => { throw new Error('bad product code'); },
+  getPrice: () => { throw new Error('bad price'); },
+  getCategory: () => { throw new Error('bad category'); },
+  getImageUrls: () => { throw new Error('bad media'); },
+  getStock: () => { throw new Error('bad stock'); }
+});
+assert.equal(malformed.total, 1,
+  'one malformed product must not abort the whole audit');
+assert.equal(malformed.counts.missing_name, 1);
+assert.equal(malformed.counts.missing_code, 1);
+assert.equal(malformed.counts.invalid_price, 1);
+assert.equal(malformed.counts.missing_category, 1);
+assert.equal(malformed.counts.missing_image, 1);
+assert.equal(malformed.unknownStock, 1);
+
 assert.doesNotMatch(source, /\bfetch\s*\(|\.rpc\s*\(|localStorage|sessionStorage|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM/i,
   'the catalog health module must remain read-only and must not call backend or browser storage APIs');
 assert.match(source, /Revisión de calidad de solo lectura/);
