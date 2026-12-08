@@ -182,7 +182,7 @@
       healthy,
       needsReview: productIssueCount,
       issueCount: issues.length,
-      healthPercent: rows.length ? Math.round((healthy / rows.length) * 100) : 100,
+      healthPercent: rows.length ? Math.round((healthy / rows.length) * 100) : null,
       productsWithStock,
       inStock,
       outOfStock,
@@ -221,7 +221,7 @@
       );
       const score = make(document, 'div', 'sirevya-catalog-health-score');
       score.append(
-        make(document, 'strong', '', report.healthPercent + '%'),
+        make(document, 'strong', '', report.healthPercent === null ? '—' : report.healthPercent + '%'),
         make(document, 'span', '', 'registros completos')
       );
       header.append(heading, score);
