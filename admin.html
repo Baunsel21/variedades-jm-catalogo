@@ -4665,11 +4665,11 @@ function addAdminColorVariants(list,colorName,sizes,value){const name=String(col
 function adminColorHasStock(list,colorName){const key=normalizeAdminColorName(colorName);return parseVariants(list).some(v=>normalizeAdminColorName(v.color)===key&&Number(v.stock)>0)}
 function adminColorHasPhoto(list,colorName){const key=normalizeAdminColorName(colorName);return parseVariants(list).some(v=>normalizeAdminColorName(v.color)===key&&!!String(v.image_path||'').trim())||[...variantPhotoPreparedFiles.values()].some(entry=>normalizeAdminColorName(entry.color)===key)}
 function adminColorHasHex(list,colorName){const key=normalizeAdminColorName(colorName);return parseVariants(list).some(v=>normalizeAdminColorName(v.color)===key&&!!normalizeVariantHex(v.color_hex))}
-function hiddenAdminVariantsWithData(memory,current){const visible=new Set(parseVariants(current).map(v=>variantKey(v.color,v.size)));return parseVariants(memory).filter(v=>!visible.has(variantKey(v.color,v.size))&&adminVariantHasProtectedData(v))}
+function hiddenAdminVariantsWithData(memory,current){const visible=new Set(parseVariants(current).map(v=>variantKey(v.color,v.size))),visibleUncoloredSizes=new Set(parseVariants(current).filter(v=>!String(v.color||'').trim()||normalizeAdminColorName(v.color)==='sin color').map(v=>normalizeVariantText(v.size)));return parseVariants(memory).filter(v=>{const key=variantKey(v.color,v.size),sameUncolored=!String(v.color||'').trim()||normalizeAdminColorName(v.color)==='sin color';return !visible.has(key)&&!(sameUncolored&&visibleUncoloredSizes.has(normalizeVariantText(v.size)))&&adminVariantHasProtectedData(v)})}
 function uncoloredAdminVariants(list){return parseVariants(list).filter(v=>!String(v.color||'').trim()||normalizeAdminColorName(v.color)==='sin color')}
 function uncoloredAdminVariantsHaveDuplicateSizes(list){const sizes=new Set();for(const v of uncoloredAdminVariants(list)){const key=normalizeVariantText(v.size);if(sizes.has(key))return true;sizes.add(key)}return false}
 function adminVariantHasProtectedData(v){return Number(v?.stock)>0||!!String(v?.image_path||'').trim()||!!normalizeVariantHex(v?.color_hex)}
-function adminVariantKeyCollisions(list){const seen=new Set(),duplicates=new Set();for(const v of parseVariants(list)){const key=variantKey(v.color,v.size);if(seen.has(key))duplicates.add(key);else seen.add(key)}return [...duplicates]}
+function adminVariantKeyCollisions(list){const seen=new Set(),duplicates=new Set();for(const v of parseVariants(list)){const uncolored=!String(v.color||'').trim()||normalizeAdminColorName(v.color)==='sin color',key=variantKey(uncolored?'':v.color,v.size);if(seen.has(key))duplicates.add(key);else seen.add(key)}return [...duplicates]}
 function adminVariantCollisionMessage(){return 'Se detectaron combinaciones de color/talla duplicadas en los datos guardados. El editor bloqueó la edición para evitar fusionar o perder stock, fotos o HEX. Usa “Resolver duplicadas” para asignar cada fila a un color de forma explícita.'}
  function repairAdminVariantConflicts(){
   const source=parseVariants(variantMemory.length?variantMemory:variantDraft),colors=readAdminColors();
@@ -4969,7 +4969,8 @@ function collectVariantDraft(){
  // o cambiar tallas. Si el usuario vuelve a marcarlo antes de guardar, recupera stock/foto.
  const memory=new Map(source.map(x=>[variantKey(x.color,x.size),x]));
  current.forEach(v=>{
-   const key=variantKey(v.color,v.size),old=memory.get(key);
+   const key=variantKey(v.color,v.size),old=memory.get(key)||(!String(v.color||'').trim()?memory.get(variantKey('Sin color',v.size)):null);
+   if(!String(v.color||'').trim())memory.delete(variantKey('Sin color',v.size));
    memory.set(key,{...old,...v,image_path:v.image_path||old?.image_path||''});
  });
  variantMemory=[...memory.values()];
