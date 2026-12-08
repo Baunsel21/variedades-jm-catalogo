@@ -62,10 +62,10 @@ if (!/<meta\s+name=["']robots["']\s+content=["']noindex,nofollow["']/i.test(inde
   throw new Error('The isolated preview must remain noindex,nofollow');
 }
 // Keep browser chrome and the PWA manifest aligned with the approved Sirevya ruby identity.
-if (!/<meta\\s+name=["']theme-color["']\\s+content=["']#[0-9a-f]{3,8}["']/i.test(index)) {
+if (!/<meta\s+name=["']theme-color["']\s+content=["']#[0-9a-f]{3,8}["']/i.test(index)) {
   throw new Error('The Sandbox HTML must declare a theme-color meta tag');
 }
-index = index.replace(/(<meta\\s+name=["']theme-color["']\\s+content=["'])#[0-9a-f]{3,8}(["'])/i, '$1#7b1730$2');
+index = index.replace(/(<meta\s+name=["']theme-color["']\s+content=["'])#[0-9a-f]{3,8}(["'])/i, '$1#7b1730$2');
 await fs.writeFile(indexPath, index, 'utf8');
 
 if (index.includes('/sandbox/')) {
