@@ -83,6 +83,10 @@
     root.querySelectorAll('.homepage-demo-product-list').forEach(list => {
       const first = list.querySelector('.homepage-demo-product-card');
       if (!first) return;
+      Array.from(list.children).forEach((card, index) => {
+        const art = card.querySelector('.homepage-demo-product-art');
+        if (art) art.className = 'homepage-demo-product-art homepage-demo-product-art--reference-' + index;
+      });
       while (list.children.length < 4) {
         const cloneIndex = list.children.length;
         const clone = first.cloneNode(true);
