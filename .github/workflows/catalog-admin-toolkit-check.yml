@@ -1,0 +1,50 @@
+name: Sirevya catalog admin toolkit checks
+
+on:
+  push:
+    branches:
+      - assist/sirevya-catalog-admin-toolkit-20261208
+    paths:
+      - 'sandbox/catalog-price-filter.js'
+      - 'admin/catalog-health-panel.js'
+      - 'tests/catalog_price_filter_module_regression.mjs'
+      - 'tests/admin_catalog_health_module_regression.mjs'
+      - '.github/workflows/catalog-admin-toolkit-check.yml'
+  pull_request:
+    branches:
+      - assist/sirevya-homepage-admin-layout-preview-20261206
+    paths:
+      - 'sandbox/catalog-price-filter.js'
+      - 'admin/catalog-health-panel.js'
+      - 'tests/catalog_price_filter_module_regression.mjs'
+      - 'tests/admin_catalog_health_module_regression.mjs'
+      - '.github/workflows/catalog-admin-toolkit-check.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sirevya-catalog-admin-toolkit-\${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  catalog-module-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check standalone module syntax
+        run: |
+          node --check sandbox/catalog-price-filter.js
+          node --check admin/catalog-health-panel.js
+      - name: Run COP price filter regression
+        run: node tests/catalog_price_filter_module_regression.mjs
+      - name: Run read-only catalog health regression
+        run: node tests/admin_catalog_health_module_regression.mjs
