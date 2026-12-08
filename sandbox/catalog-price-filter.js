@@ -140,10 +140,8 @@
 
       function updateStatus() {
         const range = getRange();
-        minimumInput.setAttribute('aria-invalid', String(Number.isNaN(minimum)));
-        maximumInput.setAttribute('aria-invalid', String(Number.isNaN(maximum)));
-        minimumInput.setAttribute('aria-invalid', String(!valid && minimum !== null));
-        maximumInput.setAttribute('aria-invalid', String(!valid && maximum !== null));
+        minimumInput.setAttribute('aria-invalid', String(Number.isNaN(minimum) || (!valid && minimum !== null)));
+        maximumInput.setAttribute('aria-invalid', String(Number.isNaN(maximum) || (!valid && maximum !== null)));
         clear.hidden = !range.active;
         if (!range.valid) {
           status.textContent = 'El precio mínimo no puede superar el máximo. Ajusta el rango para filtrar.';
