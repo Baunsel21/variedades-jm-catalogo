@@ -78,7 +78,7 @@ const layoutPreviewText = flattenPreviewText(layoutPreviewRoot);
 assert.match(layoutPreviewText, /Mapa visual de la portada · DEMO/, 'the local editor preview must show the complete homepage layout guide');
 assert.match(layoutPreviewText, /Imagen para escritorio y móvil/, 'the guide must reserve a responsive Hero slot');
 assert.match(layoutPreviewText, /Categorías destacadas/, 'the guide must show the featured categories area');
-for (const label of ['Más vendidos', 'Promociones', 'Favoritos', 'Ofertas especiales']) {
+for (const label of ['Más vendidos', 'Promociones', 'Favoritos', 'Ofertas especiales', 'Novedades']) {
   assert.ok(layoutPreviewText.includes(label), `the guide must include the ${label} section`);
 }
 assert.match(layoutPreviewText, /Los bloques de ejemplo no se publican/, 'the guide must clearly identify placeholders as non-published demo content');
