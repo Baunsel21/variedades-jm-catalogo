@@ -31,7 +31,7 @@ function element() {
     listeners: {},
     classList: { values: new Set(), add(value) { this.values.add(value); } },
     setAttribute(name, value) { this.attributes[name] = value; },
-    insertBefore(child) { this.inserted = child; },
+    insertBefore(child) { this.inserted = child; if (child?.id) elements[child.id] = child; },
     addEventListener(name, callback) { this.listeners[name] = callback; }
   };
 }
@@ -57,7 +57,6 @@ const sandboxDocument = {
   getElementById(id) { return elements[id] || null; },
   createElement() { return element(); }
 };
-let insertedDemo = false;
 const sandboxContext = vm.createContext({
   document: sandboxDocument,
   window: { location: { search: '?visual-demo=1' } },
