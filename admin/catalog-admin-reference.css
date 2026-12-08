@@ -877,3 +877,90 @@ body.sirevya-admin-reference-legacy .sirevya-catalog-health-disclosure[open] .si
   box-shadow: 0 6px 16px rgba(123,23,48,.16);
 }
 #loginScreen .primary:hover { background: #5b1024; }
+
+/* Shared tokens are inherited by the dynamically rendered homepage configurator. */
+body.sirevya-admin-reference-legacy {
+  --bg: #f8f4f6;
+  --surface: #ffffff;
+  --surface2: #fff6f8;
+  --text: #2b2830;
+  --muted: #716c73;
+  --primary: #7b1730;
+  --primary2: #a43a56;
+  --border: #ece4e7;
+  --danger: #b4233d;
+  --success: #287a54;
+  --shadow: 0 10px 30px rgba(51,20,31,.08);
+  --radius: 16px;
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-header h2 {
+  color: var(--sar-ruby);
+  font: 700 24px/1.1 Georgia, "Times New Roman", serif;
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-toolbar {
+  border-color: var(--sar-border);
+  border-radius: 15px;
+  background: #fff8fa;
+  box-shadow: none;
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-card {
+  border-color: var(--sar-border);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(60,24,38,.045);
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-card-head h3 {
+  color: var(--sar-ruby);
+  font: 700 15px/1.25 Georgia, "Times New Roman", serif;
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-field {
+  color: #62545c;
+  font-weight: 700;
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-field input:not([type="checkbox"]):not([type="file"]),
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-field select {
+  min-height: 41px;
+  border-color: var(--sar-border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--sar-ink);
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-field :where(input,select):focus-visible {
+  border-color: var(--sar-ruby);
+  outline: 3px solid rgba(123,23,48,.12);
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-help {
+  color: var(--sar-muted);
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-upload {
+  padding: 12px;
+  border: 1px dashed #d9bac5;
+  border-radius: 12px;
+  background: #fff9fb;
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-preview {
+  border: 1px solid #ead8df;
+  background: #fff9fb;
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-product-row,
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-preview-item {
+  border-color: var(--sar-border);
+  border-radius: 11px;
+  background: #fff;
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-empty {
+  border-color: #ddc2cc;
+  background: #fffafb;
+  color: var(--sar-muted);
+}
+body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-label {
+  color: #5c4650;
+}
+@media (max-width: 760px) {
+  body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-card {
+    padding: 12px;
+  }
+  body.sirevya-admin-reference-legacy #storefrontHomepageAdmin .homepage-admin-toolbar {
+    gap: 8px;
+  }
+}
