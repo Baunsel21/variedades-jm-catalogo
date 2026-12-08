@@ -69,3 +69,41 @@ CI #48127192693: **SUCCESS**. Esta regresión valida el contrato del CSS namespa
 
 - PR #165 actual HEAD: `3801eb54fb1d241ddb16ed765a7710637cf817f3`; última prueba de bundle: #48127938409 SUCCESS.
 - PR #166 actual HEAD: `016509646c0667794742103c785d1c6f4701170c`; última prueba CSS: #48127828288 SUCCESS.
+
+
+## PR consolidada de entrega para Manus
+
+Se creó una rama/PR única para evitar que Manus tenga que integrar las ramas auxiliares una por una:
+
+- **PR #167:** [Consolidate Sirevya Preview, catalog and admin reference toolkits](https://github.com/Baunsel21/variedades-jm-catalogo/pull/167)
+- Rama: `assist/sirevya-visual-catalog-admin-bundle-20261208`
+- HEAD de la consolidación: `4c2f754cb86fc90f591618d04ad4b2eead3dabde`
+- Base: `assist/sirevya-homepage-admin-layout-preview-20261206` (PR #159)
+- Cambios: 22 archivos; no modifica `admin.html`.
+- Integra como ancestros #162 y #165 más los 8 archivos de #164 y 4 archivos de #166. Conserva la guía central y las pruebas.
+
+Validación ejecutada directamente sobre PR #167:
+- Run #48128767857 — Preview build **SUCCESS**, deploy **SKIPPED**.
+- Run #48128768347 — filtro COP y panel de salud de catálogo **SUCCESS**.
+- Run #48128767994 — CSS de referencia del administrador **SUCCESS**.
+- Artefacto Preview: 257,104 bytes, SHA-256 `909e045d394896fa1d54cd2098c406d2d703566a293f0414e9d2b1a924e37c42`.
+
+Instrucción para Manus: integrar PR #167 como una unidad en su rama de trabajo #159, preservar las 82 rutas locales reportadas y resolver solo los hunks de `admin.html` frente a su implementación Android. No volver a portar cada rama fuente por separado ni repetir estas tres suites mientras no cambien sus archivos.
+
+
+## Hardening funcional adicional — PR apilada después de #167
+
+Rama: `assist/sirevya-functional-hardening-20261208`. Contiene:
+- Fix del filtro COP: al pasar de un rango válido a uno inválido, vuelve a avisar al catálogo para que renderice en modo fail-open y restituya productos en pantalla.
+- Panel de salud: agrega métricas superiores para nombre faltante y referencia/SKU faltante (ya detectados en la lista de incidencias).
+- Test del paquete: verifica la firma RIFF/WebP y longitud completa de los dos recursos gráficos del Preview.
+
+Guía: `docs/SIREVYA_FUNCTIONAL_HARDENING_20261208.md`.
+Pruebas ampliadas: `tests/catalog_price_filter_module_regression.mjs`, `tests/admin_catalog_health_module_regression.mjs` y `tests/sandbox_preview_build_regression.mjs`.
+
+PR #168 se apila sobre la rama de PR #167; no reemplaza ni cambia los archivos privados del administrador. Esperar sus workflows antes de integrar.
+
+
+### Bloqueo de publicación encontrado por la nueva prueba de integridad
+
+El asset `sandbox/assets/reference-demo/category-product-atlas.webp` está incompleto: el RIFF declara aproximadamente 12.7 KB, pero el archivo tiene aproximadamente 5.7 KB. La suite lo detectó y detuvo correctamente el empaquetado. **No publicar Preview hasta que Manus sustituya el atlas por un WebP completo 2×2** (corset, lencería, bodys y conjuntos) y vuelva a ejecutar la suite. No debilitar la aserción ni quitar el test. La imagen hero compañera sí declara un tamaño compatible. Ver `docs/SIREVYA_FUNCTIONAL_HARDENING_20261208.md`.
