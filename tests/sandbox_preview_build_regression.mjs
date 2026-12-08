@@ -11,6 +11,8 @@ const homepageJs = read('storefront-homepage.js');
 const homepageCss = read('storefront-homepage.css');
 const robots = read('robots.txt');
 const headers = read('_headers');
+const referenceJs = read('storefront-reference-demo.js');
+const referenceCss = read('storefront-reference-demo.css');
 
 assert.match(index, /name=["']sirevya-environment["'] content=["']sandbox["']/i);
 assert.match(index, /name=["']robots["'] content=["']noindex,nofollow["']/i);
@@ -23,6 +25,24 @@ assert.doesNotMatch(index, /sirevya\.com\.co/,
 assert.doesNotMatch(index, /\/sandbox\//,
   'root-deployed preview must not retain stale /sandbox/ paths');
 assert.match(index, /storefront-homepage\.js/);
+assert.match(index, /href=["']\\/storefront-reference-demo\\.css["']/,
+  'the isolated Sandbox visual preview must load the design-reference stylesheet');
+assert.match(index, /src=["']\\/storefront-reference-demo\\.js["']/,
+  'the isolated Sandbox visual preview must load the reference-only demo enhancer');
+assert.match(referenceJs, /Moda íntima/);
+for (const label of ['Corsets', 'Lencería', 'Bodys', 'Conjuntos', 'Novedades']) {
+  assert.ok(referenceJs.includes(label), 'reference demo must include ' + label);
+}
+assert.match(referenceJs, /isSandboxDemo/);
+assert.match(referenceJs, /marker !== 'sandbox'/,
+  'the demo enhancer must refuse to run outside the explicit Sandbox marker');
+assert.match(referenceCss, /body\\.sirevya-reference-layout/);
+assert.match(referenceCss, /#7b1730/);
+assert.match(referenceCss, /@media \\(max-width: 760px\\)/,
+  'reference styling must include a mobile layout');
+assert.match(referenceCss, /prefers-reduced-motion: reduce/);
+assert.doesNotMatch(referenceJs, /\\$\\s?\\d|Pagar pedido|Comprar ahora|checkout/,
+  'the reference preview must not invent prices or purchase actions');
 assert.match(index, /storefront-homepage\.css/);
 assert.match(homepageJs, /visual-demo=1/, 'the visual demo remains explicitly query-addressable');
 assert.match(homepageJs, /renderVisualDemoHomepage/);
