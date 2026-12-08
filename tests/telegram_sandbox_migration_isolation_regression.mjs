@@ -25,7 +25,9 @@ const workflow = readFileSync(join(root, ".github", "workflows", "sandbox-regres
 assert.match(workflow, /supabase-sandbox\/\*\*/m);
 assert.match(workflow, /node tests\/telegram_sandbox_migration_isolation_regression\.mjs/);
 assert.match(workflow, /tests\/run_telegram_sandbox_migration_postgres17_scratch\.sh/);
-assert.match(workflow, /pull_request:\n    branches: \[main\]/);
+const pullRequestBranches = workflow.match(/pull_request:\n    branches: \[(.*?)\]/)?.[1] ?? '';
+assert.deepEqual(pullRequestBranches.split(/,\s*/), ['main', 'assist/sirevya-final-image-quality-20261208'],
+  'Sandbox regressions may also target the exact visual integration stack base; deployment branch guards remain unchanged.');
 assert.match(workflow, /push:\n    branches: \[main\]/);
 const pushPaths = workflow.match(/\n  push:\n([\s\S]*?)\n\npermissions:/)?.[1] ?? "";
 for (const path of [
