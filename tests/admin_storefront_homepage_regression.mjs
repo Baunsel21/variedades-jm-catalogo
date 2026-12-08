@@ -140,7 +140,7 @@ const normalizeSlideInterval = vm.runInNewContext(`(${extractFunction(editor, 'n
 const saveSlideInterval = vm.runInNewContext(`(${extractFunction(editor, 'saveSlideInterval')})`, {
   SLIDE_INTERVAL_OPTIONS: intervalOptions
 });
-const sectionKeys = ['best_sellers', 'promotions', 'favorites', 'special_offers'];
+const sectionKeys = ['best_sellers', 'promotions', 'favorites', 'special_offers', 'new_arrivals'];
 const normalizeContext = {
   SECTION_KEYS: sectionKeys,
   LINK_TYPES: ['none', 'catalog', 'product', 'category', 'section', 'url'],
