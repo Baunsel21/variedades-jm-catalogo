@@ -160,7 +160,7 @@ for (const relative of files) {
     throw new Error('Production project/origin reference found in isolated preview file: ' + relative);
   }
 }
-const required = ['index.html', 'storefront-homepage.js', 'storefront-homepage.css', 'storefront-ruby.css', 'storefront-visual-polish.css', 'storefront-reference-demo.css', 'storefront-reference-demo.js', 'catalog-price-filter.css', 'catalog-price-filter.js', 'catalog-price-filter-integration.js', 'assets/reference-demo/reference-hero-model.webp', 'assets/reference-demo/category-product-atlas.webp', 'manifest.webmanifest', 'robots.txt', '_headers'];
+const required = ['index.html', 'storefront-homepage.js', 'storefront-homepage.css', 'storefront-ruby.css', 'storefront-visual-polish.css', 'storefront-unified-experience.css', 'storefront-reference-demo.css', 'storefront-reference-demo.js', 'catalog-price-filter.css', 'catalog-price-filter.js', 'catalog-price-filter-integration.js', 'assets/reference-demo/reference-hero-model.webp', 'assets/reference-demo/category-product-atlas.webp', 'manifest.webmanifest', 'robots.txt', '_headers'];
 for (const file of required) {
   if (!files.includes(file)) throw new Error('Required Sandbox preview file missing: ' + file);
 }
