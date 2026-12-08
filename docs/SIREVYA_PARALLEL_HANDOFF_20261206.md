@@ -528,3 +528,82 @@ No fusionar PRs, desplegar Pages/Cloudflare, aplicar migraciones remotas, tocar 
 
 ### Límites
 Auditoría de solo lectura; no se ejecutaron writes, deploys, compras, envíos de Telegram ni cambios de secretos. No se tocó Producción. Los pendientes externos son Worker/PUT-DELETE real, administrador privado, prueba Android, contenido comercial aprobado, prueba PSE controlada y conciliación Wompi histórica.
+
+
+## Continuación autónoma de ChatGPT — 08-dic-2026 (portada visual y metadatos Sandbox)
+
+Esta sección registra cambios añadidos después del handoff anterior, manteniendo los archivos privados/locales de Manus intactos.
+
+### Cambios de código en PR #159
+
+1. **Modo visual aislado de portada** — `sandbox/storefront-homepage.js`
+   - Se agregó `renderVisualDemoHomepage()` para previsualizar el diseño mediante `/sandbox/?visual-demo=1`.
+   - La activación exige el marcador Sandbox y un parámetro explícito; Production no puede ejecutar el modo.
+   - Renderiza directamente al cargar el DOM, sin esperar los datos del catálogo ni llamar RPC/Supabase.
+   - Hero editorial, mosaicos para Corsets, Cinturillas, Cadenas de cuerpo y Camisones, y tres secciones: Más vendidos, Promociones y Ofertas especiales.
+   - Cada sección muestra tres tarjetas skeleton identificadas como producto/fotografía/precio pendientes. No crea SKU, UUID, precio, stock, descuento ni botón de compra.
+   - No se muestra una sección permanente de Favoritos en esta demo.
+
+2. **Aislamiento del cascarón vacío** — `sandbox/storefront-homepage.css`
+   - Solo con el modo demo se ocultan catálogo técnico, pestaña Sandbox, contador 0, filtro, búsqueda, menú, carrito y accesos de compra.
+   - Se conserva el pie, la información de contacto y la asesoría.
+   - No cambia el catálogo normal al quitar el parámetro.
+
+3. **Arte editorial Hero**
+   - Se incorporó `sandbox/assets/homepage-demo-hero.webp`, fondo editorial original optimizado (1000 px, ~17 KB): satén rubí, perlas y mármol claro; no contiene producto, modelo, texto ni precio.
+   - El texto comercial permanece en HTML editable; la imagen mantiene el fallback accesible existente si no carga.
+   - Es un recurso de demostración, no reemplaza las fotografías/campañas reales aprobadas para publicación.
+
+4. **Pruebas**
+   - Nuevo `tests/storefront_homepage_visual_demo_regression.mjs`: Sandbox-only, no RPC, DOM ready independiente del catálogo, categorías, nueve skeleton cards, sin precio/checkout, shell vacío oculto, CSS responsive y reduced-motion, asset Hero y fallback accesible.
+   - Nuevo `tests/sandbox_homepage_category_seed_regression.mjs`: valida el seed idempotente, orden definido, categoría-only, y que no entre a la ruta de migraciones Production.
+   - `.github/workflows/homepage-admin-layout-preview-check.yml` ejecuta ambas pruebas además del resto del gate existente.
+
+### Datos verificados y preparación de Sandbox
+
+Consulta de solo lectura:
+- Producción conserva 90 productos en cuatro categorías (CORSET 53, CINTURILLA 13, CADENA DE CUERPO 22, CAMISONES 2). No se copiaron registros comerciales.
+- Sandbox conserva dos SKU sintéticos Wompi en la categoría técnica `Sandbox`; ambos siguen excluidos de la experiencia comercial.
+- La configuración persistida `store_settings.homepage_config` permanece sin banners, sin categorías editoriales y con secciones editoriales desactivadas. La demo no escribe esa configuración.
+
+Se añadieron solo cuatro filas de nombres a `public.categories` del proyecto Sandbox y se ordenaron así:
+- id 8 — CORSET — sort_order 100
+- id 7 — CINTURILLA — sort_order 200
+- id 5 — CADENA DE CUERPO — sort_order 300
+- id 6 — CAMISONES — sort_order 400
+- id 1 — Sandbox (técnica) — sort_order 0
+
+No se copiaron imágenes, productos, precios, inventario, costos, clientes, pedidos, ventas ni movimientos. Se agregó el seed reproducible y exclusivamente Sandbox:
+`supabase-sandbox/xfrxvpzmderenmudegqt/seeds/20261208_homepage_demo_categories.sql`
+No es migración y no debe moverse a `supabase/migrations`.
+
+### Validación
+
+HEAD de código probado: `192e07ea9ecbec3494ed7180adb2b272c41626d7`.
+
+- Push #47996144739 — SUCCESS.
+- PR #47996151944 — SUCCESS; ambos jobs `homepage-admin-regression` y `homepage-sql-scratch` terminaron correctamente. Incluye el test visual demo, seed de categorías y `node scripts/validate.mjs`.
+- R2 Sandbox lifecycle #47996152027 — SUCCESS.
+
+Los commits documentales posteriores no modifican la lógica probada; cualquier cambio de código posterior requiere nueva CI.
+
+### No solapamiento con Manus
+
+No se modificaron:
+- `admin.html`, `sandbox/index.html`, `index.html`
+- `storefront-homepage-admin.js`
+- HTML privados `sandbox/admin.sandbox-test.html` / `sandbox/index.sandbox.html` que Manus mantiene localmente
+- `scripts/validate.mjs` ni los archivos reservados en el handoff anterior
+- checkout/Wompi/webhooks/inventario/Telegram, migraciones de negocio, secretos, R2 Worker, DNS, Pages ni Producción.
+
+Archivos tocados por esta continuación: renderer público de portada, CSS de portada, dos pruebas nuevas, workflow de portada, documentación de continuidad, seed exclusivamente Sandbox y el asset Hero de demo.
+
+### Próximo paso para Manus (sin repetir auditorías)
+
+1. Actualizar los 12 archivos de staging del Preview temporal desde el HEAD vigente de PR #159 y abrir `/sandbox/?visual-demo=1` para la revisión visual.
+2. Entregar la URL exacta y la sesión del panel administrativo privado del puerto 4173.
+3. Comprobar desde el administrador autenticado que se ven las cuatro categorías de Sandbox, que se puede elegir/reordenar mosaicos y guardar/leer configuración.
+4. Cargar desde el panel las fotografías comerciales reales aprobadas y reemplazar el fondo editorial demo antes de publicación.
+5. Continuar solo con las verificaciones externas pendientes: R2 PUT/DELETE autenticado y prueba física Android.
+
+PR #159 permanece Draft, sin merge ni publicación. Producción no fue modificada.
