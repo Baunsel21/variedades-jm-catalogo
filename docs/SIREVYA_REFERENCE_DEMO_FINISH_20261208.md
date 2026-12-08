@@ -23,7 +23,7 @@ La lógica verifica el marcador meta sirevya-environment=sandbox y el origen de 
 - Categorías de referencia: Corsets, Lencería, Bodys y Conjuntos.
 - Barra de navegación de secciones: Más vendidos, Promociones, Novedades y Ofertas.
 - Nueva sección de Novedades en estado ilustrativo.
-- Cuatro tarjetas de muestra por bloque, sin SKU, precio o acciones de compra.
+- Cuatro tarjetas de muestra por bloque con tratamientos visuales distintos, sin SKU, precio o acciones de compra.
 - Ajustes de escritorio/móvil, foco visible y movimiento reducido.
 - El panel administrativo y sus HTML permanecen intactos; el editor original de portada se conserva.
 
@@ -33,7 +33,7 @@ Las tarjetas e ilustraciones son placeholders. No son fotografías de inventario
 
 ## Validación
 
-El empaquetador verifica que los dos archivos existan, que queden incluidos en el bundle y que el HTML aislado los cargue. La regresión del empaquetado verifica los textos, CSS rubí, responsive y que no se añadan precios ni compra. El workflow que valida esta mejora es el de PR #162.
+El empaquetador verifica que los dos archivos existan, que queden incluidos en el bundle y que el HTML aislado los cargue. La regresión también verifica navegación superior, franja de confianza y las cuatro variaciones de tarjeta. La regresión del empaquetado verifica los textos, CSS rubí, responsive y que no se añadan precios ni compra. El workflow que valida esta mejora es el de PR #162.
 
 ## Seguridad
 
