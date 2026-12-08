@@ -29,7 +29,7 @@ El CONTEXTO MAESTRO es la fuente canónica de objetivos, decisiones, arquitectur
 
 - Portada dinámica Sandbox: Hero imagen/video, categorías destacadas y secciones Más vendidos, Promociones, Favoritos y Ofertas especiales.
 - Modo de previsualización visual local para Sandbox (`/sandbox/?visual-demo=1`): Hero con fondo WebP editorial original `sandbox/assets/homepage-demo-hero.webp`, cuatro categorías, 9 tarjetas de demostración y bloques Más vendidos/Promociones/Ofertas especiales; no consulta RPC ni muestra productos/precios/checkout ficticios. Oculta el catálogo técnico vacío y el carrito únicamente en ese modo.
-- Metadatos de categorías creados en Sandbox para Corset (id 8), Cinturilla (id 7), Cadena de cuerpo (id 5) y Camisones (id 6), en ese orden; `Sandbox` técnica queda al final del orden comercial (sort_order 0). Solo nombres/orden; no se copiaron productos, imágenes, inventario ni precios. Seed reproducible: `supabase-sandbox/xfrxvpzmderenmudegqt/seeds/20261208_homepage_demo_categories.sql`.
+- Metadatos de categorías creados en Sandbox para Corset (id 8, sort_order 100), Cinturilla (id 7, sort_order 200), Cadena de cuerpo (id 5, sort_order 300) y Camisones (id 6, sort_order 400). La categoría técnica `Sandbox` se conserva aparte con sort_order 0. Solo nombres/orden; no se copiaron productos, imágenes, inventario ni precios. Seed reproducible: `supabase-sandbox/xfrxvpzmderenmudegqt/seeds/20261208_homepage_demo_categories.sql`.
 - Estilo boutique blanco/carbón/rojo rubí; WhatsApp conserva verde.
 - Catálogo simplificado: nombre, precio y corazón; sin carrito individual ni referencia interna visible.
 - Drawer móvil centrado en categorías, sin estrellas decorativas ni accesos duplicados; filtros reales permanecen en el panel del catálogo (fuera del drawer).
@@ -40,9 +40,9 @@ El CONTEXTO MAESTRO es la fuente canónica de objetivos, decisiones, arquitectur
 - Worker R2 Sandbox y migración de guard/lock versionados en la rama; las regresiones de Worker y PostgreSQL 17 scratch cubren concurrencia, referencias, leases, permisos y fallos fail-closed.
 - Worker `sirevya-images-sandbox` desplegado exclusivamente en Sandbox: versión 2 `74272adf-4abf-495c-a756-2802cd295520`, 100% de tráfico; el módulo activo coincide byte por byte (23.049 bytes, SHA-256 `6b37fcfe1b218e82b851f96a7a78b8139ba301c2d3c89fafb44f2b88fb147342`). `/health` respondió 200 con el proyecto y bucket Sandbox.
 - El Worker restringe CORS al origen exacto de Preview (preflight permitido 204; origen parecido rechazado 403); la ruta administrativa exacta exige autenticación (401 sin token) y una ruta parecida se rechaza (405).
-- El editor de portada ya carga y guarda mediante RPC administrativas autenticadas, vuelve a leer la configuración persistida y compara el resultado antes de confirmar. La vista previa local incluye mapa DEMO no publicable.
+- El módulo del editor de portada y los RPC administrativos están implementados; el código vuelve a leer la configuración persistida y compara el resultado antes de confirmar. La vista previa local incluye mapa DEMO no publicable. Falta E2E en el HTML privado autenticado que Manus mantiene fuera del repositorio.
 - Mejoras posteriores: control de filtros real en el catálogo, corazones de favoritos y marca WhatsApp corregidos, fallbacks accesibles de imágenes rotas/ausentes, drawer móvil con `aria-pressed` y retorno de foco.
-- CI remoto verificado en HEAD `07ffae6`: 5/5 checks aprobados, incluidos los gates de portada y la regresión R2.
+- CI remoto verificado en HEAD de código `12af4385c2ee997217bb80a794eb7ac0537ab9a6`: push #47997304417 y PR #47997312551 SUCCESS (homepage-admin-regression y homepage-sql-scratch); R2 Sandbox #47997312585 SUCCESS. Incluye el seed de categorías validado con PostgreSQL 17 scratch.
 
 ## Pendientes reales — no declarar el proyecto terminado
 
@@ -72,7 +72,7 @@ Usar Manus 2.0. Antes de tocar nada, leer CONTEXTO MAESTRO y BITÁCORA, verifica
 - No aparecieron HTTP 402 en los logs consultados de las últimas 24 h; ambos proyectos están saludables. El panel no expone a esta sesión el consumo mensual exacto de egress, Edge Functions o Realtime; revisar Usage Dashboard y cualquier aviso/grace period anterior.
 - Telegram Producción: enabled/ready, 70 enviados, 2 dead, última entrega 29-nov; Sandbox disabled y outbox vacío. Falta envío real reciente autorizado.
 - WebP: conversión implementada para fotos, galerías, guías y variantes; CI PASS. Falta prueba física Android y subida R2 real.
-- Combos: tablas/RPC/UI implementadas, pero 0 combos configurados en ambos proyectos. Producción tiene 4 categorías y 90 productos; Sandbox solo categoría Sandbox y 2 SKU sintéticos.
+- Combos: tablas/RPC/UI implementadas, pero 0 combos configurados en ambos proyectos. Producción tiene 4 categorías y 90 productos; Sandbox mantiene 2 SKU sintéticos y 5 filas de categorías (4 etiquetas de metadatos comerciales más la categoría técnica Sandbox). No se copiaron productos ni medios.
 - Wompi Producción: pagos online siguen deshabilitados; 123 pedidos PENDING antiguos, 119 sin intento enlazado al ledger nuevo. Sandbox: 11 APPROVED, 16 PENDING y 6 webhooks procesados. No limpiar ni cancelar pendientes sin conciliación con Wompi.
 - Sin hallazgos críticos de Supabase; persisten avisos del linter sobre funciones SECURITY DEFINER y protección de contraseñas filtradas deshabilitada.
 - PR #159 sigue Draft/no merge; PR #160 sigue Draft y se solapa en `admin.html`. No desplegar ni integrar sin conciliar.
