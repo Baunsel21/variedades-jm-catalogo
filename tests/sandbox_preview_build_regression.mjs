@@ -48,7 +48,7 @@ assert.match(referenceCss, /homepage-demo-header-actions/);
 assert.ok(referenceCss.includes('category-product-atlas.webp'), 'category and product cards use the reference image atlas');
 assert.match(referenceCss, /background-position:100% 100%/);
 assert.ok(referenceCss.includes('body.sirevya-homepage-demo-mode .top'), 'the original catalog header is hidden only in visual demo mode');
-  'the reference demo must render the four store-service benefits');
+assert.match(referenceJs, /addTrustStrip/, 'the reference demo must render the four store-service benefits');
 assert.match(referenceJs, /addDemoFavorites/,
   'demo product cards must provide working local wishlist controls');
 assert.match(referenceJs, /aria-pressed/);
