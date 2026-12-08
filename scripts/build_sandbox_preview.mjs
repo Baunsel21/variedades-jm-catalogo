@@ -72,14 +72,31 @@ const referenceJsPath = path.join(output, 'storefront-reference-demo.js');
 if (!(await exists(referenceCssPath)) || !(await exists(referenceJsPath))) {
   throw new Error('Sandbox visual reference CSS and JS must both be present in the isolated preview bundle');
 }
+const priceFilterCssPath = path.join(output, 'catalog-price-filter.css');
+const priceFilterJsPath = path.join(output, 'catalog-price-filter.js');
+const priceFilterIntegrationPath = path.join(output, 'catalog-price-filter-integration.js');
+if (!(await exists(priceFilterCssPath)) || !(await exists(priceFilterJsPath)) || !(await exists(priceFilterIntegrationPath))) {
+  throw new Error('Sandbox COP price filter module, stylesheet and catalog integration must all be present in the isolated preview bundle');
+}
 if (!index.includes('storefront-reference-demo.css')) {
   index = index.replace('</head>', '  <link rel="stylesheet" href="/storefront-reference-demo.css" data-sirevya-reference-demo>\n</head>');
+}
+if (!index.includes('catalog-price-filter.css')) {
+  index = index.replace('</head>', '  <link rel="stylesheet" href="/catalog-price-filter.css" data-sirevya-cop-price-filter>\n</head>');
 }
 if (!index.includes('storefront-reference-demo.js')) {
   const bodyClose = index.lastIndexOf('</body>');
   if (bodyClose < 0) throw new Error('Sandbox preview HTML must retain a closing body tag');
   index = index.slice(0, bodyClose)
     + '  <script defer src="/storefront-reference-demo.js" data-sirevya-reference-demo></script>\n'
+    + index.slice(bodyClose);
+}
+if (!index.includes('catalog-price-filter-integration.js')) {
+  const bodyClose = index.lastIndexOf('</body>');
+  if (bodyClose < 0) throw new Error('Sandbox preview HTML must retain a closing body tag');
+  index = index.slice(0, bodyClose)
+    + '  <script src="/catalog-price-filter.js" data-sirevya-cop-price-filter></script>\n'
+    + '  <script src="/catalog-price-filter-integration.js" data-sirevya-cop-price-filter></script>\n'
     + index.slice(bodyClose);
 }
 await fs.writeFile(indexPath, index, 'utf8');
@@ -143,7 +160,7 @@ for (const relative of files) {
     throw new Error('Production project/origin reference found in isolated preview file: ' + relative);
   }
 }
-const required = ['index.html', 'storefront-homepage.js', 'storefront-homepage.css', 'storefront-ruby.css', 'storefront-visual-polish.css', 'storefront-reference-demo.css', 'storefront-reference-demo.js', 'assets/reference-demo/reference-hero-model.webp', 'assets/reference-demo/category-product-atlas.webp', 'manifest.webmanifest', 'robots.txt', '_headers'];
+const required = ['index.html', 'storefront-homepage.js', 'storefront-homepage.css', 'storefront-ruby.css', 'storefront-visual-polish.css', 'storefront-reference-demo.css', 'storefront-reference-demo.js', 'catalog-price-filter.css', 'catalog-price-filter.js', 'catalog-price-filter-integration.js', 'assets/reference-demo/reference-hero-model.webp', 'assets/reference-demo/category-product-atlas.webp', 'manifest.webmanifest', 'robots.txt', '_headers'];
 for (const file of required) {
   if (!files.includes(file)) throw new Error('Required Sandbox preview file missing: ' + file);
 }
