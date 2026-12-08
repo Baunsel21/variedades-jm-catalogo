@@ -3,6 +3,7 @@ name: Sirevya isolated Sandbox preview
 on:
   pull_request:
     branches:
+      - assist/sirevya-visual-catalog-admin-bundle-20261208
       - integrate/sirevya-unified-closure-20261203
       - assist/sirevya-homepage-admin-layout-preview-20261206
       - assist/sirevya-isolated-preview-build-20261208
