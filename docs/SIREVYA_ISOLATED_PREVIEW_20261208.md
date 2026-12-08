@@ -51,3 +51,10 @@ El modo visual se abre con `/?visual-demo=1`. Los placeholders no son productos 
 ## Estado actual
 
 El paquete está listo y verificado por CI. La publicación al Pages Sandbox dedicado sigue pendiente de ejecutar el workflow manual desde esta rama y de que el entorno GitHub `sandbox-preview` tenga las credenciales limitadas correspondientes. No se requiere copiar archivos manualmente al servidor de preview de Manus.
+
+### Revalidación final — 08-dic-2026
+
+- Tras reforzar la exclusión recursiva de archivos privados, funciones servidor, seeds y migraciones, y evitar cancelaciones de CI por concurrencia, el run [#47999325765](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/47999325765) terminó **SUCCESS**.
+- Build, regresión de seguridad/completitud y carga de artefacto: PASS.
+- Artefacto más reciente: `sirevya-sandbox-preview-site`, 229,296 bytes; SHA-256 `e47b492e29620735312952fb66359ad21f02e54ae947497910ec0ebfdbb7b9e0`.
+- Deploy continúa SKIPPED intencionalmente; no se publicó.
