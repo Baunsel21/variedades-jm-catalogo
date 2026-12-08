@@ -1065,3 +1065,17 @@ body.sirevya-reference-layout .homepage-demo-category-tile[hidden] {
   body.sirevya-reference-layout .homepage-demo-dialog-content h2 { font-size:27px; }
   body.sirevya-reference-layout .homepage-demo-dialog-note { font-size:12px; }
 }
+
+
+body.sirevya-reference-layout .homepage-demo-no-results {
+  margin:12px 0;
+  padding:17px 14px;
+  border:1px dashed #dbc3cb;
+  border-radius:12px;
+  background:#fffafb;
+  color:#826b74;
+  font-size:12px;
+  line-height:1.5;
+  text-align:center;
+}
+body.sirevya-reference-layout .homepage-demo-no-results[hidden] { display:none !important; }
