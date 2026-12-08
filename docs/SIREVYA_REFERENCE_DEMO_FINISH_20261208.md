@@ -44,3 +44,16 @@ No cambia checkout, pagos, Supabase, R2, Worker, Wompi, Telegram, pedidos, inven
 ## Elementos de cabecera en modo DEMO
 
 La capa añade una cabecera Sirevya con marca, buscador ilustrativo, contador de favoritos temporales y acceso visual al carrito. El buscador no consulta productos ni inventa resultados: informa que el catálogo se conectará al completar la integración. El carrito no permite comprar en modo DEMO. Los corazones permiten probar la interacción local, pero no persisten entre sesiones.
+
+
+## Última entrega visual validada
+
+- HEAD de PR #165: `a0fcf1d20d887f028f12f30f68599feb7f7dcb30`.
+- Hero: recorte de modelo en `assets/reference-demo/reference-hero-model.webp`.
+- Categorías/tarjetas: atlas cuadrado `assets/reference-demo/category-product-atlas.webp`, con cuatro zonas de imagen.
+- Cabecera: marca, búsqueda local de tarjetas/etiquetas DEMO, favoritos temporales con contador y carrito informativo sin compra.
+- Ticker: compra segura, envíos nacionales y contraentrega en ciudades habilitadas.
+- Workflow #48008611997: build y regresión de seguridad/completitud **SUCCESS**; publicación **SKIPPED**.
+- Artefacto: `sirevya-sandbox-preview-site`, 252,028 bytes, SHA-256 `3f317d73c18e70900cbcee2e2f99e14a81d47451d629335f1b08422208faa3e0`.
+
+El artefacto es un Preview no comercial. La prueba verifica la construcción y el aislamiento estático, no sustituye navegación visual real ni pruebas con el catálogo de la cuenta.
