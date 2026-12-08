@@ -8,6 +8,8 @@ Acercar el modo DEMO del Preview aislado al modelo visual elegido por el propiet
 
 ## Archivos nuevos
 
+Las imágenes `sandbox/assets/reference-demo/reference-hero-model.webp` y `sandbox/assets/reference-demo/category-product-atlas.webp` son recortes preparados a partir de la imagen de referencia compartida por el propietario. Se usan exclusivamente para evaluar el diseño y no deben confundirse con fotografías comerciales de inventario. Deben reemplazarse por medios de producto autorizados antes de activar catálogo, precio o compra.
+
 - sandbox/storefront-reference-demo.css
 - sandbox/storefront-reference-demo.js
 
@@ -38,3 +40,7 @@ El empaquetador verifica que los dos archivos existan, que queden incluidos en e
 ## Seguridad
 
 No cambia checkout, pagos, Supabase, R2, Worker, Wompi, Telegram, pedidos, inventario, reservas, autenticación, secretos, Producción, Pages de Producción ni DNS. No hace despliegue automático. El Preview sigue noindex/nofollow.
+
+## Elementos de cabecera en modo DEMO
+
+La capa añade una cabecera Sirevya con marca, buscador ilustrativo, contador de favoritos temporales y acceso visual al carrito. El buscador no consulta productos ni inventa resultados: informa que el catálogo se conectará al completar la integración. El carrito no permite comprar en modo DEMO. Los corazones permiten probar la interacción local, pero no persisten entre sesiones.
