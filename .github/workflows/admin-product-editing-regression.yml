@@ -1,0 +1,56 @@
+name: Sirevya admin product editing regressions
+
+on:
+  pull_request:
+    branches:
+      - sandbox/sirevya-preview-20261208
+    paths:
+      - 'admin.html'
+      - 'tests/variant_hex_persistence_regression.mjs'
+      - 'tests/variant_hex_persistence_roundtrip_mock_regression.mjs'
+      - 'tests/admin_variant_mobile_layout_regression.mjs'
+      - 'tests/admin_image_upload_resilience_regression.mjs'
+      - 'tests/admin_mobile_image_upload_regression.mjs'
+      - 'tests/admin_mobile_image_upload_behavior_regression.mjs'
+      - 'tests/admin_product_gallery_webp_regression.mjs'
+      - 'tests/admin_r2_upload_compensation_regression.mjs'
+      - '.github/workflows/admin-product-editing-regression.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sirevya-admin-product-editing-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  product-editing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check regression syntax
+        run: |
+          node --check tests/variant_hex_persistence_regression.mjs
+          node --check tests/variant_hex_persistence_roundtrip_mock_regression.mjs
+          node --check tests/admin_variant_mobile_layout_regression.mjs
+      - name: Verify variant identity, stock and photo preservation
+        run: |
+          node tests/variant_hex_persistence_regression.mjs
+          node tests/variant_hex_persistence_roundtrip_mock_regression.mjs
+      - name: Verify product photo upload and retry behavior
+        run: |
+          node tests/admin_image_upload_resilience_regression.mjs
+          node tests/admin_mobile_image_upload_regression.mjs
+          node tests/admin_mobile_image_upload_behavior_regression.mjs
+          node tests/admin_product_gallery_webp_regression.mjs
+          node tests/admin_r2_upload_compensation_regression.mjs
+      - name: Verify mobile variant editor
+        run: node tests/admin_variant_mobile_layout_regression.mjs
