@@ -1,0 +1,97 @@
+/* Sirevya catalog price-range extension — load after storefront-ruby.css. */
+.sirevya-price-filter {
+  min-width: 0;
+  margin: 0;
+  padding: 13px 14px 12px;
+  border: 1px solid var(--sirevya-line, #eee3e7);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--sirevya-ink, #2b2830);
+}
+.sirevya-price-filter legend {
+  padding: 0 5px;
+  color: var(--sirevya-ink, #2b2830);
+  font-size: 12px;
+  font-weight: 800;
+}
+.sirevya-price-filter-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.sirevya-price-filter-field {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  color: var(--sirevya-muted, #756a70);
+  font-size: 11px;
+  font-weight: 700;
+}
+.sirevya-price-filter-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  box-sizing: border-box;
+  border: 1px solid var(--sirevya-line, #eee3e7);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: #fff;
+  color: var(--sirevya-ink, #2b2830);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.sirevya-price-filter-field input:focus-visible {
+  outline: 2px solid #7b1730;
+  outline-offset: 2px;
+  border-color: #7b1730;
+}
+.sirevya-price-filter-field input[aria-invalid="true"] {
+  border-color: #b4233d;
+  background: #fff8f9;
+}
+.sirevya-price-filter-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+.sirevya-price-filter-status {
+  margin: 0;
+  color: var(--sirevya-muted, #756a70);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.sirevya-price-filter-status.is-error {
+  color: #a51d3b;
+  font-weight: 700;
+}
+.sirevya-price-filter-clear {
+  flex: 0 0 auto;
+  min-height: 32px;
+  border: 1px solid var(--sirevya-line, #eee3e7);
+  border-radius: 999px;
+  padding: 5px 10px;
+  background: #fff;
+  color: #7b1730;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.sirevya-price-filter-clear:hover {
+  border-color: #7b1730;
+  background: #fbf5f6;
+}
+.sirevya-price-filter-clear:focus-visible {
+  outline: 2px solid #7b1730;
+  outline-offset: 2px;
+}
+.sirevya-price-filter-clear[hidden] {
+  display: none !important;
+}
+@media (max-width: 420px) {
+  .sirevya-price-filter { padding: 11px; }
+  .sirevya-price-filter-fields { gap: 8px; }
+}
