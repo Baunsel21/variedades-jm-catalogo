@@ -135,3 +135,20 @@ PR #169 se abre desde esta rama y se apila directamente sobre #159 actual. Prefe
 - Montar CSS del administrador solo después del guard de sesión/rol; no cambiar autenticación.
 - Publicar manualmente el Preview aislado tras revisar la URL y sesión. No publicar Producción.
 - Validar persistencia tras recarga y nuevo login, Android físico y flujos R2/PSE con evidencia; no declarar cerrados por pasar pruebas estáticas.
+
+
+## Integración efectiva del filtro COP en el Preview — última iteración
+
+Además del módulo reusable y sus tests, el Preview Sandbox ahora lo carga y conecta con el catálogo real de esa vista:
+- `sandbox/catalog-price-filter-integration.js` monta el control dentro de `#filterPanel` solo si `meta[name="sirevya-environment"]` indica `sandbox`.
+- Usa `productPublicUnitPrice(product)` para filtrar por el precio público actual, incluyendo promociones vigentes.
+- Compone el predicado `productMatchesCommercialFilters` existente en vez de reemplazar la función grande `render()`.
+- Cuando cambia o se limpia el rango, llama al `render()` existente. Un rango invertido falla abierto, para restaurar resultados al corregir el campo.
+- El builder inyecta CSS y scripts solo en el Preview aislado. No se modifica `sandbox/index.html` ni `index.html` de Producción.
+- Regression E2E simulada: `tests/catalog_price_filter_integration_regression.mjs` (precio promocional, rango válido, rango inválido, limpiar y teardown).
+
+CI actual de PR #169 (HEAD `0fde8a5c68b68e14f33e1f044df75177bd27d4f3`):
+- Preview build + test de integridad + integración de filtro: run #48135557187 **SUCCESS**; deploy **SKIPPED**.
+- Catálogo COP + panel read-only: run #48135557614 **SUCCESS**.
+- Tema admin namespaced: run #48135557297 **SUCCESS**.
+- Artefacto Preview: 257,700 bytes, SHA-256 `e35d12378485ffad693577417d087ffc6501bfc92881f9b93151408587e4b0fe`.
