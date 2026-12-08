@@ -1,0 +1,83 @@
+name: Sirevya isolated Sandbox preview
+
+on:
+  pull_request:
+    branches:
+      - integrate/sirevya-unified-closure-20261203
+    paths:
+      - 'sandbox/**'
+      - 'scripts/build_sandbox_preview.mjs'
+      - 'tests/sandbox_preview_build_regression.mjs'
+      - '.github/workflows/sandbox-preview-deploy.yml'
+  push:
+    branches:
+      - assist/sirevya-isolated-preview-build-20261208
+    paths:
+      - 'sandbox/**'
+      - 'scripts/build_sandbox_preview.mjs'
+      - 'tests/sandbox_preview_build_regression.mjs'
+      - '.github/workflows/sandbox-preview-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sirevya-isolated-sandbox-preview
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build isolated Sandbox-only site
+        run: node scripts/build_sandbox_preview.mjs
+      - name: Verify preview artifact safety and completeness
+        run: node tests/sandbox_preview_build_regression.mjs
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sirevya-sandbox-preview-site
+          path: dist/sandbox-preview/
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/assist/sirevya-isolated-preview-build-20261208'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: sandbox-preview
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build isolated Sandbox-only site
+        run: node scripts/build_sandbox_preview.mjs
+      - name: Confirm Cloudflare Sandbox credentials are available
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "Missing environment secret CLOUDFLARE_API_TOKEN"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Missing environment secret CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+      - name: Deploy only to the dedicated Sandbox Pages project
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist/sandbox-preview --project-name sirevya-sandbox-preview --branch sandbox-preview --commit-dirty=true
