@@ -18,6 +18,21 @@ assert.equal(exists('assets/reference-demo/reference-hero-model.webp'), true,
 assert.equal(exists('assets/reference-demo/category-product-atlas.webp'), true,
   'the isolated preview must include the category/product image atlas');
 
+for (const imagePath of [
+  'assets/reference-demo/reference-hero-model.webp',
+  'assets/reference-demo/category-product-atlas.webp'
+]) {
+  const imageBytes = fs.readFileSync(path.join(root, imagePath));
+  assert.ok(imageBytes.length > 1024, imagePath + ' must not be an empty/truncated file');
+  assert.equal(imageBytes.toString('ascii', 0, 4), 'RIFF',
+    imagePath + ' must have a valid WebP RIFF container');
+  assert.equal(imageBytes.toString('ascii', 8, 12), 'WEBP',
+    imagePath + ' must have the WebP file signature');
+  assert.equal(imageBytes.readUInt32LE(4) + 8, imageBytes.length,
+    imagePath + ' must have a complete RIFF payload (not a partial upload)');
+}
+
+
 assert.match(index, /name=["']sirevya-environment["'] content=["']sandbox["']/i);
 assert.match(index, /name=["']robots["'] content=["']noindex,nofollow["']/i);
 assert.match(index, /xfrxvpzmderenmudegqt\.supabase\.co/,
