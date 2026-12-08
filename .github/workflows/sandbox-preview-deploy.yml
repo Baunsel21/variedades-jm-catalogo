@@ -11,6 +11,7 @@ on:
       - 'sandbox/**'
       - 'scripts/build_sandbox_preview.mjs'
       - 'tests/sandbox_preview_build_regression.mjs'
+      - 'tests/catalog_price_filter_integration_regression.mjs'
       - '.github/workflows/sandbox-preview-deploy.yml'
   push:
     branches:
@@ -20,6 +21,7 @@ on:
       - 'sandbox/**'
       - 'scripts/build_sandbox_preview.mjs'
       - 'tests/sandbox_preview_build_regression.mjs'
+      - 'tests/catalog_price_filter_integration_regression.mjs'
       - '.github/workflows/sandbox-preview-deploy.yml'
   workflow_dispatch:
 
@@ -47,6 +49,8 @@ jobs:
         run: node scripts/build_sandbox_preview.mjs
       - name: Verify preview artifact safety and completeness
         run: node tests/sandbox_preview_build_regression.mjs
+      - name: Verify COP price filter integration with the Sandbox catalog
+        run: node tests/catalog_price_filter_integration_regression.mjs
       - name: Upload preview artifact
         uses: actions/upload-artifact@v4
         with:
