@@ -48,6 +48,19 @@
     if (clear) clear.hidden = !term;
     const favoritesButton = root.querySelector('[data-demo-header-favorites]');
     if (favoritesButton) favoritesButton.setAttribute('aria-pressed', String(favoritesOnly));
+    let empty = root.querySelector('#homepageDemoNoResults');
+    if (!empty) {
+      empty = document.createElement('p');
+      empty.id = 'homepageDemoNoResults';
+      empty.className = 'homepage-demo-no-results';
+      empty.setAttribute('role', 'status');
+      empty.textContent = 'No encontramos tarjetas de demostración con esos filtros.';
+      const editorial = root.querySelector('#homepageEditorialSections');
+      if (editorial) editorial.insertAdjacentElement('afterend', empty);
+      else root.appendChild(empty);
+    }
+    const hasActiveFilter = !!term || !!activeCategory || favoritesOnly;
+    empty.hidden = !hasActiveFilter || visibleCards > 0;
     return { visibleCards, visibleCategories, term, activeCategory, favoritesOnly };
   }
 
@@ -105,6 +118,11 @@
           return;
         }
         root.dataset.demoFavoritesOnly = root.dataset.demoFavoritesOnly === 'true' ? 'false' : 'true';
+        if (root.dataset.demoFavoritesOnly === 'true') {
+          const search = root.querySelector('#homepageDemoSearch');
+          if (search) search.value = '';
+          root.dataset.demoActiveCategory = '';
+        }
         const result = applyDemoFilters(root);
         const favoriteCard = root.querySelector('.homepage-demo-product-card [data-demo-favorite][aria-pressed="true"]')?.closest('.homepage-demo-product-card');
         if (root.dataset.demoFavoritesOnly === 'true') favoriteCard?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
