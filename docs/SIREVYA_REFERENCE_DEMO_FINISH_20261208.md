@@ -74,3 +74,17 @@ El empaquetador #162 mueve el sitio desde /sandbox/ a la raíz del Preview y ree
 - `/assets/reference-demo/category-product-atlas.webp`
 
 No cambiar estas rutas a `/sandbox/assets/...`; el CSS y el enhancer se copian sin esa reescritura de texto.
+
+
+## Última iteración funcional — 8 de diciembre
+
+- HEAD actual de PR #165: `3801eb54fb1d241ddb16ed765a7710637cf817f3`.
+- Búsqueda local: filtra tarjetas y categorías, permite limpiar, reporta resultados y ofrece estado vacío.
+- Categorías: filtra tarjetas de ejemplo por Corsets, Lencería, Bodys y Conjuntos; permite desactivar el filtro.
+- Favoritos: contador, toggle de mostrar solo favoritos y combinación segura con el resto de filtros.
+- Vista rápida: `dialog` nativo, nombre de tarjeta, arte ilustrativo, aviso no comercial, cierre y restitución del foco.
+- Recursos: imágenes en rutas raíz `/assets/reference-demo/...`.
+- CI #48127938409: **SUCCESS** build + verificación de aislamiento y completitud; deploy SKIPPED.
+- Artefacto `sirevya-sandbox-preview-site`: 254,039 bytes, SHA-256 `597bc1145144076fb81e1051c97c79aaa97946be558168bb6956343cc80ea58a`.
+
+No sustituye validación visual real en navegador ni datos comerciales reales. Búsqueda, filtros y favoritos son locales a la demostración, no llaman backend ni persisten.
