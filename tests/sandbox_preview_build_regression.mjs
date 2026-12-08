@@ -34,7 +34,7 @@ for (const label of ['Corsets', 'Lencería', 'Bodys', 'Conjuntos', 'Novedades'])
   assert.ok(referenceJs.includes(label), 'reference demo must include ' + label);
 }
 assert.match(referenceJs, /isSandboxDemo/);
-assert.match(referenceJs, /readyState === 'loading' \\|\\| document.readyState === 'interactive'/,
+assert.ok(referenceJs.includes("document.readyState === 'loading' || document.readyState === 'interactive'"),
   'the demo enhancer waits for the homepage renderer before applying its visual overrides');
 assert.match(referenceJs, /marker !== 'sandbox'/,
   'the demo enhancer must refuse to run outside the explicit Sandbox marker');
