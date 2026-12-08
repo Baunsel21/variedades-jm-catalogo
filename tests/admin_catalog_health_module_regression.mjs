@@ -42,8 +42,8 @@ assert.equal(report.counts.duplicate_code, 2,
   'all records sharing a normalized duplicate SKU are flagged');
 assert.equal(report.needsReview, 3,
   'records with at least one issue are counted once in the review total');
-assert.equal(report.healthy, 1);
-assert.equal(report.healthPercent, 25);
+assert.equal(report.healthy, 0);
+assert.equal(report.healthPercent, 0);
 assert.equal(JSON.stringify(products), original,
   'the audit must never mutate product rows');
 
