@@ -82,6 +82,10 @@ assert.equal(elements.homepageFeaturedCategories.hidden, false, 'featured catego
 assert.equal(elements.homepageEditorialSections.hidden, false, 'editorial placeholders must be visible');
 assert.match(elements.homepageSlider.innerHTML, /Tu estilo,/);
 assert.match(elements.homepageSlider.innerHTML, /Explorar colecciones/);
+assert.match(elements.homepageSlider.innerHTML, /\/sandbox\/assets\/homepage-demo-hero\.webp/);
+assert.match(js, /bindHomepageImageFallbacks\(slider\)/, 'the generated hero asset must keep the existing accessible image fallback');
+assert.equal(fs.existsSync(new URL('../sandbox/assets/homepage-demo-hero.webp', import.meta.url)), true,
+  'the generated Sandbox hero asset must be present in the repository');
 assert.match(elements.homepageFeaturedCategories.innerHTML, /Corsets/);
 assert.match(elements.homepageFeaturedCategories.innerHTML, /Cinturillas/);
 assert.match(elements.homepageFeaturedCategories.innerHTML, /Cadenas de cuerpo/);
