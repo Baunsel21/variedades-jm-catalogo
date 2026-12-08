@@ -18,6 +18,25 @@ assert.equal(exists('assets/reference-demo/reference-hero-model.webp'), true,
 assert.equal(exists('assets/reference-demo/category-product-atlas.webp'), true,
   'the isolated preview must include the category/product image atlas');
 
+for (const imagePath of [
+  'assets/reference-demo/reference-hero-model.webp',
+  'assets/reference-demo/category-product-atlas.webp',
+  'assets/homepage-demo-hero.webp'
+]) {
+  const imageBytes = fs.readFileSync(path.join(root, imagePath));
+  assert.ok(imageBytes.length > 1024, imagePath + ' must not be an empty/truncated file');
+  assert.equal(imageBytes.toString('ascii', 0, 4), 'RIFF',
+    imagePath + ' must have a valid WebP RIFF container');
+  assert.equal(imageBytes.toString('ascii', 8, 12), 'WEBP',
+    imagePath + ' must have the WebP file signature');
+  const declaredRiffLength = imageBytes.readUInt32LE(4) + 8;
+  assert.ok(declaredRiffLength >= 12,
+    imagePath + ' must declare a minimally valid RIFF payload');
+  assert.ok(declaredRiffLength <= imageBytes.length,
+    imagePath + ' must contain the complete declared RIFF payload (not a truncated upload)');
+}
+
+
 assert.match(index, /name=["']sirevya-environment["'] content=["']sandbox["']/i);
 assert.match(index, /name=["']robots["'] content=["']noindex,nofollow["']/i);
 assert.match(index, /xfrxvpzmderenmudegqt\.supabase\.co/,
@@ -78,6 +97,18 @@ assert.match(referenceCss, /homepage-demo-favorite/);
 for (const label of ['Envíos', 'Pagos', 'Compra segura', 'Atención']) {
   assert.ok(referenceJs.includes(label), 'trust strip must include ' + label);
 }
+assert.match(referenceJs, /homepage-demo-catalog-toolbar/,
+  'the demo catalog must expose a dedicated filter and sorting toolbar');
+assert.match(referenceJs, /data-demo-toolbar-category/,
+  'the demo catalog must expose category selection');
+assert.match(referenceJs, /data-demo-toolbar-sort/,
+  'the demo catalog must expose sorting choices');
+assert.match(referenceJs, /data-demo-clear-filters/,
+  'the demo catalog must expose a one-click filter reset');
+assert.match(referenceJs, /addBackToTop/,
+  'the demo catalog must expose a return-to-top action');
+assert.match(referenceCss, /homepage-demo-catalog-toolbar/);
+assert.match(referenceCss, /homepage-demo-back-to-top/);
 assert.match(referenceCss, /homepage-demo-top-nav/);
 assert.match(referenceCss, /homepage-demo-trust-strip/);
 assert.match(referenceCss, /homepage-demo-product-art--reference-3/,

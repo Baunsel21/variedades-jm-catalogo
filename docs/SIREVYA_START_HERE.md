@@ -1,6 +1,6 @@
 # Sirevya — lee aquí primero
 
-Última actualización verificada: 8 de diciembre de 2026 (Colombia).
+Última actualización verificada: 8 de diciembre de 2026 (Colombia). Estado de integración ampliado en `docs/SIREVYA_PARALLEL_HANDOFF_20261208.md` (sección «Continuación ChatGPT — 8 dic 2026»).
 
 ## Si vienes de una conversación nueva
 

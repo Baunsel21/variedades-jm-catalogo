@@ -3,6 +3,7 @@ name: Sirevya isolated Sandbox preview
 on:
   pull_request:
     branches:
+      - assist/sirevya-visual-catalog-admin-bundle-20261208
       - integrate/sirevya-unified-closure-20261203
       - assist/sirevya-homepage-admin-layout-preview-20261206
       - assist/sirevya-isolated-preview-build-20261208
@@ -13,6 +14,7 @@ on:
       - '.github/workflows/sandbox-preview-deploy.yml'
   push:
     branches:
+      - assist/sirevya-functional-hardening-20261208
       - assist/sirevya-isolated-preview-build-20261208
     paths:
       - 'sandbox/**'
@@ -54,7 +56,7 @@ jobs:
           retention-days: 7
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/assist/sirevya-isolated-preview-build-20261208'
+    if: github.ref == 'refs/heads/assist/sirevya-isolated-preview-build-20261208' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: build
     runs-on: ubuntu-latest
     environment: sandbox-preview

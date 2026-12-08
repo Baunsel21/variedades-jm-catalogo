@@ -230,6 +230,8 @@
       const metrics = make(document, 'div', 'sirevya-catalog-health-metrics');
       const metricValues = [
         ['Productos', report.total],
+        ['Nombre pendiente', report.counts.missing_name],
+        ['Referencia pendiente', report.counts.missing_code],
         ['Sin fotografía', report.counts.missing_image],
         ['Precio por revisar', report.counts.invalid_price],
         ['Sin categoría', report.counts.missing_category],

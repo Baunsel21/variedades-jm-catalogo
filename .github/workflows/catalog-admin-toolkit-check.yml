@@ -3,6 +3,7 @@ name: Sirevya catalog admin toolkit checks
 on:
   push:
     branches:
+      - assist/sirevya-functional-hardening-20261208
       - assist/sirevya-catalog-admin-toolkit-20261208
     paths:
       - 'sandbox/catalog-price-filter.js'
@@ -12,6 +13,7 @@ on:
       - '.github/workflows/catalog-admin-toolkit-check.yml'
   pull_request:
     branches:
+      - assist/sirevya-visual-catalog-admin-bundle-20261208
       - assist/sirevya-homepage-admin-layout-preview-20261206
     paths:
       - 'sandbox/catalog-price-filter.js'

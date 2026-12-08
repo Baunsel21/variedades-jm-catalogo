@@ -3,6 +3,7 @@ name: Sirevya admin reference CSS checks
 on:
   push:
     branches:
+      - assist/sirevya-functional-hardening-20261208
       - assist/sirevya-admin-reference-kit-20261208
     paths:
       - 'admin/catalog-admin-reference.css'

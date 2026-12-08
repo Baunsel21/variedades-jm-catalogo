@@ -161,7 +161,10 @@
       function readInputs() {
         setRange({ min: minimumInput.value, max: maximumInput.value });
         updateStatus();
-        if (valid) notify();
+        // An invalid range makes matches() fail open (show all products).
+        // Always ask the host catalog to render so a previously valid filter
+        // cannot remain visually applied while the user corrects the range.
+        notify();
       }
 
       minimumInput.addEventListener('change', readInputs);
