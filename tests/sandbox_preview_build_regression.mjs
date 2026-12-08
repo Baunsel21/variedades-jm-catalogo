@@ -59,6 +59,9 @@ assert.ok(referenceCss.includes('category-product-atlas.webp'), 'category and pr
 assert.match(referenceCss, /background-position:100% 100%/);
 assert.ok(referenceCss.includes('body.sirevya-homepage-demo-mode .top'), 'the original catalog header is hidden only in visual demo mode');
 assert.match(referenceJs, /addTrustStrip/, 'the reference demo must render the four store-service benefits');
+assert.ok(referenceJs.includes("root.dataset.demoFavoritesOnly = 'true'"), 'favorites-only mode is explicit demo state');
+assert.match(referenceJs, /homepageDemoNoResults/);
+assert.ok(referenceCss.includes('.homepage-demo-no-results'), 'empty filter results have a visible state');
 assert.match(referenceJs, /applyDemoFilters/,
   'the visual demo must support category, query and favorites filtering together');
 assert.ok(referenceJs.includes('dataset.demoProductCategory'), 'sample cards have stable demo category keys');
