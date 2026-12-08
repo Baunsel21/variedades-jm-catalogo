@@ -415,3 +415,203 @@ body.sirevya-reference-layout .homepage-demo-editorial {
     transition-duration: .01ms !important;
   }
 }
+
+/* Reference-style navigation and service-benefit strip. */
+body.sirevya-reference-layout .homepage-demo-top-nav {
+  display:flex;
+  align-items:center;
+  gap:24px;
+  margin:0 0 14px;
+  padding:0 2px;
+}
+body.sirevya-reference-layout .homepage-demo-category-jump {
+  display:inline-flex;
+  min-height:40px;
+  align-items:center;
+  gap:10px;
+  padding:9px 17px;
+  border:1px solid var(--reference-ruby);
+  border-radius:10px;
+  background:var(--reference-ruby);
+  color:#fff;
+  font:750 12px/1 Inter,system-ui,sans-serif;
+  cursor:pointer;
+}
+body.sirevya-reference-layout .homepage-demo-category-jump span {
+  font-size:17px;
+  line-height:1;
+}
+body.sirevya-reference-layout .homepage-demo-top-links {
+  display:flex;
+  align-items:center;
+  gap:clamp(15px,3vw,36px);
+}
+body.sirevya-reference-layout .homepage-demo-top-links button {
+  position:relative;
+  min-height:40px;
+  padding:7px 2px;
+  border:0;
+  background:transparent;
+  color:#29262c;
+  font:650 12px/1 Inter,system-ui,sans-serif;
+  cursor:pointer;
+}
+body.sirevya-reference-layout .homepage-demo-top-links button::after {
+  position:absolute;
+  right:0;
+  bottom:3px;
+  left:0;
+  height:2px;
+  border-radius:2px;
+  background:var(--reference-ruby);
+  content:"";
+  transform:scaleX(0);
+  transform-origin:left;
+  transition:transform .18s ease;
+}
+body.sirevya-reference-layout .homepage-demo-top-links button:hover::after,
+body.sirevya-reference-layout .homepage-demo-top-links button[aria-current="page"]::after {
+  transform:scaleX(1);
+}
+body.sirevya-reference-layout .homepage-demo-trust-strip {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+  margin:15px 0 20px;
+}
+body.sirevya-reference-layout .homepage-demo-trust-item {
+  display:flex;
+  min-width:0;
+  min-height:64px;
+  align-items:center;
+  gap:12px;
+  padding:11px 14px;
+  border:1px solid #eee3e7;
+  border-radius:13px;
+  background:#fff;
+  box-shadow:0 4px 13px rgba(43,40,48,.035);
+}
+body.sirevya-reference-layout .homepage-demo-trust-icon {
+  display:grid;
+  width:30px;
+  height:30px;
+  flex:0 0 30px;
+  place-items:center;
+  color:var(--reference-ruby);
+}
+body.sirevya-reference-layout .homepage-demo-trust-icon svg {
+  width:24px;
+  height:24px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+body.sirevya-reference-layout .homepage-demo-trust-item strong {
+  display:block;
+  color:#29262c;
+  font:750 11px/1.25 Inter,system-ui,sans-serif;
+}
+body.sirevya-reference-layout .homepage-demo-trust-item small {
+  display:block;
+  margin-top:3px;
+  color:#84777d;
+  font-size:9px;
+  line-height:1.3;
+}
+body.sirevya-reference-layout .homepage-demo-product-art--reference-0::before {
+  width:58%;height:78%;left:21%;top:10%;
+  border-radius:43% 43% 19% 19%;
+  background:linear-gradient(145deg,#a84b65,#6c1730 75%);
+}
+body.sirevya-reference-layout .homepage-demo-product-art--reference-0::after {
+  width:27%;height:51%;left:36.5%;top:22%;
+  border-color:rgba(255,255,255,.32);
+  background:linear-gradient(90deg,rgba(255,255,255,.18),transparent 40%,rgba(255,255,255,.15));
+}
+body.sirevya-reference-layout .homepage-demo-product-art--reference-1 {
+  background:linear-gradient(145deg,#f8e8ed,#e8c5d0 60%,#fff8fa);
+}
+body.sirevya-reference-layout .homepage-demo-product-art--reference-1::before {
+  width:64%;height:65%;left:18%;top:18%;
+  border-radius:48% 48% 36% 36%;
+  background:linear-gradient(145deg,#bd5570,#7b1730 75%);
+}
+body.sirevya-reference-layout .homepage-demo-product-art--reference-1::after {
+  width:72%;height:18%;left:14%;top:48%;
+  border:0;border-radius:50%;
+  background:rgba(255,255,255,.20);
+}
+body.sirevya-reference-layout .homepage-demo-product-art--reference-2 {
+  background:linear-gradient(145deg,#f0edf0,#d6d0d8 60%,#faf8fa);
+}
+body.sirevya-reference-layout .homepage-demo-product-art--reference-2::before {
+  width:58%;height:79%;left:21%;top:9%;
+  border-radius:43% 43% 19% 19%;
+  background:linear-gradient(145deg,#34323a,#111116 76%);
+}
+body.sirevya-reference-layout .homepage-demo-product-art--reference-2::after {
+  width:28%;height:50%;left:36%;top:22%;
+  border-color:rgba(255,255,255,.24);
+  background:rgba(255,255,255,.06);
+}
+body.sirevya-reference-layout .homepage-demo-product-art--reference-3 {
+  background:linear-gradient(145deg,#f8f1ec,#e7d9d0 60%,#fffaf6);
+}
+body.sirevya-reference-layout .homepage-demo-product-art--reference-3::before {
+  width:58%;height:78%;left:21%;top:10%;
+  border-radius:43% 43% 19% 19%;
+  background:linear-gradient(145deg,#eee2d7,#c6b2a5 76%);
+}
+body.sirevya-reference-layout .homepage-demo-product-art--reference-3::after {
+  width:28%;height:50%;left:36%;top:22%;
+  border-color:rgba(91,16,36,.2);
+  background:rgba(255,255,255,.18);
+}
+@media (max-width:760px) {
+  body.sirevya-reference-layout .homepage-demo-top-nav {
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:0 0 10px;
+  }
+  body.sirevya-reference-layout .homepage-demo-category-jump {
+    min-height:36px;
+    padding:8px 11px;
+    font-size:11px;
+  }
+  body.sirevya-reference-layout .homepage-demo-top-links {
+    min-width:0;
+    flex:1 1 100%;
+    justify-content:space-between;
+    gap:9px;
+    overflow-x:auto;
+    scrollbar-width:none;
+  }
+  body.sirevya-reference-layout .homepage-demo-top-links button {
+    min-height:33px;
+    flex:0 0 auto;
+    font-size:11px;
+  }
+  body.sirevya-reference-layout .homepage-demo-trust-strip {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+    margin:10px 0 15px;
+  }
+  body.sirevya-reference-layout .homepage-demo-trust-item {
+    min-height:57px;
+    gap:8px;
+    padding:8px 9px;
+    border-radius:10px;
+  }
+  body.sirevya-reference-layout .homepage-demo-trust-icon {
+    width:25px;height:25px;flex-basis:25px;
+  }
+  body.sirevya-reference-layout .homepage-demo-trust-icon svg { width:21px;height:21px; }
+  body.sirevya-reference-layout .homepage-demo-trust-item strong { font-size:10px; }
+  body.sirevya-reference-layout .homepage-demo-trust-item small { font-size:8px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  body.sirevya-reference-layout .homepage-demo-top-links button::after { transition:none; }
+}
