@@ -337,7 +337,7 @@ const tiedOrderConfig = {
 };
 const normalizedOrder = normalizeConfig(tiedOrderConfig);
 assert.deepEqual(JSON.parse(JSON.stringify(normalizedOrder.sections.map(({ key, sort_order }) => [key, sort_order]))), [
-  ['favorites', 0], ['best_sellers', 1], ['promotions', 2], ['special_offers', 3]
+  ['favorites', 0], ['best_sellers', 1], ['promotions', 2], ['special_offers', 3], ['new_arrivals', 4]
 ], 'order must be loaded deterministically and normalized to unique contiguous slots');
 assert.equal(normalizedOrder.banners[0].media_type, 'video');
 assert.equal(normalizedOrder.banners[0].video_url, 'https://media.example.test/hero.mp4');
