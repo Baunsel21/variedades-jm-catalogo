@@ -150,6 +150,7 @@ const context = vm.createContext({
     },
   },
   hiddenAdminVariantsWithData() { return []; },
+  imageObjectKey(value) { return String(value || ''); },
   selectedVariantFiles() { return {}; },
   snapshotAdminUploadFile: async file => file,
   resetAdminNewColorForm() {},
