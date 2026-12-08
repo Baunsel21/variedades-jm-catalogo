@@ -1,8 +1,13 @@
 name: Sirevya Sandbox regressions
 
 on:
+  workflow_dispatch:
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - assist/sirevya-final-image-quality-20261208
+      - assist/sirevya-final-consolidated-20261208
+      - sandbox/sirevya-preview-20261208
     paths:
       - 'sandbox/**'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
@@ -17,6 +22,16 @@ on:
       - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
       - 'admin.html'
+      - 'admin/**'
+      - 'scripts/build_private_sandbox_admin.mjs'
+      - 'scripts/build_sandbox_commerce.mjs'
+      - 'scripts/build_sandbox_preview.mjs'
+      - 'storefront-homepage-admin.js'
+      - 'tests/admin_storefront_homepage_regression.mjs'
+      - 'tests/homepage_video_upload_regression.mjs'
+      - 'tests/private_sandbox_admin_integration_regression.mjs'
+      - 'tests/sandbox_commerce_integration_regression.mjs'
+      - 'tests/sandbox_preview_build_regression.mjs'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
       - 'supabase/functions/telegram-dispatch/**'
       - 'supabase/migrations/**'
@@ -98,6 +113,16 @@ on:
       - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
       - 'admin.html'
+      - 'admin/**'
+      - 'scripts/build_private_sandbox_admin.mjs'
+      - 'scripts/build_sandbox_commerce.mjs'
+      - 'scripts/build_sandbox_preview.mjs'
+      - 'storefront-homepage-admin.js'
+      - 'tests/admin_storefront_homepage_regression.mjs'
+      - 'tests/homepage_video_upload_regression.mjs'
+      - 'tests/private_sandbox_admin_integration_regression.mjs'
+      - 'tests/sandbox_commerce_integration_regression.mjs'
+      - 'tests/sandbox_preview_build_regression.mjs'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
       - 'supabase/functions/telegram-dispatch/**'
       - 'supabase/migrations/**'
@@ -172,6 +197,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -235,6 +262,18 @@ jobs:
         run: node tests/telegram_dispatch_deploy_config_regression.mjs
       - name: Telegram Sandbox migration workdir isolation
         run: node tests/telegram_sandbox_migration_isolation_regression.mjs
+      - name: Homepage editor and video upload regressions
+        run: |
+          node tests/admin_storefront_homepage_regression.mjs
+          node tests/homepage_video_upload_regression.mjs
+      - name: Private Sandbox admin build and isolation
+        run: node tests/private_sandbox_admin_integration_regression.mjs
+      - name: Build and verify the commercial Sandbox storefront
+        env:
+          SIREVYA_COMMERCE_PREVIEW_ORIGIN: https://4178-ci-sirevya.us5.manus.computer
+        run: node scripts/build_sandbox_commerce.mjs && node tests/sandbox_commerce_integration_regression.mjs
+      - name: Build and verify the isolated visual Preview
+        run: node scripts/build_sandbox_preview.mjs && node tests/sandbox_preview_build_regression.mjs
 
   wompi-scratch:
     runs-on: ubuntu-latest

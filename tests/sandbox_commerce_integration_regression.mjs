@@ -10,6 +10,7 @@ const homepageSource = fs.readFileSync(path.join(root, 'sandbox', 'storefront-ho
 const priceModule = fs.readFileSync(path.join(root, 'sandbox', 'catalog-price-filter.js'), 'utf8');
 const priceIntegration = fs.readFileSync(path.join(root, 'sandbox', 'catalog-price-filter-integration.js'), 'utf8');
 const buildScript = fs.readFileSync(path.join(root, 'scripts', 'build_sandbox_commerce.mjs'), 'utf8');
+const unifiedCss = fs.readFileSync(path.join(root, 'sandbox', 'storefront-unified-experience.css'), 'utf8');
 
 assert.match(source, /get_public_catalog/);
 assert.match(source, /SirevyaStorefrontLiveCatalogAdapter/);
@@ -32,6 +33,17 @@ assert.match(source, /get_public_catalog/);
 assert.match(source, /catalog-price-filter\.js/);
 assert.match(source, /catalog-price-filter-integration\.js/);
 assert.match(source, /storefront-commerce-unified\.css/);
+assert.match(source, /href="\/sandbox\/storefront-unified-experience\.css"/,
+  'the real Sandbox storefront loads the final design layer');
+assert.ok(source.indexOf('storefront-unified-experience.css') > source.indexOf('storefront-commerce-unified.css'),
+  'the final visual layer loads after the existing commerce styles');
+for (const selector of ['#contactanos.footer', '#contactanos .footerFeature', '#orderSuccess.orderSuccess', '#orderSuccess .orderSuccessBox button']) {
+  assert.ok(unifiedCss.includes(selector), 'the final design layer must cover ' + selector);
+}
+assert.match(unifiedCss, /@media\s*\(max-width:\s*760px\)/);
+assert.match(unifiedCss, /prefers-reduced-motion:\s*reduce/);
+assert.doesNotMatch(unifiedCss, /\bfetch\s*\(|\.rpc\s*\(|localStorage|sessionStorage/,
+  'the visual stylesheet must not introduce storefront behavior or data access');
 assert.match(homepageSource, /get_public_homepage_config/);
 assert.match(homepageSource, /function renderHomepage\(/);
 assert.match(homepageSource, /if \(!homepageConfig\) return hideHomepage\(\)/,
@@ -134,6 +146,7 @@ walk(output);
 const expected = new Set([
   'index.html', 'storefront-live-catalog-adapter.js', 'storefront-homepage.js', 'storefront-homepage.css',
   'storefront-ruby.css', 'storefront-visual-polish.css', 'storefront-commerce-unified.css',
+  'storefront-unified-experience.css',
   'catalog-price-filter.js', 'catalog-price-filter-integration.js', 'catalog-price-filter.css',
   'logo-sirevya-circular.webp', 'preguntas-frecuentes.html', 'politica-privacidad.html',
   'cambios-devoluciones.html', 'assets/pwa/icon-192.png', 'assets/pwa/icon-512.png',
@@ -151,11 +164,20 @@ for (const file of files) {
   }
 }
 const builtIndex = fs.readFileSync(path.join(output, 'index.html'), 'utf8');
+const builtUnifiedCss = fs.readFileSync(path.join(output, 'storefront-unified-experience.css'), 'utf8');
+assert.match(builtIndex, /href=["']\/storefront-unified-experience\.css["']/,
+  'the commercial build must load the shared Ruby/blush finish');
+assert.ok(builtIndex.indexOf('storefront-unified-experience.css') > builtIndex.indexOf('storefront-commerce-unified.css'));
+assert.ok(builtUnifiedCss.includes('#contactanos.footer') && builtUnifiedCss.includes('#orderSuccess .orderSuccessBox'));
 assert.match(builtIndex, new RegExp(`name="sirevya-commerce-preview-origin" content="${previewOrigin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
 assert.match(builtIndex, /redirect-url/);
 assert.match(builtIndex, /new URL\(window\.location\.pathname,window\.location\.origin\)/,
   'Wompi return URL is derived from the active preview origin, not the commercial domain');
 assert.match(builtIndex, /https:\/\/xfrxvpzmderenmudegqt\.supabase\.co/);
+assert.match(builtIndex, /connect-src[^;]*wss:\/\/xfrxvpzmderenmudegqt\.supabase\.co/,
+  'the storefront can reach only the exact Sandbox Realtime websocket origin');
+assert.doesNotMatch(builtIndex, /frame-ancestors/i,
+  'frame-ancestors is emitted as an HTTP header because CSP meta elements ignore it');
 assert.match(builtIndex, /https:\/\/checkout\.wompi\.co/);
 assert.match(builtIndex, /https:\/\/sandbox\.wompi\.co/);
 assert.match(builtIndex, /sirevya-images-sandbox\.variedadesjm99\.workers\.dev/);
@@ -168,9 +190,10 @@ assert.doesNotMatch(builtHomepage, /Producto por vincular|Cadenas de cuerpo|home
   'connected build has no fake product/category demo renderer');
 const headers = fs.readFileSync(path.join(output, '_headers'), 'utf8');
 assert.match(headers, /Content-Security-Policy:/);
-assert.match(headers, /connect-src 'self' https:\/\/xfrxvpzmderenmudegqt\.supabase\.co https:\/\/sandbox\.wompi\.co/);
+assert.match(headers, /connect-src 'self' https:\/\/xfrxvpzmderenmudegqt\.supabase\.co wss:\/\/xfrxvpzmderenmudegqt\.supabase\.co https:\/\/sandbox\.wompi\.co/);
 assert.match(headers, /img-src 'self' data: blob: https:\/\/sirevya-images-sandbox\.variedadesjm99\.workers\.dev/);
 assert.match(headers, /form-action 'self' https:\/\/checkout\.wompi\.co/);
+assert.match(headers, /frame-ancestors 'none'/);
 assert.doesNotMatch(headers, /Content-Security-Policy:[^\n]*\*|sirevya\.com\.co/);
 
 mounted.destroy();

@@ -20,6 +20,7 @@ assert.equal(fs.existsSync(path.join(root, 'sandbox', 'admin.html')), false,
 
 execFileSync(process.execPath, ['scripts/build_private_sandbox_admin.mjs'], { cwd: root, stdio: 'pipe' });
 const privateAdmin = readPrivate('admin.html');
+const privateHashSidecar = readPrivate('PRIVATE-ADMIN.sha256').trim();
 const homepageModule = readPrivate('storefront-homepage-admin.js');
 const healthAdapter = readPrivate('admin/catalog-health-panel-integration.js');
 const privateAdapter = readPrivate('admin/private-sandbox-integration.js');
@@ -42,12 +43,28 @@ assert.match(privateAdmin, /class="navbtn" data-view="homepage"/,
 assert.match(privateAdmin, /id="homepage" class="view"[\s\S]*?id="storefrontHomepageAdmin"/,
   'the private homepage view must provide the existing editor module mount');
 assert.match(privateAdmin, /src="\.\/storefront-homepage-admin\.js"/);
+assert.equal((privateAdmin.match(/<script src="\.\/storefront-homepage-admin\.js"><\/script>/g) || []).length, 1,
+  'the private admin must load the real homepage editor exactly once');
+assert.doesNotMatch(privateAdmin, /homepage-controls-preview/,
+  'the local homepage prototype must not load in the private admin');
 assert.match(privateAdmin, /src="\.\/admin\/catalog-health-panel-integration\.js"/);
 assert.match(privateAdmin, /src="\.\/admin\/private-sandbox-integration\.js"/);
+assert.doesNotMatch(privateAdmin, /catalog-health-admin-integration\.js/,
+  'the #173 root-admin integration must not mount a second Sandbox health controller');
+const referenceCssIndex = privateAdmin.indexOf('href="./admin/catalog-admin-reference.css"');
+const editorScriptIndex = privateAdmin.indexOf('<script src="./storefront-homepage-admin.js"></script>');
+const healthScriptIndex = privateAdmin.indexOf('<script src="./admin/catalog-health-panel-integration.js"></script>');
+const privateScriptIndex = privateAdmin.indexOf('<script src="./admin/private-sandbox-integration.js"></script>');
+assert.ok(referenceCssIndex >= 0 && referenceCssIndex < editorScriptIndex
+  && editorScriptIndex < healthScriptIndex && healthScriptIndex < privateScriptIndex,
+  'the private CSS, real editor, health adapter and private integration must load in order');
 assert.match(privateAdmin, /data-private-sandbox-environment-banner/);
 
 assert.equal(homepageModule, readRoot('storefront-homepage-admin.js'),
   'the existing homepage module must be copied unchanged, not rewritten in source or bundle');
+assert.equal(createHash('sha256').update(privateAdmin).digest('hex'), privateHashSidecar.split(/\s+/)[0],
+  'the generated private HTML SHA-256 sidecar must match the actual output');
+assert.match(privateHashSidecar, /^[a-f0-9]{64}\s+admin\.html$/);
 assert.match(homepageModule, /EXPECTED_PROJECT_REF = 'xfrxvpzmderenmudegqt'/);
 assert.match(homepageModule, /adminSessionAuthorized/);
 assert.match(homepageModule, /assertCurrentAdminAuthorization/);
@@ -112,6 +129,11 @@ for (const forbidden of [
 assert.equal(existsPrivate('admin/catalog-health-panel.js'), true);
 assert.equal(existsPrivate('admin/catalog-health-panel.css'), true);
 assert.equal(existsPrivate('admin/catalog-admin-reference.css'), true);
+assert.equal(existsPrivate('PRIVATE-ADMIN.sha256'), true);
+assert.equal(existsPrivate('homepage-controls-preview.js'), false,
+  'the private admin bundle must not contain the local homepage prototype');
+assert.equal(existsPrivate('admin/catalog-health-admin-integration.js'), false,
+  'the #173 root-admin adapter must remain outside the private Sandbox build');
 assert.equal(existsPrivate('scripts/admin_csv_preview.mjs'), true);
 assert.equal(existsPrivate('scripts/fase7_csv_preview.mjs'), true);
 assert.equal(existsPrivate('scripts/csv_zip_images.mjs'), true);
