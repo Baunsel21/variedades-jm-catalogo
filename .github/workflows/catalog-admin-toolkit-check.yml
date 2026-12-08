@@ -5,6 +5,7 @@ on:
     branches:
       - assist/sirevya-functional-hardening-20261208
       - assist/sirevya-catalog-image-quality-20261208
+      - assist/sirevya-final-image-quality-20261208
       - assist/sirevya-catalog-admin-toolkit-20261208
     paths:
       - 'sandbox/catalog-price-filter.js'
@@ -17,6 +18,7 @@ on:
       - assist/sirevya-visual-catalog-admin-bundle-20261208
       - assist/sirevya-catalog-image-quality-20261208
       - assist/sirevya-homepage-admin-layout-preview-20261206
+      - assist/sirevya-final-consolidated-20261208
     paths:
       - 'sandbox/catalog-price-filter.js'
       - 'admin/catalog-health-panel.js'
