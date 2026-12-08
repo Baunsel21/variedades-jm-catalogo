@@ -40,6 +40,14 @@ assert.match(referenceJs, /addTopNavigation/,
 assert.match(referenceJs, /addDemoHeader/,
   'the reference demo must render the brand, search, favorites and cart header');
 assert.match(referenceJs, /homepageDemoSearch/);
+assert.match(referenceJs, /card\\.hidden = !visible/,
+  'demo search filters only the illustrative sample cards locally');
+assert.match(referenceJs, /tile\\.hidden = !visible/,
+  'demo search filters the illustrative category tiles locally');
+assert.doesNotMatch(referenceJs, /\\bfetch\\s*\\(|localStorage|sessionStorage|sb\\.rpc|addToCart|checkoutConfirmBtn/,
+  'the design-only demo must not call a backend, persist pretend favorites or create purchases');
+assert.match(referenceCss, /homepage-demo-product-card\\[hidden\\]/);
+assert.match(referenceCss, /homepage-demo-category-tile\\[hidden\\]/);
 assert.match(referenceJs, /updateDemoTicker/);
 assert.ok(referenceJs.includes('reference-hero-model.webp'), 'the demo hero uses the supplied reference model crop');
 assert.ok(referenceJs.includes('sequence.replaceChildren(...lines.map'), 'the demo ticker is replaced with safe reference copy');
