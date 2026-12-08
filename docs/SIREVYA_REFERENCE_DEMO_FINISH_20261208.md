@@ -57,3 +57,20 @@ La capa añade una cabecera Sirevya con marca, buscador ilustrativo, contador de
 - Artefacto: `sirevya-sandbox-preview-site`, 252,028 bytes, SHA-256 `3f317d73c18e70900cbcee2e2f99e14a81d47451d629335f1b08422208faa3e0`.
 
 El artefacto es un Preview no comercial. La prueba verifica la construcción y el aislamiento estático, no sustituye navegación visual real ni pruebas con el catálogo de la cuenta.
+
+
+## Interacciones de demostración terminadas
+
+- Búsqueda de muestra con filtrado local de tarjetas y categorías, contador de coincidencias y botón para limpiar búsqueda.
+- Filtro de categorías: Corsets, Lencería, Bodys y Conjuntos; permite activar y quitar la categoría.
+- Favoritos: hearts por tarjeta, contador en el encabezado y filtro para mostrar solo los favoritos temporales.
+- Vista rápida de producto con diálogo accesible, cierre, retorno de foco y mensaje explícito de no disponibilidad comercial.
+- Todas las tarjetas se mantienen como muestras ilustrativas: no existe operación de compra, no se guarda estado y no se consulta backend.
+
+## Rutas de recursos del bundle raíz
+
+El empaquetador #162 mueve el sitio desde /sandbox/ a la raíz del Preview y reescribe las rutas del HTML. Por tanto, los recursos de la capa de referencia usan rutas raíz:
+- `/assets/reference-demo/reference-hero-model.webp`
+- `/assets/reference-demo/category-product-atlas.webp`
+
+No cambiar estas rutas a `/sandbox/assets/...`; el CSS y el enhancer se copian sin esa reescritura de texto.
