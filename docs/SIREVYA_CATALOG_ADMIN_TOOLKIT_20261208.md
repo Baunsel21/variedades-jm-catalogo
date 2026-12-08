@@ -111,9 +111,9 @@ Revisar esta guía y los cuatro módulos/pruebas. Integrar los dos scripts exter
 
 ## Evidencia de validación
 
-HEAD de código de los dos módulos: 840b33df0770bd9d70b098113a5a64938b4c4783.
+HEAD de código final de los dos módulos: 247187a145e17496c54bdf45f8a0928ffeaf7ceb.
 
-- GitHub Actions PR run #48002968436 — SUCCESS.
+- GitHub Actions PR run #48002968436 — SUCCESS (primera integración de ambos módulos).\n- GitHub Actions push run #48003137164 — SUCCESS (hardening de filas malformadas y estado vacío del catálogo).
 - Sintaxis Node 22 de ambos módulos — PASS.
 - Prueba del rango COP — PASS.
 - Prueba de auditoría de catálogo, SKU duplicados, adaptadores, filas malformadas e inmutabilidad — PASS.
