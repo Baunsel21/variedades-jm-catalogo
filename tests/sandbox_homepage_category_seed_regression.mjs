@@ -3,6 +3,7 @@ import fs from 'node:fs';
 
 const seed = fs.readFileSync(new URL('../supabase-sandbox/xfrxvpzmderenmudegqt/seeds/20261208_homepage_demo_categories.sql', import.meta.url), 'utf8');
 const manifest = fs.readFileSync(new URL('../tests/fixtures/sandbox_migration_history.manifest', import.meta.url), 'utf8');
+const executableSql = seed.replace(/^\\s*--.*$/gm, '');
 const productionMigrations = fs.readdirSync(new URL('../supabase/migrations/', import.meta.url));
 
 for (const category of ['CORSET', 'CAMISONES', 'CADENA DE CUERPO', 'CINTURILLA']) {
