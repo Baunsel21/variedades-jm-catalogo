@@ -913,3 +913,43 @@ body.sirevya-homepage-demo-mode .jmTickerSequence {
 @media (max-width: 380px) {
   .homepage-demo-product-card { min-width:146px;flex-basis:146px; }
 }
+
+
+/* Generated brand artwork for the Sandbox-only editorial hero. */
+.homepage-demo-hero-image {
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+}
+.homepage-demo-slide .homepage-slide-shade {
+  background:linear-gradient(90deg,rgba(255,250,246,.48) 0%,rgba(255,250,246,.18) 48%,rgba(50,13,28,.06) 100%);
+}
+.homepage-demo-slide .homepage-slide-copy {
+  color:#302b2f;
+  text-shadow:none;
+}
+.homepage-demo-slide .homepage-demo-eyebrow { color:#7b1730; }
+.homepage-demo-slide .homepage-slide-copy p {
+  color:#5e5055;
+  text-shadow:none;
+}
+.homepage-demo-slide .homepage-cta {
+  background:#7b1730;
+  border-color:#7b1730;
+  color:#fff;
+  box-shadow:0 8px 20px rgba(123,23,48,.16);
+}
+.homepage-demo-slide .homepage-cta:hover {
+  background:#651126;
+  color:#fff;
+}
+@media (max-width: 760px) {
+  .homepage-demo-hero-image { object-position:36% center; }
+  .homepage-demo-slide .homepage-slide-shade {
+    background:linear-gradient(90deg,rgba(255,250,246,.66) 0%,rgba(255,250,246,.33) 58%,rgba(50,13,28,.08) 100%);
+  }
+}
