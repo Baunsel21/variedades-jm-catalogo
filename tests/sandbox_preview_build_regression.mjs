@@ -59,6 +59,15 @@ assert.ok(referenceCss.includes('category-product-atlas.webp'), 'category and pr
 assert.match(referenceCss, /background-position:100% 100%/);
 assert.ok(referenceCss.includes('body.sirevya-homepage-demo-mode .top'), 'the original catalog header is hidden only in visual demo mode');
 assert.match(referenceJs, /addTrustStrip/, 'the reference demo must render the four store-service benefits');
+assert.match(referenceJs, /applyDemoFilters/,
+  'the visual demo must support category, query and favorites filtering together');
+assert.ok(referenceJs.includes('data-demo-product-category'), 'sample cards have stable demo category keys');
+assert.ok(referenceJs.includes('data-demo-view-product'), 'sample product cards expose a quick detail view');
+assert.ok(referenceJs.includes('homepageDemoProductDialog'), 'quick view uses an accessible dialog');
+assert.ok(referenceJs.includes('showModal'), 'quick view opens as a native modal dialog when supported');
+assert.match(referenceCss, /homepage-demo-product-dialog/);
+assert.match(referenceCss, /homepage-demo-view-details/);
+assert.match(referenceCss, /homepage-demo-search-clear/);
 assert.match(referenceJs, /addDemoFavorites/,
   'demo product cards must provide working local wishlist controls');
 assert.match(referenceJs, /aria-pressed/);
