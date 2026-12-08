@@ -9,6 +9,7 @@ const css = read('sandbox/storefront-experience-finish.css');
 const commerceCss = read('sandbox/storefront-commerce-unified.css');
 const storefront = read('sandbox/index.html');
 const homepage = read('sandbox/storefront-homepage.js');
+const homepageAdmin = read('storefront-homepage-admin.js');
 const builder = read('scripts/build_sandbox_commerce.mjs');
 const runtimeSource = read('sandbox/storefront-back-to-top.js');
 
@@ -38,6 +39,14 @@ assert.match(css, /#favoritesOnlyToggle[\s\S]*?display: none !important/,
   'favorites controls must be removed from the customer-facing experience');
 assert.doesNotMatch(storefront, /id="favoritesOnlyToggle"|class="productFavoriteButton"/,
   'the public catalog must not render favorite controls');
+assert.match(homepageAdmin, /makeInput\('Título', row\.title/);
+assert.match(homepageAdmin, /makeInput\('Subtítulo', row\.subtitle/);
+assert.match(homepageAdmin, /makeInput\('URL de imagen móvil \/ poster móvil', row\.mobile_image_url/);
+assert.match(homepageAdmin, /makeInput\('Nombre visible', row\.display_name/);
+assert.match(homepageAdmin, /makeInput\('URL de imagen', row\.image_url/);
+assert.match(homepageAdmin, /Subir imagen de categoría/);
+assert.doesNotMatch(builder, /storefront-homepage-admin\.js/,
+  'the private homepage editor must not be added to the public commerce package');
 assert.doesNotMatch(homepage, /homepage-favorite-button|['"]favorites['"]/,
   'homepage product cards and editorial sections must not expose favorites');
 assert.match(css, /@media \(max-width: 760px\)/);
