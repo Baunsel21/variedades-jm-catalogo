@@ -907,3 +907,9 @@ body.sirevya-reference-layout .homepage-demo-header-search .sr-only {
     aspect-ratio:1 / 1.08;
   }
 }
+
+/* Demo filtering must hide non-matching examples without affecting the real catalog. */
+body.sirevya-reference-layout .homepage-demo-product-card[hidden],
+body.sirevya-reference-layout .homepage-demo-category-tile[hidden] {
+  display: none !important;
+}
