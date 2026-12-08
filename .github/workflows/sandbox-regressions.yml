@@ -174,7 +174,6 @@ on:
       - 'tests/run_wompi_sandbox_reservation_600s_scratch.sh'
       - 'tests/wompi_sandbox_reservation_600s_regression.sql'
 
-# Visual/admin integration checks run with the existing Sandbox regression suite.
 permissions:
   contents: read
 
