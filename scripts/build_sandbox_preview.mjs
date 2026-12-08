@@ -65,6 +65,16 @@ if (index.includes('/sandbox/')) {
   throw new Error('Unrewritten /sandbox/ root path remains in the preview HTML');
 }
 
+const homepageRuntimePath = path.join(output, 'storefront-homepage.js');
+let homepageRuntime = await fs.readFile(homepageRuntimePath, 'utf8');
+const demoGate = "const visualDemoRequested = isSandboxStorefrontPage()\\n      && /(?:^|[?&])visual-demo=1(?:&|$)/.test(String(window.location?.search || ''));";
+const isolatedDemoGate = "const visualDemoRequested = isSandboxStorefrontPage()\\n      && (window.location?.hostname === 'sandbox-preview.sirevya-sandbox-preview.pages.dev'\\n        || /(?:^|[?&])visual-demo=1(?:&|$)/.test(String(window.location?.search || '')));";
+if (!homepageRuntime.includes(demoGate)) {
+  throw new Error('Could not locate the explicit Sandbox visual-demo gate in the homepage runtime');
+}
+homepageRuntime = homepageRuntime.replaceAll(demoGate, isolatedDemoGate);
+await fs.writeFile(homepageRuntimePath, homepageRuntime, 'utf8');
+
 const manifestPath = path.join(output, 'manifest.webmanifest');
 if (await exists(manifestPath)) {
   const manifest = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
