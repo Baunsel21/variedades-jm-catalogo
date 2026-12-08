@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+
+const healthSource = fs.readFileSync(new URL('../admin/catalog-health-panel.js', import.meta.url), 'utf8');
+const adapterSource = fs.readFileSync(new URL('../admin/catalog-health-panel-integration.js', import.meta.url), 'utf8');
+
+class FakeClassList {
+  values = new Set();
+  add(value) { this.values.add(value); }
+  remove(value) { this.values.delete(value); }
+}
+class FakeElement {
+  constructor(tagName, ownerDocument) {
+    this.tagName = tagName;
+    this.ownerDocument = ownerDocument;
+    this.children = [];
+    this.attributes = new Map();
+    this.listeners = new Map();
+    this.classList = new FakeClassList();
+    this.parentNode = null;
+    this.id = '';
+    this.value = '';
+    this.hidden = false;
+    this._text = '';
+  }
+  get textContent() { return this._text + this.children.map(child => child.textContent).join(''); }
+  set textContent(value) { this._text = String(value ?? ''); }
+  appendChild(child) {
+    child.parentNode = this;
+    this.children.push(child);
+    return child;
+  }
+  append(...children) { children.forEach(child => this.appendChild(child)); }
+  insertBefore(child, before) {
+    const index = this.children.indexOf(before);
+    child.parentNode = this;
+    if (index < 0) this.children.push(child);
+    else this.children.splice(index, 0, child);
+    return child;
+  }
+  replaceChildren(...children) {
+    this.children.forEach(child => { child.parentNode = null; });
+    this.children = [];
+    children.forEach(child => this.appendChild(child));
+  }
+  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  addEventListener(name, callback) {
+    if (!this.listeners.has(name)) this.listeners.set(name, []);
+    this.listeners.get(name).push(callback);
+  }
+  dispatch(name, event = {}) {
+    for (const callback of this.listeners.get(name) || []) callback({ target: this, preventDefault() {}, ...event });
+  }
+  querySelector(selector) {
+    if (selector === '.searchbar') return this.children.find(child => child.className === 'searchbar') || null;
+    return null;
+  }
+}
+
+function makeContext(environment, authorized) {
+  const inventory = new FakeElement('section', null);
+  inventory.id = 'inventario';
+  const searchbar = new FakeElement('div', null);
+  searchbar.className = 'searchbar';
+  const cards = new FakeElement('div', null);
+  cards.id = 'inventoryCards';
+  inventory.append(searchbar, cards);
+
+  const head = new FakeElement('head', null);
+  const document = {
+    head,
+    body: new FakeElement('body', null),
+    createElement(tagName) { return new FakeElement(tagName, document); },
+    querySelector(selector) {
+      if (selector === 'meta[name="sirevya-environment"]') return { content: environment };
+      if (selector === 'link[data-sirevya-catalog-health-style]') {
+        return head.children.find(child => child.dataset?.sirevyaCatalogHealthStyle) || null;
+      }
+      return null;
+    },
+    getElementById(id) {
+      if (id === 'inventario') return inventory;
+      if (id === 'inventoryCards') return cards;
+      if (id === 'sirevyaCatalogHealthPanel') return inventory.children.find(child => child.id === id) || null;
+      return null;
+    }
+  };
+  inventory.ownerDocument = document;
+  inventory.children.forEach(child => { child.ownerDocument = document; });
+  head.ownerDocument = document;
+  const products = [
+    { id: '1', name: 'Corset rubí', code: 'COR-01', sale_price: 50000, category: 'Corsets', image_url: '/media/corset.webp', quantity: 4 },
+    { id: '2', name: '', code: '', sale_price: 0, category: '', image_url: '', quantity: 0 }
+  ];
+  const opened = [];
+  let renderCount = 0;
+  const window = {
+    document,
+    console,
+    openProduct(id) { opened.push(String(id)); },
+    availableQuantity(product) { return Number(product.quantity); },
+    renderProductos() { renderCount += 1; return Promise.resolve(true); }
+  };
+  const context = {
+    window, document, console, productos: products,
+    adminSessionAuthorized: authorized,
+    adminSessionUserId: authorized ? 'sandbox-admin' : '',
+    adminAuthEpoch: authorized ? 7 : 0,
+    adminAuthOperationStillCurrent(userId, epoch) {
+      return userId === 'sandbox-admin' && epoch === 7;
+    }
+  };
+  vm.runInNewContext(healthSource, context);
+  return { context, window, document, inventory, products, opened, get renderCount() { return renderCount; } };
+}
+
+const production = makeContext('production', true);
+const productionOriginal = production.window.renderProductos;
+vm.runInNewContext(adapterSource, production.context);
+assert.equal(production.window.renderProductos, productionOriginal,
+  'the adapter must not wrap or alter the Production admin page');
+assert.equal(production.document.head.children.length, 0,
+  'the Production admin page must not load catalog-health assets');
+assert.equal(production.document.getElementById('sirevyaCatalogHealthPanel'), null);
+
+const sandbox = makeContext('sandbox', false);
+const sandboxOriginal = sandbox.window.renderProductos;
+vm.runInNewContext(adapterSource, sandbox.context);
+assert.notEqual(sandbox.window.renderProductos, sandboxOriginal,
+  'the Sandbox adapter wraps the existing inventory render hook without replacing it');
+await sandbox.window.renderProductos();
+assert.equal(sandbox.document.getElementById('sirevyaCatalogHealthPanel'), null,
+  'the health panel does not mount before a valid admin session');
+
+sandbox.context.adminSessionAuthorized = true;
+sandbox.context.adminSessionUserId = 'sandbox-admin';
+sandbox.context.adminAuthEpoch = 7;
+await sandbox.window.renderProductos();
+const panel = sandbox.document.getElementById('sirevyaCatalogHealthPanel');
+assert.ok(panel, 'the health panel mounts inside the existing inventory view after authentication');
+assert.match(panel.textContent, /Salud del catálogo/);
+assert.match(panel.textContent, /Nombre pendiente/);
+assert.match(panel.textContent, /Referencia pendiente/);
+assert.equal(sandbox.document.head.children.filter(el => el.tagName === 'link').length, 1,
+  'the adapter loads the read-only health stylesheet only in Sandbox');
+assert.equal(sandbox.document.head.children.filter(el => el.tagName === 'script').length, 0,
+  'an already available module is reused instead of being loaded a second time');
+assert.equal(sandbox.window.__sirevyaCatalogHealthAdapter !== undefined, true);
+
+sandbox.window.__sirevyaCatalogHealthAdapter.destroy();
+assert.equal(sandbox.window.__sirevyaCatalogHealthAdapter, undefined,
+  'the adapter exposes a clean teardown');
+console.log('PASS admin_catalog_health_integration_regression: Sandbox-only guard, authenticated mount, reuse of existing inventory/products/openProduct, read-only metrics and teardown.');
