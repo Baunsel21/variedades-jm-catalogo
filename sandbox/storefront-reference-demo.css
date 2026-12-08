@@ -1079,3 +1079,102 @@ body.sirevya-reference-layout .homepage-demo-no-results {
   text-align:center;
 }
 body.sirevya-reference-layout .homepage-demo-no-results[hidden] { display:none !important; }
+
+/* Additional catalog controls for the isolated visual demo. */
+body.sirevya-reference-layout .homepage-demo-catalog-toolbar {
+  display:flex;
+  align-items:end;
+  flex-wrap:wrap;
+  gap:10px;
+  margin:18px 0 14px;
+  padding:14px;
+  border:1px solid #f0e4e8;
+  border-radius:15px;
+  background:linear-gradient(135deg,#fff 0%,#fff8fa 100%);
+  box-shadow:0 5px 18px rgba(72,28,43,.045);
+}
+body.sirevya-reference-layout .homepage-demo-toolbar-heading {
+  display:flex;
+  flex:1 1 180px;
+  flex-direction:column;
+  gap:4px;
+  min-width:150px;
+}
+body.sirevya-reference-layout .homepage-demo-toolbar-heading strong {
+  color:#5b1024;
+  font:700 16px/1.2 Georgia,'Times New Roman',serif;
+}
+body.sirevya-reference-layout .homepage-demo-toolbar-heading small {
+  color:#8b747d;
+  font-size:10px;
+}
+body.sirevya-reference-layout .homepage-demo-catalog-toolbar label {
+  display:grid;
+  gap:5px;
+  min-width:130px;
+  color:#735e66;
+  font-size:10px;
+  font-weight:750;
+}
+body.sirevya-reference-layout .homepage-demo-catalog-toolbar select {
+  min-height:38px;
+  padding:0 28px 0 10px;
+  border:1px solid #e8d6dc;
+  border-radius:9px;
+  background:#fff;
+  color:#4a3039;
+  font:600 11px Inter,system-ui,sans-serif;
+}
+body.sirevya-reference-layout .homepage-demo-catalog-toolbar button {
+  min-height:38px;
+  padding:0 13px;
+  border:1px solid #7b1730;
+  border-radius:999px;
+  background:#7b1730;
+  color:#fff;
+  font:750 10px Inter,system-ui,sans-serif;
+  cursor:pointer;
+}
+body.sirevya-reference-layout .homepage-demo-catalog-toolbar button:hover {
+  background:#5b1024;
+}
+body.sirevya-reference-layout .homepage-demo-catalog-toolbar output {
+  flex:1 1 100%;
+  color:#8b747d;
+  font-size:10px;
+}
+body.sirevya-reference-layout .homepage-demo-catalog-toolbar :focus-visible,
+body.sirevya-reference-layout .homepage-demo-back-to-top:focus-visible {
+  outline:3px solid #c77b91;
+  outline-offset:2px;
+}
+body.sirevya-reference-layout .homepage-demo-back-to-top {
+  position:fixed;
+  z-index:30;
+  right:18px;
+  bottom:78px;
+  display:grid;
+  width:44px;
+  height:44px;
+  place-items:center;
+  border:1px solid #ead6dd;
+  border-radius:50%;
+  background:#7b1730;
+  color:#fff;
+  font-size:23px;
+  box-shadow:0 8px 22px rgba(65,15,34,.22);
+  cursor:pointer;
+}
+body.sirevya-reference-layout .homepage-demo-back-to-top[hidden] { display:none !important; }
+@media (max-width:760px) {
+  body.sirevya-reference-layout .homepage-demo-catalog-toolbar {
+    align-items:stretch;
+    gap:8px;
+    margin:12px 0;
+    padding:11px;
+  }
+  body.sirevya-reference-layout .homepage-demo-toolbar-heading { flex-basis:100%; }
+  body.sirevya-reference-layout .homepage-demo-catalog-toolbar label { flex:1 1 42%; min-width:0; }
+  body.sirevya-reference-layout .homepage-demo-catalog-toolbar button { flex:1 1 100%; }
+  body.sirevya-reference-layout .homepage-demo-back-to-top { right:13px; bottom:72px; }
+}

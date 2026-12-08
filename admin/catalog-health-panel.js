@@ -9,11 +9,35 @@
     duplicate_code: { label: 'Referencia / SKU duplicado', severity: 'error' },
     invalid_price: { label: 'Precio por revisar', severity: 'error' },
     missing_category: { label: 'Categoría pendiente', severity: 'warning' },
-    missing_image: { label: 'Fotografía principal pendiente', severity: 'warning' }
+    missing_image: { label: 'Fotografía principal pendiente', severity: 'warning' },
+    invalid_image: { label: 'URL de imagen inválida o insegura', severity: 'error' }
   });
 
   function cleanText(value) {
     return String(value ?? '').replace(/\s+/g, ' ').trim();
+  }
+
+  function isUnsafeImageReference(value) {
+    const text = String(value ?? '').trim();
+    if (!text || /[\s\\\u0000-\u001f\u007f]/.test(text)) return true;
+    if (/^data:/i.test(text)) {
+      const match = /^data:image\/(?:png|jpeg|webp|avif|gif);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(text);
+      if (!match) return true;
+      const payload = match[1];
+      const padding = (payload.match(/=+$/) || [''])[0].length;
+      const unpaddedLength = payload.length - padding;
+      return padding > 2 || (padding > 0 && payload.length % 4 !== 0) || unpaddedLength % 4 === 1;
+    }
+    if (/^https:/i.test(text)) {
+      try {
+        const url = new URL(text);
+        return url.protocol !== 'https:' || !url.hostname || url.username !== '' || url.password !== '';
+      } catch (_) {
+        return true;
+      }
+    }
+    if (/^[a-z][a-z0-9+.-]*:/i.test(text) || text.startsWith('//')) return true;
+    return false;
   }
 
   function defaultImageUrls(product) {
@@ -147,6 +171,7 @@
         addIssue(product, 'missing_category', index);
       }
       if (!imageUrls.length) addIssue(product, 'missing_image', index);
+      else if (imageUrls.some(isUnsafeImageReference)) addIssue(product, 'invalid_image', index);
 
       let stock = null;
       try {
@@ -233,6 +258,7 @@
         ['Nombre pendiente', report.counts.missing_name],
         ['Referencia pendiente', report.counts.missing_code],
         ['Sin fotografía', report.counts.missing_image],
+        ['URL de imagen inválida', report.counts.invalid_image],
         ['Precio por revisar', report.counts.invalid_price],
         ['Sin categoría', report.counts.missing_category],
         ['SKU duplicados', report.counts.duplicate_code],
