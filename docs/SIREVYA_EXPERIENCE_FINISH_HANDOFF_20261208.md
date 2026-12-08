@@ -44,6 +44,48 @@ The customer-facing preview reference supplied by the owner has now been transla
 
 Owner's exact visual direction: use the taller first reference image, then the category cards directly underneath; remove the heart/favorites option completely. The owner will send the reference image to Manus when its current task finishes. At that point, remind Manus to integrate this branch and preserve all hero/category image and text editability through the admin.
 
+## Product editor / stock / image-editing hardening (2026-12-08)
+
+The owner's Android screenshot showed the admin refusing to save because legacy variant `Sin color / M` still had stock. This is a deliberate stock-loss guard, not proof of a Supabase failure. The underlying UX had a real edge case: the editor treated an empty color and its legacy label `Sin color` as different variant keys. That could make one real variant appear both active and hidden.
+
+Changes made on this same branch:
+
+- Canonicalize empty color and legacy `Sin color` as one identity for collision detection.
+- When the no-color grid is collected, migrate the legacy key to the active empty-color key while preserving stock, image path and valid HEX exactly once.
+- Treat legacy `Sin color` / size as visible when the current grid has the same no-color size; do not falsely flag it as a hidden variant.
+- Add a guided **Reasignar variantes y conservar stock** action when a genuinely hidden variant still contains stock, photos or HEX. It requires an explicit destination selection and confirmation, sums stock into the chosen destination, preserves the photo when the destination has no conflicting photo, and blocks ambiguous photo conflicts. It never zeros stock automatically.
+- Make the save-block message point to this guided action instead of only telling the user to zero stock.
+- Add regression coverage for no-color alias collisions, no duplicate stock after collection, hidden variant handling, and explicit stock/photo transfer.
+
+Image upload code already includes Android file snapshots, WebP validation/conversion, authenticated R2 PUT, finite retry behavior, object verification, upload compensation and retry messaging. The prior context also records that an authenticated Android PUT/DELETE test in R2 Sandbox remained pending; do not report this as manually verified. The exact older second error screenshot is not present in the recovered context, so Manus must ask the owner to resend it if it is still occurring rather than guessing.
+
+### Required product-editor verification
+
+Run in the Manus workspace from the latest combined branch (do not overwrite its worktree):
+
+```bash
+node tests/variant_hex_persistence_regression.mjs
+node tests/variant_hex_persistence_roundtrip_mock_regression.mjs
+node tests/admin_image_upload_resilience_regression.mjs
+node tests/admin_mobile_image_upload_regression.mjs
+node tests/admin_mobile_image_upload_behavior_regression.mjs
+node tests/admin_product_gallery_webp_regression.mjs
+node tests/admin_r2_upload_compensation_regression.mjs
+node tests/admin_variant_mobile_layout_regression.mjs
+```
+
+Then perform real Sandbox admin tests on desktop and Android:
+1. Edit product name, description, sale price and category without touching variants.
+2. Increase/decrease stock on an existing color/size and verify total quantity.
+3. Rename an existing color using the color manager; confirm its stock, photo and HEX remain attached.
+4. Edit an uncolored legacy product with `Sin color / M`; verify stock is represented once and save succeeds.
+5. Add a color to an uncolored product; explicitly assign the legacy stock to the correct color/size, then verify no units are duplicated or lost.
+6. Remove a color/size with stock; verify the guided reassignment preserves the total and refuses ambiguous photo overwrites.
+7. Upload two or more images from Android, wait for WebP preparation, save, reopen the product, and verify gallery references and previews.
+8. Test R2 Sandbox PUT + HEAD/range verification + retry + cleanup using an authenticated admin session. No public or Production upload.
+
+Do not merge or deploy until all checks pass. Keep Production untouched.
+
 ## Required validation in the Manus workspace
 
 Run from the current integrated branch:
