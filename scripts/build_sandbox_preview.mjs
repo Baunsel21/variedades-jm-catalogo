@@ -66,6 +66,18 @@ if (!/<meta\s+name=["']theme-color["']\s+content=["']#[0-9a-f]{3,8}["']/i.test(i
   throw new Error('The Sandbox HTML must declare a theme-color meta tag');
 }
 index = index.replace(/(<meta\s+name=["']theme-color["']\s+content=["'])#[0-9a-f]{3,8}(["'])/i, '$1#7b1730$2');
+
+const referenceCssPath = path.join(output, 'storefront-reference-demo.css');
+const referenceJsPath = path.join(output, 'storefront-reference-demo.js');
+if (!(await exists(referenceCssPath)) || !(await exists(referenceJsPath))) {
+  throw new Error('Sandbox visual reference CSS and JS must both be present in the isolated preview bundle');
+}
+if (!index.includes('storefront-reference-demo.css')) {
+  index = index.replace('</head>', '  <link rel="stylesheet" href="/storefront-reference-demo.css" data-sirevya-reference-demo>\\n</head>');
+}
+if (!index.includes('storefront-reference-demo.js')) {
+  index = index.replace(/<\\/body>/i, '  <script defer src="/storefront-reference-demo.js" data-sirevya-reference-demo><\\/script>\\n</body>');
+}
 await fs.writeFile(indexPath, index, 'utf8');
 
 if (index.includes('/sandbox/')) {
@@ -127,7 +139,7 @@ for (const relative of files) {
     throw new Error('Production project/origin reference found in isolated preview file: ' + relative);
   }
 }
-const required = ['index.html', 'storefront-homepage.js', 'storefront-homepage.css', 'storefront-ruby.css', 'storefront-visual-polish.css', 'manifest.webmanifest', 'robots.txt', '_headers'];
+const required = ['index.html', 'storefront-homepage.js', 'storefront-homepage.css', 'storefront-ruby.css', 'storefront-visual-polish.css', 'storefront-reference-demo.css', 'storefront-reference-demo.js', 'manifest.webmanifest', 'robots.txt', '_headers'];
 for (const file of required) {
   if (!files.includes(file)) throw new Error('Required Sandbox preview file missing: ' + file);
 }
