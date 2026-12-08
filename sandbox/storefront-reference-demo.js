@@ -42,21 +42,24 @@
     const search = header.querySelector('#homepageDemoSearch');
     search?.addEventListener('input', () => {
       const term = search.value.trim().toLocaleLowerCase('es-CO');
-      let matches = 0;
+      let cardMatches = 0;
+      let categoryMatches = 0;
       root.querySelectorAll('.homepage-demo-product-card').forEach(card => {
         const text = (card.querySelector('.homepage-demo-product-copy')?.textContent || '').toLocaleLowerCase('es-CO');
         const visible = !term || text.includes(term);
         card.hidden = !visible;
-        if (visible) matches += 1;
+        if (visible) cardMatches += 1;
       });
       root.querySelectorAll('.homepage-demo-category-tile').forEach(tile => {
         const text = (tile.textContent || '').toLocaleLowerCase('es-CO');
-        tile.hidden = !!term && !text.includes(term);
+        const visible = !term || text.includes(term);
+        tile.hidden = !visible;
+        if (visible) categoryMatches += 1;
       });
       setDemoStatus(root, term
-        ? matches
-          ? matches + ' tarjetas ilustrativas coinciden con “' + search.value.trim() + '”. No son productos de inventario; el catálogo real se conectará desde el administrador.'
-          : 'No hay tarjetas ilustrativas que coincidan con “' + search.value.trim() + '”. El catálogo real se conectará desde el administrador.'
+        ? cardMatches + categoryMatches
+          ? cardMatches + ' tarjetas y ' + categoryMatches + ' categorías ilustrativas coinciden con “' + search.value.trim() + '”. No son productos de inventario; el catálogo real se conectará desde el administrador.'
+          : 'No hay contenido ilustrativo que coincida con “' + search.value.trim() + '”. El catálogo real se conectará desde el administrador.'
         : 'Vista de diseño de referencia. El catálogo comercial se conectará desde el administrador.');
     });
     header.addEventListener('click', event => {
