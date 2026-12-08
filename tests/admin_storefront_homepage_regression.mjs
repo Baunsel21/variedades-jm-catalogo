@@ -55,7 +55,7 @@ const layoutPreviewState = {
   data: {
     banners: [],
     categories: [],
-    sections: ['best_sellers', 'promotions', 'favorites', 'special_offers'].map((key, sort_order) => ({
+    sections: ['best_sellers', 'promotions', 'favorites', 'special_offers', 'new_arrivals'].map((key, sort_order) => ({
       key, title: ({ best_sellers: 'Más vendidos', promotions: 'Promociones', favorites: 'Favoritos', special_offers: 'Ofertas especiales' })[key],
       active: false, sort_order, product_ids: []
     }))
