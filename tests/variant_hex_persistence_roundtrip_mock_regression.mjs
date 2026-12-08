@@ -129,6 +129,7 @@ const context = vm.createContext({
   variantEditorCollisionError: '',
   variantDraft: structuredClone(initialProduct.variants),
   variantMemory: structuredClone(initialProduct.variants),
+  variantPhotoPreparedFiles: new Map(),
   productos: [structuredClone(initialProduct)],
   sb: {
     auth: { async getUser() { return { data: { user: { id: adminId } }, error: null }; } },
