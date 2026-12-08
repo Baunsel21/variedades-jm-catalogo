@@ -52,7 +52,7 @@ assert.equal(filter.getRange().active, false, 'clear resets both bounds');
 
 assert.ok(api.formatCOP(50000).includes('50.000') || api.formatCOP(50000).includes('50,000'),
   'COP summary uses locale-aware whole-peso formatting');
-assert.equal(changes.length, 0, 'programmatic state changes do not trigger render callbacks by surprise');
+assert.equal(changes.length, 1, 'clearing an active range notifies the host so the catalog can restore all products');
 assert.match(source, /data-sirevya-price-filter/);
 assert.match(source, /aria-live/);
 console.log('PASS catalog_price_filter_module_regression: COP ranges, inclusive bounds, invalid ranges, clear behavior and no implicit side effects.');
