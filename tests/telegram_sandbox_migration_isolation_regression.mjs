@@ -25,8 +25,49 @@ const workflow = readFileSync(join(root, ".github", "workflows", "sandbox-regres
 assert.match(workflow, /supabase-sandbox\/\*\*/m);
 assert.match(workflow, /node tests\/telegram_sandbox_migration_isolation_regression\.mjs/);
 assert.match(workflow, /tests\/run_telegram_sandbox_migration_postgres17_scratch\.sh/);
-assert.match(workflow, /pull_request:\n    branches: \[main\]/);
-assert.match(workflow, /push:\n    branches: \[main\]/);
+function branchesFor(event) {
+  const lines = workflow.split(/\r?\n/);
+  const start = lines.findIndex(line => line === `  ${event}:`);
+  assert.ok(start >= 0, `workflow must define the ${event} event`);
+  let end = lines.length;
+  for (let index = start + 1; index < lines.length; index += 1) {
+    if (/^  [A-Za-z0-9_-]+:\s*$/.test(lines[index]) || /^permissions:\s*$/.test(lines[index])) {
+      end = index;
+      break;
+    }
+  }
+  const block = lines.slice(start + 1, end);
+  const branchLine = block.findIndex(line => /^    branches:\s*/.test(line));
+  assert.ok(branchLine >= 0, `${event} must declare destination branches`);
+  const value = block[branchLine].replace(/^    branches:\s*/, '').trim();
+  const clean = item => item.trim().replace(/^['"]|['"]$/g, '').replace(/,$/, '').trim();
+  if (value.startsWith('[')) {
+    let contents = value.slice(1);
+    let cursor = branchLine + 1;
+    while (!contents.includes(']') && cursor < block.length) contents += ` ${block[cursor++].trim()}`;
+    contents = contents.slice(0, contents.indexOf(']'));
+    return contents.split(',').map(clean).filter(Boolean);
+  }
+  const result = [];
+  for (let index = branchLine + 1; index < block.length; index += 1) {
+    const line = block[index];
+    if (!line.trim()) continue;
+    const indent = line.match(/^\s*/)[0].length;
+    if (indent <= 4) break;
+    if (/^\s+-\s+/.test(line)) result.push(clean(line.replace(/^\s+-\s+/, '')));
+  }
+  return result;
+}
+assert.deepEqual(branchesFor('pull_request'), [
+  'main',
+  'assist/sirevya-final-image-quality-20261208',
+  'assist/sirevya-final-consolidated-20261208',
+  'sandbox/sirevya-preview-20261208'
+], 'Sandbox regressions must target the intended main and stacked Sirevya branches');
+assert.deepEqual(branchesFor('push'), ['main'], 'push-triggered regressions remain limited to main');
+assert.match(workflow, /^  workflow_dispatch:\s*$/m, 'the regression workflow supports manual runs');
+assert.match(workflow, /^permissions:\n  contents: read\s*$/m, 'workflow permissions stay read-only and minimal');
+assert.doesNotMatch(workflow, /^\s*pull_request_target:/m, 'the workflow must not use pull_request_target');
 const pushPaths = workflow.match(/\n  push:\n([\s\S]*?)\n\npermissions:/)?.[1] ?? "";
 for (const path of [
   "supabase-sandbox/**",

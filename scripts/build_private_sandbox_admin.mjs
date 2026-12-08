@@ -191,6 +191,9 @@ await copyFile('admin/private-sandbox-integration.js');
 await writeText('robots.txt', 'User-agent: *\nDisallow: /\n');
 await writeText('PRIVATE-ONLY.txt', 'Private local Sandbox admin bundle. Never publish, deploy, commit as a public Pages artifact, or copy under sandbox/. Serve only at http://localhost:4180 or http://127.0.0.1:4180.\n');
 
+const builtAdmin = await fs.readFile(path.join(output, 'admin.html'));
+const builtAdminSha256 = createHash('sha256').update(builtAdmin).digest('hex');
+await writeText('PRIVATE-ADMIN.sha256', `${builtAdminSha256}  admin.html\n`);
 const files = await collectFiles(output);
 for (const relative of files) {
   if (!textExtensions.has(path.extname(relative).toLowerCase())) continue;
@@ -200,7 +203,6 @@ for (const relative of files) {
   }
 }
 
-const builtAdmin = await fs.readFile(path.join(output, 'admin.html'), 'utf8');
 const builtRecovery = await fs.readFile(path.join(output, 'recovery/admin-wompi-recovery.html'), 'utf8');
 for (const [label, condition] of [
   ['Sandbox environment marker', builtAdmin.includes('<meta name="sirevya-environment" content="sandbox">')],
@@ -215,6 +217,7 @@ for (const [label, condition] of [
 
 console.log('Built private Sandbox admin copy:', output);
 console.log('Root admin.html source SHA-256 preserved:', sourceAdminHash);
+console.log('Private generated admin.html SHA-256:', builtAdminSha256);
 console.log('Sandbox project ref:', sandboxProjectRef);
 console.log('Pinned archived recovery commit:', archiveCommit);
 console.log('Files:', files.length);

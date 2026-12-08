@@ -6,6 +6,7 @@ const root = process.cwd();
 const output = path.join(root, 'dist', 'sandbox-commerce');
 const previewOriginText = String(process.env.SIREVYA_COMMERCE_PREVIEW_ORIGIN || '').trim();
 const supabaseOrigin = 'https://xfrxvpzmderenmudegqt.supabase.co';
+const supabaseRealtimeOrigin = 'wss://xfrxvpzmderenmudegqt.supabase.co';
 const imageWorkerOrigin = 'https://sirevya-images-sandbox.variedadesjm99.workers.dev';
 const supabaseSdkUrl = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js';
 const supabaseSdkSha384 = 'gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb';
@@ -18,6 +19,7 @@ const sourceFiles = [
   'sandbox/storefront-ruby.css',
   'sandbox/storefront-visual-polish.css',
   'sandbox/storefront-commerce-unified.css',
+  'sandbox/storefront-unified-experience.css',
   'sandbox/catalog-price-filter.js',
   'sandbox/catalog-price-filter-integration.js',
   'sandbox/catalog-price-filter.css',
@@ -42,6 +44,7 @@ const allowedArtifacts = new Set([
   'storefront-ruby.css',
   'storefront-visual-polish.css',
   'storefront-commerce-unified.css',
+  'storefront-unified-experience.css',
   'catalog-price-filter.js',
   'catalog-price-filter-integration.js',
   'catalog-price-filter.css',
@@ -108,21 +111,22 @@ async function writeSdk() {
   await fs.writeFile(target, bytes);
 }
 
-function buildCsp() {
-  return [
+function buildCsp({ includeFrameAncestors = true } = {}) {
+  const directives = [
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self' data:",
-    `connect-src 'self' ${supabaseOrigin} https://sandbox.wompi.co`,
+    `connect-src 'self' ${supabaseOrigin} ${supabaseRealtimeOrigin} https://sandbox.wompi.co`,
     `img-src 'self' data: blob: ${imageWorkerOrigin}`,
     `media-src 'self' ${imageWorkerOrigin}`,
     "form-action 'self' https://checkout.wompi.co",
     'frame-src https://checkout.wompi.co https://sandbox.wompi.co',
     "object-src 'none'",
-    "base-uri 'self'",
-    "frame-ancestors 'none'"
-  ].join('; ');
+    "base-uri 'self'"
+  ];
+  if (includeFrameAncestors) directives.push("frame-ancestors 'none'");
+  return directives.join('; ');
 }
 
 const previewOrigin = validatePreviewOrigin(previewOriginText);
@@ -151,10 +155,11 @@ if (/<meta\s+name=["']sirevya-commerce-preview-origin["']/i.test(index)) {
   index = index.replace('</head>', '  ' + previewMeta + '\n</head>');
 }
 const csp = buildCsp();
+const metaCsp = buildCsp({ includeFrameAncestors: false });
 if (/http-equiv=["']Content-Security-Policy["']/i.test(index)) {
-  index = index.replace(/<meta\s+http-equiv=["']Content-Security-Policy["'][^>]*>/i, `<meta http-equiv="Content-Security-Policy" content="${csp}">`);
+  index = index.replace(/<meta\s+http-equiv=["']Content-Security-Policy["'][^>]*>/i, `<meta http-equiv="Content-Security-Policy" content="${metaCsp}">`);
 } else {
-  index = index.replace('</head>', `  <meta http-equiv="Content-Security-Policy" content="${csp}">\n</head>`);
+  index = index.replace('</head>', `  <meta http-equiv="Content-Security-Policy" content="${metaCsp}">\n</head>`);
 }
 // Strip the embedded physical-ticker diagnostic from the customer-facing bundle.
 const tickerStart = index.indexOf('function evaluateTickerPhysicalProbe(input){');
