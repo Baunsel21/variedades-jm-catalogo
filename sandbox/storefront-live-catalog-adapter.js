@@ -61,7 +61,6 @@
       images: Object.freeze(images),
       stock,
       stockKnown: stock !== null,
-      href: id ? '/producto/' + encodeURIComponent(id) : '',
       sourceIndex: index
     });
   }
