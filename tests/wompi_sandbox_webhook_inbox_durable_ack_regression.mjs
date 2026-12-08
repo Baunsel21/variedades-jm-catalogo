@@ -36,7 +36,10 @@ const inboxCloseBlocks = [...source.matchAll(
 )];
 assert.equal(inboxCloseBlocks.length, 3,
   'Late-attempt, duplicate-approved and normal completion paths must all check inbox closure');
-assert.match(deployWorkflow, /Verify durable Sandbox webhook inbox acknowledgement before deploy[\\s\\S]*?node tests\\/wompi_sandbox_webhook_inbox_durable_ack_regression\\.mjs[\\s\\S]*?Install pinned Supabase CLI[\\s\\S]*?Deploy only the Sandbox webhook/,
+const deploymentCheckIndex = deployWorkflow.indexOf('node tests/wompi_sandbox_webhook_inbox_durable_ack_regression.mjs');
+const cliSetupIndex = deployWorkflow.indexOf('Install pinned Supabase CLI');
+const deploymentIndex = deployWorkflow.indexOf('Deploy only the Sandbox webhook');
+assert.ok(deploymentCheckIndex >= 0 && cliSetupIndex > deploymentCheckIndex && deploymentIndex > cliSetupIndex,
   'Manual Sandbox webhook deployment must run the durable inbox regression before any Supabase deployment');
 for (const [index, match] of inboxCloseBlocks.entries()) {
   assert.match(match[1], /return json\([\s\S]*?, 502\)/,
