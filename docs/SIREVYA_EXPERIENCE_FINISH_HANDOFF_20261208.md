@@ -32,6 +32,18 @@ Before integrating, fetch the latest Manus branch and compare its current HEAD w
 - `tests/storefront_experience_finish_regression.mjs` covers the stylesheet import, page script reference, packaging allowlist, responsive/safe-area/accessibility contracts, the filter panel's native `hidden` state, cart drawer list sizing, idempotence, and reduced-motion behavior.
 - `.github/workflows/storefront-experience-finish.yml` is a small isolated test workflow. It is path-filtered and has `contents: read` only.
 
+## Latest mobile-reference adjustments (2026-12-08)
+
+The customer-facing preview reference supplied by the owner has now been translated into the real storefront branch:
+
+- Mobile hero is full-bleed edge-to-edge and taller (responsive target approximately 122vw, bounded between 455px and 640px), rather than a short rounded card.
+- Hero text remains supplied by the existing live banner configuration; desktop/mobile images remain sourced from the existing banner image fields.
+- Featured category cards now sit immediately below the hero, in a three-column mobile layout with image-led tiles and Ruby labels.
+- The public catalog no longer renders the favorites filter or product-card favorite buttons. Homepage editorial sections no longer accept/render a Favorites section. Legacy favorite helper code in the large storefront bundle is now dormant; no favorite control is exposed to customers.
+- Existing live banner title/subtitle/button/image fields and featured-category display names/image/alt text remain the editable source of truth. Do not replace them with hardcoded sample copy or sample images.
+
+Owner's exact visual direction: use the taller first reference image, then the category cards directly underneath; remove the heart/favorites option completely. The owner will send the reference image to Manus when its current task finishes. At that point, remind Manus to integrate this branch and preserve all hero/category image and text editability through the admin.
+
 ## Required validation in the Manus workspace
 
 Run from the current integrated branch:
