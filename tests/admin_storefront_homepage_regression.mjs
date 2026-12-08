@@ -66,7 +66,7 @@ const renderPreviewLayoutMap = vm.runInNewContext(
   {
     element: layoutPreviewNode,
     state: layoutPreviewState,
-    SECTION_LABELS: { best_sellers: 'Más vendidos', promotions: 'Promociones', favorites: 'Favoritos', special_offers: 'Ofertas especiales' }
+    SECTION_LABELS: { best_sellers: 'Más vendidos', promotions: 'Promociones', favorites: 'Favoritos', special_offers: 'Ofertas especiales', new_arrivals: 'Novedades' }
   }
 );
 const layoutPreviewRoot = layoutPreviewNode('div');
