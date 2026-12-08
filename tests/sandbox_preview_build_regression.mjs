@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.join(process.cwd(), 'dist', 'sandbox-preview');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const exists = file => fs.existsSync(path.join(root, file));
+const index = read('index.html');
+const manifest = JSON.parse(read('manifest.webmanifest'));
+const homepageJs = read('storefront-homepage.js');
+const homepageCss = read('storefront-homepage.css');
+const robots = read('robots.txt');
+const headers = read('_headers');
+
+assert.match(index, /name=["']sirevya-environment["'] content=["']sandbox["']/i);
+assert.match(index, /name=["']robots["'] content=["']noindex,nofollow["']/i);
+assert.match(index, /xfrxvpzmderenmudegqt\.supabase\.co/,
+  'isolated preview must point to the Sandbox Supabase project');
+assert.doesNotMatch(index, /hnlbbtnfmbnbkcgegufa/,
+  'Production Supabase project must never be packaged');
+assert.doesNotMatch(index, /sirevya\.com\.co/,
+  'isolated preview metadata must not canonicalize to the Production storefront');
+assert.doesNotMatch(index, /\/sandbox\//,
+  'root-deployed preview must not retain stale /sandbox/ paths');
+assert.match(index, /storefront-homepage\.js/);
+assert.match(index, /storefront-homepage\.css/);
+assert.match(homepageJs, /visual-demo=1/, 'the visual demo remains explicitly query-addressable');
+assert.match(homepageJs, /renderVisualDemoHomepage/);
+assert.match(homepageJs, /hostname === 'sandbox-preview\.sirevya-sandbox-preview\.pages\.dev'/,
+  'the isolated preview origin must open the full visual demo without a query parameter');
+assert.doesNotMatch(homepageJs, /hnlbbtnfmbnbkcgegufa/);
+assert.doesNotMatch(homepageJs, /\/sandbox\//);
+assert.match(homepageCss, /homepage-demo-category-grid/);
+assert.match(homepageCss, /sirevya-homepage-demo-mode/);
+assert.equal(manifest.id, '/');
+assert.equal(manifest.start_url, '/?visual-demo=1');
+assert.equal(manifest.scope, '/');
+assert.equal(manifest.theme_color, '#7b1730',
+  'the PWA browser chrome must use the approved Sirevya ruby');
+assert.match(index, /<meta\s+name=["']theme-color["']\s+content=["']#7b1730["']/i,
+  'the browser theme-color must match the ruby PWA manifest');
+assert.match(robots, /Disallow: \//);
+assert.match(headers, /X-Robots-Tag: noindex, nofollow, noarchive/);
+assert.match(headers, /Cache-Control: no-store/);
+assert.ok(exists('assets/homepage-demo-hero.webp'), 'the generated editorial hero must be included');
+assert.ok(exists('preguntas-frecuentes.html') || exists('preguntas-frecuentes/index.html'),
+  'public help page should remain available in the isolated preview');
+assert.ok(!exists('admin.html'), 'private admin HTML must never be packaged');
+assert.ok(!exists('admin-wompi-recovery.html'), 'private Wompi recovery panel must never be packaged');
+assert.ok(!fs.readdirSync(root, { withFileTypes: true }).some(entry => entry.name.startsWith('.env')),
+  'environment files must never be packaged');
+
+function listFiles(dir, prefix = '') {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const relative = path.posix.join(prefix, entry.name);
+    return entry.isDirectory() ? listFiles(path.join(dir, entry.name), relative) : [relative];
+  });
+}
+const packagedFiles = listFiles(root);
+assert.ok(!packagedFiles.some(file => /(^|\/)[^/]*(admin|recovery|debug|secret|credential|private)/i.test(file)),
+  'no private/admin/recovery/debug/secret file may enter the preview bundle');
+assert.ok(!packagedFiles.some(file => /(^|\/)(functions|migrations|seeds|tests|scripts)\//i.test(file)),
+  'server-side code, migration history and tests must stay out of the public static bundle');
+for (const file of packagedFiles) {
+  if (!/\.(html|js|css|json|webmanifest|txt|xml|svg|md)$/i.test(file)) continue;
+  const source = read(file);
+  assert.doesNotMatch(source, /hnlbbtnfmbnbkcgegufa|sirevya\.com\.co/,
+    'no packaged text file may contain the Production project ID or public domain: ' + file);
+}
+
+console.log('PASS sandbox_preview_build_regression: isolated root paths, Sandbox-only Supabase, no Production origin, default visual demo, noindex headers, recursive private-file exclusion, no Production origin, and complete visual assets.');
