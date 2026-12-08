@@ -9,11 +9,22 @@
     duplicate_code: { label: 'Referencia / SKU duplicado', severity: 'error' },
     invalid_price: { label: 'Precio por revisar', severity: 'error' },
     missing_category: { label: 'Categoría pendiente', severity: 'warning' },
-    missing_image: { label: 'Fotografía principal pendiente', severity: 'warning' }
+    missing_image: { label: 'Fotografía principal pendiente', severity: 'warning' },
+    invalid_image: { label: 'Enlace de imagen inseguro o inválido', severity: 'warning' }
   });
 
   function cleanText(value) {
     return String(value ?? '').replace(/\s+/g, ' ').trim();
+  }
+
+  function hasUnsafeImageReference(value) {
+    const text = cleanText(value);
+    if (!text) return false;
+    if (text.startsWith('//')) return true;
+    if (/^https:\/\/[^/\s?#]+(?:[/?#]|$)/i.test(text)) return false;
+    if (/^data:image\/(?:png|jpe?g|webp|avif|gif);base64,/i.test(text)) return false;
+    return /^(?:https?:|javascript:|vbscript:|file:|blob:|ftp:|data:|about:|filesystem:)/i.test(text)
+      || /^[a-z][a-z0-9+.-]*:/i.test(text);
   }
 
   function defaultImageUrls(product) {
@@ -147,6 +158,7 @@
         addIssue(product, 'missing_category', index);
       }
       if (!imageUrls.length) addIssue(product, 'missing_image', index);
+      if (imageUrls.some(hasUnsafeImageReference)) addIssue(product, 'invalid_image', index);
 
       let stock = null;
       try {
@@ -233,6 +245,7 @@
         ['Nombre pendiente', report.counts.missing_name],
         ['Referencia pendiente', report.counts.missing_code],
         ['Sin fotografía', report.counts.missing_image],
+        ['Enlace de foto por revisar', report.counts.invalid_image],
         ['Precio por revisar', report.counts.invalid_price],
         ['Sin categoría', report.counts.missing_category],
         ['SKU duplicados', report.counts.duplicate_code],

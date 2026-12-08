@@ -4,17 +4,23 @@ on:
   push:
     branches:
       - assist/sirevya-functional-hardening-20261208
+      - assist/sirevya-catalog-image-quality-20261208
+      - assist/sirevya-final-image-quality-20261208
       - assist/sirevya-catalog-admin-toolkit-20261208
     paths:
       - 'sandbox/catalog-price-filter.js'
       - 'admin/catalog-health-panel.js'
+      - 'sandbox/storefront-live-catalog-adapter.js'
+      - 'tests/storefront_live_catalog_adapter_regression.mjs'
       - 'tests/catalog_price_filter_module_regression.mjs'
       - 'tests/admin_catalog_health_module_regression.mjs'
       - '.github/workflows/catalog-admin-toolkit-check.yml'
   pull_request:
     branches:
       - assist/sirevya-visual-catalog-admin-bundle-20261208
+      - assist/sirevya-catalog-image-quality-20261208
       - assist/sirevya-homepage-admin-layout-preview-20261206
+      - assist/sirevya-final-consolidated-20261208
     paths:
       - 'sandbox/catalog-price-filter.js'
       - 'admin/catalog-health-panel.js'
@@ -46,7 +52,10 @@ jobs:
         run: |
           node --check sandbox/catalog-price-filter.js
           node --check admin/catalog-health-panel.js
+          node --check sandbox/storefront-live-catalog-adapter.js
       - name: Run COP price filter regression
         run: node tests/catalog_price_filter_module_regression.mjs
       - name: Run read-only catalog health regression
         run: node tests/admin_catalog_health_module_regression.mjs
+      - name: Run live catalog adapter regression
+        run: node tests/storefront_live_catalog_adapter_regression.mjs
