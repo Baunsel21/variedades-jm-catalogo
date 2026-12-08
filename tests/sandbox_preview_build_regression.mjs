@@ -30,6 +30,17 @@ assert.match(index, /href=["']\/storefront-reference-demo\.css["']/,
 assert.match(index, /src=["']\/storefront-reference-demo\.js["']/,
   'the isolated Sandbox visual preview must load the reference-only demo enhancer');
 assert.match(referenceJs, /Moda íntima/);
+assert.match(referenceJs, /addTopNavigation/,
+  'the reference demo must render the top category and editorial navigation');
+assert.match(referenceJs, /addTrustStrip/,
+  'the reference demo must render the four store-service benefits');
+for (const label of ['Envíos', 'Pagos', 'Compra segura', 'Atención']) {
+  assert.ok(referenceJs.includes(label), 'trust strip must include ' + label);
+}
+assert.match(referenceCss, /homepage-demo-top-nav/);
+assert.match(referenceCss, /homepage-demo-trust-strip/);
+assert.match(referenceCss, /homepage-demo-product-art--reference-3/,
+  'product placeholders must have four distinct visual treatments');
 for (const label of ['Corsets', 'Lencería', 'Bodys', 'Conjuntos', 'Novedades']) {
   assert.ok(referenceJs.includes(label), 'reference demo must include ' + label);
 }
