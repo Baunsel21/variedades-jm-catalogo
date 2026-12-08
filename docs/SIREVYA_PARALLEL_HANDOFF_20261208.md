@@ -128,3 +128,29 @@ En la rama apilada de PR #168 amplié la interacción de catálogo DEMO sin toca
 Todo sigue siendo DEMO local: no conecta precios, stock, carrito, checkout, Supabase ni persistencia. El catálogo real debe conectarse por Manus con las fuentes actuales, no reemplazarse por estos ejemplos.
 
 Commits de esta ampliación: 0742dbaf98bc3d95acc9debd793df68755677a1d, e738ce7e4f91738180a57db370dca5bcf2461d1a, ea3d72ad3711004627507b8efb1eeddc69355f9e, d9b3182a32f0fc8b6883a02994929d3ea05eae29.
+
+
+## Mejora de calidad de imágenes — PR apilada después de #168
+
+La rama `assist/sirevya-catalog-image-quality-20261208` añade detección estática de referencias de imágenes inseguras/inválidas al panel de salud:
+- Nuevos enlaces inseguros `http:`, `javascript:`, `vbscript:`, `file:`, `blob:`, `ftp:`, protocolo relativo y esquemas desconocidos marcados como `invalid_image`.
+- Se aceptan HTTPS con host, rutas relativas y data URI base64 de imagen raster.
+- Nueva tarjeta de resumen "Enlace de foto por revisar" y filtro de incidencia.
+- Prueba específica de referencias seguras/inseguras y workflow añadido.
+
+No realiza requests ni modifica productos. No verifica que una URL exista; eso requeriría una comprobación R2/CDN separada. Guía: `docs/SIREVYA_IMAGE_REFERENCE_QUALITY_20261208.md`.
+
+
+## Nueva mejora de calidad de referencias de imágenes — PR #170
+
+PR #170: https://github.com/Baunsel21/variedades-jm-catalogo/pull/170
+Rama: `assist/sirevya-catalog-image-quality-20261208`, apilada después de #168.
+
+- El panel read-only distingue fotos ausentes de referencias inseguras/inválidas (`invalid_image`).
+- Rechaza estáticamente HTTP, protocolos de ejecución/archivos, blobs, FTP, protocol-relative y esquemas explícitos no permitidos.
+- Acepta HTTPS con host, rutas relativas y data URI raster Base64 soportadas.
+- Métrica nueva de resumen y filtro por incidencia.
+- No realiza requests ni modifica productos.
+- CI #48148886085 — sintaxis, filtro COP y panel de salud: **SUCCESS**.
+
+Guía: `docs/SIREVYA_IMAGE_REFERENCE_QUALITY_20261208.md`.

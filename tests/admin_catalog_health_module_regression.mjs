@@ -69,6 +69,25 @@ const stringImageAdapter = api.analyze([{ id: 'y', name: 'Bodys', code: 'B-1', s
 assert.equal(stringImageAdapter.healthy, 1,
   'a single image URL supplied by the host adapter is accepted');
 
+// Image references are classified statically; the analyzer must not probe remote URLs.
+const imageReferenceAudit = api.analyze([
+  { id: 'img-1', name: 'Foto HTTPS', code: 'IMG-1', sale_price: 10000, category: 'CORSET', image_url: 'https://cdn.example.test/corset.webp', quantity: 1 },
+  { id: 'img-2', name: 'Foto HTTP', code: 'IMG-2', sale_price: 10000, category: 'CORSET', image_url: 'http://cdn.example.test/corset.webp', quantity: 1 },
+  { id: 'img-3', name: 'Foto script', code: 'IMG-3', sale_price: 10000, category: 'CORSET', image_url: 'javascript:alert(1)', quantity: 1 },
+  { id: 'img-4', name: 'Foto relativa', code: 'IMG-4', sale_price: 10000, category: 'CORSET', image_url: '/media/corset.webp', quantity: 1 },
+  { id: 'img-5', name: 'Foto data', code: 'IMG-5', sale_price: 10000, category: 'CORSET', image_url: 'data:image/webp;base64,UklGRg==', quantity: 1 },
+  { id: 'img-6', name: 'Foto protocolo relativo', code: 'IMG-6', sale_price: 10000, category: 'CORSET', image_url: '//cdn.example.test/corset.webp', quantity: 1 }
+]);
+assert.equal(imageReferenceAudit.counts.invalid_image, 3,
+  'HTTP, script and protocol-relative image references must be flagged; HTTPS and local/data image references remain accepted');
+assert.equal(imageReferenceAudit.counts.missing_image, 0,
+  'an unsafe image reference is distinct from a missing image');
+assert.equal(imageReferenceAudit.issues.filter(issue => issue.code === 'invalid_image').length, 3);
+assert.ok(api.issueMeta.invalid_image,
+  'the image link issue is available to the read-only issue filter');
+assert.ok(source.includes("['Enlace de foto por revisar', report.counts.invalid_image]"),
+  'the health overview shows the new invalid-image metric');
+
 const malformed = api.analyze([{ id: 'z' }], {
   getName: () => { throw new Error('bad product name'); },
   getCode: () => { throw new Error('bad product code'); },
