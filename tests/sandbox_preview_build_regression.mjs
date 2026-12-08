@@ -34,6 +34,10 @@ assert.match(referenceJs, /addTopNavigation/,
   'the reference demo must render the top category and editorial navigation');
 assert.match(referenceJs, /addTrustStrip/,
   'the reference demo must render the four store-service benefits');
+assert.match(referenceJs, /addDemoFavorites/,
+  'demo product cards must provide working local wishlist controls');
+assert.match(referenceJs, /aria-pressed/);
+assert.match(referenceCss, /homepage-demo-favorite/);
 for (const label of ['Envíos', 'Pagos', 'Compra segura', 'Atención']) {
   assert.ok(referenceJs.includes(label), 'trust strip must include ' + label);
 }
