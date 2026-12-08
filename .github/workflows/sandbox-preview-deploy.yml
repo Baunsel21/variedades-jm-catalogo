@@ -5,6 +5,7 @@ on:
     branches:
       - integrate/sirevya-unified-closure-20261203
       - assist/sirevya-homepage-admin-layout-preview-20261206
+      - assist/sirevya-isolated-preview-build-20261208
     paths:
       - 'sandbox/**'
       - 'scripts/build_sandbox_preview.mjs'
