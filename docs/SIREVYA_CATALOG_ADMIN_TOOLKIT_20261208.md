@@ -45,6 +45,8 @@ No reemplazar el panel actual ni su lógica de filtros. La nueva condición es a
 
 ## 2. Administrador — salud y calidad del catálogo
 
+Nota de coexistencia: el administrador existente ya incluye la herramienta «Importación CSV · vista previa». Este paquete no crea otro importador ni reemplaza ese flujo; añade un control de calidad del catálogo como herramienta complementaria.
+
 Archivos:
 - admin/catalog-health-panel.js
 - admin/catalog-health-panel.css
