@@ -86,9 +86,13 @@ assert.match(elements.homepageFeaturedCategories.innerHTML, /Corsets/);
 assert.match(elements.homepageFeaturedCategories.innerHTML, /Cinturillas/);
 assert.match(elements.homepageFeaturedCategories.innerHTML, /Cadenas de cuerpo/);
 assert.match(elements.homepageFeaturedCategories.innerHTML, /Camisones/);
-assert.match(elements.homepageEditorialSections.innerHTML, /Los favoritos de la colección/);
+assert.match(elements.homepageEditorialSections.innerHTML, /Más vendidos/);
 assert.match(elements.homepageEditorialSections.innerHTML, /Promociones especiales/);
-assert.match(elements.homepageEditorialSections.innerHTML, /Descubre nuestras ofertas/);
+assert.match(elements.homepageEditorialSections.innerHTML, /Ofertas especiales/);
+assert.equal((elements.homepageEditorialSections.innerHTML.match(/homepage-demo-product-card/g) || []).length, 9,
+  'the design preview must show card layout placeholders across the three editorial sections');
+assert.match(elements.homepageEditorialSections.innerHTML, /Producto por vincular/);
+assert.match(elements.homepageEditorialSections.innerHTML, /Precio pendiente del catálogo/);
 assert.doesNotMatch(elements.homepageEditorialSections.innerHTML, /homepage-section-favorites/,
   'the personal favorites editorial region stays hidden until a shopper has real favorites');
 const visibleMarkup = [
