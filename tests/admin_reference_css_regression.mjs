@@ -43,7 +43,7 @@ assert.match(css, /aria-checked="true"/);
 
 assert.doesNotMatch(css, /(^|\n)\s*(body|button|input|form|nav|aside)\s*[{,]/,
   'global selectors must not be introduced');
-assert.match(doc, /integración se realizó en admin\\.html/i);
+assert.match(doc, /integración se realizó en admin[.]html/i);
 assert.match(doc, /autenticación/);
 assert.match(doc, /no es control de acceso/);
 console.log('PASS sirevya_admin_reference_css_regression: namespaced sidebar, hero editor, form controls, section toggles, savebar, responsive/mobile and accessibility contracts.');
