@@ -46,7 +46,6 @@ assert.ok(!exists('admin-wompi-recovery.html'), 'private Wompi recovery panel mu
 assert.ok(!fs.readdirSync(root, { withFileTypes: true }).some(entry => entry.name.startsWith('.env')),
   'environment files must never be packaged');
 
-
 function listFiles(dir, prefix = '') {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const relative = path.posix.join(prefix, entry.name);
@@ -54,14 +53,15 @@ function listFiles(dir, prefix = '') {
   });
 }
 const packagedFiles = listFiles(root);
-assert.ok(!packagedFiles.some(file => /(^|\\/)[^/]*(admin|recovery|debug|secret|credential|private)/i.test(file)),
+assert.ok(!packagedFiles.some(file => /(^|\/)[^/]*(admin|recovery|debug|secret|credential|private)/i.test(file)),
   'no private/admin/recovery/debug/secret file may enter the preview bundle');
-assert.ok(!packagedFiles.some(file => /(^|\\/)(functions|migrations|seeds|tests|scripts)\\//i.test(file)),
+assert.ok(!packagedFiles.some(file => /(^|\/)(functions|migrations|seeds|tests|scripts)\//i.test(file)),
   'server-side code, migration history and tests must stay out of the public static bundle');
 for (const file of packagedFiles) {
-  if (!/\\.(html|js|css|json|webmanifest|txt|xml|svg|md)$/i.test(file)) continue;
+  if (!/\.(html|js|css|json|webmanifest|txt|xml|svg|md)$/i.test(file)) continue;
   const source = read(file);
-  assert.doesNotMatch(source, /hnlbbtnfmbnbkcgegufa|sirevya\\.com\\.co/,
+  assert.doesNotMatch(source, /hnlbbtnfmbnbkcgegufa|sirevya\.com\.co/,
     'no packaged text file may contain the Production project ID or public domain: ' + file);
 }
-\nconsole.log('PASS sandbox_preview_build_regression: isolated root paths, Sandbox-only Supabase, no Production origin, default visual demo, noindex headers, no private admin/recovery/env files, and complete visual assets.');
+
+console.log('PASS sandbox_preview_build_regression: isolated root paths, Sandbox-only Supabase, no Production origin, default visual demo, noindex headers, no private admin/recovery/env files, and complete visual assets.');
