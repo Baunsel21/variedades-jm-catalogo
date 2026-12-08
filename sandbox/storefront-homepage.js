@@ -587,7 +587,7 @@
     bannerRegion.hidden = false;
     slider.innerHTML = `
       <article class="homepage-slide homepage-demo-slide is-active" data-home-slide="0" role="group" aria-roledescription="slide" aria-label="Portada de Sirevya" aria-hidden="false">
-        <div class="homepage-demo-hero-art" aria-hidden="true"><span></span><i></i><b></b></div>
+        <img class="homepage-demo-hero-image" data-homepage-fallback="hero" src="/sandbox/assets/homepage-demo-hero.webp" alt="" loading="eager" decoding="async" fetchpriority="high">
         <div class="homepage-slide-shade" aria-hidden="true"></div>
         <div class="homepage-slide-copy">
           <span class="homepage-demo-eyebrow">SIREVYA · MODA FEMENINA</span>
@@ -598,6 +598,7 @@
         <span class="homepage-demo-hero-index" aria-hidden="true">01 / COLECCIÓN</span>
       </article>`;
     slider.setAttribute('aria-label', 'Portada visual de demostración');
+    bindHomepageImageFallbacks(slider);
 
     const categories = [
       { name: 'Corsets', art: 'corsets', note: 'Siluetas y diseños' },
