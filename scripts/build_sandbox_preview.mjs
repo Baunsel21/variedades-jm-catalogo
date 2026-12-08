@@ -67,8 +67,15 @@ if (index.includes('/sandbox/')) {
 
 const homepageRuntimePath = path.join(output, 'storefront-homepage.js');
 let homepageRuntime = await fs.readFile(homepageRuntimePath, 'utf8');
-const demoGate = "const visualDemoRequested = isSandboxStorefrontPage()\\n      && /(?:^|[?&])visual-demo=1(?:&|$)/.test(String(window.location?.search || ''));";
-const isolatedDemoGate = "const visualDemoRequested = isSandboxStorefrontPage()\\n      && (window.location?.hostname === 'sandbox-preview.sirevya-sandbox-preview.pages.dev'\\n        || /(?:^|[?&])visual-demo=1(?:&|$)/.test(String(window.location?.search || '')));";
+const demoGate = [
+  "const visualDemoRequested = isSandboxStorefrontPage()",
+  "      && /(?:^|[?&])visual-demo=1(?:&|$)/.test(String(window.location?.search || ''));"
+].join('\n');
+const isolatedDemoGate = [
+  "const visualDemoRequested = isSandboxStorefrontPage()",
+  "      && (window.location?.hostname === 'sandbox-preview.sirevya-sandbox-preview.pages.dev'",
+  "        || /(?:^|[?&])visual-demo=1(?:&|$)/.test(String(window.location?.search || '')));"
+].join('\n');
 if (!homepageRuntime.includes(demoGate)) {
   throw new Error('Could not locate the explicit Sandbox visual-demo gate in the homepage runtime');
 }
