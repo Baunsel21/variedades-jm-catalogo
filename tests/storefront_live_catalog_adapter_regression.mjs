@@ -1,6 +1,7 @@
 'use strict';
-const assert = require('node:assert/strict');
-const adapter = require('../sandbox/storefront-live-catalog-adapter.js');
+import assert from 'node:assert/strict';
+import '../sandbox/storefront-live-catalog-adapter.js';
+const adapter = globalThis.SirevyaLiveCatalogAdapter;
 const source = [
  { id: 7, name: 'Corset Rubí', category: { name: 'Corsets' }, price: 65000, sale_price: 50000, image_url: 'https://cdn.example.test/corset.webp', quantity: 3 },
  { id: 8, product_name: 'Body Encaje', category_name: 'Bodys', price: '50000', image_path: '/assets/body.webp', stock: 0 },
