@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - assist/sirevya-functional-hardening-20261208
+      - assist/sirevya-catalog-image-quality-20261208
       - assist/sirevya-catalog-admin-toolkit-20261208
     paths:
       - 'sandbox/catalog-price-filter.js'
@@ -14,6 +15,7 @@ on:
   pull_request:
     branches:
       - assist/sirevya-visual-catalog-admin-bundle-20261208
+      - assist/sirevya-catalog-image-quality-20261208
       - assist/sirevya-homepage-admin-layout-preview-20261206
     paths:
       - 'sandbox/catalog-price-filter.js'
