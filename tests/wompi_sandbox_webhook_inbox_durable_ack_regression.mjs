@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../supabase/functions/wompi-webhook-sandbox/index.ts', import.meta.url), 'utf8');
+const deployWorkflow = readFileSync(new URL('../.github/workflows/deploy-wompi-webhook-sandbox.yml', import.meta.url), 'utf8');
 
 const helperStart = source.indexOf('async function updateWompiWebhookInbox(');
 assert.notEqual(helperStart, -1, 'Sandbox webhook must define its durable inbox updater');
@@ -35,6 +36,8 @@ const inboxCloseBlocks = [...source.matchAll(
 )];
 assert.equal(inboxCloseBlocks.length, 3,
   'Late-attempt, duplicate-approved and normal completion paths must all check inbox closure');
+assert.match(deployWorkflow, /Verify durable Sandbox webhook inbox acknowledgement before deploy[\\s\\S]*?node tests\\/wompi_sandbox_webhook_inbox_durable_ack_regression\\.mjs[\\s\\S]*?Install pinned Supabase CLI[\\s\\S]*?Deploy only the Sandbox webhook/,
+  'Manual Sandbox webhook deployment must run the durable inbox regression before any Supabase deployment');
 for (const [index, match] of inboxCloseBlocks.entries()) {
   assert.match(match[1], /return json\([\s\S]*?, 502\)/,
     `Inbox closure failure at path ${index + 1} must request an idempotent Wompi retry`);
