@@ -128,3 +128,17 @@ En la rama apilada de PR #168 amplié la interacción de catálogo DEMO sin toca
 Todo sigue siendo DEMO local: no conecta precios, stock, carrito, checkout, Supabase ni persistencia. El catálogo real debe conectarse por Manus con las fuentes actuales, no reemplazarse por estos ejemplos.
 
 Commits de esta ampliación: 0742dbaf98bc3d95acc9debd793df68755677a1d, e738ce7e4f91738180a57db370dca5bcf2461d1a, ea3d72ad3711004627507b8efb1eeddc69355f9e, d9b3182a32f0fc8b6883a02994929d3ea05eae29.
+
+
+## Continuación ChatGPT — 8 dic 2026, estado verificado de PR #168
+
+- Rama de hardening: `assist/sirevya-functional-hardening-20261208`.
+- HEAD verificado: `6291f4818c53781e923628e0e88fd0a176435077`.
+- PR #168 continúa Draft y abierta, apilada después de #167 y #159. La rama aislada `assist/sirevya-isolated-preview-build-20261208` fue adelantada por fast-forward al mismo HEAD; no se modificó `main`.
+- Run #48138231216 en el commit HEAD terminó **SUCCESS** para build, verificación de seguridad/integridad y carga de artefacto. El job deploy terminó **SKIPPED**.
+- Se inspeccionó el ZIP de Preview generado: los cuatro recursos WebP empaquetados (hero, hero de referencia, atlas y logo) decodifican correctamente y la longitud RIFF declarada coincide con los bytes reales. El hero editorial nuevo mide 800×450.
+- El workflow de Preview restringe el destino a Cloudflare Pages `sirevya-sandbox-preview`, rama de Pages `sandbox-preview`, con entorno GitHub `sandbox-preview`. El job de deploy solo se ejecuta desde `assist/sirevya-isolated-preview-build-20261208` por `push` o `workflow_dispatch`.
+- Importante: el fast-forward de la rama aislada vía API no disparó una ejecución nueva de Actions. La ejecución #48138231216 se originó en la rama funcional y por eso el deploy quedó SKIPPED. Para publicar hace falta ejecutar manualmente `workflow_dispatch` sobre la rama aislada; el build ya está comprobado. No declarar el Preview publicado hasta revisar una URL con el SHA nuevo.
+- No se cambiaron `admin.html`, `index.html`, pagos, Wompi/PSE, Supabase, Worker R2, inventario, pedidos, reservas, Telegram, secretos, DNS ni Producción.
+- Las nuevas mejoras de #167/#168 siguen siendo herramientas de Preview y módulos aislados hasta que Manus los conecte con los HTML reales. En particular, integrar el filtro COP en el predicado actual del catálogo; montar la auditoría de salud solo tras auth/rol admin; aplicar `admin/catalog-admin-reference.css` al markup existente; y comparar hunks del HTML privado.
+- No repetir las suites verdes sin cambios en esos módulos. La prioridad de Manus 2.0 es unificar #159 + #167 + #168 por orden, preservar su worktree local y validar el guardado real de portada, el catálogo conectado y el administrador autenticado. Después ejecutar solo el deploy manual de Preview aislado.
