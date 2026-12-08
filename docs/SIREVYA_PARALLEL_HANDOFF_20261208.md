@@ -69,3 +69,16 @@ CI #48127192693: **SUCCESS**. Esta regresión valida el contrato del CSS namespa
 
 - PR #165 actual HEAD: `3801eb54fb1d241ddb16ed765a7710637cf817f3`; última prueba de bundle: #48127938409 SUCCESS.
 - PR #166 actual HEAD: `016509646c0667794742103c785d1c6f4701170c`; última prueba CSS: #48127828288 SUCCESS.
+
+
+## Nueva sección configurable Novedades — rama de integración auxiliar
+
+Rama: `assist/sirevya-homepage-new-arrivals-20261208` (pendiente PR propia).
+- Añade `new_arrivals` como quinta clave del editor y render de portada.
+- El botón "Ver más" usa el orden existente `newest`; Más vendidos conserva `best_selling`.
+- La migración Sandbox `20261208195000_sandbox_homepage_novedades_section.sql` añade Novedades inactiva, conserva el orden previo y actualiza el RPC writer para exactamente cinco claves.
+- La migración está en `sandbox_pending_migrations.manifest` y en la prueba de aislamiento; no entra a Producción.
+- El scratch SQL añade cinco secciones, prueba salida pública y banner a Novedades, y rechaza payloads legacy de cuatro claves.
+- Guía: `docs/SIREVYA_HOME_NEW_ARRIVALS_20261208.md`.
+
+Aplicar esta migración solo en Sandbox tras integrar la PR y revisar el diff de los dos JS compartidos con Manus. No activar ni llenar Novedades hasta seleccionar productos comerciales reales con stock/fotos confirmados.
