@@ -37,7 +37,7 @@ assert.equal(manifest.start_url, '/?visual-demo=1');
 assert.equal(manifest.scope, '/');
 assert.equal(manifest.theme_color, '#7b1730',
   'the PWA browser chrome must use the approved Sirevya ruby');
-assert.match(index, /<meta\\s+name=["']theme-color["']\\s+content=["']#7b1730["']/i,
+assert.match(index, /<meta\s+name=["']theme-color["']\s+content=["']#7b1730["']/i,
   'the browser theme-color must match the ruby PWA manifest');
 assert.match(robots, /Disallow: \//);
 assert.match(headers, /X-Robots-Tag: noindex, nofollow, noarchive/);
