@@ -13,6 +13,10 @@ const robots = read('robots.txt');
 const headers = read('_headers');
 const referenceJs = read('storefront-reference-demo.js');
 const referenceCss = read('storefront-reference-demo.css');
+assert.equal(exists('assets/reference-demo/reference-hero-model.webp'), true,
+  'the isolated preview must include the hero model image from the approved design reference');
+assert.equal(exists('assets/reference-demo/category-product-atlas.webp'), true,
+  'the isolated preview must include the category/product image atlas');
 
 assert.match(index, /name=["']sirevya-environment["'] content=["']sandbox["']/i);
 assert.match(index, /name=["']robots["'] content=["']noindex,nofollow["']/i);
@@ -32,7 +36,18 @@ assert.match(index, /src=["']\/storefront-reference-demo\.js["']/,
 assert.match(referenceJs, /Moda íntima/);
 assert.match(referenceJs, /addTopNavigation/,
   'the reference demo must render the top category and editorial navigation');
-assert.match(referenceJs, /addTrustStrip/,
+
+assert.match(referenceJs, /addDemoHeader/,
+  'the reference demo must render the brand, search, favorites and cart header');
+assert.match(referenceJs, /homepageDemoSearch/);
+assert.match(referenceJs, /updateDemoTicker/);
+assert.match(referenceJs, /reference-hero-model\\.webp/);
+assert.match(referenceJs, /replaceChildren\\(\\.\\.\\.lines\\.map/);
+assert.match(referenceCss, /homepage-demo-header-search/);
+assert.match(referenceCss, /homepage-demo-header-actions/);
+assert.match(referenceCss, /category-product-atlas\\.webp/);
+assert.match(referenceCss, /background-position:100% 100%/);
+assert.match(referenceCss, /body\\.sirevya-homepage-demo-mode \\.top/);assert.match(referenceJs, /addTrustStrip/,
   'the reference demo must render the four store-service benefits');
 assert.match(referenceJs, /addDemoFavorites/,
   'demo product cards must provide working local wishlist controls');
