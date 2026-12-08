@@ -556,7 +556,7 @@ Esta sección registra cambios añadidos después del handoff anterior, mantenie
 
 4. **Pruebas**
    - Nuevo `tests/storefront_homepage_visual_demo_regression.mjs`: Sandbox-only, no RPC, DOM ready independiente del catálogo, categorías, nueve skeleton cards, sin precio/checkout, shell vacío oculto, CSS responsive y reduced-motion, asset Hero y fallback accesible.
-   - Nuevo `tests/sandbox_homepage_category_seed_regression.mjs`: valida el seed idempotente, orden definido, categoría-only, y que no entre a la ruta de migraciones Production.
+   - Nuevo `tests/sandbox_homepage_category_seed_regression.mjs`: valida el seed idempotente, orden definido, categoría-only, y que no entre a la ruta de migraciones Production. Además, `tests/run_storefront_homepage_scratch.sh` ejecuta el seed dos veces en una base temporal PostgreSQL 17, comprueba que no duplica filas y que no sobrescribe el orden manual de un administrador.
    - `.github/workflows/homepage-admin-layout-preview-check.yml` ejecuta ambas pruebas además del resto del gate existente.
 
 ### Datos verificados y preparación de Sandbox
@@ -579,11 +579,11 @@ No es migración y no debe moverse a `supabase/migrations`.
 
 ### Validación
 
-HEAD de código probado: `192e07ea9ecbec3494ed7180adb2b272c41626d7`.
+HEAD de código probado: `12af4385c2ee997217bb80a794eb7ac0537ab9a6`.
 
-- Push #47996144739 — SUCCESS.
-- PR #47996151944 — SUCCESS; ambos jobs `homepage-admin-regression` y `homepage-sql-scratch` terminaron correctamente. Incluye el test visual demo, seed de categorías y `node scripts/validate.mjs`.
-- R2 Sandbox lifecycle #47996152027 — SUCCESS.
+- Push #47997304417 — SUCCESS.
+- PR #47997312551 — SUCCESS; ambos jobs `homepage-admin-regression` y `homepage-sql-scratch` terminaron correctamente. Incluye el test visual demo, seed de categorías, prueba de seed en PostgreSQL 17 y `node scripts/validate.mjs`.
+- R2 Sandbox lifecycle #47997312585 — SUCCESS.
 
 Los commits documentales posteriores no modifican la lógica probada; cualquier cambio de código posterior requiere nueva CI.
 
