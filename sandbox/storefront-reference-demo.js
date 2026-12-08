@@ -41,9 +41,22 @@
 
     const search = header.querySelector('#homepageDemoSearch');
     search?.addEventListener('input', () => {
-      const term = search.value.trim();
+      const term = search.value.trim().toLocaleLowerCase('es-CO');
+      let matches = 0;
+      root.querySelectorAll('.homepage-demo-product-card').forEach(card => {
+        const text = (card.querySelector('.homepage-demo-product-copy')?.textContent || '').toLocaleLowerCase('es-CO');
+        const visible = !term || text.includes(term);
+        card.hidden = !visible;
+        if (visible) matches += 1;
+      });
+      root.querySelectorAll('.homepage-demo-category-tile').forEach(tile => {
+        const text = (tile.textContent || '').toLocaleLowerCase('es-CO');
+        tile.hidden = !!term && !text.includes(term);
+      });
       setDemoStatus(root, term
-        ? 'La búsqueda “' + term + '” se conectará al catálogo real cuando se integren los productos autorizados.'
+        ? matches
+          ? matches + ' tarjetas ilustrativas coinciden con “' + search.value.trim() + '”. No son productos de inventario; el catálogo real se conectará desde el administrador.'
+          : 'No hay tarjetas ilustrativas que coincidan con “' + search.value.trim() + '”. El catálogo real se conectará desde el administrador.'
         : 'Vista de diseño de referencia. El catálogo comercial se conectará desde el administrador.');
     });
     header.addEventListener('click', event => {
@@ -53,9 +66,14 @@
         return;
       }
       if (event.target.closest('[data-demo-header-favorites]')) {
-        const firstCard = root.querySelector('.homepage-demo-product-card');
-        firstCard?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-        setDemoStatus(root, 'Los corazones de esta vista son demostrativos y no se guardan en la cuenta.');
+        const favoriteCard = root.querySelector('.homepage-demo-product-card [data-demo-favorite][aria-pressed="true"]')?.closest('.homepage-demo-product-card');
+        if (favoriteCard) {
+          favoriteCard.hidden = false;
+          favoriteCard.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+          setDemoStatus(root, 'Estos son tus favoritos temporales de esta vista. No se guardan en tu cuenta.');
+        } else {
+          setDemoStatus(root, 'Todavía no tienes favoritos en esta vista previa. Prueba los corazones de las tarjetas.');
+        }
         return;
       }
       if (event.target.closest('[data-demo-header-cart]')) {
