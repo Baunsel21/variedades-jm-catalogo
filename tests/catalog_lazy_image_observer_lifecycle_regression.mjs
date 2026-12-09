@@ -67,7 +67,7 @@ assert.equal(currentImage.src, '/img/new.webp', 'visible image must load from da
 assert.ok(currentImage.removed.includes('data-src'));
 assert.ok(activeObserver.unobserved.includes(currentImage));
 assert.equal(activeObserver.disconnected, true, 'observer must disconnect after its final image loads');
-assert.equal(runtime.context.catalogLazyImageObserver, null);
+assert.equal(vm.runInContext('catalogLazyImageObserver', runtime.context), null);
 
 // A later empty render also releases the current observer.
 images.current = [makeImage('/img/final.webp')];
