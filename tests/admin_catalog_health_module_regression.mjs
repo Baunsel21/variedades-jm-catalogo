@@ -86,7 +86,7 @@ const unsafeImageReferences = [
   'javascript:alert(1)',
   'data:image/webp;base64,',
   'data:image/png;base64,%%%',
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=',
+  'data:image/png;base64,aGVsbG8=',
   'data:image/jpeg;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII='
 ];
 for (const imageUrl of unsafeImageReferences) {
@@ -101,7 +101,7 @@ const safeImageReferences = [
   '/media/corset.webp',
   'assets/photo.webp',
   'https://cdn.example.test/corset.webp',
-  'data:image/png;base64,aGVsbG8='
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII='
 ];
 for (const imageUrl of safeImageReferences) {
   const result = api.analyze([{
