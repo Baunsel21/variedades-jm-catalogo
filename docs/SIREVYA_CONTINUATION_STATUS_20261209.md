@@ -915,3 +915,28 @@ No se generaron capturas nuevas porque el cambio afecta la elegibilidad de ident
 **PASS PR:** #187 sigue OPEN, Draft y CLEAN con `d92ab43` como head. No hubo deploy ni merge.
 
 **Límite de evidencia:** Es una regresión estática sobre archivos del repositorio. No solicita páginas publicadas ni demuestra cómo responde el hosting en vivo. No se modificaron metadatos, `robots.txt`, sitemap, Producción o infraestructura; no hubo despliegue.
+
+
+## Corazones personales en Sandbox y estado del enlace — 9 de diciembre de 2026
+
+**CORREGIDO:** Se restauró el corazón en las tarjetas del catálogo comercial y en las tarjetas de producto de la portada Sandbox. La preferencia se guarda en la clave local namespaced de Sandbox, admite hasta 500 productos y se sincroniza entre pestañas. El clic del corazón no abre el detalle. Limpiar filtros desactiva el filtro personal sin borrar los favoritos guardados. La sección editorial «Favoritos» sigue separada y solo aparece si el administrador la configura.
+
+**PASS local:** La compilación comercial aislada produjo 26 archivos y pasó `sandbox_commerce_integration_regression.mjs`. La compilación del Preview DEMO produjo 36 archivos y pasó `sandbox_preview_build_regression.mjs`. Pasaron las regresiones de entorno y runtime de Favoritos, tarjetas comerciales, filtro COP, disponibilidad, variantes, portada dinámica, almacenamiento namespaced, tema Ruby, estado comercial vacío y Preview DEMO. También pasaron `node --check` para los JavaScript modificados y dos scripts inline, el parseo YAML de los workflows de regresión y Preview, y `git diff --check`. Los builds se ejecutaron en `/tmp/sirevya-commerce-validation.vQareR`; no se modificó el `dist/` local.
+
+**FAIL inicial, corregido:** Dos harnesses de Sandbox que ejecutan `clearCatalogFilters()` en VM no simulaban `updateFavoriteControls()`. Se añadieron los stubs y aserciones correspondientes; las regresiones de filtro e empty state pasaron después. El test de variantes que lee `index.html` raíz se mantuvo sin cambios porque comprueba Producción, no el nuevo filtro de Sandbox.
+
+**PASS CI:** El run [48355515173][18] terminó SUCCESS sobre el commit `31f01b7d2faf531453e9ca42f043964576e9445a`. Pasaron `regressions`, `wompi-scratch` y `telegram-scratch`; el job de regresiones verificó los dos builders. GitHub emitió solo el aviso no bloqueante de acciones que aún declaran Node.js 20.
+
+**PASS PR:** En la verificación posterior a ese run, [PR #187][19] aparecía OPEN, Draft y CLEAN, con `31f01b7d2faf531453e9ca42f043964576e9445a` como head y `sandbox/chatgpt-admin-save-confirmation-20261209` como base. El push fue fast-forward desde `6b0c7d34d3e480e15e56f68738aafca85aaa6a5e`. No se fusionó ni desplegó.
+
+**PENDIENTE — enlace estable actualizado:** La URL estable del proyecto Pages dedicado [abre y redirige a `/sandbox/`][17], pero muestra una página anterior con cero productos y no aporta evidencia de que sirva `31f01b7`. No es un enlace válido para revisar este commit. [La captura tomada al abrir la ruta](/home/ubuntu/screenshots/sandbox-preview_sire_2026-12-09_16-46-07_1382.webp) documenta ese contenido obsoleto.
+
+**BLOQUEADO:** El workflow `sandbox-preview-deploy.yml` solo despliega manualmente desde `assist/sirevya-isolated-preview-build-20261208` al proyecto `sirevya-sandbox-preview`. La rama de #187 no está autorizada por ese gate. El environment `sandbox-preview` requiere `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`, que no están configurados. La autorización disponible es solo `page.read`; no permite publicar. Hace falta que el propietario habilite esos datos y un camino manual limitado al SHA revisado y al proyecto Pages de Sandbox. No se inició sesión ni se ejecutó el deploy.
+
+**PENDIENTE — admin real:** El cambio actual pasa pruebas VM y de integración con stubs. No verifica CRUD autenticado ni persistencia real de Supabase/R2. Se requiere una sesión autenticada de Sandbox. No se hicieron escrituras remotas ni se tocaron Producción, pagos, secretos, DNS, inventario o pedidos. `admin.html` raíz permanece intacto; `dist/` y `PR177-private-sandbox-editor-review.md` siguen locales y fuera del commit.
+
+## Referencias
+
+[17]: https://sandbox-preview.sirevya-sandbox-preview.pages.dev/sandbox/ "Cloudflare Pages Sandbox preview observado el 9 de diciembre de 2026"
+[18]: https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48355515173 "GitHub Actions CI de PR #187 sobre 31f01b7"
+[19]: https://github.com/Baunsel21/variedades-jm-catalogo/pull/187 "PR #187 de Sirevya Sandbox"
