@@ -13,7 +13,9 @@ assert.ok(admin.includes('onclick="setPrimaryProductPhoto(${i})"'), 'El control 
 assert.ok(admin.includes("true,row.sort_order));"), 'La galería conserva el orden recibido desde Supabase.');
 assert.match(admin, /sortOrder:item\.sortOrder/, 'El editor conserva el orden recibido desde Supabase.');
 
-const uploadFunction = admin.match(/async function uploadProductImages\([\s\S]*?\n\s*\}/)?.[0];
+const uploadStart = admin.indexOf('async function uploadProductImages(');
+const uploadEnd = admin.indexOf('let productPreviewObjectUrls=[];', uploadStart);
+const uploadFunction = uploadStart >= 0 && uploadEnd > uploadStart ? admin.slice(uploadStart, uploadEnd) : '';
 assert.ok(uploadFunction, 'Debe existir la función de subida actual.');
 assert.match(uploadFunction, /order\("sort_order",\{ascending:false\}\)\.limit\(1\)\.maybeSingle\(\)/, 'La nueva carga consulta el último orden existente.');
 assert.match(uploadFunction, /sort_order:savedSortOrder/, 'Las fotos nuevas se anexan después de las fotos existentes.');
