@@ -146,37 +146,75 @@ assert.ok(pwaRegistrationStart >= 0 && pwaRegistrationEnd > pwaRegistrationStart
   'service worker registration block boundaries must exist');
 const pwaRegistrationBlock = storefrontHtml.slice(pwaRegistrationStart, pwaRegistrationEnd);
 
-async function simulateControllerChanges(initiallyControlled) {
+async function simulateControllerChanges({ initiallyControlled, checkoutOpen = false, initiallyHidden = false }) {
   const handlers = {};
+  const documentHandlers = {};
+  const windowHandlers = {};
   let reloadCount = 0;
+  let checkoutIsOpen = checkoutOpen;
+  let mutationCallback = null;
   const registrations = [];
   const serviceWorker = {
     controller: initiallyControlled ? { scriptURL: 'https://sirevya.test/sw.js' } : null,
     addEventListener(name, callback) { handlers[name] = callback; },
     register(...args) { registrations.push(args); return Promise.resolve({}); },
   };
-  const context = vm.createContext({
-    navigator: { serviceWorker },
-    window: { location: { reload() { reloadCount += 1; } } },
-    console: { warn() {} },
-  });
+  const checkoutModal = { classList: { contains(name) { return name === 'open' && checkoutIsOpen; } } };
+  class FakeMutationObserver {
+    constructor(callback) { mutationCallback = callback; this.disconnected = false; }
+    observe(target, options) {
+      assert.equal(target, checkoutModal, 'safe reload observer must watch the checkout modal');
+      assert.equal(options.attributeFilter[0], 'class');
+    }
+    disconnect() { this.disconnected = true; }
+  }
+  const document = {
+    visibilityState: initiallyHidden ? 'hidden' : 'visible',
+    getElementById(id) { return id === 'checkoutModal' ? checkoutModal : null; },
+    addEventListener(name, callback) { documentHandlers[name] = callback; },
+  };
+  const window = {
+    location: { reload() { reloadCount += 1; } },
+    addEventListener(name, callback) { windowHandlers[name] = callback; },
+  };
+  const context = vm.createContext({ navigator: { serviceWorker }, window, document, console: { warn() {} } });
+  context.MutationObserver = FakeMutationObserver;
   vm.runInContext(pwaRegistrationBlock, context, { filename: 'pwa-registration.js' });
   await Promise.resolve();
   assert.equal(typeof handlers.controllerchange, 'function');
   assert.equal(registrations.length, 1, 'worker must register exactly once');
   assert.equal(registrations[0][0], '/sw.js', 'worker script must remain at the storefront root');
   assert.equal(registrations[0][1].scope, '/', 'worker scope must remain the storefront root');
+
   handlers.controllerchange();
   if (!initiallyControlled) {
     assert.equal(reloadCount, 0, 'first-ever controller takeover must not cause an unnecessary reload');
   }
   handlers.controllerchange();
   handlers.controllerchange();
-  assert.equal(reloadCount, 1, 'an update to an existing controller must reload an open tab once');
+
+  if (checkoutOpen || initiallyHidden) {
+    assert.equal(reloadCount, 0, 'worker update must not reload while checkout is open or the tab is hidden');
+    if (checkoutOpen) {
+      checkoutIsOpen = false;
+      assert.equal(typeof mutationCallback, 'function', 'checkout close must be observed');
+      mutationCallback();
+    }
+    if (initiallyHidden) {
+      document.visibilityState = 'visible';
+      assert.equal(typeof documentHandlers.visibilitychange, 'function');
+      documentHandlers.visibilitychange();
+    }
+  }
+  assert.equal(reloadCount, 1, 'an update must reload once after the page reaches a safe point');
+  assert.equal(vm.runInContext('pendingWorkerUpdateReload', context), false,
+    'the deferred update marker must clear before reload');
   return reloadCount;
 }
 
-assert.equal(await simulateControllerChanges(false), 1);
-assert.equal(await simulateControllerChanges(true), 1);
+assert.equal(await simulateControllerChanges({ initiallyControlled: false }), 1);
+assert.equal(await simulateControllerChanges({ initiallyControlled: true }), 1);
+assert.equal(await simulateControllerChanges({ initiallyControlled: true, checkoutOpen: true }), 1);
+assert.equal(await simulateControllerChanges({ initiallyControlled: true, initiallyHidden: true }), 1);
 
 console.log('pwa_shell_regression: OK (iconos cuadrados; solo shell estático en caché; navegación viva network-first; catálogo, APIs y mutaciones sin caché)');
