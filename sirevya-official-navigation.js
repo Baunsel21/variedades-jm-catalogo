@@ -174,12 +174,16 @@
       section.className = 'sirevya-home-promotion';
     }
 
+    const sectionTitle = document.createElement('h2');
+    sectionTitle.className = 'sirevya-home-promotion-heading';
+    sectionTitle.textContent = 'Promociones y descuentos';
+
     const eyebrow = document.createElement('p');
     eyebrow.className = 'sirevya-home-promotion-eyebrow';
-    eyebrow.textContent = 'SIREVYA  ·  PROMOCIÓN ACTIVA';
+    eyebrow.textContent = String(config.eyebrow || 'SIREVYA  ·  PROMOCIÓN ACTIVA').slice(0, 48);
 
-    const title = document.createElement('h2');
-    title.textContent = String(config.title || 'Promociones y descuentos').slice(0, 90);
+    const title = document.createElement('h3');
+    title.textContent = String(config.title || 'Promoción Sirevya').slice(0, 90);
 
     const message = document.createElement('p');
     message.className = 'sirevya-home-promotion-message';
@@ -198,7 +202,7 @@
     const card = document.createElement('div');
     card.className = 'sirevya-home-promotion-card';
     card.append(eyebrow, title, message, action);
-    section.replaceChildren(card);
+    section.replaceChildren(sectionTitle, card);
     categories.insertAdjacentElement('afterend', section);
   }
 
