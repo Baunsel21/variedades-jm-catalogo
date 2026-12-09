@@ -114,7 +114,7 @@ assert.equal(context.galleryIndex,0,'single-image gallery does not move');
 
 const cartRuntime = {
   cart: [],
-  detailProduct: null,
+  detailProduct: fixture.product,
   toastMessages: [],
   saveCalls: 0,
   renderCalls: 0,
@@ -149,8 +149,9 @@ function variantClick(color,size) {
       return null;
     }
   };
+  const detailModal = { querySelector(selector) { return selector === '.detailCard' ? card : null; } };
   return {
-    currentTarget: { closest() { return card; } },
+    currentTarget: { closest(selector) { return selector === '#productDetailModal' ? detailModal : card; } },
     preventDefault() {},
     stopPropagation() {},
   };
