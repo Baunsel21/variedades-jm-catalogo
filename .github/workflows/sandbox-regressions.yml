@@ -10,6 +10,7 @@ on:
       - 'tests/wompi_sandbox_webhook_inbox_durable_ack_regression.mjs'
       - '.github/workflows/deploy-wompi-webhook-sandbox.yml'
       - 'tests/storefront_no_product_favorites_regression.mjs'
+      - 'tests/catalog_product_reference_regression.mjs'
       - 'supabase/functions/admin-wompi-transaction-read-sandbox/**'
       - 'tests/wompi_sandbox_transaction_read_edge_regression.mjs'
       - 'tests/sandbox_checkout_deploy_workflow_guard_regression.mjs'
@@ -175,6 +176,8 @@ jobs:
           node-version: '22'
       - name: Official storefront product and payment selector regression
         run: node tests/storefront_no_product_favorites_regression.mjs
+      - name: Public product reference removal regression
+        run: node tests/catalog_product_reference_regression.mjs
       - name: Admin product editor save confirmation
         run: node tests/admin_product_editor_save_confirmation_regression.mjs
       - name: Catalog navigation history
