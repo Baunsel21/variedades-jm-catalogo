@@ -85,7 +85,9 @@ const unsafeImageReferences = [
   'http://cdn.example.test/image.webp',
   'javascript:alert(1)',
   'data:image/webp;base64,',
-  'data:image/png;base64,%%%'
+  'data:image/png;base64,%%%',
+  'data:image/png;base64,aGVsbG8=',
+  'data:image/jpeg;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII='
 ];
 for (const imageUrl of unsafeImageReferences) {
   const result = api.analyze([{
@@ -99,7 +101,7 @@ const safeImageReferences = [
   '/media/corset.webp',
   'assets/photo.webp',
   'https://cdn.example.test/corset.webp',
-  'data:image/png;base64,aGVsbG8='
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII='
 ];
 for (const imageUrl of safeImageReferences) {
   const result = api.analyze([{
@@ -108,6 +110,30 @@ for (const imageUrl of safeImageReferences) {
   }]);
   assert.equal(result.counts.invalid_image, 0, 'valid image reference remains accepted: ' + imageUrl);
 }
+
+const imageAliasFallback = api.analyze([{
+  id: 'fallback', name: 'Producto con alias de galería', code: 'IMG-01',
+  sale_price: 25000, category: 'TEST',
+  images: [{ url: '', image_path: '/media/fallback.webp' }]
+}]);
+assert.equal(imageAliasFallback.counts.missing_image, 0,
+  'an empty first image alias must not hide a valid fallback image_path');
+
+const malformedStructuredImage = api.analyze([{
+  id: 'malformed-json', name: 'Producto con metadatos rotos', code: 'IMG-02',
+  sale_price: 25000, category: 'TEST', images: '["/media/broken.webp"'
+}]);
+assert.equal(malformedStructuredImage.counts.invalid_image, 1,
+  'malformed JSON-like image metadata must not be accepted as a valid relative image path');
+
+const cyclicGallery = [];
+cyclicGallery.push(cyclicGallery);
+const cyclicImageReport = api.analyze([{
+  id: 'cyclic', name: 'Producto con galería cíclica', code: 'IMG-03',
+  sale_price: 25000, category: 'TEST', images: cyclicGallery
+}]);
+assert.equal(cyclicImageReport.counts.missing_image, 1,
+  'cyclic image metadata must not recurse indefinitely or abort the catalog audit');
 
 const malformed = api.analyze([{ id: 'z' }], {
   getName: () => { throw new Error('bad product name'); },
@@ -125,6 +151,24 @@ assert.equal(malformed.counts.invalid_price, 1);
 assert.equal(malformed.counts.missing_category, 1);
 assert.equal(malformed.counts.missing_image, 1);
 assert.equal(malformed.unknownStock, 1);
+
+const throwingIdentity = {
+  get id() { throw new Error('broken identity getter'); },
+  get product_id() { throw new Error('broken fallback identity getter'); },
+  name: '',
+  code: '',
+  sale_price: 12000,
+  category: 'TEST',
+  image_url: '/media/valid.webp',
+  quantity: 1
+};
+const identityReport = api.analyze([throwingIdentity]);
+assert.equal(identityReport.total, 1,
+  'a product with throwing identity getters must not abort the entire catalog audit');
+assert.equal(identityReport.counts.missing_name, 1);
+assert.equal(identityReport.counts.missing_code, 1);
+assert.equal(identityReport.issues[0].productId, '',
+  'a broken product identity is represented as unavailable rather than throwing');
 
 assert.doesNotMatch(source, /\bfetch\s*\(|\.rpc\s*\(|localStorage|sessionStorage|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM/i,
   'the catalog health module must remain read-only and must not call backend or browser storage APIs');
