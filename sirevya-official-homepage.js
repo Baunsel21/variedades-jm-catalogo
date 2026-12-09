@@ -97,7 +97,7 @@
     root.appendChild(hero);
   }
 
-  function renderCategories(products) {
+  function renderCategories(products, configuredOrder = []) {
     const root = document.getElementById('sirevyaCategoryShowcase');
     if (!root) return;
     const categories = new Map();
@@ -108,7 +108,16 @@
       if (!categories.has(key)) categories.set(key, { name, image: item.image || '' });
       else if (!categories.get(key).image && item.image) categories.get(key).image = item.image;
     });
-    const entries = [...categories.values()].slice(0, 8);
+    const orderMap = new Map((Array.isArray(configuredOrder) ? configuredOrder : []).map(function (name, index) {
+      return [String(name || '').normalize('NFC').toLocaleLowerCase('es-CO'), index];
+    }));
+    const entries = [...categories.values()].sort(function (left, right) {
+      const leftKey = left.name.normalize('NFC').toLocaleLowerCase('es-CO');
+      const rightKey = right.name.normalize('NFC').toLocaleLowerCase('es-CO');
+      const leftOrder = orderMap.has(leftKey) ? orderMap.get(leftKey) : Number.MAX_SAFE_INTEGER;
+      const rightOrder = orderMap.has(rightKey) ? orderMap.get(rightKey) : Number.MAX_SAFE_INTEGER;
+      return leftOrder - rightOrder || left.name.localeCompare(right.name, 'es-CO', { sensitivity: 'base' });
+    }).slice(0, 8);
     if (!entries.length) {
       root.hidden = true;
       return;
@@ -151,13 +160,19 @@
   let lastCatalogSignature = '';
   window.renderSirevyaOfficialHomepage = function (products) {
     const normalized = Array.isArray(products) ? products : [];
-    const signature = JSON.stringify(normalized.map(function (item) {
-      return [String(item?.id || ''), String(item?.name || ''), String(item?.category || ''), String(item?.price || ''), String(item?.image || '')];
-    }));
+    const configuredOrder = Array.isArray(window.__sirevyaHomepageCategoryOrder)
+      ? window.__sirevyaHomepageCategoryOrder.map(name => String(name || ''))
+      : [];
+    const signature = JSON.stringify({
+      products: normalized.map(function (item) {
+        return [String(item?.id || ''), String(item?.name || ''), String(item?.category || ''), String(item?.price || ''), String(item?.image || '')];
+      }),
+      categoryOrder: configuredOrder
+    });
     if (signature === lastCatalogSignature) return;
     lastCatalogSignature = signature;
     renderHero(normalized);
-    renderCategories(normalized);
+    renderCategories(normalized, configuredOrder);
   };
 
   if (Array.isArray(window.__sirevyaHomepagePendingProducts)) {
