@@ -155,6 +155,105 @@ assert.equal(sandbox.document.head.children.filter(el => el.tagName === 'link').
   'the adapter loads the read-only health stylesheet only in Sandbox');
 assert.equal(sandbox.document.head.children.filter(el => el.tagName === 'script').length, 0,
   'an already available module is reused instead of being loaded a second time');
+
+const healthSection = panel.children[0];
+const titleId = healthSection.attributes.get('aria-labelledby');
+function findById(node, id) {
+  if (node?.id === id) return node;
+  for (const child of node?.children || []) {
+    const found = findById(child, id);
+    if (found) return found;
+  }
+  return null;
+}
+assert.ok(titleId, 'the health panel section references an accessible title');
+assert.ok(findById(healthSection, titleId),
+  'aria-labelledby must resolve to the actual heading ID instead of a missing hard-coded target');
+
+const secondRoot = new FakeElement('div', sandbox.document);
+const secondController = sandbox.window.SirevyaCatalogHealth.mount(secondRoot, { products: sandbox.products });
+const secondSection = secondRoot.children[0];
+const secondTitleId = secondSection.attributes.get('aria-labelledby');
+assert.ok(secondTitleId && findById(secondSection, secondTitleId),
+  'a second health panel also has a valid accessible title');
+assert.notEqual(secondTitleId, titleId,
+  'multiple mounted health panels must not create duplicate title IDs');
+secondController.destroy();
+
+const callbackRoot = new FakeElement('div', sandbox.document);
+const callbackController = sandbox.window.SirevyaCatalogHealth.mount(callbackRoot, {
+  products: [{ id: 'callback-error', name: '', code: '', sale_price: 12000,
+    category: 'TEST', image_url: '/media/test.webp', quantity: 1 }],
+  onOpenProduct() { throw new Error('simulated editor navigation failure'); }
+});
+const callbackButton = findByClass(callbackRoot, 'sirevya-catalog-health-open');
+assert.ok(callbackButton, 'the issue row exposes the host product-editor action');
+assert.doesNotThrow(() => callbackButton.dispatch('click'),
+  'a failing host product-editor callback must not break the catalog health panel');
+callbackController.destroy();
+
+const largeProducts = Array.from({ length: 105 }, (_, index) => ({
+  id: 'bulk-' + index,
+  name: '',
+  code: 'BULK-' + String(index).padStart(3, '0'),
+  sale_price: 10000,
+  category: 'TEST',
+  image_url: '/media/bulk.webp',
+  quantity: 1
+}));
+const largeRoot = new FakeElement('div', sandbox.document);
+let analyzedPriceCount = 0;
+const largeController = sandbox.window.SirevyaCatalogHealth.mount(largeRoot, {
+  products: largeProducts,
+  getPrice(product) {
+    analyzedPriceCount += 1;
+    return product.sale_price;
+  }
+});
+function findByClass(node, className) {
+  if (node?.className === className) return node;
+  for (const child of node?.children || []) {
+    const found = findByClass(child, className);
+    if (found) return found;
+  }
+  return null;
+}
+assert.equal(analyzedPriceCount, 105,
+  'initial mount analyzes each product once');
+let issueList = findByClass(largeRoot, 'sirevya-catalog-health-list');
+assert.equal(issueList.children.length, 100,
+  'the first render must bound a large issue list to 100 product rows');
+let showMore = findByClass(largeRoot, 'sirevya-catalog-health-more');
+assert.ok(showMore, 'the panel must expose a show-more control when more than 100 products need review');
+assert.match(showMore.textContent, /Mostrar más productos/);
+showMore.dispatch('click');
+assert.equal(analyzedPriceCount, 105,
+  'show-more UI rendering must reuse the current health report rather than analyze the same products again');
+const issueSelect = findByClass(largeRoot, 'sirevya-catalog-health-select');
+issueSelect.value = 'missing_name';
+issueSelect.dispatch('change');
+assert.equal(analyzedPriceCount, 105,
+  'changing the issue filter must reuse the current health report');
+
+issueList = findByClass(largeRoot, 'sirevya-catalog-health-list');
+assert.equal(issueList.children.length, 100,
+  'changing the issue filter resets visible rows but keeps the same computed report');
+showMore = findByClass(largeRoot, 'sirevya-catalog-health-more');
+assert.ok(showMore, 'the additional issue rows remain accessible after changing the filter');
+showMore.dispatch('click');
+issueList = findByClass(largeRoot, 'sirevya-catalog-health-list');
+assert.equal(analyzedPriceCount, 105,
+  'loading additional rows after a filter change must not repeat the catalog analysis');
+assert.equal(issueList.children.length, 105,
+  'the show-more action must reveal the remaining products without dropping existing rows');
+assert.equal(findByClass(largeRoot, 'sirevya-catalog-health-more'), null,
+  'the show-more control disappears when every issue row is visible');
+largeController.refresh(largeProducts.slice(1));
+assert.equal(analyzedPriceCount, 209,
+  'refreshing with new catalog data invalidates the report and analyzes the updated rows');
+assert.equal(largeController.getReport().total, 104);
+largeController.destroy();
+
 assert.equal(sandbox.window.__sirevyaCatalogHealthAdapter !== undefined, true);
 
 sandbox.window.__sirevyaCatalogHealthAdapter.destroy();
