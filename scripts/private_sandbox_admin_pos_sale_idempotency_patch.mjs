@@ -12,10 +12,17 @@ export function patchPrivateSandboxPosSaleIdempotency(source) {
   const helper = `
 const ADMIN_POS_SALE_PENDING_KEY = 'sirevya_admin_pos_sale_pending_v1';
 let adminPosSaleSubmitting = false;
-function getAdminPosSaleRequestId(payload) {
+function getAdminPosSaleRequestId(payload, options = {}) {
   const userId = String(adminSessionUserId || '');
   if (!userId) throw new Error('No hay una sesión administrativa válida para registrar la venta.');
-  const fingerprint = JSON.stringify([
+  const identity = JSON.stringify([
+    userId,
+    String(payload.p_product_id || ''),
+    Number(payload.p_quantity),
+    String(payload.p_color || ''),
+    String(payload.p_size || '')
+  ]);
+  const fingerprint = () => JSON.stringify([
     userId,
     String(payload.p_product_id || ''),
     Number(payload.p_quantity),
@@ -23,6 +30,7 @@ function getAdminPosSaleRequestId(payload) {
     String(payload.p_color || ''),
     String(payload.p_size || '')
   ]);
+  const implicitDate = options?.implicitDate === true;
   let pending = null;
   try {
     const raw = sessionStorage.getItem(ADMIN_POS_SALE_PENDING_KEY);
@@ -33,10 +41,17 @@ function getAdminPosSaleRequestId(payload) {
   if (pending) {
     if (!pending || typeof pending !== 'object' ||
         !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(pending.requestId || '')) ||
-        typeof pending.fingerprint !== 'string') {
+        typeof pending.fingerprint !== 'string' ||
+        typeof pending.identity !== 'string') {
       throw new Error('Hay un intento POS pendiente con datos inválidos. No se enviará una nueva venta; revisa el estado con soporte.');
     }
-    if (pending.fingerprint !== fingerprint) {
+    // If the date was chosen automatically, preserve the exact original date
+    // after a reload even when the calendar input comes back empty on another day.
+    if (implicitDate && pending.implicitDate === true &&
+        pending.identity === identity && typeof pending.payload?.p_sale_date === 'string') {
+      payload.p_sale_date = pending.payload.p_sale_date;
+    }
+    if (pending.fingerprint !== fingerprint()) {
       throw new Error('Hay una venta anterior sin confirmación. Mantén el mismo producto, variante, cantidad y fecha y vuelve a pulsar Registrar venta para reintentar esa misma operación; no se creará una segunda venta.');
     }
     return pending.requestId;
@@ -46,7 +61,20 @@ function getAdminPosSaleRequestId(payload) {
   }
   const requestId = globalThis.crypto.randomUUID();
   try {
-    sessionStorage.setItem(ADMIN_POS_SALE_PENDING_KEY, JSON.stringify({ requestId, fingerprint, createdAt: Date.now() }));
+    sessionStorage.setItem(ADMIN_POS_SALE_PENDING_KEY, JSON.stringify({
+      requestId,
+      identity,
+      fingerprint: fingerprint(),
+      payload: {
+        p_product_id: String(payload.p_product_id || ''),
+        p_quantity: Number(payload.p_quantity),
+        p_sale_date: String(payload.p_sale_date || ''),
+        p_color: String(payload.p_color || ''),
+        p_size: String(payload.p_size || '')
+      },
+      implicitDate,
+      createdAt: Date.now()
+    }));
   } catch (_) {
     throw new Error('No se pudo guardar el identificador seguro del intento POS. No se enviará la venta.');
   }
@@ -61,7 +89,7 @@ function clearAdminPosSaleRequestId(requestId) {
     console.warn('La venta se confirmó, pero no se pudo limpiar el identificador POS del navegador:', error);
   }
 }
-`;
+`
 
   html = replaceExactly(
     html,
@@ -93,14 +121,17 @@ function clearAdminPosSaleRequestId(requestId) {
   }else if(availableQuantity(p)<q){
     alert("La cantidad no está disponible o está reservada temporalmente.");return false;
   }
+  const rawSaleDate=String($("vFecha").value||'').trim();
+  const implicitDate=!rawSaleDate;
   const payload={
     p_product_id:p.id,
     p_quantity:q,
-    p_sale_date:$("vFecha").value||new Date().toISOString().slice(0,10),
+    p_sale_date:rawSaleDate||new Date().toISOString().slice(0,10),
     p_color:color,
     p_size:size
   };
-  requestId=getAdminPosSaleRequestId(payload);
+  requestId=getAdminPosSaleRequestId(payload,{implicitDate});
+  if(implicitDate)$("vFecha").value=payload.p_sale_date;
   const {data,error}=await sb.rpc("admin_register_inventory_sale_secure",{...payload,p_request_id:requestId});
   if(error){
     alert("No se pudo confirmar la respuesta del servidor. No cambies los datos de esta venta; vuelve a pulsar Registrar venta para reintentar la misma operación sin duplicarla. Detalle: "+error.message);
