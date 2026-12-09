@@ -4,46 +4,37 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const index=fs.readFileSync(path.join(root,'sandbox/index.html'),'utf8');
-const finish=fs.readFileSync(path.join(root,'sandbox/storefront-experience-finish.css'),'utf8');
-const homepage=fs.readFileSync(path.join(root,'sandbox/storefront-homepage.css'),'utf8');
+const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+const index=read('sandbox/index.html');
+const historicalFinish=read('sandbox/storefront-experience-finish.css');
+const official=read('sirevya-official-finish.css');
+const experience=read('sandbox/storefront-experience.css');
+const homepage=read('sandbox/storefront-homepage.css');
+const activeCss=official+'\n'+experience+'\n'+homepage+'\n'+index;
 
-const experienceLink=index.indexOf('/sandbox/storefront-experience.css');
-const finishLink=index.indexOf('/sandbox/storefront-experience-finish.css');
-const homepageLink=index.indexOf('/sandbox/storefront-homepage.css');
-assert.ok(experienceLink>=0&&finishLink>experienceLink&&homepageLink>finishLink,
-  'load order must be base experience, finish layer, then homepage-specific presentation');
-assert.equal((index.match(/storefront-experience-finish\.css/g)||[]).length,1,
-  'finish stylesheet is loaded exactly once');
-assert.match(index,/sirevya-environment[^>]+content="sandbox"/,
-  'the visual finish is linked only from the Sandbox storefront document');
-
-for(const [selector,reason] of [
-  ['\\.productDetailBox','product detail stays within the device viewport'],
-  ['#cartBar \\.cartPanel','cart uses a full-height flex column'],
-  ['#cartBar \\.cartItems','cart item list scrolls independently'],
-  ['\\.checkoutBox','checkout scrolls inside the viewport when the keyboard opens'],
-  ['\\.checkoutFieldError','checkout validation messages are readable'],
-  ['\\.footerPolicyLinks','policy links remain in the footer'],
-  ['safe-area-inset-bottom','safe-area spacing is provided for mobile devices'],
-  [':focus-visible','keyboard focus remains visible'],
-  ['prefers-reduced-motion','reduced-motion preferences are respected']
-]){
-  assert.match(finish,new RegExp(selector),reason);
+// Retain the complete historical proposal in this branch, but do not load its
+// superseded hero/category/card rules over the approved PR234 composition.
+assert.ok(historicalFinish.includes('Sirevya experience finish layer'));
+assert.equal((index.match(/storefront-experience-finish\.css/g)||[]).length,0,
+  'historical layer must not override the approved PR234 design');
+for(const name of ['sirevya-official-finish.css','sandbox/storefront-experience.css','sandbox/storefront-homepage.css']){
+  assert.equal(index.split('href="/'+name).length-1,1,'active stylesheet loaded once: '+name);
 }
+assert.match(index,/sirevya-environment[^>]+content="sandbox"/);
+for(const selector of ['\\.productDetailBox','#cartBar \\.cartPanel','#cartBar \\.cartItems',
+  '\\.checkoutBox','\\.checkoutFieldError','\\.footerPolicyLinks','safe-area-inset-bottom',
+  ':focus-visible','prefers-reduced-motion']) assert.match(activeCss,new RegExp(selector));
 
-assert.ok(homepage.includes('#homepageCategoryTiles {')&&homepage.includes('grid-template-columns'), 'homepage category grid is defined');
-assert.ok(homepage.includes('.homepage-category-tile img')&&homepage.includes('object-fit:cover'), 'category images fill their tiles');
-assert.ok(homepage.includes('.homepage-category-tile>span:not(.homepage-image-fallback)')&&homepage.includes('background:linear-gradient'), 'category text overlays the image without a white label box');
-assert.ok(homepage.includes('@media(max-width:760px)')&&homepage.includes('--home-mobile-position'), 'mobile hero and category presentation has independent options');
+const cart=official.slice(official.indexOf('html body #cartBar .cartPanel {'));
+assert.match(cart,/width:\s*100vw!important/,'full-width cart');
+assert.match(cart,/height:\s*100dvh!important/,'full-height cart');
+assert.match(cart,/flex-direction:\s*column!important/,'independent flex layout');
+assert.match(cart,/overflow-y:\s*auto!important/,'independent cart scrolling');
+assert.match(activeCss,/max-height:[^;}]*dvh/,'viewport-safe overlays');
+assert.match(homepage,/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,'two product columns on mobile');
+assert.match(homepage,/grid-column:\s*1\s*\/\s*-1/,'first collection uses full grid width');
+assert.match(homepage,/object-fit:\s*cover/,'collection photos fill their tiles');
+assert.ok(homepage.includes('--home-mobile-position'),'configurable mobile framing');
+assert.ok(homepage.includes('.homepage-category-tile>span:not(.homepage-image-fallback)'),'integrated collection text');
 
-const cartSection=finish.slice(finish.indexOf('#cartBar {'),finish.indexOf('/* Checkout:'));
-assert.ok(cartSection.includes('display: flex'), 'cart panel uses flex layout');
-assert.ok(cartSection.includes('overflow-y: auto'), 'cart has independent internal scrolling');
-assert.ok(cartSection.includes('env(safe-area-inset-bottom'), 'cart respects the bottom device safe area');
-
-const checkoutSection=finish.slice(finish.indexOf('/* Checkout:'),finish.indexOf('/* Confirmation'));
-assert.ok(checkoutSection.includes('max-height: calc(100dvh'), 'checkout stays inside the visible viewport');
-assert.ok(checkoutSection.includes('overflow-y: auto'), 'checkout content scrolls internally');
-
-console.log('PASS sandbox_experience_finish_regression: safe-area full-screen cart, independent cart scrolling, viewport-safe checkout, readable validation, consistent finish tokens, accessibility, and homepage CSS precedence for the configurable category mosaic.');
+console.log('PASS sandbox_experience_finish_regression: active PR234 styles preserve full-screen cart, internal scrolling, viewport-safe checkout, safe areas, accessibility and 1+2 collections. Historical finish CSS retained without obsolete hero/card overrides.');

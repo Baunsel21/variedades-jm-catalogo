@@ -34,3 +34,8 @@ body:has(#cartBar.cartOpen) .floatingPromoWidget,body:has(#checkoutModal.open) .
 #grid .card .photo img{object-fit:cover!important;object-position:center!important;width:100%!important;height:100%!important}
 .sirevya-category-card img{object-fit:cover!important;width:100%!important;height:100%!important}
 @media(max-width:760px){.waHelpFloat{max-width:45px!important;width:45px!important;height:45px!important;padding:10px!important;border-radius:50%!important}.waHelpText{display:none!important}body{scroll-padding-bottom:76px}.footerPolicyLinks{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}}
+
+/* El header comercial compartido usa z-index 600, por encima de la ficha (220),
+   el carrito (420) y la galería (500). Sandbox lo deja sobre el contenido normal,
+   sin interceptar los botones de esos overlays. */
+.top{z-index:100!important}
