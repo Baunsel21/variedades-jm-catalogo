@@ -57,6 +57,12 @@ const categorySchema = JSON.parse(categorySchemaText);
 assert.equal(categorySchema['@type'], 'CollectionPage');
 assert.equal(categorySchema.mainEntity.numberOfItems, 2);
 assert.equal(categorySchema.mainEntity.itemListElement[0].item.name, fixture[0].name);
+assert.equal(categorySchema.mainEntity.itemListElement[0].item.sku, fixture[0].code);
+assert.equal(categorySchema.mainEntity.itemListElement[0].item.offers.price, '69900');
+assert.equal(categorySchema.mainEntity.itemListElement[0].item.offers.priceCurrency, 'COP');
+assert.equal(categorySchema.mainEntity.itemListElement[0].item.offers.url, `https://sirevya.com.co/productos/${firstId}/`);
+assert.equal(categorySchema.mainEntity.itemListElement[1].item.offers, undefined,
+  'Products without a valid public price must not receive invented structured offers');
 assert.equal(categorySchema.breadcrumb.itemListElement[1].name, 'Prueba sintética');
 assert.throws(() => renderCategoryPage('Categoría vacía', fixture), /sin productos públicos/);
 assert.throws(() => renderCategoryPage('Prueba sintética', null), /arreglo de productos/);
