@@ -180,6 +180,18 @@ assert.notEqual(secondTitleId, titleId,
   'multiple mounted health panels must not create duplicate title IDs');
 secondController.destroy();
 
+const callbackRoot = new FakeElement('div', sandbox.document);
+const callbackController = sandbox.window.SirevyaCatalogHealth.mount(callbackRoot, {
+  products: [{ id: 'callback-error', name: '', code: '', sale_price: 12000,
+    category: 'TEST', image_url: '/media/test.webp', quantity: 1 }],
+  onOpenProduct() { throw new Error('simulated editor navigation failure'); }
+});
+const callbackButton = findByClass(callbackRoot, 'sirevya-catalog-health-open');
+assert.ok(callbackButton, 'the issue row exposes the host product-editor action');
+assert.doesNotThrow(() => callbackButton.dispatch('click'),
+  'a failing host product-editor callback must not break the catalog health panel');
+callbackController.destroy();
+
 const largeProducts = Array.from({ length: 105 }, (_, index) => ({
   id: 'bulk-' + index,
   name: '',
