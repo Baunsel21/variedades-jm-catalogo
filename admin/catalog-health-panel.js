@@ -305,8 +305,8 @@
     let visibleLimit = 100;
     let report = null;
 
-    function render() {
-      report = analyze(products, options);
+    function render(recalculate = false) {
+      if (recalculate || !report) report = analyze(products, options);
       root.replaceChildren();
       const panel = make(document, 'section', 'sirevya-catalog-health');
       const titleId = 'sirevyaCatalogHealthTitle-' + (++nextPanelId);
@@ -364,7 +364,7 @@
       select.addEventListener('change', () => {
         selectedIssue = select.value;
         visibleLimit = 100;
-        render();
+        render(false);
       });
       tools.appendChild(select);
       panel.appendChild(tools);
@@ -407,7 +407,7 @@
         more.setAttribute('aria-label', 'Mostrar más productos con incidencias del catálogo');
         more.addEventListener('click', () => {
           visibleLimit += 100;
-          render();
+          render(false);
         });
         panel.appendChild(more);
       }
@@ -418,11 +418,11 @@
       root.appendChild(panel);
     }
 
-    render();
+    render(true);
     return {
       refresh(nextProducts) {
         products = Array.isArray(nextProducts) ? nextProducts : [];
-        render();
+        render(true);
         return report;
       },
       getReport() {
