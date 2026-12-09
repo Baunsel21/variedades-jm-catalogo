@@ -6,6 +6,17 @@ import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = await fs.readFile(path.join(root, 'sw.js'), 'utf8');
+const offlinePage = await fs.readFile(path.join(root, 'offline.html'), 'utf8');
+
+assert.match(offlinePage, /<html lang="es-CO">/);
+assert.match(offlinePage, /<meta name="theme-color" content="#7b1730">/);
+assert.match(offlinePage, /background: #fbf7f8/);
+assert.match(offlinePage, /background: #fff;/);
+assert.match(offlinePage, /id="retry"/);
+assert.match(offlinePage, /window\.location\.reload\(\)/);
+assert.match(offlinePage, /<meta name="robots" content="noindex,follow">/);
+assert.doesNotMatch(offlinePage, /#e7193f|#050505|color-scheme: dark/,
+  'The offline page must not retain the previous red/black visual theme');
 
 assert.match(source, /const CACHE_NAME = 'sirevya-shell-v2';/,
   'The service worker must bump its shell cache after the Sirevya PWA manifest rebrand');
