@@ -900,3 +900,16 @@ No se generaron capturas nuevas porque el cambio afecta la elegibilidad de ident
 **PASS CI:** El run [48342843348](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48342843348), sobre `2d273d6cbc651a30970e0fe6dab91bbf5935365f`, terminó SUCCESS. Pasaron `regressions` con la guía de ciudad y las 19 regresiones, además de `wompi-scratch` y `telegram-scratch`.
 
 **PASS PR:** La consulta posterior confirma #187 OPEN, Draft y CLEAN con `2d273d6` como head. No hubo merge ni deploy.
+
+
+## Regresión SEO de rutas conectada al CI — 9 de diciembre de 2026
+
+**CORREGIDO:** `sandbox-regressions.yml` ejecuta `tests/seo_routes_regression.mjs` junto con PWA y SEO. Los filtros de PR y `main` incluyen esa prueba y los archivos `404.html`, `robots.txt` y `sitemap.xml`, además de los documentos ya cubiertos por el workflow.
+
+**PASS local:** `node tests/seo_routes_regression.mjs` pasó la verificación de noindex para 404/offline/administración, metadatos de la portada, exclusión de contenido privado, robots y sitemap. PyYAML confirmó las rutas y el paso del job; `git diff --check` pasó.
+
+**PASS CI previo:** El run [48343444828](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48343444828), sobre `a0682f78a93474e2ba748f6019d1846d2c6ec2ea`, terminó SUCCESS en los tres jobs. La consulta posterior confirmó #187 OPEN, Draft y CLEAN. Ese SHA todavía no contiene la nueva conexión del test SEO.
+
+**PENDIENTE CI:** La conexión de `seo_routes_regression` está local y se validará tras el push fast-forward.
+
+**Límite de evidencia:** Es una regresión estática sobre archivos del repositorio. No solicita páginas publicadas ni demuestra cómo responde el hosting en vivo. No se modificaron metadatos, `robots.txt`, sitemap, Producción o infraestructura; no hubo despliegue.
