@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const editorialStorefront = readFileSync(new URL('../sandbox/storefront-homepage.js', import.meta.url), 'utf8');
 const adminEditor = readFileSync(new URL('../storefront-homepage-admin.js', import.meta.url), 'utf8');
+const officialHomepage = readFileSync(new URL('../sirevya-official-homepage.js', import.meta.url), 'utf8');
+const customerFavorites = readFileSync(new URL('../sirevya-customer-favorites.js', import.meta.url), 'utf8');
+const customerFavoritesCss = readFileSync(new URL('../sirevya-customer-favorites.css', import.meta.url), 'utf8');
 
 for (const removed of [
   'favoritesOnlyToggle',
@@ -41,9 +44,12 @@ const cardStart = render.indexOf('return `<article class="card ');
 const cardEnd = render.indexOf("}).join(''):'<div class=\"empty\"", cardStart);
 assert.ok(cardStart >= 0 && cardEnd > cardStart, 'La plantilla comercial de tarjeta debe estar presente.');
 const card = render.slice(cardStart, cardEnd);
-assert.doesNotMatch(card, /productFavoriteButton|data-favorite-id|toggleCatalogFavorite|aria-label="(?:Añadir|Quitar).*favoritos/i,
-  'La tarjeta comercial no contiene botón ni acción de favoritos personales.');
-assert.doesNotMatch(card, /[♥♡]/, 'La tarjeta comercial no muestra símbolos de corazón.');
+assert.doesNotMatch(card, /productFavoriteButton|data-favorite-id|toggleCatalogFavorite/,
+  'El renderer comercial mantiene separada la lógica de favoritos, añadida por una capa independiente.');
+assert.match(officialHomepage, /sirevya-customer-favorites\.js/,
+  'El storefront oficial debe cargar la capa independiente de favoritos.');
+assert.match(officialHomepage, /sirevya-customer-favorites\.css/,
+  'El storefront oficial debe cargar los estilos de favoritos.');
 assert.match(card, /class="name"/, 'El nombre del producto permanece en la tarjeta.');
 assert.match(card, /class="price"/, 'El precio permanece en la tarjeta.');
 
@@ -54,6 +60,20 @@ assert.match(editorialStorefront, /section\.active === true && SECTION_KEYS\.has
 assert.match(adminEditor, /const SECTION_KEYS = Object\.freeze\(\['best_sellers', 'promotions', 'favorites', 'special_offers'\]\)/,
   'El editor privado conserva la configuración de Favoritos editorial.');
 assert.doesNotMatch(editorialStorefront, /productFavoriteButton|data-favorite-id|toggleCatalogFavorite|isCatalogFavorite/,
-  'Las tarjetas de las secciones editoriales tampoco ofrecen acción personal de favoritos.');
+  'Las tarjetas editoriales no duplican la capa personal de favoritos.');
+
+assert.match(customerFavorites, /const STORAGE_KEY = 'sirevya_catalog_favorites_v1'/,
+  'Los favoritos personales se guardan con una clave propia y versionada.');
+assert.match(customerFavorites, /aria-pressed/);
+assert.match(customerFavorites, /event\.stopPropagation\(\)/,
+  'Tocar el corazón no debe abrir accidentalmente el detalle del producto.');
+assert.match(customerFavorites, /state\.filtering = state\.ids\.size > 0/,
+  'El primer corazón abre el filtro de favoritos y retirar el último devuelve el catálogo completo.');
+assert.match(customerFavorites, /new MutationObserver/,
+  'Los corazones deben volver a añadirse cuando el catálogo se renderiza dinámicamente.');
+assert.match(customerFavorites, /window\.addEventListener\('storage'/,
+  'Los favoritos deben sincronizarse entre pestañas del mismo navegador.');
+assert.match(customerFavoritesCss, /\.sirevya-customer-favorite/);
+assert.match(customerFavoritesCss, /prefers-reduced-motion/);
 
 console.log('PASS catalog_favorites_regression: tarjetas comerciales sin favoritos personales; Favoritos editorial configurable; almacenamiento heredado no se borra.');
