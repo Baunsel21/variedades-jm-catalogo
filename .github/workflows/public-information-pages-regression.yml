@@ -1,5 +1,5 @@
 name: Sirevya public information pages
-# Includes the compact catalog filter and side-drawer category regression.
+# Includes compact catalog filters and categories-only side navigation.
 
 on:
   pull_request:
