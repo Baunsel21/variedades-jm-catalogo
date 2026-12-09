@@ -1,0 +1,55 @@
+name: Sirevya private admin preview origin guard
+
+on:
+  pull_request:
+    paths:
+      - 'admin/private-sandbox-integration.js'
+      - 'scripts/private_sandbox_admin_preview_origin.mjs'
+      - 'scripts/build_private_sandbox_admin_preview.mjs'
+      - 'tests/private_sandbox_admin_preview_origin_regression.mjs'
+      - '.github/workflows/sirevya-private-admin-preview-origin.yml'
+  push:
+    branches:
+      - 'assist/sirevya-private-preview-origin-20261209-v2'
+    paths:
+      - 'admin/private-sandbox-integration.js'
+      - 'scripts/private_sandbox_admin_preview_origin.mjs'
+      - 'scripts/build_private_sandbox_admin_preview.mjs'
+      - 'tests/private_sandbox_admin_preview_origin_regression.mjs'
+      - '.github/workflows/sirevya-private-admin-preview-origin.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  preview-origin-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax-check private preview tooling
+        run: |
+          node --check scripts/private_sandbox_admin_preview_origin.mjs
+          node --check scripts/build_private_sandbox_admin_preview.mjs
+      - name: Test exact private preview origin and recovery isolation
+        run: node tests/private_sandbox_admin_preview_origin_regression.mjs
+      - name: Build isolated private Sandbox web preview
+        env:
+          SIREVYA_PRIVATE_ADMIN_ORIGIN: https://4180-ci-preview.us5.manus.computer
+        run: node scripts/build_private_sandbox_admin_preview.mjs
+      - name: Verify generated preview stays private and excludes Recovery
+        run: |
+          test -f dist/private-sandbox-admin/admin.html
+          test -f dist/private-sandbox-admin/admin/private-sandbox-integration.js
+          test ! -e dist/private-sandbox-admin/recovery
+          grep -Fq 'https://4180-ci-preview.us5.manus.computer' dist/private-sandbox-admin/admin.html
+          grep -Fq 'https://4180-ci-preview.us5.manus.computer' dist/private-sandbox-admin/admin/private-sandbox-integration.js
+          grep -Fq 'function getAdminRecoveryRedirectUrl(origin=window.location.origin)' dist/private-sandbox-admin/admin.html
+          grep -Fq 'if(!isPrivateSandboxOrigin(new URL(origin).origin))return' dist/private-sandbox-admin/admin.html
+          grep -Fq "return new URL(origin).origin+'/admin.html'" dist/private-sandbox-admin/admin.html
+          grep -Fq 'Disallow: /' dist/private-sandbox-admin/robots.txt
+          grep -Fq 'Wompi recovery tools are excluded' dist/private-sandbox-admin/PRIVATE-ONLY.txt
