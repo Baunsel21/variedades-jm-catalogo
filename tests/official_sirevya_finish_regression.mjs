@@ -239,6 +239,14 @@ assert.match(index, /--promo-bg:#5b1024;--promo-accent:#c88d9e;--promo-text:#fff
   'The popup stylesheet fallback must use the Sirevya palette');
 assert.doesNotMatch(admin, /Elegante · negro y dorado|TEMPORADA DE HALLOWEEN|🎃 Promoción emergente/,
   'The admin popup editor must not show the old Halloween/gold labels and defaults');
+
+assert.doesNotMatch(admin, /#352343|#121019|#d7b779|#21132f|#ff914d|class="sirevyaPromoWeb"|🕸️|🎃/,
+  'The admin seasonal popup and preview must not retain old dark/gold or cobweb/Halloween styling');
+assert.match(admin, /promoAdminPreviewFrame\{[\s\S]*?linear-gradient\(145deg,#fff1f4,#f8e9ee 75%\)/,
+  'The admin popup preview surface must use blush rather than purple/black');
+assert.match(admin, /--promo-bg:#5b1024;--promo-accent:#c88d9e;--promo-text:#ffffff;--promo-button-text:#5b1024;/,
+  'The popup styles embedded in Admin must use the same ruby/blush fallback as the storefront');
+
 assert.doesNotMatch(index, /🕸️|🎃|🦇/,
   'The public popup must not retain the old seasonal emoji decoration');
 
