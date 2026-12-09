@@ -215,7 +215,7 @@ assert.equal(downloadedCsv.charCodeAt(0), 0xfeff, 'downloaded file begins with U
 assert.ok(downloadedCsv.includes('Nombre pendiente'), 'download contains the real issue labels from the analyzed catalog');
 const downloadAnchor = sandbox.document.createdElements.find(element => element.tagName === 'a');
 assert.ok(downloadAnchor?.clicked, 'the export creates and clicks a temporary download link');
-assert.match(downloadAnchor.download, /^sirevya-auditoria-catalogo-\\d{4}-\\d{2}-\\d{2}\\.csv$/);
+assert.match(downloadAnchor.download, /^sirevya-auditoria-catalogo-\d{4}-\d{2}-\d{2}\.csv$/);
 assert.equal(downloadAnchor.parentNode, null, 'the temporary download anchor is removed after clicking');
 assert.deepEqual(sandbox.revokedObjectUrls, ['blob:sirevya-catalog-health-1'],
   'the temporary object URL is revoked after the download is triggered');
