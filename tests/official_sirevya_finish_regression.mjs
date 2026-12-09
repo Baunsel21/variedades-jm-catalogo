@@ -57,7 +57,7 @@ assert.match(admin, /normalizeAdminBrandName[\s\S]*?normalized==='Variedades JM'
   'An old saved default brand is normalized while custom administrator brand names remain intact');
 assert.match(admin, /async function saveBrand\(/,
   'Existing brand-saving behavior must remain present');
-for (const token of ['--primary: #7b1730', '.navbtn.active', '.primary {', '.loginScreen']) {
+for (const token of ['--primary: #7b1730', '.navbtn.active', '.primary {', '.loginScreen', '.adminColorSwatch[aria-pressed="true"]', '#productModal .photoPreview .photoItem', '.variantPhotoPreview img']) {
   assert.ok(adminCss.includes(token), 'Admin theme must include ' + token);
 }
 
