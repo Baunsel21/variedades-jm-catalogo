@@ -31,11 +31,15 @@ const runtime=[
   runtimeSlice('variantImageUrl','function setCardVariantPhoto'),
   runtimeSlice('publicImage','function productImages'),
   runtimeSlice('productImages','function showImageFallback'),
+  runtimeSlice('detailGalleryImages','function normalizeImageUrl'),
+  runtimeSlice('normalizeImageUrl','function renderDetailGallery'),
   runtimeSlice('galleryMove','function galleryFocusables')
 ].join('\n\n');
 
 const context={
   IMAGE_WORKER_URL:'https://images.synthetic.invalid',
+  URL,
+  document:{baseURI:'https://store.synthetic.invalid/'},
   galleryImages:['one.webp','two.webp','three.webp'],
   galleryIndex:0,
   renderedIndex:null,
@@ -67,6 +71,12 @@ assert.deepEqual(Array.from(images),[
   'https://images.synthetic.invalid/products/synthetic-variant-gallery-001/detail.webp',
   'https://images.synthetic.invalid/products/synthetic-variant-gallery-001/back.webp'
 ],'gallery keeps the main image first and removes duplicate paths');
+
+const selectedVariantImage=context.variantImageUrl(product,'Negro','L');
+const detailImages=context.detailGalleryImages(product,selectedVariantImage);
+assert.equal(detailImages[0],selectedVariantImage,'the selected variant photo appears first in the detail gallery');
+assert.equal(detailImages.length,4,'detail gallery includes the selected variant photo plus the main and extra photos');
+assert.equal(new Set(Array.from(detailImages)).size,detailImages.length,'detail gallery removes duplicate image URLs');
 
 assert.equal(context.variantStock(fixture.noNamedColorProduct,'',''),5,
   'legacy Sin color + Única maps to a no-color product selection');
