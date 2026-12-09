@@ -1217,3 +1217,277 @@ body:not(.sirevya-category-view) .benefits {
 }
 .floatingPromoActionIcon,
 .floatingPromoActionLabel { color:inherit!important; }
+
+
+/* SIREVYA DETAIL SUPPORTING SURFACES — unified ruby/blush finish.
+   Visual-only overrides. Existing product, cart, combo and checkout handlers are untouched. */
+html body #productDetailModal .detailPurchaseActions .detailAdd {
+  min-height:52px!important;
+  border:1px solid #7b1730!important;
+  border-radius:13px!important;
+  background:linear-gradient(135deg,#7b1730,#9b3954)!important;
+  color:#fff!important;
+  box-shadow:0 7px 18px rgba(123,23,48,.16)!important;
+  font-weight:750!important;
+  letter-spacing:0!important;
+}
+html body #productDetailModal .detailPurchaseActions .detailBuyNow {
+  min-height:52px!important;
+  border:1px solid #c88d9e!important;
+  border-radius:13px!important;
+  background:#fff1f4!important;
+  color:#7b1730!important;
+  box-shadow:none!important;
+  font-weight:750!important;
+}
+html body #productDetailModal .detailPurchaseActions .detailAdd:hover {
+  background:linear-gradient(135deg,#5b1024,#7b1730)!important;
+  box-shadow:0 9px 20px rgba(123,23,48,.2)!important;
+}
+html body #productDetailModal .detailPurchaseActions .detailBuyNow:hover {
+  border-color:#7b1730!important;
+  background:#fff7f9!important;
+}
+html body #productDetailModal .detailPurchaseActions .detailAdd:focus-visible,
+html body #productDetailModal .detailPurchaseActions .detailBuyNow:focus-visible {
+  outline:3px solid #c88d9e!important;
+  outline-offset:3px!important;
+}
+html body #productDetailModal .detailShippingBenefits {
+  border:1px solid #ead7de!important;
+  border-radius:17px!important;
+  background:linear-gradient(145deg,#fff8fa,#fff)!important;
+  color:#2b2830!important;
+  box-shadow:0 6px 18px rgba(91,16,36,.045)!important;
+}
+html body #productDetailModal .detailShippingHeadline {
+  border-bottom-color:#eee3e7!important;
+}
+html body #productDetailModal .detailShippingHeadline>span {
+  background:linear-gradient(135deg,#7b1730,#9b3954)!important;
+  color:#fff!important;
+  box-shadow:0 5px 13px rgba(123,23,48,.16)!important;
+}
+html body #productDetailModal .detailShippingHeadline b,
+html body #productDetailModal .detailShippingRule b {
+  color:#2b2830!important;
+  font-weight:700!important;
+}
+html body #productDetailModal .detailShippingHeadline small,
+html body #productDetailModal .detailShippingRule small {
+  color:#756a70!important;
+}
+html body #productDetailModal .detailShippingIcon {
+  background:#fff1f4!important;
+  color:#7b1730!important;
+}
+html body #productDetailModal .detailShippingRule small strong {
+  color:#7b1730!important;
+}
+html body #productDetailModal .detailPersonalizedCard {
+  border:1px solid #ead7de!important;
+  border-radius:17px!important;
+  background:linear-gradient(125deg,#fff1f4 0%,#fff 70%)!important;
+  box-shadow:0 6px 18px rgba(91,16,36,.045)!important;
+}
+html body #productDetailModal .detailPersonalizedCard:before {
+  background:linear-gradient(180deg,#7b1730,#c88d9e)!important;
+}
+html body #productDetailModal .detailPersonalizedMark {
+  background:#fff!important;
+  color:#7b1730!important;
+  border:1px solid #ead7de!important;
+}
+html body #productDetailModal .detailPersonalizedEyebrow {
+  color:#9b3954!important;
+}
+html body #productDetailModal .detailPersonalizedCopy h3 {
+  color:#2b2830!important;
+}
+html body #productDetailModal .detailPersonalizedCopy p {
+  color:#756a70!important;
+}
+html body #productDetailModal .detailPersonalizedLink {
+  border-color:#c88d9e!important;
+  background:#fff!important;
+  color:#7b1730!important;
+}
+html body #productDetailModal .detailPersonalizedLink:hover {
+  border-color:#7b1730!important;
+  background:#fff1f4!important;
+}
+html body #productDetailModal .detailAdditionalContent {
+  border-top-color:#eee3e7!important;
+  color:#2b2830!important;
+}
+html body #productDetailModal .detailAccordion {
+  border-color:#ead7de!important;
+  border-radius:14px!important;
+  background:#fff!important;
+  box-shadow:0 3px 12px rgba(91,16,36,.035)!important;
+}
+html body #productDetailModal .detailAccordion summary {
+  color:#2b2830!important;
+}
+html body #productDetailModal .detailAccordion summary:after,
+html body #productDetailModal .detailAccordion summary .detailAccordionIcon {
+  color:#7b1730!important;
+}
+html body #productDetailModal .detailAccordionBody {
+  color:#756a70!important;
+}
+html body #productDetailModal .detailRelatedCard {
+  border-color:#ead7de!important;
+  background:#fff!important;
+  box-shadow:0 4px 14px rgba(91,16,36,.045)!important;
+}
+html body #productDetailModal .detailRelatedCard:hover {
+  border-color:#c88d9e!important;
+  box-shadow:0 8px 18px rgba(91,16,36,.08)!important;
+}
+html body #productDetailModal .detailRelatedName {
+  color:#2b2830!important;
+}
+html body #productDetailModal .detailRelatedPrice {
+  color:#7b1730!important;
+}
+html body #productDetailModal .detailRelatedDot.is-active {
+  border-color:#7b1730!important;
+  background:#7b1730!important;
+}
+html body #productDetailModal .detailComboSection,
+html body #productDetailModal .detailComboBlock {
+  border-color:#ead7de!important;
+  border-radius:16px!important;
+  background:#fff8fa!important;
+  box-shadow:none!important;
+}
+html body #productDetailModal .detailComboBlockIntro>strong,
+html body #productDetailModal .detailSectionHeading h3 {
+  color:#2b2830!important;
+}
+html body #productDetailModal .detailComboBlockIntro>p {
+  color:#756a70!important;
+}
+html body #productDetailModal .detailComboChoice {
+  border-color:#ead7de!important;
+  border-radius:14px!important;
+  background:#fff!important;
+  box-shadow:0 3px 12px rgba(91,16,36,.035)!important;
+}
+html body #productDetailModal .detailComboImage {
+  background:#fff1f4!important;
+  color:#7b1730!important;
+}
+html body #productDetailModal .detailComboCopy strong {
+  color:#7b1730!important;
+}
+html body #productDetailModal .detailComboCopy p,
+html body #productDetailModal .detailComboUnitPrice {
+  color:#756a70!important;
+}
+html body #productDetailModal .detailComboButton {
+  border:1px solid #7b1730!important;
+  border-radius:999px!important;
+  background:linear-gradient(135deg,#7b1730,#9b3954)!important;
+  color:#fff!important;
+}
+html body #productDetailModal .detailComboButton:focus-visible,
+html body .storefrontComboCatalogAction:focus-visible,
+html body .storefrontComboCatalogProduct:focus-visible {
+  outline:3px solid #c88d9e!important;
+  outline-offset:3px!important;
+}
+html body .storefrontComboCatalogSection {
+  border-top-color:#eee3e7!important;
+}
+html body .storefrontComboCatalogStatus {
+  border-color:#ead7de!important;
+  background:#fff8fa!important;
+  color:#5b1024!important;
+}
+html body .storefrontComboCatalogCard {
+  border-color:#ead7de!important;
+  border-radius:17px!important;
+  background:#fff!important;
+  box-shadow:0 5px 18px rgba(91,16,36,.05)!important;
+}
+html body .storefrontComboCatalogPair {
+  background:#fff8fa!important;
+}
+html body .storefrontComboCatalogProduct+.storefrontComboCatalogProduct {
+  border-left-color:#ead7de!important;
+}
+html body .storefrontComboCatalogProduct img {
+  background:#fff1f4!important;
+}
+html body .storefrontComboCatalogProductName,
+html body .storefrontComboCatalogCopy strong {
+  color:#2b2830!important;
+}
+html body .storefrontComboCatalogProductPrice,
+html body .storefrontComboCatalogCopy .comboPairFinal strong {
+  color:#7b1730!important;
+}
+html body .storefrontComboCatalogCopy p {
+  color:#756a70!important;
+}
+html body .storefrontComboCatalogAction {
+  border:1px solid #7b1730!important;
+  border-radius:999px!important;
+  background:linear-gradient(135deg,#7b1730,#9b3954)!important;
+  color:#fff!important;
+  box-shadow:0 5px 13px rgba(123,23,48,.13)!important;
+}
+html body .storefrontComboCatalogAction:hover {
+  background:linear-gradient(135deg,#5b1024,#7b1730)!important;
+  box-shadow:0 7px 17px rgba(123,23,48,.18)!important;
+}
+html body .storefrontComboCatalogAction:disabled {
+  background:#d9c4ca!important;
+  border-color:#d9c4ca!important;
+  box-shadow:none!important;
+  color:#fff!important;
+}
+html body .comboDiscountPill,
+html body .comboDiscountMeta {
+  border-color:#edc4d2!important;
+  background:#fff1f4!important;
+  color:#7b1730!important;
+}
+html body .comboPairSaving,
+html body .comboPairSaving strong,
+html body .cartDiscountSummary {
+  color:#7b1730!important;
+}
+html body #cartBar .cartSend {
+  border:1px solid #7b1730!important;
+  border-radius:999px!important;
+  background:linear-gradient(135deg,#7b1730,#9b3954)!important;
+  color:#fff!important;
+  box-shadow:0 6px 16px rgba(123,23,48,.16)!important;
+  letter-spacing:0!important;
+}
+html body #cartBar .cartSend:hover {
+  background:linear-gradient(135deg,#5b1024,#7b1730)!important;
+  box-shadow:0 8px 20px rgba(123,23,48,.2)!important;
+}
+html body #cartBar .cartSend:focus-visible {
+  outline:3px solid #c88d9e!important;
+  outline-offset:3px!important;
+}
+@media(max-width:700px) {
+  html body #productDetailModal .detailShippingBenefits { padding:13px!important; border-radius:14px!important; }
+  html body #productDetailModal .detailComboBlock { padding:11px!important; }
+  html body #productDetailModal .detailComboChoice { grid-template-columns:82px minmax(0,1fr)!important; gap:9px!important; }
+  html body #productDetailModal .detailComboChoice .detailComboImage { height:112px!important; }
+  html body #productDetailModal .detailPersonalizedCard { padding:14px!important; border-radius:15px!important; }
+  html body #productDetailModal .detailPurchaseActions { gap:8px!important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  html body #productDetailModal .detailPurchaseActions *,
+  html body #productDetailModal .detailRelatedCard,
+  html body #productDetailModal .detailPersonalizedLink,
+  html body .storefrontComboCatalogAction,
+  html body #cartBar .cartSend { transition:none!important; }
+}
