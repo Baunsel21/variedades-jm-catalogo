@@ -53,7 +53,7 @@ export function patchPrivateSandboxIntegrationForPreview(source, originValue) {
 
   output = replaceExactlyOnce(
     output,
-    /^  const ALLOWED_ORIGINS = new Set\(\[\s*'http:\/\/localhost:4180',\s*'http:\/\/127\.0\.0\.1:4180'\s*\]\);$/m,
+    /^  const ALLOWED_ORIGINS = new Set\(\[\s*'http:\/\/localhost:4180',\s*'http:\/\/127\.0\.0\.1:4180'\s*\]\);$/gm,
     "  const LOCAL_ORIGINS = Object.freeze(['http://localhost:4180', 'http://127.0.0.1:4180']);\n"
       + "  const ALLOWED_ORIGINS = new Set([...LOCAL_ORIGINS, " + JSON.stringify(origin) + "]);",
     'la allowlist exacta del administrador privado'
