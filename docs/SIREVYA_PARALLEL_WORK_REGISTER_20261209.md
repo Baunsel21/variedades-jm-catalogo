@@ -87,3 +87,6 @@ Cuando Manus termine su bloque de portada y preview:
 - Categorías sin productos públicos no generan una landing.
 - No se agregan categorías ni productos inventados.
 - El cambio es de SEO y descubrimiento; no modifica el catálogo dinámico, el administrador ni el flujo de venta.
+
+
+Validación final del gate read-only y landing pages: GitHub Actions run #48246355953 terminó **SUCCESS**. Se aprobaron el build de fixture, las regresiones de SEO y el aislamiento de entorno Wompi. El paso de build basado en catálogo remoto quedó SKIPPED en PR y el deploy también quedó SKIPPED; no se ejecutó ninguna RPC de catálogo remota.
