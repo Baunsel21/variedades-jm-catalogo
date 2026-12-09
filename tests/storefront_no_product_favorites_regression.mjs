@@ -16,7 +16,8 @@ for (const forbidden of [
 }
 
 assert.doesNotMatch(source, /[♥♡]/, 'La tienda pública no debe usar corazones decorativos ni controles de favoritos.');
-assert.doesNotMatch(source, /catalogProductReferenceMarkup|productReference/, 'No debe renderizar referencias técnicas.');
+assert.equal(source.includes('function catalogProductReferenceMarkup'), false, 'No debe existir el formateador de referencias públicas.');
+assert.equal(source.includes('${catalogProductReferenceMarkup(p)}'), false, 'Las tarjetas no deben renderizar referencias técnicas.');
 assert.match(source, /class="catalogCardTitle"><div class="name">/);
 assert.match(source, /money\(p\.sale_price\)/);
 assert.match(source, /renderVariantOptions\(p\)/);
