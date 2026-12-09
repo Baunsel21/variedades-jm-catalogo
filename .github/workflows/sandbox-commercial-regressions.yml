@@ -8,6 +8,7 @@ on:
       - fix/webp-gallery-upload-20261203
       - integrate/sirevya-unified-closure-20261203
       - sandbox/chatgpt-finalizer-alias-normalization-20261209
+      - sandbox/chatgpt-homepage-empty-state-20261209
       - sandbox/chatgpt-admin-write-confirmations-20261209
       - sandbox/chatgpt-r2-cleanup-retry-queue-20261209
       - sandbox/chatgpt-product-edit-conflict-guard-20261209
@@ -20,6 +21,8 @@ on:
       - 'sandbox/storefront-homepage.css'
       - 'sandbox/storefront-visual-polish.css'
       - 'storefront-homepage-admin.js'
+      - 'scripts/private_sandbox_homepage_empty_state_patch.mjs'
+      - 'tests/private_sandbox_homepage_empty_state_regression.mjs'
       - 'tests/admin_storefront_homepage_regression.mjs'
       - 'tests/admin_write_confirmation_regression.mjs'
       - 'scripts/private_sandbox_admin_write_confirmation_patch.mjs'
@@ -167,6 +170,8 @@ jobs:
         run: node tests/storefront_homepage_dynamic_regression.mjs
       - name: Run homepage upload and editor source regression
         run: node tests/homepage_video_upload_regression.mjs
+      - name: Run private admin unconfigured homepage state regression
+        run: node tests/private_sandbox_homepage_empty_state_regression.mjs
       - name: Run configurable Sandbox homepage RPC and Storage policy (PostgreSQL 17)
         run: bash tests/run_storefront_homepage_config_scratch.sh
       - name: Wompi Sandbox checkout quote integration
