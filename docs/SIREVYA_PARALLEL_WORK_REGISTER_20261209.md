@@ -61,6 +61,16 @@ Se añadió una mejora acotada a las páginas SEO generadas, sin tocar la portad
 - Commits: `da7ac74e418b0550caa88a7a4c8a925c9984651c` y `b4a28195ce65320e0cf757777700cb966f3361db`.
 - Validación pendiente: el workflow de CI debe volver a ejecutar el test actualizado; no se declara PASS hasta ver el nuevo resultado.
 
+## Seguridad: lectura del catálogo para generación SEO
+
+Durante la revisión de la definición SQL de `public.get_public_catalog()` en el repositorio se confirmó que su cuerpo ejecuta `PERFORM public.cleanup_inventory_reservations()` antes del SELECT. Esa RPC no es de solo lectura y no debe invocarse desde un proceso de generación de páginas.
+
+Se corrigió `scripts/generate_product_seo.mjs` para consultar exclusivamente `public.get_public_catalog_readonly()`. La nueva constante es explícita y la regresión comprueba el endpoint. No se añadió ni desplegó una migración para crear esa RPC: el SQL y sus permisos necesitan una revisión controlada y el gate de respaldo/restauración antes de tocar Producción.
+
+**Consecuencia deliberada:** el build basado en el catálogo remoto fallará de forma segura con HTTP no exitoso mientras no exista una RPC de solo lectura verificada. El build de fixture para PR sigue disponible. No se debe volver a apuntar al RPC mutante como workaround.
+
+Commits: `975d743cbc4fe5c1407744ba07aaeba3162a408b` y `7b5b9f0019ec1fa1367f589249ee3b0441fc263e`.
+
 ## Integración posterior
 
 Cuando Manus termine su bloque de portada y preview:
