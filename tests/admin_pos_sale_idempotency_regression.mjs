@@ -62,9 +62,33 @@ vm.runInContext(helpers, afterReload);
 assert.equal(afterReload.getAdminPosSaleRequestId(payload), requestId,
   'retry after reload reuses the exact original request_id');
 
+for (const key of Object.keys(storage)) delete storage[key];
+const implicitDatePayload = { ...payload, p_sale_date: '2026-12-09' };
+const implicitDateFirst = makeContext();
+vm.runInNewContext(helpers, implicitDateFirst);
+const implicitDateRequestId = implicitDateFirst.getAdminPosSaleRequestId(implicitDatePayload, { implicitDate: true });
+const storedImplicit = JSON.parse(storage['sirevya_admin_pos_sale_pending_v1']);
+assert.equal(storedImplicit.implicitDate, true);
+assert.equal(storedImplicit.payload.p_sale_date, '2026-12-09',
+  'the exact automatically selected business date is stored with the pending POS request');
+
+const nextDayRetryPayload = { ...payload, p_sale_date: '2026-12-10' };
+const implicitDateRetry = makeContext();
+vm.runInNewContext(helpers, implicitDateRetry);
+assert.equal(implicitDateRetry.getAdminPosSaleRequestId(nextDayRetryPayload, { implicitDate: true }), implicitDateRequestId,
+  'a reload on the next calendar day must reuse the original POS request rather than changing the implicit date');
+assert.equal(nextDayRetryPayload.p_sale_date, '2026-12-09',
+  'the retry restores the original date before calculating the idempotency fingerprint');
+
+
 assert.throws(() => afterReload.getAdminPosSaleRequestId({ ...payload, p_quantity: 3 }),
   /venta anterior sin confirmación/,
   'a changed sale payload cannot silently get a new key while the prior request is uncertain');
+assert.throws(() => implicitDateRetry.getAdminPosSaleRequestId(
+  { ...nextDayRetryPayload, p_product_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' },
+  { implicitDate: true }
+), /venta anterior sin confirmación/,
+  'an implicit-date retry still blocks a different product or sale identity');
 
 afterReload.clearAdminPosSaleRequestId(requestId);
 assert.equal(Object.prototype.hasOwnProperty.call(storage, 'sirevya_admin_pos_sale_pending_v1'), false,
