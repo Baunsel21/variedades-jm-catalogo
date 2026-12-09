@@ -19,6 +19,7 @@ on:
       - '.github/workflows/sandbox-regressions.yml'
       - 'index.html'
       - 'admin.html'
+      - 'tests/admin_product_editor_save_confirmation_regression.mjs'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
       - 'supabase/functions/telegram-dispatch/**'
       - 'supabase/migrations/**'
@@ -171,6 +172,8 @@ jobs:
           node-version: '22'
       - name: Official storefront product and payment selector regression
         run: node tests/storefront_no_product_favorites_regression.mjs
+      - name: Admin product editor save confirmation
+        run: node tests/admin_product_editor_save_confirmation_regression.mjs
       - name: Catalog navigation history
         run: node tests/catalog_navigation_history_regression.mjs
       - name: Wompi expiration-time signature contract
