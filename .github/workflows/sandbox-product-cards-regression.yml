@@ -1,0 +1,34 @@
+name: Sirevya clean product cards regression
+
+on:
+  push:
+    branches:
+      - assist/sirevya-clean-product-cards-20261209
+    paths:
+      - 'sandbox/index.html'
+      - 'sandbox/storefront-homepage.js'
+      - 'tests/sandbox_product_cards_minimal_regression.mjs'
+      - '.github/workflows/sandbox-product-cards-regression.yml'
+  pull_request:
+    branches:
+      - work/sirevya-connected-storefront-20261209
+    paths:
+      - 'sandbox/index.html'
+      - 'sandbox/storefront-homepage.js'
+      - 'tests/sandbox_product_cards_minimal_regression.mjs'
+      - '.github/workflows/sandbox-product-cards-regression.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  clean-product-cards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Product cards show name and price only
+        run: node tests/sandbox_product_cards_minimal_regression.mjs
