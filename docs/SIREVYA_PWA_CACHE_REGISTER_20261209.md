@@ -52,3 +52,6 @@ Se amplió `tests/pwa_shell_cache_regression.mjs` para verificar que el Service 
 Commit: `8eed72e2be75b7281e42d9cb717eaad7d86da571`.
 
 La suite debe volver a ejecutarse en CI antes de considerar aprobado este complemento actualizado.
+
+
+Se añadió además una prueba de navegación offline: cuando falla la petición de la portada, el Service Worker debe servir `offline.html` desde la caché. Commit: `7b3c362a5b601faeb641fb450ee6de73b693f037`. La validación automatizada se ejecuta en el workflow de Pages.
