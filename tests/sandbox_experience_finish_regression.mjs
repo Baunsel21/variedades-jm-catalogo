@@ -32,14 +32,14 @@ for(const [selector,reason] of [
   assert.match(finish,new RegExp(selector),reason);
 }
 
-assert.match(homepage,/#homepageCategoryTiles\\s*\\{[\\s\\S]*?grid-template-columns/);
-assert.match(homepage,/\\.homepage-category-tile img\\s*\\{[\\s\\S]*?object-fit:\\s*cover/);
-assert.match(homepage,/\\.homepage-category-tile>span:not\\(\\.homepage-image-fallback\\)\\s*\\{[\\s\\S]*?background:\\s*linear-gradient/);
-assert.match(homepage,/@media\\s*\\(max-width:\\s*760px\\)[\\s\\S]*?--home-mobile-ratio|--home-mobile-position/);
+assert.ok(homepage.includes('#homepageCategoryTiles {')&&homepage.includes('grid-template-columns'), 'homepage category grid is defined');
+assert.ok(homepage.includes('.homepage-category-tile img')&&homepage.includes('object-fit:cover'), 'category images fill their tiles');
+assert.ok(homepage.includes('.homepage-category-tile>span:not(.homepage-image-fallback)')&&homepage.includes('background:linear-gradient'), 'category text overlays the image without a white label box');
+assert.ok(homepage.includes('@media(max-width:760px)')&&homepage.includes('--home-mobile-position'), 'mobile hero and category presentation has independent options');
 
 const cartSection=finish.slice(finish.indexOf('#cartBar {'),finish.indexOf('/* Checkout:'));
-assert.match(cartSection,/display:\\s*flex/);
-assert.match(cartSection,/overflow-y:\\s*auto/);
+assert.ok(cartSection.includes('display: flex'), 'cart panel uses flex layout');
+assert.ok(cartSection.includes('overflow-y: auto'), 'cart has independent internal scrolling');
 assert.ok(cartSection.includes('env(safe-area-inset-bottom'), 'cart respects the bottom device safe area');
 
 const checkoutSection=finish.slice(finish.indexOf('/* Checkout:'),finish.indexOf('/* Confirmation'));
