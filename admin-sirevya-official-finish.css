@@ -253,3 +253,43 @@ input:focus, select:focus, textarea:focus,
 }
 .action, .iconbtn, .softbtn { border-radius:10px!important; }
 .primary { border-radius:11px!important; }
+
+
+/* SIREVYA PROMOTION ADMIN CONTROLS — remove the legacy gold/brown editor finish. */
+.floatingCampaignAdminBox {
+  border:1px solid #ead7de!important;
+  border-radius:18px!important;
+  background:linear-gradient(145deg,#fff8fa,#fff)!important;
+  box-shadow:0 8px 24px rgba(91,16,36,.055)!important;
+}
+.floatingCampaignAdminBox h3,
+.floatingPromoAdminButton legend { color:#5b1024!important; }
+.floatingCampaignAdminBox .muted,
+.floatingPromoAdminBox .promoAdminHelp { color:#756a70!important; }
+.floatingPromoAdminButton {
+  border:1px solid #ead7de!important;
+  border-radius:14px!important;
+  background:#fff!important;
+}
+.floatingPromoAdminButton label,
+.floatingPromoAdminButton .promoAdminToggle {
+  color:#62575d!important;
+}
+.floatingPromoAdminButton .promoAdminToggle { color:#7b1730!important; }
+.floatingPromoAdminButton input:not([type=color]),
+.floatingPromoAdminButton select {
+  border:1px solid #ead7de!important;
+  border-radius:9px!important;
+  background:#fff!important;
+  color:#2b2830!important;
+}
+.floatingPromoAdminButton input[type=color] {
+  border:1px solid #ead7de!important;
+  border-radius:8px!important;
+  background:#fff!important;
+}
+.floatingPromoAdminButton input:focus,
+.floatingPromoAdminButton select:focus {
+  border-color:#b56c81!important;
+  box-shadow:0 0 0 3px rgba(123,23,48,.09)!important;
+}
