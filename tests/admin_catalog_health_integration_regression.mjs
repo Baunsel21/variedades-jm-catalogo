@@ -264,7 +264,7 @@ const largeController = sandbox.window.SirevyaCatalogHealth.mount(largeRoot, {
   }
 });
 function findByClass(node, className) {
-  if (node?.className === className) return node;
+  if (String(node?.className || '').split(/\\s+/).includes(className)) return node;
   for (const child of node?.children || []) {
     const found = findByClass(child, className);
     if (found) return found;
