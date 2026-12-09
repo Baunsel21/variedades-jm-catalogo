@@ -224,6 +224,14 @@ assert.equal(analyzedPriceCount, 105,
   'changing the issue filter must reuse the current health report');
 
 issueList = findByClass(largeRoot, 'sirevya-catalog-health-list');
+assert.equal(issueList.children.length, 100,
+  'changing the issue filter resets visible rows but keeps the same computed report');
+showMore = findByClass(largeRoot, 'sirevya-catalog-health-more');
+assert.ok(showMore, 'the additional issue rows remain accessible after changing the filter');
+showMore.dispatch('click');
+issueList = findByClass(largeRoot, 'sirevya-catalog-health-list');
+assert.equal(analyzedPriceCount, 105,
+  'loading additional rows after a filter change must not repeat the catalog analysis');
 assert.equal(issueList.children.length, 105,
   'the show-more action must reveal the remaining products without dropping existing rows');
 assert.equal(findByClass(largeRoot, 'sirevya-catalog-health-more'), null,
