@@ -25,6 +25,7 @@
   const MAX_CATEGORY_ID = 9223372036854775807n;
   const MAX_WEBP_BYTES = 5 * 1024 * 1024;
   const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
+  const OBJECT_POSITION_RE = /^([0-9]{1,2}|100)% ([0-9]{1,2}|100)%$/;
 
   const $ = (id) => document.getElementById(id);
   const statusNode = $('editor-status');
@@ -162,7 +163,7 @@
       if (!banners.some(b => b.id === id) || !item || typeof item !== 'object') throw new Error('Presentación referencia un banner inexistente.');
       for (const device of ['desktop','mobile']) {
         const cfg = item[device];
-        if (!cfg || !allowedRatios.includes(cfg.aspect_ratio) || !['cover','contain'].includes(cfg.object_fit) || !/^([0-9]{1,2}|100)% ([0-9]{1,2}|100)%$/.test(cfg.object_position)) throw new Error(`Presentación ${device} inválida para ${id}.`);
+        if (!cfg || !allowedRatios.includes(cfg.aspect_ratio) || !['cover','contain'].includes(cfg.object_fit) || !OBJECT_POSITION_RE.test(cfg.object_position)) throw new Error(`Presentación ${device} inválida para ${id}.`);
         defaults[id][device] = { aspect_ratio: cfg.aspect_ratio, object_fit: cfg.object_fit, object_position: cfg.object_position };
       }
     }
@@ -440,6 +441,14 @@
     return label;
   }
 
+  function focusPositionOptions(currentPosition) {
+    const presets = ['0% 0%','50% 0%','100% 0%','0% 50%','50% 50%','100% 50%','0% 100%','50% 100%','100% 100%'];
+    const options = presets.map(value => ({ value, label: value }));
+    const current = String(currentPosition ?? '');
+    if (OBJECT_POSITION_RE.test(current) && !presets.includes(current)) options.push({ value: current, label: `${current} (actual)` });
+    return options;
+  }
+
   function makeSelect(labelText, value, options, { collection, index, field, full = false } = {}) {
     const label = create('label', `field${full ? ' full' : ''}`);
     label.append(create('span', '', labelText));
@@ -514,7 +523,7 @@
     for (const button of actions.children) {
       button.dataset.collection = collection;
       button.dataset.index = String(index);
-      const position = collection === 'sections' ? state.data.sections.filter(item => VISIBLE_SECTION_KEYS.includes(item.key)).findIndex(item => item.key === state.data.sections[index]?.key) : index;
+      const position = collection === 'sections' ? state.data.sections.filter(item => VISIBLE_SECTION_KEYS.includes(item.key)).sort((a, b) => a.sort_order - b.sort_order).findIndex(item => item.key === state.data.sections[index]?.key) : index;
       const length = collection === 'sections' ? VISIBLE_SECTION_KEYS.length : total;
       button.disabled = (button.dataset.action === 'move-up' && position <= 0) || (button.dataset.action === 'move-down' && position >= length - 1);
     }
@@ -537,7 +546,7 @@
       const cfg = pres[device];
       fields.append(makeSelect(`${device === 'desktop' ? 'Escritorio' : 'Móvil'} · proporción`, cfg.aspect_ratio, [{value:'wide',label:'Panorámica 16:9'},{value:'landscape',label:'Horizontal 4:3'},{value:'square',label:'Cuadrada 1:1'},{value:'portrait',label:'Vertical 4:5'},{value:'tall',label:'Vertical 9:16'}], {collection:'presentation', index, field:`${device}.aspect_ratio`}));
       fields.append(makeSelect(`${device === 'desktop' ? 'Escritorio' : 'Móvil'} · ajuste`, cfg.object_fit, [{value:'cover',label:'Cubrir (recorta)'},{value:'contain',label:'Contener (sin recorte)'}], {collection:'presentation', index, field:`${device}.object_fit`}));
-      fields.append(makeSelect(`${device === 'desktop' ? 'Escritorio' : 'Móvil'} · foco`, cfg.object_position, ['0% 0%','50% 0%','100% 0%','0% 50%','50% 50%','100% 50%','0% 100%','50% 100%','100% 100%'].map(value=>({value,label:value})), {collection:'presentation', index, field:`${device}.object_position`}));
+      fields.append(makeSelect(`${device === 'desktop' ? 'Escritorio' : 'Móvil'} · foco`, cfg.object_position, focusPositionOptions(cfg.object_position), {collection:'presentation', index, field:`${device}.object_position`}));
     }
     if (Object.prototype.hasOwnProperty.call(row, 'media_type')) {
       fields.append(makeSelect('Tipo de medio existente', row.media_type, [{ value: 'image', label: 'Imagen WebP' }, { value: 'video', label: 'Video ya alojado' }], { collection: 'banners', index, field: 'media_type' }));

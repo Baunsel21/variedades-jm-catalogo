@@ -306,6 +306,7 @@ const multiBannerPayloadHarness = vm.runInNewContext(`(() => {
   const SECTION_KEYS = ['best_sellers', 'promotions', 'favorites', 'special_offers'];
   const VISIBLE_SECTION_KEYS = ['best_sellers', 'promotions', 'special_offers'];
   const SECTION_LABELS = { best_sellers: 'Best sellers', promotions: 'Promotions', special_offers: 'Special offers' };
+  const OBJECT_POSITION_RE = /^([0-9]{1,2}|100)% ([0-9]{1,2}|100)%$/;
   const state = { data: ${JSON.stringify(multiBannerFixture)} };
   ${extractFunction(runtime, 'integer')}
   function httpsUrl(value, { allowEmpty = false } = {}) {
@@ -335,4 +336,81 @@ assert.match(runtime, /verified = await state\.client\.rpc\('admin_get_homepage_
 assert.match(runtime, /blob\.type !== 'image\/webp'/,
   'the existing WebP upload guard must remain in place');
 
-console.log('PASS storefront_homepage_connected_editor_regression: authorized category-options RPC and fallback, merged IDs/public order, retained IDs, connected preview enrichment, multi-banner presentation payload, and existing preview/save safeguards.');
+const sectionOrderHarness = vm.runInNewContext(`(() => {
+  const VISIBLE_SECTION_KEYS = ['best_sellers', 'promotions', 'special_offers'];
+  const SECTION_LABELS = { best_sellers: 'Más vendidos', promotions: 'Promociones', special_offers: 'Ofertas especiales' };
+  const state = { data: { sections: [
+    { key: 'best_sellers', title: 'Más vendidos', sort_order: 0, product_limit: 8, layout: 'rail', product_ids: [], active: true, show_view_more: true },
+    { key: 'promotions', title: 'Promociones', sort_order: 1, product_limit: 8, layout: 'grid', product_ids: [], active: true, show_view_more: true },
+    { key: 'favorites', title: 'Favoritos', sort_order: 99, product_limit: 8, layout: 'rail', product_ids: [], active: false, show_view_more: false },
+    { key: 'special_offers', title: 'Ofertas especiales', sort_order: 2, product_limit: 8, layout: 'grid', product_ids: [], active: true, show_view_more: true }
+  ] }, dirty: false };
+  let renderCount = 0;
+  class MockElement {
+    constructor(tag) { this.tagName = String(tag).toUpperCase(); this.children = []; this.dataset = {}; }
+    append(...nodes) { this.children.push(...nodes); }
+    querySelectorAll(selector) {
+      const found = [];
+      const visit = node => node.children.forEach(child => {
+        if (selector === '[data-action]' && child.dataset.action) found.push(child);
+        visit(child);
+      });
+      visit(this);
+      return found;
+    }
+  }
+  function create(tag, className = '', text = '') {
+    const node = new MockElement(tag);
+    node.className = className;
+    if (text !== '') node.textContent = String(text);
+    return node;
+  }
+  function makeButton(label, action) { const button = create('button', '', label); button.dataset.action = action; return button; }
+  function makeField() { return create('label'); }
+  function makeSelect(labelText, value, options, metadata = {}) {
+    const label = create('label');
+    const select = create('select');
+    select.dataset.collection = metadata.collection;
+    select.dataset.index = String(metadata.index);
+    select.dataset.field = metadata.field;
+    for (const option of options) {
+      const node = create('option', '', option.label);
+      node.value = option.value;
+      node.selected = String(option.value) === String(value ?? '');
+      select.append(node);
+    }
+    label.append(select);
+    return label;
+  }
+  function productIdsControl() { return create('select'); }
+  function makeCheck() { return create('input'); }
+  function markDirty() { state.dirty = true; }
+  function renderEditors() { renderCount += 1; }
+  ${extractFunction(runtime, 'card')}
+  ${extractFunction(runtime, 'sectionCard')}
+  ${extractFunction(runtime, 'moveRow')}
+  function orderedRows() {
+    const visible = state.data.sections.filter(row => VISIBLE_SECTION_KEYS.includes(row.key)).sort((a, b) => a.sort_order - b.sort_order);
+    return visible.map((row, visibleIndex) => ({ key: row.key, card: sectionCard(row, state.data.sections.findIndex(item => item.key === row.key), visibleIndex, visible.length) }));
+  }
+  moveRow('sections', 0, 1);
+  const movedRows = orderedRows();
+  const movedOrder = movedRows.map(row => row.key);
+  const moveUpStates = movedRows.map(row => row.card.querySelectorAll('[data-action]')
+    .find(button => button.dataset.action === 'move-up').disabled);
+  moveRow('sections', 1, -1);
+  const restoredOrder = state.data.sections.filter(row => VISIBLE_SECTION_KEYS.includes(row.key))
+    .sort((a, b) => a.sort_order - b.sort_order).map(row => row.key);
+  return { movedOrder, moveUpStates, restoredOrder, dirty: state.dirty, renderCount };
+})()`, { Number, String });
+const sectionOrderResult = JSON.parse(JSON.stringify(sectionOrderHarness));
+assert.deepEqual(sectionOrderResult.movedOrder, ['promotions', 'best_sellers', 'special_offers'],
+  'moving Más vendidos down should update the displayed section order');
+assert.deepEqual(sectionOrderResult.moveUpStates, [true, false, false],
+  'the first rendered section must not offer move-up while the second rendered section does');
+assert.deepEqual(sectionOrderResult.restoredOrder, ['best_sellers', 'promotions', 'special_offers'],
+  'moving Más vendidos back up must restore the original order');
+assert.equal(sectionOrderResult.dirty, true);
+assert.equal(sectionOrderResult.renderCount, 2, 'each direction of the move should refresh the editor');
+
+console.log('PASS storefront_homepage_connected_editor_regression: authorized category-options RPC and fallback, merged IDs/public order, retained IDs, connected preview enrichment, multi-banner presentation payload, section move-control round-trip, and existing preview/save safeguards.');
