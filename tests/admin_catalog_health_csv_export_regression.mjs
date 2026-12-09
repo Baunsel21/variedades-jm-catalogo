@@ -33,8 +33,11 @@ assert.ok(!allCsv.includes('"Producto sin nombre"'), 'valid names are not replac
 const filtered = api.buildIssuesCsv(report, 'invalid_price');
 assert.ok(filtered.includes('"Precio por revisar"'), 'selected issue filter is respected');
 assert.ok(!filtered.includes('"Body ""Noche""'), 'rows outside the selected filter are excluded');
-assert.equal(api.buildIssuesCsv({ issues: [] }), '\uFEFF\r\n',
-  'an empty report still returns a valid header-only CSV');
+const emptyCsv = api.buildIssuesCsv({ issues: [] });
+assert.equal(emptyCsv.charCodeAt(0), 0xfeff, 'an empty report keeps the UTF-8 BOM');
+assert.ok(emptyCsv.includes('"Producto","Referencia / SKU","Incidencia","Código","Severidad"'),
+  'an empty report still returns the CSV header');
+assert.ok(emptyCsv.endsWith('\r\n'), 'an empty report still ends with a CSV row separator');
 
 assert.match(source, /Exportar CSV/);
 assert.match(source, /aria-label', 'Exportar las incidencias filtradas a un archivo CSV'/);
