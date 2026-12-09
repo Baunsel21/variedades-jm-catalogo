@@ -1,0 +1,41 @@
+# Sirevya — Registro independiente de corrección PWA (9 de diciembre de 2026)
+
+## Estado
+- PR: https://github.com/Baunsel21/variedades-jm-catalogo/pull/194
+- Rama: `assist/sirevya-pwa-shell-cache-refresh-20261209`
+- Base: `main` en `809c60ffc448552e136485c8181faa2dbcc53395`.
+- Implementado y CI aprobado; pendiente integración coordinada y publicación.
+
+## Problema detectado
+La PR #192 rebrandeó `manifest.webmanifest` con el color rubí y fondo claro, pero el service worker continuaba usando `sirevya-shell-v1`. Como el manifiesto forma parte de la caché del shell y se sirve desde caché, dispositivos instalados podían conservar metadatos antiguos hasta que el service worker instalara una nueva versión.
+
+## Cambio
+- Incrementa el nombre de caché a `sirevya-shell-v2`.
+- El evento install precarga otra vez offline page, manifest e iconos en una caché nueva.
+- El evento activate elimina la caché anterior con el mismo prefijo.
+- La navegación HTML de la tienda permanece network-first; el worker no almacena la home.
+- No intercepta rutas desconocidas (incluido `/checkout`).
+
+## Archivos exclusivos
+1. `sw.js`
+2. `tests/pwa_shell_cache_regression.mjs`
+3. `.github/workflows/seo-pages.yml`
+
+No modifica `index.html`, `admin.html`, portada, carrito, lógica de pago, Supabase, Edge Functions ni archivos que Manus modificó en PR #187.
+
+## Validación
+Workflow `Build product SEO pages`: PASS.
+- Contrato de cache v2 y precarga del manifest.
+- Limpieza de la caché v1.
+- Navegación de tienda usando red.
+- Checkout no interceptado.
+- Build y regresiones de SEO/Wompi preservados.
+
+Deployment omitido intencionalmente por ser una PR.
+
+## Integración posterior
+1. Comparar `sw.js` con main en el momento de integrar.
+2. Revalidar CI.
+3. Fusionar como bloque PWA separado.
+4. Publicar por el flujo autorizado.
+5. Verificar desde un dispositivo instalado que el service worker active la versión v2 y reciba los nuevos metadatos PWA.
