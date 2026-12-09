@@ -5,11 +5,13 @@ on:
     branches:
       - assist/sirevya-functional-hardening-20261208
       - assist/sirevya-catalog-admin-toolkit-20261208
+      - assist/sirevya-admin-health-hardening-20261209
     paths:
       - 'sandbox/catalog-price-filter.js'
       - 'admin/catalog-health-panel.js'
       - 'tests/catalog_price_filter_module_regression.mjs'
       - 'tests/admin_catalog_health_module_regression.mjs'
+      - 'tests/admin_catalog_health_integration_regression.mjs'
       - '.github/workflows/catalog-admin-toolkit-check.yml'
   pull_request:
     branches:
@@ -46,7 +48,10 @@ jobs:
         run: |
           node --check sandbox/catalog-price-filter.js
           node --check admin/catalog-health-panel.js
+          node --check admin/catalog-health-panel-integration.js
       - name: Run COP price filter regression
         run: node tests/catalog_price_filter_module_regression.mjs
       - name: Run read-only catalog health regression
         run: node tests/admin_catalog_health_module_regression.mjs
+      - name: Run authenticated Sandbox catalog health integration regression
+        run: node tests/admin_catalog_health_integration_regression.mjs
