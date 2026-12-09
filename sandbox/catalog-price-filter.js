@@ -50,20 +50,27 @@
       maximum = parseBound(value.max);
       valid = !Number.isNaN(minimum) && !Number.isNaN(maximum)
         && !(minimum !== null && maximum !== null && minimum > maximum);
+      if (mounted && typeof mounted.syncFromRange === 'function') mounted.syncFromRange();
       return getRange();
     }
 
     function matches(product) {
       const range = getRange();
       if (!range.active || !range.valid) return true;
-      let price;
+      let rawPrice;
       try {
-        price = getPrice(product);
+        rawPrice = getPrice(product);
       } catch (_) {
         return false;
       }
-      if (price === null || price === undefined || price === '') return false;
-      price = Number(price);
+      let price;
+      if (typeof rawPrice === 'number') {
+        price = rawPrice;
+      } else if (typeof rawPrice === 'string' && /^\\d+$/.test(rawPrice.trim())) {
+        price = Number(rawPrice.trim());
+      } else {
+        return false;
+      }
       if (!Number.isSafeInteger(price) || price < 0) return false;
       return (minimum === null || price >= minimum)
         && (maximum === null || price <= maximum);
@@ -181,13 +188,14 @@
           readInputs();
         }
       });
-      clear.addEventListener('click', () => {
+      function clearRange() {
         minimumInput.value = '';
         maximumInput.value = '';
         setRange({});
         updateStatus();
         notify();
-      });
+      }
+      clear.addEventListener('click', clearRange);
 
       if (typeof panel.prepend === 'function') panel.prepend(fieldset);
       else panel.insertBefore(fieldset, panel.firstChild || null);
@@ -196,17 +204,17 @@
       mounted = {
         root: fieldset,
         getRange,
-        setRange(value) {
-          const range = setRange(value);
+        syncFromRange() {
+          const range = getRange();
           minimumInput.value = range.min === null ? '' : String(range.min);
           maximumInput.value = range.max === null ? '' : String(range.max);
           updateStatus();
-          return range;
+        },
+        setRange(value) {
+          return setRange(value);
         },
         matches,
-        clear() {
-          clear.click();
-        },
+        clear: clearRange,
         destroy() {
           fieldset.remove();
           mountedPanels.delete(panel);
@@ -217,7 +225,7 @@
       return mounted;
     }
 
-    return { getRange, setRange, matches, mount, clear() { setRange({}); notify(); } };
+    return { getRange, setRange, matches, mount, clear() { if (mounted) mounted.clear(); else { setRange({}); notify(); } } };
   }
 
   global.SirevyaCatalogPriceFilter = Object.freeze({ create, formatCOP });
