@@ -28,6 +28,7 @@ on:
       - 'tests/admin_r2_product_cleanup_retry_regression.mjs'
       - 'scripts/private_sandbox_admin_product_edit_conflict_patch.mjs'
       - 'tests/admin_product_edit_conflict_regression.mjs'
+      - 'tests/admin_pos_sale_idempotency_regression.mjs'
       - 'scripts/private_sandbox_admin_product_cost_confirmation_patch.mjs'
       - 'scripts/private_sandbox_admin_r2_delete_response_guard_patch.mjs'
       - 'tests/admin_r2_delete_response_guard_regression.mjs'
@@ -38,6 +39,7 @@ on:
       - 'scripts/private_sandbox_admin_variant_patch.mjs'
       - 'scripts/private_sandbox_admin_save_confirmation_patch.mjs'
       - 'scripts/build_private_sandbox_admin.mjs'
+      - 'scripts/private_sandbox_admin_pos_sale_idempotency_patch.mjs'
       - 'scripts/private_sandbox_homepage_empty_state_patch.mjs'
       - 'tests/storefront_homepage_dynamic_regression.mjs'
       - 'tests/homepage_video_upload_regression.mjs'
@@ -59,6 +61,7 @@ on:
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194910_sandbox_cod_customer_cedula_type_20261203.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194924_sandbox_finalizer_reject_ambiguous_variant_matches_20261203.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261209030000_sandbox_finalize_variant_alias_normalization.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261209034000_sandbox_public_catalog_unique_size_alias_fix.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194936_sandbox_storefront_quote_normalized_city_guard_20261203.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203202314_sandbox_admin_commercial_rpc_repair.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210705_sandbox_revoke_internal_table_grants_20261203.sql'
@@ -120,6 +123,7 @@ on:
       - 'tests/sandbox_storefront_rpc_restore_regression.sql'
       - 'tests/run_cod_cedula_type_rpc_scratch.sh'
       - 'tests/run_sandbox_inventory_finalizer_variant_ambiguity_scratch.sh'
+      - 'tests/run_sandbox_public_catalog_unique_alias_scratch.sh'
       - 'tests/run_sandbox_storefront_rpc_restore_scratch.sh'
 
 permissions:
@@ -195,6 +199,8 @@ jobs:
         run: bash tests/run_cod_cedula_type_rpc_scratch.sh
       - name: Run inventory variant ambiguity and idempotency (PostgreSQL 17)
         run: bash tests/run_sandbox_inventory_finalizer_variant_ambiguity_scratch.sh
+      - name: Run public catalog Única size alias availability (PostgreSQL 17)
+        run: bash tests/run_sandbox_public_catalog_unique_alias_scratch.sh
       - name: Run financial supplier ownership and RLS hardening (PostgreSQL 17)
         run: bash tests/run_financial_costs_supplier_scratch.sh
       - name: Build and verify private Sandbox admin bundle and variant persistence
@@ -204,6 +210,7 @@ jobs:
           node tests/private_sandbox_admin_variant_safety_regression.mjs
           node tests/admin_product_edit_conflict_regression.mjs
           node tests/admin_product_cost_profile_confirmation_regression.mjs
+          node tests/admin_pos_sale_idempotency_regression.mjs
       - name: Build isolated Sandbox Preview assets for artifact-dependent regressions
         run: |
           node scripts/build_sandbox_preview.mjs
