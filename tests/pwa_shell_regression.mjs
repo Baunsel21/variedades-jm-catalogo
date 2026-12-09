@@ -92,7 +92,7 @@ let installWork;
 handlers.install({ waitUntil(promise) { installWork = promise; } });
 await installWork;
 assert.deepEqual(precached, ['/offline.html', '/manifest.webmanifest', '/assets/pwa/icon-192.png', '/assets/pwa/icon-512.png', '/assets/sirevya-home-hero.webp']);
-assert.deepEqual(openedCaches, ['sirevya-shell-v2']);
+assert.deepEqual(openedCaches, ['sirevya-shell-v3']);
 assert.equal(skippedWaiting, true);
 
 let activateWork;
