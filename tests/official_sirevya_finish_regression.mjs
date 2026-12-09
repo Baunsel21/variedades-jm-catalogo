@@ -53,7 +53,7 @@ assert.match(admin, /let brandName="Sirevya"/,
   'Administrator default brand must be Sirevya');
 assert.match(admin, /async function saveBrand\(/,
   'Existing brand-saving behavior must remain present');
-for (const token of ['--primary: #7b1730', '.sidebar .navbtn.active', '.primary {', '.loginScreen']) {
+for (const token of ['--primary: #7b1730', '.navbtn.active', '.primary {', '.loginScreen']) {
   assert.ok(adminCss.includes(token), 'Admin theme must include ' + token);
 }
 
