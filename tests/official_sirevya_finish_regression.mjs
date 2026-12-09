@@ -17,7 +17,7 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-8"/,
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-9"/,
   'Official storefront must load the finishing stylesheet');
 assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261209-1" defer/,
   'Official storefront must load the live homepage renderer');
@@ -153,5 +153,21 @@ assert.ok(
 assert.doesNotMatch(storefrontCss, /#f4f0ed/i,
   'The storefront must not reintroduce beige/brown tones into category cards; use the Sirevya blush palette');
 
+
+
+
+const detailFinish = storefrontCss.slice(storefrontCss.lastIndexOf('/* SIREVYA DETAIL SUPPORTING SURFACES'));
+for (const token of [
+  'detailShippingBenefits', 'detailPersonalizedCard', 'detailAccordion',
+  'detailComboBlock', 'detailComboChoice', 'detailComboButton',
+  'storefrontComboCatalogCard', 'storefrontComboCatalogAction',
+  '#cartBar .cartSend', 'background:linear-gradient(135deg,#7b1730,#9b3954)!important'
+]) {
+  assert.ok(detailFinish.includes(token), 'Product supporting surfaces must share the ruby/blush finish: ' + token);
+}
+assert.doesNotMatch(detailFinish, /#403b4a|#74658f|#9180b0|#8e6bb2|#d846a8|#302d35|#62536f|#59496a|#f3eff7|#cbbbdc|#b6a6d2/i,
+  'Final product, combo and cart actions must not reintroduce purple/lavender styling.');
+assert.doesNotMatch(detailFinish, /#fffaf3|#eadfd3|#f2eee9|#665a51|#94645f|#fffdf8|#f9f0e8/i,
+  'Final product detail and combo surfaces must not reintroduce cream/beige/brown styling.');
 
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
