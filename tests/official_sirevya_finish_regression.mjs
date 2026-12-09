@@ -17,7 +17,7 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-13"/,
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-14"/,
   'Official storefront must load the finishing stylesheet');
 assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261209-1" defer/,
   'Official storefront must load the live homepage renderer');
@@ -226,8 +226,20 @@ assert.doesNotMatch(index, /id="detailShare"|Compartir producto|shareCurrentProd
   'The obsolete product-share action must not appear in the product detail or leave a dead handler behind');
 assert.match(storefrontCss, /\.sirevya-category-card span \{[\s\S]*?background:transparent!important;[\s\S]*?text-shadow:0 2px 12px/,
   'Category image labels must use elegant transparent typography rather than opaque white rectangles');
-assert.match(index, /sirevya-official-finish\.css\?v=20261209-13/,
+assert.match(index, /sirevya-official-finish\.css\?v=20261209-14/,
   'The revised category-label stylesheet must bypass stale browser cache');
+
+assert.match(index, /sirevya-official-finish\.css\?v=20261209-14/,
+  'The selected variant ruby/blush styling must bypass stale browser cache');
+assert.match(storefrontCss, /#grid \.card \.colorDot\.active,[\s\S]*?outline:2px solid var\(--sirevya-ruby\)!important;[\s\S]*?box-shadow:0 0 0 5px var\(--sirevya-blush\)!important;/,
+  'Selected catalog color swatches must use ruby outlines and blush halos instead of inherited gold');
+assert.match(storefrontCss, /#productDetailModal \.detailVariants \.colorDot\.active/,
+  'Selected product-detail color swatches must use the same brand indicator');
+assert.match(storefrontCss, /#productDetailModal \.detailVariants \.sizeOption\.active,[\s\S]*?outline:2px solid var\(--sirevya-ruby\)!important;[\s\S]*?box-shadow:0 0 0 5px var\(--sirevya-blush\)!important;/,
+  'Selected size options must use the same ruby/blush selection treatment');
+const selectedVariantFinish = storefrontCss.slice(storefrontCss.lastIndexOf('/* VARIANT SELECTION'));
+assert.doesNotMatch(selectedVariantFinish, /#f2d18b|#e9dcc8|#c7aa61|#b88924|#2b2520/i,
+  'The final variant selection treatment must not reintroduce gold or brown halos');
 
 assert.match(index, /class="waHelpIcon" viewBox="0 0 32 32"/,
   'The WhatsApp assistance control must use a recognizable scalable green WhatsApp mark, not a placeholder dot');
