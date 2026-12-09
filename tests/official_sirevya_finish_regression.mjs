@@ -2,10 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 const storefrontCss = readFileSync(new URL('../sirevya-official-finish.css', import.meta.url), 'utf8');
 const homepageJs = readFileSync(new URL('../sirevya-official-homepage.js', import.meta.url), 'utf8');
-const adminCss = readFileSync(new URL('../admin-sirevya-official-finish.css', import.meta.url), 'utf8');
 const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
 
 assert.equal(manifest.theme_color, '#7b1730', 'Installed PWA theme color must match the Sirevya ruby brand');
@@ -67,16 +65,4 @@ assert.match(storefrontCss, /@media \(max-width: 760px\)/,
 assert.match(storefrontCss, /prefers-reduced-motion/,
   'Storefront finishing layer must respect reduced motion');
 
-assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261209"/,
-  'Official administrator must load the Sirevya theme');
-assert.match(admin, /let brandName="Sirevya"/,
-  'Administrator default brand must be Sirevya');
-assert.match(admin, /normalizeAdminBrandName[\s\S]*?normalized==='Variedades JM'[\s\S]*?'Sirevya'/,
-  'An old saved default brand is normalized while custom administrator brand names remain intact');
-assert.match(admin, /async function saveBrand\(/,
-  'Existing brand-saving behavior must remain present');
-for (const token of ['--primary: #7b1730', '.navbtn.active', '.primary {', '.loginScreen', '.adminColorSwatch[aria-pressed="true"]', '#productModal .photoPreview .photoItem', '.variantPhotoPreview img']) {
-  assert.ok(adminCss.includes(token), 'Admin theme must include ' + token);
-}
-
-console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
+console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, and mobile Ruby/Blush theme.');

@@ -25,10 +25,8 @@ on:
       - '.github/workflows/sandbox-regressions.yml'
       - 'index.html'
       - 'manifest.webmanifest'
-      - 'admin-sirevya-official-finish.css'
       - 'sirevya-official-finish.css'
       - 'sirevya-official-homepage.js'
-      - 'tests/admin_product_editor_save_confirmation_regression.mjs'
       - 'tests/admin_product_gallery_webp_regression.mjs'
       - 'tests/official_sirevya_finish_regression.mjs'
       - 'tests/storefront_no_product_favorites_regression.mjs'
@@ -42,6 +40,7 @@ on:
       - 'tests/admin_storefront_homepage_regression.mjs'
       - 'tests/homepage_video_upload_regression.mjs'
       - 'tests/private_sandbox_admin_integration_regression.mjs'
+      - 'tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs'
       - 'tests/sandbox_commerce_integration_regression.mjs'
       - 'tests/sandbox_preview_build_regression.mjs'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
@@ -126,10 +125,8 @@ on:
       - '.github/workflows/sandbox-regressions.yml'
       - 'index.html'
       - 'manifest.webmanifest'
-      - 'admin-sirevya-official-finish.css'
       - 'sirevya-official-finish.css'
       - 'sirevya-official-homepage.js'
-      - 'tests/admin_product_editor_save_confirmation_regression.mjs'
       - 'tests/admin_product_gallery_webp_regression.mjs'
       - 'tests/official_sirevya_finish_regression.mjs'
       - 'tests/storefront_no_product_favorites_regression.mjs'
@@ -143,6 +140,7 @@ on:
       - 'tests/admin_storefront_homepage_regression.mjs'
       - 'tests/homepage_video_upload_regression.mjs'
       - 'tests/private_sandbox_admin_integration_regression.mjs'
+      - 'tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs'
       - 'tests/sandbox_commerce_integration_regression.mjs'
       - 'tests/sandbox_preview_build_regression.mjs'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
@@ -293,12 +291,12 @@ jobs:
         run: |
           node tests/storefront_no_product_favorites_regression.mjs
           node tests/official_sirevya_finish_regression.mjs
-          node tests/admin_product_editor_save_confirmation_regression.mjs
           node tests/admin_product_gallery_webp_regression.mjs
           node tests/sandbox_browser_storage_namespace_regression.mjs
       - name: Private Sandbox admin build and isolation
         run: |
           node tests/private_sandbox_admin_integration_regression.mjs
+          node tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs
           SIREVYA_VARIANT_ADMIN_PATH=dist/private-sandbox-admin/admin.html node tests/variant_hex_persistence_regression.mjs
           node tests/private_sandbox_admin_variant_safety_regression.mjs
       - name: Build and verify the commercial Sandbox storefront
