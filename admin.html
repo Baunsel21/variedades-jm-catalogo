@@ -221,20 +221,19 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
 </style>
 <style id="sirevyaSeasonalPromoAdminSharedStyles">
 /* Seasonal promotion popup: isolated styles, no dependencies on cart/checkout CSS. */
-.sirevyaPromoOverlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(9,6,15,.28);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease;overflow:hidden;isolation:isolate}
+.sirevyaPromoOverlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(48,15,28,.28);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease;overflow:hidden;isolation:isolate}
 .sirevyaPromoOverlay[hidden]{display:none!important}
 .sirevyaPromoOverlay.is-visible{opacity:1;visibility:visible}
-.sirevyaPromoCard{z-index:2;--promo-bg:#21132f;--promo-accent:#ff914d;--promo-text:#ffffff;--promo-button-text:#21132f;position:relative;isolation:isolate;overflow:hidden;width:min(82vw,252px);max-height:min(72vh,500px);overflow-y:auto;padding:15px 13px 11px;border:1px solid var(--promo-accent);border-radius:17px;background-color:var(--promo-bg);background-image:radial-gradient(circle at 50% -10%,rgba(255,255,255,.09),transparent 42%),linear-gradient(145deg,rgba(255,255,255,.065),transparent 65%);color:var(--promo-text);text-align:center;box-shadow:0 16px 48px rgba(0,0,0,.32),0 0 20px rgba(255,255,255,.05);transform:translateY(12px) scale(.98);transition:transform .24s cubic-bezier(.2,.8,.2,1);scrollbar-width:thin}
+.sirevyaPromoCard{z-index:2;--promo-bg:#5b1024;--promo-accent:#c88d9e;--promo-text:#ffffff;--promo-button-text:#5b1024;position:relative;isolation:isolate;overflow:hidden;width:min(82vw,252px);max-height:min(72vh,500px);overflow-y:auto;padding:15px 13px 11px;border:1px solid var(--promo-accent);border-radius:17px;background-color:var(--promo-bg);background-image:radial-gradient(circle at 50% -10%,rgba(255,255,255,.09),transparent 42%),linear-gradient(145deg,rgba(255,255,255,.065),transparent 65%);color:var(--promo-text);text-align:center;box-shadow:0 16px 48px rgba(0,0,0,.32),0 0 20px rgba(255,255,255,.05);transform:translateY(12px) scale(.98);transition:transform .24s cubic-bezier(.2,.8,.2,1);scrollbar-width:thin}
 .sirevyaPromoOverlay.is-visible .sirevyaPromoCard{transform:translateY(0) scale(1)}
 .sirevyaPromoCard:after{content:"";position:absolute;inset:6px;border:1px solid rgba(255,255,255,.13);border-radius:15px;pointer-events:none;z-index:-1}
 .sirevyaPromoClose{position:absolute;top:7px;right:7px;z-index:5;display:grid;place-items:center;width:29px;height:29px;border:1px solid rgba(255,255,255,.24);border-radius:50%;background:rgba(255,255,255,.09);color:var(--promo-text,#fff);font-size:20px;line-height:1;cursor:pointer;transition:background .15s ease,transform .15s ease}
 .sirevyaPromoClose:hover{background:rgba(255,255,255,.18);transform:rotate(5deg)}
-.sirevyaPromoWeb{position:absolute;top:-20px;right:-22px;width:126px;height:126px;color:var(--promo-accent);opacity:.27;pointer-events:none;background-image:repeating-radial-gradient(circle at 100% 0%,transparent 0 12px,currentColor 13px 14px,transparent 15px 19px),repeating-conic-gradient(from 0deg at 100% 0%,transparent 0deg 14deg,currentColor 14.5deg 15.5deg,transparent 16deg 30deg);mask-image:linear-gradient(135deg,#000 0%,#000 48%,transparent 80%);-webkit-mask-image:linear-gradient(135deg,#000 0%,#000 48%,transparent 80%)}
 .sirevyaPromoOrnament{position:relative;z-index:1;display:flex;justify-content:center;align-items:center;gap:10px;min-height:24px;margin:0 auto 5px;color:var(--promo-accent);font-size:19px;text-shadow:0 0 12px var(--promo-accent)}
 .sirevyaPromoBadge{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;max-width:100%;margin:0 auto 8px;padding:5px 9px;border:1px solid var(--promo-accent);border-radius:999px;background:rgba(255,255,255,.07);color:var(--promo-accent);font-size:8px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;overflow-wrap:anywhere}
 .sirevyaPromoTitle{position:relative;z-index:1;margin:0 auto 8px;max-width:270px;color:var(--promo-text,#fff);font-family:Georgia,"Times New Roman",serif;font-size:23px;font-weight:700;letter-spacing:-.025em;line-height:1.1;text-wrap:balance;overflow-wrap:anywhere}
 .sirevyaPromoMessage{position:relative;z-index:1;max-width:270px;margin:0 auto 13px;color:var(--promo-text,#fff);opacity:.84;font-size:11.5px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
-.sirevyaPromoCta{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:36px;width:100%;padding:9px 12px;border:1px solid rgba(255,255,255,.34);border-radius:10px;background:var(--promo-accent);color:var(--promo-button-text,#21132f);text-decoration:none;font-size:11.5px;font-weight:900;letter-spacing:.01em;box-shadow:0 5px 15px rgba(255,255,255,.08);transition:transform .15s ease,filter .15s ease;overflow-wrap:anywhere}
+.sirevyaPromoCta{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:36px;width:100%;padding:9px 12px;border:1px solid rgba(255,255,255,.34);border-radius:10px;background:var(--promo-accent);color:var(--promo-button-text,#5b1024);text-decoration:none;font-size:11.5px;font-weight:900;letter-spacing:.01em;box-shadow:0 5px 15px rgba(255,255,255,.08);transition:transform .15s ease,filter .15s ease;overflow-wrap:anywhere}
 .sirevyaPromoCta:hover{filter:brightness(1.06);transform:translateY(-1px)}
 .sirevyaPromoFoot{position:relative;z-index:1;margin:9px 0 0;color:var(--promo-text,#fff);opacity:.55;font-size:9px;letter-spacing:.04em}
 .sirevyaPromoFalling{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
@@ -263,7 +262,6 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
 .sirevyaPromoCard[data-size="tiny"] .sirevyaPromoCta{min-height:29px;padding:6px 9px;font-size:10px}
 .sirevyaPromoCard[data-style][data-shape="circle"]{width:min(65vw,224px,68vh);height:min(65vw,224px,68vh);max-height:min(65vw,224px,68vh);aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:27px 22px 16px;border-radius:50%;overflow:hidden}
 .sirevyaPromoCard[data-shape="circle"]:after{inset:5px;border-radius:50%}
-.sirevyaPromoCard[data-shape="circle"] .sirevyaPromoWeb{top:-8px;right:-9px;width:78px;height:78px;opacity:.22}
 .sirevyaPromoCard[data-shape="circle"] .sirevyaPromoClose{top:27px;right:40px;width:22px;height:22px;font-size:15px}
 .sirevyaPromoCard[data-shape="circle"] .sirevyaPromoOrnament{min-height:16px;font-size:14px;gap:5px;margin:0 auto 3px}
 .sirevyaPromoCard[data-shape="circle"] .sirevyaPromoBadge{max-width:142px;margin-bottom:4px;padding:3px 6px;font-size:6px;letter-spacing:.06em}
@@ -278,16 +276,13 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
 @media(max-width:480px){.sirevyaPromoCard[data-size="tiny"]{width:min(72vw,216px);padding:11px 10px 8px}.sirevyaPromoCard[data-shape="circle"]{padding:25px 20px 15px}.sirevyaPromoCard[data-shape="circle"] .sirevyaPromoClose{top:22px;right:35px}.sirevyaPromoCard[data-size="tiny"][data-shape="circle"]{width:min(57vw,184px,62vh);height:min(57vw,184px,62vh);max-height:min(57vw,184px,62vh);padding:23px 18px 13px}}
 
 .sirevyaPromoOverlay[data-position="bottom-right"] .sirevyaPromoCard{max-height:min(75vh,540px)}
-.sirevyaPromoCard[data-style="elegant"] .sirevyaPromoWeb{opacity:.13;transform:scale(.75)}
-.sirevyaPromoCard[data-style="romantic"] .sirevyaPromoWeb{display:none}
-.sirevyaPromoCard[data-style="festive"] .sirevyaPromoWeb{opacity:.1}
 .sirevyaPromoCard[data-style="romantic"] .sirevyaPromoBadge{border-radius:12px;letter-spacing:.11em}
 .sirevyaPromoCard[data-style="festive"]{border-radius:18px}
-@media(max-width:480px){.sirevyaPromoOverlay{padding:10px}.sirevyaPromoCard[data-size="small"]{width:min(84vw,260px);padding:13px 12px 10px;border-radius:16px}.sirevyaPromoCard[data-size="medium"]{width:min(90vw,310px);padding:18px 16px 13px}.sirevyaPromoCard[data-size="large"]{width:min(94vw,380px);padding:22px 18px 17px}.sirevyaPromoWeb{width:92px;height:92px}.sirevyaPromoClose{top:5px;right:5px;width:24px;height:24px;font-size:17px}.sirevyaPromoCard[data-size="small"] .sirevyaPromoTitle{font-size:19px}.sirevyaPromoCard[data-size="small"] .sirevyaPromoMessage{font-size:10.5px;margin-bottom:9px}.sirevyaPromoCard[data-size="medium"] .sirevyaPromoTitle{font-size:23px}.sirevyaPromoCard[data-size="large"] .sirevyaPromoTitle{font-size:27px}.sirevyaPromoOrnament{font-size:16px;gap:7px;min-height:20px}.sirevyaPromoBadge{font-size:7px;letter-spacing:.08em;padding:4px 7px;margin-bottom:6px}.sirevyaPromoCta{min-height:33px;padding:8px 10px;font-size:11px}.sirevyaPromoFoot{margin-top:7px;font-size:8px}.sirevyaPromoOverlay[data-position="bottom-right"],.sirevyaPromoOverlay[data-position="bottom-center"]{padding:10px}}
+@media(max-width:480px){.sirevyaPromoOverlay{padding:10px}.sirevyaPromoCard[data-size="small"]{width:min(84vw,260px);padding:13px 12px 10px;border-radius:16px}.sirevyaPromoCard[data-size="medium"]{width:min(90vw,310px);padding:18px 16px 13px}.sirevyaPromoCard[data-size="large"]{width:min(94vw,380px);padding:22px 18px 17px}.sirevyaPromoClose{top:5px;right:5px;width:24px;height:24px;font-size:17px}.sirevyaPromoCard[data-size="small"] .sirevyaPromoTitle{font-size:19px}.sirevyaPromoCard[data-size="small"] .sirevyaPromoMessage{font-size:10.5px;margin-bottom:9px}.sirevyaPromoCard[data-size="medium"] .sirevyaPromoTitle{font-size:23px}.sirevyaPromoCard[data-size="large"] .sirevyaPromoTitle{font-size:27px}.sirevyaPromoOrnament{font-size:16px;gap:7px;min-height:20px}.sirevyaPromoBadge{font-size:7px;letter-spacing:.08em;padding:4px 7px;margin-bottom:6px}.sirevyaPromoCta{min-height:33px;padding:8px 10px;font-size:11px}.sirevyaPromoFoot{margin-top:7px;font-size:8px}.sirevyaPromoOverlay[data-position="bottom-right"],.sirevyaPromoOverlay[data-position="bottom-center"]{padding:10px}}
 @media(prefers-reduced-motion:reduce){.sirevyaPromoOverlay,.sirevyaPromoCard,.sirevyaPromoClose,.sirevyaPromoCta{transition:none!important}.sirevyaPromoFalling{display:none!important}.sirevyaPromoFalling span{animation:none!important;will-change:auto}}
 </style>
 <style id="sirevyaSeasonalPromoAdminStyles">
-.promoAdminGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}.promoAdminGrid label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:750}.promoAdminGrid input:not([type=checkbox]):not([type=color]),.promoAdminGrid select,.promoAdminGrid textarea{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--surface,#fff);color:var(--text,#222);font:inherit;font-weight:500;box-sizing:border-box}.promoAdminGrid textarea{min-height:86px;resize:vertical}.promoAdminGrid .promoWide{grid-column:1/-1}.promoAdminGrid .promoToggleRow{display:flex;align-items:center;gap:10px;flex-direction:row;font-weight:800}.promoAdminGrid input[type=color]{width:54px;height:38px;padding:3px;border:1px solid var(--line,#ddd);border-radius:9px;background:transparent}.promoAdminColorRow{display:flex;align-items:center;gap:10px}.promoAdminColorRow input[type=color]{flex:0 0 54px}.promoAdminColorRow small{color:var(--muted,#777);font-weight:500}.promoAdminActions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.promoAdminHelp{font-size:12px;line-height:1.55;color:var(--muted,#777);margin:8px 0 0}.promoAdminStatus{margin-top:12px;font-size:12px;line-height:1.5}.promoAdminPreviewFrame{position:relative;overflow:hidden;margin-top:14px;padding:18px;border-radius:16px;background:radial-gradient(circle at 50% 0%,#352343,#121019 75%);border:1px solid rgba(155,133,181,.24)}.promoAdminPreviewFrame .sirevyaPromoCard{max-width:100%;max-height:none;margin:0 auto;transform:none}.promoAdminPreviewFrame .sirevyaPromoClose{display:none}.promoAdminPreviewFrame .sirevyaPromoMessage{margin-bottom:13px}.promoAdminPreviewFrame .sirevyaPromoFoot{margin-top:10px}.promoAdminPreviewFrame .sirevyaPromoOrnament{min-height:28px;font-size:20px}.promoAdminPreviewFrame .sirevyaPromoTitle{font-size:27px}.promoAdminPreviewFrame .sirevyaPromoFalling{display:none}.sirevyaPromoOverlay.adminPromoPreview{z-index:10050}.sirevyaPromoOverlay.adminPromoPreview .sirevyaPromoCard{max-height:88vh}.promoStatusError{color:#b4233a}.promoStatusOk{color:#16845d}@media(max-width:700px){.promoAdminGrid{grid-template-columns:1fr}.promoAdminGrid .promoWide{grid-column:auto}.promoAdminActions button{flex:1 1 100%}}
+.promoAdminGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}.promoAdminGrid label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:750}.promoAdminGrid input:not([type=checkbox]):not([type=color]),.promoAdminGrid select,.promoAdminGrid textarea{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--surface,#fff);color:var(--text,#222);font:inherit;font-weight:500;box-sizing:border-box}.promoAdminGrid textarea{min-height:86px;resize:vertical}.promoAdminGrid .promoWide{grid-column:1/-1}.promoAdminGrid .promoToggleRow{display:flex;align-items:center;gap:10px;flex-direction:row;font-weight:800}.promoAdminGrid input[type=color]{width:54px;height:38px;padding:3px;border:1px solid var(--line,#ddd);border-radius:9px;background:transparent}.promoAdminColorRow{display:flex;align-items:center;gap:10px}.promoAdminColorRow input[type=color]{flex:0 0 54px}.promoAdminColorRow small{color:var(--muted,#777);font-weight:500}.promoAdminActions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.promoAdminHelp{font-size:12px;line-height:1.55;color:var(--muted,#777);margin:8px 0 0}.promoAdminStatus{margin-top:12px;font-size:12px;line-height:1.5}.promoAdminPreviewFrame{position:relative;overflow:hidden;margin-top:14px;padding:18px;border-radius:16px;background:linear-gradient(145deg,#fff1f4,#f8e9ee 75%);border:1px solid #ead7de}.promoAdminPreviewFrame .sirevyaPromoCard{max-width:100%;max-height:none;margin:0 auto;transform:none}.promoAdminPreviewFrame .sirevyaPromoClose{display:none}.promoAdminPreviewFrame .sirevyaPromoMessage{margin-bottom:13px}.promoAdminPreviewFrame .sirevyaPromoFoot{margin-top:10px}.promoAdminPreviewFrame .sirevyaPromoOrnament{min-height:28px;font-size:20px}.promoAdminPreviewFrame .sirevyaPromoTitle{font-size:27px}.promoAdminPreviewFrame .sirevyaPromoFalling{display:none}.sirevyaPromoOverlay.adminPromoPreview{z-index:10050}.sirevyaPromoOverlay.adminPromoPreview .sirevyaPromoCard{max-height:88vh}.promoStatusError{color:#b4233a}.promoStatusOk{color:#16845d}@media(max-width:700px){.promoAdminGrid{grid-template-columns:1fr}.promoAdminGrid .promoWide{grid-column:auto}.promoAdminActions button{flex:1 1 100%}}
 
 /* Extra-small popup option. Kept local to the promo widget. */
 .sirevyaPromoCard[data-size="micro"]{width:min(55vw,160px);max-height:min(64vh,360px);padding:10px 9px 8px;border-radius:12px}
@@ -817,21 +812,21 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
           </div>
           <div class="box" style="grid-column:1/-1" id="seasonalPromoSettingsBox">
             <div class="rowBetween" style="align-items:flex-start;gap:12px;flex-wrap:wrap">
-              <div style="flex:1;min-width:220px"><h3 style="margin-bottom:7px">🎃 Promoción emergente del catálogo</h3><p class="muted" style="margin-top:0">Diseña una invitación de temporada. El popup solo comunica; no modifica precios ni envíos. Menciona un descuento o envío gratis únicamente si una regla vigente lo garantiza.</p></div>
+              <div style="flex:1;min-width:220px"><h3 style="margin-bottom:7px">Promoción emergente del catálogo</h3><p class="muted" style="margin-top:0">Diseña una invitación de temporada. El popup solo comunica; no modifica precios ni envíos. Menciona un descuento o envío gratis únicamente si una regla vigente lo garantiza.</p></div>
               <label class="promoAdminToggle"><input type="checkbox" id="seasonalPromoEnabled" disabled> Activar promoción</label>
             </div>
             <div class="promoAdminGrid">
-              <label>Estilo visual<select id="seasonalPromoStyle" disabled onchange="onSeasonalPromoStyleChange()"><option value="halloween">🕸️ Halloween · telaraña y caída</option><option value="elegant">✨ Elegante · negro y dorado</option><option value="romantic">💗 Romántico · tonos rosados</option><option value="festive">❄️ Festivo · brillo y nieve</option></select></label>
+              <label>Estilo visual<select id="seasonalPromoStyle" disabled onchange="onSeasonalPromoStyleChange()"><option value="halloween">Temporada · vino y blush</option><option value="elegant">Elegante · vino y blanco</option><option value="romantic">Romántico · vino y rosa</option><option value="festive">Festivo · rubí y blush</option></select></label>
               <label>Tamaño de la ventana<select id="seasonalPromoSize" disabled><option value="micro">Extra pequeña</option><option value="tiny">Muy pequeña</option><option value="small">Pequeña · recomendada</option><option value="medium">Mediana</option><option value="large">Grande</option></select></label>
               <label>Forma de la ventana<select id="seasonalPromoShape" disabled><option value="rounded">Tarjeta redondeada</option><option value="circle">Circular</option></select></label>
               <label>Posición<select id="seasonalPromoPosition" disabled><option value="center">Centro</option><option value="bottom-right">Esquina inferior derecha</option><option value="bottom-center">Parte inferior, centrado</option></select></label>
-              <label>Texto pequeño superior<input id="seasonalPromoEyebrow" maxlength="48" value="TEMPORADA DE HALLOWEEN" disabled></label>
-              <label class="promoWide">Título principal<input id="seasonalPromoTitleInput" maxlength="90" value="¡Halloween con estilo!" disabled></label>
+              <label>Texto pequeño superior<input id="seasonalPromoEyebrow" maxlength="48" value="TEMPORADA SIREVYA" disabled></label>
+              <label class="promoWide">Título principal<input id="seasonalPromoTitleInput" maxlength="90" value="Una sorpresa para ti" disabled></label>
               <label class="promoWide">Mensaje<textarea id="seasonalPromoMessageInput" maxlength="240" disabled>Consulta la tarifa de envío según tu ciudad antes de finalizar la compra.</textarea></label>
               <label>Texto del botón<input id="seasonalPromoButtonLabel" maxlength="32" value="Ver promoción" disabled></label>
               <label>Destino del botón<input id="seasonalPromoButtonUrl" maxlength="300" value="#catalogo" placeholder="#catalogo o https://…" disabled></label>
-              <label>Color de fondo<div class="promoAdminColorRow"><input id="seasonalPromoBackgroundColor" type="color" value="#21132f" disabled><small>Fondo de la tarjeta</small></div></label>
-              <label>Color de acento<div class="promoAdminColorRow"><input id="seasonalPromoAccentColor" type="color" value="#ff914d" disabled><small>Botón, bordes y detalles</small></div></label>
+              <label>Color de fondo<div class="promoAdminColorRow"><input id="seasonalPromoBackgroundColor" type="color" value="#5b1024" disabled><small>Fondo de la tarjeta</small></div></label>
+              <label>Color de acento<div class="promoAdminColorRow"><input id="seasonalPromoAccentColor" type="color" value="#c88d9e" disabled><small>Botón, bordes y detalles</small></div></label>
               <label>Color del texto<div class="promoAdminColorRow"><input id="seasonalPromoTextColor" type="color" value="#ffffff" disabled><small>Título y mensaje</small></div></label>
               <label>Cuándo aparece<select id="seasonalPromoDelay" disabled><option value="0">Inmediatamente</option><option value="800">Después de 0,8 segundos</option><option value="1600" selected>Después de 1,6 segundos</option><option value="3000">Después de 3 segundos</option><option value="5000">Después de 5 segundos</option></select></label>
               <label>Cuánto tiempo permanece<select id="seasonalPromoDuration" disabled><option value="0">Sin cierre automático</option><option value="3000" selected>3 segundos · recomendado</option><option value="5000">5 segundos</option><option value="8000">8 segundos</option><option value="10000">10 segundos</option></select></label>
@@ -843,7 +838,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
             </div>
             <div id="seasonalPromoAdminPreview" class="promoAdminPreviewFrame" aria-label="Vista previa del diseño de promoción"></div>
             <p class="promoAdminHelp">Las fechas se interpretan como hora de Colombia (America/Bogota), sin depender de la zona del dispositivo. El popup es informativo y no cambia precios ni tarifas; evita prometer beneficios que no estén respaldados por una regla vigente. Puedes cambiar forma, tamaño, posición, paleta, animación, demora y duración. Respeta la preferencia de reducir movimiento. El botón admite #catalogo, #inicio, #contactanos o enlaces HTTP/HTTPS.</p>
-            <div class="promoAdminActions"><button type="button" class="primary" id="saveSeasonalPromoBtn" onclick="saveSeasonalPromoSettings()" disabled>💾 Guardar promoción</button><button type="button" class="softbtn" onclick="previewSeasonalPromo()">👁️ Ver ventana previa</button><button type="button" class="softbtn" onclick="applySeasonalPromoSuggestedCopy()">✨ Usar textos sugeridos</button><button type="button" class="softbtn" onclick="loadSeasonalPromoSettingsAdmin(true)">↻ Recargar ajustes</button></div>
+            <div class="promoAdminActions"><button type="button" class="primary" id="saveSeasonalPromoBtn" onclick="saveSeasonalPromoSettings()" disabled>Guardar promoción</button><button type="button" class="softbtn" onclick="previewSeasonalPromo()">Ver ventana previa</button><button type="button" class="softbtn" onclick="applySeasonalPromoSuggestedCopy()">Usar textos sugeridos</button><button type="button" class="softbtn" onclick="loadSeasonalPromoSettingsAdmin(true)">Recargar ajustes</button></div>
             <div id="seasonalPromoSettingsStatus" class="promoAdminStatus" role="status" aria-live="polite">Preparando configuración de promoción…</div>
             <section class="floatingCampaignAdminBox" id="floatingPromotionsSettingsBox" aria-labelledby="floatingPromotionsHeading">
               <div class="rowBetween" style="align-items:flex-start;gap:12px;flex-wrap:wrap">
@@ -973,9 +968,9 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
 <div id="seasonalPromoOverlay" class="sirevyaPromoOverlay" hidden aria-hidden="true" onclick="handleSeasonalPromoBackdrop(event)">
   <div id="seasonalPromoFalling" class="sirevyaPromoFalling" aria-hidden="true"></div>
   <section id="seasonalPromoCard" class="sirevyaPromoCard" data-style="halloween" data-size="small" data-shape="rounded" role="dialog" aria-modal="true" aria-labelledby="seasonalPromoTitle" aria-describedby="seasonalPromoMessage" tabindex="-1">
-    <div class="sirevyaPromoWeb" aria-hidden="true"></div>
+    
     <button type="button" class="sirevyaPromoClose" aria-label="Cerrar promoción" title="Cerrar" onclick="closeSeasonalPromo()">×</button>
-    <div id="seasonalPromoOrnament" class="sirevyaPromoOrnament" aria-hidden="true"><span>🕸️</span><span>🎃</span><span>✦</span></div>
+    <div id="seasonalPromoOrnament" class="sirevyaPromoOrnament" aria-hidden="true"><span>✦</span><span>✧</span><span>❋</span></div>
     <div id="seasonalPromoBadge" class="sirevyaPromoBadge">TEMPORADA ESPECIAL</div>
     <h2 id="seasonalPromoTitle" class="sirevyaPromoTitle">Una sorpresa para ti</h2>
     <p id="seasonalPromoMessage" class="sirevyaPromoMessage">Descubre una promoción especial de Sirevya.</p>
@@ -6182,11 +6177,24 @@ window.whatsappPedido=whatsappPedido;
 
 // === Configuración de promociones emergentes para Sirevya ===
 const SIREVYA_PROMO_PRESETS={
- halloween:{background_color:'#21132f',accent_color:'#ff914d',text_color:'#ffffff',popup_size:'small',popup_position:'center',animation_style:'falling',eyebrow:'TEMPORADA DE HALLOWEEN',title:'¡Halloween con estilo!',message:'Descubre novedades y elige tus favoritos para esta temporada.',button_label:'Ver catálogo'},
- elegant:{background_color:'#17131d',accent_color:'#d7b779',text_color:'#ffffff',popup_size:'small',popup_position:'center',animation_style:'sparkle',eyebrow:'DETALLES QUE ENAMORAN',title:'Un detalle para ti',message:'Explora el catálogo y encuentra algo especial para regalar.',button_label:'Explorar catálogo'},
- romantic:{background_color:'#381426',accent_color:'#ff78a6',text_color:'#ffffff',popup_size:'small',popup_position:'center',animation_style:'sparkle',eyebrow:'UNA SORPRESA PARA TI',title:'Tu estilo merece brillar',message:'Encuentra piezas que reflejan tu estilo.',button_label:'Ver catálogo'},
- festive:{background_color:'#101f36',accent_color:'#83dcff',text_color:'#ffffff',popup_size:'small',popup_position:'center',animation_style:'falling',eyebrow:'CELEBRA CON SIREVYA',title:'La temporada se viste de estilo',message:'Descubre piezas para celebrar a tu manera.',button_label:'Ver catálogo'}
+ halloween:{background_color:'#5b1024',accent_color:'#c88d9e',text_color:'#ffffff',popup_size:'small',popup_position:'center',animation_style:'falling',eyebrow:'TEMPORADA SIREVYA',title:'Una sorpresa para ti',message:'Descubre novedades y elige tus favoritos para esta temporada.',button_label:'Ver catálogo'},
+ elegant:{background_color:'#fff1f4',accent_color:'#7b1730',text_color:'#5b1024',popup_size:'small',popup_position:'center',animation_style:'sparkle',eyebrow:'DETALLES QUE ENAMORAN',title:'Un detalle para ti',message:'Explora el catálogo y encuentra algo especial para regalar.',button_label:'Explorar catálogo'},
+ romantic:{background_color:'#7b1730',accent_color:'#e8bfcb',text_color:'#ffffff',popup_size:'small',popup_position:'center',animation_style:'sparkle',eyebrow:'UNA SORPRESA PARA TI',title:'Tu estilo merece brillar',message:'Encuentra piezas que reflejan tu estilo.',button_label:'Ver catálogo'},
+ festive:{background_color:'#5b1024',accent_color:'#fff1f4',text_color:'#ffffff',popup_size:'small',popup_position:'center',animation_style:'falling',eyebrow:'CELEBRA CON SIREVYA',title:'La temporada se viste de estilo',message:'Descubre piezas para celebrar a tu manera.',button_label:'Ver catálogo'}
 };
+const SIREVYA_PROMO_LEGACY_PALETTES={
+ halloween:{background_color:'#21132f',accent_color:'#ff914d',text_color:'#ffffff'},
+ elegant:{background_color:'#17131d',accent_color:'#d7b779',text_color:'#ffffff'},
+ romantic:{background_color:'#381426',accent_color:'#ff78a6',text_color:'#ffffff'},
+ festive:{background_color:'#101f36',accent_color:'#83dcff',text_color:'#ffffff'}
+};
+function seasonalPromoBrandColor(row,field,preset){
+ const value=String(row?.[field]||'').trim().toLowerCase();
+ if(!/^#[0-9a-f]{6}$/i.test(value))return String(preset?.[field]||'#ffffff').toLowerCase();
+ const legacy=SIREVYA_PROMO_LEGACY_PALETTES[String(row?.style||'')];
+ if(legacy&&String(legacy[field]||'').toLowerCase()===value)return String(preset?.[field]||value).toLowerCase();
+ return value;
+}
 let seasonalPromoSettingsLoaded=false,seasonalPromoSettingsOriginal=null,seasonalPromoSaving=false,seasonalPromoAutoCloseTimer=null;
 const FLOATING_PROMO_BUTTON_KEYS=['best_selling','trending','top_product'];
 let floatingPromotionsSettingsLoaded=false,floatingPromotionsSaving=false;
@@ -6345,9 +6353,9 @@ function applySeasonalPromoRow(row){
  $('seasonalPromoMessageInput').value=String(row?.message??defaults.message);
  $('seasonalPromoButtonLabel').value=String(row?.button_label??defaults.button_label);
  $('seasonalPromoButtonUrl').value=String(row?.button_url||'#catalogo');
- $('seasonalPromoBackgroundColor').value=/^#[0-9a-f]{6}$/i.test(row?.background_color||'')?row.background_color:defaults.background_color;
- $('seasonalPromoAccentColor').value=/^#[0-9a-f]{6}$/i.test(row?.accent_color||'')?row.accent_color:defaults.accent_color;
- $('seasonalPromoTextColor').value=/^#[0-9a-f]{6}$/i.test(row?.text_color||'')?row.text_color:(defaults.text_color||'#ffffff');
+ $('seasonalPromoBackgroundColor').value=seasonalPromoBrandColor(row,'background_color',defaults);
+ $('seasonalPromoAccentColor').value=seasonalPromoBrandColor(row,'accent_color',defaults);
+ $('seasonalPromoTextColor').value=seasonalPromoBrandColor(row,'text_color',defaults);
  $('seasonalPromoSize').value=['micro','tiny','small','medium','large'].includes(row?.popup_size)?row.popup_size:'small';
  $('seasonalPromoShape').value=['rounded','circle'].includes(row?.popup_shape)?row.popup_shape:'rounded';
  $('seasonalPromoPosition').value=['center','bottom-right','bottom-center'].includes(row?.popup_position)?row.popup_position:'center';
@@ -6400,16 +6408,16 @@ function renderSeasonalPromoAdminPreview(){
  const badge=mini.querySelector('.sirevyaPromoBadge'),title=mini.querySelector('.sirevyaPromoTitle'),message=mini.querySelector('.sirevyaPromoMessage'),cta=mini.querySelector('.sirevyaPromoCta'),ornament=mini.querySelector('.sirevyaPromoOrnament');
  if(badge)badge.textContent=config.eyebrow;if(title)title.textContent=config.title;if(message)message.textContent=config.message;
  if(cta){cta.textContent=config.button_label;const arrow=document.createElement('span');arrow.textContent=' ↗';cta.appendChild(arrow);cta.removeAttribute('onclick');cta.href='#';cta.onclick=e=>e.preventDefault()}
- if(ornament){ornament.replaceChildren();const glyphs={halloween:['🕸️','🎃','✦'],elegant:['✦','✧','❋'],romantic:['♥','💗','♡'],festive:['❄','✧','❄']}[config.style]||['✦'];glyphs.forEach(g=>{const span=document.createElement('span');span.textContent=g;ornament.appendChild(span)})}
+ if(ornament){ornament.replaceChildren();const glyphs={halloween:['✦','✧','✦'],elegant:['✦','✧','❋'],romantic:['✦','✧','✦'],festive:['❄','✧','❄']}[config.style]||['✦'];glyphs.forEach(g=>{const span=document.createElement('span');span.textContent=g;ornament.appendChild(span)})}
  const falling=mini.querySelector('.sirevyaPromoFalling');if(falling)falling.remove();
  const close=mini.querySelector('.sirevyaPromoClose');if(close)close.remove();
  mini.style.maxHeight='none';mini.style.margin='0 auto';mini.style.width='';
  frame.appendChild(mini);
 }
-function seasonalPromoButtonText(hex){const h=String(hex||'#ff914d').replace('#','');if(!/^[0-9a-f]{6}$/i.test(h))return '#21132f';const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return (0.299*r+0.587*g+0.114*b)>158?'#21132f':'#ffffff'}
+function seasonalPromoButtonText(hex){const h=String(hex||'#c88d9e').replace('#','');if(!/^[0-9a-f]{6}$/i.test(h))return '#5b1024';const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return (0.299*r+0.587*g+0.114*b)>158?'#21132f':'#ffffff'}
 function fillSeasonalPromoPopup(config){
  const overlay=$('seasonalPromoOverlay'),card=$('seasonalPromoCard');if(!overlay||!card||!config)return;
- const palette={halloween:['🕸️','🎃','🕷️','✦','🦇'],elegant:['✦','✧','❋','✦','✧'],romantic:['♥','✦','💗','♡','♥'],festive:['❄','✧','❄','✦','❄']};
+ const palette={halloween:['✦','✧','✦','✧','✦'],elegant:['✦','✧','❋','✦','✧'],romantic:['♡','✧','♡','✧','♡'],festive:['❄','✧','❄','✦','❄']};
  const glyphs=palette[config.style]||palette.halloween;
  overlay.dataset.position=['center','bottom-right','bottom-center'].includes(config.popup_position)?config.popup_position:'center';
  overlay.dataset.animation=config.animate===false?'none':(['falling','sparkle','none'].includes(config.animation_style)?config.animation_style:'falling');

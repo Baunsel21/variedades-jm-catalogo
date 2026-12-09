@@ -219,6 +219,49 @@ assert.match(index, /<button type="button" class="footerPolicyLink" onclick="ope
 assert.match(index, /href="\/politica-privacidad\.html"/,
   'The footer privacy action retains a route to the standalone privacy policy');
 
+const adminPromoDefaults = admin.slice(admin.indexOf('const SIREVYA_PROMO_PRESETS='), admin.indexOf('const SIREVYA_PROMO_LEGACY_PALETTES='));
+const publicPromoDefaults = index.slice(index.indexOf('const SIREVYA_PROMO_PRESETS='), index.indexOf('const SIREVYA_PROMO_LEGACY_PALETTES='));
+assert.match(adminPromoDefaults, /elegant:\{background_color:'#fff1f4',accent_color:'#7b1730',text_color:'#5b1024'/,
+  'The admin elegant popup preset must use blush, ruby and wine rather than black/gold');
+assert.match(publicPromoDefaults, /halloween:\{background_color:'#5b1024',accent_color:'#c88d9e',text_color:'#ffffff'/,
+  'The public seasonal popup defaults must use the Sirevya wine/blush palette');
+assert.doesNotMatch(adminPromoDefaults + publicPromoDefaults, /#21132f|#ff914d|#d7b779|#17131d|#381426|#101f36|#83dcff/,
+  'New popup preset defaults must not reintroduce legacy dark, gold or unrelated seasonal colors');
+assert.match(admin, /function seasonalPromoBrandColor\(row,field,preset\)/,
+  'The admin must normalize known legacy popup colors without changing the saved database row');
+assert.match(index, /function seasonalPromoBrandColor\(row,field,preset\)/,
+  'The public popup must normalize known legacy saved colors at render time');
+assert.match(admin, /seasonalPromoBackgroundColor'\)\.value=seasonalPromoBrandColor\(row,'background_color',defaults\)/,
+  'The admin color picker must display the normalized palette for known legacy presets');
+assert.match(index, /background_color:seasonalPromoBrandColor\(row,'background_color',preset\)/,
+  'The public popup must display the normalized palette for known legacy presets');
+assert.match(index, /--promo-bg:#5b1024;--promo-accent:#c88d9e;--promo-text:#ffffff;--promo-button-text:#5b1024/,
+  'The popup stylesheet fallback must use the Sirevya palette');
+assert.doesNotMatch(admin, /Elegante · negro y dorado|TEMPORADA DE HALLOWEEN|🎃 Promoción emergente/,
+  'The admin popup editor must not show the old Halloween/gold labels and defaults');
+
+const adminPopupStyles = [
+  admin.slice(admin.indexOf('<style id="sirevyaSeasonalPromoAdminSharedStyles">'), admin.indexOf('</style>', admin.indexOf('<style id="sirevyaSeasonalPromoAdminSharedStyles">')) + 8),
+  admin.slice(admin.indexOf('<style id="sirevyaSeasonalPromoAdminStyles">'), admin.indexOf('</style>', admin.indexOf('<style id="sirevyaSeasonalPromoAdminStyles">')) + 8),
+].join('\\n');
+assert.doesNotMatch(adminPopupStyles, /#352343|#121019|#d7b779|#21132f|#ff914d|class="sirevyaPromoWeb"|🕸️|🎃/,
+  'The admin seasonal popup and preview styles must not render old dark/gold or cobweb/Halloween styling');
+assert.match(admin, /promoAdminPreviewFrame\{[\s\S]*?linear-gradient\(145deg,#fff1f4,#f8e9ee 75%\)/,
+  'The admin popup preview surface must use blush rather than purple/black');
+assert.match(admin, /--promo-bg:#5b1024;--promo-accent:#c88d9e;--promo-text:#ffffff;--promo-button-text:#5b1024;/,
+  'The popup styles embedded in Admin must use the same ruby/blush fallback as the storefront');
+
+assert.doesNotMatch(index, /🕸️|🎃|🦇/,
+  'The public popup must not retain the old seasonal emoji decoration');
+
+assert.doesNotMatch(index, /class="sirevyaPromoWeb"|repeating-conic-gradient/,
+  'The public and cloned admin popup previews must not render the legacy cobweb ornament');
+assert.match(index, /--promo-bg:#5b1024;--promo-accent:#c88d9e;--promo-text:#ffffff;--promo-button-text:#5b1024/,
+  'Popup cards must have a wine/blush default even before remote settings load');
+assert.match(admin, /Temporada · vino y blush/);
+assert.match(admin, /Elegante · vino y blanco/);
+
+
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
 
 
