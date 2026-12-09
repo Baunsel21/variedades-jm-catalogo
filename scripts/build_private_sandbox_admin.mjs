@@ -6,6 +6,7 @@ import { patchPrivateSandboxAdminVariants } from './private_sandbox_admin_varian
 import { patchPrivateSandboxAdminSaveConfirmation } from './private_sandbox_admin_save_confirmation_patch.mjs';
 import { patchPrivateSandboxAdminWriteConfirmations } from './private_sandbox_admin_write_confirmation_patch.mjs';
 import { patchPrivateSandboxR2CleanupRetry } from './private_sandbox_admin_r2_cleanup_retry_patch.mjs';
+import { patchPrivateSandboxProductEditConflictGuard } from './private_sandbox_admin_product_edit_conflict_patch.mjs';
 
 const root = process.cwd();
 const output = path.join(root, 'dist', 'private-sandbox-admin');
@@ -178,7 +179,7 @@ if (!recoverySource.includes("const RECOVERY_FUNCTION = 'admin-wompi-exceptional
 await fs.rm(output, { recursive: true, force: true });
 await fs.mkdir(output, { recursive: true });
 const preparedAdmin = patchPrivateSandboxAdminVariants(preparePrivateAdmin(sourceAdmin, sandboxConfig));
-await writeText('admin.html', patchPrivateSandboxR2CleanupRetry(patchPrivateSandboxAdminWriteConfirmations(patchPrivateSandboxAdminSaveConfirmation(preparedAdmin))));
+await writeText('admin.html', patchPrivateSandboxProductEditConflictGuard(patchPrivateSandboxR2CleanupRetry(patchPrivateSandboxAdminWriteConfirmations(patchPrivateSandboxAdminSaveConfirmation(preparedAdmin)))));
 await writeText('recovery/admin-wompi-recovery.html', prepareArchivedRecovery(recoverySource, sandboxConfig));
 
 for (const asset of [
