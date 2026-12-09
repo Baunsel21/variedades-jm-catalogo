@@ -1491,3 +1491,10 @@ html body #cartBar .cartSend:focus-visible {
   html body .storefrontComboCatalogAction,
   html body #cartBar .cartSend { transition:none!important; }
 }
+
+
+/* Keep the clean Home landing page free of the legacy benefits strip.
+   The higher-specificity selector defeats the old main#inicio>.benefits !important rule. */
+html body:not(.sirevya-category-view) main#inicio>.benefits {
+  display:none!important;
+}
