@@ -98,6 +98,19 @@ assert.match(admin, /normalizeAdminBrandName[\s\S]*?normalized==='Variedades JM'
   'An old saved default brand is normalized while custom administrator brand names remain intact');
 assert.match(admin, /async function saveBrand\(/,
   'Existing brand-saving behavior must remain present');
+assert.match(adminCss, /\.floatingCampaignAdminBox[\s\S]*?background:linear-gradient\(145deg,#fff8fa,#fff\)!important/,
+  'Floating campaign settings in Admin must use blush/ruby rather than gold');
+assert.match(admin, /<option value="solid" selected>Rubí<\/option>/,
+  'Floating promotion style defaults must be ruby, not gold');
+assert.match(admin, /legacyDefaults\[raw\]\|\|raw/,
+  'Legacy gold promotion colours are normalized in the Admin editor without changing product variant colours');
+assert.match(storefrontCss, /\.floatingPromoClose[\s\S]*?background:#7b1730!important/,
+  'Public floating promotion close button must use ruby, not gold');
+assert.match(storefrontCss, /\.floatingPromoAction[\s\S]*?background:linear-gradient\(135deg,#7b1730,#9b3954\)!important/,
+  'Public floating promotion actions must use the ruby brand');
+assert.match(storefrontCss, /\.floatingPromoAction--outline[\s\S]*?background:#fff!important/,
+  'Outline promotion actions must use a clean white/ruby treatment');
+
 for (const token of ['--primary: #7b1730', '.navbtn.active', '.primary {', '.loginScreen', '.adminColorSwatch[aria-pressed="true"]', '#productModal .photoPreview .photoItem', '.variantPhotoPreview img']) {
   assert.ok(adminCss.includes(token), 'Admin theme must include ' + token);
 }
