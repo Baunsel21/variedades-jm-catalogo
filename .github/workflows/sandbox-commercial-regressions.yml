@@ -75,6 +75,7 @@ on:
       - 'tests/promotion_admin_legacy_fallback_regression.mjs'
       - 'tests/storefront_cod_*_regression.mjs'
       - 'tests/checkout_quote_success_contract_regression.mjs'
+      - 'tests/pwa_shell_regression.mjs'
       - 'tests/fixtures/cod_cedula_type_rpc_scratch.sql'
       - 'tests/fixtures/sandbox_storefront_rpc_restore_setup.sql'
       - 'tests/cod_cedula_type_rpc_scratch_regression.sql'
