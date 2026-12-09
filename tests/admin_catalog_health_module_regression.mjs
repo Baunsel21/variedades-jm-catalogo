@@ -158,6 +158,32 @@ assert.equal(coercedNumericTypes.inStock, 4,
 assert.equal(coercedNumericTypes.healthy, 3,
   'a numeric-string COP price and integer stock remain valid');
 
+const variantIntegrity = api.analyze([{
+  id: 'variant-integrity', name: 'Corset con variantes por revisar', code: 'VAR-01',
+  sale_price: 50000, category: 'Corsets', image_url: '/media/variant.webp',
+  variants: [
+    { color: 'Azul petróleo', size: 'M', stock: 2, color_hex: '#2468AC' },
+    { color: 'AZUL PETROLEO', size: ' M ', stock: 0, color_hex: 'rgb(20,30,40)' }
+  ]
+}]);
+assert.equal(variantIntegrity.counts.duplicate_variant, 1,
+  'variant keys that differ only by accents, case or surrounding whitespace are flagged');
+assert.equal(variantIntegrity.counts.invalid_variant_hex, 1,
+  'a non-HEX color value stored on a variant is flagged');
+
+const validVariants = api.analyze([{
+  id: 'variant-valid', name: 'Corset con variantes válidas', code: 'VAR-02',
+  sale_price: 50000, category: 'Corsets', image_url: '/media/variant-valid.webp',
+  variants: [
+    { color: 'Azul petróleo', size: 'M', stock: 2, color_hex: '#2468ac' },
+    { color: 'Azul petróleo', size: 'L', stock: 1, color_hex: '' }
+  ]
+}]);
+assert.equal(validVariants.counts.duplicate_variant, 0,
+  'different sizes of the same color are not mistaken for duplicate variants');
+assert.equal(validVariants.counts.invalid_variant_hex, 0,
+  'an optional empty HEX value does not count as malformed');
+
 const malformed = api.analyze([{ id: 'z' }], {
   getName: () => { throw new Error('bad product name'); },
   getCode: () => { throw new Error('bad product code'); },
