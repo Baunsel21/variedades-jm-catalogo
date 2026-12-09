@@ -10,6 +10,8 @@ const PAGE_SIZE = 1000;
 const MAX_ROWS = 100000;
 const MAX_SITEMAP_URLS = 50000;
 const IMAGE_WORKER_URL = 'https://sirevya-images.variedadesjm99.workers.dev';
+// Never call get_public_catalog(): its deployed PL/pgSQL body runs cleanup_inventory_reservations().
+export const PUBLIC_CATALOG_RPC = 'get_public_catalog_readonly';
 const STATIC_FILES = [
   '404.html',
   'CNAME',
@@ -456,7 +458,7 @@ export function readPublicSupabaseConfig(indexHtml) {
 }
 
 export async function fetchPublicCatalog({ url, anonKey, fetchImpl = fetch, pageSize = PAGE_SIZE, maxRows = MAX_ROWS }) {
-  const endpoint = `${String(url).replace(/\/+$/, '')}/rest/v1/rpc/get_public_catalog`;
+  const endpoint = `${String(url).replace(/\/+$/, '')}/rest/v1/rpc/${PUBLIC_CATALOG_RPC}`;
   const rows = [];
   let offset = 0;
   while (offset < maxRows) {
