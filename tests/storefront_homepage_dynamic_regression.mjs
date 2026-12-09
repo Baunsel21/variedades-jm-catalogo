@@ -167,10 +167,30 @@ assert.match(js, /document\.addEventListener\('visibilitychange', \(\) => \{[\s\
 assert.match(js, /value\.banners\.filter\(\(row\) => row && typeof row === 'object' && row\.active === true/);
 assert.match(js, /value\.categories\.filter\(\(row\) => row && typeof row === 'object' && row\.active === true/);
 assert.match(js, /category\.active === true && category\.is_featured === true/);
-assert.match(js, /const SECTION_KEYS = new Set\(\['best_sellers', 'promotions', 'special_offers'\]\)/,
-  'the public catalog does not render the editorial Favorites section');
+assert.match(js, /const SECTION_KEYS = new Set\(\['best_sellers', 'promotions', 'favorites', 'special_offers'\]\)/,
+  'the public catalog accepts an explicitly configured editorial Favorites section');
 assert.match(adminEditor, /const SECTION_KEYS = Object\.freeze\(\['best_sellers', 'promotions', 'favorites', 'special_offers'\]\)/,
-  'the authenticated private editor keeps its four-section configuration contract');
+  'the authenticated private editor and public storefront share the four-section configuration contract');
+const publicSectionKeys = ['best_sellers', 'promotions', 'favorites', 'special_offers'];
+const normalizePublicHomepageConfig = vm.runInNewContext(`(${extractFunction(js, 'normalizeConfig')})`, {
+  SECTION_KEYS: new Set(publicSectionKeys),
+  LINK_TYPES: new Set(['none', 'catalog', 'product', 'category', 'section', 'url']),
+  sortRows: rows => [...rows].sort((left, right) => (Number(left?.sort_order) || 0) - (Number(right?.sort_order) || 0))
+});
+const configuredFavorites = normalizePublicHomepageConfig({
+  version: 1, slide_interval_ms: 7000, banners: [], categories: [],
+  sections: [
+    { key: 'favorites', title: 'Favoritos', active: true, product_limit: 4, show_view_more: true, sort_order: 2, layout: 'rail', product_ids: [] },
+    { key: 'best_sellers', title: 'Más vendidos', active: false, product_limit: 4, show_view_more: true, sort_order: 0, layout: 'rail', product_ids: [] }
+  ]
+});
+assert.equal(configuredFavorites.sections.length, 1, 'only the active editorial section is kept');
+assert.equal(configuredFavorites.sections[0].key, 'favorites',
+  'the opt-in Favorites section is kept only when the administrator activates it');
+assert.equal(normalizePublicHomepageConfig({
+  version: 1, slide_interval_ms: 7000, banners: [], categories: [],
+  sections: [{ ...configuredFavorites.sections[0], active: false }]
+}).sections.length, 0, 'Favorites stays hidden in the default/inactive configuration');
 assert.match(js, /value\.sections\.filter\(\(row\) => row && typeof row === 'object' && row\.active === true/);
 assert.match(js, /section\.active === true && SECTION_KEYS\.has\(section\.key\)/);
 assert.match(js, /String\(section\.title \?\? ''\)\.trim\(\)/);
@@ -222,6 +242,11 @@ const publicSectionProducts = vm.runInNewContext(`(${sectionProductsSource})`, {
   isCommercialHomepageProduct: publicCommercialProductGuard,
   productStockTotal: () => 3
 });
+assert.equal(publicSectionProducts(configuredFavorites.sections[0]).length, 0,
+  'an active Favorites section with no administrator-selected product IDs must remain empty');
+assert.equal(publicSectionProducts({ ...configuredFavorites.sections[0], product_ids: [homepageTestProducts[2].id] })[0]?.id,
+  homepageTestProducts[2].id,
+  'an active Favorites section renders only the real in-stock product explicitly selected by the administrator');
 assert.deepEqual(JSON.parse(JSON.stringify(publicSectionProducts({
   product_ids: homepageTestProducts.map(product => product.id), product_limit: 8
 }).map(product => product.id))), [homepageTestProducts[2].id],
@@ -248,15 +273,18 @@ for (const scenario of stockAvailability) {
 }
 
 const publicBannerAction = vm.runInNewContext(`(${extractFunction(js, 'bannerAction')})`, {
-  homepageConfig: { sections: [] },
+  homepageConfig: { sections: [{ key: 'favorites', active: true, title: 'Favoritos', layout: 'rail', product_ids: [homepageTestProducts[2].id] }] },
   productById: id => homepageTestProducts.find(product => product.id === String(id)) || null,
   isCommercialHomepageProduct: publicCommercialProductGuard,
-  SECTION_KEYS: new Set(['best_sellers', 'promotions', 'special_offers'])
+  SECTION_KEYS: new Set(publicSectionKeys),
+  sectionProducts: section => section.product_ids.length ? [homepageTestProducts[2]] : []
 });
 assert.equal(publicBannerAction({ link_type: 'product', link_product_id: homepageTestProducts[0].id }), null,
   'public banners must not expose a Wompi test SKU as a commercial destination');
 assert.deepEqual(JSON.parse(JSON.stringify(publicBannerAction({ link_type: 'product', link_product_id: homepageTestProducts[2].id }))),
   { type: 'product', id: homepageTestProducts[2].id }, 'a real catalog product remains a valid banner destination');
+assert.deepEqual(JSON.parse(JSON.stringify(publicBannerAction({ link_type: 'section', link_section_key: 'favorites' }))),
+  { type: 'section', key: 'favorites' }, 'an active curated Favorites section is a valid banner destination');
 
 const safeHttps = vm.runInNewContext(`(${extractFunction(js, 'safeHttpsUrl')})`, { URL });
 assert.equal(safeHttps('https://images.example.test/photo.webp'), 'https://images.example.test/photo.webp');

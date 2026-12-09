@@ -157,8 +157,14 @@ assert.match(referenceJs, /addDemoHeader/,
 assert.match(referenceJs, /readPreviewDemoCatalog/);
 assert.match(referenceJs, /addPreviewDemoCatalog/);
 assert.match(referenceJs, /homepage-demo-product-price/);
-assert.match(referenceJs, /DEMO · \$'/,
-  'every sample price is labeled DEMO in both the card and detail view');
+assert.match(referenceJs, /badge\.textContent = 'DEMO'/,
+  'each synthetic card keeps its visible DEMO badge');
+assert.match(referenceJs, /badge\.setAttribute\('aria-label', 'Producto de demostración, no disponible para compra'\)/,
+  'the DEMO badge also identifies synthetic products to assistive technology');
+assert.match(referenceJs, /price\.textContent = '\$' \+ amount \+ ' COP'/,
+  'the sample price remains clean rather than duplicating the DEMO badge text');
+assert.match(referenceJs, /Ficha sintética DEMO\. La imagen y el precio son de muestra; no hay inventario ni compra disponible\./,
+  'the detail view explicitly warns that its displayed price is synthetic and cannot be purchased');
 assert.match(referenceJs, /disablePreviewContactLinks/,
   'the visible WhatsApp icon must not open a real contact from the offline Preview');
 assert.doesNotMatch(referenceJs, /visual-demo=1|query\.get\(['"]visual-demo['"]\)/,

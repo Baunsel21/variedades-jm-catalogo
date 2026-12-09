@@ -603,6 +603,7 @@ const previewRenderer = vm.runInNewContext(`(${previewSource})`, {
   } },
   injectPreviewStyles: () => {},
   renderPreviewLayoutMap: () => {},
+  sortByConfiguredOrder: vm.runInNewContext(`(${extractFunction(editor, 'sortByConfiguredOrder')})`),
   element: previewElement,
   emptyMessage: text => { const node = previewElement('p', text); node.className = 'homepage-admin-empty'; return node; },
   productPreviewData,

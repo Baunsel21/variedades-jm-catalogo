@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const SECTION_KEYS = new Set(['best_sellers', 'promotions', 'special_offers']);
+  const SECTION_KEYS = new Set(['best_sellers', 'promotions', 'favorites', 'special_offers']);
   const NON_COMMERCIAL_PRODUCT_CODES = new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']);
   const LINK_TYPES = new Set(['none', 'catalog', 'product', 'category', 'section', 'url']);
   let configPromise = null;
