@@ -23,6 +23,8 @@
 
 ## Validation performed in this branch
 
+- PR #206 is temporarily targeted at PR #187's base branch to exercise the complete Sandbox regression workflow against the combined PR #187 + visible-completion tree. It must be retargeted to PR #187's head after CI finishes; it is not to be merged into the base branch.
+
 - JavaScript syntax parse: PASS for modified homepage/admin scripts and updated regression tests.
 - Inline JavaScript syntax parse: PASS for both `index.html` and `sandbox/index.html` (JSON-LD excluded).
 - CSS brace balance: PASS for all modified finish/theme stylesheets.
