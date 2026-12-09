@@ -148,3 +148,11 @@ Se agregaron correcciones de borde en una rama auxiliar apilada sobre PR #187, s
 - GitHub Actions push run #48310274072 — SUCCESS para las pruebas del panel de salud.
 - GitHub Actions push run #48310654166 — SUCCESS para filtro COP, módulo de salud e integración Sandbox autenticada.
 - No se ejecutaron escrituras remotas, migraciones, pagos ni despliegues.
+
+
+### Lista de incidencias en catálogos grandes y filas defectuosas
+- La lista del panel muestra hasta 100 productos inicialmente y ofrece «Mostrar más productos» en bloques de hasta 100. No oculta silenciosamente las incidencias posteriores.
+- Los filtros de incidencias vuelven al límite inicial para que la navegación sea predecible.
+- La extracción de identidad de producto ahora aísla getters defectuosos: una fila con `id`/ `product_id` que arroje una excepción queda como identidad no disponible y no interrumpe toda la auditoría.
+
+**CI final:** GitHub Actions push run #48311184921 — SUCCESS. Los tres pasos (filtro COP, módulo de salud y integración autenticada Sandbox) pasaron.
