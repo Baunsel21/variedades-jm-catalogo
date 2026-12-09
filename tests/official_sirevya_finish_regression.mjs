@@ -15,8 +15,8 @@ assert.match(index, /id="sirevyaLiveHomepageHero"[^>]*hidden/,
   'Hero slot must start hidden until live catalog rows are available');
 assert.match(index, /id="sirevyaCategoryShowcase"[^>]*hidden/,
   'Category showcase must start hidden until categories come from the catalog');
-assert.match(index, /window\.renderSirevyaOfficialHomepage\(productos\.slice/,
-  'The existing storefront renderer must provide real product rows to the homepage layer');
+assert.match(index, /window\.renderSirevyaOfficialHomepage\(productos\.map/,
+  'The existing storefront renderer must provide complete live product rows to the homepage layer');
 assert.match(index, /function render\(\)/,
   'Existing storefront render lifecycle must remain present');
 assert.match(index, /function confirmCheckout\(/,
