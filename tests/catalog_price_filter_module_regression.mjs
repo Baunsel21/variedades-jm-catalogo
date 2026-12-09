@@ -33,6 +33,14 @@ assert.equal(filter.matches(products[1]), true, 'the lower bound is inclusive');
 assert.equal(filter.matches(products[2]), true, 'the upper bound is inclusive');
 assert.equal(filter.matches(products[3]), false, 'products without a comparable price are excluded when a range is active');
 assert.equal(filter.matches(products[4]), false, 'the upper bound excludes more expensive items');
+assert.equal(filter.matches({ currentPrice: '50000' }), true,
+  'integer COP strings from the catalog adapter remain supported');
+assert.equal(filter.matches({ currentPrice: true }), false,
+  'boolean values must not coerce into a valid COP price');
+assert.equal(filter.matches({ currentPrice: [] }), false,
+  'array values must not coerce into a valid COP price');
+assert.equal(filter.matches({ currentPrice: {} }), false,
+  'object values must not coerce into a valid COP price');
 
 filter.setRange({ min: '', max: '50000' });
 assert.equal(filter.matches(products[0]), true, 'a maximum-only range is supported');
@@ -127,3 +135,17 @@ assert.equal(mountedFilter.matches(products[0]), true,
   'the host rerender sees invalid range as fail-open and restores products while the user corrects the fields');
 assert.match(mounted.root.children[2].children[0].textContent, /no puede superar/,
   'the mounted control explains why the temporary range is invalid');
+
+mountedFilter.setRange({ min: '50000', max: '125000' });
+assert.equal(minimumInput.value, '50000',
+  'the public setRange API must synchronize an already-mounted minimum input');
+assert.equal(maximumInput.value, '125000',
+  'the public setRange API must synchronize an already-mounted maximum input');
+mountedFilter.clear();
+assert.equal(minimumInput.value, '',
+  'the public clear API must clear the mounted minimum input');
+assert.equal(maximumInput.value, '',
+  'the public clear API must clear the mounted maximum input');
+assert.equal(mountedFilter.getRange().active, false);
+assert.equal(mountedChanges.length, 3,
+  'public clear notifies the host renderer after clearing both inputs');
