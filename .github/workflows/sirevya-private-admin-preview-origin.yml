@@ -48,5 +48,8 @@ jobs:
           test ! -e dist/private-sandbox-admin/recovery
           grep -Fq 'https://4180-ci-preview.us5.manus.computer' dist/private-sandbox-admin/admin.html
           grep -Fq 'https://4180-ci-preview.us5.manus.computer' dist/private-sandbox-admin/admin/private-sandbox-integration.js
+          grep -Fq 'function getAdminRecoveryRedirectUrl(origin=window.location.origin)' dist/private-sandbox-admin/admin.html
+          grep -Fq 'if(!isPrivateSandboxOrigin(new URL(origin).origin))return' dist/private-sandbox-admin/admin.html
+          grep -Fq "return new URL(origin).origin+'/admin.html'" dist/private-sandbox-admin/admin.html
           grep -Fq 'Disallow: /' dist/private-sandbox-admin/robots.txt
           grep -Fq 'Wompi recovery tools are excluded' dist/private-sandbox-admin/PRIVATE-ONLY.txt
