@@ -23,7 +23,7 @@ for (const icon of manifest.icons) {
   assert.equal(image.readUInt32BE(20), size);
 }
 
-assert.match(storefrontHtml, /<meta name="theme-color" content="#e7193f">/);
+assert.match(storefrontHtml, /<meta name="theme-color" content="#7b1730">/);
 assert.match(storefrontHtml, /<link rel="manifest" href="\/manifest\.webmanifest">/);
 assert.match(storefrontHtml, /navigator\.serviceWorker\.register\('\/sw\.js', \{ scope: '\/' \}\)/);
 assert.match(offlineHtml, /Estás sin conexión/);
@@ -57,7 +57,7 @@ const sandbox = {
   },
   caches: {
     async open(name) { openedCaches.push(name); return cache; },
-    async keys() { return ['unrelated-cache', 'sirevya-shell-v0', 'sirevya-shell-v1']; },
+    async keys() { return ['unrelated-cache', 'sirevya-shell-v1', 'sirevya-shell-v2']; },
     async delete(name) { deletedCaches.push(name); return true; },
     async match(request) {
       matchedRequests.push(request);
@@ -83,13 +83,13 @@ let installWork;
 handlers.install({ waitUntil(promise) { installWork = promise; } });
 await installWork;
 assert.deepEqual(precached, ['/offline.html', '/manifest.webmanifest', '/assets/pwa/icon-192.png', '/assets/pwa/icon-512.png']);
-assert.deepEqual(openedCaches, ['sirevya-shell-v1']);
+assert.deepEqual(openedCaches, ['sirevya-shell-v2']);
 assert.equal(skippedWaiting, true);
 
 let activateWork;
 handlers.activate({ waitUntil(promise) { activateWork = promise; } });
 await activateWork;
-assert.deepEqual(deletedCaches, ['sirevya-shell-v0']);
+assert.deepEqual(deletedCaches, ['sirevya-shell-v1']);
 assert.equal(claimedClients, true);
 
 async function dispatchFetch(request) {
@@ -129,5 +129,114 @@ const offlinePage = await dispatchFetch({
 });
 assert.equal(offlinePage, 'offline-shell');
 assert.ok(matchedRequests.includes('/offline.html'));
+
+
+assert.match(storefrontHtml, /hasSeenInitialController = Boolean\(navigator\.serviceWorker\.controller\)/);
+assert.match(storefrontHtml, /addEventListener\('controllerchange'/);
+assert.match(storefrontHtml, /window\.location\.reload\(\)/);
+assert.match(storefrontHtml, /if \(reloadingForWorkerUpdate \|\| pendingWorkerUpdateReload\) return/);
+
+
+// Runtime contract: first controller takeover on a fresh install must not reload;
+// later worker replacement must reload exactly once. Existing controlled tabs reload
+// once on update and ignore duplicate controllerchange notifications.
+const pwaRegistrationStart = storefrontHtml.indexOf("if ('serviceWorker' in navigator) {");
+const pwaRegistrationEnd = storefrontHtml.indexOf("\n</script>", pwaRegistrationStart);
+assert.ok(pwaRegistrationStart >= 0 && pwaRegistrationEnd > pwaRegistrationStart,
+  'service worker registration block boundaries must exist');
+const pwaRegistrationBlock = storefrontHtml.slice(pwaRegistrationStart, pwaRegistrationEnd);
+const instrumentedPwaRegistrationBlock = pwaRegistrationBlock.replace(
+  'window.location.reload();',
+  'window.__pwaReloadState = { pendingWorkerUpdateReload, reloadingForWorkerUpdate }; window.location.reload();',
+);
+assert.notEqual(instrumentedPwaRegistrationBlock, pwaRegistrationBlock,
+  'reload instrumentation point must exist in the service worker block');
+
+async function simulateControllerChanges({ initiallyControlled, checkoutOpen = false, orderSuccessOpen = false, initiallyHidden = false }) {
+  const handlers = {};
+  const documentHandlers = {};
+  const windowHandlers = {};
+  let reloadCount = 0;
+  let checkoutIsOpen = checkoutOpen;
+  let orderSuccessIsOpen = orderSuccessOpen;
+  const mutationCallbacks = new Map();
+  const registrations = [];
+  const serviceWorker = {
+    controller: initiallyControlled ? { scriptURL: 'https://sirevya.test/sw.js' } : null,
+    addEventListener(name, callback) { handlers[name] = callback; },
+    register(...args) { registrations.push(args); return Promise.resolve({}); },
+  };
+  const checkoutModal = { classList: { contains(name) { return name === 'open' && checkoutIsOpen; } } };
+  const orderSuccessModal = { classList: { contains(name) { return name === 'open' && orderSuccessIsOpen; } } };
+  class FakeMutationObserver {
+    constructor(callback) { this.callback = callback; this.disconnected = false; this.target = null; }
+    observe(target, options) {
+      assert.ok([checkoutModal, orderSuccessModal].includes(target), 'safe reload observer must watch purchase-flow screens');
+      assert.equal(options.attributeFilter[0], 'class');
+      this.target = target;
+      mutationCallbacks.set(target, this.callback);
+    }
+    disconnect() { this.disconnected = true; }
+  }
+  const document = {
+    visibilityState: initiallyHidden ? 'hidden' : 'visible',
+    getElementById(id) {
+      if (id === 'checkoutModal') return checkoutModal;
+      if (id === 'orderSuccess') return orderSuccessModal;
+      return null;
+    },
+    addEventListener(name, callback) { documentHandlers[name] = callback; },
+  };
+  const window = {
+    location: { reload() { reloadCount += 1; } },
+    addEventListener(name, callback) { windowHandlers[name] = callback; },
+  };
+  const context = vm.createContext({ navigator: { serviceWorker }, window, document, console: { warn() {} } });
+  context.MutationObserver = FakeMutationObserver;
+  vm.runInContext(instrumentedPwaRegistrationBlock, context, { filename: 'pwa-registration.js' });
+  await Promise.resolve();
+  assert.equal(typeof handlers.controllerchange, 'function');
+  assert.equal(registrations.length, 1, 'worker must register exactly once');
+  assert.equal(registrations[0][0], '/sw.js', 'worker script must remain at the storefront root');
+  assert.equal(registrations[0][1].scope, '/', 'worker scope must remain the storefront root');
+
+  handlers.controllerchange();
+  if (!initiallyControlled) {
+    assert.equal(reloadCount, 0, 'first-ever controller takeover must not cause an unnecessary reload');
+  }
+  handlers.controllerchange();
+  handlers.controllerchange();
+
+  if (checkoutOpen || orderSuccessOpen || initiallyHidden) {
+    assert.equal(reloadCount, 0, 'worker update must not reload during checkout, order confirmation, or a hidden tab');
+    if (checkoutOpen) {
+      checkoutIsOpen = false;
+      assert.equal(typeof mutationCallbacks.get(checkoutModal), 'function', 'checkout close must be observed');
+      mutationCallbacks.get(checkoutModal)();
+    }
+    if (orderSuccessOpen) {
+      orderSuccessIsOpen = false;
+      assert.equal(typeof mutationCallbacks.get(orderSuccessModal), 'function', 'order confirmation close must be observed');
+      mutationCallbacks.get(orderSuccessModal)();
+    }
+    if (initiallyHidden) {
+      document.visibilityState = 'visible';
+      assert.equal(typeof documentHandlers.visibilitychange, 'function');
+      documentHandlers.visibilitychange();
+    }
+  }
+  assert.equal(reloadCount, 1, 'an update must reload once after the page reaches a safe point');
+  assert.equal(window.__pwaReloadState.pendingWorkerUpdateReload, false,
+    'the deferred update marker must clear before reload');
+  assert.equal(window.__pwaReloadState.reloadingForWorkerUpdate, true,
+    'the reload guard must be set before reload');
+  return reloadCount;
+}
+
+assert.equal(await simulateControllerChanges({ initiallyControlled: false }), 1);
+assert.equal(await simulateControllerChanges({ initiallyControlled: true }), 1);
+assert.equal(await simulateControllerChanges({ initiallyControlled: true, checkoutOpen: true }), 1);
+assert.equal(await simulateControllerChanges({ initiallyControlled: true, orderSuccessOpen: true }), 1);
+assert.equal(await simulateControllerChanges({ initiallyControlled: true, initiallyHidden: true }), 1);
 
 console.log('pwa_shell_regression: OK (iconos cuadrados; solo shell estático en caché; navegación viva network-first; catálogo, APIs y mutaciones sin caché)');

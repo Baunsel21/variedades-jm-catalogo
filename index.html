@@ -3053,7 +3053,14 @@ function activateFirstCatalogImage(){
  img.setAttribute('loading','eager');img.setAttribute('fetchpriority','high');img.src=src;img.removeAttribute('data-src');return true;
 }
 
+let catalogLazyImageObserver=null;
 function activateCatalogLazyImages(){
+ // render() replaces #grid contents; release the previous observer so detached
+ // card images are not retained while repeated searches/filters create new cards.
+ if(catalogLazyImageObserver){
+   catalogLazyImageObserver.disconnect();
+   catalogLazyImageObserver=null;
+ }
  const imgs=document.querySelectorAll('#grid img[data-src]');
  if(!imgs.length)return;
  if(!('IntersectionObserver' in window)){
@@ -3061,14 +3068,22 @@ function activateCatalogLazyImages(){
    return;
  }
  const observer=new IntersectionObserver((entries,obs)=>{
+   if(catalogLazyImageObserver!==obs)return;
    entries.forEach(entry=>{
      if(!entry.isIntersecting)return;
      const img=entry.target;
      const src=img.dataset.src;
      if(src){img.src=src;img.removeAttribute('data-src')}
      obs.unobserve(img);
+     remainingCatalogLazyImages-=1;
    });
+   if(remainingCatalogLazyImages<=0){
+     obs.disconnect();
+     if(catalogLazyImageObserver===obs)catalogLazyImageObserver=null;
+   }
  },{rootMargin:'160px 0px',threshold:0.01});
+ let remainingCatalogLazyImages=imgs.length;
+ catalogLazyImageObserver=observer;
  imgs.forEach(img=>observer.observe(img));
 }
 
@@ -6994,6 +7009,50 @@ function startPublicCatalogRealtime(){
 }
 startPublicCatalogRealtime();
 if ('serviceWorker' in navigator) {
+  // A worker update can take control of an already-open tab while its HTML is still old.
+  // Skip the first-ever controller assignment; reload only when an existing controller changes.
+  // Never reload while checkout contains customer-entered data: defer until it closes and the
+  // tab is visible again. Checkout values are intentionally not persisted in browser storage.
+  let hasSeenInitialController = Boolean(navigator.serviceWorker.controller);
+  let reloadingForWorkerUpdate = false;
+  let pendingWorkerUpdateReload = false;
+  const purchaseFlowModalsForWorkerUpdate = ['checkoutModal', 'orderSuccess']
+    .map(id => document.getElementById(id)).filter(Boolean);
+  const purchaseFlowUpdateObservers = [];
+  const purchaseFlowModalIsOpen = () =>
+    purchaseFlowModalsForWorkerUpdate.some(modal => modal.classList.contains('open'));
+  const reloadAfterWorkerUpdateWhenSafe = () => {
+    if (!pendingWorkerUpdateReload || reloadingForWorkerUpdate) return;
+    if (document.visibilityState === 'hidden' || purchaseFlowModalIsOpen()) return;
+    pendingWorkerUpdateReload = false;
+    purchaseFlowUpdateObservers.forEach(observer => observer.disconnect());
+    purchaseFlowUpdateObservers.length = 0;
+    reloadingForWorkerUpdate = true;
+    window.location.reload();
+  };
+  const deferWorkerUpdateReloadUntilSafe = () => {
+    pendingWorkerUpdateReload = true;
+    if (typeof MutationObserver === 'function') {
+      purchaseFlowModalsForWorkerUpdate.forEach(modal => {
+        if (purchaseFlowUpdateObservers.some(observer => observer.target === modal)) return;
+        const observer = new MutationObserver(reloadAfterWorkerUpdateWhenSafe);
+        observer.target = modal;
+        observer.observe(modal, { attributes: true, attributeFilter: ['class'] });
+        purchaseFlowUpdateObservers.push(observer);
+      });
+    }
+    reloadAfterWorkerUpdateWhenSafe();
+  };
+  document.addEventListener('visibilitychange', reloadAfterWorkerUpdateWhenSafe);
+  window.addEventListener('focus', reloadAfterWorkerUpdateWhenSafe);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hasSeenInitialController) {
+      hasSeenInitialController = true;
+      return;
+    }
+    if (reloadingForWorkerUpdate || pendingWorkerUpdateReload) return;
+    deferWorkerUpdateReloadUntilSafe();
+  });
   navigator.serviceWorker.register('/sw.js', { scope: '/' })
     .catch(error => console.warn('[PWA] No se pudo activar el shell sin conexión.', error));
 }

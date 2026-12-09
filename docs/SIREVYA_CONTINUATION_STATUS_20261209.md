@@ -353,3 +353,248 @@ PR #187 y la rama existente siguen sin fusionar. Este bloque no modificó Produc
 - **PENDIENTE:** El admin autenticado y la persistencia real de cambios en Supabase/R2, la carga Android física, el flujo bancario PSE y el despacho Telegram a un destino de prueba requieren sesión, dispositivo o destinatario aislado. No se realizaron pagos ni mensajes reales.
 
 La PR no se fusionó y no hubo despliegues ni cambios en Producción. `dist/` y `PR177-private-sandbox-editor-review.md` permanecen intactos, sin seguimiento y fuera del commit.
+
+
+## Cierre de regresiones y preview — 9 de diciembre de 2026
+
+### Cambios confirmados
+
+- **IMPLEMENTADO:** La rama conserva la integración selectiva de la portada oficial de PR #192, el tema Ruby/Blush y el manifest. El endurecimiento de guardado se limita al bundle privado de Sandbox; `admin.html` raíz de Producción sigue protegido.
+- **CORREGIDO:** `scripts/private_sandbox_admin_variant_patch.mjs` ya no elimina y reinserta la clave canónica de color vacío al recolectar variantes. La cancelación de una asignación conflictiva conserva el orden anterior de `variantMemory`, además del stock y las fotos.
+- **CORREGIDO:** `tests/catalog_favorites_regression.mjs` busca el final de `render()` en la siguiente declaración real, `catalogProductSortPrice()`. El marcador previo de almacenamiento había quedado antes del renderer. Se mantuvieron todas las aserciones de tarjetas, precio, disponibilidad, variantes y Favoritos editorial.
+- **PASS:** `admin.html` raíz mantiene SHA-256 `620f762bc5c5ae4813cafa7f3d5ad52ed6c867a4567190e44d1b449ad53c081a`. El bundle privado aislado produjo 14 archivos y su `admin.html` generado tiene SHA-256 `62310ca6ae6a7e52ce3f4e96539b61bdebeead3482bf2bd4766a79fb8a271651`.
+
+### Pruebas y CI
+
+- **PASS:** El bundle privado pasó `private_sandbox_admin_integration_regression.mjs`, `private_sandbox_admin_save_confirmation_behavior_regression.mjs`, `variant_hex_persistence_regression.mjs`, `private_sandbox_admin_variant_safety_regression.mjs`, `private_sandbox_admin_variant_reassignment_mock_regression.mjs`, `private_sandbox_variant_photo_verification_mock_regression.mjs`, las regresiones mock de orden y borrado de galería, `admin_product_image_removal_regression.mjs` y `sandbox_migration_isolation_regression.mjs`.
+- **PASS:** El build comercial aislado produjo 23 archivos. Pasaron `sandbox_commerce_integration_regression.mjs`, `catalog_favorites_regression.mjs`, `storefront_favorites_filter_visibility_regression.mjs`, `storefront_homepage_dynamic_regression.mjs`, `storefront_homepage_runtime_integration_regression.mjs`, `storefront_back_to_top_regression.mjs` y `storefront_noncommercial_test_product_filter_regression.mjs`.
+- **PASS:** El Preview offline produjo 36 archivos y pasó `sandbox_preview_build_regression.mjs`.
+- **PASS:** CI final de GitHub, run [48235535056](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48235535056), terminó con `regressions`, `wompi-scratch` y `telegram-scratch` en verde.
+- **CORREGIDO:** El run anterior `48234780165` detectó el cambio de orden en variantes. Después de corregirlo, el run `48235200353` señaló el marcador obsoleto del test de Favoritos; se corrigió el límite de extracción y el run final pasó.
+- **FAIL:** Ninguna prueba falla en la cabeza actual `621a3c53cba2fd672c1d09add7c2bd0ff3e06990`.
+
+### PR y preview navegable
+
+- **PASS:** [PR #187](https://github.com/Baunsel21/variedades-jm-catalogo/pull/187) sigue abierta como Draft, basada en `sandbox/chatgpt-admin-save-confirmation-20261209`, con HEAD `621a3c53cba2fd672c1d09add7c2bd0ff3e06990` y `mergeStateStatus: CLEAN`. No se fusionó ni desplegó.
+- **PASS:** El preview temporal [Sirevya Sandbox en el puerto 4181](https://4181-ij84orp74mv6432u9rco4-6435058c.us5.manus.computer/) respondió HTTP 200, con el título de Sirevya y marcador de entorno Sandbox. Se sirve desde el bundle comercial local; no es una publicación estable.
+- **PENDIENTE:** La tienda muestra cero productos porque el catálogo Sandbox sigue limitado a `SBX-WOMPI-001` y `SBX-WOMPI-002`, SKU Wompi de prueba que se excluyen del catálogo comercial. No se inventaron artículos ni precios.
+
+Captura de escritorio del preview temporal: [1440×1000](/home/ubuntu/screenshots/4181-ij84orp74mv6432_2026-12-09_05-07-30_5395.webp). Captura móvil local del storefront comercial: [390×844](/home/ubuntu/screenshots/sirevya_sandbox_commercial_local_mobile_390x844_20261209.png). La vista DEMO offline móvil está separada: [390×844](/home/ubuntu/screenshots/sirevya_sandbox_preview_local_mobile_390x844_20261209.png).
+
+### Pendientes y bloqueos
+
+- **BLOQUEADO:** Cloudflare todavía no entrega el permiso autorizado `page.read`; no se pueden enumerar Pages ni confirmar un dominio estable. `https://sirevya.com.co/sandbox/` sigue mostrando una versión anterior. No se solicitó permiso de escritura ni se desplegó.
+- **BLOQUEADO:** Falta una sesión autenticada de Sandbox para probar CRUD y confirmar persistencia real de productos, variantes, configuración y galería en Supabase/R2. La evidencia actual del editor es de build y mocks.
+- **BLOQUEADO:** Hace falta contenido comercial Sandbox aprobado para mostrar tarjetas comprables y validar el catálogo con productos reales.
+- **PENDIENTE:** PSE bancario, Telegram a un destinatario controlado y prueba física Android/R2 siguen requiriendo participación, credenciales exclusivas de Sandbox o dispositivo. No se inició checkout, no se autorizó pago y no se envió ningún mensaje.
+- **BLOQUEADO:** Se mantienen nueve archivos SQL históricos faltantes; no se reconstruyeron ni se aplicaron migraciones remotas.
+- **PASS:** No se tocó Producción, secretos, RLS/permisos, DNS, pagos, los 123 pedidos Wompi ni los eventos Telegram `dead`. `dist/` y `PR177-private-sandbox-editor-review.md` siguen locales, sin seguimiento y fuera de los commits.
+
+## Portada oficial en el preview comercial — 9 de diciembre de 2026
+
+### Cambios y estado visual
+
+- **CORREGIDO:** `scripts/build_sandbox_commerce.mjs` incorpora los archivos de la portada oficial al bundle comercial. El helper nuevo `storefront-commercial-catalog.js` aplica el filtro comercial de los SKU Wompi de prueba y deriva las categorías desde productos elegibles. El helper queda fuera del build offline DEMO.
+- **CORREGIDO:** `sandbox/storefront-homepage.js` ya no presenta categorías sin productos comerciales válidos. `sirevya-official-homepage.js` oculta portada y categorías oficiales cuando el catálogo elegible está vacío, y coordina su visibilidad con la portada editorial configurable para evitar duplicados.
+- **PENDIENTE:** Sandbox sigue sin productos comerciales aprobados. Solo constan `SBX-WOMPI-001` y `SBX-WOMPI-002`, excluidos por el filtro. Por eso el hero y las categorías oficiales permanecen ocultos; no se inventaron artículos, imágenes comerciales ni precios.
+
+### Pruebas y preview
+
+- **PASS:** `tests/sandbox_commerce_integration_regression.mjs`, `tests/storefront_homepage_dynamic_regression.mjs`, `tests/storefront_homepage_runtime_integration_regression.mjs`, `tests/storefront_noncommercial_test_product_filter_regression.mjs`, `tests/sandbox_preview_build_regression.mjs` y `tests/official_sirevya_finish_regression.mjs` pasaron. También pasaron `node --check` y `git diff --check`.
+- **PASS:** El builder comercial aislado generó 26 archivos; el Preview offline conservó sus 36. Chromium comprobó los puntos de montaje y que hero/categorías se mantienen ocultos sin productos elegibles. Las consultas externas se bloquearon deliberadamente durante esa prueba; el mensaje de conexión resultante no evalúa el storefront con Supabase conectado.
+- **PASS:** El preview temporal [puerto 4182](https://4182-ij84orp74mv6432u9rco4-6435058c.us5.manus.computer/) respondió HTTP 200. No es un enlace estable ni un despliegue. El servicio previo del puerto 4181 no se reemplazó.
+- **FAIL:** Ninguna prueba local ni check de CI de esta corrección falló.
+
+Capturas diagnósticas con consultas externas bloqueadas: [escritorio, 1440×1000](/home/ubuntu/screenshots/sirevya_commercial_4182_desktop_1440x1000_20261209.png) y [móvil, 390×844](/home/ubuntu/screenshots/sirevya_commercial_4182_mobile_390x844_20261209.png).
+
+### Rama, PR y publicación
+
+- **PASS:** El commit `66e41c740ea867e2795deb8f6f6e8a9cdbff8115` se envió como fast-forward a la rama existente `sandbox/sirevya-issue179-closeout-20261209`. Incluye solo cinco rutas de código y pruebas; no incluye `dist/`, el informe acumulado ni `PR177-private-sandbox-editor-review.md`.
+- **PASS:** Los tres checks de [PR #187](https://github.com/Baunsel21/variedades-jm-catalogo/pull/187) pasaron: regresiones generales, Telegram scratch y Wompi scratch. La PR sigue `OPEN`, `Draft`, basada en `sandbox/chatgpt-admin-save-confirmation-20261209`, con head `66e41c740ea867e2795deb8f6f6e8a9cdbff8115` y estado `CLEAN`.
+- **PASS:** PR #192 permanece integrada en `main`. No se fusionó #187, no se desplegó ni se publicó al dominio comercial. `dist/` y el archivo privado sin seguimiento se conservaron intactos.
+
+### Pendientes y bloqueos
+
+- **PENDIENTE:** Para mostrar hero, categorías y tarjetas comerciales se necesitan productos Sandbox aprobados con ID, nombre e imagen. No se consultó ni escribió Supabase durante esta validación.
+- **PENDIENTE:** La sesión autenticada para probar CRUD y persistencia real en Supabase/R2, PSE bancario, Telegram a un destinatario aislado y prueba física Android/R2 siguen sin estar disponibles.
+- **BLOQUEADO:** No se confirmó permiso de escritura de Cloudflare Pages. La autorización previa fue solo `page.read`; por tanto no se desplegó esta rama ni se actualizó el sitio publicado.
+- **BLOQUEADO:** Siguen faltando los nueve SQL históricos originales. No se reconstruyeron ni se aplicaron migraciones remotas.
+- **PASS:** No se habilitaron pagos reales, no se cambiaron secretos, pedidos, inventario, RLS, DNS ni datos de Producción. No se enviaron mensajes Telegram ni se reencolaron eventos `dead`.
+
+## Preview visual DEMO y coordinación paralela — 9 de diciembre de 2026
+
+### Preview DEMO separado del catálogo comercial
+
+El build offline de 36 archivos se sirve ahora como preview temporal en [4184 — vista visual DEMO](https://4184-ij84orp74mv6432u9rco4-6435058c.us5.manus.computer/). El artefacto usa exclusivamente la fixture sintética marcada `DEMO`; no contiene productos de Producción, no consulta Supabase y no habilita carrito, compra, contacto ni persistencia. La respuesta externa fue HTTP 200 y los hashes de `index.html`, `catalog-health-preview.js` y la imagen del hero coincidieron con el bundle local validado.
+
+**PASS:** Playwright validó 360×800, 390×844, 412×915, 1366×768, 1440×1000 y 1920×1080. En cada tamaño montó cuatro productos DEMO y cuatro categorías, cargó el hero local de 800 píxeles y no tuvo overflow, solicitudes externas, respuestas HTTP de error, errores de consola ni excepciones de página. No aparecieron controles personales de Favoritos. Las capturas nuevas son [escritorio 1440×1000](/home/ubuntu/screenshots/sirevya_demo_4184_desktop_1440x1000_20261209.png) y [móvil 390×844](/home/ubuntu/screenshots/sirevya_demo_4184_mobile_390x844_20261209.png).
+
+**FAIL de la primera comprobación, corregido en el harness:** el primer selector contó imágenes ocultas sin `src` y una imagen diferida como rotas. La comprobación correcta limitó el conteo a imágenes visibles, con URL y carga completada; volvió a pasar en los seis tamaños. No se cambió código de la tienda. El puerto 4183 estaba ocupado por otro proceso y servía contenido distinto; se dejó intacto y no se comparte su URL.
+
+El preview comercial independiente sigue en [4182](https://4182-ij84orp74mv6432u9rco4-6435058c.us5.manus.computer/). Ahí la portada y las categorías comerciales se ocultan porque los únicos dos productos Sandbox son los SKU de prueba Wompi excluidos. El comentario reciente de PR #187 informa que la definición de `get_public_catalog()` devuelve filas en ambos proyectos, pero esta continuación no ejecutó la RPC: no se asumió que una lectura de producción estuviera libre de efectos laterales.
+
+### Dependencias PR #191, #193 y #194
+
+- **PASS / #193:** PR [#193](https://github.com/Baunsel21/variedades-jm-catalogo/pull/193) sigue abierta, con head `29c185947cc1d259d94c1de9b3bbe7df7a64f826` y `mergeStateStatus: CLEAN`. Su generador de landings SEO y su regresión pasaron el workflow `Build product SEO pages` (run `48238994592`); el deploy se omitió por ser una PR. Su registro independiente está en esa rama. No se copió ni se fusionó.
+- **PASS / #194:** PR [#194](https://github.com/Baunsel21/variedades-jm-catalogo/pull/194) sigue abierta, con head `4a214353ec9c2eb678b4dfab199d610f5f72d7cb` y `mergeStateStatus: CLEAN`. El cambio de caché PWA v1→v2 y su regresión pasaron CI; deployment quedó omitido. El registro confirma que el worker sigue network-first para HTML y no intercepta checkout. No se copiaron archivos ni se fusionó.
+- **FAIL inicial / #191, bloque paralelo:** PR [#191](https://github.com/Baunsel21/variedades-jm-catalogo/pull/191) estaba Draft, con head `32e52b2b743ef6c51b952d9e05d4b9b1d1f4bce4` y `mergeStateStatus: UNSTABLE`. El run [48218702467](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48218702467) falló en `tests/pwa_shell_regression.mjs:137`: la aserción esperaba literalmente `if (reloadingForWorkerUpdate) return`, pero el código ya usaba `if (reloadingForWorkerUpdate || pendingWorkerUpdateReload) return`. La corrección y el resultado final están documentados en la sección siguiente.
+
+**PENDIENTE:** PR #193 y #194 deben coordinarse como integraciones separadas. No se fusionaron y sus despliegues continúan omitidos. La rama #187 conserva el commit `66e41c740ea867e2795deb8f6f6e8a9cdbff8115`; sus tres checks siguen en PASS. El informe permanece local y fuera del commit; no se modificó `dist/`, no se tocaron otras ramas ni se desplegó.
+
+
+## Seguimiento de PR #191 y previews aislados — 9 de diciembre de 2026
+
+### Regresión PWA de PR #191
+
+- **CORREGIDO:** La aserción de `tests/pwa_shell_regression.mjs` ahora acepta la guarda actual `if (reloadingForWorkerUpdate || pendingWorkerUpdateReload) return`. No se cambió la lógica PWA de `index.html`.
+- **CORREGIDO:** El test intentaba leer `pendingWorkerUpdateReload` fuera del bloque donde se declara. La prueba ahora instrumenta la llamada de recarga en su VM y verifica que la marca pendiente se limpia antes de recargar y que la guarda ya está activa.
+- **PASS:** `node tests/pwa_shell_regression.mjs`, `node tests/catalog_lazy_image_observer_lifecycle_regression.mjs`, `node --check tests/pwa_shell_regression.mjs`, `git diff --check` y `git show --check`.
+- **PASS:** El commit `119973a773b6b7e395f5b6d861cb6b6d143eb624` contiene solo `tests/pwa_shell_regression.mjs`. Se envió fast-forward a la rama existente `sandbox/chatgpt-pwa-update-refresh-20261209` después de confirmar que el head remoto seguía en el parent probado.
+- **PASS:** [PR #191](https://github.com/Baunsel21/variedades-jm-catalogo/pull/191) continúa abierta como Draft, con head `119973a773b6b7e395f5b6d861cb6b6d143eb624` y `mergeStateStatus: CLEAN`. CI terminó con cinco checks aprobados, uno omitido (deploy SEO de PR) y cero fallidos o pendientes. No se fusionó ni se desplegó.
+
+### Otras PR y previews
+
+- **PASS:** [PR #187](https://github.com/Baunsel21/variedades-jm-catalogo/pull/187) sigue abierta como Draft y `CLEAN`, en `66e41c740ea867e2795deb8f6f6e8a9cdbff8115`. Sus tres checks aprobados y el contenido de la rama no cambiaron.
+- **PASS:** PR #193 sigue abierta e independiente, `CLEAN`, con head `c7a45ce46f5c5747c118fe88f4128771a9dcb703`. PR #194 también sigue abierta e independiente, `CLEAN`, con head `db4fd32198bc725313469cf35ea3264ec3b0abe1`. Ninguna se modificó.
+- **PASS:** Los previews temporales comerciales 4182 y DEMO 4184 respondieron HTTP 200 en la comprobación más reciente. Se mantienen separados y no son publicaciones estables.
+- **PENDIENTE:** El preview comercial no muestra productos porque solo existen los dos SKU de prueba Wompi excluidos. La vista DEMO usa únicamente su fixture sintética.
+
+### Bloqueos sin cambios
+
+- **BLOQUEADO:** No hay sesión autenticada de Sandbox ni contenido comercial aprobado para validar CRUD, persistencia real o tarjetas de compra.
+- **BLOQUEADO:** La autorización de Cloudflare sigue limitada a `page.read`; no se publicó nada. PSE bancario, Telegram controlado y prueba en Android/R2 siguen requiriendo acceso o dispositivos autorizados.
+- **BLOQUEADO:** Siguen faltando los nueve SQL históricos originales. No se reconstruyeron ni ejecutaron migraciones remotas.
+- **PASS:** No se tocó Producción, secretos, pagos reales, pedidos, inventario, RLS, DNS ni eventos Telegram `dead`. `dist/` y `PR177-private-sandbox-editor-review.md` permanecen intactos y fuera de seguimiento.
+
+
+## Requisitos recientes de Issue #179 y PR #180 — 9 de diciembre de 2026
+
+El [Issue #179](https://github.com/Baunsel21/variedades-jm-catalogo/issues/179) se actualizó a las 01:24 UTC. El propietario pidió continuar con implementación verificable y no cerrar el trabajo como E2E cuando solo hay mocks o capturas.
+
+En el comentario del Issue sobre Wompi, se informó que hay solicitudes históricas `started` y `manual_recovery_required` sin intento ni publicación asociados. Son evidencia de auditoría, no pagos pendientes. No se deben reintentar ni borrar; la prueba solicitada debe impedir otro checkout. El mismo comentario informa que los intentos existentes están en `environment=test`.
+
+El comentario de COD/envíos informa que Sandbox tenía `allowed_cities=['*']`, tarifa nacional de 15.000 COP y envío gratis desde 130.000 COP. El dueño pidió verificar la representación de “Todas las ciudades”, la selección exacta `['Cali']`, las ciudades bloqueadas, `__other__` y la concordancia de checkout con la validación del servidor. No autorizó cambiar la configuración ni fijar el requisito histórico de COD solo Cali.
+
+El inventario de cupones, combos y promociones reportó cero fixtures disponibles. El dueño pidió pruebas scratch que cubran límites, fechas, concurrencia, combos por producto/categoría, promociones programadas, popup y frecuencia `once_per_session`, sin dejar fixtures visibles en el catálogo comercial.
+
+En [PR #180, revisión independiente de Edge Functions](https://github.com/Baunsel21/variedades-jm-catalogo/pull/180#issuecomment-7536767202), el propietario reportó paridad desplegado–repositorio de cuatro Edge Functions y controles de secreto/firma. En [el comentario operativo de scheduler](https://github.com/Baunsel21/variedades-jm-catalogo/pull/180#issuecomment-7536930341), informó 1.440 ejecuciones exitosas por job en 24 horas; el reconciliador no encontró candidatos y Telegram estaba desactivado con outbox vacío. No constituye prueba de checkout PSE ni envío Telegram real.
+
+El [hallazgo de guardado del admin privado](https://github.com/Baunsel21/variedades-jm-catalogo/pull/180#issuecomment-7537050824) señala que PostgREST puede devolver cero filas sin error. La rama base #182 ya aplica `.select('id').maybeSingle()` a la edición de producto y a las dos escrituras de variantes. En esta continuación se amplió la regresión para exigir que un resultado no confirmado conserve ID, datos del formulario y modo edición.
+
+
+## Continuación de cierre: pruebas y bloqueos — 9 de diciembre de 2026
+
+### CORREGIDO
+
+La tienda Sandbox muestra juntos la tarifa nacional vigente y el umbral de envío gratis en la política, el ticker y el progreso del carrito. Se mantiene la excepción gratuita de Cali cuando no hay regla local activa. No se cambió la configuración ni el requisito de COD.
+
+Wompi Sandbox conserva en el ledger solicitudes históricas `started` sin intento/publicación y rechaza su replay. La solicitud `manual_recovery_required` sin intento sigue bloqueada. Se agregaron una migración exclusiva de Sandbox y una regresión SQL; ambas se ejecutaron únicamente dentro de PostgreSQL temporal local. No se aplicaron migraciones remotas.
+
+El guardado del admin privado solo limpia el formulario tras confirmar una fila. Si PostgREST devuelve cero filas, error RLS o una respuesta ambigua después de una escritura potencialmente aplicada, el editor conserva datos e ID de edición y no muestra éxito. La prueba cubre esos tres casos con respuestas simuladas.
+
+### PASS
+
+Pasaron las regresiones Node de COD/envíos, promociones y fixtures, confirmación de guardado del admin, seguridad de variantes, cotización Wompi Sandbox, cancelación por origen y los tests sintético, worker y configuración de Telegram. Los tests de Wompi/Telegram interceptan `fetch`; no contactan proveedores ni envían mensajes.
+
+Pasaron en bases temporales locales `run_cod_city_normalization_postgres17_scratch.sh`, `run_checkout_coupons_cedula_local.sh` (incluye concurrencia global y por cliente), `run_promotion_calendar_local.sh`, `run_storefront_city_shipping_local.sh` y `run_wompi_sandbox_reservation_600s_scratch.sh`. Los runners confirmaron su limpieza; el runner Wompi informa explícitamente que no conecta a Supabase ni a Wompi.
+
+`git diff --check` pasó. Las rutas de Producción `supabase/functions/wompi-create-checkout/index.ts`, `supabase/migrations/` y pruebas de Producción quedaron limpias contra HEAD.
+
+### FAIL
+
+Ninguna de las regresiones ejecutadas falló. Estos resultados no validan sesión autenticada, datos comerciales reales ni servicios externos.
+
+### PENDIENTE
+
+No se probó persistencia CRUD del admin contra Sandbox porque no hay sesión autenticada disponible. Tampoco se hicieron pagos Wompi/PSE de prueba, entrega real de Telegram, carga real en R2 ni prueba desde dispositivo Android. Requieren credenciales, destino autorizado o dispositivo de prueba; no se usaron secretos ni datos remotos.
+
+Las nueve migraciones históricas faltantes siguen bloqueando la reconciliación completa del historial. No se reconstruyeron por nombre. No se ejecutó DDL remoto ni se modificaron COD, inventario, pedidos, permisos o secretos.
+
+### Riesgo de cancelación Wompi
+
+La cancelación de un UUID inexistente en Sandbox crea una tombstone y una fila de auditoría. Esa escritura también protege la carrera legítima donde la cancelación llega antes del inicio del checkout. Se conservó este comportamiento porque no hay una mitigación segura sin validar autorización previa o contar con rate limiting confiable. El código equivalente de Producción permanece intacto y no se modificó.
+
+
+## Resultado final de esta continuación — 9 de diciembre de 2026
+
+### CORREGIDO
+
+Se corrigió el copy de tarifa nacional y envío gratis de Sandbox sin cambiar valores ni reglas. Se añadió el bloqueo de replay de solicitudes históricas Wompi sin intento/publicación y la prueba de estado manual de recuperación. Se endureció la prueba del admin privado para respuestas no confirmadas; el formulario mantiene la edición y no anuncia éxito. Se agregaron pruebas locales para COD/envíos, combos, promociones, popup y límites concurrentes.
+
+### PASS
+
+Pasaron nueve regresiones Node: COD/envíos, descuentos/promociones, confirmación admin, variantes, Wompi quote, cancelación Wompi por origen, dispatcher Telegram sintético, worker Telegram y configuración Telegram. También pasó `wompi_return_reload_policy_regression.mjs` después de actualizar la aserción del mensaje.
+
+Pasaron cinco runners PostgreSQL temporales: normalización COD, cupones/concurrencia, calendario promocional, reglas de envío y lifecycle/reservas Wompi. La regresión de aislamiento de migraciones también pasó localmente. `git diff --check`, `git show --check` y la comprobación de rutas de Producción quedaron en PASS. No hubo conexiones a Supabase/Wompi en los tests locales ni envío Telegram.
+
+El workflow [48249219740](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48249219740) terminó con sus tres checks en verde: `regressions`, `wompi-scratch` y `telegram-scratch`. Los runs anteriores `48248816263` y `48248996217` detectaron, respectivamente, una aserción de texto Wompi obsoleta y la ausencia de la nueva migración en el manifiesto pendiente. Se corrigieron en `a84977f` y `4b68a11`; el run final aprobó ambas pruebas.
+
+### Archivos modificados en esta continuación
+
+`sandbox/index.html`; `supabase/functions/wompi-create-checkout-sandbox/index.ts`; `supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261209070001_sandbox_wompi_historical_checkout_request_start_guard.sql`; `tests/cod_city_normalization_scratch_regression.sql`; `tests/coupons_concurrency_local_regression.sh`; `tests/coupons_regression.sql`; `tests/fixtures/issue179_coupon_concurrency_local_setup.sql`; `tests/fixtures/sandbox_pending_migrations.manifest`; `tests/issue179_discounts_local_fixtures_regression.mjs`; `tests/issue179_sandbox_cod_shipping_regression.mjs`; `tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs`; `tests/promotion_priority_regression.sql`; `tests/run_checkout_coupons_cedula_local.sh`; `tests/run_wompi_sandbox_reservation_600s_scratch.sh`; `tests/storefront_city_shipping_local_regression.sql`; `tests/wompi_historical_checkout_request_lifecycle_regression.sql`; `tests/wompi_return_reload_policy_regression.mjs`; `tests/wompi_sandbox_checkout_quote_integration_regression.mjs`.
+
+A la cabeza actual, el manifiesto Sandbox contiene nueve migraciones pendientes: dos históricas preexistentes y siete locales nuevas, incluida `20261209070001_sandbox_wompi_historical_checkout_request_start_guard.sql`. La nueva versión figura como pendiente y no se aplicó remotamente. Los nueve SQL históricos ausentes continúan sin reconstruirse.
+
+### FAIL
+
+No quedan fallos en las pruebas locales ni en el CI del head actual. La advertencia de GitHub Actions sobre acciones que aún apuntan a Node.js 20 no impidió los checks; el runner las ejecutó con Node.js 24.
+
+### PENDIENTE
+
+Falta una sesión autenticada de Sandbox para verificar CRUD y persistencia real del admin en Supabase. También faltan credenciales/destino de prueba para PSE y Telegram, un dispositivo Android autorizado y acceso R2 para validar cargas reales. El catálogo comercial Sandbox sigue sin productos aprobados; no se inventaron SKU ni precios. La reconciliación completa de migraciones requiere recuperar los nueve SQL originales ausentes.
+
+Se mantiene sin cambio el riesgo de tombstones al cancelar UUID Wompi inexistentes: protege cancel-before-start, y no hay mitigación segura sin autorización previa o rate limiting confiable. El código de Producción equivalente sigue intacto.
+
+### PR y alcance de publicación
+
+[PR #187](https://github.com/Baunsel21/variedades-jm-catalogo/pull/187) sigue abierta como Draft, basada en `sandbox/chatgpt-admin-save-confirmation-20261209`, con head `4b68a111d9cf16399044afde67e2d63b608c495e`, `mergeStateStatus: CLEAN` y tres checks aprobados. Los commits de esta continuación son `62e5e98`, `a84977f` y `4b68a11`, enviados como fast-forward a la misma rama existente.
+
+No se fusionó ni desplegó. La migración no se aplicó a distancia. `admin.html` de Producción y los paths de Producción se mantienen limpios contra HEAD. `dist/` y `PR177-private-sandbox-editor-review.md` se conservaron intactos y fuera de los commits; el informe permanece local.
+
+
+## Revisión exacta de PR y portabilidad selectiva — 9 de diciembre de 2026
+
+Revisión de solo lectura de [#180](https://github.com/Baunsel21/variedades-jm-catalogo/pull/180), [#181](https://github.com/Baunsel21/variedades-jm-catalogo/pull/181), [#182](https://github.com/Baunsel21/variedades-jm-catalogo/pull/182), [#187](https://github.com/Baunsel21/variedades-jm-catalogo/pull/187), [#191](https://github.com/Baunsel21/variedades-jm-catalogo/pull/191), [#193](https://github.com/Baunsel21/variedades-jm-catalogo/pull/193) y [#194](https://github.com/Baunsel21/variedades-jm-catalogo/pull/194), completada a las 11:40 UTC. No se fusionó ni desplegó ninguna PR.
+
+### Estado y ascendencia
+
+- **#180:** OPEN, Draft, CLEAN; head `4734e58391e1443375e7f3fada22a89e53c1a8bd`, base `sandbox/sirevya-phase-close-20261208` (`ab18b5c`). Los tres checks reportados terminaron SUCCESS.
+- **#181:** OPEN, Draft, CLEAN; head `bfc00f79759b451830f41f4e99dcb47533e8994b`, base #180. El rollup de checks está vacío; CLEAN no acredita CI.
+- **#182:** OPEN, Draft, CLEAN; head `732289970042f44c061d09df27b0e9642bc636d8`, base #181. El rollup de checks está vacío; falta la validación autenticada administrativa indicada por la PR.
+- **#187:** OPEN, Draft, CLEAN; head `4b68a111d9cf16399044afde67e2d63b608c495e`, base igual al head actual de #182; tiene 27 commits sobre esa base y tres checks SUCCESS (`regressions`, `wompi-scratch`, `telegram-scratch`). La ascendencia verificada es #180 → #181 → #182 → #187. Los cuatro commits supuestamente ausentes no requieren recuperación separada.
+- **#191:** OPEN, Draft, CLEAN; head `119973a773b6b7e395f5b6d861cb6b6d143eb624`, base `main` (`f04231c`). Build, regresiones comerciales, regresiones, Wompi scratch y Telegram scratch SUCCESS; deploy SEO SKIPPED.
+- **#193:** OPEN, no-Draft, CLEAN; head `d9b696a23efe60948b5cbbf33b6fddc7eb03f466`, base `main` (`809c60f`). Build SUCCESS en run `48246670382`; deploy SKIPPED.
+- **#194:** OPEN, no-Draft, CLEAN; head `282f21579f97b70d8b74b96b19d14d485596511a`, base `main` (`809c60f`). Build SUCCESS en run `48247012842`; deploy SKIPPED.
+
+Los tres archivos que el prompt pedía recuperar —`scripts/private_sandbox_admin_save_confirmation_patch.mjs`, `scripts/build_private_sandbox_admin.mjs` y `tests/private_sandbox_admin_variant_safety_regression.mjs`— existen en #187. El test de seguridad conserva el mismo blob que #182; los otros dos archivos evolucionaron en #187 y contienen verificaciones adicionales. No se deben sustituir por copias de #180/#182 ni volver a cherry-pickear #181/#182.
+
+### Integración sin merge
+
+Se portaron en el worktree de #187, por hunks probados contra las bases exactas, el guard de `controllerchange` y el ciclo de observadores de imágenes de #191, `offline.html`/`sw.js` y la regresión PWA de #194, y `scripts/generate_product_seo.mjs` con `tests/seo_prerender_regression.mjs` de #193. No se copiaron sus ramas completas ni registros de estado duplicados.
+
+La identidad PWA queda alineada con `#7b1730`; el acento antiguo `#e7193f` se retira de `offline.html`. El worker usa `sirevya-shell-v2`, elimina la caché v1, conserva HTML network-first y no intercepta checkout, POST ni rutas externas. La recarga por cambio de worker omite la primera asignación y se aplaza durante checkout, confirmación de pedido o pestaña oculta. #193 genera rutas canónicas de categorías y JSON-LD; usa `get_public_catalog_readonly` y falla de forma cerrada si esa RPC no existe.
+
+### Pruebas de navegador y bloqueo de catálogo
+
+Playwright ejecutó la vista DEMO aislada en 360×800, 375×812, 390×844, 412×915, 430×932, 1280×800, 1440×900 y 1920×1080. PASS: no hubo desbordamiento horizontal del documento, errores HTTP, errores de consola ni llamadas externas. En los cinco tamaños móviles el carrusel desplazable permitió mostrar y activar «Conjuntos»; el primer detector que marcó esa tarjeta fuera del viewport fue una falsa alarma, no un defecto.
+
+Se revisó el preview comercial `4182` en móvil y escritorio con escrituras y destinos externos bloqueados. Nueve RPC públicas verificadas localmente como funciones `STABLE`/solo lectura respondieron; ninguna mutación fue permitida. Se bloqueó `get_public_catalog` y su derivada `get_public_product_commercial_attributes`: la migración local `supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261120045201_restore_get_public_catalog_20261119190000.sql` ejecuta `PERFORM public.cleanup_inventory_reservations()` en el getter público. Así que esta página no es estrictamente `page.read` sin revisar y separar primero ese efecto. El preview no expuso SKU sintéticos ni tarjetas falsas y mantuvo el ancho del viewport, pero el catálogo queda sin verificar y muestra su estado de error cuando se bloquea esa RPC.
+
+Capturas nuevas: [DEMO móvil 360×800](/home/ubuntu/screenshots/sirevya_demo_current_360x800_20261209.png), [DEMO escritorio 1440×900](/home/ubuntu/screenshots/sirevya_demo_current_1440x900_20261209.png), [comercial móvil 360×800](/home/ubuntu/screenshots/sirevya_commercial_safe_read_360x800_20261209.png) y [comercial escritorio 1440×900](/home/ubuntu/screenshots/sirevya_commercial_safe_read_1440x900_20261209.png). Las dos capturas comerciales documentan el preview con catálogo deliberadamente bloqueado, no son una validación de productos cargados.
+
+### Resultado de pruebas parciales de la integración
+
+PASS: `tests/catalog_lazy_image_observer_lifecycle_regression.mjs`, `tests/pwa_shell_cache_regression.mjs`, `tests/seo_prerender_regression.mjs` y `git diff --check`. FAIL temporal: `tests/pwa_shell_regression.mjs` conserva expectativas de main sobre el tema `#e7193f` y caché v1; se actualizarán a #187/#194 (`#7b1730` y v2) antes de la siguiente ejecución. Los parches aún no se han comprometido ni enviado. `dist/` y `PR177-private-sandbox-editor-review.md` permanecen intactos y fuera de seguimiento.
+
+
+## Validación local de la integración seleccionada — 9 de diciembre de 2026
+
+**IMPLEMENTADA Y PROBADA:** El shell PWA usa el color rubí `#7b1730`, la caché `sirevya-shell-v2` y elimina v1. La regresión verifica navegación network-first, fallback offline y exclusión de checkout, POST y destinos externos. La página offline permite reintentar y no presenta datos comerciales guardados como vigentes.
+
+**IMPLEMENTADA Y PROBADA:** El cambio de controller no recarga la primera toma de control ni interrumpe checkout, confirmación de pedido o una pestaña oculta. Se recarga una vez en un punto seguro. El observador de imágenes diferidas se libera al sustituir tarjetas y al terminar la carga.
+
+**PARCIAL:** El generador crea landings de categorías con enlaces, canonical, metadatos, JSON-LD y sitemap. Las pruebas locales cubren categorías inválidas, límites, navegación HTTP local y cierre seguro ante RPC 404. La ejecución con catálogo real está bloqueada: el árbol no contiene `get_public_catalog_readonly`; no se sustituye por `get_public_catalog`, cuya definición conocida limpia reservas.
+
+**PASS:** `node tests/pwa_shell_regression.mjs`, `node tests/pwa_shell_cache_regression.mjs`, `node tests/catalog_lazy_image_observer_lifecycle_regression.mjs`, `node tests/seo_prerender_regression.mjs`, `node --check` de los cinco módulos JavaScript afectados, `git diff --check` y parseo del workflow YAML. El fallo temporal sobre tema y caché se corrigió alineando el test con `#7b1730` y v2.
+
+**PENDIENTE:** CI remoto para el nuevo commit aún no empezó. La consulta previa confirmó #187 OPEN, Draft, CLEAN, con tres checks aprobados en `4b68a111d9cf16399044afde67e2d63b608c495e`. El commit se limitará a código, pruebas, workflow e informe. `dist/` y `PR177-private-sandbox-editor-review.md` quedan fuera del stage.

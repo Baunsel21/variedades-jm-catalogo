@@ -24,6 +24,13 @@ on:
       - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
       - 'index.html'
+      - 'offline.html'
+      - 'sw.js'
+      - 'scripts/generate_product_seo.mjs'
+      - 'tests/pwa_shell_regression.mjs'
+      - 'tests/pwa_shell_cache_regression.mjs'
+      - 'tests/catalog_lazy_image_observer_lifecycle_regression.mjs'
+      - 'tests/seo_prerender_regression.mjs'
       - 'manifest.webmanifest'
       - 'sirevya-official-finish.css'
       - 'sirevya-official-homepage.js'
@@ -124,6 +131,13 @@ on:
       - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
       - 'index.html'
+      - 'offline.html'
+      - 'sw.js'
+      - 'scripts/generate_product_seo.mjs'
+      - 'tests/pwa_shell_regression.mjs'
+      - 'tests/pwa_shell_cache_regression.mjs'
+      - 'tests/catalog_lazy_image_observer_lifecycle_regression.mjs'
+      - 'tests/seo_prerender_regression.mjs'
       - 'manifest.webmanifest'
       - 'sirevya-official-finish.css'
       - 'sirevya-official-homepage.js'
@@ -224,6 +238,12 @@ jobs:
           node-version: '22'
       - name: Catalog navigation history
         run: node tests/catalog_navigation_history_regression.mjs
+      - name: PWA shell, image observer, and SEO regressions
+        run: |
+          node tests/pwa_shell_regression.mjs
+          node tests/pwa_shell_cache_regression.mjs
+          node tests/catalog_lazy_image_observer_lifecycle_regression.mjs
+          node tests/seo_prerender_regression.mjs
       - name: Wompi expiration-time signature contract
         run: node tests/wompi_checkout_expiration_signature_contract_regression.mjs
       - name: Wompi return and reload policy

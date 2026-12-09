@@ -1,28 +1,95 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-CO">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#e7193f">
+  <meta name="theme-color" content="#7b1730">
   <meta name="robots" content="noindex,follow">
   <title>Sin conexión · Sirevya</title>
   <style>
-    :root { color-scheme: dark; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: #050505; color: #fff; }
+    :root {
+      color-scheme: light;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      color: #2b2830;
+      background: #fbf7f8;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
     * { box-sizing: border-box; }
-    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 50% 0, #240711, #050505 68%); }
-    main { width: min(100%, 520px); padding: 32px 26px; border: 1px solid rgba(231,25,63,.55); border-radius: 22px; background: #0d0d0f; text-align: center; box-shadow: 0 20px 70px rgba(0,0,0,.35); }
-    img { width: 104px; height: 104px; object-fit: contain; background: #fff; border-radius: 18px; }
-    h1 { margin: 22px 0 10px; font-size: clamp(1.65rem, 6vw, 2.25rem); }
-    p { margin: 10px 0; color: #d0d0d4; line-height: 1.6; }
-    .notice { margin-top: 20px; padding: 12px 14px; border-radius: 12px; background: #1a1114; border: 1px solid #51303a; color: #f1d9df; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: linear-gradient(145deg, #fffafb, #f6e9ee);
+    }
+    main {
+      width: min(100%, 520px);
+      padding: clamp(28px, 7vw, 44px);
+      border: 1px solid #ead9e0;
+      border-radius: 24px;
+      background: #fff;
+      text-align: center;
+      box-shadow: 0 18px 54px rgba(83, 25, 48, .09);
+    }
+    img {
+      width: 88px;
+      height: 88px;
+      object-fit: contain;
+      border-radius: 18px;
+      background: #fff;
+    }
+    h1 {
+      margin: 22px 0 10px;
+      color: #7b1730;
+      font: 600 clamp(1.7rem, 6vw, 2.25rem)/1.15 Georgia, serif;
+    }
+    p { margin: 10px 0; color: #625961; line-height: 1.65; }
+    .notice {
+      margin-top: 22px;
+      padding: 14px 16px;
+      border: 1px solid #ead9e0;
+      border-radius: 14px;
+      background: #fbf4f6;
+      color: #55434a;
+      font-size: .94rem;
+    }
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      margin-top: 22px;
+      padding: 12px 22px;
+      border: 1px solid #7b1730;
+      border-radius: 12px;
+      background: #7b1730;
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: #651228; }
+    button:focus-visible {
+      outline: 3px solid #bd7890;
+      outline-offset: 3px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
   </style>
 </head>
 <body>
   <main>
-    <img src="/assets/pwa/icon-192.png" width="104" height="104" alt="Sirevya">
+    <img src="/assets/pwa/icon-192.png" width="88" height="88" alt="Sirevya">
     <h1>Estás sin conexión</h1>
     <p>La tienda necesita conexión para consultar información vigente.</p>
-    <p class="notice">No mostramos inventario, precios ni tarifas guardados como si fueran actuales. Cuando recuperes la conexión, actualiza esta página.</p>
+    <p class="notice">No mostramos inventario, precios ni tarifas guardados como si fueran actuales. Cuando recuperes la conexión, vuelve a intentarlo.</p>
+    <button type="button" id="retry">Intentar de nuevo</button>
   </main>
+  <script>
+    document.getElementById('retry')?.addEventListener('click', () => window.location.reload());
+  </script>
 </body>
 </html>
