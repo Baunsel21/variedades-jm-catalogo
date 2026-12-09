@@ -82,7 +82,10 @@
 
   function safeHttpsUrl(value) {
     const raw = String(value ?? '').trim();
-    if (isLocalHomepagePreview() && raw.startsWith('/') && !raw.startsWith('//')) {
+    const isolatedFixtureImage = window.__SIREVYA_SYNTHETIC_QA === true
+      && /^\/sandbox\/(?:qa|diseno)\/(?:index\.html)?$/.test(window.location.pathname || '')
+      && /^https?:\/\//i.test(raw);
+    if ((isLocalHomepagePreview() && raw.startsWith('/') && !raw.startsWith('//')) || isolatedFixtureImage) {
       try {
         const local = new URL(raw, window.location.href);
         if (local.origin === window.location.origin && local.username === '' && local.password === '') return local.href;
@@ -241,11 +244,12 @@
       && typeof window.matchMedia === 'function'
       && window.matchMedia('(max-width: 760px)').matches;
     const poster = isMobileViewport ? mobileImage || desktopImage : desktopImage || mobileImage;
+    const imageFallback = desktopImage || mobileImage;
     const videoType = /\.webm$/i.test(new URL(videoUrl || 'https://invalid.example/video.mp4').pathname) ? 'video/webm' : 'video/mp4';
     const picture = videoUrl
       ? `<video class="homepage-slide-video" data-homepage-video="true" muted loop playsinline preload="none"${poster ? ` poster="${html(poster)}"` : ''} aria-hidden="true"><source src="${html(videoUrl)}" type="${videoType}"></video>`
-      : desktopImage
-      ? `<picture>${mobileImage && mobileImage !== desktopImage ? `<source media="(max-width: 760px)" srcset="${html(mobileImage)}">` : ''}<img class="homepage-slide-image" data-homepage-fallback="hero" src="${html(desktopImage)}" alt="${html(alt)}" loading="${loading}" decoding="async"${priority}></picture>`
+      : imageFallback
+      ? `<picture>${desktopImage && mobileImage && mobileImage !== desktopImage ? `<source media="(max-width: 760px)" srcset="${html(mobileImage)}">` : ''}<img class="homepage-slide-image" data-homepage-fallback="hero" src="${html(imageFallback)}" alt="${html(alt)}" loading="${loading}" decoding="async"${priority}></picture>`
       : '';
     const action = bannerActionMarkup(banner);
     return `<article class="homepage-slide${index === 0 ? ' is-active' : ''}" data-home-slide="${index}" role="group" aria-roledescription="slide" aria-label="${index + 1} de ${count}" aria-hidden="${index === 0 ? 'false' : 'true'}"${index === 0 ? '' : ' hidden'}>${picture}<div class="homepage-slide-shade" aria-hidden="true"></div><div class="homepage-slide-copy">${title ? `<h2>${html(title)}</h2>` : ''}${subtitle ? `<p>${html(subtitle)}</p>` : ''}${action}</div></article>`;
@@ -530,12 +534,9 @@
     const region = node('homepageFeaturedCategories');
     const grid = node('homepageCategoryTiles');
     if (!region || !grid) return;
-    const categoryKey = (value) => String(value ?? '').trim().normalize('NFC').toLocaleLowerCase('es-CO');
-    const commercialCategoryNames = new Set(homepageCatalogProducts()
-      .filter(isCommercialHomepageProduct)
-      .map((product) => categoryKey(product?.category))
-      .filter(Boolean));
-    const categories = homepageConfig.categories.filter((category) => category.active === true && category.is_featured === true && String(category.category_name ?? '').trim() && String(category.display_name ?? '').trim() && commercialCategoryNames.has(categoryKey(category.category_name)));
+    // A configured collection is navigation, not a claim about inventory. Keep it
+    // visible even when its catalog is empty; the administrator controls order.
+    const categories = homepageConfig.categories.filter((category) => category.active === true && category.is_featured === true && String(category.category_name ?? '').trim() && String(category.display_name ?? '').trim());
     const signature = JSON.stringify(categories.map((category) => [category.category_id, category.category_name, category.display_name, category.image_url, category.alt_text, category.sort_order]));
     if (signature === categorySignature) return;
     categorySignature = signature;
@@ -582,9 +583,8 @@
     const image = Array.isArray(images) ? images.map(safeHttpsUrl).find(Boolean) || '' : '';
     const name = String(product?.name ?? '').trim();
     const price = editorialProductPriceMarkup(product);
-    const badges = typeof productCommercialBadgeMarkup === 'function' ? productCommercialBadgeMarkup(product) : '';
     const stock = typeof productStockTotal === 'function' ? productStockTotal(product) : 0;
-    return { id: String(product?.id ?? ''), name, image, price, badges, stock };
+    return { id: String(product?.id ?? ''), name, image, price, stock };
   }
 
   function editorialProductPriceMarkup(product) {
@@ -608,7 +608,7 @@
     const media = data.image
       ? `<img src="${html(data.image)}" alt="${html(data.name)}" data-homepage-fallback="product" loading="lazy" decoding="async">`
       : `<span class="homepage-product-no-image" role="img" aria-label="Fotografía pendiente: ${html(data.name)}">Imagen pendiente</span>`;
-    return `<article class="homepage-product-card"><button type="button" class="homepage-product-open" data-home-product-id="${html(data.id)}" aria-label="Ver detalles de ${html(data.name)}"><span class="homepage-product-media">${media}</span><span class="homepage-product-name">${html(data.name)}</span>${data.badges}<span class="homepage-product-price">${data.price}</span></button></article>`;
+    return `<article class="homepage-product-card"><button type="button" class="homepage-product-open" data-home-product-id="${html(data.id)}" aria-label="Ver detalles de ${html(data.name)}"><span class="homepage-product-media">${media}</span><span class="homepage-product-name">${html(data.name)}</span><span class="homepage-product-price">${data.price}</span></button></article>`;
   }
 
   function sectionFilterStatusNodes() {
