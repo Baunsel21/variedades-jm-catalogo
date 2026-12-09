@@ -7,6 +7,7 @@ on:
       - assist/sirevya-catalog-admin-toolkit-20261208
       - assist/sirevya-admin-health-hardening-20261209
       - assist/sirevya-admin-health-hardening-20261209-rebased
+      - assist/sirevya-admin-health-hardening-20261209-current
     paths:
       - 'docs/SIREVYA_CATALOG_ADMIN_TOOLKIT_20261208.md'
       - 'sandbox/catalog-price-filter.js'
