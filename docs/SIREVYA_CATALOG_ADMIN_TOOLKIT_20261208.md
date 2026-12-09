@@ -185,3 +185,11 @@ El adaptador Sandbox del filtro COP valida ahora tanto `sale_price` como el prec
 - El botón «Revisar producto» encapsula la excepción que pueda lanzar el callback del editor anfitrión; una navegación fallida no interrumpe el panel ni el resto de la vista.
 
 **CI:** GitHub Actions run #48314612394 — SUCCESS (sintaxis, filtro COP, salud read-only, integración autenticada y recuperación de recursos).
+
+
+### Exportación local de incidencias a CSV
+El panel de salud incorpora el control **Exportar CSV**, que descarga las incidencias del filtro seleccionado para su revisión en hojas de cálculo. El archivo incluye nombre, referencia/SKU, descripción, código de incidencia y severidad; no exporta URLs de medios ni datos internos de sesión.
+
+La serialización aplica comillas CSV, duplicación de comillas internas, CRLF y BOM UTF-8. Los valores que podrían interpretarse como fórmulas de hoja de cálculo (incluidos prefijos precedidos por espacios o controles) se neutralizan con apóstrofo. La descarga usa Blob y una URL temporal del navegador, que se revoca después; no hace llamadas de red, no consulta Supabase y no escribe datos.
+
+Se añadió `tests/admin_catalog_health_csv_export_regression.mjs` para comprobar BOM, encabezados incluso con catálogo vacío, CRLF, comillas/saltos de línea, neutralización de fórmulas, filtrado y contrato read-only. El control tiene estilos accesibles de foco/estado deshabilitado.
