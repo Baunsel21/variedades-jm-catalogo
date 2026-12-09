@@ -12,6 +12,7 @@ on:
       - 'robots.txt'
       - 'scripts/generate_product_seo.mjs'
       - 'tests/seo_prerender_regression.mjs'
+      - 'tests/storefront_no_product_favorites_regression.mjs'
       - 'tests/seo_pages_deploy_workflow_regression.mjs'
       - 'tests/fixtures/seo_public_catalog.json'
       - '.github/workflows/seo-pages.yml'
@@ -52,6 +53,8 @@ jobs:
           node-version: '22'
       - name: Verify Pages deployment is manual and main-only
         run: node tests/seo_pages_deploy_workflow_regression.mjs
+      - name: Verify official product cards have no favorites controls
+        run: node tests/storefront_no_product_favorites_regression.mjs
       - name: Build fixture pages for pull-request checks
         if: github.event_name == 'pull_request'
         run: node scripts/generate_product_seo.mjs --out-dir _site --fixture tests/fixtures/seo_public_catalog.json
