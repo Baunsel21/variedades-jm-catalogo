@@ -192,3 +192,7 @@ La lectura del inventario de cuentas/proyectos Pages respondió `403 insufficien
 - **PENDIENTE:** Cloudflare deniega el inventario Pages con `403 insufficient_scope` (falta `page.read`). No se pudo confirmar un proyecto Pages comercial dedicado ni un nuevo enlace estable. El enlace conocido `https://sirevya.com.co/sandbox/` apunta a contenido anterior; `sandbox-preview.sirevya-sandbox-preview.pages.dev` sigue siendo Preview DEMO y no sustituye la tienda comercial. El catálogo Sandbox solo ofrece los dos SKU de prueba excluidos del storefront.
 
 GitHub confirmó que PR #187 sigue `OPEN` y `Draft`, base `sandbox/chatgpt-admin-save-confirmation-20261209`, cabeza remota/local `db582d93e6d227b2ac69ca276e1895abe7849c89`; no se reportaron checks. En esta verificación los cambios nuevos aún estaban locales, sin stage ni commit. No se desplegó, fusionó, publicó el admin, ejecutó pagos ni modificó datos remotos.
+
+## PR #187 después del push — 9 de diciembre de 2026
+
+El commit `0f2047fe974a2d1fb5f970a036f1cd69cde6bd36` quedó publicado en `sandbox/sirevya-issue179-closeout-20261209`. GitHub confirmó que la PR #187 sigue abierta como Draft, basada en `sandbox/chatgpt-admin-save-confirmation-20261209`, con ese mismo SHA como head. `gh pr checks` no reporta checks configurados para esta rama. El árbol rastreado quedó limpio y alineado con `origin`; `dist/` y `PR177-private-sandbox-editor-review.md` siguen intactos y sin seguimiento. No hubo merge, despliegue ni cambio en Producción.
