@@ -192,4 +192,4 @@ El panel de salud incorpora el control **Exportar CSV**, que descarga las incide
 
 La serialización aplica comillas CSV, duplicación de comillas internas, CRLF y BOM UTF-8. Los valores que podrían interpretarse como fórmulas de hoja de cálculo (incluidos prefijos precedidos por espacios o controles) se neutralizan con apóstrofo. La descarga usa Blob y una URL temporal del navegador, que se revoca después; no hace llamadas de red, no consulta Supabase y no escribe datos.
 
-Se añadió `tests/admin_catalog_health_csv_export_regression.mjs` para comprobar BOM, encabezados incluso con catálogo vacío, CRLF, comillas/saltos de línea, neutralización de fórmulas, filtrado y contrato read-only. El control tiene estilos accesibles de foco/estado deshabilitado.
+Se añadió `tests/admin_catalog_health_csv_export_regression.mjs` para comprobar BOM, encabezados incluso con catálogo vacío, CRLF, comillas/saltos de línea, neutralización de fórmulas, filtrado y contrato read-only. El control tiene estilos accesibles de foco/estado deshabilitado y un mensaje `aria-live` que confirma la generación o explica por qué no pudo descargarse.
