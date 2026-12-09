@@ -42,6 +42,8 @@ const categoryPage = renderCategoryPage('Prueba sintética', fixture);
 assert.match(categoryPage, /<title>Prueba sintética \| Moda femenina en Sirevya<\/title>/);
 assert.match(categoryPage, /rel="canonical" href="https:\/\/sirevya\.com\.co\/categorias\/prueba-sintetica\/"/);
 assert.match(categoryPage, /2 productos en esta categoría/);
+assert.match(categoryPage, /\.card a:focus-visible/,
+  'Category landing links must expose a visible keyboard focus indicator');
 assert.match(categoryPage, /href="\/productos\/11111111-1111-4111-8111-111111111111\/"/);
 assert.match(categoryPage, /href="\/productos\/22222222-2222-4222-8222-222222222222\/"/);
 assert.match(categoryPage, /Producto sin imagen/);
@@ -153,6 +155,10 @@ assert.ok(descriptionText && descriptionText.length >= 50 && descriptionText.len
 assert.match(rendered, /<meta name="robots" content="index,follow,max-image-preview:large">/);
 assert.match(rendered, new RegExp(`<link rel="canonical" href="https://sirevya\\.com\\.co/productos/${firstId}/">`));
 assert.match(rendered, /<meta property="og:type" content="product">/);
+assert.match(rendered, /--blush:#f8eef1/,
+  'Product landing palette must follow Sirevya ruby and blush brand colors');
+assert.match(rendered, /\.button:focus-visible/,
+  'Product landing actions must expose a visible keyboard focus indicator');
 assert.match(rendered, /<meta property="product:price:currency" content="COP">/);
 assert.match(rendered, /<p class="category"><a href="\/categorias\/prueba-sintetica\/">Prueba sintética<\/a><\/p>/,
   'Product detail pages must link visitors and crawlers to the matching category landing page');
