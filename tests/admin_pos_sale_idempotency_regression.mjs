@@ -27,16 +27,21 @@ const helpers = privateAdmin.slice(helperStart, helperEnd);
 const storage = Object.create(null);
 let randomCounter = 0;
 function makeContext({ userId = 'admin-user', failStorage = false, uuidAvailable = true } = {}) {
-  return vm.createContext({
+  const context = vm.createContext({
     adminSessionUserId: userId,
-    sessionStorage: {
-      getItem(key) { return Object.prototype.hasOwnProperty.call(storage, key) ? storage[key] : null; },
-      setItem(key, value) { if (failStorage) throw new Error('quota'); storage[key] = String(value); },
-      removeItem(key) { if (failStorage) throw new Error('quota'); delete storage[key]; }
-    },
-    crypto: uuidAvailable ? { randomUUID() { randomCounter += 1; return '123e4567-e89b-42d3-a456-' + String(randomCounter).padStart(12,'0'); } } : undefined,
     console: { warn() {} }
   });
+  // Install browser shims after context creation so Node's optional Web Storage
+  // globals cannot shadow the deterministic test doubles on hosted runners.
+  context.sessionStorage = {
+    getItem(key) { return Object.prototype.hasOwnProperty.call(storage, key) ? storage[key] : null; },
+    setItem(key, value) { if (failStorage) throw new Error('quota'); storage[key] = String(value); },
+    removeItem(key) { if (failStorage) throw new Error('quota'); delete storage[key]; }
+  };
+  context.crypto = uuidAvailable
+    ? { randomUUID() { randomCounter += 1; return '123e4567-e89b-42d3-a456-' + String(randomCounter).padStart(12,'0'); } }
+    : undefined;
+  return context;
 }
 
 const payload = {
