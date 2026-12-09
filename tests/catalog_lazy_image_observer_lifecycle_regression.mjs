@@ -50,6 +50,7 @@ const runtime = makeContext(images);
 runtime.context.activateCatalogLazyImages();
 assert.equal(runtime.observers.length, 1);
 const oldObserver = runtime.observers[0];
+const detachedImages = [...images.current];
 assert.equal(oldObserver.targets.size, 2);
 assert.equal(oldObserver.disconnected, false);
 
@@ -58,6 +59,9 @@ images.current = [makeImage('/img/new.webp')];
 runtime.context.activateCatalogLazyImages();
 assert.equal(oldObserver.disconnected, true, 'previous observer must disconnect on rerender');
 assert.equal(oldObserver.targets.size, 0, 'detached card images must no longer be retained');
+oldObserver.callback(detachedImages.map(target => ({ isIntersecting: true, target })), oldObserver);
+assert.deepEqual(detachedImages.map(image => image.src), ['', ''],
+  'a late callback from a disconnected observer must not load detached product images');
 assert.equal(runtime.observers.length, 2);
 const activeObserver = runtime.observers[1];
 assert.equal(activeObserver.targets.size, 1);
