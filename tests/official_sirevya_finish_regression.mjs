@@ -64,5 +64,15 @@ assert.match(storefrontCss, /@media \(max-width: 760px\)/,
   'Storefront finishing layer must include mobile layout');
 assert.match(storefrontCss, /prefers-reduced-motion/,
   'Storefront finishing layer must respect reduced motion');
+assert.match(storefrontCss, /--sirevya-control-border:/,
+  'Storefront controls use the shared Ruby/blush control palette');
+assert.match(storefrontCss, /:where\(button, a, input, select, textarea\):focus-visible/,
+  'Keyboard focus remains visible across interactive storefront controls');
+assert.match(storefrontCss, /\.catalogSearchRow input[\s\S]*?min-height: 42px/,
+  'Search and filter controls keep a usable desktop hit area');
+assert.match(storefrontCss, /\.buy:hover[\s\S]*?\.cartSend:hover/,
+  'Existing purchase and checkout controls receive consistent hover states');
+assert.match(storefrontCss, /#grid \.card \.catalogCardTitle \{ margin: 0 !important; padding: 0 !important; \}/,
+  'Catalog product titles and prices remain visually grouped');
 
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, and mobile Ruby/Blush theme.');

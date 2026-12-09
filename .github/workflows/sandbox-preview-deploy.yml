@@ -7,6 +7,7 @@ on:
       - integrate/sirevya-unified-closure-20261203
       - assist/sirevya-homepage-admin-layout-preview-20261206
       - assist/sirevya-isolated-preview-build-20261208
+      - sandbox/chatgpt-admin-save-confirmation-20261209
     paths:
       - 'sandbox/**'
       - 'scripts/build_sandbox_preview.mjs'
@@ -17,6 +18,7 @@ on:
     branches:
       - assist/sirevya-functional-hardening-20261208
       - assist/sirevya-isolated-preview-build-20261208
+      - sandbox/sirevya-issue179-closeout-20261209
     paths:
       - 'sandbox/**'
       - 'scripts/build_sandbox_preview.mjs'
@@ -60,7 +62,7 @@ jobs:
           retention-days: 7
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/assist/sirevya-isolated-preview-build-20261208'
+    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/assist/sirevya-isolated-preview-build-20261208' || github.ref == 'refs/heads/sandbox/sirevya-issue179-closeout-20261209')
     needs: build
     runs-on: ubuntu-latest
     environment: sandbox-preview

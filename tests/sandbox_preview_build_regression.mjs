@@ -10,6 +10,7 @@ const index = read('index.html');
 const manifest = JSON.parse(read('manifest.webmanifest'));
 const previewBuilder = fs.readFileSync('scripts/build_sandbox_preview.mjs', 'utf8');
 const commerceBuilder = fs.readFileSync('scripts/build_sandbox_commerce.mjs', 'utf8');
+const previewWorkflow = fs.readFileSync('.github/workflows/sandbox-preview-deploy.yml', 'utf8');
 const homepageJs = read('storefront-homepage.js');
 const homepageCss = read('storefront-homepage.css');
 const unifiedCss = read('storefront-unified-experience.css');
@@ -44,6 +45,17 @@ assert.doesNotMatch(commerceBuilder, /sirevya_preview_demo_catalog|storefront-re
   'the connected Sandbox commerce builder must not copy or inject the offline demo fixture or enhancer');
 assert.match(previewBuilder, /tests['"], ['"]fixtures['"], ['"]sirevya_preview_demo_catalog\.json/,
   'only the offline Preview builder reads the synthetic catalog fixture');
+assert.match(previewWorkflow, /- sandbox\/chatgpt-admin-save-confirmation-20261209/,
+  'the PR #187 base branch can build an isolated preview artifact');
+assert.match(previewWorkflow, /- sandbox\/sirevya-issue179-closeout-20261209/,
+  'the current PR #187 head can build an isolated preview artifact');
+assert.match(previewWorkflow, /if: github\.event_name == 'workflow_dispatch' && \(github\.ref == 'refs\/heads\/assist\/sirevya-isolated-preview-build-20261208' \|\| github\.ref == 'refs\/heads\/sandbox\/sirevya-issue179-closeout-20261209'\)/,
+  'deployment is manual and limited to the two explicitly approved preview source branches');
+assert.match(previewWorkflow, /environment: sandbox-preview/);
+assert.match(previewWorkflow, /command: pages deploy dist\/sandbox-preview --project-name sirevya-sandbox-preview --branch sandbox-preview/,
+  'manual deployment targets only the dedicated Sandbox Pages project and stable preview branch');
+assert.match(previewWorkflow, /CLOUDFLARE_API_TOKEN[\s\S]*?CLOUDFLARE_ACCOUNT_ID/,
+  'deployment fails closed when either scoped Cloudflare secret is missing');
 assert.equal(exists('catalog-price-filter.js'), true);
 assert.equal(exists('catalog-price-filter.css'), true);
 assert.equal(exists('catalog-price-filter-integration.js'), true);

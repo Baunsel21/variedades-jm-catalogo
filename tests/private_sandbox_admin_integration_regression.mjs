@@ -110,6 +110,16 @@ assert.match(recoveryPanel, /is_store_admin|rpc\('is_store_admin'\)/,
   'the archived recovery tool must retain the Sandbox admin verification');
 assert.match(recoveryPanel, /SOLO SANDBOX/);
 assert.match(referenceCss, /body\.sirevya-admin-reference-legacy/);
+assert.match(referenceCss, /--admin-focus:/,
+  'the private admin theme includes a visible keyboard-focus token');
+assert.match(referenceCss, /\.sidebar\s*\{[\s\S]*?linear-gradient\(180deg,#35101d/,
+  'the isolated admin bundle applies the Ruby sidebar treatment');
+assert.match(referenceCss, /\.navbtn\.active\s*\{/,
+  'the private navigation has an explicit active state');
+assert.match(referenceCss, /:where\(input,select,textarea\):focus-visible/,
+  'private admin fields retain visible keyboard focus');
+assert.match(referenceCss, /prefers-reduced-motion/,
+  'private admin transitions respect reduced-motion preferences');
 
 for (const [name, text] of [
   ['admin.html', privateAdmin],
