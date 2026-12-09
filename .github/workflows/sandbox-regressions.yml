@@ -94,6 +94,7 @@ on:
       - 'tests/run_telegram_outbox_local.sh'
       - 'tests/run_wompi_request_cancellation_scratch.sh'
       - 'tests/storefront_city_shipping_local_regression.sql'
+      - 'tests/storefront_shipping_city_hint_ui_regression.mjs'
       - 'tests/sandbox_storefront_rpc_restore_regression.sql'
       - 'tests/telegram_admin_ui_regression.mjs'
       - 'tests/telegram_dispatch_deploy_config_regression.mjs'
@@ -209,6 +210,7 @@ on:
       - 'tests/run_telegram_outbox_local.sh'
       - 'tests/run_wompi_request_cancellation_scratch.sh'
       - 'tests/storefront_city_shipping_local_regression.sql'
+      - 'tests/storefront_shipping_city_hint_ui_regression.mjs'
       - 'tests/sandbox_storefront_rpc_restore_regression.sql'
       - 'tests/telegram_admin_ui_regression.mjs'
       - 'tests/telegram_dispatch_deploy_config_regression.mjs'
@@ -256,6 +258,8 @@ jobs:
         run: node tests/catalog_navigation_history_regression.mjs
       - name: Cart restore reconciliation and quantity controls
         run: node tests/cart_restore_reconciliation_regression.mjs
+      - name: Storefront shipping city hint regression
+        run: node tests/storefront_shipping_city_hint_ui_regression.mjs
       - name: Sandbox read-only catalog GET transport
         run: node tests/catalog_readonly_rpc_transport_regression.mjs
       - name: PWA shell, image observer, and SEO regressions

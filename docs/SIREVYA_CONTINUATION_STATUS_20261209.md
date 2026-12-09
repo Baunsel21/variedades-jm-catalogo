@@ -870,3 +870,16 @@ No se generaron capturas nuevas porque el cambio afecta la elegibilidad de ident
 **PASS CI:** El run [48340857303](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48340857303), ejecutado sobre `3cf18726db492d0faf4d20b910f22eb0808689e5`, terminó SUCCESS. `regressions`, `wompi-scratch` y `telegram-scratch` pasaron.
 
 **PASS PR:** La consulta posterior confirma #187 OPEN, Draft y CLEAN, con `3cf1872` como head. No se consultó ni modificó Supabase/R2 y no hubo despliegue, fusión ni cambios en Producción.
+
+
+## Cobertura CI de la guía de envío por ciudad — 9 de diciembre de 2026
+
+**CORREGIDO:** El workflow `sandbox-regressions.yml` ahora activa CI cuando cambia `tests/storefront_shipping_city_hint_ui_regression.mjs` y ejecuta la prueba en el job `regressions`. Se añadieron las rutas para PR y push a `main`.
+
+**PASS local:** Pasó `node tests/storefront_shipping_city_hint_ui_regression.mjs`. La prueba comprueba `role="status"`, la asociación por `aria-describedby`, los mensajes para Cali y otras ciudades y la ausencia de red o persistencia. PyYAML confirmó las dos listas de rutas y el paso del workflow; `git diff --check` pasó.
+
+**PASS CI previo:** El commit documental `b5228aea91d23c29e870520b95f0aa0c8a802a02` pasó el run [48341272177](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48341272177). La nueva integración de la prueba se verificará sobre el próximo SHA.
+
+**Límite de evidencia:** La regresión ejecuta funciones en una VM con stubs y verifica el contrato del mensaje. No es E2E de navegador, no consulta la tarifa vigente ni verifica persistencia. No se modificó `index.html` ni se hicieron llamadas externas.
+
+**PENDIENTE CI:** La incorporación al workflow está local y se comprobará después del push fast-forward a #187.
