@@ -1,6 +1,6 @@
 # Continuación de Sirevya basada en PR #180 — 9 de diciembre de 2026
 
-La rama `sandbox/sirevya-issue179-continuation-20261209` parte del SHA `4734e58391e1443375e7f3fada22a89e53c1a8bd`, el head actual de PR #180 [1]. El commit final es `ed1b843e593541583dbfd96662ce0b26672266e5`; la continuación está abierta como PR Draft #181, basada en esa rama [3]. El Preview offline muestra cuatro productos y cuatro categorías sintéticas; el builder comercial no incluye la fixture ni el enhancer. PR #180 permanece intacta. No se fusionó, desplegó ni modificó Producción. No hubo escrituras ni migraciones remotas.
+La rama `sandbox/sirevya-issue179-continuation-20261209` parte del SHA `4734e58391e1443375e7f3fada22a89e53c1a8bd`, el head actual de PR #180 [1]. El commit principal de implementación es `ed1b843e593541583dbfd96662ce0b26672266e5`; la continuación está abierta como PR Draft #181, basada en esa rama [3]. El Preview offline muestra cuatro productos y cuatro categorías sintéticas; el builder comercial no incluye la fixture ni el enhancer. PR #180 permanece intacta. No se fusionó, desplegó ni modificó Producción. No hubo escrituras ni migraciones remotas.
 
 ## Cambios de código
 
