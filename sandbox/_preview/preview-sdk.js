@@ -1,13 +1,21 @@
 (() => {
   'use strict';
-  const STORAGE_KEY = 'sirevya-homepage-preview-v1';
+  const syntheticQa = window.__SIREVYA_SYNTHETIC_QA === true;
+  const STORAGE_KEY = syntheticQa ? 'sirevya-synthetic-qa-homepage-v1' : 'sirevya-homepage-preview-v1';
   const nativeFetch = window.fetch.bind(window);
-  const rowsPromise = nativeFetch('/preview-catalog.json', { cache: 'no-store' }).then(response => {
+  const rowsPromise = nativeFetch(syntheticQa ? '/sandbox/qa/catalog.json' : '/preview-catalog.json', { cache: 'no-store' }).then(response => {
     if (!response.ok) throw new Error('No se pudo cargar la instantánea pública local.');
     return response.json();
+  }).then(rows => {
+    if (!syntheticQa) return rows;
+    // Only the dedicated local QA route enables this mode. Never seed remote catalog data.
+    const absolute = value => value ? new URL(value, location.origin).href : '';
+    return rows.map(row => ({ ...row, image_url: absolute(row.image_url),
+      image_paths: (row.image_paths || []).map(absolute),
+      variants: (row.variants || []).map(variant => ({ ...variant, image_path: absolute(variant.image_path) })) }));
   });
   const categoryLabel = name => ({ CORSET: 'Corsets', CAMISONES: 'Camisones', CINTURILLA: 'Cinturillas', 'CADENA DE CUERPO': 'Cadenas de cuerpo' })[name] || name;
-  const image = row => /^https:\/\//.test(row.image_url || '') ? row.image_url : 'https://sirevya-images.variedadesjm99.workers.dev/' + String(row.image_url || '').split('/').map(encodeURIComponent).join('/');
+  const image = row => syntheticQa || /^https:\/\//.test(row.image_url || '') ? row.image_url : 'https://sirevya-images.variedadesjm99.workers.dev/' + String(row.image_url || '').split('/').map(encodeURIComponent).join('/');
   function defaults(rows) {
     const categories = [...new Set(rows.map(row => row.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
     const featured = categories.map((name, index) => {
@@ -23,9 +31,11 @@
     }
     const keys = ['best_sellers', 'promotions', 'special_offers'];
     const titles = ['Más vendidos', 'Promociones', 'Ofertas especiales'];
-    const sections = keys.map((key, index) => ({ key, title: titles[index], active: true, sort_order: index, layout: 'rail', product_limit: 6, show_view_more: true, product_ids: selected.slice(index * 6, index * 6 + 6).map(row => row.id) }));
+    const sectionSize = syntheticQa ? 2 : 6;
+    const sections = keys.map((key, index) => ({ key, title: titles[index], active: true, sort_order: index, layout: 'rail', product_limit: sectionSize, show_view_more: true, product_ids: selected.slice(index * sectionSize, index * sectionSize + sectionSize).map(row => row.id) }));
     sections.push({ key: 'favorites', title: '', active: false, sort_order: 99, layout: 'rail', product_limit: 8, show_view_more: false, product_ids: [] });
-    return { version: 1, slide_interval_ms: 7000, banners: [{ id: 'dec09202-6120-4000-8000-000000000001', title: 'Siéntete increíble.', subtitle: 'Lencería, corsets y detalles para expresar tu estilo.', image_url: '/assets/sirevya-home-hero.webp', mobile_image_url: '/assets/sirevya-home-hero.webp', media_type: 'image', video_url: '', alt_text: 'Colección Sirevya en rubí y rosa blush', button_label: 'Descubre la colección', link_type: 'catalog', link_product_id: null, link_category_id: null, link_section_key: null, external_url: '', sort_order: 0, active: true }], categories: featured, sections };
+    const hero = syntheticQa ? new URL('/assets/sirevya-home-hero.webp', location.origin).href : '/assets/sirevya-home-hero.webp';
+    return { version: 1, slide_interval_ms: 7000, banners: [{ id: 'dec09202-6120-4000-8000-000000000001', title: 'Siéntete increíble.', subtitle: 'Lencería, corsets y detalles para expresar tu estilo.', image_url: hero, mobile_image_url: hero, media_type: 'image', video_url: '', alt_text: 'Colección Sirevya en rubí y rosa blush', button_label: 'Descubre la colección', link_type: 'catalog', link_product_id: null, link_category_id: null, link_section_key: null, external_url: '', sort_order: 0, active: true }], categories: featured, sections };
   }
   const configPromise = rowsPromise.then(rows => {
     window.__SIREVYA_PREVIEW_PRODUCTS = rows;
@@ -60,6 +70,14 @@
       const rows = await rowsPromise;
       if (name === 'get_public_catalog') return { data: rows, error: null };
       if (name === 'get_public_homepage_config') return { data: await configPromise, error: null };
+      if (syntheticQa && name === 'get_public_catalog_multifotos') return { data: rows.map(row => ({ id: row.id, image_paths: row.image_paths })), error: null };
+      if (syntheticQa && name === 'get_public_product_commercial_attributes') return { data: rows.map(row => ({
+        id: row.id, is_featured: true, is_new: true, promo_price: row.promo_price || null,
+        promo_starts_at: null, promo_ends_at: null, last_units_threshold: 3,
+        available_stock: row.variants.length ? row.variants.reduce((sum, variant) => sum + variant.stock, 0) : row.quantity,
+        available_variants: row.variants.length ? row.variants.map(variant => ({ color: variant.color, size: variant.size, available_stock: variant.stock })) : null,
+        stock_reliable: true
+      })), error: null };
       if (name === 'get_public_category_order') return { data: [...new Set(rows.map(row => row.category))].map((name, index) => ({ name, sort_order: 100 + index })), error: null };
       if (name === 'get_public_storefront_coupon_settings') return { data: [{ success: true, coupons_enabled: false }], error: null };
       if (/online_payment|payment_enabled/.test(name)) return { data: [{ online_payment_enabled: false, enabled: false }], error: null };

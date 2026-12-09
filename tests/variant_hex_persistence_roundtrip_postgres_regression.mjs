@@ -102,6 +102,9 @@ const initialProduct = {
 let capturedUpdate = null;
 let tableTouched = '';
 let updateCount = 0;
+let readbackColumns = null;
+let readbackCount = 0;
+let returnedProductId = null;
 const stockRows = [{ dataset: { varColor: 'Azul petróleo', varSize: 'M' }, value: '6' }];
 const hexField = { value: '#2468AC', setCustomValidity() {}, reportValidity() {} };
 const fields = {
@@ -154,7 +157,7 @@ const context = vm.createContext({
         update(payload) {
           capturedUpdate = structuredClone(payload);
           return {
-            async eq(column, value) {
+            eq(column, value) {
               assert.equal(column, 'id');
               assert.equal(value, productId);
               const persistedId = psql(
@@ -162,7 +165,22 @@ const context = vm.createContext({
                 { variants: JSON.stringify(payload.variants), quantity: payload.quantity, id: value },
               );
               updateCount += 1;
-              return { error: persistedId === productId ? null : new Error('El producto sintético no existe en PostgreSQL local.') };
+              return {
+                select(columns) {
+                  readbackColumns = columns;
+                  assert.equal(columns, 'id', 'El guardado solicita readback de la fila afectada.');
+                  return {
+                    async maybeSingle() {
+                      readbackCount += 1;
+                      returnedProductId = persistedId || null;
+                      return {
+                        data: persistedId ? { id: persistedId } : null,
+                        error: persistedId === productId ? null : new Error('El producto sintético no existe en PostgreSQL local.'),
+                      };
+                    },
+                  };
+                },
+              };
             },
           };
         },
@@ -190,6 +208,9 @@ await context.guardarProducto(false);
 
 assert.equal(tableTouched, 'products');
 assert.equal(updateCount, 1, 'guardarProducto debe persistir una vez en el adaptador JSONB PostgreSQL');
+assert.equal(readbackColumns, 'id', 'guardarProducto debe solicitar el ID de la fila actualizada.');
+assert.equal(readbackCount, 1, 'guardarProducto debe completar el readback de la fila actualizada una vez.');
+assert.equal(returnedProductId, productId, 'El readback de PostgreSQL debe devolver el ID del producto actualizado.');
 assert.ok(capturedUpdate);
 assert.deepEqual(JSON.parse(JSON.stringify(capturedUpdate.variants)), [
   { color: 'Azul petróleo', size: 'M', stock: 6, image_path: '', color_hex: '#2468ac' },

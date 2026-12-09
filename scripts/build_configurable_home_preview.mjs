@@ -42,6 +42,11 @@ const injectOnce = (html, needle, insertion, label) => {
   if (count !== 1) throw new Error(`Expected one ${label} insertion point; found ${count}`);
   return html.replace(needle, insertion);
 };
+const replaceLiteralCount = (text, needle, replacement, expected, label) => {
+  const count = text.split(needle).length - 1;
+  if (count !== expected) throw new Error(`Expected ${expected} ${label} references in synthetic QA; found ${count}`);
+  return text.split(needle).join(replacement);
+};
 const guardCheckout = (html, mode) => {
   for (const name of ['confirmCheckout', 'payWithWompi', 'saveContraEntregaOrder']) {
     const message = mode === 'local'
@@ -73,6 +78,7 @@ await fs.rm(output, { recursive: true, force: true });
 await fs.mkdir(output, { recursive: true });
 const sharedFiles = [
   'sirevya-official-homepage.js', 'sirevya-official-finish.css', 'sirevya-category-view-router.js',
+  'sirevya-catalog-filter.css',
   'sandbox/storefront-homepage.js', 'sandbox/storefront-homepage.css', 'sandbox/storefront-experience.css',
   'assets/sirevya-home-hero.webp', 'logo-sirevya.webp', 'logo-sirevya-circular.webp',
   'assets/pwa/icon-192.png', 'assets/pwa/icon-512.png',
@@ -151,6 +157,40 @@ await ensure('index.html', '<!doctype html><html lang="es"><head><meta charset="
 await ensure('sandbox/index.html', connected);
 await ensure('live/index.html', '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="0;url=/sandbox/"><title>Abrir Sandbox</title></head><body><a href="/sandbox/">Abrir la tienda Sandbox</a></body></html>');
 
+// Exercise the actual Sandbox detail/gallery without creating or mutating real inventory.
+// This copy alone loads a same-origin fixture; /sandbox/ keeps the real public client above.
+let syntheticQa = connected.replace(/<script\b[^>]*src=["']https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"']+["'][^>]*><\/script>/i,
+  '<script>window.__SIREVYA_SYNTHETIC_QA=true;</script><script src="/preview-sdk.js"></script>');
+if (!syntheticQa.includes('window.__SIREVYA_SYNTHETIC_QA=true;') || /src=["']https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase/.test(syntheticQa)) {
+  throw new Error('Synthetic QA must replace the remote SDK exactly once');
+}
+syntheticQa = syntheticQa
+  .replace('REVISIÓN · Sandbox real conectado · 2 productos actuales. Contenido en revisión; no se declara una versión terminada.',
+    'PRUEBA SINTÉTICA AISLADA · stock y productos ficticios; fotos de prueba. No es el catálogo real. Pedidos y pagos bloqueados.')
+  .replaceAll(sandboxUrl, 'https://synthetic.invalid')
+  .replaceAll('xfrxvpzmderenmudegqt', 'synthetic-qa-isolated')
+  .replaceAll(sandboxKey, 'synthetic-no-credential')
+  .replaceAll("'pub_prod_'", "'disabled_production_'")
+  .replace(/const\s+SUPABASE_KEY\s*=\s*["'][^"']+["']/, 'const SUPABASE_KEY="synthetic-no-credential"')
+  .replaceAll('src="logo-sirevya', 'src="/logo-sirevya');
+for (const [needle, replacement, expected, label] of [
+  ["const WOMPI_STORAGE_PREFIX='sirevya:wompi:sandbox:v2:';", "const WOMPI_STORAGE_PREFIX='sirevya:synthetic-qa:v1:wompi:';", 1, 'Sandbox Wompi storage prefix'],
+  ["const WOMPI_LEGACY_CHECKOUT_REQUESTS_KEY='jm_wompi_checkout_requests_v1';", "const WOMPI_LEGACY_CHECKOUT_REQUESTS_KEY='sirevya:synthetic-qa:v1:legacy_checkout_requests';", 1, 'legacy Wompi key'],
+  ["const COD_ORDER_DRAFT_KEY='jm_cod_order_draft_v1';", "const COD_ORDER_DRAFT_KEY='sirevya:synthetic-qa:v1:cod_order_draft';", 1, 'COD order draft key'],
+  ["const SIREVYA_PROMO_SESSION_KEY='sirevya_seasonal_promo_shown_v2';", "const SIREVYA_PROMO_SESSION_KEY='sirevya:synthetic-qa:v1:seasonal_promo_shown';", 1, 'seasonal promotion session key'],
+  ["const FLOATING_PROMO_DISMISSAL_KEY='sirevya_floating_promo_dismissed_v1';", "const FLOATING_PROMO_DISMISSAL_KEY='sirevya:synthetic-qa:v1:floating_promo_dismissed';", 1, 'floating promotion dismissal key'],
+  ["'sirevya_marketing_session_key'", "'sirevya:synthetic-qa:v1:marketing_session_key'", 2, 'marketing session key']
+]) syntheticQa = replaceLiteralCount(syntheticQa, needle, replacement, expected, label);
+if (syntheticQa.includes(sandboxUrl) || syntheticQa.includes(sandboxKey) || syntheticQa.includes('xfrxvpzmderenmudegqt')) {
+  throw new Error('Synthetic QA must not retain the real Sandbox URL, project ID or key');
+}
+if (syntheticQa.includes('sirevya:wompi:sandbox:v2:') || syntheticQa.includes('jm_cod_order_draft_v1') ||
+    syntheticQa.includes('sirevya_marketing_session_key')) {
+  throw new Error('Synthetic QA must not share Sandbox/Production local or session storage keys');
+}
+await ensure('sandbox/qa/index.html', syntheticQa);
+await copy('tests/fixtures/storefront_synthetic_qa_catalog.json', 'sandbox/qa/catalog.json');
+
 // Patch only the built private editor's local-preview iframe; its authenticated mode still targets '/'.
 for (const entry of await fs.readdir(path.join(root, 'sandbox/_assets'), { withFileTypes: true })) {
   if (!entry.isFile() || !/^_[a-z0-9-]+\.(?:js|css|json)$/i.test(entry.name)) throw new Error('Unexpected private editor asset');
@@ -168,6 +208,7 @@ await ensure('manus-routes.json', JSON.stringify({ routes: [
   { path: '/', title: 'Sirevya · Sandbox real · revisión' },
   { path: '/sandbox/', title: 'Sirevya · Sandbox real · revisión' },
   { path: '/demo/', title: 'Sirevya · DEMO local separada' },
+  { path: '/sandbox/qa/', title: 'QA · Variantes y galería · datos sintéticos' },
   { path: '/live/', title: 'Abrir Sandbox' },
   { path: '/sandbox/_admin.html', title: 'Editor de portada Sandbox' },
   ...['preguntas-frecuentes', 'politica-privacidad', 'cambios-devoluciones'].map(name => ({ path: `/sandbox/${name}.html`, title: name })),
