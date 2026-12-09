@@ -131,6 +131,17 @@ const clampedRows = await fetchPublicCatalog({
 assert.deepEqual(clampedRows, pagedRows);
 assert.deepEqual(clampedRanges, ['0-1', '1-2', '2-3']);
 
+const missingReadOnlyRpc = await fetchPublicCatalog({
+  url: 'https://project.example.supabase.co',
+  anonKey: 'public-test-key',
+  fetchImpl: async url => {
+    assert.equal(url, 'https://project.example.supabase.co/rest/v1/rpc/get_public_catalog_readonly');
+    return new Response('not found', { status: 404 });
+  },
+}).catch(error => error);
+assert.match(missingReadOnlyRpc.message, /HTTP 404/,
+  'If the explicitly read-only catalog RPC is not provisioned, SEO build must fail closed without falling back to the mutating RPC');
+
 const missingRange = await fetchPublicCatalog({
   url: 'https://project.example.supabase.co',
   anonKey: 'public-test-key',
