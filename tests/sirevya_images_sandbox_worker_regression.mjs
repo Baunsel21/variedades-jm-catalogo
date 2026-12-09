@@ -13,6 +13,7 @@ const SUPABASE_URL = "https://xfrxvpzmderenmudegqt.supabase.co";
 const ADMIN_USER = "0baebef1-92ad-4e67-bc1f-8b753b274fc0";
 const PRODUCT_KEY = "products/0baebef1-92ad-4e67-bc1f-8b753b274fc0/gallery/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp";
 const PREVIEW_ORIGIN = "https://sandbox-preview.sirevya-sandbox-preview.pages.dev";
+const MANUS_PREVIEW_ORIGIN = "https://4180-sirevya-admin.us5.manus.computer";
 const UPLOAD_LEASE_MS = 15 * 60 * 1000;
 
 class MemoryBucket {
@@ -590,6 +591,53 @@ test("rejects sibling preview subdomains instead of allowing a wildcard Pages or
   }), envWith().env);
   assert.equal(response.status, 403);
   assert.equal((await responseJson(response)).error, "ORIGIN_NOT_ALLOWED");
+});
+
+test("allows only the exact configured Manus HTTPS origin for Sandbox R2 CORS", async () => {
+  const bucket = new MemoryBucket();
+  const { env } = envWith(bucket, { ADMIN_PREVIEW_ORIGIN: MANUS_PREVIEW_ORIGIN });
+
+  const preflight = await invoke(request("/health", { method: "OPTIONS", origin: MANUS_PREVIEW_ORIGIN }), env);
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("access-control-allow-origin"), MANUS_PREVIEW_ORIGIN);
+
+  const unconfigured = await invoke(request("/health", { method: "OPTIONS", origin: MANUS_PREVIEW_ORIGIN }), envWith().env);
+  assert.equal(unconfigured.status, 403);
+  assert.equal(unconfigured.headers.get("access-control-allow-origin"), null);
+
+  for (const origin of [
+    "https://attacker-sirevya-admin.us5.manus.computer",
+    "https://4180-sirevya-admin.us5.manus.computer.evil.example",
+    "https://4180-other-admin.us5.manus.computer"
+  ]) {
+    const response = await invoke(request("/health", { method: "OPTIONS", origin }), env);
+    assert.equal(response.status, 403, origin);
+    assert.equal(response.headers.get("access-control-allow-origin"), null, origin);
+  }
+
+  const invalidBinding = envWith(new MemoryBucket(), {
+    ADMIN_PREVIEW_ORIGIN: "https://*.us5.manus.computer"
+  }).env;
+  const invalidConfig = await invoke(request("/health", { method: "OPTIONS", origin: MANUS_PREVIEW_ORIGIN }), invalidBinding);
+  assert.equal(invalidConfig.status, 403);
+  assert.equal((await responseJson(invalidConfig)).error, "ORIGIN_NOT_ALLOWED");
+});
+
+test("Manus-origin R2 upload response includes only the configured CORS origin", async () => {
+  const bucket = new MemoryBucket();
+  const { env } = envWith(bucket, { ADMIN_PREVIEW_ORIGIN: MANUS_PREVIEW_ORIGIN });
+  const supabase = mockSupabase();
+  try {
+    const response = await invoke(request(`/${PRODUCT_KEY}`, {
+      method: "PUT",
+      token: "sandbox-admin-token",
+      origin: MANUS_PREVIEW_ORIGIN,
+      headers: { "Content-Type": "image/webp" },
+      body: validWebp()
+    }), env);
+    assert.equal(response.status, 201);
+    assert.equal(response.headers.get("access-control-allow-origin"), MANUS_PREVIEW_ORIGIN);
+  } finally { supabase.restore(); }
 });
 
 test("supports only the legacy product deletion contract and deletes within the Sandbox binding", async () => {
