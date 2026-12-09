@@ -62,6 +62,10 @@ vm.runInContext(helpers, afterReload);
 assert.equal(afterReload.getAdminPosSaleRequestId(payload), requestId,
   'retry after reload reuses the exact original request_id');
 
+afterReload.clearAdminPosSaleRequestId(requestId);
+assert.equal(Object.prototype.hasOwnProperty.call(storage, 'sirevya_admin_pos_sale_pending_v1'), false,
+  'confirmed server success clears only the matching pending request');
+
 for (const key of Object.keys(storage)) delete storage[key];
 const implicitDatePayload = { ...payload, p_sale_date: '2026-12-09' };
 const implicitDateFirst = makeContext();
@@ -90,9 +94,9 @@ assert.throws(() => implicitDateRetry.getAdminPosSaleRequestId(
 ), /venta anterior sin confirmación/,
   'an implicit-date retry still blocks a different product or sale identity');
 
-afterReload.clearAdminPosSaleRequestId(requestId);
+implicitDateRetry.clearAdminPosSaleRequestId(implicitDateRequestId);
 assert.equal(Object.prototype.hasOwnProperty.call(storage, 'sirevya_admin_pos_sale_pending_v1'), false,
-  'confirmed server success clears only the matching pending request');
+  'confirmed success also clears the matching implicit-date retry task');
 
 const noStorageContext = makeContext({ failStorage: true });
 vm.runInContext(helpers, noStorageContext);
