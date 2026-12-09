@@ -15,7 +15,7 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-2"/,
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-3"/,
   'Official storefront must load the finishing stylesheet');
 assert.match(index, /src="\/sirevya-official-homepage\.js" defer/,
   'Official storefront must load the live homepage renderer');
@@ -67,7 +67,7 @@ assert.match(storefrontCss, /@media \(max-width: 760px\)/,
 assert.match(storefrontCss, /prefers-reduced-motion/,
   'Storefront finishing layer must respect reduced motion');
 
-assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261209"/,
+assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261209-ruby1"/,
   'Official administrator must load the Sirevya theme');
 assert.match(admin, /let brandName="Sirevya"/,
   'Administrator default brand must be Sirevya');

@@ -115,7 +115,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .photoPreview .photoItem span {
   background: rgba(53,21,33,.88) !important;
 }
-.photoUploadState[data-state="uploading"] { color: #9a6b34 !important; }
+.photoUploadState[data-state="uploading"] { color: #7b1730 !important; }
 .photoUploadState[data-state="success"] { color: #198754 !important; }
 .photoUploadState[data-state="error"] { color: #b4232a !important; }
 .photoRetryBtn {
@@ -170,9 +170,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .variantAdminRow input:focus,
 .variantAdminRow select:focus { border-color: #b56c81 !important; }
 .variantCollisionWarning {
-  border-color: #e6c985 !important;
-  background: #fff9e9 !important;
-  color: #785a20 !important;
+  border-color: #e7c2cd !important;
+  background: #fff1f4 !important;
+  color: #7b1730 !important;
 }
 #productModal .modal {
   width: min(900px,100%) !important;
@@ -229,3 +229,27 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   outline-offset: 3px;
 }
 .paymentSwitch input:checked+.paymentSwitchTrack { background: #198754 !important; }
+
+
+/* SIREVYA RUBY CLEAN FINISH — admin controls share the storefront's restrained palette. */
+:root {
+  --primary: #7b1730;
+  --primary2: #9b3954;
+  --surface2: #fff1f4;
+  --border: #eee3e7;
+}
+.topbar, .card, .box, .adminSettingsAccordion, .modal {
+  border-color:#eee3e7!important;
+}
+input:focus, select:focus, textarea:focus,
+.variantAdminRow input:focus, .variantAdminRow select:focus {
+  border-color:#b56c81!important;
+  box-shadow:0 0 0 3px rgba(123,23,48,.09)!important;
+}
+.variantCollisionWarning {
+  border-color:#e7c2cd!important;
+  background:#fff1f4!important;
+  color:#7b1730!important;
+}
+.action, .iconbtn, .softbtn { border-radius:10px!important; }
+.primary { border-radius:11px!important; }

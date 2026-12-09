@@ -10,7 +10,7 @@
   --sirevya-blush: #fff1f4;
   --sirevya-line: #eee3e7;
   --red: var(--sirevya-ruby);
-  --gold: #b99162;
+  --gold: var(--sirevya-ruby);
   --text: var(--sirevya-ink);
   --bg: #ffffff;
   --surface: #ffffff;
@@ -680,7 +680,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 /* SIREVYA VISIBLE FINISH — complete catalog and purchase-surface refinement. */
 :root { --sirevya-radius-card:18px; --sirevya-shadow-card:0 10px 28px rgba(55,22,36,.075); }
 .top { position:sticky!important; top:0!important; z-index:600!important; }
-.brandName:after { content:"— ✦ —"!important; }
+.brandName:after { content:none!important; display:none!important; }
 #catalogo { scroll-margin-top:96px; }
 .benefits { width:min(1240px,calc(100% - 32px)); margin:18px auto 24px!important; border:1px solid var(--sirevya-line)!important; border-radius:16px!important; background:#fff!important; box-shadow:0 5px 18px rgba(55,24,34,.035); }
 .benefit { padding:14px 16px!important; }
@@ -721,3 +721,62 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible { outline:3px solid rgba(123,23,48,.24)!important; outline-offset:2px!important; }
 @media(max-width:760px) { .benefits,.categoryPanel,.catalogSearchRow,.catalogCountLine,#filterPanel { width:calc(100% - 22px); } .benefits { margin:12px auto 18px!important; } .benefit { padding:10px 8px!important; } #grid.grid { width:calc(100% - 18px); gap:0 9px!important; } #grid .card { border-radius:12px!important; } #grid .card .body { padding:8px 8px 13px!important; } #grid .card .name { min-height:2.6em; font-size:11px!important; } #grid .card .price { font-size:14px!important; } }
 @media(prefers-reduced-motion:reduce) { #grid .card,#grid .card .photo img,.categoryBtn { transition:none!important; } }
+
+
+/* SIREVYA RUBY CLEAN FINISH — consistent alignment and restrained visual language. */
+:root {
+  --sirevya-accent: #7b1730;
+  --sirevya-accent-soft: #fff1f4;
+  --sirevya-content-width: 1240px;
+  --sirevya-content-gutter: 22px;
+  --gold: var(--sirevya-ruby);
+}
+.brandName:after,
+.productsHeading .star,
+.benefitIcon,
+.footerFeatureIcon,
+.categoryBtn .catIcon { display:none!important; content:none!important; }
+.brandName { letter-spacing:.015em; }
+.top, .sirevya-home-hero, .sirevya-category-showcase,
+.benefits, .categoryPanel, .catalogSearchRow, .catalogCountLine,
+#filterPanel, #grid.grid, .footer {
+  box-sizing:border-box;
+}
+.sirevya-home-hero,
+.sirevya-category-showcase,
+.benefits,
+.categoryPanel,
+.catalogSearchRow,
+.catalogCountLine,
+#filterPanel {
+  max-width:var(--sirevya-content-width);
+}
+.sirevya-home-hero {
+  border-color:#ead3da;
+  box-shadow:0 16px 38px rgba(74,19,39,.065);
+}
+.sirevya-home-kicker:before { background:var(--sirevya-ruby); opacity:.55; }
+.sirevya-home-title { line-height:1.02; }
+.sirevya-home-description { color:#6f6268; }
+.sirevya-category-card {
+  border-color:#ead3da;
+  background:linear-gradient(145deg,#fff1f4,#f8e9ed);
+}
+.sirevya-category-card--text-only:before { border-color:rgba(123,23,48,.18); }
+.benefits { box-shadow:0 5px 18px rgba(74,19,39,.035)!important; }
+.categoryPanel { background:#fff!important; }
+.categoryTitle:before { content:none!important; }
+.productsHeading .line { background:linear-gradient(90deg,rgba(123,23,48,.55),transparent)!important; }
+#grid .card { box-shadow:0 4px 16px rgba(55,22,36,.035)!important; }
+#grid .card:hover { box-shadow:0 10px 26px rgba(55,22,36,.075)!important; }
+button, a, input, select, textarea { accent-color:var(--sirevya-ruby); }
+@media(max-width:760px) {
+  :root { --sirevya-content-gutter:11px; }
+  .sirevya-home-hero { width:calc(100% - 22px); margin:14px auto 18px; border-radius:18px; }
+  .sirevya-category-showcase { width:calc(100% - 22px); margin-bottom:16px; }
+  .sirevya-category-showcase-head { align-items:flex-start; flex-direction:column; gap:5px; }
+  .sirevya-category-grid { gap:9px; }
+  .sirevya-category-card { min-height:138px; border-radius:13px; padding:11px; }
+  .sirevya-category-card span { font-size:16px; }
+  .footer { padding-inline:12px; }
+}
