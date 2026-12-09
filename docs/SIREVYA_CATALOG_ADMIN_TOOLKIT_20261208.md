@@ -174,3 +174,6 @@ Si el archivo JS del panel de salud falla por una caída transitoria, el adaptad
 Se añadió `tests/admin_catalog_health_resource_retry_regression.mjs`, que simula el primer fallo, dispara una segunda carga, evalúa el módulo real y confirma que el panel se monte.
 
 **CI:** GitHub Actions run #48312296551 — SUCCESS; sintaxis, filtro COP, módulo read-only, integración autenticada y reintento de recursos pasaron.
+
+
+El adaptador Sandbox del filtro COP valida ahora tanto `sale_price` como el precio público/promocional efectivo sin coerción de booleanos, arreglos u objetos a números. El workflow también hace `node --check` de `sandbox/catalog-price-filter-integration.js` y observa ese archivo en sus rutas de activación.
