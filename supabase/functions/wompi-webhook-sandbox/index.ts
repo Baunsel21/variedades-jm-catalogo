@@ -1242,7 +1242,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
       const inboxProcessed = await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
         processing_state: "processed", processed_at: new Date().toISOString(), last_error_code: null,
       });
-      if (!inboxProcessed) console.error("El pedido se procesó, pero el inbox no pudo registrar el cierre del evento; conserva la captura durable.", { transactionId: confirmedId });
+      if (!inboxProcessed) {
+        console.error("El pedido se procesó, pero el inbox no pudo confirmar durablemente el cierre del evento; Wompi debe reintentarlo.", { transactionId: confirmedId });
+        return json({ error: "El pedido se procesó, pero no se pudo confirmar el cierre durable del evento; se reintentará." }, 502);
+      }
     }
     console.log("Evento Wompi procesado.", { reference: orderReference, transactionId: confirmedId, status, inventoryProcessed, couponReconciliationRequired, environment: expectedEnvironment });
     return json({ received: true, reference: orderReference, transactionId: confirmedId, status, inventoryProcessed, reconciliationRequired: couponReconciliationRequired, couponReconciliationRequired });
