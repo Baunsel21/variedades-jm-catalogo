@@ -134,7 +134,7 @@ assert.ok(matchedRequests.includes('/offline.html'));
 assert.match(storefrontHtml, /hasSeenInitialController = Boolean\(navigator\.serviceWorker\.controller\)/);
 assert.match(storefrontHtml, /addEventListener\('controllerchange'/);
 assert.match(storefrontHtml, /window\.location\.reload\(\)/);
-assert.match(storefrontHtml, /if \(reloadingForWorkerUpdate\) return/);
+assert.match(storefrontHtml, /if \(reloadingForWorkerUpdate \|\| pendingWorkerUpdateReload\) return/);
 
 
 // Runtime contract: first controller takeover on a fresh install must not reload;
@@ -145,6 +145,12 @@ const pwaRegistrationEnd = storefrontHtml.indexOf("\n</script>", pwaRegistration
 assert.ok(pwaRegistrationStart >= 0 && pwaRegistrationEnd > pwaRegistrationStart,
   'service worker registration block boundaries must exist');
 const pwaRegistrationBlock = storefrontHtml.slice(pwaRegistrationStart, pwaRegistrationEnd);
+const instrumentedPwaRegistrationBlock = pwaRegistrationBlock.replace(
+  'window.location.reload();',
+  'window.__pwaReloadState = { pendingWorkerUpdateReload, reloadingForWorkerUpdate }; window.location.reload();',
+);
+assert.notEqual(instrumentedPwaRegistrationBlock, pwaRegistrationBlock,
+  'reload instrumentation point must exist in the service worker block');
 
 async function simulateControllerChanges({ initiallyControlled, checkoutOpen = false, orderSuccessOpen = false, initiallyHidden = false }) {
   const handlers = {};
@@ -187,7 +193,7 @@ async function simulateControllerChanges({ initiallyControlled, checkoutOpen = f
   };
   const context = vm.createContext({ navigator: { serviceWorker }, window, document, console: { warn() {} } });
   context.MutationObserver = FakeMutationObserver;
-  vm.runInContext(pwaRegistrationBlock, context, { filename: 'pwa-registration.js' });
+  vm.runInContext(instrumentedPwaRegistrationBlock, context, { filename: 'pwa-registration.js' });
   await Promise.resolve();
   assert.equal(typeof handlers.controllerchange, 'function');
   assert.equal(registrations.length, 1, 'worker must register exactly once');
@@ -220,8 +226,10 @@ async function simulateControllerChanges({ initiallyControlled, checkoutOpen = f
     }
   }
   assert.equal(reloadCount, 1, 'an update must reload once after the page reaches a safe point');
-  assert.equal(vm.runInContext('pendingWorkerUpdateReload', context), false,
+  assert.equal(window.__pwaReloadState.pendingWorkerUpdateReload, false,
     'the deferred update marker must clear before reload');
+  assert.equal(window.__pwaReloadState.reloadingForWorkerUpdate, true,
+    'the reload guard must be set before reload');
   return reloadCount;
 }
 
