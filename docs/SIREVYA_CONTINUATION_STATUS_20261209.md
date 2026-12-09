@@ -663,3 +663,21 @@ La migración sigue pendiente en el manifiesto y en el repositorio. Como no se a
 **PASS:** `node --check scripts/generate_product_seo.mjs`, `node --check tests/seo_prerender_regression.mjs`, `node tests/seo_prerender_regression.mjs` y `git diff --check`. Las respuestas usadas por esta prueba son fixtures y un servidor HTTP local; no se leyó un catálogo remoto.
 
 **PENDIENTE:** el generador por defecto toma URL y clave pública de `index.html` raíz. No se ejecutó contra Producción ni se cambió su esquema remoto. Su ejecución en vivo requiere que el proyecto configurado ya ofrezca `get_public_catalog_readonly` como función compatible con GET; el nuevo contrato de este PR sólo existe como migración Sandbox pendiente.
+
+
+## CI final de la RPC de lectura — 9 de diciembre de 2026
+
+**PASS:** El workflow [48305372924](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48305372924), ejecutado sobre `fb44b09531d6ce83c2fe4e605b72da6cbd24156d`, terminó SUCCESS. `regressions`, `telegram-scratch` y `wompi-scratch` terminaron SUCCESS; no hubo fallos ni jobs pendientes.
+
+**PASS:** La consulta posterior confirmó que #187 continúa OPEN, Draft y CLEAN, con head remoto `fb44b09531d6ce83c2fe4e605b72da6cbd24156`. No se fusionó, desplegó, aplicó migración ni modificó Producción.
+
+
+## Restablecimiento global de filtros y resumen de imágenes — 9 de diciembre de 2026
+
+**IMPLEMENTADA Y PROBADA:** el botón «Limpiar filtros» del storefront Sandbox ahora borra también el rango COP de la integración montada, sincroniza los campos visibles y deja que el flujo haga un solo render. La regresión ejecuta el manejador real con productos sintéticos y confirma que vuelve a aparecer el producto de menor precio.
+
+**IMPLEMENTADA Y PROBADA:** el panel privado separa los productos cuya foto principal está rota de las URLs únicas que sí cargan o no pueden verificarse. Varios productos que comparten una URL rota ya no producen un total negativo ni ocultan URLs sanas.
+
+**PASS:** `node tests/catalog_price_filter_integration_regression.mjs`, `node tests/catalog_price_filter_module_regression.mjs`, `node tests/catalog_price_filter_regression.mjs`, `node tests/private_sandbox_admin_image_health_status_regression.mjs`, `node tests/admin_catalog_health_module_regression.mjs` y `node tests/admin_catalog_health_integration_regression.mjs`. También pasaron `node --check` en los archivos nuevos/modificados, parsing YAML del workflow y `git diff --check`.
+
+El workflow de CI incluye ambas regresiones. Falta confirmar sus checks de GitHub en el SHA que se publique a la rama. No se llamó a Supabase/R2, no se alteró `admin.html`, `dist/`, ni el archivo de revisión sin seguimiento, y no se hizo despliegue o escritura remota.

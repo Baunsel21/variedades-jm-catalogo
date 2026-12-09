@@ -318,6 +318,7 @@ jobs:
       - name: Private Sandbox admin build and isolation
         run: |
           node tests/private_sandbox_admin_integration_regression.mjs
+          node tests/private_sandbox_admin_image_health_status_regression.mjs
           node tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs
           SIREVYA_VARIANT_ADMIN_PATH=dist/private-sandbox-admin/admin.html node tests/variant_hex_persistence_regression.mjs
           node tests/private_sandbox_admin_variant_safety_regression.mjs
@@ -328,6 +329,7 @@ jobs:
           node scripts/build_sandbox_commerce.mjs
           node tests/sandbox_commerce_integration_regression.mjs
           node tests/catalog_favorites_regression.mjs
+          node tests/catalog_price_filter_integration_regression.mjs
           node tests/storefront_favorites_filter_visibility_regression.mjs
           node tests/storefront_homepage_dynamic_regression.mjs
           node tests/storefront_homepage_runtime_integration_regression.mjs

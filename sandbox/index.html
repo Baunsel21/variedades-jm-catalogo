@@ -4722,6 +4722,7 @@ function clearCatalogFilters(){
  selectedCatalogColorNames.clear();
  selectedCatalogSizes.clear();
  selectedCatalogSizeNames.clear();
+ window.__sirevyaPriceFilterIntegration?.mounted?.setRange?.({});
  updateCategoryButtons();
   render();
   toggleFilterPanel(false);
