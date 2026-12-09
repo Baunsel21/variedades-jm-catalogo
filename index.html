@@ -1710,9 +1710,9 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 @media(max-width:390px){.footerFeatures{grid-template-columns:1fr!important;width:calc(100% - 24px)}.footerFeature{min-height:86px}.floatingPromoWidget{right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 44px);width:98px}.floatingPromoAction{width:98px;min-width:98px;height:38px;min-height:38px;padding:4px 6px;font-size:10px}.floatingPromoActionIcon{flex-basis:18px;width:18px;font-size:16px}}
 @media(prefers-reduced-motion:reduce){.footerFeature,.floatingPromoWidget,.floatingPromoAction{animation:none!important;transition:none!important}.footerFeature:hover,.floatingPromoAction:hover{transform:none}}
 </style>
-<link rel="stylesheet" href="/sirevya-official-finish.css?v=20261209-5">
-<script src="/sirevya-official-homepage.js" defer></script>
-<script src="/sirevya-category-view-router.js?v=20261209-1" defer></script>
+<link rel="stylesheet" href="/sirevya-official-finish.css?v=20261209-6">
+<script src="/sirevya-official-homepage.js?v=20261209-1" defer></script>
+<script src="/sirevya-category-view-router.js?v=20261209-2" defer></script>
 </head>
 <body>
 <header class="top">
@@ -3500,18 +3500,16 @@ function openProductDetail(id,event,options={}){
 function returnToCatalogHome(event){
  if(event){event.preventDefault();event.stopPropagation()}
  const detailWasOpen=$('productDetailModal')?.classList.contains('open');
- const shouldPopProductState=detailWasOpen&&productDetailHistoryActive;
  if(detailWasOpen)closeProductDetail(null,{skipHistory:true});
  else closeProductDetail();
  closeMobileMenu();
  const search=$('search');if(search){search.value='';search.blur()}
  const searchRow=$('catalogSearchRow');if(searchRow)searchRow.classList.remove('mobileSearchOpen');
  const tools=document.querySelector('.marketplaceToolbar');if(tools)tools.classList.remove('mobileToolsOpen');
- if(typeof showAllCatalog==='function')showAllCatalog();
+ productDetailHistoryActive=false;
+ productDetailOpenedFromDirectLink=false;
+ if(typeof window.returnSirevyaHome==='function')window.returnSirevyaHome();
  else window.scrollTo({top:0,behavior:'auto'});
- // Si veníamos de una ficha, elimina su entrada de historial sin salir del catálogo.
- if(shouldPopProductState)popProductDetailHistory();
- else {try{history.replaceState(null,'',window.location.pathname+window.location.search)}catch{}}
  window.scrollTo({top:0,behavior:'auto'});
  return false;
 }
@@ -6827,6 +6825,13 @@ async function loadSeasonalPromoFromSupabase({force=false}={}){
   if(error)throw error;
   const row=Array.isArray(data)?data[0]:data;
   sirevyaPromoConfig=normalizeSeasonalPromoRow(row);
+  if(typeof window.setSirevyaHomePromotion==='function'){
+    window.setSirevyaHomePromotion(
+      sirevyaPromoConfig&&isSeasonalPromoInDateRange(sirevyaPromoConfig)
+        ? sirevyaPromoConfig
+        : null
+    );
+  }
   if(!sirevyaPromoConfig){if(!$('seasonalPromoOverlay')?.hidden)closeSeasonalPromo();return null}
   if(!isSeasonalPromoInDateRange(sirevyaPromoConfig)){
     if(sirevyaPromoTimer){clearTimeout(sirevyaPromoTimer);sirevyaPromoTimer=null}
@@ -6836,6 +6841,9 @@ async function loadSeasonalPromoFromSupabase({force=false}={}){
   maybeShowSeasonalPromo(sirevyaPromoConfig);return sirevyaPromoConfig;
  }catch(error){console.info('La promoción emergente no está configurada todavía; el catálogo continúa normalmente.',error?.message||error);return null}
 }
+window.openSirevyaCurrentPromotion=function(){
+ if(sirevyaPromoConfig&&isSeasonalPromoInDateRange(sirevyaPromoConfig))openSeasonalPromo(sirevyaPromoConfig);
+};
 const FLOATING_PROMO_DISMISSAL_KEY='sirevya_floating_promo_dismissed_v1';
 const FLOATING_PROMO_KEYS=['best_selling','trending','top_product'];
 let floatingPromoCampaign=null,floatingPromoStartTimer=null,floatingPromoAutoCloseTimer=null,floatingPromoCycleToken=0,floatingPromoDismissedSessionVersion='';
