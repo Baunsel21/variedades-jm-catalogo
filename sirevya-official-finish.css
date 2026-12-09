@@ -547,3 +547,28 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .sirevya-home-cta, .sirevya-home-product img, .sirevya-category-card img, #grid .card { transition: none !important; }
   .sirevya-home-cta:hover, .sirevya-category-card:hover img, #grid .card:hover { transform: none !important; }
 }
+
+.detailAdd,
+.detailBuyNow,
+.detailComboButton,
+.detailShare {
+  border-color: var(--sirevya-ruby) !important;
+}
+.detailAdd,
+.detailComboButton {
+  background: var(--sirevya-ruby) !important;
+  background-image: none !important;
+  color: #fff !important;
+  box-shadow: 0 7px 17px rgba(123,23,48,.14) !important;
+}
+.detailBuyNow {
+  background: #fff !important;
+  color: var(--sirevya-ruby) !important;
+  border-width: 1px !important;
+}
+.detailShare {
+  background: #fff7f9 !important;
+  color: var(--sirevya-ruby) !important;
+}
+.detailAdd:hover,
+.detailComboButton:hover { background: var(--sirevya-ruby-deep) !important; }
