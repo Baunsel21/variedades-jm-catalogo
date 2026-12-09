@@ -98,6 +98,28 @@ function contextFor({ data = snapshot, error = null, active = true } = {}) {
 const unchanged = contextFor();
 assert.equal(await unchanged.call(), true, 'unchanged product snapshot may be saved');
 assert.equal(unchanged.calls(), 1);
+const sameDataDifferentObjectKeyOrder = contextFor({
+  data: {
+    ...snapshot,
+    variants: [{
+      image_path: 'products/demo/m.webp',
+      stock: 8,
+      size: 'M',
+      color: 'Negro'
+    }]
+  }
+});
+assert.equal(await sameDataDifferentObjectKeyOrder.call(), true,
+  'the same nested variant data must not be treated as a conflict solely because object keys arrived in a different order');
+const changedArrayOrder = contextFor({
+  data: {
+    ...snapshot,
+    colors: ['Rojo', 'Negro']
+  }
+});
+await assert.rejects(changedArrayOrder.call(), error =>
+  error.code === 'PRODUCT_EDIT_CONFLICT' && error.changedFields.includes('colors'),
+  'array order remains significant because product color/variant ordering can affect the editor');
 assert.match(unchanged.columns(), /quantity/);
 assert.match(unchanged.columns(), /variants/);
 assert.match(unchanged.columns(), /image_url/);
