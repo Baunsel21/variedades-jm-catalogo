@@ -139,7 +139,7 @@ const cartRuntimeSource = [
   exactFunction('productIsBlockedForThisDevice','function showInventoryBlockedMessage'),
   exactFunction('showInventoryBlockedMessage','function resetProductDetailScroll'),
   exactFunction('addToCart','function changeCart')
-].join('\\n\\n');
+].join('\n\n');
 vm.runInNewContext(cartRuntimeSource, cartRuntime, { timeout: 1000 });
 function variantClick(color,size) {
   const card = {
