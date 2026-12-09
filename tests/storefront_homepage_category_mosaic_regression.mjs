@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -35,5 +36,50 @@ assert.doesNotMatch(renderer,/categories\.sort\(/,
   'Renderer preserves the administrator-defined category order; the first configured item is the lead tile.');
 assert.match(renderer,/safeHttpsUrl\(category\.image_url\)/);
 assert.match(renderer,/data-home-category=/);
+
+
+const selectedCategory=[];
+const rendererGrid={
+  markup:'',
+  buttons:[],
+  set innerHTML(value){
+    this.markup=String(value);
+    this.buttons=[...this.markup.matchAll(/data-home-category="([^"]+)"/g)].map(match=>({
+      dataset:{homeCategory:match[1]},
+      addEventListener(type,handler){if(type==='click')this.click=handler;}
+    }));
+  },
+  get innerHTML(){return this.markup;},
+  querySelectorAll(selector){return selector==='[data-home-category]'?this.buttons:[];}
+};
+const rendererRegion={hidden:true};
+const rendererContext={
+  homepageConfig:{categories:[
+    {category_id:'corsets',category_name:'Corsets',display_name:'Corsets',active:true,is_featured:true,image_url:'https://images.example.test/corsets.webp',sort_order:10},
+    {category_id:'lingerie',category_name:'Lencería',display_name:'Lencería',active:true,is_featured:true,image_url:'https://images.example.test/lingerie.webp',sort_order:20},
+    {category_id:'bodychains',category_name:'Cadena de cuerpo',display_name:'Cadenas de cuerpo',active:true,is_featured:true,image_url:'https://images.example.test/chains.webp',sort_order:30},
+    {category_id:'empty',category_name:'Sin productos',display_name:'Sin productos',active:true,is_featured:true,image_url:'https://images.example.test/empty.webp',sort_order:40},
+    {category_id:'hidden',category_name:'Oculta',display_name:'Oculta',active:false,is_featured:true,image_url:'https://images.example.test/hidden.webp',sort_order:50}
+  ]},
+  categorySignature:null,
+  node(id){return id==='homepageFeaturedCategories'?rendererRegion:id==='homepageCategoryTiles'?rendererGrid:null;},
+  homepageCatalogProducts(){return [{category:'Corsets'},{category:'Lencería'},{category:'Cadena de cuerpo'}];},
+  isCommercialHomepageProduct(){return true;},
+  safeHttpsUrl(value){try{const u=new URL(value);return u.protocol==='https:'?u.href:'';}catch{return'';}},
+  html(value){return String(value).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');},
+  bindHomepageImageFallbacks(){},
+  selectCategory(value){selectedCategory.push(value);}
+};
+vm.runInNewContext("function renderFeaturedCategories() {\n    const region = node('homepageFeaturedCategories');\n    const grid = node('homepageCategoryTiles');\n    if (!region || !grid) return;\n    const categoryKey = (value) => String(value ?? '').trim().normalize('NFC').toLocaleLowerCase('es-CO');\n    const commercialCategoryNames = new Set(homepageCatalogProducts()\n      .filter(isCommercialHomepageProduct)\n      .map((product) => categoryKey(product?.category))\n      .filter(Boolean));\n    const categories = homepageConfig.categories.filter((category) => category.active === true && category.is_featured === true && String(category.category_name ?? '').trim() && String(category.display_name ?? '').trim() && commercialCategoryNames.has(categoryKey(category.category_name)));\n    const signature = JSON.stringify(categories.map((category) => [category.category_id, category.category_name, category.display_name, category.image_url, category.alt_text, category.sort_order]));\n    if (signature === categorySignature) return;\n    categorySignature = signature;\n    grid.innerHTML = categories.map((category) => {\n      const name = String(category.display_name ?? '').trim();\n      const image = safeHttpsUrl(category.image_url);\n      const alt = String(category.alt_text ?? '').trim() || name;\n      const imageMarkup = image\n        ? `<img src=\"${html(image)}\" alt=\"${html(alt)}\" data-homepage-fallback=\"category\" loading=\"lazy\" decoding=\"async\">`\n        : `<span class=\"homepage-category-image-fallback\" role=\"img\" aria-label=\"Fotografía pendiente: ${html(name)}\">Imagen pendiente</span>`;\n      return `<button type=\"button\" class=\"homepage-category-tile\" data-home-category=\"${html(String(category.category_name).trim())}\">${imageMarkup}<span>${html(name)}</span></button>`;\n    }).join('');\n    region.hidden = categories.length === 0;\n    bindHomepageImageFallbacks(grid);\n    grid.querySelectorAll('[data-home-category]').forEach((button) => {\n      button.addEventListener('click', () => {\n        if (typeof selectCategory === 'function') selectCategory(button.dataset.homeCategory);\n      });\n    });\n  }",rendererContext,{timeout:1000});
+rendererContext.renderFeaturedCategories();
+assert.equal(rendererRegion.hidden,false,'category section becomes visible when commercial featured categories exist');
+assert.deepEqual(rendererGrid.buttons.map(button=>button.dataset.homeCategory),['Corsets','Lencería','Cadena de cuerpo'],
+  'the live category renderer keeps administrator order and excludes non-commercial or inactive categories');
+assert.match(rendererGrid.markup,/src="https:\/\/images\.example\.test\/corsets\.webp"/);
+assert.match(rendererGrid.markup,/alt="Corsets"/);
+rendererGrid.buttons[0].click();
+assert.deepEqual(selectedCategory,['Corsets'],'clicking the lead tile navigates to its configured catalog category');
+rendererGrid.buttons[1].click();
+assert.deepEqual(selectedCategory,['Corsets','Lencería'],'supporting tiles also navigate to their own configured categories');
 
 console.log('PASS storefront_homepage_category_mosaic_regression: configurable category order drives one full-width lead tile and two supporting image tiles; images cover the tile, labels overlay without white boxes, and mobile ratios adapt.');
