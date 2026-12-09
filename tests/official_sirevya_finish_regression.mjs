@@ -242,6 +242,14 @@ assert.doesNotMatch(admin, /Elegante · negro y dorado|TEMPORADA DE HALLOWEEN|�
 assert.doesNotMatch(index, /🕸️|🎃|🦇/,
   'The public popup must not retain the old seasonal emoji decoration');
 
+assert.doesNotMatch(index, /class="sirevyaPromoWeb"|repeating-conic-gradient/,
+  'The public and cloned admin popup previews must not render the legacy cobweb ornament');
+assert.match(index, /--promo-bg:#5b1024;--promo-accent:#c88d9e;--promo-text:#ffffff;--promo-button-text:#5b1024/,
+  'Popup cards must have a wine/blush default even before remote settings load');
+assert.match(admin, /Temporada · vino y blush/);
+assert.match(admin, /Elegante · vino y blanco/);
+
+
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
 
 
