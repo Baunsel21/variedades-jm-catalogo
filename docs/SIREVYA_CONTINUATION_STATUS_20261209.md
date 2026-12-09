@@ -910,6 +910,8 @@ No se generaron capturas nuevas porque el cambio afecta la elegibilidad de ident
 
 **PASS CI previo:** El run [48343444828](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48343444828), sobre `a0682f78a93474e2ba748f6019d1846d2c6ec2ea`, terminó SUCCESS en los tres jobs. La consulta posterior confirmó #187 OPEN, Draft y CLEAN. Ese SHA todavía no contiene la nueva conexión del test SEO.
 
-**PENDIENTE CI:** La conexión de `seo_routes_regression` está local y se validará tras el push fast-forward.
+**PASS CI:** El run [48343902609](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48343902609), sobre `d92ab43b834570cea7e010f3ca7ab5192687f3ea`, terminó SUCCESS. El paso PWA/SEO y los jobs `regressions`, `wompi-scratch` y `telegram-scratch` pasaron.
+
+**PASS PR:** #187 sigue OPEN, Draft y CLEAN con `d92ab43` como head. No hubo deploy ni merge.
 
 **Límite de evidencia:** Es una regresión estática sobre archivos del repositorio. No solicita páginas publicadas ni demuestra cómo responde el hosting en vivo. No se modificaron metadatos, `robots.txt`, sitemap, Producción o infraestructura; no hubo despliegue.
