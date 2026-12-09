@@ -85,7 +85,9 @@ const unsafeImageReferences = [
   'http://cdn.example.test/image.webp',
   'javascript:alert(1)',
   'data:image/webp;base64,',
-  'data:image/png;base64,%%%'
+  'data:image/png;base64,%%%',
+  'data:image/png;base64,aGVsbG8=',
+  'data:image/jpeg;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII='
 ];
 for (const imageUrl of unsafeImageReferences) {
   const result = api.analyze([{
@@ -99,7 +101,7 @@ const safeImageReferences = [
   '/media/corset.webp',
   'assets/photo.webp',
   'https://cdn.example.test/corset.webp',
-  'data:image/png;base64,aGVsbG8='
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII='
 ];
 for (const imageUrl of safeImageReferences) {
   const result = api.analyze([{
@@ -108,6 +110,79 @@ for (const imageUrl of safeImageReferences) {
   }]);
   assert.equal(result.counts.invalid_image, 0, 'valid image reference remains accepted: ' + imageUrl);
 }
+
+const imageAliasFallback = api.analyze([{
+  id: 'fallback', name: 'Producto con alias de galería', code: 'IMG-01',
+  sale_price: 25000, category: 'TEST',
+  images: [{ url: '', image_path: '/media/fallback.webp' }]
+}]);
+assert.equal(imageAliasFallback.counts.missing_image, 0,
+  'an empty first image alias must not hide a valid fallback image_path');
+
+const malformedStructuredImage = api.analyze([{
+  id: 'malformed-json', name: 'Producto con metadatos rotos', code: 'IMG-02',
+  sale_price: 25000, category: 'TEST', images: '["/media/broken.webp"'
+}]);
+assert.equal(malformedStructuredImage.counts.invalid_image, 1,
+  'malformed JSON-like image metadata must not be accepted as a valid relative image path');
+
+const cyclicGallery = [];
+cyclicGallery.push(cyclicGallery);
+const cyclicImageReport = api.analyze([{
+  id: 'cyclic', name: 'Producto con galería cíclica', code: 'IMG-03',
+  sale_price: 25000, category: 'TEST', images: cyclicGallery
+}]);
+assert.equal(cyclicImageReport.counts.missing_image, 1,
+  'cyclic image metadata must not recurse indefinitely or abort the catalog audit');
+
+const coercedNumericTypes = api.analyze([
+  { id: 'bool-price', name: 'Precio booleano', code: 'NUM-01', sale_price: true,
+    category: 'TEST', image_url: '/media/a.webp', quantity: 1 },
+  { id: 'array-price', name: 'Precio arreglo', code: 'NUM-02', sale_price: [50000],
+    category: 'TEST', image_url: '/media/b.webp', quantity: 1 },
+  { id: 'object-price', name: 'Precio objeto', code: 'NUM-03', sale_price: { amount: 50000 },
+    category: 'TEST', image_url: '/media/c.webp', quantity: 1 },
+  { id: 'bool-stock', name: 'Stock booleano', code: 'NUM-04', sale_price: 50000,
+    category: 'TEST', image_url: '/media/d.webp', quantity: true },
+  { id: 'bool-variant', name: 'Variante con stock booleano', code: 'NUM-05', sale_price: 50000,
+    category: 'TEST', image_url: '/media/e.webp', variants: [{ stock: true }] },
+  { id: 'numeric-string', name: 'Cadena numérica válida', code: 'NUM-06', sale_price: '50000',
+    category: 'TEST', image_url: '/media/f.webp', quantity: '4' }
+]);
+assert.equal(coercedNumericTypes.counts.invalid_price, 3,
+  'boolean, array and object prices must not be implicitly converted to valid COP values');
+assert.equal(coercedNumericTypes.unknownStock, 2,
+  'boolean product or variant stock must be treated as unknown, not as one unit');
+assert.equal(coercedNumericTypes.inStock, 4,
+  'only the four products with trustworthy integer stock count as in stock');
+assert.equal(coercedNumericTypes.healthy, 3,
+  'a numeric-string COP price and integer stock remain valid');
+
+const variantIntegrity = api.analyze([{
+  id: 'variant-integrity', name: 'Corset con variantes por revisar', code: 'VAR-01',
+  sale_price: 50000, category: 'Corsets', image_url: '/media/variant.webp',
+  variants: [
+    { color: 'Azul petróleo', size: 'M', stock: 2, color_hex: '#2468AC' },
+    { color: 'AZUL PETROLEO', size: ' M ', stock: 0, color_hex: 'rgb(20,30,40)' }
+  ]
+}]);
+assert.equal(variantIntegrity.counts.duplicate_variant, 1,
+  'variant keys that differ only by accents, case or surrounding whitespace are flagged');
+assert.equal(variantIntegrity.counts.invalid_variant_hex, 1,
+  'a non-HEX color value stored on a variant is flagged');
+
+const validVariants = api.analyze([{
+  id: 'variant-valid', name: 'Corset con variantes válidas', code: 'VAR-02',
+  sale_price: 50000, category: 'Corsets', image_url: '/media/variant-valid.webp',
+  variants: [
+    { color: 'Azul petróleo', size: 'M', stock: 2, color_hex: '#2468ac' },
+    { color: 'Azul petróleo', size: 'L', stock: 1, color_hex: '' }
+  ]
+}]);
+assert.equal(validVariants.counts.duplicate_variant, 0,
+  'different sizes of the same color are not mistaken for duplicate variants');
+assert.equal(validVariants.counts.invalid_variant_hex, 0,
+  'an optional empty HEX value does not count as malformed');
 
 const malformed = api.analyze([{ id: 'z' }], {
   getName: () => { throw new Error('bad product name'); },
@@ -125,6 +200,24 @@ assert.equal(malformed.counts.invalid_price, 1);
 assert.equal(malformed.counts.missing_category, 1);
 assert.equal(malformed.counts.missing_image, 1);
 assert.equal(malformed.unknownStock, 1);
+
+const throwingIdentity = {
+  get id() { throw new Error('broken identity getter'); },
+  get product_id() { throw new Error('broken fallback identity getter'); },
+  name: '',
+  code: '',
+  sale_price: 12000,
+  category: 'TEST',
+  image_url: '/media/valid.webp',
+  quantity: 1
+};
+const identityReport = api.analyze([throwingIdentity]);
+assert.equal(identityReport.total, 1,
+  'a product with throwing identity getters must not abort the entire catalog audit');
+assert.equal(identityReport.counts.missing_name, 1);
+assert.equal(identityReport.counts.missing_code, 1);
+assert.equal(identityReport.issues[0].productId, '',
+  'a broken product identity is represented as unavailable rather than throwing');
 
 assert.doesNotMatch(source, /\bfetch\s*\(|\.rpc\s*\(|localStorage|sessionStorage|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM/i,
   'the catalog health module must remain read-only and must not call backend or browser storage APIs');
