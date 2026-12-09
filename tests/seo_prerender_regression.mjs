@@ -56,6 +56,20 @@ assert.equal(categorySchema.breadcrumb.itemListElement[1].name, 'Prueba sintéti
 assert.throws(() => renderCategoryPage('Categoría vacía', fixture), /sin productos públicos/);
 assert.throws(() => renderCategoryPage('Prueba sintética', null), /arreglo de productos/);
 
+const largeCategoryProducts = Array.from({ length: 61 }, (_, index) => ({
+  ...fixture[0],
+  id: '30000000-0000-4000-8000-' + String(index + 1).padStart(12, '0'),
+  name: 'Producto SEO ' + (index + 1),
+}));
+const largeCategoryPage = renderCategoryPage('Prueba sintética', largeCategoryProducts);
+const largeCategorySchemaText = largeCategoryPage.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+const largeCategorySchema = JSON.parse(largeCategorySchemaText);
+assert.equal(largeCategorySchema.mainEntity.numberOfItems, 60,
+  'The category ItemList schema must match the 60 products shown on the page');
+assert.equal((largeCategoryPage.match(/class="card"/g) || []).length, 60);
+assert.match(largeCategoryPage, /Mostrando 60 de 61 productos/);
+assert.match(largeCategoryPage, /href="\/\?categoria=Prueba%20sint%C3%A9tica"/);
+
 const config = readPublicSupabaseConfig(`const SUPABASE_URL='https://project.example.supabase.co';\nconst SUPABASE_KEY='anon-public-test-key';`);
 assert.deepEqual(config, { url: 'https://project.example.supabase.co', anonKey: 'anon-public-test-key' });
 assert.throws(() => readPublicSupabaseConfig(`const SUPABASE_URL='http://project.example.supabase.co'; const SUPABASE_KEY='x';`), /HTTPS esperado/);
@@ -188,6 +202,7 @@ assert.throws(() => mergeSitemap(baseSitemap, [], ['https://outside.example.test
 const built = await buildSite({ root, outDir: output, products: fixture });
 assert.equal(built.productCount, 2);
 assert.equal(built.categoryCount, 1);
+assert.equal(built.skippedCategoryCount, 0);
 assert.equal(built.sitemapUrlCount, 7);
 assert.equal(await fs.readFile(path.join(output, `productos/${firstId}/index.html`), 'utf8'), rendered);
 const builtCategoryPath = path.join(output, 'categorias', 'prueba-sintetica', 'index.html');
