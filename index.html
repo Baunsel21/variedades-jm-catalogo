@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#e7193f">
+<meta name="theme-color" content="#7b1730">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preconnect" href="https://hnlbbtnfmbnbkcgegufa.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="//hnlbbtnfmbnbkcgegufa.supabase.co">
@@ -29,7 +29,7 @@
 <meta name="twitter:title" content="Sirevya — Tu estilo, nuestra pasión">
 <meta name="twitter:description" content="Moda y accesorios en Sirevya. Consulta las tarifas y beneficios de envío vigentes en el catálogo.">
 <meta name="twitter:image" content="https://sirevya.com.co/share-sirevya.png">
-<link id="favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='4' y='4' width='92' height='92' rx='22' fill='%23101827'/%3E%3Ctext x='50' y='64' text-anchor='middle' font-family='Arial,sans-serif' font-size='42' font-weight='900' fill='white'%3EJM%3C/text%3E%3C/svg%3E">
+<link id="favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='4' y='4' width='92' height='92' rx='26' fill='%237b1730'/%3E%3Ctext x='50' y='68' text-anchor='middle' font-family='Georgia,serif' font-size='58' font-weight='700' fill='white'%3ES%3C/text%3E%3C/svg%3E">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Sirevya","url":"https://sirevya.com.co/","telephone":"+573025469983","email":"sirevya99@gmail.com","sameAs":["https://wa.me/573025469983"]}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
 <style>
@@ -1710,6 +1710,8 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 @media(max-width:390px){.footerFeatures{grid-template-columns:1fr!important;width:calc(100% - 24px)}.footerFeature{min-height:86px}.floatingPromoWidget{right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 44px);width:98px}.floatingPromoAction{width:98px;min-width:98px;height:38px;min-height:38px;padding:4px 6px;font-size:10px}.floatingPromoActionIcon{flex-basis:18px;width:18px;font-size:16px}}
 @media(prefers-reduced-motion:reduce){.footerFeature,.floatingPromoWidget,.floatingPromoAction{animation:none!important;transition:none!important}.footerFeature:hover,.floatingPromoAction:hover{transform:none}}
 </style>
+<link rel="stylesheet" href="/sirevya-official-finish.css?v=20261209">
+<script src="/sirevya-official-homepage.js" defer></script>
 </head>
 <body>
 <header class="top">
@@ -1790,6 +1792,8 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
   </div>
 </div>
 <main id="inicio" class="wrap">
+<section id="sirevyaLiveHomepageHero" hidden aria-label="Portada Sirevya"></section>
+<section id="sirevyaCategoryShowcase" class="sirevya-category-showcase" hidden aria-label="Explora categorías"></section>
 <section class="benefits"><div class="benefit"><div class="benefitIcon">📍</div><div><b>Cali</b><small>Consulta la tarifa al elegir tu ciudad</small></div></div><div class="benefit"><div class="benefitIcon">🎁</div><div><b>Otras ciudades</b><small>La tarifa se calcula según ciudad o zona</small></div></div><div class="benefit"><div class="benefitIcon">🛡️</div><div><b>Compra segura</b><small>Contra entrega o pago online</small></div></div></section>
 <div id="error" class="error"></div>
 
@@ -4581,6 +4585,12 @@ return `<article class="card ${blocked?'inventoryUnavailable':''}" data-product-
  activateCatalogLazyImages();
  renderStorefrontComboCatalog();
  renderCart();
+ const liveHomepageProducts=productos.map(p=>({
+  id:String(p.id||''),name:elegantProductTitle(p.name),category:String(p.category||'').trim(),
+  price:money(p.sale_price),image:productImages(p)[0]||''
+ })).filter(p=>p.id&&p.name);
+ if(typeof window.renderSirevyaOfficialHomepage==='function')window.renderSirevyaOfficialHomepage(liveHomepageProducts);
+ else window.__sirevyaHomepagePendingProducts=liveHomepageProducts;
  scheduleWaHelpCollisionCheck();
 }
 
@@ -6486,6 +6496,7 @@ function applyCatalogCategories(cats,initial=false,preserveSavedOrder=false){
  const previous=String($('category')?.value||'');
  const unique=[...new Set((cats||[]).map(c=>String(c||'').trim()).filter(Boolean))];
  const clean=applyDefaultSirevyaCategoryOrder(unique,!preserveSavedOrder);
+ window.__sirevyaHomepageCategoryOrder=clean.slice();
  const currentHtml='<option value="">Todas las categorías</option>'+clean.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
  const sel=$('category');
  const nextHtml=currentHtml;

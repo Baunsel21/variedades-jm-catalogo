@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#15131c">
 <meta name="robots" content="noindex,nofollow">
-<title id="docTitle">Variedades JM • Sistema de gestión</title>
+<title id="docTitle">Sirevya • Sistema de gestión</title>
 <link id="appFavicon" rel="icon" href="">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
 <style>
@@ -345,12 +345,13 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
  .variantMobileLabel{display:block;margin:0 0 4px;color:var(--muted);font-size:10px;font-weight:800;line-height:1.25}
 }
 </style>
+<link rel="stylesheet" href="/admin-sirevya-official-finish.css?v=20261209">
 </head>
 <body>
 
 <div id="loginScreen" class="loginScreen">
   <div class="loginCard">
-    <div class="loginBrand"><div class="logo">✦</div><h2>Variedades JM</h2><p class="muted">Tu negocio, organizado en un solo lugar.</p></div>
+    <div class="loginBrand"><div class="logo">✦</div><h2>Sirevya</h2><p class="muted">Tu negocio, organizado en un solo lugar.</p></div>
     <div id="adminLoginFields">
       <div class="field"><label>Correo<input id="email" type="email" autocomplete="username" placeholder="correo@ejemplo.com"></label></div>
       <div class="field"><label>Contraseña<input id="password" type="password" autocomplete="current-password" placeholder="Tu contraseña"></label></div>
@@ -366,7 +367,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
 <div id="app" class="app hidden">
   <aside class="sidebar">
     <div class="sidebarHeader">
-      <div class="brand"><div class="logo">✦</div><div><b>Variedades JM</b><small>Gestión del negocio</small></div></div>
+      <div class="brand"><div class="logo">✦</div><div><b>Sirevya</b><small>Gestión del negocio</small></div></div>
       <button class="iconbtn sidebarClose" onclick="closeSidebar()">✕ Cerrar menú</button>
     </div>
     <nav class="sidebarNav" aria-label="Navegación del administrador">
@@ -938,7 +939,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
           </div>
           <div class="box"><h3>🏪 Personalización</h3>
             <p class="muted">Cambia el nombre y el icono que aparecen en la aplicación.</p>
-            <label>Nombre del negocio<input id="businessName" placeholder="Variedades JM" maxlength="40"></label>
+            <label>Nombre del negocio<input id="businessName" placeholder="Sirevya" maxlength="40"></label>
             <label style="display:block;margin-top:10px">Icono del negocio<input id="businessIcon" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/x-icon,.png,.jpg,.jpeg,.webp,.avif,.ico"><small id="businessIconUploadStatus" class="muted" role="status" aria-live="polite"></small></label>
             <div style="margin-top:10px;display:flex;align-items:center;gap:10px"><div id="iconPreview" class="logo" style="width:72px;height:72px">✦</div><button class="primary" onclick="saveBrand()">💾 Guardar personalización</button><button class="softbtn" onclick="resetBrand()">Restaurar</button></div>
           </div>
@@ -1026,7 +1027,7 @@ let ordersActiveCategory='cod',codOrderStatusOptionsSignature='',wompiOrdersStat
 let wompiOrdersPage=1,wompiOrdersPageSize=20;
 let webOrderTrackingById=Object.create(null),webOrderTrackingRpcState='unknown',webOrderTrackingRequestToken=0,webOrderHistoryRequestToken=0,webOrderTrackingSaveToken=0,orderTrackingReturnFocus=null;
 let pedidosPage=1,pedidosPageSize=20,pedidosLoadError='',ordersFacetOptionsSignature='';
-let brandName="Variedades JM";
+let brandName="Sirevya";
 let brandIcon="";
 let brandIconPath="";
 const defaultCategories=["Cadenas","Accesorios","Zapatos","Otros","CADENAS BODY","CAMISONES","CORSET","MONEDAS COLECCIONABLES","111"];
@@ -2388,7 +2389,11 @@ function loadAdminBrandForUser(user){
  const cachedName=localStorage.getItem(adminBrandCacheKey(userId,'name'))||'';
  const cachedIcon=localStorage.getItem(adminBrandCacheKey(userId,'icon'))||'';
  const cachedIconPath=localStorage.getItem(adminBrandCacheKey(userId,'icon_path'))||'';
- brandName=owns('jm_brand_name')?(String(metadata.jm_brand_name||'').trim()||'Variedades JM'):(String(cachedName).trim()||'Variedades JM');
+ const normalizeAdminBrandName=value=>{
+  const normalized=String(value||'').trim();
+  return !normalized||normalized==='Variedades JM'?'Sirevya':normalized;
+ };
+ brandName=owns('jm_brand_name')?normalizeAdminBrandName(metadata.jm_brand_name):normalizeAdminBrandName(cachedName);
  if(owns('jm_brand_icon_path')){
   brandIconPath=String(metadata.jm_brand_icon_path||'').trim();
   brandIcon=brandIconPath?publicWorkerImage(brandIconPath):'';
@@ -2409,7 +2414,7 @@ function isLegacyIcoBrandFile(file){
 async function saveBrand(){
   const userId=adminSessionUserId,authEpoch=adminAuthEpoch,isCurrent=()=>adminAuthOperationStillCurrent(userId,authEpoch);
   if(!sb||!isCurrent())return false;
-  const name=$("businessName").value.trim()||"Variedades JM";
+  const name=$("businessName").value.trim()||"Sirevya";
   const file=$("businessIcon").files[0];let nextBrandIcon=brandIcon,nextBrandIconPath=brandIconPath;
   const finish=async()=>{
     if(!isCurrent())return false;
@@ -2450,10 +2455,10 @@ async function resetBrand(){
   if(!sb||!isCurrent()||!confirm("¿Restaurar el nombre e icono originales?"))return false;
   if(!isCurrent())return false;
   let updateError=null;
-  try{const {error}=await sb.auth.updateUser({data:{jm_brand_name:"Variedades JM",jm_brand_icon_path:""}});if(!isCurrent())return false;updateError=error||null}
+  try{const {error}=await sb.auth.updateUser({data:{jm_brand_name:"Sirevya",jm_brand_icon_path:""}});if(!isCurrent())return false;updateError=error||null}
   catch(error){if(!isCurrent())return false;updateError=error}
   if(!isCurrent())return false;
-  brandName="Variedades JM";brandIcon="";brandIconPath="";
+  brandName="Sirevya";brandIcon="";brandIconPath="";
   clearAdminBrandCache(userId);
   $("businessIcon").value="";const brandIconStatus=$("businessIconUploadStatus");if(brandIconStatus)brandIconStatus.textContent="";applyBrand();
   toast(updateError?"Restaurado solo en este dispositivo":"Personalización restaurada en todos tus dispositivos");
@@ -2473,7 +2478,7 @@ function lockAdminPanel(message='Tu sesión terminó. Vuelve a entrar.'){
  const trackingSaveButton=$('orderTrackingSave');if(trackingSaveButton)trackingSaveButton.disabled=false;
  adminSessionAuthorized=false;adminSessionUserId='';adminPasswordRecoveryMode=false;
  updateWompiApprovedRecoveryControl();
- brandName='Variedades JM';brandIcon='';brandIconPath='';
+ brandName='Sirevya';brandIcon='';brandIconPath='';
  if(typeof clearLegacyAdminBrandCache==='function')clearLegacyAdminBrandCache();
  if(typeof applyBrand==='function')applyBrand();
  $("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");
@@ -2801,7 +2806,7 @@ function show(id,btn){
  document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));$(id).classList.add("active");
  document.querySelectorAll(".navbtn[data-view]").forEach(x=>x.classList.remove("active"));if(btn)btn.classList.add("active");
  const titles={inicio:"Inicio",inventario:"Inventario",producto:editingId?"Editar producto":"Nuevo producto",ventas:"Ventas",pedidos:"Pedidos",clientes:"Clientes",proveedores:"Proveedores",reportes:"Reportes",gastos:"Gastos",movimientos:"Movimientos",config:"Configuración",csvPreview:"Importación CSV · vista previa"};
- $("pageTitle").textContent=titles[id]||"Variedades JM";
+ $("pageTitle").textContent=titles[id]||"Sirevya";
  if(id==="ventas"){refreshSalePreview();renderVentaCatalogo();}
  if(id==="pedidos"){cargarPedidos();}
  if(id==="clientes")void loadAdminDeferredModule('clients');
@@ -5126,11 +5131,11 @@ function renderSaleVariantSelector(){
 async function compartirProducto(id){
  const p=productos.find(x=>String(x.id)===String(id));
  if(!p)return;
- const text=`Variedades JM 👋\n\n📦 ${p.name}\n🔖 Código: ${p.code}\n🏷️ Categoría: ${p.category||"Producto"}\n💰 Precio: ${money(p.sale_price)}\n${availableQuantity(p)>0?"✅ Disponible":"❌ Agotado"}`;
+ const text=`Sirevya 👋\n\n📦 ${p.name}\n🔖 Código: ${p.code}\n🏷️ Categoría: ${p.category||"Producto"}\n💰 Precio: ${money(p.sale_price)}\n${availableQuantity(p)>0?"✅ Disponible":"❌ Agotado"}`;
  const publicUrl=new URL("https://sirevya.com.co/");publicUrl.searchParams.set("producto",String(p.id));const url=publicUrl.href;
  try{
    if(navigator.share){
-     await navigator.share({title:`${p.name} — Variedades JM`,text,url});
+     await navigator.share({title:`${p.name} — Sirevya`,text,url});
      return;
    }
  }catch(e){
@@ -5442,7 +5447,7 @@ function reciboVenta(id){
  const v=ventas.find(x=>x.id===id);if(!v)return;
  const total=Number(v.quantity)*Number(v.sale_price),gain=Number(v.quantity)*(Number(v.sale_price)-Number(v.cost_price));
  const w=window.open("","_blank","width=480,height=650");if(!w)return;
- w.document.write(`<html><head><title>Recibo ${esc(v.product_code)}</title><style>body{font-family:Arial;padding:25px;color:#222}h1{text-align:center}hr{border:0;border-top:1px dashed #aaa;margin:20px 0}.r{display:flex;justify-content:space-between;margin:10px 0}.total{font-size:24px;font-weight:bold}</style></head><body><h1>Variedades JM</h1><p style="text-align:center">Comprobante de venta</p><hr><div class="r"><b>Producto</b><span>${esc(v.product_code)}</span></div><div class="r"><span>${esc(v.product_name)}</span><span>${v.quantity} × ${money(v.sale_price)}</span></div><div class="r"><b>Fecha</b><span>${v.sale_date}</span></div><hr><div class="r total"><span>TOTAL</span><span>${money(total)}</span></div><p>Ganancia estimada: ${money(gain)}</p><hr><p style="text-align:center">Gracias por tu compra ❤️</p><script>window.print()<\/script></body></html>`);w.document.close();
+ w.document.write(`<html><head><title>Recibo ${esc(v.product_code)}</title><style>body{font-family:Arial;padding:25px;color:#222}h1{text-align:center}hr{border:0;border-top:1px dashed #aaa;margin:20px 0}.r{display:flex;justify-content:space-between;margin:10px 0}.total{font-size:24px;font-weight:bold}</style></head><body><h1>Sirevya</h1><p style="text-align:center">Comprobante de venta</p><hr><div class="r"><b>Producto</b><span>${esc(v.product_code)}</span></div><div class="r"><span>${esc(v.product_name)}</span><span>${v.quantity} × ${money(v.sale_price)}</span></div><div class="r"><b>Fecha</b><span>${v.sale_date}</span></div><hr><div class="r total"><span>TOTAL</span><span>${money(total)}</span></div><p>Ganancia estimada: ${money(gain)}</p><hr><p style="text-align:center">Gracias por tu compra ❤️</p><script>window.print()<\/script></body></html>`);w.document.close();
 }
 function isValidAdminReportDate(value){
  const key=String(value||'').trim(),match=key.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!match)return false;
