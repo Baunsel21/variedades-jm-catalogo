@@ -188,7 +188,7 @@ assert.equal(configuredFavorites.sections.length, 0,
   'the discontinued Favorites section is ignored even if a stale saved config still marks it active');
 assert.equal(normalizePublicHomepageConfig({
   version: 1, slide_interval_ms: 7000, banners: [], categories: [],
-  sections: [{ ...configuredFavorites.sections[0], active: false }]
+  sections: [{ key: 'favorites', title: 'Favoritos', active: false, product_limit: 4, show_view_more: false, sort_order: 3, layout: 'rail', product_ids: [] }]
 }).sections.length, 0, 'Favorites stays hidden in the default/inactive configuration');
 assert.match(js, /value\.sections\.filter\(\(row\) => row && typeof row === 'object' && row\.active === true/);
 assert.match(js, /section\.active === true && SECTION_KEYS\.has\(section\.key\)/);
