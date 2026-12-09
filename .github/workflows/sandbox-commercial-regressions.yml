@@ -7,7 +7,6 @@ on:
       - fix/sandbox-wompi-reference-read-20261202
       - fix/webp-gallery-upload-20261203
       - integrate/sirevya-unified-closure-20261203
-      - assist/product-gallery-controls-20261209
     paths:
       - '.github/workflows/sandbox-commercial-regressions.yml'
       - 'index.html'
