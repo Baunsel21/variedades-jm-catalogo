@@ -177,6 +177,8 @@ jobs:
         run: node tests/catalog_detail_whatsapp_context_regression.mjs
       - name: Run catalog navigation history regression
         run: node tests/catalog_navigation_history_regression.mjs
+      - name: Run cart restore and quantity regression
+        run: node tests/cart_restore_reconciliation_regression.mjs
       - name: Run catalog card image preview regression
         run: node tests/catalog_card_image_preview_regression.mjs
       - name: Run coupon feature toggle regression

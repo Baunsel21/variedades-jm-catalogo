@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const sandboxHtml = readFileSync(new URL('../sandbox/index.html', import.meta.url), 'utf8');
 const extract = name => {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return html.match(new RegExp(`function ${escaped}\\(\\)[\\s\\S]*?\\n\\}`))?.[0] ?? '';
@@ -10,8 +11,10 @@ const extract = name => {
 const reconcile = extract('reconcileRestoredCartWithCatalog');
 const renderNotice = extract('renderCartRestoreNotice');
 const renderCart = extract('renderCart');
+const changeCartSource = sandboxHtml.match(/^function changeCart\(i,d\)\{[\s\S]*?^\}/m)?.[0] ?? '';
 assert.ok(reconcile, 'La rutina de reconciliación local está declarada.');
 assert.ok(renderNotice, 'El aviso accesible del carrito restaurado está declarado.');
+assert.ok(changeCartSource, 'El manejador de cantidades del carrito Sandbox está declarado.');
 assert.ok(renderCart.includes('renderCartRestoreNotice()'), 'El aviso se actualiza al renderizar el carrito.');
 assert.doesNotMatch(reconcile, /\bsb\.rpc|\bfetch\s*\(|reserve_order_inventory|attach_inventory_reservation|release_inventory_reservation/, 'La reconciliación no llama backend ni muta reservas.');
 
@@ -39,6 +42,45 @@ function runScenario({ cart, products, activeReference = '' }) {
   `, context);
   return JSON.parse(result);
 }
+
+function runCartChange(cart, index, delta) {
+  const context = {
+    __cart: structuredClone(cart), __index: index, __delta: delta,
+    writes: 0, renders: 0, clearedReferences: 0, invalidatedQuotes: 0, toasts: [],
+    clearPendingWompiReference() { context.clearedReferences += 1; },
+    invalidateCheckoutCouponQuote() { context.invalidatedQuotes += 1; },
+    saveWompiCart() { context.writes += 1; },
+    renderCart() { context.renders += 1; },
+    updateShipping() {},
+    showToast(message) { context.toasts.push(String(message)); },
+    $: () => null,
+  };
+  const result = vm.runInNewContext(`
+    let cart=__cart;
+    ${changeCartSource}
+    changeCart(__index,__delta);
+    JSON.stringify({cart,writes,renders,clearedReferences,invalidatedQuotes,toasts});
+  `, context);
+  return JSON.parse(result);
+}
+
+const unavailableIncrease = runCartChange([{ id: 'gone-test', qty: 1, max: 0 }], 0, 1);
+assert.equal(unavailableIncrease.cart[0].qty, 1,
+  'an unavailable restored item must not be clamped to zero by its increase button');
+assert.equal(unavailableIncrease.cart.length, 1, 'the unavailable item remains visible for removal');
+assert.equal(unavailableIncrease.writes, 0, 'a blocked quantity increase must not rewrite the cart');
+assert.equal(unavailableIncrease.clearedReferences, 0, 'a blocked increase must preserve the pending Wompi reference');
+assert.equal(unavailableIncrease.invalidatedQuotes, 0, 'a blocked increase must preserve the current coupon quote');
+assert.match(unavailableIncrease.toasts[0], /no está disponible/i);
+
+const unavailableRemoval = runCartChange([{ id: 'gone-test', qty: 1, max: 0 }], 0, -1);
+assert.deepEqual(unavailableRemoval.cart, [], 'the unavailable cart line can still be removed with its decrease control');
+assert.equal(unavailableRemoval.writes, 1);
+assert.equal(unavailableRemoval.clearedReferences, 1);
+
+const cappedIncrease = runCartChange([{ id: 'stock-test', qty: 2, max: 2 }], 0, 1);
+assert.equal(cappedIncrease.cart[0].qty, 2, 'available stock remains the upper quantity bound');
+assert.equal(cappedIncrease.writes, 1);
 
 const changed = runScenario({
   cart: [{ id: 'sku-test', name: 'Nombre anterior', code: 'SKU-TEST', price: 10000, qty: 3, max: 5, color: 'Azul', size: 'M' }],
@@ -121,4 +163,4 @@ assert.ok(loadStart >= 0 && loadEnd > loadStart && catalogMapIndex >= 0 && catal
   reconcileIndex < renderIndex && renderIndex < recoveryRouteIndex && recoveryRouteIndex < reservationRestoreIndex,
   'La reconciliación sucede tras mapear el catálogo y antes del render inicial y la ruta condicional de restauración, dentro de load().');
 
-console.log('cart_restore_reconciliation_regression: PASS');
+console.log('cart_restore_reconciliation_regression: PASS (restored missing items, max=0 increase blocked, removal available, pending payment reference preserved, stock cap retained).');

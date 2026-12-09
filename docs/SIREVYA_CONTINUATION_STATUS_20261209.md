@@ -688,3 +688,45 @@ La migración sigue pendiente en el manifiesto y en el repositorio. Como no se a
 **PASS:** El workflow manual [48307460766](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48307460766) terminó SUCCESS sobre `c1f95c3551baecd1b52d0fe54cc95a04a75df116`. Pasaron `regressions`, `telegram-scratch` y `wompi-scratch`.
 
 **PASS:** La consulta final de GitHub confirmó que PR #187 sigue OPEN, Draft y CLEAN, con ese mismo head y tres checks exitosos. El commit `c1f95c3` sólo actualiza este informe respecto al SHA de código ya probado `014f590`; no cambia la aplicación.
+
+
+## Guardia de guardado, portada responsive y caché PWA — 9 de diciembre de 2026
+
+### Cambios implementados
+
+- **IMPLEMENTADA Y PROBADA:** El bundle privado de Sandbox serializa `guardarProducto()`. Un segundo envío mientras hay otro guardado en curso se rechaza antes de insertar. Un `finally` libera el bloqueo después de éxito, error o retorno temprano. El parche solo se aplica en `scripts/build_private_sandbox_admin.mjs`; `admin.html` raíz sigue sin la guardia y mantiene su hash esperado.
+- **IMPLEMENTADA Y PROBADA:** La vista previa de banners de imagen crea un `<picture>` con `<source media="(max-width: 780px)">` cuando existe una URL móvil segura. El `<img>` conserva la imagen de escritorio como fallback; si no hay imagen móvil, el preview sigue usando la URL desktop.
+- **CORREGIDO:** Se retiró `aria-live="polite"` de la tarjeta completa del preview local de portada. El render dinámico reemplaza varias categorías y secciones por cada evento `input`; la tarjeta ya no vuelve a anunciar el bloque entero en cada pulsación.
+- **IMPLEMENTADA Y PROBADA:** `sw.js` busca los recursos del shell y `/offline.html` solo dentro de `sirevya-shell-v2`. La regresión incluye una respuesta vieja con la misma URL en una caché ajena y confirma que nunca se consulta la búsqueda global.
+
+### Pruebas locales
+
+- **PASS:** `node tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs` prueba una inserción concurrente suspendida, rechaza el segundo envío, confirma una sola inserción y permite un nuevo guardado después de éxito. También verifica que un error libere el guard y permita reintentar.
+- **PASS:** `node tests/private_sandbox_admin_integration_regression.mjs` se ejecutó en un clon temporal. El builder incluyó la guardia en el bundle privado, validó el HTML generado y dejó intacto el `dist/` del checkout. No se editó `admin.html` ni se creó `sandbox/admin.html`.
+- **PASS:** `node tests/admin_storefront_homepage_regression.mjs` verificó el `srcset` móvil, el breakpoint y el fallback desktop. `node tests/homepage_controls_preview_regression.mjs` confirmó que el prototipo ya no marca toda la tarjeta como live region.
+- **PASS:** `node tests/pwa_shell_cache_regression.mjs` y `node tests/pwa_shell_regression.mjs` verificaron lectura desde la caché activa, fallback offline, navegación network-first y exclusión de checkout y métodos no GET.
+- **PASS:** `node --check` pasó para los módulos y pruebas JavaScript modificados. `git diff --check` pasó. PyYAML analizó los 18 workflows.
+- **FAIL inicial corregido:** El primer pase de `pwa_shell_regression.mjs` encontró que su mock solo implementaba `caches.match`, no el método `Cache.match` usado por el worker endurecido. Se actualizó el mock y la suite pasó; el código del worker no necesitó otro cambio.
+
+### PR #187 y commits
+
+Los commits incrementales `1520a2d` (admin privado), `142674a` (preview y accesibilidad) y `01df141` (PWA) se enviaron como fast-forward a `sandbox/sirevya-issue179-closeout-20261209`. GitHub confirmó el head exacto `01df1417567d758429ec674e96ac9e8ceaff4362`.
+
+El workflow [48312405675](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48312405675) terminó SUCCESS sobre ese SHA. `regressions`, `wompi-scratch` y `telegram-scratch` pasaron; el primero incluyó regresiones del editor de portada y build/aislamiento del admin privado. GitHub emitió una advertencia no bloqueante por acciones que aún declaran Node.js 20; el runner usó Node.js 24.
+
+La consulta posterior confirmó PR [#187](https://github.com/Baunsel21/variedades-jm-catalogo/pull/187) OPEN, Draft y CLEAN, con los tres checks en verde. No se fusionó, desplegó ni modificó Producción. `dist/` y `PR177-private-sandbox-editor-review.md` se conservaron intactos y fuera del commit.
+
+### Pendientes
+
+La persistencia CRUD autenticada de Sandbox, las cargas R2 desde Android, PSE bancario y Telegram real siguen bloqueadas por sesión, dispositivo o destino de prueba. Estas correcciones son validaciones locales y de CI; no se hicieron escrituras en Supabase/R2, pagos ni envíos externos.
+
+
+## Aumento de cantidad en líneas sin stock — 9 de diciembre de 2026
+
+**IMPLEMENTADA Y PROBADA:** Se corrigió en `sandbox/index.html` el caso preexistente en que aumentar un producto restaurado con `max=0` podía dejar su cantidad en cero y borrar la línea. El aumento ahora se rechaza antes de invalidar una referencia Wompi o cotización de cupón y antes de guardar. El control de decremento sigue permitiendo quitar la línea; los incrementos con stock positivo se mantienen limitados por `max`. El storefront raíz no fue modificado.
+
+**IMPLEMENTADA Y PROBADA:** `tests/cart_restore_reconciliation_regression.mjs` conserva sus escenarios previos sobre la raíz y extrae `changeCart()` exclusivamente de Sandbox para comprobar `max=0`, ausencia de escrituras y efectos laterales, decremento/eliminación y límite de stock. El workflow `homepage-admin-layout-preview-check.yml` ejecuta esta regresión.
+
+**PASS local:** `node tests/cart_restore_reconciliation_regression.mjs`, `node --check tests/cart_restore_reconciliation_regression.mjs`, `git diff --check` y parseo YAML del workflow actualizado.
+
+**PENDIENTE:** Confirmar el workflow de GitHub en el nuevo SHA después de enviar el commit a la rama de #187. No se reconstruyó `dist/`, no se alteraron datos remotos ni Producción y no se desplegó.
