@@ -136,4 +136,45 @@ assert.match(storefrontHtml, /addEventListener\('controllerchange'/);
 assert.match(storefrontHtml, /window\.location\.reload\(\)/);
 assert.match(storefrontHtml, /if \(reloadingForWorkerUpdate\) return/);
 
+
+// Runtime contract: first controller takeover on a fresh install must not reload;
+// later worker replacement must reload exactly once. Existing controlled tabs reload
+// once on update and ignore duplicate controllerchange notifications.
+const pwaRegistrationStart = storefrontHtml.indexOf("if ('serviceWorker' in navigator) {");
+const pwaRegistrationEnd = storefrontHtml.indexOf("\\n}\\n</script>", pwaRegistrationStart);
+assert.ok(pwaRegistrationStart >= 0 && pwaRegistrationEnd > pwaRegistrationStart,
+  'service worker registration block boundaries must exist');
+const pwaRegistrationBlock = storefrontHtml.slice(pwaRegistrationStart, pwaRegistrationEnd + 2);
+
+async function simulateControllerChanges(initiallyControlled) {
+  const handlers = {};
+  let reloadCount = 0;
+  const registrations = [];
+  const serviceWorker = {
+    controller: initiallyControlled ? { scriptURL: 'https://sirevya.test/sw.js' } : null,
+    addEventListener(name, callback) { handlers[name] = callback; },
+    register(...args) { registrations.push(args); return Promise.resolve({}); },
+  };
+  const context = vm.createContext({
+    navigator: { serviceWorker },
+    window: { location: { reload() { reloadCount += 1; } } },
+    console: { warn() {} },
+  });
+  vm.runInContext(pwaRegistrationBlock, context, { filename: 'pwa-registration.js' });
+  await Promise.resolve();
+  assert.equal(typeof handlers.controllerchange, 'function');
+  assert.deepEqual(registrations, [['/sw.js', { scope: '/' }]], 'worker must register at the storefront root');
+  handlers.controllerchange();
+  if (!initiallyControlled) {
+    assert.equal(reloadCount, 0, 'first-ever controller takeover must not cause an unnecessary reload');
+  }
+  handlers.controllerchange();
+  handlers.controllerchange();
+  assert.equal(reloadCount, 1, 'an update to an existing controller must reload an open tab once');
+  return reloadCount;
+}
+
+assert.equal(await simulateControllerChanges(false), 1);
+assert.equal(await simulateControllerChanges(true), 1);
+
 console.log('pwa_shell_regression: OK (iconos cuadrados; solo shell estático en caché; navegación viva network-first; catálogo, APIs y mutaciones sin caché)');
