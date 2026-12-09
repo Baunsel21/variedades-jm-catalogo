@@ -207,3 +207,11 @@ La auditoría read-only ahora informa dos incidencias nuevas:
 - `duplicate_variant`: dos variantes comparten la misma combinación normalizada de color/talla. La comparación ignora mayúsculas, acentos y espacios externos; el alias legado “Sin color” se normaliza al color vacío.
 
 Las regresiones incluyen un duplicado “Azul petróleo”/“AZUL PETROLEO” en la misma talla, un valor CSS inválido y variantes válidas del mismo color en tallas diferentes. La auditoría solo señala; no cambia variantes ni inventario.
+
+
+### Detalle accionable para errores de variantes
+Las incidencias `invalid_variant_hex` y `duplicate_variant` incluyen ahora detalle concreto:
+- HEX inválido: color, talla y valor guardado que no cumple `#RRGGBB`.
+- Combinación duplicada: color/talla normalizados y números de filas de variante que colisionan.
+
+El panel muestra el detalle bajo el nombre del producto y la exportación CSV añade la columna `Detalle`, para que el administrador sepa qué combinación corregir sin abrir una a una todas las variantes. La prueba cubre texto exacto de variante, exportación del detalle y la cabecera CSV extendida. La auditoría sigue siendo read-only.
