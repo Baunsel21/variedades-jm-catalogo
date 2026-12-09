@@ -292,6 +292,7 @@ jobs:
       - name: Official storefront and editor closeout regressions
         run: |
           node tests/storefront_no_product_favorites_regression.mjs
+          node tests/official_sirevya_finish_regression.mjs
           node tests/admin_product_editor_save_confirmation_regression.mjs
           node tests/admin_product_gallery_webp_regression.mjs
           node tests/sandbox_browser_storage_namespace_regression.mjs
