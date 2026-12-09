@@ -173,7 +173,7 @@ assert.doesNotMatch(detailFinish, /#fffaf3|#eadfd3|#f2eee9|#665a51|#94645f|#fffd
 
 assert.match(
   storefrontCss,
-  /html body:not\\(\\.sirevya-category-view\\) main#inicio>\\.benefits \\{\\s*display:none!important;\\s*\\}/,
+  /html body:not\(\.sirevya-category-view\) main#inicio>\.benefits \{\s*display:none!important;\s*\}/,
   'The Home benefits strip must stay hidden even against the legacy high-specificity main#inicio rule'
 );
 
