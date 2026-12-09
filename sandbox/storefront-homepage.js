@@ -514,7 +514,8 @@
     const price = typeof productPublicPriceMarkup === 'function' ? productPublicPriceMarkup(product) : '';
     const badges = typeof productCommercialBadgeMarkup === 'function' ? productCommercialBadgeMarkup(product) : '';
     const stock = typeof productStockTotal === 'function' ? productStockTotal(product) : 0;
-    return { id: String(product?.id ?? ''), name, image, price, badges, stock };
+    const favorite = typeof isCatalogFavorite === 'function' ? isCatalogFavorite(product?.id) : false;
+    return { id: String(product?.id ?? ''), name, image, price, badges, stock, favorite };
   }
 
   function sectionCardMarkup(product) {
@@ -522,7 +523,9 @@
     const media = data.image
       ? `<img src="${html(data.image)}" alt="${html(data.name)}" data-homepage-fallback="product" loading="lazy" decoding="async">`
       : `<span class="homepage-product-no-image" role="img" aria-label="Fotografía pendiente: ${html(data.name)}">Imagen pendiente</span>`;
-    return `<article class="homepage-product-card"><button type="button" class="homepage-product-open" data-home-product-id="${html(data.id)}" aria-label="Ver detalles de ${html(data.name)}"><span class="homepage-product-media">${media}</span><span class="homepage-product-name">${html(data.name)}</span>${data.badges}<span class="homepage-product-price">${data.price}</span></button></article>`;
+    const favoriteAction = data.favorite ? 'Quitar' : 'Añadir';
+    const favoriteVerb = data.favorite ? 'de' : 'a';
+    return `<article class="homepage-product-card"><button type="button" class="homepage-product-open" data-home-product-id="${html(data.id)}" aria-label="Ver detalles de ${html(data.name)}"><span class="homepage-product-media">${media}</span><span class="homepage-product-name">${html(data.name)}</span>${data.badges}<span class="homepage-product-price">${data.price}</span></button><button type="button" class="homepage-favorite-button" data-favorite-id="${html(data.id)}" aria-pressed="${data.favorite ? 'true' : 'false'}" aria-label="${favoriteAction} ${html(data.name)} ${favoriteVerb} favoritos" onclick="toggleCatalogFavorite(event,this)"><span aria-hidden="true">${data.favorite ? '♥' : '♡'}</span></button></article>`;
   }
 
   function renderEditorialSections() {

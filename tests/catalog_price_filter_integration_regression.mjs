@@ -142,6 +142,10 @@ context.selectedCatalogColors = new Set(['rojo']);
 context.selectedCatalogColorNames = new Set(['Rojo']);
 context.selectedCatalogSizes = new Set(['m']);
 context.selectedCatalogSizeNames = new Set(['M']);
+let favoriteControlUpdates = 0;
+context.catalogFavoritesOnly = true;
+context.favoriteProductIds = new Set(['kept-favorite']);
+context.updateFavoriteControls = () => { favoriteControlUpdates += 1; };
 context.updateCategoryButtons = () => {};
 context.render = () => window.render();
 context.toggleFilterPanel = () => {};
@@ -156,6 +160,9 @@ assert.deepEqual({ ...integrationState.mounted.getRange() }, { min: null, max: n
 assert.equal(minimumInput.value, '');
 assert.equal(maximumInput.value, '');
 assert.equal(controls.get('search').value, '');
+assert.equal(context.catalogFavoritesOnly, false, 'the global reset disables the personal-favorites filter');
+assert.equal(favoriteControlUpdates, 1, 'the reset synchronizes the visible personal-favorites control once');
+assert.deepEqual([...context.favoriteProductIds], ['kept-favorite'], 'clearing filters does not delete personal favorite data');
 assert.equal(renders, 6, 'the full reset triggers only its normal single catalog render');
 
 integrationState.destroy();

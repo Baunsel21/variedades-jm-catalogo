@@ -161,6 +161,14 @@
   font: 600 clamp(13px, 1vw, 15px)/1.28 Georgia, 'Times New Roman', serif !important;
   letter-spacing: -.012em !important;
 }
+#grid .productFavoriteButton {
+  flex-basis: 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+  border-color: #ead8da !important;
+  color: var(--sirevya-rose) !important;
+  box-shadow: 0 2px 8px rgba(73, 42, 51, .06);
+}
 #grid .price {
   margin-top: 4px !important;
   color: #792944 !important;
@@ -204,6 +212,35 @@
   font-size: 17px;
   font-weight: 800;
   line-height: 1.25;
+}
+.homepage-favorite-button {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .85);
+  border-radius: 50%;
+  background: rgba(255, 253, 250, .94);
+  color: var(--sirevya-rose);
+  box-shadow: 0 3px 11px rgba(40, 27, 27, .16);
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+.homepage-favorite-button[aria-pressed="true"] {
+  border-color: #8d2947;
+  background: #8d2947;
+  color: #fff;
+}
+.homepage-favorite-button:focus-visible {
+  outline: 3px solid #b14c70;
+  outline-offset: 3px;
 }
 
 /* Product detail: the two purchase actions remain unchanged; sharing is removed in the markup. */
@@ -415,6 +452,7 @@
   .homepage-product-card .homepage-product-name { margin: 8px 9px 0; font-size: 12px; }
   .homepage-product-card .commercialBadges { margin-right: 8px; margin-left: 8px; }
   .homepage-product-card .homepage-product-price { margin-right: 9px; margin-left: 9px; font-size: 15px; }
+  .homepage-favorite-button { top: 8px; right: 8px; width: 34px; height: 34px; }
   #checkoutModal .checkoutBox { padding-right: max(14px, env(safe-area-inset-right)) !important; padding-left: max(14px, env(safe-area-inset-left)) !important; }
   #checkoutModal .checkoutActions { grid-template-columns: 1fr 1fr !important; }
   .waHelpFloat { right: max(12px, env(safe-area-inset-right)) !important; bottom: max(12px, env(safe-area-inset-bottom)) !important; min-width: 112px; height: 46px !important; min-height: 46px !important; }
@@ -858,6 +896,8 @@ h1, h2, h3, .categoryTitle, .detailName, .homepage-section-heading h2, .homepage
 #grid .card .body, #grid .card .catalogCardTitle .name, .homepage-product-card .homepage-product-name { background: #fff !important; color: var(--sirevya-ink) !important; }
 #grid .card .catalogCardTitle .name, .homepage-product-card .homepage-product-name { font-family: Georgia, "Times New Roman", serif !important; font-weight: 600 !important; }
 #grid .price, #productDetailModal .detailPrice, .homepage-product-price { color: var(--sirevya-ruby) !important; font-variant-numeric: tabular-nums; }
+#grid .productFavoriteButton, .homepage-favorite-button { border-color: #e8d5dc !important; color: var(--sirevya-ruby) !important; }
+#grid .productFavoriteButton[aria-pressed="true"], .homepage-favorite-button[aria-pressed="true"] { border-color: var(--sirevya-ruby) !important; background: var(--sirevya-ruby) !important; color: #fff !important; }
 #productDetailModal .productDetailBox, #productDetailModal .detailInfo { background: #fff !important; color: var(--sirevya-ink) !important; }
 #productDetailModal .detailPurchaseActions .detailAdd { border-color: var(--sirevya-ruby) !important; background: #fff !important; color: var(--sirevya-ruby) !important; }
 #productDetailModal .detailPurchaseActions .detailBuyNow { border-color: var(--sirevya-ruby) !important; background: var(--sirevya-ruby) !important; color: #fff !important; }
@@ -978,3 +1018,6 @@ h1, h2, h3, .categoryTitle, .detailName, .homepage-section-heading h2, .homepage
   border-radius: 999px !important;
   background: #7b1730 !important;
 }
+
+/* Keep the favorites filter out of the way until the customer saves a product with a heart. */
+#favoritesOnlyToggle.favoritesFilterButton[aria-label$="0 guardados."] { display: none !important; }
