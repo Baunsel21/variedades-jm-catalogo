@@ -25,4 +25,6 @@ assert.deepEqual(paymentValues, ['Wompi', 'Contra entrega']);
 assert.match(source, /checkout\.wompi\.co\/p\//, 'El pago en línea debe seguir redirigiendo al checkout alojado de Wompi.');
 assert.match(source, /Elige en Wompi tarjeta, PSE, Nequi, Bancolombia/, 'La tienda debe explicar que el método se elige dentro de Wompi.');
 
+await import('./official_sirevya_finish_regression.mjs');
+
 console.log('storefront_no_product_favorites_regression: PASS');
