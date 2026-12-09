@@ -8,6 +8,7 @@ on:
       - fix/webp-gallery-upload-20261203
       - integrate/sirevya-unified-closure-20261203
       - sandbox/chatgpt-finalizer-alias-normalization-20261209
+      - sandbox/chatgpt-admin-write-confirmations-20261209
     paths:
       - '.github/workflows/sandbox-commercial-regressions.yml'
       - 'index.html'
@@ -18,6 +19,9 @@ on:
       - 'sandbox/storefront-visual-polish.css'
       - 'storefront-homepage-admin.js'
       - 'tests/admin_storefront_homepage_regression.mjs'
+      - 'tests/admin_write_confirmation_regression.mjs'
+      - 'scripts/private_sandbox_admin_write_confirmation_patch.mjs'
+      - 'scripts/build_private_sandbox_admin.mjs'
       - 'tests/storefront_homepage_dynamic_regression.mjs'
       - 'tests/homepage_video_upload_regression.mjs'
       - 'tests/run_storefront_homepage_config_scratch.sh'
