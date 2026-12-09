@@ -134,6 +134,8 @@ assert.match(rendered, /<meta name="robots" content="index,follow,max-image-prev
 assert.match(rendered, new RegExp(`<link rel="canonical" href="https://sirevya\\.com\\.co/productos/${firstId}/">`));
 assert.match(rendered, /<meta property="og:type" content="product">/);
 assert.match(rendered, /<meta property="product:price:currency" content="COP">/);
+assert.match(rendered, /<p class="category"><a href="\/categorias\/prueba-sintetica\/">Prueba sintética<\/a><\/p>/,
+  'Product detail pages must link visitors and crawlers to the matching category landing page');
 assert.match(rendered, /<meta property="product:price:amount" content="69900">/);
 assert.match(rendered, /<img class="product-image"[^>]+loading="eager"/);
 const r2Page = renderProductPage({ ...fixture[0], image_url: 'https://public-assets.r2.dev/product-images/look/coat%20one.webp?cache=1' });
