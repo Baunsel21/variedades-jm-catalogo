@@ -79,7 +79,7 @@ async function retryPendingR2ProductCleanups(isCurrent = () => true) {
       console.warn('Continúa pendiente la limpieza R2 del producto eliminado:', row.productId, error);
     }
   }
-  if (completed) toast(`Se completó la limpieza R2 de ${completed} producto(s) eliminado(s).`);
+  if (completed) toast(\`Se completó la limpieza R2 de ${completed} producto(s) eliminado(s).\`);
   if (waiting) console.info('Hay limpiezas R2 pendientes; se reintentará en una próxima sesión administrativa.', waiting);
   return waiting === 0;
 }
