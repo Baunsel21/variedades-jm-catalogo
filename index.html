@@ -7026,6 +7026,19 @@ function startPublicCatalogRealtime(){
 }
 startPublicCatalogRealtime();
 if ('serviceWorker' in navigator) {
+  // A worker update can take control of an already-open tab while its HTML is still old.
+  // Skip the first-ever controller assignment; reload only when an existing controller changes.
+  let hasSeenInitialController = Boolean(navigator.serviceWorker.controller);
+  let reloadingForWorkerUpdate = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hasSeenInitialController) {
+      hasSeenInitialController = true;
+      return;
+    }
+    if (reloadingForWorkerUpdate) return;
+    reloadingForWorkerUpdate = true;
+    window.location.reload();
+  });
   navigator.serviceWorker.register('/sw.js', { scope: '/' })
     .catch(error => console.warn('[PWA] No se pudo activar el shell sin conexión.', error));
 }
