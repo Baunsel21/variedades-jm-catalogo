@@ -827,4 +827,11 @@ El builder comercial conserva sus cuatro patrones de categorías del catálogo y
 
 **PASS CI previo:** El head publicado `b3e23ebc992ac7d33122a082712c820dea9065c7` tiene tres checks exitosos en el run [48335393583](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48335393583). PR #187 continúa OPEN, Draft y CLEAN en ese SHA.
 
-**PENDIENTE CI:** El cambio de categorías aún está local y necesita su commit y push fast-forward a la misma rama para iniciar el siguiente run. No se consultó Supabase ni R2; no se modificó producto, inventario, promociones, Producción, `dist/`, secretos ni las ramas #197, #193 y #194. No hubo fusión ni despliegue.
+**PASS CI:** El cambio de categorías se publicó por fast-forward en `217090d`. El run [48338532903](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48338532903) pasó con tres checks. No se consultó Supabase ni R2; no se modificó producto, inventario, promociones, Producción, `dist/`, secretos ni las ramas #197, #193 y #194. No hubo fusión ni despliegue.
+
+
+## CI del filtro de categorías — 9 de diciembre de 2026
+
+**PASS CI:** El run [48338532903](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48338532903), sobre `217090da4ed405b7e27e15a1e3ea8b1c6e7d9979`, terminó SUCCESS. `regressions`, `wompi-scratch` y `telegram-scratch` finalizaron aprobados.
+
+**PASS PR:** La consulta posterior confirma [PR #187](https://github.com/Baunsel21/variedades-jm-catalogo/pull/187) OPEN, Draft y CLEAN, con el mismo SHA como head. No se fusionó ni desplegó.
