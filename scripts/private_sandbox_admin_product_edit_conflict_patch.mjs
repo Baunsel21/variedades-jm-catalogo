@@ -36,8 +36,18 @@ async function assertAdminProductEditSnapshotUnchanged(productId, snapshot, isCu
     error.code = 'PRODUCT_EDIT_CONFLICT';
     throw error;
   }
-  const normalize = value => value == null ? null : value;
-  const changed = fields.filter(field => JSON.stringify(normalize(snapshot[field])) !== JSON.stringify(normalize(data[field])));
+  const normalize = value => {
+    if (value == null) return null;
+    if (Array.isArray(value)) return value.map(normalize);
+    if (typeof value === 'object') {
+      const result = Object.create(null);
+      for (const key of Object.keys(value).sort()) result[key] = normalize(value[key]);
+      return result;
+    }
+    return value;
+  };
+  const stableSerialize = value => JSON.stringify(normalize(value));
+  const changed = fields.filter(field => stableSerialize(snapshot[field]) !== stableSerialize(data[field]));
   if (changed.length) {
     const labels = {
       code: 'SKU', name: 'nombre', category: 'categoría', quantity: 'stock',
