@@ -39,8 +39,9 @@ const context={
   galleryImages:['one.webp','two.webp','three.webp'],
   galleryIndex:0,
   renderedIndex:null,
-  renderGallery(){this.renderedIndex=this.galleryIndex;}
+  renderGallery:null
 };
+context.renderGallery=()=>{context.renderedIndex=context.galleryIndex};
 vm.runInNewContext(runtime,context,{timeout:1000});
 
 const product=fixture.product;
