@@ -345,7 +345,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
  .variantMobileLabel{display:block;margin:0 0 4px;color:var(--muted);font-size:10px;font-weight:800;line-height:1.25}
 }
 </style>
-<link rel="stylesheet" href="/admin-sirevya-official-finish.css?v=20261209-ruby1">
+<link rel="stylesheet" href="/admin-sirevya-official-finish.css?v=20261209-ruby2">
 </head>
 <body>
 
@@ -858,20 +858,20 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
                 <fieldset class="floatingPromoAdminButton" data-floating-promo-key="best_selling"><legend>Botón 1 · Más vendido</legend>
                   <label class="promoAdminToggle"><input data-field="enabled" type="checkbox" checked disabled> Mostrar botón</label><label>Texto<input data-field="label" maxlength="32" value="Más vendido" disabled></label><label>Icono<input data-field="icon" maxlength="8" value="👑" disabled></label>
                   <label>Categoría de destino<select data-field="target_category" disabled><option value="">Selecciona una categoría…</option></select></label><label>Orden<select data-field="sort_order" disabled><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
-                  <label>Estilo<select data-field="appearance" disabled><option value="gold">Dorado</option><option value="solid">Sólido</option><option value="outline">Contorno</option></select></label>
-                  <label>Fondo<input data-field="background_color" type="color" value="#fff8e7" disabled></label><label>Texto<input data-field="text_color" type="color" value="#5d4012" disabled></label><label>Acento<input data-field="accent_color" type="color" value="#c6a15b" disabled></label>
+                  <label>Estilo<select data-field="appearance" disabled><option value="solid" selected>Rubí</option><option value="outline">Contorno</option></select></label>
+                  <label>Fondo<input data-field="background_color" type="color" value="#7b1730" disabled></label><label>Texto<input data-field="text_color" type="color" value="#ffffff" disabled></label><label>Acento<input data-field="accent_color" type="color" value="#d9b3bf" disabled></label>
                 </fieldset>
                 <fieldset class="floatingPromoAdminButton" data-floating-promo-key="trending"><legend>Botón 2 · Tendencia</legend>
                   <label class="promoAdminToggle"><input data-field="enabled" type="checkbox" checked disabled> Mostrar botón</label><label>Texto<input data-field="label" maxlength="32" value="Tendencia" disabled></label><label>Icono<input data-field="icon" maxlength="8" value="🔥" disabled></label>
                   <label>Categoría de destino<select data-field="target_category" disabled><option value="">Selecciona una categoría…</option></select></label><label>Orden<select data-field="sort_order" disabled><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
-                  <label>Estilo<select data-field="appearance" disabled><option value="gold">Dorado</option><option value="solid">Sólido</option><option value="outline">Contorno</option></select></label>
-                  <label>Fondo<input data-field="background_color" type="color" value="#fff8e7" disabled></label><label>Texto<input data-field="text_color" type="color" value="#5d4012" disabled></label><label>Acento<input data-field="accent_color" type="color" value="#c6a15b" disabled></label>
+                  <label>Estilo<select data-field="appearance" disabled><option value="solid" selected>Rubí</option><option value="outline">Contorno</option></select></label>
+                  <label>Fondo<input data-field="background_color" type="color" value="#7b1730" disabled></label><label>Texto<input data-field="text_color" type="color" value="#ffffff" disabled></label><label>Acento<input data-field="accent_color" type="color" value="#d9b3bf" disabled></label>
                 </fieldset>
                 <fieldset class="floatingPromoAdminButton" data-floating-promo-key="top_product"><legend>Botón 3 · Producto Top</legend>
                   <label class="promoAdminToggle"><input data-field="enabled" type="checkbox" checked disabled> Mostrar botón</label><label>Texto<input data-field="label" maxlength="32" value="Producto Top" disabled></label><label>Icono<input data-field="icon" maxlength="8" value="⭐" disabled></label>
                   <label>Categoría de destino<select data-field="target_category" disabled><option value="">Selecciona una categoría…</option></select></label><label>Orden<select data-field="sort_order" disabled><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
-                  <label>Estilo<select data-field="appearance" disabled><option value="gold">Dorado</option><option value="solid">Sólido</option><option value="outline">Contorno</option></select></label>
-                  <label>Fondo<input data-field="background_color" type="color" value="#fff8e7" disabled></label><label>Texto<input data-field="text_color" type="color" value="#5d4012" disabled></label><label>Acento<input data-field="accent_color" type="color" value="#c6a15b" disabled></label>
+                  <label>Estilo<select data-field="appearance" disabled><option value="solid" selected>Rubí</option><option value="outline">Contorno</option></select></label>
+                  <label>Fondo<input data-field="background_color" type="color" value="#7b1730" disabled></label><label>Texto<input data-field="text_color" type="color" value="#ffffff" disabled></label><label>Acento<input data-field="accent_color" type="color" value="#d9b3bf" disabled></label>
                 </fieldset>
               </div>
               <p class="promoAdminHelp">Los destinos se validan contra categorías existentes con productos. El panel se oculta automáticamente en checkout y en ventanas de producto, se cierra según la duración elegida y respeta el cierre del visitante hasta que guardes una nueva versión.</p>
@@ -6236,8 +6236,8 @@ function applyFloatingPromoSettings(campaign){
    if(name==='enabled')field.checked=value!==false;
    else if(name==='target_category')populateFloatingPromoCategorySelect(field,value);
    else if(name==='sort_order')field.value=String(Number(value)||1);
-   else if(name==='appearance')field.value=['gold','solid','outline'].includes(value)?value:'gold';
-   else if(['background_color','text_color','accent_color'].includes(name))field.value=/^#[0-9a-f]{6}$/i.test(String(value||''))?String(value).toLowerCase():'#fff8e7';
+   else if(name==='appearance')field.value=value==='gold'?'solid':(['solid','outline'].includes(value)?value:'solid');
+   else if(['background_color','text_color','accent_color'].includes(name)){const raw=String(value||'').toLowerCase();const legacyDefaults={'#fff8e7':'#7b1730','#5d4012':'#ffffff','#c6a15b':'#d9b3bf'};field.value=/^#[0-9a-f]{6}$/i.test(raw)?(legacyDefaults[raw]||raw):'#7b1730';}
    else field.value=String(value??'');
   });
  });
