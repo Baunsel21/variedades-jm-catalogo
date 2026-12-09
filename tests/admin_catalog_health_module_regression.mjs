@@ -109,6 +109,30 @@ for (const imageUrl of safeImageReferences) {
   assert.equal(result.counts.invalid_image, 0, 'valid image reference remains accepted: ' + imageUrl);
 }
 
+const imageAliasFallback = api.analyze([{
+  id: 'fallback', name: 'Producto con alias de galería', code: 'IMG-01',
+  sale_price: 25000, category: 'TEST',
+  images: [{ url: '', image_path: '/media/fallback.webp' }]
+}]);
+assert.equal(imageAliasFallback.counts.missing_image, 0,
+  'an empty first image alias must not hide a valid fallback image_path');
+
+const malformedStructuredImage = api.analyze([{
+  id: 'malformed-json', name: 'Producto con metadatos rotos', code: 'IMG-02',
+  sale_price: 25000, category: 'TEST', images: '["/media/broken.webp"'
+}]);
+assert.equal(malformedStructuredImage.counts.invalid_image, 1,
+  'malformed JSON-like image metadata must not be accepted as a valid relative image path');
+
+const cyclicGallery = [];
+cyclicGallery.push(cyclicGallery);
+const cyclicImageReport = api.analyze([{
+  id: 'cyclic', name: 'Producto con galería cíclica', code: 'IMG-03',
+  sale_price: 25000, category: 'TEST', images: cyclicGallery
+}]);
+assert.equal(cyclicImageReport.counts.missing_image, 1,
+  'cyclic image metadata must not recurse indefinitely or abort the catalog audit');
+
 const malformed = api.analyze([{ id: 'z' }], {
   getName: () => { throw new Error('bad product name'); },
   getCode: () => { throw new Error('bad product code'); },
