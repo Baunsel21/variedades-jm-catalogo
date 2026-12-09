@@ -153,23 +153,36 @@
 
   function inspectVariantIntegrity(product) {
     const variants = Array.isArray(product?.variants) ? product.variants : [];
-    const seen = new Set();
-    let duplicate = false;
-    let invalidHex = false;
-    for (const variant of variants) {
+    const seen = new Map();
+    const duplicateDetails = [];
+    const invalidHexDetails = [];
+    for (let index = 0; index < variants.length; index += 1) {
+      const variant = variants[index];
       if (!variant || typeof variant !== 'object') continue;
-      const color = normalizeVariantKeyPart(variant.color ?? variant.color_name);
-      const size = normalizeVariantKeyPart(variant.size ?? variant.talla);
+      const rawColor = cleanText(variant.color ?? variant.color_name);
+      const rawSize = cleanText(variant.size ?? variant.talla);
+      const color = normalizeVariantKeyPart(rawColor);
+      const size = normalizeVariantKeyPart(rawSize);
       const key = color + '||' + size;
-      if (seen.has(key)) duplicate = true;
-      else seen.add(key);
+      const label = (rawColor || 'Sin color') + ' / ' + (rawSize || 'Sin talla');
+      if (seen.has(key)) {
+        const firstIndex = seen.get(key);
+        duplicateDetails.push(label + ' (filas ' + (firstIndex + 1) + ' y ' + (index + 1) + ')');
+      } else {
+        seen.set(key, index);
+      }
       const rawHex = variant.color_hex ?? variant.hex_color ?? variant.colorHex;
       if (rawHex !== undefined && rawHex !== null && cleanText(rawHex)
           && !/^#[0-9a-f]{6}$/i.test(String(rawHex).trim())) {
-        invalidHex = true;
+        invalidHexDetails.push(label + ' · HEX: ' + cleanText(rawHex));
       }
     }
-    return { duplicate, invalidHex };
+    return {
+      duplicate: duplicateDetails.length > 0,
+      invalidHex: invalidHexDetails.length > 0,
+      duplicateDetails,
+      invalidHexDetails
+    };
   }
 
   function parseSafeInteger(value, minimum = 0) {
@@ -234,12 +247,13 @@
     let unknownStock = 0;
     let inStock = 0;
 
-    function addIssue(product, code, index) {
+    function addIssue(product, code, index, detail = '') {
       const meta = ISSUE_META[code];
       const item = {
         code,
         label: meta.label,
         severity: meta.severity,
+        detail: cleanText(detail),
         product,
         productId: cleanText(safeRead(row => row.id ?? row.product_id ?? '', product)),
         index,
@@ -276,8 +290,12 @@
       }
       if (price === null) addIssue(product, 'invalid_price', index);
       const variantIntegrity = inspectVariantIntegrity(product);
-      if (variantIntegrity.invalidHex) addIssue(product, 'invalid_variant_hex', index);
-      if (variantIntegrity.duplicate) addIssue(product, 'duplicate_variant', index);
+      if (variantIntegrity.invalidHex) {
+        addIssue(product, 'invalid_variant_hex', index, variantIntegrity.invalidHexDetails.join(' · '));
+      }
+      if (variantIntegrity.duplicate) {
+        addIssue(product, 'duplicate_variant', index, variantIntegrity.duplicateDetails.join(' · '));
+      }
       if (category === null || category === undefined || cleanText(category) === '') {
         addIssue(product, 'missing_category', index);
       }
@@ -340,11 +358,12 @@
   function buildIssuesCsv(report, selectedIssue = 'all') {
     const rows = Array.isArray(report?.issues) ? report.issues : [];
     const filtered = rows.filter(issue => selectedIssue === 'all' || issue.code === selectedIssue);
-    const header = ['Producto', 'Referencia / SKU', 'Incidencia', 'Código', 'Severidad'];
+    const header = ['Producto', 'Referencia / SKU', 'Incidencia', 'Detalle', 'Código', 'Severidad'];
     const lines = [header, ...filtered.map(issue => [
       issue.productName,
       issue.productCode,
       issue.label,
+      issue.detail,
       issue.code,
       issue.severity
     ])].map(row => row.map(csvField).join(','));
@@ -485,8 +504,9 @@
       const groups = new Map();
       for (const issue of visibleIssues) {
         const key = issue.productId || (issue.productCode ? issue.productCode + ':' + issue.index : issue.productName + ':' + issue.index);
-        if (!groups.has(key)) groups.set(key, { product: issue.product, name: issue.productName, code: issue.productCode, labels: [] });
+        if (!groups.has(key)) groups.set(key, { product: issue.product, name: issue.productName, code: issue.productCode, labels: [], details: [] });
         groups.get(key).labels.push(issue.label);
+        if (issue.detail) groups.get(key).details.push(issue.detail);
       }
       const groupedItems = [...groups.values()];
       for (const item of groupedItems.slice(0, visibleLimit)) {
@@ -495,6 +515,11 @@
         copy.append(make(document, 'strong', '', item.name));
         if (item.code) copy.appendChild(make(document, 'small', '', 'Ref. ' + item.code));
         copy.appendChild(make(document, 'span', '', [...new Set(item.labels)].join(' · ')));
+        if (item.details.length) {
+          const detail = make(document, 'small', 'sirevya-catalog-health-row-detail',
+            [...new Set(item.details)].join(' · '));
+          copy.appendChild(detail);
+        }
         row.appendChild(copy);
         if (typeof options.onOpenProduct === 'function') {
           const action = make(document, 'button', 'sirevya-catalog-health-open', 'Revisar producto');
