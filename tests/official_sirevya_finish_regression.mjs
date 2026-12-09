@@ -208,3 +208,11 @@ assert.match(viewRouter, /window\.returnSirevyaHome = goHome/,
   'The primary Sirevya home navigation must remain available after removing the category banner');
 
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
+
+
+assert.doesNotMatch(index, /id="detailShare"|Compartir producto|shareCurrentProductLink/,
+  'The obsolete product-share action must not appear in the product detail or leave a dead handler behind');
+assert.match(storefrontCss, /\.sirevya-category-card span \{[\s\S]*?background:transparent!important;[\s\S]*?text-shadow:0 2px 12px/,
+  'Category image labels must use elegant transparent typography rather than opaque white rectangles');
+assert.match(index, /sirevya-official-finish\.css\?v=20261209-13/,
+  'The revised category-label stylesheet must bypass stale browser cache');
