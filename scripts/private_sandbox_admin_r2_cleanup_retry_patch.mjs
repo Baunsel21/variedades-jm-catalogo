@@ -51,13 +51,14 @@ function updatePendingR2ProductCleanup(productId, error) {
 }
 async function retryPendingR2ProductCleanups(isCurrent = () => true) {
   if (typeof deleteProductImagesFromR2 !== 'function' || !isCurrent()) return false;
+  const rows = readPendingR2ProductCleanups();
+  if (!rows.length) return true;
+  const retryDelayMs = 10 * 60 * 1000;
+  if (!rows.some(row => Date.now() - Math.max(0, Number(row.lastAttemptAt) || 0) >= retryDelayMs)) return false;
   const sessionKey = String(adminSessionUserId || '') + ':' + String(adminAuthEpoch);
   if (!sessionKey || sessionKey === ':' || sirevyaPendingR2CleanupRetrySession === sessionKey) return false;
   sirevyaPendingR2CleanupRetrySession = sessionKey;
-  const rows = readPendingR2ProductCleanups();
-  if (!rows.length) return true;
   let completed = 0, waiting = 0;
-  const retryDelayMs = 10 * 60 * 1000;
   for (const row of rows) {
     if (!isCurrent()) return false;
     if (Date.now() - Math.max(0, Number(row.lastAttemptAt) || 0) < retryDelayMs) { waiting += 1; continue; }
