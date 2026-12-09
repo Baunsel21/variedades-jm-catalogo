@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "label": "DEMO",
+  "currency": "COP",
+  "disclaimer": "Datos sintéticos de vista previa. No representan productos, precios, disponibilidad ni inventario comercial.",
+  "categories": [
+    { "key": "corsets", "name": "Corsets" },
+    { "key": "lenceria", "name": "Lencería" },
+    { "key": "bodys", "name": "Bodys" },
+    { "key": "conjuntos", "name": "Conjuntos" }
+  ],
+  "products": [
+    {
+      "id": "DEMO-CORSET-RUBI-01",
+      "name": "Corset Rubí de encaje",
+      "category": "corsets",
+      "price_cop": 89900,
+      "image_asset": "/assets/reference-demo/category-product-atlas.webp",
+      "image_slot": 0,
+      "is_demo": true,
+      "description": "Referencia visual DEMO para validar tarjetas y categorías. Sin inventario ni compra."
+    },
+    {
+      "id": "DEMO-LENCERIA-NEGRA-02",
+      "name": "Conjunto negro de encaje",
+      "category": "lenceria",
+      "price_cop": 64900,
+      "image_asset": "/assets/reference-demo/category-product-atlas.webp",
+      "image_slot": 1,
+      "is_demo": true,
+      "description": "Referencia visual DEMO para validar fotografía y ficha. Sin inventario ni compra."
+    },
+    {
+      "id": "DEMO-BODY-NEGRO-03",
+      "name": "Body negro con transparencias",
+      "category": "bodys",
+      "price_cop": 72500,
+      "image_asset": "/assets/reference-demo/category-product-atlas.webp",
+      "image_slot": 2,
+      "is_demo": true,
+      "description": "Referencia visual DEMO para validar presentación responsive. Sin inventario ni compra."
+    },
+    {
+      "id": "DEMO-CONJUNTO-RUBI-04",
+      "name": "Conjunto rubí floral",
+      "category": "conjuntos",
+      "price_cop": 56900,
+      "image_asset": "/assets/reference-demo/category-product-atlas.webp",
+      "image_slot": 3,
+      "is_demo": true,
+      "description": "Referencia visual DEMO para validar la cuarta categoría. Sin inventario ni compra."
+    }
+  ]
+}

@@ -2,6 +2,7 @@
   'use strict';
 
   const HOMEPAGE_PREVIEW_SETTINGS_KEY = 'sirevya.homepage-config-preview.v1';
+  const PREVIEW_DEMO_CATALOG_ID = 'sirevya-preview-demo-catalog';
   const SAFE_DEMO_IMAGES = new Set([
     '/assets/homepage-demo-hero.webp',
     '/assets/reference-demo/category-product-atlas.webp'
@@ -20,11 +21,53 @@
 
   function isSandboxDemo() {
     const marker = document.querySelector('meta[name="sirevya-environment"]')?.getAttribute('content');
-    if (marker !== 'sandbox') return false;
-    const host = String(window.location?.hostname || '');
-    const query = new URLSearchParams(String(window.location?.search || ''));
-    return host === 'sandbox-preview.sirevya-sandbox-preview.pages.dev'
-      || query.get('visual-demo') === '1';
+    const target = document.querySelector('meta[name="sirevya-build-target"]')?.getAttribute('content');
+    const robots = document.querySelector('meta[name="robots"]')?.getAttribute('content');
+    return marker === 'sandbox' && target === 'preview-offline' && robots === 'noindex,nofollow';
+  }
+
+  function readPreviewDemoCatalog() {
+    if (!isSandboxDemo()) return null;
+    const node = document.getElementById(PREVIEW_DEMO_CATALOG_ID);
+    if (!node) return null;
+    try {
+      const catalog = JSON.parse(node.textContent || 'null');
+      const requiredCategories = ['corsets', 'lenceria', 'bodys', 'conjuntos'];
+      const categories = new Set((Array.isArray(catalog?.categories) ? catalog.categories : []).map(row => String(row?.key || '')));
+      const products = Array.isArray(catalog?.products) ? catalog.products : [];
+      const ids = new Set();
+      if (catalog?.schema_version !== 1 || catalog?.label !== 'DEMO' || catalog?.currency !== 'COP'
+          || requiredCategories.some(key => !categories.has(key)) || products.length < 4) return null;
+      for (const product of products) {
+        const id = String(product?.id || '');
+        if (!/^DEMO-[A-Z0-9-]+$/.test(id) || ids.has(id) || product?.is_demo !== true
+            || !String(product?.name || '').trim() || !categories.has(String(product?.category || ''))
+            || !Number.isInteger(product?.price_cop) || product.price_cop <= 0
+            || product?.image_asset !== '/assets/reference-demo/category-product-atlas.webp'
+            || !Number.isInteger(product?.image_slot) || product.image_slot < 0 || product.image_slot > 3) return null;
+        ids.add(id);
+      }
+      return catalog;
+    } catch {
+      return null;
+    }
+  }
+
+  function disablePreviewContactLinks() {
+    document.querySelectorAll('.waHelpFloat').forEach(link => {
+      link.removeAttribute('href');
+      link.removeAttribute('target');
+      link.removeAttribute('onclick');
+      link.setAttribute('role', 'img');
+      link.setAttribute('aria-label', 'WhatsApp: referencia visual DEMO; el contacto está desactivado.');
+      link.setAttribute('aria-disabled', 'true');
+      link.setAttribute('tabindex', '-1');
+      link.dataset.previewVisualOnly = 'true';
+      link.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }, true);
+    });
   }
 
   function setHeading(node, first, second) {
@@ -41,6 +84,24 @@
   function setDemoStatus(root, message) {
     const status = root?.querySelector('#homepageDemoStatus');
     if (status) status.textContent = message;
+  }
+
+  function hideUnlinkedDemoEditorialSections(root) {
+    const editorial = root?.querySelector('#homepageEditorialSections');
+    if (!editorial) return;
+    editorial.querySelectorAll('[data-home-section]').forEach(section => {
+      section.hidden = true;
+    });
+    editorial.hidden = true;
+    editorial.setAttribute('aria-hidden', 'true');
+  }
+
+  function updateDemoCatalogCount(root) {
+    const visible = [...(root?.querySelectorAll('.homepage-demo-catalog-product') || [])]
+      .filter(card => !card.hidden).length;
+    const output = root?.querySelector('[data-demo-toolbar-count]');
+    if (output) output.textContent = visible + (visible === 1 ? ' producto DEMO visible' : ' productos DEMO visibles');
+    return visible;
   }
 
   function applyDemoFilters(root) {
@@ -82,8 +143,10 @@
       empty.className = 'homepage-demo-no-results';
       empty.setAttribute('role', 'status');
       empty.textContent = 'No encontramos tarjetas de demostración con esos filtros.';
+      const demoCatalog = root.querySelector('#homepage-demo-catalog');
       const editorial = root.querySelector('#homepageEditorialSections');
-      if (editorial) editorial.insertAdjacentElement('afterend', empty);
+      if (demoCatalog) demoCatalog.insertAdjacentElement('afterend', empty);
+      else if (editorial) editorial.insertAdjacentElement('afterend', empty);
       else root.appendChild(empty);
     }
     const hasActiveFilter = !!term || !!activeCategory || favoritesOnly;
@@ -159,6 +222,8 @@
           const search = root.querySelector('#homepageDemoSearch');
           if (search) search.value = '';
           root.dataset.demoActiveCategory = '';
+          const categorySelect = root.querySelector('[data-demo-toolbar-category]');
+          if (categorySelect) categorySelect.value = '';
         }
         const result = applyDemoFilters(root);
         const favoriteCard = root.querySelector('.homepage-demo-product-card [data-demo-favorite][aria-pressed="true"]')?.closest('.homepage-demo-product-card');
@@ -176,9 +241,9 @@
 
   function updateDemoTicker() {
     const lines = [
-      'Compra segura',
-      'Envíos a toda Colombia',
-      'Pago contra entrega en ciudades habilitadas'
+      'Envíos DEMO · cobertura por configurar',
+      'Compra segura · vista de referencia',
+      'Pagos DEMO · sin transacciones'
     ];
     document.querySelectorAll('.jmTickerSequence').forEach(sequence => {
       sequence.replaceChildren(...lines.map(label => {
@@ -224,13 +289,14 @@
     strip.className = 'homepage-demo-trust-strip';
     strip.setAttribute('aria-label', 'Beneficios de compra');
     const items = [
-      { icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v11H3zM14 10h4l3 3v5h-7zM7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm11 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></svg>', title: 'Envíos', detail: 'A toda Colombia' },
-      { icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M3 9h18M7 15h4"/></svg>', title: 'Pagos', detail: 'Seguros y confiables' },
-      { icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 20 6v5.2c0 5-3.3 8.2-8 10-4.7-1.8-8-5-8-10V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg>', title: 'Compra segura', detail: 'Tu información protegida' },
-      { icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><path d="M4 13H2v5h5v-5H4Zm16 0h2v5h-5v-5h3ZM12 21h3"/></svg>', title: 'Atención', detail: 'Asesoría personalizada' }
+      { icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v11H3zM14 10h4l3 3v5h-7zM7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm11 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></svg>', title: 'Envíos', detail: 'Cobertura DEMO' },
+      { icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M3 9h18M7 15h4"/></svg>', title: 'Pagos', detail: 'Sin transacciones' },
+      { icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 20 6v5.2c0 5-3.3 8.2-8 10-4.7-1.8-8-5-8-10V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg>', title: 'Compra segura', detail: 'Vista de referencia' },
+      { icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><path d="M4 13H2v5h5v-5H4Zm16 0h2v5h-5v-5h3ZM12 21h3"/></svg>', title: 'Atención', detail: 'Contacto desactivado' }
     ];
     strip.innerHTML = items.map(item => '<article class="homepage-demo-trust-item"><span class="homepage-demo-trust-icon">' + item.icon + '</span><span><strong>' + item.title + '</strong><small>' + item.detail + '</small></span></article>').join('');
-    if (editorial?.parentNode) editorial.insertAdjacentElement('afterend', strip);
+    const bannerRegion = root.querySelector('#homepageBannerRegion');
+    if (bannerRegion?.parentNode) bannerRegion.insertAdjacentElement('afterend', strip);
     else root.appendChild(strip);
   }
 
@@ -337,6 +403,87 @@
     });
   }
 
+  function addPreviewDemoCatalog(root, catalog) {
+    if (!root || !catalog || root.querySelector('#homepage-demo-catalog')) return null;
+    const section = document.createElement('section');
+    section.id = 'homepage-demo-catalog';
+    section.className = 'homepage-demo-editorial homepage-demo-catalog-section';
+    section.dataset.homeSection = 'preview_demo';
+    section.setAttribute('aria-labelledby', 'homepageDemoCatalogTitle');
+
+    const heading = document.createElement('div');
+    heading.className = 'homepage-section-heading';
+    const headingCopy = document.createElement('div');
+    const eyebrow = document.createElement('span');
+    eyebrow.className = 'homepage-demo-eyebrow';
+    eyebrow.textContent = 'CATÁLOGO · DEMO';
+    const title = document.createElement('h2');
+    title.id = 'homepageDemoCatalogTitle';
+    title.textContent = 'Productos de muestra';
+    headingCopy.append(eyebrow, title);
+    const label = document.createElement('span');
+    label.className = 'homepage-demo-pending-label homepage-demo-catalog-label';
+    label.textContent = 'DEMO · sin compra';
+    heading.append(headingCopy, label);
+
+    const disclaimer = document.createElement('p');
+    disclaimer.className = 'homepage-demo-section-description homepage-demo-catalog-disclaimer';
+    disclaimer.textContent = String(catalog.disclaimer || 'Datos sintéticos DEMO. Sin inventario ni compra.');
+    const list = document.createElement('div');
+    list.className = 'homepage-product-list homepage-product-list--rail homepage-demo-product-list homepage-demo-catalog-grid';
+    list.setAttribute('aria-label', 'Productos sintéticos de demostración');
+    const categoryNames = new Map(catalog.categories.map(category => [String(category.key), String(category.name || category.key)]));
+
+    catalog.products.forEach((product, index) => {
+      const card = document.createElement('article');
+      card.className = 'homepage-demo-product-card homepage-demo-catalog-product';
+      card.dataset.demoProductId = String(product.id);
+      card.dataset.demoProductCategory = String(product.category);
+      card.dataset.demoOriginalOrder = String(index);
+      card.dataset.demoPriceCop = String(product.price_cop);
+
+      const art = document.createElement('span');
+      art.className = 'homepage-demo-product-art homepage-demo-product-art--reference-' + String(product.image_slot);
+      art.setAttribute('role', 'img');
+      art.setAttribute('aria-label', 'Imagen DEMO de ' + String(product.name) + '; no representa inventario disponible.');
+      card.appendChild(art);
+
+      const badge = document.createElement('span');
+      badge.className = 'homepage-demo-product-badge';
+      badge.textContent = 'DEMO';
+      badge.setAttribute('aria-label', 'Producto de demostración, no disponible para compra');
+      card.appendChild(badge);
+
+      const copy = document.createElement('span');
+      copy.className = 'homepage-demo-product-copy';
+      const name = document.createElement('strong');
+      name.textContent = String(product.name);
+      const category = document.createElement('small');
+      category.textContent = String(categoryNames.get(String(product.category)) || 'Categoría DEMO') + ' · sin inventario';
+      const price = document.createElement('span');
+      price.className = 'homepage-demo-product-price';
+      let amount = String(product.price_cop);
+      try {
+        amount = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(product.price_cop);
+      } catch {}
+      price.textContent = 'DEMO · $' + amount + ' COP';
+      copy.append(name, category, price);
+      card.appendChild(copy);
+      list.appendChild(card);
+    });
+
+    section.append(heading, disclaimer, list);
+    const categorySection = root.querySelector('#homepageFeaturedCategories');
+    const editorial = root.querySelector('#homepageEditorialSections');
+    if (categorySection?.parentNode) categorySection.insertAdjacentElement('afterend', section);
+    else if (editorial?.parentNode) editorial.insertAdjacentElement('beforebegin', section);
+    else root.appendChild(section);
+    if (editorial) {
+      hideUnlinkedDemoEditorialSections(root);
+    }
+    return section;
+  }
+
   function addCatalogToolbar(root, editorial) {
     if (!root || !editorial || root.querySelector('.homepage-demo-catalog-toolbar')) return;
     const toolbar = document.createElement('section');
@@ -351,14 +498,16 @@
       '<button type="button" data-demo-clear-filters>Limpiar filtros</button>',
       '<output data-demo-toolbar-count aria-live="polite">Tarjetas de muestra</output></div>'
     ].join('');
+    const categorySection = root.querySelector('#homepageFeaturedCategories');
     const sectionNav = root.querySelector('.homepage-demo-section-nav');
-    if (sectionNav) sectionNav.insertAdjacentElement('afterend', toolbar);
-    else editorial.insertAdjacentElement('beforebegin', toolbar);
+    if (categorySection) categorySection.insertAdjacentElement('afterend', toolbar);
+    else if (sectionNav) sectionNav.insertAdjacentElement('afterend', toolbar);
+    else if (editorial?.parentNode) editorial.insertAdjacentElement('beforebegin', toolbar);
+    else root.appendChild(toolbar);
 
     const categorySelect = toolbar.querySelector('[data-demo-toolbar-category]');
     const sortSelect = toolbar.querySelector('[data-demo-toolbar-sort]');
-    const countOutput = toolbar.querySelector('[data-demo-toolbar-count]');
-    const cards = () => [...root.querySelectorAll('.homepage-demo-product-card')];
+    const cards = () => [...root.querySelectorAll('.homepage-demo-catalog-product')];
     const controls = toolbar.querySelector('[data-demo-toolbar-controls]');
 
     toolbar.querySelector('[data-demo-toolbar-toggle]')?.addEventListener('click', event => {
@@ -388,8 +537,7 @@
     }
 
     function updateCount() {
-      const visible = cards().filter(card => !card.hidden && !card.closest('[data-home-section]')?.hidden).length;
-      if (countOutput) countOutput.textContent = visible + ' tarjetas visibles · demostración';
+      updateDemoCatalogCount(root);
     }
 
     categorySelect?.addEventListener('change', () => {
@@ -592,14 +740,18 @@
       const title = document.createElement('h2');
       title.id = 'homepageDemoDialogTitle';
       title.textContent = 'Producto de referencia';
+      const price = document.createElement('p');
+      price.id = 'homepageDemoDialogPrice';
+      price.className = 'homepage-demo-dialog-price';
+      price.textContent = 'DEMO · precio ilustrativo';
       const note = document.createElement('p');
       note.className = 'homepage-demo-dialog-note';
-      note.textContent = 'Esta tarjeta es ilustrativa. La fotografía comercial, variantes, disponibilidad y precio se mostrarán cuando el producto real quede conectado al catálogo.';
+      note.textContent = 'Ficha sintética DEMO. La imagen y el precio son de muestra; no hay inventario ni compra disponible.';
       const status = document.createElement('p');
       status.className = 'homepage-demo-dialog-status';
       status.setAttribute('role', 'status');
       status.textContent = 'No disponible para compra en la vista de demostración.';
-      content.append(eyebrow, title, note, status);
+      content.append(eyebrow, title, price, note, status);
       shell.append(close, image, content);
       dialog.appendChild(shell);
       root.appendChild(dialog);
@@ -623,10 +775,12 @@
         const art = card?.querySelector('.homepage-demo-product-art');
         const dialogImage = dialog.querySelector('.homepage-demo-dialog-image');
         const dialogTitle = dialog.querySelector('#homepageDemoDialogTitle');
+        const dialogPrice = dialog.querySelector('#homepageDemoDialogPrice');
         if (dialogImage && art) {
           dialogImage.className = 'homepage-demo-dialog-image ' + [...art.classList].filter(name => name.startsWith('homepage-demo-product-art--reference-')).join(' ');
         }
         if (dialogTitle) dialogTitle.textContent = title;
+        if (dialogPrice) dialogPrice.textContent = card?.querySelector('.homepage-demo-product-price')?.textContent || 'DEMO · precio ilustrativo';
         dialog._sirevyaOpener = view;
         if (typeof dialog.showModal === 'function') dialog.showModal();
         else dialog.setAttribute('open', '');
@@ -648,13 +802,15 @@
     });
   }
 
-  function apply() {
+  function apply(event) {
     if (!isSandboxDemo()) return;
     const root = document.getElementById('storefrontHomepage');
     if (!root || !root.classList.contains('homepage-visual-demo')) return;
-    if (root.dataset.referenceLayoutApplied === 'true') return;
+    const alreadyApplied = root.dataset.referenceLayoutApplied === 'true';
+    if (alreadyApplied && event?.type !== 'sirevya:offline-preview-rendered') return;
     root.dataset.referenceLayoutApplied = 'true';
     document.body.classList.add('sirevya-reference-layout');
+    if (!alreadyApplied) disablePreviewContactLinks();
     updateDemoTicker();
     addDemoHeader(root);
     addTopNavigation(root);
@@ -675,11 +831,14 @@
       if (eyebrow) eyebrow.textContent = 'SIREVYA · MODA ÍNTIMA';
     }
 
-    const categories = [
-      { key: 'bodys', name: 'Bodys', art: 'bodys', enabled: true },
+    const demoCatalog = readPreviewDemoCatalog();
+    const categories = demoCatalog?.categories.map(item => ({
+      key: String(item.key), name: String(item.name || item.key), art: String(item.key), enabled: true
+    })) || [
       { key: 'corsets', name: 'Corsets', art: 'corsets', enabled: true },
-      { key: 'conjuntos', name: 'Conjuntos', art: 'conjuntos', enabled: true },
-      { key: 'lenceria', name: 'Lencería', art: 'lenceria', enabled: false }
+      { key: 'lenceria', name: 'Lencería', art: 'lenceria', enabled: true },
+      { key: 'bodys', name: 'Bodys', art: 'bodys', enabled: true },
+      { key: 'conjuntos', name: 'Conjuntos', art: 'conjuntos', enabled: true }
     ];
     root.querySelectorAll('.homepage-demo-category-tile').forEach((tile, index) => {
       const item = categories[index];
@@ -688,10 +847,10 @@
       tile.dataset.homeDemoCategoryKey = item.key;
       tile.dataset.demoCategoryEnabled = String(item.enabled);
       tile.setAttribute('aria-pressed', 'false');
-      tile.setAttribute('aria-label', item.name + ' — categoría de muestra, aún no vinculada');
+      tile.setAttribute('aria-label', item.name + ' — categoría DEMO');
       const art = tile.querySelector('.homepage-demo-category-art');
       if (art) {
-        art.classList.remove('homepage-demo-art--corsets', 'homepage-demo-art--cinturillas', 'homepage-demo-art--cadenas', 'homepage-demo-art--camisones');
+        art.classList.remove('homepage-demo-art--corsets', 'homepage-demo-art--cinturillas', 'homepage-demo-art--cadenas', 'homepage-demo-art--camisones', 'homepage-demo-art--lenceria', 'homepage-demo-art--bodys', 'homepage-demo-art--conjuntos');
         art.classList.add('homepage-demo-art--' + item.art);
         art.setAttribute('aria-label', 'Imagen ilustrativa de ' + item.name);
       }
@@ -708,27 +867,36 @@
       const title = categoryIntro.querySelector('h2');
       if (title) title.textContent = 'Explora por Categoría';
       const text = categoryIntro.querySelector('p');
-      if (text) text.textContent = 'Encuentra las prendas que van contigo.';
+      if (text) text.textContent = 'Explora categorías y productos de muestra DEMO.';
     }
 
     root.querySelectorAll('.homepage-demo-editorial .homepage-section-heading h2').forEach(heading => {
       if (heading.textContent.trim() === 'Promociones') heading.textContent = 'Promociones para ti';
     });
     const editorial = document.getElementById('homepageEditorialSections');
-    addFavoritesSection(editorial);
-    addSectionNav(root, editorial);
-    completeProductRails(root);
+    if (demoCatalog) {
+      root.dataset.demoFixtureLoaded = 'true';
+      addPreviewDemoCatalog(root, demoCatalog);
+    } else {
+      addFavoritesSection(editorial);
+      addSectionNav(root, editorial);
+      completeProductRails(root);
+    }
     addDemoFavorites(root);
     addCatalogToolbar(root, editorial);
-    addSectionMoreButtons(root);
+    if (!demoCatalog) addSectionMoreButtons(root);
     addBackToTop(root);
     addTrustStrip(root, editorial);
     applyLocalHomepageSettings(root);
+    if (demoCatalog) hideUnlinkedDemoEditorialSections(root);
     applyDemoFilters(root);
+    if (demoCatalog) updateDemoCatalogCount(root);
 
     const status = root.querySelector('#homepageDemoStatus');
-    if (status) status.textContent = 'Imágenes y tarjetas ilustrativas; productos, disponibilidad y precios reales aún no están conectados.';
-    root.addEventListener('click', event => {
+    if (status) status.textContent = demoCatalog
+      ? 'Catálogo DEMO con precios sintéticos. Sin inventario, carrito, pago ni contacto real.'
+      : 'Vista DEMO sin catálogo. La fixture local no está disponible.';
+    if (!alreadyApplied) root.addEventListener('click', event => {
       const category = event.target.closest('[data-home-demo-category]');
       if (category) {
         const search = root.querySelector('#homepageDemoSearch');
@@ -748,6 +916,7 @@
     });
   }
 
+  document.addEventListener('sirevya:offline-preview-rendered', apply);
   if (document.readyState === 'loading' || document.readyState === 'interactive') {
     document.addEventListener('DOMContentLoaded', apply, { once: true });
   } else {

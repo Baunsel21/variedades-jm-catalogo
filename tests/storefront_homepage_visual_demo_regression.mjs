@@ -4,6 +4,8 @@ import vm from 'node:vm';
 
 const js = fs.readFileSync(new URL('../sandbox/storefront-homepage.js', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../sandbox/storefront-homepage.css', import.meta.url), 'utf8');
+const referenceDemoCss = fs.readFileSync(new URL('../sandbox/storefront-reference-demo.css', import.meta.url), 'utf8');
+const referenceDemoJs = fs.readFileSync(new URL('../sandbox/storefront-reference-demo.js', import.meta.url), 'utf8');
 
 function extractFunction(source, name) {
   const start = source.indexOf(`function ${name}(`);
@@ -19,6 +21,85 @@ function extractFunction(source, name) {
   }
   assert.fail(`unclosed function ${name}`);
 }
+
+const demoCountCards = [{ hidden: false }, { hidden: true }, { hidden: false }, { hidden: false }];
+const demoCountOutput = { textContent: '' };
+let queriedDemoCardSelector = '';
+const demoCountRoot = {
+  querySelectorAll(selector) { queriedDemoCardSelector = selector; return demoCountCards; },
+  querySelector(selector) { return selector === '[data-demo-toolbar-count]' ? demoCountOutput : null; }
+};
+const updateDemoCatalogCount = vm.runInNewContext(`(() => {
+  ${extractFunction(referenceDemoJs, 'updateDemoCatalogCount')}
+  return updateDemoCatalogCount;
+})()`);
+assert.equal(updateDemoCatalogCount(demoCountRoot), 3, 'the count includes only visible catalog DEMO products');
+assert.equal(queriedDemoCardSelector, '.homepage-demo-catalog-product', 'editorial placeholder cards are excluded from the catalog count');
+assert.equal(demoCountOutput.textContent, '3 productos DEMO visibles');
+
+const editorialSections = [{ hidden: false }, { hidden: false }, { hidden: false }];
+const editorialAttributes = {};
+const editorialRegion = {
+  hidden: false,
+  querySelectorAll(selector) { assert.equal(selector, '[data-home-section]'); return editorialSections; },
+  setAttribute(name, value) { editorialAttributes[name] = value; }
+};
+const editorialRoot = { querySelector(selector) { return selector === '#homepageEditorialSections' ? editorialRegion : null; } };
+const hideUnlinkedDemoEditorialSections = vm.runInNewContext(`(() => {
+  ${extractFunction(referenceDemoJs, 'hideUnlinkedDemoEditorialSections')}
+  return hideUnlinkedDemoEditorialSections;
+})()`);
+hideUnlinkedDemoEditorialSections(editorialRoot);
+assert.equal(editorialRegion.hidden, true, 'the unlinked editorial region is hidden in the offline fixture');
+assert.ok(editorialSections.every(section => section.hidden), 'each unlinked editorial rail is hidden');
+assert.equal(editorialAttributes['aria-hidden'], 'true');
+assert.match(referenceDemoJs, /document\.addEventListener\('sirevya:offline-preview-rendered', apply\)/,
+  'the reference enhancer reapplies after the offline homepage renderer runs');
+assert.match(referenceDemoJs, /event\?\.type !== 'sirevya:offline-preview-rendered'/,
+  'the reference enhancer only bypasses its duplicate-application guard for the explicit render event');
+
+const favoriteDemoSearch = { value: 'vestido', addEventListener() {} };
+const favoriteDemoCategorySelect = { value: 'bodys' };
+const favoriteDemoStatus = { textContent: '' };
+let favoriteCardScrolls = 0;
+const favoriteDemoCard = { scrollIntoView() { favoriteCardScrolls += 1; } };
+const favoriteDemoButton = { closest(selector) { return selector === '.homepage-demo-product-card' ? favoriteDemoCard : null; } };
+const demoHeaderListeners = {};
+const demoHeader = {
+  innerHTML: '',
+  querySelector(selector) { return selector === '#homepageDemoSearch' ? favoriteDemoSearch : null; },
+  addEventListener(name, callback) { demoHeaderListeners[name] = callback; }
+};
+const favoriteDemoRoot = {
+  dataset: { demoActiveCategory: 'bodys', demoFavoritesOnly: 'false' },
+  querySelector(selector) {
+    if (selector === '.homepage-demo-header') return null;
+    if (selector === '#homepageVisualDemoNotice') return {};
+    if (selector === '#homepageDemoSearch') return favoriteDemoSearch;
+    if (selector === '[data-demo-toolbar-category]') return favoriteDemoCategorySelect;
+    if (selector === '#homepageDemoStatus') return favoriteDemoStatus;
+    if (selector === '.homepage-demo-product-card [data-demo-favorite][aria-pressed="true"]') return favoriteDemoButton;
+    return null;
+  },
+  querySelectorAll(selector) { return selector === '[data-demo-favorite][aria-pressed="true"]' ? [favoriteDemoButton] : []; },
+  insertBefore() {}
+};
+const addDemoHeader = vm.runInNewContext(`(() => {
+  ${extractFunction(referenceDemoJs, 'addDemoHeader')}
+  return addDemoHeader;
+})()`, {
+  document: { createElement: () => demoHeader },
+  applyDemoFilters: () => ({ visibleCards: 1, visibleCategories: 4, term: '', activeCategory: '', favoritesOnly: true }),
+  setDemoStatus: (root, message) => { root.querySelector('#homepageDemoStatus').textContent = message; },
+  matchMedia: () => ({ matches: true })
+});
+addDemoHeader(favoriteDemoRoot);
+demoHeaderListeners.click({ target: { closest: selector => selector === '[data-demo-header-favorites]' ? {} : null } });
+assert.equal(favoriteDemoRoot.dataset.demoFavoritesOnly, 'true', 'the header toggles to favorites-only view');
+assert.equal(favoriteDemoRoot.dataset.demoActiveCategory, '', 'favorites clear the active category filter');
+assert.equal(favoriteDemoCategorySelect.value, '', 'the visible category selector also resets to All');
+assert.equal(favoriteDemoSearch.value, '', 'favorites clear the search term');
+assert.equal(favoriteCardScrolls, 1, 'the selected favorite is brought into view');
 
 function element() {
   return {
@@ -52,9 +133,9 @@ const sandboxDocument = {
   hidden: false,
   activeElement: null,
   querySelector(selector) {
-    if (selector === 'meta[name="sirevya-environment"]') {
-      return { getAttribute: name => name === 'content' ? 'sandbox' : null };
-    }
+    if (selector === 'meta[name="sirevya-environment"]') return { getAttribute: name => name === 'content' ? 'sandbox' : null };
+    if (selector === 'meta[name="sirevya-build-target"]') return { getAttribute: name => name === 'content' ? 'preview-offline' : null };
+    if (selector === 'meta[name="robots"]') return { getAttribute: name => name === 'content' ? 'noindex,nofollow' : null };
     return null;
   },
   getElementById(id) { return elements[id] || null; },
@@ -62,7 +143,7 @@ const sandboxDocument = {
 };
 const sandboxContext = vm.createContext({
   document: sandboxDocument,
-  window: { location: { search: '?visual-demo=1' } },
+  window: { location: { search: '' } },
   URL,
   Number,
   Math,
@@ -120,23 +201,51 @@ assert.equal(Object.keys(elements.storefrontHomepage.listeners).length, 1,
 
 let demoRenderCalls = 0;
 let rpcCalls = 0;
+const previewRenderEvents = [];
 const refreshDemo = vm.runInNewContext(`(() => {
   ${extractFunction(js, 'refreshStorefrontHomepage')}
   return refreshStorefrontHomepage;
 })()`, {
-  window: { location: { search: '?visual-demo=1' } },
+  window: { location: { search: '' } },
   isSandboxStorefrontPage: () => true,
-  renderVisualDemoHomepage: () => { demoRenderCalls += 1; },
+  renderVisualDemoHomepage: () => { demoRenderCalls += 1; return true; },
+  Event: class { constructor(type) { this.type = type; } },
+  document: {
+    querySelector: selector => selector === 'meta[name="sirevya-build-target"]' ? { getAttribute: () => 'preview-offline' } : null,
+    dispatchEvent: event => previewRenderEvents.push(event.type)
+  },
   loadHomepageConfig: () => { rpcCalls += 1; },
   configPromise: null,
   homepageConfig: null,
   renderHomepage() {}
 });
 refreshDemo();
-assert.equal(demoRenderCalls, 1, 'explicit visual-demo mode renders the local demo');
+assert.equal(demoRenderCalls, 1, 'the compiled offline Preview target renders the local demo without a URL parameter');
+assert.deepEqual(previewRenderEvents, ['sirevya:offline-preview-rendered'], 'the renderer notifies the visual enhancer after rebuilding markup');
 assert.equal(rpcCalls, 0, 'the local visual demo must not call Supabase or depend on persisted homepage content');
-assert.match(js, /document\.addEventListener\('DOMContentLoaded',[\s\S]*?if \(visualDemoRequested\) \{\s*refreshStorefrontHomepage\(\);\s*return;/,
-  'the visual demo must render on DOM ready even before the catalog has loaded');
+assert.match(js, /DOMContentLoaded',[\s\S]*?buildTarget === 'preview-offline'[\s\S]*?if \(visualDemoRequested\)/,
+  'the visual demo must render on DOM ready only when the compiled Preview target is present');
+assert.doesNotMatch(js, /visual-demo=1|query\.get\(['"]visual-demo['"]\)/,
+  'a user-controlled URL parameter must not activate the visual demo');
+
+let queryOnlyDemoCalls = 0;
+let queryOnlyLoadCalls = 0;
+const refreshQueryOnly = vm.runInNewContext(`(() => {
+  ${extractFunction(js, 'refreshStorefrontHomepage')}
+  return refreshStorefrontHomepage;
+})()`, {
+  window: { location: { search: '?visual-demo=1' } },
+  document: { querySelector: () => null },
+  isSandboxStorefrontPage: () => true,
+  renderVisualDemoHomepage: () => { queryOnlyDemoCalls += 1; },
+  loadHomepageConfig: () => { queryOnlyLoadCalls += 1; return Promise.resolve(); },
+  configPromise: null,
+  homepageConfig: null,
+  renderHomepage() {}
+});
+refreshQueryOnly();
+assert.equal(queryOnlyDemoCalls, 0, 'visual-demo=1 alone must not expose the offline catalog fixture');
+assert.equal(queryOnlyLoadCalls, 1, 'without the compiled target, the normal Sandbox homepage path remains active');
 
 let productionDemoCalls = 0;
 let productionLoadCalls = 0;
@@ -145,6 +254,7 @@ const refreshProduction = vm.runInNewContext(`(() => {
   return refreshStorefrontHomepage;
 })()`, {
   window: { location: { search: '?visual-demo=1' } },
+  document: { querySelector: () => ({ getAttribute: () => 'preview-offline' }) },
   isSandboxStorefrontPage: () => false,
   renderVisualDemoHomepage: () => { productionDemoCalls += 1; },
   loadHomepageConfig: () => { productionLoadCalls += 1; return Promise.resolve(); },
@@ -162,10 +272,12 @@ assert.match(css, /body\.sirevya-homepage-demo-mode #grid/);
 assert.match(css, /body\.sirevya-homepage-demo-mode \.cartTop/);
 assert.match(css, /\.homepage-demo-slide/);
 assert.match(css, /\.homepage-demo-category-grid/);
+assert.match(referenceDemoCss, /is-menu-open\s+\.homepage-demo-header\s*\{[^}]*z-index:\s*30/s,
+  'the header stacking context stays above its open navigation panel');
 assert.match(css, /\.homepage-demo-editorial-placeholder/);
 assert.match(css, /@media \(max-width: 760px\)/);
 assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 assert.doesNotMatch(css, /position\s*:\s*fixed\s*;/,
   'the isolated demo must not add a fixed bottom navigation');
 
-console.log('PASS storefront_homepage_visual_demo_regression: explicit Sandbox-only visual mode, complete non-commercial hero/category/editorial layout, no fake product prices or checkout actions, favorites hidden, mobile and reduced-motion styling, no Supabase call.');
+console.log('PASS storefront_homepage_visual_demo_regression: compiled Sandbox Preview target only, query-param rejection, non-commercial hero/category/editorial layout, no fake prices or checkout, favorites hidden, responsive styling, no Supabase call in the demo.');

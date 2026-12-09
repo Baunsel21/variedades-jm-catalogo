@@ -8,6 +8,8 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const exists = file => fs.existsSync(path.join(root, file));
 const index = read('index.html');
 const manifest = JSON.parse(read('manifest.webmanifest'));
+const previewBuilder = fs.readFileSync('scripts/build_sandbox_preview.mjs', 'utf8');
+const commerceBuilder = fs.readFileSync('scripts/build_sandbox_commerce.mjs', 'utf8');
 const homepageJs = read('storefront-homepage.js');
 const homepageCss = read('storefront-homepage.css');
 const unifiedCss = read('storefront-unified-experience.css');
@@ -25,6 +27,23 @@ const previewToolsCss = read('preview-tools.css');
 const homepageControlsPage = read('homepage-controls-preview.html');
 const homepageControlsJs = read('homepage-controls-preview.js');
 const homepageControlsCss = read('homepage-controls-preview.css');
+const fixtureBlock = index.match(/<script\s+type=["']application\/json["']\s+id=["']sirevya-preview-demo-catalog["']>([\s\S]*?)<\/script>/i);
+assert.ok(fixtureBlock, 'the offline Preview must embed the DEMO fixture as inert JSON');
+const demoFixture = JSON.parse(fixtureBlock[1]);
+assert.equal(demoFixture.label, 'DEMO');
+assert.equal(demoFixture.currency, 'COP');
+assert.equal(demoFixture.products.length, 4);
+assert.deepEqual(demoFixture.products.map(product => product.category), ['corsets', 'lenceria', 'bodys', 'conjuntos']);
+assert.ok(demoFixture.products.every(product => product.is_demo === true && product.id.startsWith('DEMO-')
+  && Number.isInteger(product.price_cop) && product.price_cop > 0
+  && product.image_asset === '/assets/reference-demo/category-product-atlas.webp'));
+assert.match(index, /name=["']sirevya-build-target["'] content=["']preview-offline["']/i);
+assert.doesNotMatch(index, /visual-demo=1/,
+  'the offline fixture is selected by a compiled target, not by a URL query string');
+assert.doesNotMatch(commerceBuilder, /sirevya_preview_demo_catalog|storefront-reference-demo/,
+  'the connected Sandbox commerce builder must not copy or inject the offline demo fixture or enhancer');
+assert.match(previewBuilder, /tests['"], ['"]fixtures['"], ['"]sirevya_preview_demo_catalog\.json/,
+  'only the offline Preview builder reads the synthetic catalog fixture');
 assert.equal(exists('catalog-price-filter.js'), true);
 assert.equal(exists('catalog-price-filter.css'), true);
 assert.equal(exists('catalog-price-filter-integration.js'), true);
@@ -135,6 +154,15 @@ assert.match(referenceJs, /addTopNavigation/,
 
 assert.match(referenceJs, /addDemoHeader/,
   'the reference demo must render the brand, search, favorites and cart header');
+assert.match(referenceJs, /readPreviewDemoCatalog/);
+assert.match(referenceJs, /addPreviewDemoCatalog/);
+assert.match(referenceJs, /homepage-demo-product-price/);
+assert.match(referenceJs, /DEMO · \$'/,
+  'every sample price is labeled DEMO in both the card and detail view');
+assert.match(referenceJs, /disablePreviewContactLinks/,
+  'the visible WhatsApp icon must not open a real contact from the offline Preview');
+assert.doesNotMatch(referenceJs, /visual-demo=1|query\.get\(['"]visual-demo['"]\)/,
+  'the visual enhancer must not be activated through a query parameter');
 assert.match(referenceJs, /homepageDemoSearch/);
 assert.ok(referenceJs.includes('card.hidden = !visible'), 'demo search filters only the illustrative sample cards locally');
 assert.ok(referenceJs.includes('tile.hidden = !visible'), 'demo search filters the illustrative category tiles locally');
@@ -201,6 +229,12 @@ for (const label of ['Envíos', 'Pagos', 'Compra segura', 'Atención']) {
 }
 assert.match(referenceCss, /homepage-demo-top-nav/);
 assert.match(referenceCss, /homepage-demo-trust-strip/);
+assert.doesNotMatch(referenceCss, /body\.sirevya-homepage-demo-mode \.jmTicker\s*\{\s*display\s*:\s*none/i,
+  'the reference ticker must remain visible');
+assert.doesNotMatch(referenceCss, /body\.sirevya-homepage-demo-mode \.waHelpFloat\s*,/i,
+  'the WhatsApp visual must not be hidden with the other real-contact links');
+assert.match(referenceCss, /homepage-demo-catalog-grid/);
+assert.match(referenceCss, /homepage-demo-product-badge/);
 assert.match(referenceCss, /homepage-demo-product-art--reference-3/,
   'product placeholders must have four distinct visual treatments');
 for (const label of ['Corsets', 'Lencería', 'Bodys', 'Conjuntos', 'Novedades']) {
@@ -209,10 +243,10 @@ for (const label of ['Corsets', 'Lencería', 'Bodys', 'Conjuntos', 'Novedades'])
 assert.match(referenceJs, /isSandboxDemo/);
 assert.ok(referenceJs.includes("document.readyState === 'loading' || document.readyState === 'interactive'"),
   'the demo enhancer waits for the homepage renderer before applying its visual overrides');
-assert.match(referenceJs, /marker !== 'sandbox'/,
-  'the demo enhancer must refuse to run outside the explicit Sandbox marker');
-assert.match(referenceJs, /return true;/,
-  'the visual enhancer must run by default inside the isolated Sandbox bundle');
+assert.match(referenceJs, /marker === 'sandbox'/,
+  'the demo enhancer must require the explicit Sandbox environment marker');
+assert.match(referenceJs, /target === 'preview-offline'.*robots === 'noindex,nofollow'/,
+  'the visual enhancer must require the compiled offline target and noindex marker');
 assert.match(referenceCss, /body\.sirevya-reference-layout/);
 assert.match(referenceCss, /#7b1730/);
 assert.match(referenceCss, /@media \(max-width: 760px\)/,
@@ -226,8 +260,9 @@ assert.doesNotMatch(referenceJs, /\$\s?\d|Pagar pedido|Comprar ahora|checkout/,
   'the reference preview must not invent prices or purchase actions');
 assert.match(index, /storefront-homepage\.css/);
 assert.match(homepageJs, /renderVisualDemoHomepage/);
-assert.match(homepageJs, /const visualDemoRequested = isSandboxStorefrontPage\(\);/,
-  'the isolated Sandbox bundle must open the visual demo by default on any Preview host');
+assert.match(homepageJs, /buildTarget === 'preview-offline'/,
+  'the isolated Sandbox bundle must open the visual demo only for its compiled Preview target');
+assert.doesNotMatch(homepageJs, /visual-demo=1/);
 assert.doesNotMatch(index, /supabase\.createClient\(/,
   'the isolated preview must not initialize the remote Supabase SDK');
 assert.match(index, /const sb=\(\(\)=>\{/,
@@ -241,7 +276,7 @@ assert.doesNotMatch(homepageJs, /\/sandbox\//);
 assert.match(homepageCss, /homepage-demo-category-grid/);
 assert.match(homepageCss, /sirevya-homepage-demo-mode/);
 assert.equal(manifest.id, '/');
-assert.equal(manifest.start_url, '/?visual-demo=1');
+assert.equal(manifest.start_url, '/');
 assert.equal(manifest.scope, '/');
 assert.equal(manifest.theme_color, '#7b1730',
   'the PWA browser chrome must use the approved Sirevya ruby');

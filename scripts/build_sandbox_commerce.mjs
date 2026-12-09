@@ -176,9 +176,9 @@ await fs.writeFile(indexPath, index, 'utf8');
 
 const homepagePath = path.join(output, 'storefront-homepage.js');
 let homepage = await fs.readFile(homepagePath, 'utf8');
-const demoGate = 'const visualDemoRequested = isSandboxStorefrontPage()\n      && /(?:^|[?&])visual-demo=1(?:&|$)/.test(String(window.location?.search || \'\'));';
+const demoGate = 'const buildTarget = document.querySelector(\'meta[name="sirevya-build-target"]\')?.getAttribute(\'content\');\n    const visualDemoRequested = isSandboxStorefrontPage() && buildTarget === \'preview-offline\';';
 const demoGateCount = homepage.split(demoGate).length - 1;
-if (demoGateCount !== 2) throw new Error('Expected both explicit visual-demo gates in the homepage runtime; found ' + demoGateCount + '.');
+if (demoGateCount !== 2) throw new Error('Expected both compiled offline Preview gates in the homepage runtime; found ' + demoGateCount + '.');
 homepage = homepage.replaceAll(demoGate, 'const visualDemoRequested = false;');
 const demoRendererStart = homepage.indexOf('  function renderVisualDemoHomepage() {');
 const demoRendererEnd = homepage.indexOf('  function renderHomepage() {', demoRendererStart);

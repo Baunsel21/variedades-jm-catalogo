@@ -36,8 +36,8 @@
   window.addEventListener('online', retryHomepageConfigIfNeeded);
   window.addEventListener('pageshow', retryHomepageConfigIfNeeded);
   document.addEventListener('DOMContentLoaded', () => {
-    const visualDemoRequested = isSandboxStorefrontPage()
-      && /(?:^|[?&])visual-demo=1(?:&|$)/.test(String(window.location?.search || ''));
+    const buildTarget = document.querySelector('meta[name="sirevya-build-target"]')?.getAttribute('content');
+    const visualDemoRequested = isSandboxStorefrontPage() && buildTarget === 'preview-offline';
     if (visualDemoRequested) {
       refreshStorefrontHomepage();
       return;
@@ -715,10 +715,11 @@
   }
 
   function refreshStorefrontHomepage() {
-    const visualDemoRequested = isSandboxStorefrontPage()
-      && /(?:^|[?&])visual-demo=1(?:&|$)/.test(String(window.location?.search || ''));
+    const buildTarget = document.querySelector('meta[name="sirevya-build-target"]')?.getAttribute('content');
+    const visualDemoRequested = isSandboxStorefrontPage() && buildTarget === 'preview-offline';
     if (visualDemoRequested) {
-      renderVisualDemoHomepage();
+      const rendered = renderVisualDemoHomepage();
+      if (rendered) document.dispatchEvent(new Event('sirevya:offline-preview-rendered'));
       return;
     }
     if (!configPromise) configPromise = loadHomepageConfig();

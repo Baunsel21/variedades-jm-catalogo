@@ -51,6 +51,28 @@ async function copySafeTree(from, to, relative = '') {
 if (!(await exists(path.join(source, 'index.html')))) {
   throw new Error('sandbox/index.html is required to build the isolated preview');
 }
+const demoFixturePath = path.join(root, 'tests', 'fixtures', 'sirevya_preview_demo_catalog.json');
+const demoFixture = JSON.parse(await fs.readFile(demoFixturePath, 'utf8'));
+const requiredDemoCategories = ['corsets', 'lenceria', 'bodys', 'conjuntos'];
+const demoCategoryKeys = new Set((Array.isArray(demoFixture.categories) ? demoFixture.categories : []).map(row => String(row?.key || '')));
+if (demoFixture.schema_version !== 1 || demoFixture.label !== 'DEMO' || demoFixture.currency !== 'COP'
+    || !Array.isArray(demoFixture.products) || demoFixture.products.length < 4
+    || requiredDemoCategories.some(key => !demoCategoryKeys.has(key))) {
+  throw new Error('The isolated preview demo fixture must include the approved DEMO schema, COP label, and all four category keys.');
+}
+const demoProductIds = new Set();
+for (const product of demoFixture.products) {
+  const id = String(product?.id || '');
+  if (!/^DEMO-[A-Z0-9-]+$/.test(id) || demoProductIds.has(id) || product?.is_demo !== true
+      || !String(product?.name || '').trim() || !demoCategoryKeys.has(String(product?.category || ''))
+      || !Number.isInteger(product?.price_cop) || product.price_cop <= 0
+      || product?.image_asset !== '/assets/reference-demo/category-product-atlas.webp'
+      || !Number.isInteger(product?.image_slot) || product.image_slot < 0 || product.image_slot > 3) {
+    throw new Error('The isolated preview fixture contains a product without explicit DEMO markers or safe local image data.');
+  }
+  demoProductIds.add(id);
+}
+const serializedDemoFixture = JSON.stringify(demoFixture).replace(/</g, String.fromCharCode(92) + 'u003c');
 await fs.rm(output, { recursive: true, force: true });
 await copySafeTree(source, output);
 
@@ -124,6 +146,14 @@ if (!/<meta\s+name=["']sirevya-environment["']\s+content=["']sandbox["']/i.test(
 if (!/<meta\s+name=["']robots["']\s+content=["']noindex,nofollow["']/i.test(index)) {
   throw new Error('The isolated preview must remain noindex,nofollow');
 }
+if (/<meta\s+name=["']sirevya-build-target["']/i.test(index)
+    || /<script\b[^>]*id=["']sirevya-preview-demo-catalog["']/i.test(index)) {
+  throw new Error('Sandbox source HTML must not contain a prebuilt Preview target or demo fixture.');
+}
+const previewDemoMarkup = '<meta name="sirevya-build-target" content="preview-offline">\n'
+  + '<script type="application/json" id="sirevya-preview-demo-catalog">' + serializedDemoFixture + '</script>';
+if (!index.includes('</head>')) throw new Error('Sandbox preview HTML must retain a closing head tag for the isolated fixture.');
+index = index.replace('</head>', '  ' + previewDemoMarkup + '\n</head>');
 // Keep browser chrome and the PWA manifest aligned with the approved Sirevya ruby identity.
 if (!/<meta\s+name=["']theme-color["']\s+content=["']#[0-9a-f]{3,8}["']/i.test(index)) {
   throw new Error('The Sandbox HTML must declare a theme-color meta tag');
@@ -139,7 +169,7 @@ if (!/http-equiv=["']Content-Security-Policy["']/i.test(index)) {
 if (!index.includes('catalog-health-preview.html')) {
   const bodyTag = index.match(/<body\b[^>]*>/i);
   if (!bodyTag) throw new Error('Sandbox preview HTML must retain a body element for the isolated panel shortcut');
-  index = index.replace(bodyTag[0], bodyTag[0] + '\n  <a class="sirevya-preview-tools-link" href="/catalog-health-preview.html">Panel de salud · demo vacía</a>');
+  index = index.replace(bodyTag[0], bodyTag[0] + '\n  <a class="sirevya-preview-tools-link" href="/catalog-health-preview.html">Panel de salud · datos aislados</a>');
 }
 if (!index.includes('preview-tools.css')) {
   index = index.replace('</head>', '  <link rel="stylesheet" href="/preview-tools.css" data-sirevya-preview-tools>\n</head>');
@@ -152,16 +182,17 @@ if (!(await exists(referenceCssPath)) || !(await exists(referenceJsPath))) {
 }
 let referenceRuntime = await fs.readFile(referenceJsPath, 'utf8');
 const referenceDemoGate = [
-  "    const host = String(window.location?.hostname || '');",
-  "    const query = new URLSearchParams(String(window.location?.search || ''));",
-  "    return host === 'sandbox-preview.sirevya-sandbox-preview.pages.dev'",
-  "      || query.get('visual-demo') === '1';"
+  "    const marker = document.querySelector('meta[name=\"sirevya-environment\"]')?.getAttribute('content');",
+  "    const target = document.querySelector('meta[name=\"sirevya-build-target\"]')?.getAttribute('content');",
+  "    const robots = document.querySelector('meta[name=\"robots\"]')?.getAttribute('content');",
+  "    return marker === 'sandbox' && target === 'preview-offline' && robots === 'noindex,nofollow';"
 ].join('\n');
 if (!referenceRuntime.includes(referenceDemoGate)) {
-  throw new Error('Could not locate the explicit Sandbox visual-reference gate');
+  throw new Error('The visual-reference runtime must require the compiled offline Preview target, Sandbox marker, and noindex flag.');
 }
-referenceRuntime = referenceRuntime.replace(referenceDemoGate, '    return true;');
-await fs.writeFile(referenceJsPath, referenceRuntime, 'utf8');
+if (/visual-demo=1|query\.get\(['"]visual-demo['"]\)/.test(referenceRuntime)) {
+  throw new Error('The visual-reference runtime must not be activated by a query parameter.');
+}
 const priceFilterCssPath = path.join(output, 'catalog-price-filter.css');
 const priceFilterJsPath = path.join(output, 'catalog-price-filter.js');
 const priceFilterIntegrationPath = path.join(output, 'catalog-price-filter-integration.js');
@@ -199,23 +230,16 @@ if (index.includes('/sandbox/')) {
 }
 
 const homepageRuntimePath = path.join(output, 'storefront-homepage.js');
-let homepageRuntime = await fs.readFile(homepageRuntimePath, 'utf8');
-const demoGate = [
-  "const visualDemoRequested = isSandboxStorefrontPage()",
-  "      && /(?:^|[?&])visual-demo=1(?:&|$)/.test(String(window.location?.search || ''));"
-].join('\n');
-const isolatedDemoGate = 'const visualDemoRequested = isSandboxStorefrontPage();';
-if (!homepageRuntime.includes(demoGate)) {
-  throw new Error('Could not locate the explicit Sandbox visual-demo gate in the homepage runtime');
+const homepageRuntime = await fs.readFile(homepageRuntimePath, 'utf8');
+if (!homepageRuntime.includes("buildTarget === 'preview-offline'") || /visual-demo=1/.test(homepageRuntime)) {
+  throw new Error('The homepage visual demo must require the compiled offline Preview target and ignore URL query parameters.');
 }
-homepageRuntime = homepageRuntime.replaceAll(demoGate, isolatedDemoGate);
-await fs.writeFile(homepageRuntimePath, homepageRuntime, 'utf8');
 
 const manifestPath = path.join(output, 'manifest.webmanifest');
 if (await exists(manifestPath)) {
   const manifest = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
   manifest.id = '/';
-  manifest.start_url = '/?visual-demo=1';
+  manifest.start_url = '/';
   manifest.scope = '/';
   manifest.theme_color = '#7b1730';
   manifest.name = 'Sirevya — Vista previa Sandbox';
