@@ -6,7 +6,8 @@ const LOCAL_ORIGINS = Object.freeze([
 const PROJECT_REF = 'xfrxvpzmderenmudegqt';
 
 function replaceExactlyOnce(source, pattern, replacement, label) {
-  const matches = [...source.matchAll(pattern)];
+  const globalPattern = new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : pattern.flags + 'g');
+  const matches = [...source.matchAll(globalPattern)];
   if (matches.length !== 1) {
     throw new Error('No se pudo aplicar ' + label + ': se esperaba una coincidencia exacta y se encontraron ' + matches.length + '.');
   }
