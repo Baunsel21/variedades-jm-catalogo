@@ -28,6 +28,8 @@ on:
       - 'scripts/private_sandbox_admin_product_edit_conflict_patch.mjs'
       - 'tests/admin_product_edit_conflict_regression.mjs'
       - 'scripts/private_sandbox_admin_product_cost_confirmation_patch.mjs'
+      - 'scripts/private_sandbox_admin_r2_delete_response_guard_patch.mjs'
+      - 'tests/admin_r2_delete_response_guard_regression.mjs'
       - 'tests/admin_product_cost_profile_confirmation_regression.mjs'
       - 'tests/private_sandbox_admin_integration_regression.mjs'
       - 'tests/private_sandbox_admin_variant_safety_regression.mjs'
