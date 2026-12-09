@@ -2,14 +2,16 @@
   "id": "/",
   "name": "Sirevya — Tu estilo, nuestra pasión",
   "short_name": "Sirevya",
-  "description": "Tienda en línea Variedades JM / Sirevya.",
+  "description": "Tienda en línea Sirevya.",
   "lang": "es-CO",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "theme_color": "#e7193f",
-  "background_color": "#050505",
-  "categories": ["shopping"],
+  "theme_color": "#7b1730",
+  "background_color": "#fbf7f8",
+  "categories": [
+    "shopping"
+  ],
   "icons": [
     {
       "src": "/assets/pwa/icon-192.png",

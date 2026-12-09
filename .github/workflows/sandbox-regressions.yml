@@ -9,6 +9,7 @@ on:
       - assist/sirevya-final-consolidated-20261208
       - sandbox/sirevya-preview-20261208
       - sandbox/sirevya-phase-close-20261208
+      - sandbox/chatgpt-admin-save-confirmation-20261209
     paths:
       - 'sandbox/**'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
@@ -22,6 +23,16 @@ on:
       - '.github/workflows/deploy-admin-wompi-sandbox-recovery.yml'
       - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
+      - 'index.html'
+      - 'manifest.webmanifest'
+      - 'admin-sirevya-official-finish.css'
+      - 'sirevya-official-finish.css'
+      - 'sirevya-official-homepage.js'
+      - 'tests/admin_product_editor_save_confirmation_regression.mjs'
+      - 'tests/admin_product_gallery_webp_regression.mjs'
+      - 'tests/official_sirevya_finish_regression.mjs'
+      - 'tests/storefront_no_product_favorites_regression.mjs'
+      - 'tests/sandbox_browser_storage_namespace_regression.mjs'
       - 'admin.html'
       - 'admin/**'
       - 'scripts/build_private_sandbox_admin.mjs'
@@ -113,6 +124,16 @@ on:
       - '.github/workflows/deploy-admin-wompi-sandbox-recovery.yml'
       - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
+      - 'index.html'
+      - 'manifest.webmanifest'
+      - 'admin-sirevya-official-finish.css'
+      - 'sirevya-official-finish.css'
+      - 'sirevya-official-homepage.js'
+      - 'tests/admin_product_editor_save_confirmation_regression.mjs'
+      - 'tests/admin_product_gallery_webp_regression.mjs'
+      - 'tests/official_sirevya_finish_regression.mjs'
+      - 'tests/storefront_no_product_favorites_regression.mjs'
+      - 'tests/sandbox_browser_storage_namespace_regression.mjs'
       - 'admin.html'
       - 'admin/**'
       - 'scripts/build_private_sandbox_admin.mjs'
@@ -268,6 +289,12 @@ jobs:
           node tests/admin_storefront_homepage_regression.mjs
           node tests/homepage_video_upload_regression.mjs
           node tests/admin_mobile_image_upload_behavior_regression.mjs
+      - name: Official storefront and editor closeout regressions
+        run: |
+          node tests/storefront_no_product_favorites_regression.mjs
+          node tests/admin_product_editor_save_confirmation_regression.mjs
+          node tests/admin_product_gallery_webp_regression.mjs
+          node tests/sandbox_browser_storage_namespace_regression.mjs
       - name: Private Sandbox admin build and isolation
         run: |
           node tests/private_sandbox_admin_integration_regression.mjs
