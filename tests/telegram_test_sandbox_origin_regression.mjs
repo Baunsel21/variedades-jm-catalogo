@@ -6,6 +6,10 @@ import {
 
 const OFFICIAL_ORIGIN = 'https://8767-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer';
 const PRIVATE_PREVIEW_ORIGIN = 'https://8768-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer';
+const RECENT_PREVIEW_ORIGIN = 'https://8799-iruz6enbbvbz3yret8sx2-a320424f.us3.manus.computer';
+const LOCALHOST_ORIGIN = 'http://localhost:4180';
+const LOOPBACK_ORIGIN = 'http://127.0.0.1:4180';
+const ALLOWED_TEST_ORIGINS = [OFFICIAL_ORIGIN, PRIVATE_PREVIEW_ORIGIN, RECENT_PREVIEW_ORIGIN, LOCALHOST_ORIGIN, LOOPBACK_ORIGIN];
 const SANDBOX_PROJECT_URL = 'https://xfrxvpzmderenmudegqt.supabase.co';
 const ANON_KEY = 'sandbox-anon-fixture-only';
 const ACCESS_TOKEN = 'eyJhbGciOiJub25lIn0.eyJzdWIiOiJzYW5kYm94LWZpeHR1cmUifQ.fixture-signature';
@@ -29,7 +33,7 @@ function makeRequest({
   const headers = { 'Content-Type': contentType };
   if (!omitOrigin) headers.Origin = origin;
   if (authorization) headers.Authorization = authorization;
-  if (!omitOrigin && [OFFICIAL_ORIGIN, PRIVATE_PREVIEW_ORIGIN].includes(origin)) headers.apikey = ANON_KEY;
+  if (!omitOrigin && ALLOWED_TEST_ORIGINS.includes(origin)) headers.apikey = ANON_KEY;
   return new Request('https://functions-fixture.example/telegram-test', {
     method: 'POST',
     headers,
@@ -131,6 +135,13 @@ const privatePreviewPreflight = await preflightHandler(makePreflight({ origin: P
 assert.equal(privatePreviewPreflight.status, 204);
 assert.equal(privatePreviewPreflight.headers.get('access-control-allow-origin'), PRIVATE_PREVIEW_ORIGIN);
 assertNoWildcardCors(privatePreviewPreflight, 'private preview preflight');
+assert.equal(preflightCalls.length, 0);
+for (const origin of [RECENT_PREVIEW_ORIGIN, LOCALHOST_ORIGIN, LOOPBACK_ORIGIN]) {
+  const response = await preflightHandler(makePreflight({ origin }));
+  assert.equal(response.status, 204, `authorized development origin must receive preflight: ${origin}`);
+  assert.equal(response.headers.get('access-control-allow-origin'), origin);
+  assertNoWildcardCors(response, `authorized development origin ${origin}`);
+}
 assert.equal(preflightCalls.length, 0);
 
 const deniedOrigins = [
