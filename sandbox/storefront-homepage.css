@@ -519,3 +519,33 @@ body.sirevya-category-view #storefrontHomepage,body.sirevya-category-view #homep
 #homepageConnectedDraftNotice::before{content:"BORRADOR"}
 @media(max-width:760px){.homepage-slider{aspect-ratio:var(--home-mobile-ratio,4 / 5);min-height:0}.homepage-slide-image,.homepage-slide-video{object-fit:var(--home-mobile-fit,cover);object-position:var(--home-mobile-position,50% 50%)}.homepage-slide-copy{width:100%;padding:24px 18px 60px;box-sizing:border-box}.homepage-slide-copy h2{font-size:clamp(25px,8vw,42px)}.homepage-category-tile{min-height:0;aspect-ratio:4 / 3;padding:0;gap:0}.homepage-category-tile img{height:100%}.homepage-category-tile>span:not(.homepage-image-fallback){padding:25px 8px 10px}}
 .homepage-category-tile:only-child{grid-column:1 / -1;justify-self:center;width:min(100%,420px);aspect-ratio:4 / 3}
+
+
+/* Sirevya category mosaic: one configurable lead category, then two supporting tiles. */
+#homepageCategoryTiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+#homepageCategoryTiles > .homepage-category-tile:first-child {
+  grid-column: 1 / -1;
+  aspect-ratio: 16 / 10;
+  min-height: 0;
+}
+#homepageCategoryTiles > .homepage-category-tile:not(:first-child) {
+  aspect-ratio: 4 / 3;
+  min-height: 0;
+}
+@media (max-width: 760px) {
+  #homepageCategoryTiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #homepageCategoryTiles > .homepage-category-tile:first-child {
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+  }
+  #homepageCategoryTiles > .homepage-category-tile:not(:first-child) {
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+  }
+}
+@media (max-width: 390px) {
+  #homepageCategoryTiles > .homepage-category-tile:first-child { aspect-ratio: 5 / 4; }
+}
