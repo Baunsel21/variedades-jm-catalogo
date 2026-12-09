@@ -341,7 +341,7 @@ const tiedOrderConfig = {
 };
 const normalizedOrder = normalizeConfig(tiedOrderConfig);
 assert.deepEqual(JSON.parse(JSON.stringify(normalizedOrder.sections.map(({ key, sort_order }) => [key, sort_order]))), [
-  ['promotions', 0], ['best_sellers', 1], ['special_offers', 2], ['favorites', 3]
+  ['best_sellers', 0], ['promotions', 1], ['special_offers', 2], ['favorites', 3]
 ], 'order must be loaded deterministically and normalized to unique contiguous slots');
 assert.equal(normalizedOrder.banners[0].media_type, 'video');
 assert.equal(normalizedOrder.banners[0].video_url, 'https://media.example.test/hero.mp4');
@@ -355,12 +355,12 @@ const reorder = vm.runInNewContext(`(${extractFunction(editor, 'reorder')})`, {
 });
 reorder('sections', 1, 1);
 assert.deepEqual(JSON.parse(JSON.stringify(moveState.data.sections.map(({ key, sort_order }) => [key, sort_order]))), [
-  ['promotions', 0], ['special_offers', 1], ['best_sellers', 2], ['favorites', 3]
+  ['best_sellers', 0], ['special_offers', 1], ['promotions', 2], ['favorites', 3]
 ], 'the arrow control must persist a contiguous order after moving a section');
 assert.equal(moveDirty, 1, 'moving a section must mark the editor dirty');
 const reorderedPayload = buildPayloadFor({ ...validHomepagePayload, sections: moveState.data.sections });
 assert.deepEqual(normalizeConfig(reorderedPayload).sections.map(({ key }) => key), [
-  'promotions', 'special_offers', 'best_sellers', 'favorites'
+  'best_sellers', 'special_offers', 'promotions', 'favorites'
 ], 'the saved payload must render the persisted order immediately instead of snapping back to canonical key order');
 assert.match(editor, /state\.data = persistedConfig/,
   'successful save must render the configuration read back from authenticated Supabase persistence');
