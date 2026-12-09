@@ -78,4 +78,4 @@ assert.match(customerFavorites, /window\.addEventListener\('storage'/,
 assert.match(customerFavoritesCss, /\.sirevya-customer-favorite/);
 assert.match(customerFavoritesCss, /prefers-reduced-motion/);
 
-console.log('PASS catalog_favorites_regression: tarjetas comerciales sin favoritos personales; Favoritos editorial configurable; almacenamiento heredado no se borra.');
+console.log('PASS catalog_favorites_regression: corazones personales independientes, filtro bajo demanda, Favoritos editorial configurable y almacenamiento heredado preservado.');
