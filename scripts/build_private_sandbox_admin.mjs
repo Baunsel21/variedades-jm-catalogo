@@ -4,6 +4,9 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { patchPrivateSandboxAdminVariants } from './private_sandbox_admin_variant_patch.mjs';
 import { patchPrivateSandboxAdminSaveConfirmation } from './private_sandbox_admin_save_confirmation_patch.mjs';
+import { patchPrivateSandboxAdminVariantPhotoVerification } from './private_sandbox_admin_variant_photo_verification_patch.mjs';
+import { patchPrivateSandboxAdminInventoryIdempotency } from './private_sandbox_admin_inventory_idempotency_patch.mjs';
+import { patchPrivateSandboxAdminGalleryOrder } from './private_sandbox_admin_gallery_order_patch.mjs';
 
 const root = process.cwd();
 const output = path.join(root, 'dist', 'private-sandbox-admin');
@@ -176,7 +179,7 @@ if (!recoverySource.includes("const RECOVERY_FUNCTION = 'admin-wompi-exceptional
 await fs.rm(output, { recursive: true, force: true });
 await fs.mkdir(output, { recursive: true });
 const preparedAdmin = patchPrivateSandboxAdminVariants(preparePrivateAdmin(sourceAdmin, sandboxConfig));
-await writeText('admin.html', patchPrivateSandboxAdminSaveConfirmation(preparedAdmin));
+await writeText('admin.html', patchPrivateSandboxAdminGalleryOrder(patchPrivateSandboxAdminInventoryIdempotency(patchPrivateSandboxAdminVariantPhotoVerification(patchPrivateSandboxAdminSaveConfirmation(preparedAdmin)))));
 await writeText('recovery/admin-wompi-recovery.html', prepareArchivedRecovery(recoverySource, sandboxConfig));
 
 for (const asset of [
