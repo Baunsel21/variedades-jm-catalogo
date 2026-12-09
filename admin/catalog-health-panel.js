@@ -293,7 +293,7 @@
   function csvField(value) {
     let text = String(value ?? '');
     // Spreadsheet programs may execute cells beginning with formula markers.
-    if (/^[\\s\\u0000-\\u001f]*[=+\\-@]/.test(text)) text = "'" + text;
+    if (/^[\s\u0000-\u001f]*[=+\-@]/.test(text)) text = "'" + text;
     return '"' + text.replace(/"/g, '""') + '"';
   }
 
@@ -308,7 +308,7 @@
       issue.code,
       issue.severity
     ])].map(row => row.map(csvField).join(','));
-    return '\\uFEFF' + lines.join('\\r\\n') + '\\r\\n';
+    return '\uFEFF' + lines.join('\r\n') + '\r\n';
   }
 
   function downloadIssuesCsv(report, selectedIssue, document, environment) {
