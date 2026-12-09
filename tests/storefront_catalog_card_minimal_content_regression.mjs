@@ -7,8 +7,8 @@ const cardRenderStart = html.indexOf("return `<article class=\"card");
 const cardRenderEnd = html.indexOf("}).join(''):catalogEmptyStateMarkup();", cardRenderStart);
 assert.ok(cardRenderStart >= 0 && cardRenderEnd > cardRenderStart, 'catalog product card renderer must be present');
 const cardRender = html.slice(cardRenderStart, cardRenderEnd);
-assert.match(cardRender, /catalogProductReferenceMarkup\(p\)/,
-  'the internal reference source remains in legacy markup and must be hidden only in the public catalog presentation');
+assert.doesNotMatch(cardRender, /catalogProductReferenceMarkup\(p\)|class=\\"productReference\\"/,
+  'the internal product reference is not rendered in the customer-facing card at all');
 assert.match(cardRender, /class=\"name\"/,
   'the product name must remain visible');
 assert.doesNotMatch(cardRender, /productFavoriteButton|data-favorite-id|toggleCatalogFavorite/,
@@ -26,4 +26,4 @@ assert.doesNotMatch(cardRender, /data-add-to-cart|class=\"[^\"]*(?:addCart|cartA
 assert.match(html, /function renderVariantOptions\(p\)[\s\S]*?return '';/,
   'variant selection must remain inside the product detail rather than adding clutter to the card');
 
-console.log('PASS storefront_catalog_card_minimal_content_regression: card keeps name and public price; hides SKU and has no personal-favorites, per-card cart or variant controls.');
+console.log('PASS storefront_catalog_card_minimal_content_regression: card keeps name and public price; does not render SKU or personal-favorites, per-card cart or variant controls.');

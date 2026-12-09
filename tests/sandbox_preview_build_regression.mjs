@@ -49,8 +49,10 @@ assert.match(previewWorkflow, /- sandbox\/chatgpt-admin-save-confirmation-202612
   'the PR #187 base branch can build an isolated preview artifact');
 assert.match(previewWorkflow, /- sandbox\/sirevya-issue179-closeout-20261209/,
   'the current PR #187 head can build an isolated preview artifact');
-assert.match(previewWorkflow, /if: github\.event_name == 'workflow_dispatch' && \(github\.ref == 'refs\/heads\/assist\/sirevya-isolated-preview-build-20261208' \|\| github\.ref == 'refs\/heads\/sandbox\/sirevya-issue179-closeout-20261209'\)/,
-  'deployment is manual and limited to the two explicitly approved preview source branches');
+assert.match(previewWorkflow, /- assist\/sirevya-visible-completion-20261209-v2/,
+  'the independent visible-completion branch can build an isolated preview artifact');
+assert.match(previewWorkflow, /if: github\.event_name == 'workflow_dispatch' && \(github\.ref == 'refs\/heads\/assist\/sirevya-isolated-preview-build-20261208' \|\| github\.ref == 'refs\/heads\/sandbox\/sirevya-issue179-closeout-20261209' \|\| github\.ref == 'refs\/heads\/assist\/sirevya-visible-completion-20261209-v2'\)/,
+  'deployment is manual and limited to explicitly approved isolated preview source branches');
 assert.match(previewWorkflow, /environment: sandbox-preview/);
 assert.match(previewWorkflow, /command: pages deploy dist\/sandbox-preview --project-name sirevya-sandbox-preview --branch sandbox-preview/,
   'manual deployment targets only the dedicated Sandbox Pages project and stable preview branch');

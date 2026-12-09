@@ -19,6 +19,7 @@ on:
       - assist/sirevya-functional-hardening-20261208
       - assist/sirevya-isolated-preview-build-20261208
       - sandbox/sirevya-issue179-closeout-20261209
+      - assist/sirevya-visible-completion-20261209-v2
     paths:
       - 'sandbox/**'
       - 'scripts/build_sandbox_preview.mjs'
@@ -53,6 +54,11 @@ jobs:
         run: node tests/sandbox_preview_build_regression.mjs
       - name: Verify COP price filter integration with the Sandbox catalog
         run: node tests/catalog_price_filter_integration_regression.mjs
+      - name: Verify removal of discontinued Favorites controls
+        run: |
+          node tests/storefront_no_product_favorites_regression.mjs
+          node tests/catalog_favorites_regression.mjs
+          node tests/storefront_favorites_filter_visibility_regression.mjs
       - name: Upload preview artifact
         uses: actions/upload-artifact@v4
         with:
@@ -62,7 +68,7 @@ jobs:
           retention-days: 7
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/assist/sirevya-isolated-preview-build-20261208' || github.ref == 'refs/heads/sandbox/sirevya-issue179-closeout-20261209')
+    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/assist/sirevya-isolated-preview-build-20261208' || github.ref == 'refs/heads/sandbox/sirevya-issue179-closeout-20261209' || github.ref == 'refs/heads/assist/sirevya-visible-completion-20261209-v2')
     needs: build
     runs-on: ubuntu-latest
     environment: sandbox-preview

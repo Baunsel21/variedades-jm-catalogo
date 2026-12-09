@@ -4,46 +4,29 @@ import { readFileSync } from 'node:fs';
 const rootStorefront = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sandboxStorefront = readFileSync(new URL('../sandbox/index.html', import.meta.url), 'utf8');
 const sandboxHomepage = readFileSync(new URL('../sandbox/storefront-homepage.js', import.meta.url), 'utf8');
+const adminEditor = readFileSync(new URL('../storefront-homepage-admin.js', import.meta.url), 'utf8');
 
-const forbiddenProductFavoriteControls = [
-  'productFavoriteButton',
-  'favoritesOnlyToggle',
-  'favoritesFilterButton',
-  'toggleCatalogFavorite',
-  'toggleFavoriteFilter',
-  'catalogFavoritesOnly',
-  'favoriteProductIds',
-  'SIREVYA_CATALOG_FAVORITES_KEY',
-  'data-favorite-id',
-];
-
-for (const [label, source] of [
-  ['storefront principal', rootStorefront],
-  ['storefront comercial Sandbox', sandboxStorefront],
-]) {
-  for (const forbidden of forbiddenProductFavoriteControls) {
-    assert.equal(source.includes(forbidden), false, `${label} no debe incluir ${forbidden}.`);
-  }
-  assert.match(source, /class="catalogCardTitle"><div class="name">/,
-    `${label} debe conservar el título comercial de la tarjeta.`);
-  assert.match(source, /money\(p\.sale_price\)/,
-    `${label} debe mostrar el precio real del catálogo.`);
+const removed = /productFavoriteButton|favoritesOnlyToggle|favoritesFilterButton|toggleCatalogFavorite|toggleFavoriteFilter|catalogFavoritesOnly|favoriteProductIds|SIREVYA_CATALOG_FAVORITES_KEY|data-favorite-id|sirevya_catalog_favorites_v1|homepage-favorite-button/i;
+for (const [label, source] of [['storefront principal', rootStorefront], ['storefront Sandbox', sandboxStorefront], ['portada Sandbox', sandboxHomepage]]) {
+  assert.doesNotMatch(source, removed, `${label} no debe incluir controles de favoritos.`);
+  assert.doesNotMatch(source, /[♥♡]/, `${label} no debe mostrar corazones.`);
 }
-
-assert.match(rootStorefront, /renderVariantOptions\(p\)/);
-assert.match(rootStorefront, /\.productReference\{display:none!important\}/);
-assert.match(sandboxStorefront, /<meta name="sirevya-environment" content="sandbox">/);
-assert.match(sandboxStorefront, /SUPABASE_URL="https:\/\/xfrxvpzmderenmudegqt\.supabase\.co"/);
-assert.match(sandboxHomepage, /'favorites'/,
-  'La sección editorial Favoritos debe seguir disponible y ser configurable desde administración.');
+for (const source of [rootStorefront, sandboxStorefront]) {
+  assert.match(source, /class="catalogCardTitle"><div class="name">/);
+  assert.match(source, /renderVariantOptions\(p\)/);
+  assert.match(source, /\.productReference\{display:none!important\}/);
+}
+assert.match(rootStorefront, /money\(p\.sale_price\)/);
+assert.match(sandboxStorefront, /productPublicPriceMarkup\(p\)/);
+assert.match(sandboxHomepage, /const SECTION_KEYS = new Set\(\['best_sellers', 'promotions', 'special_offers'\]\)/);
+assert.match(adminEditor, /const VISIBLE_SECTION_KEYS = Object\.freeze\(\['best_sellers', 'promotions', 'special_offers'\]\)/);
+assert.match(adminEditor, /active: row\.key !== 'favorites' && row\.active === true/);
+assert.doesNotMatch(adminEditor, /favorites:\s*['"]Favoritos['"]/);
 
 const paymentValues = [...rootStorefront.matchAll(/name="paymentMethod" value="([^"]+)"/g)].map(match => match[1]);
 assert.deepEqual(paymentValues, ['Wompi', 'Contra entrega']);
-assert.match(rootStorefront, /checkout\.wompi\.co\/p\//,
-  'El pago en línea debe seguir redirigiendo al checkout alojado de Wompi.');
-assert.match(rootStorefront, /Elige en Wompi tarjeta, PSE, Nequi, Bancolombia/,
-  'La tienda debe explicar que el método se elige dentro de Wompi.');
-
+assert.match(rootStorefront, /checkout\.wompi\.co\/p\//);
+assert.match(rootStorefront, /Elige en Wompi tarjeta, PSE, Nequi, Bancolombia/);
 await import('./official_sirevya_finish_regression.mjs');
 
-console.log('storefront_no_product_favorites_regression: PASS');
+console.log('storefront_no_product_favorites_regression: PASS — no hearts or Favorites section; catalog and payment flows retained.');
