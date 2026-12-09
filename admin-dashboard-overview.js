@@ -172,7 +172,7 @@
           if (typeof sb==='undefined' || !sb || typeof sb.from!=='function') throw new Error('ADMIN_DB_UNAVAILABLE');
           if (typeof assertCurrentAdminAuthorization==='function') await assertCurrentAdminAuthorization(ctx.user,ctx.epoch);
           if (!isCurrent(ctx)) return false;
-          const result=await sb.from('web_orders').select('id,status,created_at,total,payment_method').order('created_at',{ascending:false}).limit(4);
+          const result=await sb.from('web_orders').select('id,status,created_at,total').order('created_at',{ascending:false}).limit(4);
           if (!isCurrent(ctx)) return false;
           if (result && result.error) throw result.error;
           rows=Array.isArray(result.data)?result.data:[];
