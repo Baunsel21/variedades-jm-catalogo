@@ -40,12 +40,12 @@ const toggle = html.slice(toggleStart, toggleEnd);
 assert.doesNotMatch(toggle, /closest\('#mobileMenu'\)/);
 assert.match(toggle, /panel\.hidden=!open/);
 assert.match(toggle, /aria-expanded/);
-assert.match(html,/function closeCatalogFilterPanelOnEscape\\(event\\)/);
-assert.match(html,/toggleFilterPanel\\(false\\);\\s*\\$\\('catalogFilterToggle'\\)\\?\\.focus\\(\\{preventScroll:true\\}\\)/);
-assert.match(html,/function closeCatalogFilterPanelOutside\\(event\\)/);
-assert.match(html,/panel\\.contains\\(target\\)\\|\\|trigger\\?\\.contains\\(target\\)/);
-assert.match(html,/document\\.addEventListener\\('keydown',closeCatalogFilterPanelOnEscape\\)/);
-assert.match(html,/document\\.addEventListener\\('click',closeCatalogFilterPanelOutside\\)/);
+assert.ok(html.includes('function closeCatalogFilterPanelOnEscape(event)'), 'Escape handler exists');
+assert.ok(html.includes("$('catalogFilterToggle')?.focus({preventScroll:true})"), 'Escape returns focus to the filter button');
+assert.ok(html.includes('function closeCatalogFilterPanelOutside(event)'), 'outside-click handler exists');
+assert.ok(html.includes('panel.contains(target)||trigger?.contains(target)'), 'inside clicks keep the panel open');
+assert.ok(html.includes("document.addEventListener('keydown',closeCatalogFilterPanelOnEscape)"), 'Escape handler is registered');
+assert.ok(html.includes("document.addEventListener('click',closeCatalogFilterPanelOutside)"), 'outside-click handler is registered');
 
 
 assert.match(css, /\.catalogFilterTrigger/);
