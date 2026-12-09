@@ -50,6 +50,17 @@ Incluye:
 
 El job de deployment queda omitido por diseño al ser una PR; no se publicó el cambio.
 
+## Complemento visual y accesibilidad — revisión paralela
+
+Se añadió una mejora acotada a las páginas SEO generadas, sin tocar la portada principal, el administrador ni los archivos que Manus está modificando:
+
+- La ficha SEO de producto adopta la paleta rubí y blush de Sirevya; elimina el acento dorado/crema anterior.
+- Las páginas SEO de producto y categoría muestran indicadores `:focus-visible` de alto contraste para navegación por teclado.
+- Se amplió `tests/seo_prerender_regression.mjs` para comprobar la paleta y los estados de foco generados.
+- Archivos modificados: `scripts/generate_product_seo.mjs` y `tests/seo_prerender_regression.mjs`.
+- Commits: `da7ac74e418b0550caa88a7a4c8a925c9984651c` y `b4a28195ce65320e0cf757777700cb966f3361db`.
+- Validación pendiente: el workflow de CI debe volver a ejecutar el test actualizado; no se declara PASS hasta ver el nuevo resultado.
+
 ## Integración posterior
 
 Cuando Manus termine su bloque de portada y preview:
