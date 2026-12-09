@@ -414,20 +414,30 @@
       exportButton.type = 'button';
       exportButton.disabled = !report.issues.some(issue => selectedIssue === 'all' || issue.code === selectedIssue);
       exportButton.setAttribute('aria-label', 'Exportar las incidencias filtradas a un archivo CSV');
+      const exportStatus = make(document, 'p', 'sirevya-catalog-health-export-status', '');
+      exportStatus.setAttribute('role', 'status');
+      exportStatus.setAttribute('aria-live', 'polite');
+      exportStatus.hidden = true;
       exportButton.addEventListener('click', () => {
         try {
-          if (!downloadIssuesCsv(report, selectedIssue, document, global)) {
-            if (global.console && typeof global.console.warn === 'function') {
-              global.console.warn('La exportación CSV no está disponible en este navegador.');
-            }
+          if (downloadIssuesCsv(report, selectedIssue, document, global)) {
+            exportStatus.textContent = 'CSV generado. Revisa las descargas de tu navegador.';
+            exportStatus.className = 'sirevya-catalog-health-export-status is-success';
+          } else {
+            exportStatus.textContent = 'Este navegador no permite generar la descarga CSV.';
+            exportStatus.className = 'sirevya-catalog-health-export-status is-error';
           }
         } catch (error) {
+          exportStatus.textContent = 'No se pudo generar el CSV. Vuelve a intentarlo.';
+          exportStatus.className = 'sirevya-catalog-health-export-status is-error';
           if (global.console && typeof global.console.error === 'function') {
             global.console.error('Sirevya catalog-health CSV export failed', error);
           }
         }
+        exportStatus.hidden = false;
       });
       tools.appendChild(exportButton);
+      tools.appendChild(exportStatus);
       panel.appendChild(tools);
 
       const list = make(document, 'ul', 'sirevya-catalog-health-list');
