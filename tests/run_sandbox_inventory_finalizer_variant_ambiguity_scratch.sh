@@ -236,7 +236,7 @@ BEGIN
       v_stock_first, v_product_quantity;
   END IF;
 END;
-$;
+$$;
 SQL
 
 printf 'PASS: PostgreSQL 17 disposable local DB; ambiguous normalized variant match rejected with unchanged stock/reservation; unique variant decremented once; retry idempotent; empty/Sin color and empty/Unica/Única aliases finalize in both directions. DB dropped; no remote services used.\n'
