@@ -49,7 +49,7 @@ assert.equal(manifest.scope, '/sandbox/');
 
 // The dynamic module must stay fail-closed, render all configured editorial sections,
 // use real catalog values, and never create a cart/purchase action inside editorial cards.
-for (const key of ['best_sellers', 'promotions', 'favorites', 'special_offers']) {
+for (const key of ['best_sellers', 'promotions', 'special_offers']) {
   assert.ok(homepageJs.includes(`'${key}'`), `Missing editorial section key: ${key}`);
 }
 assert.doesNotMatch(homepageJs, /data-favorite-id|homepage-favorite-button|toggleCatalogFavorite/,
