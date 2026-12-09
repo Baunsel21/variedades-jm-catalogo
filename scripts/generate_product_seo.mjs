@@ -156,6 +156,125 @@ export function productPath(product) {
   return `${PRODUCT_PATH_PREFIX}${id}/`;
 }
 
+export const CATEGORY_PATH_PREFIX = '/categorias/';
+
+function categoryKey(value) {
+  return plainText(value).normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es-CO').replace(/\s+/g, ' ').trim();
+}
+
+export function categoryPath(category) {
+  const name = plainText(category);
+  if (!name) throw new Error('No se puede formar una ruta con una categoría vacía.');
+  const slug = name.normalize('NFKD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/&/g, ' y ')
+    .toLocaleLowerCase('en')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 72)
+    .replace(/-+$/g, '');
+  if (!slug) throw new Error('La categoría no produce un slug público válido.');
+  return CATEGORY_PATH_PREFIX + slug + '/';
+}
+
+export function renderCategoryPage(rawCategory, rawProducts) {
+  const category = plainText(rawCategory);
+  if (!category) throw new Error('La página de categoría requiere un nombre válido.');
+  if (!Array.isArray(rawProducts)) throw new Error('La página de categoría requiere un arreglo de productos.');
+  const wantedKey = categoryKey(category);
+  const products = rawProducts.map(normalizeProduct).filter(product => categoryKey(product.category) === wantedKey);
+  if (!products.length) throw new Error('No se puede generar una página de categoría sin productos públicos.');
+  const canonical = new URL(categoryPath(category), SITE_ORIGIN).href;
+  const title = truncate(category + ' | Moda femenina en Sirevya', 60);
+  const description = truncate('Explora ' + products.length + ' productos de ' + category + ' en Sirevya. Consulta fotografías, detalles y precios vigentes en nuestra tienda.', 160);
+  const firstImage = products.find(product => product.image)?.image || '';
+  const itemList = products.map((product, index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    url: new URL(productPath(product), SITE_ORIGIN).href,
+    item: {
+      '@type': 'Product',
+      name: product.name,
+      url: new URL(productPath(product), SITE_ORIGIN).href,
+      ...(product.image ? { image: product.image } : {}),
+    },
+  }));
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: title,
+    description,
+    url: canonical,
+    mainEntity: { '@type': 'ItemList', numberOfItems: products.length, itemListElement: itemList },
+    breadcrumb: {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Inicio', item: SITE_ORIGIN + '/' },
+        { '@type': 'ListItem', position: 2, name: category, item: canonical },
+      ],
+    },
+  };
+  const cards = products.slice(0, 60).map((product, index) => {
+    const route = productPath(product);
+    const image = product.image
+      ? '<img src="' + escapeHtml(product.image) + '" alt="' + escapeHtml(product.name) + '" width="640" height="800" loading="' + (index < 4 ? 'eager' : 'lazy') + '" decoding="async">'
+      : '<span class="placeholder" aria-hidden="true">Sirevya</span>';
+    const price = product.price == null
+      ? '<span class="price-note">Consulta el precio en la tienda</span>'
+      : '<span class="price">' + escapeHtml(new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(product.price)) + '</span>';
+    return '<li class="card"><a href="' + escapeHtml(route) + '"><span class="visual">' + image + '</span><span class="card-body"><strong>' + escapeHtml(product.name) + '</strong>' + price + '</span></a></li>';
+  }).join('\n');
+  const moreMarkup = products.length > 60
+    ? '<p class="more">Mostrando 60 de ' + products.length + ' productos. <a href="/?categoria=' + encodeURIComponent(category) + '">Ver todos en la tienda</a></p>'
+    : '';
+
+  const html = [
+    '<!doctype html><html lang="es"><head><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width,initial-scale=1">',
+    '<meta name="robots" content="index,follow,max-image-preview:large">',
+    '<title>' + escapeHtml(title) + '</title>',
+    '<meta name="description" content="' + escapeHtml(description) + '">',
+    '<link rel="canonical" href="' + escapeHtml(canonical) + '">',
+    '<meta property="og:type" content="website"><meta property="og:site_name" content="Sirevya">',
+    '<meta property="og:title" content="' + escapeHtml(title) + '">',
+    '<meta property="og:description" content="' + escapeHtml(description) + '">',
+    '<meta property="og:url" content="' + escapeHtml(canonical) + '"><meta property="og:locale" content="es_CO">',
+    firstImage ? '<meta property="og:image" content="' + escapeHtml(firstImage) + '">' : '',
+    '<meta name="twitter:card" content="' + (firstImage ? 'summary_large_image' : 'summary') + '">',
+    '<meta name="twitter:title" content="' + escapeHtml(title) + '">',
+    '<meta name="twitter:description" content="' + escapeHtml(description) + '">',
+    '<script type="application/ld+json">' + jsonForScript(schema) + '</script>',
+    '<style>',
+    ':root{color-scheme:light;--ink:#2b2830;--muted:#756a70;--ruby:#7b1730;--paper:#fbf7f8;--line:#eee3e7}',
+    '*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
+    '.shell{max-width:1200px;margin:0 auto;padding:22px}header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0 18px;border-bottom:1px solid var(--line)}',
+    '.brand{color:var(--ruby);font:italic 700 29px Georgia,serif;text-decoration:none}header a:last-child,.back{color:var(--ruby);font-weight:750;text-decoration:none}',
+    '.intro{padding:clamp(28px,7vw,74px) 0 30px}.eyebrow{margin:0 0 9px;color:var(--ruby);font-size:11px;font-weight:850;letter-spacing:.17em;text-transform:uppercase}',
+    'h1{max-width:820px;margin:0;color:var(--ink);font:500 clamp(34px,6vw,61px)/1.04 Georgia,serif;letter-spacing:-.035em}',
+    '.summary{max-width:650px;margin:15px 0 0;color:var(--muted);font-size:15px}.count{margin:10px 0 18px;color:var(--muted);font-size:13px}',
+    '.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px;list-style:none;padding:0;margin:0}',
+    '.card{overflow:hidden;border:1px solid var(--line);border-radius:15px;background:#fff;box-shadow:0 7px 20px rgba(52,24,35,.05)}.card a{display:block;height:100%;color:inherit;text-decoration:none}',
+    '.visual{display:grid;aspect-ratio:4/5;place-items:center;overflow:hidden;background:#f4e9ed}.visual img{width:100%;height:100%;object-fit:cover;transition:transform .25s ease}',
+    '.card a:hover img{transform:scale(1.035)}.placeholder{color:var(--ruby);font:italic 23px Georgia,serif}.card-body{display:grid;gap:7px;padding:12px}',
+    '.card-body strong{font-size:14px;line-height:1.35}.price{color:var(--ruby);font-size:16px;font-weight:850}.price-note{color:var(--muted);font-size:12px}',
+    '.more{margin:25px 0;text-align:center;color:var(--muted)}.more a{color:var(--ruby);font-weight:800}',
+    'footer{margin-top:42px;padding:19px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}',
+    '@media(max-width:850px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}',
+    '@media(max-width:600px){.shell{padding:14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{border-radius:11px}.card-body{padding:9px}.card-body strong{font-size:12px}.price{font-size:14px}.intro{padding:35px 0 20px}}',
+    '@media(prefers-reduced-motion:reduce){.visual img{transition:none}}',
+    '</style></head><body><div class="shell">',
+    '<header><a class="brand" href="/">Sirevya</a><a href="/">Volver a la tienda</a></header>',
+    '<main><section class="intro"><p class="eyebrow">SIREVYA · MODA FEMENINA</p>',
+    '<h1>' + escapeHtml(category) + '</h1>',
+    '<p class="summary">Descubre nuestra selección de ' + escapeHtml(category) + '. Explora los productos disponibles y consulta sus detalles en Sirevya.</p>',
+    '<p class="count">' + products.length + ' productos en esta categoría</p></section>',
+    '<ul class="grid">' + cards + '</ul>' + moreMarkup + '</main>',
+    '<footer><a class="back" href="/">Volver a Sirevya</a> · Moda y accesorios para mujer.</footer>',
+    '</div></body></html>',
+  ];
+  return html.join('\n');
+}
+
 function jsonForScript(value) {
   return JSON.stringify(value)
     .replace(/</g, '\\u003c')
@@ -269,7 +388,7 @@ function escapeXml(value) {
   return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }
 
-export function mergeSitemap(staticSitemap, productUrls) {
+export function mergeSitemap(staticSitemap, productUrls, categoryUrls = []) {
   const staticUrls = [];
   for (const match of String(staticSitemap).matchAll(/<loc>\s*([^<]+)\s*<\/loc>/gi)) {
     let url;
@@ -292,8 +411,17 @@ export function mergeSitemap(staticSitemap, productUrls) {
     }
     if (!urls.includes(parsed.href)) urls.push(parsed.href);
   }
+  for (const categoryUrl of [...categoryUrls].sort()) {
+    const parsed = new URL(categoryUrl);
+    if (parsed.origin !== SITE_ORIGIN || !/^\/categorias\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(parsed.pathname) || parsed.search || parsed.hash) {
+      throw new Error('Se rechazó una ruta de categoría fuera del formato canónico.');
+    }
+    if (!urls.includes(parsed.href)) urls.push(parsed.href);
+  }
   if (urls.length > MAX_SITEMAP_URLS) throw new Error('El sitemap supera el límite de 50.000 URLs.');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(url => `  <url><loc>${escapeXml(url)}</loc></url>`).join('\n')}\n</urlset>\n`;
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + urls.map(url => '  <url><loc>' + escapeXml(url) + '</loc></url>').join('\n')
+    + '\n</urlset>\n';
 }
 
 export function readPublicSupabaseConfig(indexHtml) {
