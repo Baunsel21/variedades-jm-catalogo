@@ -49,7 +49,7 @@ function updatePendingR2ProductCleanup(productId, error) {
   row.lastError = String(error?.message || error || 'R2 cleanup did not confirm completion').slice(0, 400);
   return writePendingR2ProductCleanups(rows);
 }
-async async function retryPendingR2ProductCleanups(isCurrent = () => true) {
+async function retryPendingR2ProductCleanups(isCurrent = () => true) {
   if (typeof deleteProductImagesFromR2 !== 'function' || !isCurrent()) return false;
   const rows = readPendingR2ProductCleanups();
   if (!rows.length) return true;
