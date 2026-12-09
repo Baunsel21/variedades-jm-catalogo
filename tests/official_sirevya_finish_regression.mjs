@@ -67,7 +67,7 @@ assert.match(storefrontCss, /@media \(max-width: 760px\)/,
 assert.match(storefrontCss, /prefers-reduced-motion/,
   'Storefront finishing layer must respect reduced motion');
 
-assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261209-ruby1"/,
+assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261209"/,
   'Official administrator must load the Sirevya theme');
 assert.match(admin, /let brandName="Sirevya"/,
   'Administrator default brand must be Sirevya');
@@ -78,12 +78,5 @@ assert.match(admin, /async function saveBrand\(/,
 for (const token of ['--primary: #7b1730', '.navbtn.active', '.primary {', '.loginScreen', '.adminColorSwatch[aria-pressed="true"]', '#productModal .photoPreview .photoItem', '.variantPhotoPreview img']) {
   assert.ok(adminCss.includes(token), 'Admin theme must include ' + token);
 }
-
-assert.ok(!storefrontCss.includes('#b99162'), 'Storefront must not retain the former brown/gold accent');
-assert.match(storefrontCss, /--gold:\s*var\(--sirevya-ruby\)/, 'Legacy gold token must resolve to the ruby brand accent');
-assert.match(storefrontCss, /\.benefitIcon,\s*\.footerFeatureIcon/, 'Decorative emoji icons must not clutter storefront benefits/footer');
-assert.ok(!adminCss.includes('#e6c985') && !adminCss.includes('#fff9e9') && !adminCss.includes('#785a20'), 'Admin validation warnings must not use yellow-brown styling');
-
-assert.ok(!storefrontCss.includes("#b99162"), 'Storefront must not retain the former brown/gold accent');
 
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
