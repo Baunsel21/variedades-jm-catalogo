@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+const storefrontCss = readFileSync(new URL('../sirevya-official-finish.css', import.meta.url), 'utf8');
+const homepageJs = readFileSync(new URL('../sirevya-official-homepage.js', import.meta.url), 'utf8');
+const adminCss = readFileSync(new URL('../admin-sirevya-official-finish.css', import.meta.url), 'utf8');
+
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209"/,
+  'Official storefront must load the finishing stylesheet');
+assert.match(index, /src="\/sirevya-official-homepage\.js" defer/,
+  'Official storefront must load the live homepage renderer');
+assert.match(index, /id="sirevyaLiveHomepageHero"[^>]*hidden/,
+  'Hero slot must start hidden until live catalog rows are available');
+assert.match(index, /id="sirevyaCategoryShowcase"[^>]*hidden/,
+  'Category showcase must start hidden until categories come from the catalog');
+assert.match(index, /window\.renderSirevyaOfficialHomepage\(productos\.slice/,
+  'The existing storefront renderer must provide real product rows to the homepage layer');
+assert.match(index, /function render\(\)/,
+  'Existing storefront render lifecycle must remain present');
+assert.match(index, /function confirmCheckout\(/,
+  'Existing checkout implementation must remain present');
+assert.match(index, /function openProductDetail\(/,
+  'Existing product detail implementation must remain present');
+
+assert.match(homepageJs, /function renderHero\(products\)/,
+  'Homepage hero must be rendered from the supplied live products');
+assert.match(homepageJs, /item\.image/,
+  'Hero/category imagery must come from actual catalog image fields');
+assert.match(homepageJs, /new Map\(\)/,
+  'Category tiles must be derived from unique live catalog categories');
+assert.match(homepageJs, /window\.openProductDetail/,
+  'Selecting a hero product must open the existing product-detail flow');
+assert.match(homepageJs, /window\.selectCategory/,
+  'Selecting a category tile must use the existing category filter');
+assert.doesNotMatch(homepageJs, /fixture|fake product|demo product|synthetic product/i,
+  'The live homepage renderer must not introduce fixture or fake catalog data');
+
+for (const token of ['--sirevya-ruby: #7b1730', '.sirevya-home-hero', '.sirevya-category-grid', '#grid .card .productReference', '.checkoutConfirm']) {
+  assert.ok(storefrontCss.includes(token), 'Storefront theme must include ' + token);
+}
+assert.match(storefrontCss, /#grid \.card \.productReference,\s*#grid \.card \.code,\s*#grid \.card \.cat\s*\{\s*display:\s*none/s,
+  'Catalog cards must not display internal product references');
+assert.match(storefrontCss, /@media \(max-width: 760px\)/,
+  'Storefront finishing layer must include mobile layout');
+assert.match(storefrontCss, /prefers-reduced-motion/,
+  'Storefront finishing layer must respect reduced motion');
+
+assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261209"/,
+  'Official administrator must load the Sirevya theme');
+assert.match(admin, /let brandName="Sirevya"/,
+  'Administrator default brand must be Sirevya');
+assert.match(admin, /async function saveBrand\(/,
+  'Existing brand-saving behavior must remain present');
+for (const token of ['--primary: #7b1730', '.sidebar .navbtn.active', '.primary {', '.loginScreen']) {
+  assert.ok(adminCss.includes(token), 'Admin theme must include ' + token);
+}
+
+console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
