@@ -28,7 +28,7 @@ for (const invalid of [
 
 const integrationSource = fs.readFileSync(new URL('../admin/private-sandbox-integration.js', import.meta.url), 'utf8');
 const patchedIntegration = patchPrivateSandboxIntegrationForPreview(integrationSource, validOrigin);
-assert.ok(patchedIntegration.includes('const LOCAL_ORIGINS = Object.freeze([\\'http://localhost:4180\\', \\'http://127.0.0.1:4180\\']);'));
+assert.ok(patchedIntegration.includes("const LOCAL_ORIGINS = Object.freeze([\'http://localhost:4180\', \'http://127.0.0.1:4180\']);"));
 assert.ok(patchedIntegration.includes('const ALLOWED_ORIGINS = new Set([...LOCAL_ORIGINS, ' + JSON.stringify(validOrigin) + ']);'));
 assert.ok(patchedIntegration.includes('function isLocalPrivateSandboxOrigin('));
 assert.ok(patchedIntegration.includes('!isLocalPrivateSandboxOrigin()'));
