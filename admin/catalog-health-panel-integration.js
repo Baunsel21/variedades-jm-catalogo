@@ -28,15 +28,23 @@
       script.async = true;
       const loaded = new Promise((resolve, reject) => {
         script.onload = () => resolve(global.SirevyaCatalogHealth || null);
-        script.onerror = () => reject(new Error('No se pudo cargar el panel de calidad del catálogo.'));
+        script.onerror = () => {
+          script.remove?.();
+          reject(new Error('No se pudo cargar el panel de calidad del catálogo.'));
+        };
       });
       (document.head || document.body).appendChild(script);
       const api = await loaded;
       if (!api || typeof api.mount !== 'function') {
+        script.remove?.();
         throw new Error('El panel de calidad del catálogo no expuso su API.');
       }
       return api;
-    })();
+    })().catch(error => {
+      // A failed transient load must not poison all later authenticated refreshes.
+      resourcesPromise = null;
+      throw error;
+    });
     return resourcesPromise;
   }
 
