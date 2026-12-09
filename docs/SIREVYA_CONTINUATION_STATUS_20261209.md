@@ -100,3 +100,22 @@ Capturas conservadas: [escritorio, 1440×1000](/tmp/sirevya-recovery/sirevya-pre
 [3]: https://github.com/Baunsel21/variedades-jm-catalogo/pull/181 "PR Draft #181 — continuación Sirevya Sandbox"
 [4]: https://github.com/Baunsel21/variedades-jm-catalogo/pull/182 "PR Draft #182 — confirmación de guardado del admin privado"
 [5]: https://github.com/Baunsel21/variedades-jm-catalogo/pull/187 "PR Draft #187 — continuación funcional apilada sobre #182"
+
+
+## Ajustes visuales del Preview DEMO — 9 de diciembre de 2026
+
+El commit de código `d72946043a584463503d4625725ace670b181078` mejora solo el Preview offline aislado. La cuadrícula de escritorio ahora mantiene Corsets, Lencería, Bodys y Conjuntos en una fila con alturas iguales. En móvil, las cuatro tarjetas conservan el desplazamiento horizontal y una altura uniforme de 118 px. La flecha decorativa de cada categoría vuelve a mostrarse.
+
+Las tarjetas sintéticas muestran nombre y precio; la categoría y el estado de inventario permanecen como metadatos para que la búsqueda siga funcionando. Se conservan el corazón y «Ver detalle», además del sello DEMO. El acceso de Asesoría se mueve debajo de categorías dentro de la vista DEMO y queda inerte. En móvil ya no cubre tarjetas. El tamaño de nombre y precio aumentó para mejorar la lectura.
+
+Se modificaron `sandbox/storefront-reference-demo.css`, `sandbox/storefront-reference-demo.js` y `tests/storefront_homepage_visual_demo_regression.mjs`. La regresión focalizada, `node --check` para ambos archivos JavaScript y `git diff --check` pasaron. El builder produjo un Preview offline de 36 archivos y preservó el bundle privado preexistente de 14 archivos. `admin.html` raíz conserva el SHA-256 `620f762bc5c5ae4813cafa7f3d5ad52ed6c867a4567190e44d1b449ad53c081a`; `sandbox/admin.html` sigue ausente.
+
+Chromium verificó la tienda a 1440×1000 y 390×844. Las cuatro categorías tienen la misma altura; las tarjetas no muestran texto secundario de inventario; la imagen local del hero cargó; carrito DEMO en cero; menú móvil, favoritos, búsqueda por categoría y filtro de Bodys respondieron. La página no tuvo errores de consola, errores de ejecución, overflow horizontal ni solicitudes externas.
+
+Capturas locales nuevas, conservadas fuera de Git:
+
+- Escritorio, página completa: [storefront-desktop-1440x1000-fullpage.png](/tmp/sirevya-preview-visual-closeout-20261209/storefront-desktop-1440x1000-fullpage.png). Viewport: [storefront-desktop-1440x1000-viewport.png](/tmp/sirevya-preview-visual-closeout-20261209/storefront-desktop-1440x1000-viewport.png).
+- Móvil, página completa: [storefront-mobile-390x844-fullpage.png](/tmp/sirevya-preview-visual-closeout-20261209/storefront-mobile-390x844-fullpage.png). Viewport: [storefront-mobile-390x844-viewport.png](/tmp/sirevya-preview-visual-closeout-20261209/storefront-mobile-390x844-viewport.png).
+- Métricas de Chromium: [visual-validation.json](/tmp/sirevya-preview-visual-closeout-20261209/visual-validation.json).
+
+El dashboard del admin privado no quedó validado. La carga local no autenticada no terminó con el tráfico externo bloqueado, así que no se declara probado el panel real ni su experiencia autenticada. No se usaron credenciales ni se hicieron lecturas o escrituras remotas. La tienda sigue siendo un build local en `dist/sandbox-preview`; no se desplegó ni publicó. La PR #187 permanece Draft y no se fusionó. El commit de código y este informe se subirán juntos a la rama existente después de comprobar el estado remoto.
