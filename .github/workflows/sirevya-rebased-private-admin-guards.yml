@@ -1,0 +1,127 @@
+name: Sirevya rebased private admin guards
+
+on:
+  push:
+    branches:
+      - assist/sirevya-admin-guards-rebased-20261209
+    paths:
+      - 'scripts/build_private_sandbox_admin.mjs'
+      - 'scripts/private_sandbox_admin_write_confirmation_patch.mjs'
+      - 'scripts/private_sandbox_admin_product_edit_conflict_patch.mjs'
+      - 'scripts/private_sandbox_admin_product_cost_confirmation_patch.mjs'
+      - 'scripts/private_sandbox_admin_r2_cleanup_retry_patch.mjs'
+      - 'scripts/private_sandbox_admin_r2_delete_response_guard_patch.mjs'
+      - 'scripts/private_sandbox_homepage_empty_state_patch.mjs'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261209100000_sandbox_public_catalog_unique_size_alias_fix.sql'
+      - 'tests/admin_write_confirmation_regression.mjs'
+      - 'tests/admin_product_edit_conflict_regression.mjs'
+      - 'tests/admin_product_cost_profile_confirmation_regression.mjs'
+      - 'tests/admin_r2_product_cleanup_retry_regression.mjs'
+      - 'tests/admin_r2_delete_response_guard_regression.mjs'
+      - 'tests/private_sandbox_homepage_empty_state_regression.mjs'
+      - 'tests/private_sandbox_admin_integration_regression.mjs'
+      - 'tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs'
+      - 'tests/private_sandbox_admin_closeout_patch_integration_regression.mjs'
+      - 'tests/private_sandbox_admin_variant_safety_regression.mjs'
+      - 'tests/fixtures/sandbox_pending_migrations.manifest'
+      - 'tests/sandbox_migration_isolation_regression.mjs'
+      - 'tests/run_sandbox_public_catalog_unique_alias_scratch.sh'
+      - '.github/workflows/sirevya-rebased-private-admin-guards.yml'
+  pull_request:
+    branches:
+      - sandbox/sirevya-issue179-closeout-20261209
+    paths:
+      - 'scripts/build_private_sandbox_admin.mjs'
+      - 'scripts/private_sandbox_admin_write_confirmation_patch.mjs'
+      - 'scripts/private_sandbox_admin_product_edit_conflict_patch.mjs'
+      - 'scripts/private_sandbox_admin_product_cost_confirmation_patch.mjs'
+      - 'scripts/private_sandbox_admin_r2_cleanup_retry_patch.mjs'
+      - 'scripts/private_sandbox_admin_r2_delete_response_guard_patch.mjs'
+      - 'scripts/private_sandbox_homepage_empty_state_patch.mjs'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261209100000_sandbox_public_catalog_unique_size_alias_fix.sql'
+      - 'tests/admin_write_confirmation_regression.mjs'
+      - 'tests/admin_product_edit_conflict_regression.mjs'
+      - 'tests/admin_product_cost_profile_confirmation_regression.mjs'
+      - 'tests/admin_r2_product_cleanup_retry_regression.mjs'
+      - 'tests/admin_r2_delete_response_guard_regression.mjs'
+      - 'tests/private_sandbox_homepage_empty_state_regression.mjs'
+      - 'tests/private_sandbox_admin_integration_regression.mjs'
+      - 'tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs'
+      - 'tests/private_sandbox_admin_closeout_patch_integration_regression.mjs'
+      - 'tests/private_sandbox_admin_variant_safety_regression.mjs'
+      - 'tests/fixtures/sandbox_pending_migrations.manifest'
+      - 'tests/sandbox_migration_isolation_regression.mjs'
+      - 'tests/run_sandbox_public_catalog_unique_alias_scratch.sh'
+      - '.github/workflows/sirevya-rebased-private-admin-guards.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sirevya-rebased-admin-guards-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  private-admin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sirevya_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Checkout full history for the pinned private recovery source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check patch and builder syntax
+        run: |
+          node --check scripts/build_private_sandbox_admin.mjs
+          node --check scripts/private_sandbox_admin_write_confirmation_patch.mjs
+          node --check scripts/private_sandbox_admin_product_edit_conflict_patch.mjs
+          node --check scripts/private_sandbox_admin_product_cost_confirmation_patch.mjs
+          node --check scripts/private_sandbox_admin_r2_cleanup_retry_patch.mjs
+          node --check scripts/private_sandbox_admin_r2_delete_response_guard_patch.mjs
+          node --check scripts/private_sandbox_homepage_empty_state_patch.mjs
+      - name: Run administrative mutation and conflict regressions
+        run: |
+          node tests/admin_write_confirmation_regression.mjs
+          node tests/admin_product_edit_conflict_regression.mjs
+          node tests/admin_product_cost_profile_confirmation_regression.mjs
+      - name: Run R2 deletion and retry regressions
+        run: |
+          node tests/admin_r2_product_cleanup_retry_regression.mjs
+          node tests/admin_r2_delete_response_guard_regression.mjs
+      - name: Build and verify the private Sandbox administrator
+        run: |
+          node tests/private_sandbox_admin_integration_regression.mjs
+          node tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs
+          node tests/private_sandbox_admin_closeout_patch_integration_regression.mjs
+          node tests/private_sandbox_homepage_empty_state_regression.mjs
+          SIREVYA_VARIANT_ADMIN_PATH=dist/private-sandbox-admin/admin.html node tests/private_sandbox_admin_variant_safety_regression.mjs
+      - name: Verify pending migration isolation
+        run: node tests/sandbox_migration_isolation_regression.mjs
+      - name: PostgreSQL 17 disposable catalog size-alias regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_sandbox_public_catalog_unique_alias_scratch.sh
+      - name: Verify diff whitespace
+        run: git diff --check
