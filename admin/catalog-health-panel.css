@@ -91,6 +91,42 @@
   font: inherit;
   font-size: 13px;
 }
+.sirevya-catalog-health-export {
+  justify-self: start;
+  min-height: 38px;
+  border: 1px solid #7b1730;
+  border-radius: 999px;
+  padding: 7px 14px;
+  background: #fff;
+  color: #7b1730;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.sirevya-catalog-health-export:hover:not(:disabled) {
+  background: #fbf5f6;
+}
+.sirevya-catalog-health-export:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.sirevya-catalog-health-export-status {
+  margin: 0;
+  color: #756a70;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.sirevya-catalog-health-export-status.is-success {
+  color: #286747;
+}
+.sirevya-catalog-health-export-status.is-error {
+  color: #9b263f;
+}
+.sirevya-catalog-health-export:focus-visible {
+  outline: 3px solid #bd7890;
+  outline-offset: 3px;
+}
 .sirevya-catalog-health-select:focus-visible,
 .sirevya-catalog-health-open:focus-visible {
   outline: 2px solid #7b1730;
@@ -147,6 +183,26 @@
 }
 .sirevya-catalog-health-open:hover {
   background: #fbf5f6;
+}
+.sirevya-catalog-health-more {
+  justify-self: start;
+  min-height: 40px;
+  border: 1px solid #7b1730;
+  border-radius: 999px;
+  padding: 8px 16px;
+  background: #7b1730;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.sirevya-catalog-health-more:hover {
+  background: #651228;
+}
+.sirevya-catalog-health-more:focus-visible {
+  outline: 3px solid #bd7890;
+  outline-offset: 3px;
 }
 .sirevya-catalog-health-empty {
   padding: 22px;
