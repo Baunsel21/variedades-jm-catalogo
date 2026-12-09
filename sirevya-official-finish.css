@@ -257,7 +257,7 @@ body {
   overflow: hidden;
   border: 1px solid #ead9df;
   border-radius: 17px;
-  background: linear-gradient(145deg, #f8e9ed, #f4f0ed);
+  background: linear-gradient(145deg, #f8e9ed, #fff1f4);
   color: #fff;
   text-align: left;
   cursor: pointer;
