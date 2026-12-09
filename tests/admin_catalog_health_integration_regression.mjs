@@ -180,6 +180,39 @@ assert.notEqual(secondTitleId, titleId,
   'multiple mounted health panels must not create duplicate title IDs');
 secondController.destroy();
 
+const largeProducts = Array.from({ length: 105 }, (_, index) => ({
+  id: 'bulk-' + index,
+  name: '',
+  code: 'BULK-' + String(index).padStart(3, '0'),
+  sale_price: 10000,
+  category: 'TEST',
+  image_url: '/media/bulk.webp',
+  quantity: 1
+}));
+const largeRoot = new FakeElement('div', sandbox.document);
+const largeController = sandbox.window.SirevyaCatalogHealth.mount(largeRoot, { products: largeProducts });
+function findByClass(node, className) {
+  if (node?.className === className) return node;
+  for (const child of node?.children || []) {
+    const found = findByClass(child, className);
+    if (found) return found;
+  }
+  return null;
+}
+let issueList = findByClass(largeRoot, 'sirevya-catalog-health-list');
+assert.equal(issueList.children.length, 100,
+  'the first render must bound a large issue list to 100 product rows');
+let showMore = findByClass(largeRoot, 'sirevya-catalog-health-more');
+assert.ok(showMore, 'the panel must expose a show-more control when more than 100 products need review');
+assert.match(showMore.textContent, /Mostrar más productos/);
+showMore.dispatch('click');
+issueList = findByClass(largeRoot, 'sirevya-catalog-health-list');
+assert.equal(issueList.children.length, 105,
+  'the show-more action must reveal the remaining products without dropping existing rows');
+assert.equal(findByClass(largeRoot, 'sirevya-catalog-health-more'), null,
+  'the show-more control disappears when every issue row is visible');
+largeController.destroy();
+
 assert.equal(sandbox.window.__sirevyaCatalogHealthAdapter !== undefined, true);
 
 sandbox.window.__sirevyaCatalogHealthAdapter.destroy();
