@@ -817,21 +817,21 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
           </div>
           <div class="box" style="grid-column:1/-1" id="seasonalPromoSettingsBox">
             <div class="rowBetween" style="align-items:flex-start;gap:12px;flex-wrap:wrap">
-              <div style="flex:1;min-width:220px"><h3 style="margin-bottom:7px">🎃 Promoción emergente del catálogo</h3><p class="muted" style="margin-top:0">Diseña una invitación de temporada. El popup solo comunica; no modifica precios ni envíos. Menciona un descuento o envío gratis únicamente si una regla vigente lo garantiza.</p></div>
+              <div style="flex:1;min-width:220px"><h3 style="margin-bottom:7px">Promoción emergente del catálogo</h3><p class="muted" style="margin-top:0">Diseña una invitación de temporada. El popup solo comunica; no modifica precios ni envíos. Menciona un descuento o envío gratis únicamente si una regla vigente lo garantiza.</p></div>
               <label class="promoAdminToggle"><input type="checkbox" id="seasonalPromoEnabled" disabled> Activar promoción</label>
             </div>
             <div class="promoAdminGrid">
-              <label>Estilo visual<select id="seasonalPromoStyle" disabled onchange="onSeasonalPromoStyleChange()"><option value="halloween">🕸️ Halloween · telaraña y caída</option><option value="elegant">✨ Elegante · negro y dorado</option><option value="romantic">💗 Romántico · tonos rosados</option><option value="festive">❄️ Festivo · brillo y nieve</option></select></label>
+              <label>Estilo visual<select id="seasonalPromoStyle" disabled onchange="onSeasonalPromoStyleChange()"><option value="halloween">Temporada · vino y blush</option><option value="elegant">Elegante · vino y blanco</option><option value="romantic">Romántico · vino y rosa</option><option value="festive">Festivo · rubí y blush</option></select></label>
               <label>Tamaño de la ventana<select id="seasonalPromoSize" disabled><option value="micro">Extra pequeña</option><option value="tiny">Muy pequeña</option><option value="small">Pequeña · recomendada</option><option value="medium">Mediana</option><option value="large">Grande</option></select></label>
               <label>Forma de la ventana<select id="seasonalPromoShape" disabled><option value="rounded">Tarjeta redondeada</option><option value="circle">Circular</option></select></label>
               <label>Posición<select id="seasonalPromoPosition" disabled><option value="center">Centro</option><option value="bottom-right">Esquina inferior derecha</option><option value="bottom-center">Parte inferior, centrado</option></select></label>
-              <label>Texto pequeño superior<input id="seasonalPromoEyebrow" maxlength="48" value="TEMPORADA DE HALLOWEEN" disabled></label>
-              <label class="promoWide">Título principal<input id="seasonalPromoTitleInput" maxlength="90" value="¡Halloween con estilo!" disabled></label>
+              <label>Texto pequeño superior<input id="seasonalPromoEyebrow" maxlength="48" value="TEMPORADA SIREVYA" disabled></label>
+              <label class="promoWide">Título principal<input id="seasonalPromoTitleInput" maxlength="90" value="Una sorpresa para ti" disabled></label>
               <label class="promoWide">Mensaje<textarea id="seasonalPromoMessageInput" maxlength="240" disabled>Consulta la tarifa de envío según tu ciudad antes de finalizar la compra.</textarea></label>
               <label>Texto del botón<input id="seasonalPromoButtonLabel" maxlength="32" value="Ver promoción" disabled></label>
               <label>Destino del botón<input id="seasonalPromoButtonUrl" maxlength="300" value="#catalogo" placeholder="#catalogo o https://…" disabled></label>
-              <label>Color de fondo<div class="promoAdminColorRow"><input id="seasonalPromoBackgroundColor" type="color" value="#21132f" disabled><small>Fondo de la tarjeta</small></div></label>
-              <label>Color de acento<div class="promoAdminColorRow"><input id="seasonalPromoAccentColor" type="color" value="#ff914d" disabled><small>Botón, bordes y detalles</small></div></label>
+              <label>Color de fondo<div class="promoAdminColorRow"><input id="seasonalPromoBackgroundColor" type="color" value="#5b1024" disabled><small>Fondo de la tarjeta</small></div></label>
+              <label>Color de acento<div class="promoAdminColorRow"><input id="seasonalPromoAccentColor" type="color" value="#c88d9e" disabled><small>Botón, bordes y detalles</small></div></label>
               <label>Color del texto<div class="promoAdminColorRow"><input id="seasonalPromoTextColor" type="color" value="#ffffff" disabled><small>Título y mensaje</small></div></label>
               <label>Cuándo aparece<select id="seasonalPromoDelay" disabled><option value="0">Inmediatamente</option><option value="800">Después de 0,8 segundos</option><option value="1600" selected>Después de 1,6 segundos</option><option value="3000">Después de 3 segundos</option><option value="5000">Después de 5 segundos</option></select></label>
               <label>Cuánto tiempo permanece<select id="seasonalPromoDuration" disabled><option value="0">Sin cierre automático</option><option value="3000" selected>3 segundos · recomendado</option><option value="5000">5 segundos</option><option value="8000">8 segundos</option><option value="10000">10 segundos</option></select></label>
@@ -843,7 +843,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
             </div>
             <div id="seasonalPromoAdminPreview" class="promoAdminPreviewFrame" aria-label="Vista previa del diseño de promoción"></div>
             <p class="promoAdminHelp">Las fechas se interpretan como hora de Colombia (America/Bogota), sin depender de la zona del dispositivo. El popup es informativo y no cambia precios ni tarifas; evita prometer beneficios que no estén respaldados por una regla vigente. Puedes cambiar forma, tamaño, posición, paleta, animación, demora y duración. Respeta la preferencia de reducir movimiento. El botón admite #catalogo, #inicio, #contactanos o enlaces HTTP/HTTPS.</p>
-            <div class="promoAdminActions"><button type="button" class="primary" id="saveSeasonalPromoBtn" onclick="saveSeasonalPromoSettings()" disabled>💾 Guardar promoción</button><button type="button" class="softbtn" onclick="previewSeasonalPromo()">👁️ Ver ventana previa</button><button type="button" class="softbtn" onclick="applySeasonalPromoSuggestedCopy()">✨ Usar textos sugeridos</button><button type="button" class="softbtn" onclick="loadSeasonalPromoSettingsAdmin(true)">↻ Recargar ajustes</button></div>
+            <div class="promoAdminActions"><button type="button" class="primary" id="saveSeasonalPromoBtn" onclick="saveSeasonalPromoSettings()" disabled>Guardar promoción</button><button type="button" class="softbtn" onclick="previewSeasonalPromo()">Ver ventana previa</button><button type="button" class="softbtn" onclick="applySeasonalPromoSuggestedCopy()">Usar textos sugeridos</button><button type="button" class="softbtn" onclick="loadSeasonalPromoSettingsAdmin(true)">Recargar ajustes</button></div>
             <div id="seasonalPromoSettingsStatus" class="promoAdminStatus" role="status" aria-live="polite">Preparando configuración de promoción…</div>
             <section class="floatingCampaignAdminBox" id="floatingPromotionsSettingsBox" aria-labelledby="floatingPromotionsHeading">
               <div class="rowBetween" style="align-items:flex-start;gap:12px;flex-wrap:wrap">
@@ -6182,11 +6182,24 @@ window.whatsappPedido=whatsappPedido;
 
 // === Configuración de promociones emergentes para Sirevya ===
 const SIREVYA_PROMO_PRESETS={
- halloween:{background_color:'#21132f',accent_color:'#ff914d',text_color:'#ffffff',popup_size:'small',popup_position:'center',animation_style:'falling',eyebrow:'TEMPORADA DE HALLOWEEN',title:'¡Halloween con estilo!',message:'Descubre novedades y elige tus favoritos para esta temporada.',button_label:'Ver catálogo'},
- elegant:{background_color:'#17131d',accent_color:'#d7b779',text_color:'#ffffff',popup_size:'small',popup_position:'center',animation_style:'sparkle',eyebrow:'DETALLES QUE ENAMORAN',title:'Un detalle para ti',message:'Explora el catálogo y encuentra algo especial para regalar.',button_label:'Explorar catálogo'},
- romantic:{background_color:'#381426',accent_color:'#ff78a6',text_color:'#ffffff',popup_size:'small',popup_position:'center',animation_style:'sparkle',eyebrow:'UNA SORPRESA PARA TI',title:'Tu estilo merece brillar',message:'Encuentra piezas que reflejan tu estilo.',button_label:'Ver catálogo'},
- festive:{background_color:'#101f36',accent_color:'#83dcff',text_color:'#ffffff',popup_size:'small',popup_position:'center',animation_style:'falling',eyebrow:'CELEBRA CON SIREVYA',title:'La temporada se viste de estilo',message:'Descubre piezas para celebrar a tu manera.',button_label:'Ver catálogo'}
+ halloween:{background_color:'#5b1024',accent_color:'#c88d9e',text_color:'#ffffff',popup_size:'small',popup_position:'center',animation_style:'falling',eyebrow:'TEMPORADA SIREVYA',title:'Una sorpresa para ti',message:'Descubre novedades y elige tus favoritos para esta temporada.',button_label:'Ver catálogo'},
+ elegant:{background_color:'#fff1f4',accent_color:'#7b1730',text_color:'#5b1024',popup_size:'small',popup_position:'center',animation_style:'sparkle',eyebrow:'DETALLES QUE ENAMORAN',title:'Un detalle para ti',message:'Explora el catálogo y encuentra algo especial para regalar.',button_label:'Explorar catálogo'},
+ romantic:{background_color:'#7b1730',accent_color:'#e8bfcb',text_color:'#ffffff',popup_size:'small',popup_position:'center',animation_style:'sparkle',eyebrow:'UNA SORPRESA PARA TI',title:'Tu estilo merece brillar',message:'Encuentra piezas que reflejan tu estilo.',button_label:'Ver catálogo'},
+ festive:{background_color:'#5b1024',accent_color:'#fff1f4',text_color:'#ffffff',popup_size:'small',popup_position:'center',animation_style:'falling',eyebrow:'CELEBRA CON SIREVYA',title:'La temporada se viste de estilo',message:'Descubre piezas para celebrar a tu manera.',button_label:'Ver catálogo'}
 };
+const SIREVYA_PROMO_LEGACY_PALETTES={
+ halloween:{background_color:'#21132f',accent_color:'#ff914d',text_color:'#ffffff'},
+ elegant:{background_color:'#17131d',accent_color:'#d7b779',text_color:'#ffffff'},
+ romantic:{background_color:'#381426',accent_color:'#ff78a6',text_color:'#ffffff'},
+ festive:{background_color:'#101f36',accent_color:'#83dcff',text_color:'#ffffff'}
+};
+function seasonalPromoBrandColor(row,field,preset){
+ const value=String(row?.[field]||'').trim().toLowerCase();
+ if(!/^#[0-9a-f]{6}$/i.test(value))return String(preset?.[field]||'#ffffff').toLowerCase();
+ const legacy=SIREVYA_PROMO_LEGACY_PALETTES[String(row?.style||'')];
+ if(legacy&&String(legacy[field]||'').toLowerCase()===value)return String(preset?.[field]||value).toLowerCase();
+ return value;
+}
 let seasonalPromoSettingsLoaded=false,seasonalPromoSettingsOriginal=null,seasonalPromoSaving=false,seasonalPromoAutoCloseTimer=null;
 const FLOATING_PROMO_BUTTON_KEYS=['best_selling','trending','top_product'];
 let floatingPromotionsSettingsLoaded=false,floatingPromotionsSaving=false;
@@ -6345,9 +6358,9 @@ function applySeasonalPromoRow(row){
  $('seasonalPromoMessageInput').value=String(row?.message??defaults.message);
  $('seasonalPromoButtonLabel').value=String(row?.button_label??defaults.button_label);
  $('seasonalPromoButtonUrl').value=String(row?.button_url||'#catalogo');
- $('seasonalPromoBackgroundColor').value=/^#[0-9a-f]{6}$/i.test(row?.background_color||'')?row.background_color:defaults.background_color;
- $('seasonalPromoAccentColor').value=/^#[0-9a-f]{6}$/i.test(row?.accent_color||'')?row.accent_color:defaults.accent_color;
- $('seasonalPromoTextColor').value=/^#[0-9a-f]{6}$/i.test(row?.text_color||'')?row.text_color:(defaults.text_color||'#ffffff');
+ $('seasonalPromoBackgroundColor').value=seasonalPromoBrandColor(row,'background_color',defaults);
+ $('seasonalPromoAccentColor').value=seasonalPromoBrandColor(row,'accent_color',defaults);
+ $('seasonalPromoTextColor').value=seasonalPromoBrandColor(row,'text_color',defaults);
  $('seasonalPromoSize').value=['micro','tiny','small','medium','large'].includes(row?.popup_size)?row.popup_size:'small';
  $('seasonalPromoShape').value=['rounded','circle'].includes(row?.popup_shape)?row.popup_shape:'rounded';
  $('seasonalPromoPosition').value=['center','bottom-right','bottom-center'].includes(row?.popup_position)?row.popup_position:'center';
@@ -6400,13 +6413,13 @@ function renderSeasonalPromoAdminPreview(){
  const badge=mini.querySelector('.sirevyaPromoBadge'),title=mini.querySelector('.sirevyaPromoTitle'),message=mini.querySelector('.sirevyaPromoMessage'),cta=mini.querySelector('.sirevyaPromoCta'),ornament=mini.querySelector('.sirevyaPromoOrnament');
  if(badge)badge.textContent=config.eyebrow;if(title)title.textContent=config.title;if(message)message.textContent=config.message;
  if(cta){cta.textContent=config.button_label;const arrow=document.createElement('span');arrow.textContent=' ↗';cta.appendChild(arrow);cta.removeAttribute('onclick');cta.href='#';cta.onclick=e=>e.preventDefault()}
- if(ornament){ornament.replaceChildren();const glyphs={halloween:['🕸️','🎃','✦'],elegant:['✦','✧','❋'],romantic:['♥','💗','♡'],festive:['❄','✧','❄']}[config.style]||['✦'];glyphs.forEach(g=>{const span=document.createElement('span');span.textContent=g;ornament.appendChild(span)})}
+ if(ornament){ornament.replaceChildren();const glyphs={halloween:['✦','✧','✦'],elegant:['✦','✧','❋'],romantic:['♡','✧','♡'],festive:['❄','✧','❄']}[config.style]||['✦'];glyphs.forEach(g=>{const span=document.createElement('span');span.textContent=g;ornament.appendChild(span)})}
  const falling=mini.querySelector('.sirevyaPromoFalling');if(falling)falling.remove();
  const close=mini.querySelector('.sirevyaPromoClose');if(close)close.remove();
  mini.style.maxHeight='none';mini.style.margin='0 auto';mini.style.width='';
  frame.appendChild(mini);
 }
-function seasonalPromoButtonText(hex){const h=String(hex||'#ff914d').replace('#','');if(!/^[0-9a-f]{6}$/i.test(h))return '#21132f';const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return (0.299*r+0.587*g+0.114*b)>158?'#21132f':'#ffffff'}
+function seasonalPromoButtonText(hex){const h=String(hex||'#c88d9e').replace('#','');if(!/^[0-9a-f]{6}$/i.test(h))return '#5b1024';const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return (0.299*r+0.587*g+0.114*b)>158?'#21132f':'#ffffff'}
 function fillSeasonalPromoPopup(config){
  const overlay=$('seasonalPromoOverlay'),card=$('seasonalPromoCard');if(!overlay||!card||!config)return;
  const palette={halloween:['🕸️','🎃','🕷️','✦','🦇'],elegant:['✦','✧','❋','✦','✧'],romantic:['♥','✦','💗','♡','♥'],festive:['❄','✧','❄','✦','❄']};
