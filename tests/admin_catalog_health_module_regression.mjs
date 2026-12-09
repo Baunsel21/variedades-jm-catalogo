@@ -170,6 +170,12 @@ assert.equal(variantIntegrity.counts.duplicate_variant, 1,
   'variant keys that differ only by accents, case or surrounding whitespace are flagged');
 assert.equal(variantIntegrity.counts.invalid_variant_hex, 1,
   'a non-HEX color value stored on a variant is flagged');
+const duplicateVariantIssue = variantIntegrity.issues.find(issue => issue.code === 'duplicate_variant');
+const invalidHexIssue = variantIntegrity.issues.find(issue => issue.code === 'invalid_variant_hex');
+assert.ok(duplicateVariantIssue?.detail.includes('AZUL PETROLEO / M (filas 1 y 2)'),
+  'duplicate-variant findings identify the exact color, size and source rows');
+assert.ok(invalidHexIssue?.detail.includes('AZUL PETROLEO / M · HEX: rgb(20,30,40)'),
+  'invalid-HEX findings identify the exact variant and stored malformed value');
 
 const validVariants = api.analyze([{
   id: 'variant-valid', name: 'Corset con variantes válidas', code: 'VAR-02',
