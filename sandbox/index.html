@@ -4809,6 +4809,7 @@ function saveCatalogFavorites(){
 }
 function isCatalogFavorite(id){return favoriteProductIds.has(String(id??''))}
 function updateFavoriteControls(){
+ if(catalogFavoritesOnly&&favoriteProductIds.size===0)catalogFavoritesOnly=false;
  const button=$('favoritesOnlyToggle');
  if(!button)return;
  button.setAttribute('aria-pressed',String(catalogFavoritesOnly));

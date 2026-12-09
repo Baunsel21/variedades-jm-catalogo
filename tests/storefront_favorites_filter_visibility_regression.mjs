@@ -41,11 +41,12 @@ const button = {
   setAttribute(name, value) { this.attributes[name] = String(value); }
 };
 const favorites = new Set();
-const update = vm.runInNewContext(`(${extractFunction(html, 'updateFavoriteControls')})`, {
+const state = {
   $: () => button,
   catalogFavoritesOnly: false,
   favoriteProductIds: favorites
-});
+};
+const update = vm.runInNewContext(`(${extractFunction(html, 'updateFavoriteControls')})`, state);
 
 update();
 assert.equal(button.attributes['aria-pressed'], 'false');
@@ -57,9 +58,18 @@ update();
 assert.equal(button.attributes['aria-label'], 'Mostrar solo mis favoritos. 1 guardados.');
 assert.match(button.innerHTML, /Favoritos[\s\S]*>1</);
 
+state.catalogFavoritesOnly = true;
+update();
+assert.equal(state.catalogFavoritesOnly, true, 'the filter stays active while at least one favorite exists');
+assert.equal(button.attributes['aria-pressed'], 'true');
+
 favorites.clear();
 update();
+assert.equal(state.catalogFavoritesOnly, false,
+  'removing the final favorite must automatically deactivate the filter');
+assert.equal(button.attributes['aria-pressed'], 'false',
+  'the accessible toggle state must not remain pressed while the button is hidden');
 assert.equal(button.attributes['aria-label'], 'Mostrar solo mis favoritos. 0 guardados.',
   'the filter must return to its hidden state when the last favorite is removed');
 
-console.log('PASS storefront_favorites_filter_visibility_regression: hide empty favorites filter, reveal it after the first heart tap, and hide it again at zero.');
+console.log('PASS storefront_favorites_filter_visibility_regression: preserve an active filter with favorites and deactivate it when the last favorite is removed.');

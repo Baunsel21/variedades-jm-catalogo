@@ -32,6 +32,9 @@ DECLARE
   v_order_count bigint;
   v_saved_type text;
   v_function regprocedure := 'public.create_contra_delivery_order_with_cedula_type(text,text,text,text,text,text,text,text,text,jsonb,text,numeric,numeric,numeric)'::regprocedure;
+  v_legacy_quote regprocedure := 'public.create_contra_delivery_order_with_quote(text,text,text,text,text,text,text,text,jsonb,numeric,numeric)'::regprocedure;
+  v_legacy_coupon regprocedure := 'public.create_contra_delivery_order_with_coupon(text,text,text,text,text,text,text,text,jsonb,text,numeric,numeric,numeric)'::regprocedure;
+  v_legacy_function regprocedure;
   v_public_execute boolean;
 BEGIN
   -- The migration adds a nullable and validated constraint accepting every
@@ -74,6 +77,24 @@ BEGIN
   IF v_public_execute THEN
     RAISE EXCEPTION 'PUBLIC conserva EXECUTE sobre la RPC nueva';
   END IF;
+
+  FOREACH v_legacy_function IN ARRAY ARRAY[v_legacy_quote, v_legacy_coupon] LOOP
+    IF pg_catalog.has_function_privilege('anon', v_legacy_function, 'EXECUTE')
+       OR pg_catalog.has_function_privilege('authenticated', v_legacy_function, 'EXECUTE') THEN
+      RAISE EXCEPTION 'Una RPC COD heredada sigue accesible a clientes: %', v_legacy_function;
+    END IF;
+    SELECT EXISTS (
+      SELECT 1
+        FROM pg_catalog.pg_proc AS p,
+             LATERAL pg_catalog.aclexplode(coalesce(p.proacl, pg_catalog.acldefault('f', p.proowner))) AS a
+       WHERE p.oid = v_legacy_function
+         AND a.grantee = 0
+         AND a.privilege_type = 'EXECUTE'
+    ) INTO v_public_execute;
+    IF v_public_execute THEN
+      RAISE EXCEPTION 'PUBLIC conserva EXECUTE sobre la RPC COD heredada: %', v_legacy_function;
+    END IF;
+  END LOOP;
 
   -- Quote path: the document type is saved on the new row, exact replay does
   -- not insert a second order, and a different type is a non-mutating conflict.
