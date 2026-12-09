@@ -12,6 +12,7 @@ on:
       - sandbox/chatgpt-admin-save-confirmation-20261209
     paths:
       - 'sandbox/**'
+      - 'tests/cart_restore_reconciliation_regression.mjs'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
       - 'supabase/functions/admin-wompi-transaction-read-sandbox/**'
       - 'tests/wompi_sandbox_transaction_read_edge_regression.mjs'
@@ -119,6 +120,7 @@ on:
     branches: [main]
     paths:
       - 'sandbox/**'
+      - 'tests/cart_restore_reconciliation_regression.mjs'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
       - 'supabase/functions/admin-wompi-transaction-read-sandbox/**'
       - 'tests/wompi_sandbox_transaction_read_edge_regression.mjs'
@@ -238,6 +240,8 @@ jobs:
           node-version: '22'
       - name: Catalog navigation history
         run: node tests/catalog_navigation_history_regression.mjs
+      - name: Cart restore reconciliation and quantity controls
+        run: node tests/cart_restore_reconciliation_regression.mjs
       - name: Sandbox read-only catalog GET transport
         run: node tests/catalog_readonly_rpc_transport_regression.mjs
       - name: PWA shell, image observer, and SEO regressions
