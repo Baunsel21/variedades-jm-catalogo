@@ -215,3 +215,7 @@ Las incidencias `invalid_variant_hex` y `duplicate_variant` incluyen ahora detal
 - Combinación duplicada: color/talla normalizados y números de filas de variante que colisionan.
 
 El panel muestra el detalle bajo el nombre del producto y la exportación CSV añade la columna `Detalle`, para que el administrador sepa qué combinación corregir sin abrir una a una todas las variantes. La prueba cubre texto exacto de variante, exportación del detalle y la cabecera CSV extendida. La auditoría sigue siendo read-only.
+
+
+### Tolerancia a metadatos de variante malformados
+La auditoría aísla fallos de acceso a la lista de variantes o a los campos `color`, `size` y `color_hex`. Una fila ilegible ya no interrumpe el análisis del resto del catálogo; se registra como `malformed_variant_metadata` con número de fila y descripción del fallo. El stock de esa estructura se conserva como desconocido, no se calcula a partir de datos incompletos. El detalle también se exporta a CSV.
