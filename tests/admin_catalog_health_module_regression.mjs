@@ -150,6 +150,24 @@ assert.equal(malformed.counts.missing_category, 1);
 assert.equal(malformed.counts.missing_image, 1);
 assert.equal(malformed.unknownStock, 1);
 
+const throwingIdentity = {
+  get id() { throw new Error('broken identity getter'); },
+  get product_id() { throw new Error('broken fallback identity getter'); },
+  name: '',
+  code: '',
+  sale_price: 12000,
+  category: 'TEST',
+  image_url: '/media/valid.webp',
+  quantity: 1
+};
+const identityReport = api.analyze([throwingIdentity]);
+assert.equal(identityReport.total, 1,
+  'a product with throwing identity getters must not abort the entire catalog audit');
+assert.equal(identityReport.counts.missing_name, 1);
+assert.equal(identityReport.counts.missing_code, 1);
+assert.equal(identityReport.issues[0].productId, '',
+  'a broken product identity is represented as unavailable rather than throwing');
+
 assert.doesNotMatch(source, /\bfetch\s*\(|\.rpc\s*\(|localStorage|sessionStorage|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM/i,
   'the catalog health module must remain read-only and must not call backend or browser storage APIs');
 assert.match(source, /Revisión de calidad de solo lectura/);
