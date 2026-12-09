@@ -1710,6 +1710,8 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 @media(max-width:390px){.footerFeatures{grid-template-columns:1fr!important;width:calc(100% - 24px)}.footerFeature{min-height:86px}.floatingPromoWidget{right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 44px);width:98px}.floatingPromoAction{width:98px;min-width:98px;height:38px;min-height:38px;padding:4px 6px;font-size:10px}.floatingPromoActionIcon{flex-basis:18px;width:18px;font-size:16px}}
 @media(prefers-reduced-motion:reduce){.footerFeature,.floatingPromoWidget,.floatingPromoAction{animation:none!important;transition:none!important}.footerFeature:hover,.floatingPromoAction:hover{transform:none}}
 </style>
+<link rel="stylesheet" href="/sirevya-official-finish.css?v=20261209">
+<script src="/sirevya-official-homepage.js" defer></script>
 </head>
 <body>
 <header class="top">
@@ -1790,6 +1792,8 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
   </div>
 </div>
 <main id="inicio" class="wrap">
+<section id="sirevyaLiveHomepageHero" hidden aria-label="Portada Sirevya"></section>
+<section id="sirevyaCategoryShowcase" class="sirevya-category-showcase" hidden aria-label="Explora categorías"></section>
 <section class="benefits"><div class="benefit"><div class="benefitIcon">📍</div><div><b>Cali</b><small>Consulta la tarifa al elegir tu ciudad</small></div></div><div class="benefit"><div class="benefitIcon">🎁</div><div><b>Otras ciudades</b><small>La tarifa se calcula según ciudad o zona</small></div></div><div class="benefit"><div class="benefitIcon">🛡️</div><div><b>Compra segura</b><small>Contra entrega o pago online</small></div></div></section>
 <div id="error" class="error"></div>
 
@@ -4581,6 +4585,12 @@ return `<article class="card ${blocked?'inventoryUnavailable':''}" data-product-
  activateCatalogLazyImages();
  renderStorefrontComboCatalog();
  renderCart();
+ if(typeof window.renderSirevyaOfficialHomepage==='function'){
+  window.renderSirevyaOfficialHomepage(productos.slice(0,Math.max(3,productos.length)).map(p=>({
+   id:String(p.id||''),name:elegantProductTitle(p.name),category:String(p.category||'').trim(),
+   price:money(p.sale_price),image:productImages(p)[0]||''
+  })).filter(p=>p.id&&p.name));
+ }
  scheduleWaHelpCollisionCheck();
 }
 
