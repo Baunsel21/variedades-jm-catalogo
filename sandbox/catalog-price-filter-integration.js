@@ -21,7 +21,7 @@
   function parseCOP(value) {
     let numeric;
     if (typeof value === 'number') numeric = value;
-    else if (typeof value === 'string' && /^\\d+$/.test(value.trim())) numeric = Number(value.trim());
+    else if (typeof value === 'string' && /^\d+$/.test(value.trim())) numeric = Number(value.trim());
     else return null;
     return Number.isSafeInteger(numeric) && numeric >= 0 ? numeric : null;
   }
