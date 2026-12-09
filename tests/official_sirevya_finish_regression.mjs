@@ -104,4 +104,20 @@ for (const token of ['--primary: #7b1730', '.navbtn.active', '.primary {', '.log
 
 assert.match(storefrontCss, /--gold:\s*var\(--sirevya-ruby\)\s*!important/, 'Legacy gold token must stay locked to ruby despite older inline theme declarations');
 
+for (const token of [
+  '.productDetailModal {',
+  'background:rgba(35,12,21,.54)!important',
+  '.detailAccordion summary',
+  '.checkoutModal {',
+  '.checkoutBox {',
+  '.paymentOption:has(input:checked)',
+  'background:#fff5f7!important',
+  'border-color:#a33d59!important'
+]) {
+  assert.ok(storefrontCss.includes(token), 'Product detail and checkout must use the consistent ruby/blush theme: ' + token);
+}
+assert.doesNotMatch(storefrontCss.slice(storefrontCss.lastIndexOf('/* SIREVYA PRODUCT + CHECKOUT SURFACES')),
+  /#fffaf3|#eadfd3|#f2eee9|#665a51|#94645f/,
+  'The final product-detail/checkout presentation must not reintroduce the legacy cream/brown palette.');
+
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
