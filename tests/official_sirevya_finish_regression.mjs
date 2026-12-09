@@ -17,7 +17,7 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-11"/,
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-12"/,
   'Official storefront must load the finishing stylesheet');
 assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261209-1" defer/,
   'Official storefront must load the live homepage renderer');
@@ -40,7 +40,7 @@ assert.match(index, /function confirmCheckout\(/,
 assert.match(index, /function openProductDetail\(/,
   'Existing product detail implementation must remain present');
 
-assert.match(index, /sirevya-category-view-router\.js\?v=20261209-2/, 'Official storefront must load the category view router');
+assert.match(index, /sirevya-category-view-router\.js\?v=20261209-3/, 'Official storefront must load the category view router');
 assert.match(viewRouter, /function navigateCategory\(category\)/, 'Category cards must navigate to an independent category view');
 assert.match(viewRouter, /history\.pushState/, 'Category and catalog views must participate in browser history');
 assert.match(viewRouter, /window\.addEventListener\('popstate', syncFromLocation\)/, 'Back/forward navigation must restore the current view');
@@ -195,5 +195,16 @@ assert.match(storefrontCss, /env\(safe-area-inset-top, 0px\)/,
   'The full-screen cart header must respect mobile safe areas');
 assert.match(storefrontCss, /env\(safe-area-inset-bottom, 0px\)/,
   'The full-screen cart footer must respect mobile safe areas');
+
+
+
+assert.doesNotMatch(viewRouter, /sirevyaCategoryRouteHeader|sirevya-route-back|sirevyaCategoryRouteTitle|ensureHeader/,
+  'Category navigation must not inject the large title/back banner; the main header remains the return path');
+assert.doesNotMatch(storefrontCss, /sirevyaCategoryRouteHeader|sirevya-route-back|sirevya-route-copy/,
+  'Unused category title/back banner styles must be removed from the official stylesheet');
+assert.match(storefrontCss, /html body \.checkoutConfirm \{ min-height:48px!important; \}/,
+  'The existing Manus checkout confirmation button sizing must be integrated into the official storefront');
+assert.match(viewRouter, /window\.returnSirevyaHome = goHome/,
+  'The primary Sirevya home navigation must remain available after removing the category banner');
 
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');

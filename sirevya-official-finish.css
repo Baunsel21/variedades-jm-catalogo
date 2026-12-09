@@ -782,38 +782,7 @@ button, a, input, select, textarea { accent-color:var(--sirevya-ruby); }
 }
 
 
-/* Independent catalog/category route. Keep only the relevant shopping surface visible. */
-#sirevyaCategoryRouteHeader[hidden] { display:none!important; }
-#sirevyaCategoryRouteHeader {
-  display:flex;
-  align-items:center;
-  gap:clamp(14px,3vw,30px);
-  width:min(1240px,calc(100% - 32px));
-  margin:26px auto 14px;
-  padding:18px 0 17px;
-  border-bottom:1px solid var(--sirevya-line);
-}
-.sirevya-route-back {
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  flex:0 0 auto;
-  min-height:42px;
-  padding:0 16px;
-  border:1px solid #ead3da;
-  border-radius:999px;
-  background:#fff;
-  color:var(--sirevya-ruby);
-  font:700 12px/1.2 Inter,ui-sans-serif,system-ui,sans-serif;
-  cursor:pointer;
-}
-.sirevya-route-back:hover { background:var(--sirevya-blush); border-color:var(--sirevya-ruby); }
-.sirevya-route-copy h1 {
-  margin:0;
-  color:var(--sirevya-ink);
-  font:500 clamp(26px,3vw,38px)/1.05 Georgia,"Times New Roman",serif;
-}
-.sirevya-route-copy p { margin:6px 0 0; color:var(--sirevya-muted); font-size:13px; line-height:1.5; }
+/* Independent category route: keep the catalog clean without a redundant title banner. */
 body.sirevya-category-view #sirevyaLiveHomepageHero,
 body.sirevya-category-view #sirevyaCategoryShowcase,
 body.sirevya-category-view .jmTicker,
@@ -824,13 +793,6 @@ body.sirevya-category-view #storefrontComboCatalogSection {
 }
 body.sirevya-category-view #grid.grid { margin-top:14px!important; }
 body.sirevya-category-view .catalogSearchRow { margin-top:12px!important; }
-@media(max-width:760px) {
-  #sirevyaCategoryRouteHeader { width:calc(100% - 22px); margin:16px auto 12px; gap:10px; align-items:flex-start; }
-  .sirevya-route-back { min-height:39px; padding:0 12px; font-size:11px; }
-  .sirevya-route-copy h1 { font-size:27px; }
-  .sirevya-route-copy p { font-size:12px; }
-}
-
 
 /* Home is a true landing view: do not append the full catalog beneath the category tiles. */
 body:not(.sirevya-category-view) #catalogo,
@@ -1772,3 +1734,7 @@ html body #cartBar .cartClose:focus-visible {
   html body #cartBar .cartClose,
   html body #cartBar .cartSend { transition: none!important; }
 }
+
+
+/* Integrate Manus's existing checkout confirmation sizing: 48px, not a second redesign. */
+html body .checkoutConfirm { min-height:48px!important; }
