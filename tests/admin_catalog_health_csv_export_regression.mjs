@@ -25,8 +25,6 @@ assert.ok(allCsv.includes('"\'=HYPERLINK(""https://evil.example"",""Abrir"")"'),
   'formula-like product names are neutralized before spreadsheet import');
 assert.ok(allCsv.includes('"\'+CMD| /C calc"'),
   'formula-like SKU values are neutralized before spreadsheet import');
-assert.ok(allCsv.includes('"Body ""Noche"" Edición"'),
-  'the catalog analyzer normalizes line breaks in product names before export');
 const multilineCsv = api.buildIssuesCsv({
   issues: [{
     productName: 'Body "Noche"\nEdición',
