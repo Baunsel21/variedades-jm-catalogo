@@ -19,7 +19,7 @@ const saleHandler = privateAdmin.slice(saleStart, saleEnd);
 assert.ok(saleHandler.indexOf('clearAdminPosSaleRequestId(requestId)') < saleHandler.indexOf('notifyPublicCatalogChanged()'),
   'the pending request key is cleared only after server success');
 
-const helperStart = privateAdmin.indexOf('function getAdminPosSaleRequestId(payload)');
+const helperStart = privateAdmin.indexOf("const ADMIN_POS_SALE_PENDING_KEY =");
 const helperEnd = privateAdmin.indexOf('async function registrarVenta(){', helperStart);
 assert.ok(helperStart >= 0 && helperEnd > helperStart);
 const helpers = privateAdmin.slice(helperStart, helperEnd);
