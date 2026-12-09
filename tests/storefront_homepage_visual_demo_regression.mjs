@@ -37,6 +37,58 @@ assert.equal(updateDemoCatalogCount(demoCountRoot), 3, 'the count includes only 
 assert.equal(queriedDemoCardSelector, '.homepage-demo-catalog-product', 'editorial placeholder cards are excluded from the catalog count');
 assert.equal(demoCountOutput.textContent, '3 productos DEMO visibles');
 
+function makePreviewNode(tagName) {
+  return {
+    tagName,
+    children: [],
+    dataset: {},
+    attributes: {},
+    parentNode: null,
+    setAttribute(name, value) { this.attributes[name] = value; },
+    appendChild(child) { child.parentNode = this; this.children.push(child); return child; },
+    append(...children) { children.forEach(child => this.appendChild(child)); }
+  };
+}
+const demoCategoryRegion = {
+  parentNode: {},
+  insertAdjacentElement(position, child) { this.inserted = { position, child }; }
+};
+const generatedDemoRoot = {
+  querySelector(selector) {
+    if (selector === '#homepageFeaturedCategories') return demoCategoryRegion;
+    return null;
+  }
+};
+const addPreviewDemoCatalog = vm.runInNewContext(`(() => {
+  ${extractFunction(referenceDemoJs, 'addPreviewDemoCatalog')}
+  return addPreviewDemoCatalog;
+})()`, {
+  document: { createElement: tagName => makePreviewNode(tagName) },
+  hideUnlinkedDemoEditorialSections() {}
+});
+const generatedDemoSection = addPreviewDemoCatalog(generatedDemoRoot, {
+  categories: [{ key: 'corsets', name: 'Corsets' }],
+  products: [{ id: 'DEMO-TEST-1', category: 'corsets', image_slot: 0, name: 'Corset Rubí', price_cop: 89900 }]
+});
+const generatedDemoCard = generatedDemoSection.children[2].children[0];
+const generatedDemoCopy = generatedDemoCard.children.find(child => child.className === 'homepage-demo-product-copy');
+assert.equal(generatedDemoCard.dataset.demoProductCategoryName, 'Corsets', 'category remains available as filter metadata');
+assert.deepEqual(generatedDemoCopy.children.map(child => child.tagName), ['strong', 'span'], 'product cards render only the name and price as copy');
+assert.equal(generatedDemoCopy.children[0].textContent, 'Corset Rubí');
+assert.equal(generatedDemoCopy.children[1].textContent, '$89.900 COP', 'the DEMO badge, rather than duplicate price text, labels synthetic products');
+assert.equal(demoCategoryRegion.inserted.position, 'afterend');
+assert.match(referenceDemoJs, /cardText\s*\+\s*' '\s*\+\s*categoryText/, 'search can still match a category that is no longer shown below the product name');
+assert.match(referenceDemoJs, /function placePreviewContact\(root\)/, 'preview help is moved into the page flow instead of covering categories');
+const categoryArrow = makePreviewNode('span');
+const generatedCategoryLink = { children: [], replaceChildren(...children) { this.children = children; } };
+const setDemoCategoryLink = vm.runInNewContext(`(() => {
+  ${extractFunction(referenceDemoJs, 'setDemoCategoryLink')}
+  return setDemoCategoryLink;
+})()`, { document: { createElement: () => categoryArrow } });
+setDemoCategoryLink(generatedCategoryLink);
+assert.equal(generatedCategoryLink.children[0].textContent, '→', 'the reference category control retains a visible arrow');
+assert.equal(categoryArrow.attributes['aria-hidden'], 'true', 'the decorative arrow stays hidden from assistive technology');
+
 const editorialSections = [{ hidden: false }, { hidden: false }, { hidden: false }];
 const editorialAttributes = {};
 const editorialRegion = {
@@ -57,31 +109,26 @@ assert.match(referenceDemoJs, /document\.addEventListener\('sirevya:offline-prev
   'the reference enhancer reapplies after the offline homepage renderer runs');
 assert.match(referenceDemoJs, /event\?\.type !== 'sirevya:offline-preview-rendered'/,
   'the reference enhancer only bypasses its duplicate-application guard for the explicit render event');
+assert.doesNotMatch(referenceDemoJs, /demoFavoritesOnly|data-demo-favorite|demo-header-favorites|addDemoFavorites/,
+  'the reference preview has no personal favorite state or action');
 
-const favoriteDemoSearch = { value: 'vestido', addEventListener() {} };
-const favoriteDemoCategorySelect = { value: 'bodys' };
-const favoriteDemoStatus = { textContent: '' };
-let favoriteCardScrolls = 0;
-const favoriteDemoCard = { scrollIntoView() { favoriteCardScrolls += 1; } };
-const favoriteDemoButton = { closest(selector) { return selector === '.homepage-demo-product-card' ? favoriteDemoCard : null; } };
+const demoSearch = { value: 'vestido', addEventListener(name, callback) { demoSearchListeners[name] = callback; } };
+const demoSearchListeners = {};
+const demoStatus = { textContent: '' };
 const demoHeaderListeners = {};
 const demoHeader = {
   innerHTML: '',
-  querySelector(selector) { return selector === '#homepageDemoSearch' ? favoriteDemoSearch : null; },
+  querySelector(selector) { return selector === '#homepageDemoSearch' ? demoSearch : null; },
   addEventListener(name, callback) { demoHeaderListeners[name] = callback; }
 };
-const favoriteDemoRoot = {
-  dataset: { demoActiveCategory: 'bodys', demoFavoritesOnly: 'false' },
+const demoRoot = {
+  dataset: {},
   querySelector(selector) {
     if (selector === '.homepage-demo-header') return null;
     if (selector === '#homepageVisualDemoNotice') return {};
-    if (selector === '#homepageDemoSearch') return favoriteDemoSearch;
-    if (selector === '[data-demo-toolbar-category]') return favoriteDemoCategorySelect;
-    if (selector === '#homepageDemoStatus') return favoriteDemoStatus;
-    if (selector === '.homepage-demo-product-card [data-demo-favorite][aria-pressed="true"]') return favoriteDemoButton;
+    if (selector === '#homepageDemoStatus') return demoStatus;
     return null;
   },
-  querySelectorAll(selector) { return selector === '[data-demo-favorite][aria-pressed="true"]' ? [favoriteDemoButton] : []; },
   insertBefore() {}
 };
 const addDemoHeader = vm.runInNewContext(`(() => {
@@ -89,17 +136,18 @@ const addDemoHeader = vm.runInNewContext(`(() => {
   return addDemoHeader;
 })()`, {
   document: { createElement: () => demoHeader },
-  applyDemoFilters: () => ({ visibleCards: 1, visibleCategories: 4, term: '', activeCategory: '', favoritesOnly: true }),
+  applyDemoFilters: () => ({ visibleCards: 2, visibleCategories: 4, term: 'vestido', activeCategory: '' }),
   setDemoStatus: (root, message) => { root.querySelector('#homepageDemoStatus').textContent = message; },
   matchMedia: () => ({ matches: true })
 });
-addDemoHeader(favoriteDemoRoot);
-demoHeaderListeners.click({ target: { closest: selector => selector === '[data-demo-header-favorites]' ? {} : null } });
-assert.equal(favoriteDemoRoot.dataset.demoFavoritesOnly, 'true', 'the header toggles to favorites-only view');
-assert.equal(favoriteDemoRoot.dataset.demoActiveCategory, '', 'favorites clear the active category filter');
-assert.equal(favoriteDemoCategorySelect.value, '', 'the visible category selector also resets to All');
-assert.equal(favoriteDemoSearch.value, '', 'favorites clear the search term');
-assert.equal(favoriteCardScrolls, 1, 'the selected favorite is brought into view');
+addDemoHeader(demoRoot);
+assert.equal(demoHeader.innerHTML.includes('data-demo-header-favorites'), false, 'the header has no personal favorites control');
+assert.ok(demoHeader.innerHTML.includes('data-demo-header-cart'), 'the informational cart remains in the header');
+assert.ok(demoHeader.innerHTML.includes('homepageDemoSearch'), 'the sample search remains available');
+demoSearchListeners.input();
+assert.match(demoStatus.textContent, /2 tarjetas y 4 categorías ilustrativas/, 'search continues to report filtered sample cards');
+demoHeaderListeners.click({ target: { closest: selector => selector === '[data-demo-header-cart]' ? {} : null } });
+assert.match(demoStatus.textContent, /carrito se activará/, 'the cart remains informational and unavailable for purchase');
 
 function element() {
   return {
@@ -182,7 +230,7 @@ assert.equal((elements.homepageEditorialSections.innerHTML.match(/homepage-demo-
 assert.match(elements.homepageEditorialSections.innerHTML, /Producto por vincular/);
 assert.match(elements.homepageEditorialSections.innerHTML, /Precio pendiente del catálogo/);
 assert.doesNotMatch(elements.homepageEditorialSections.innerHTML, /homepage-section-favorites/,
-  'the personal favorites editorial region stays hidden until a shopper has real favorites');
+  'the offline visual fixture does not fabricate an editorial section without administrator configuration');
 const visibleMarkup = [
   elements.homepageSlider.innerHTML,
   elements.homepageFeaturedCategories.innerHTML,
@@ -274,10 +322,22 @@ assert.match(css, /\.homepage-demo-slide/);
 assert.match(css, /\.homepage-demo-category-grid/);
 assert.match(referenceDemoCss, /is-menu-open\s+\.homepage-demo-header\s*\{[^}]*z-index:\s*30/s,
   'the header stacking context stays above its open navigation panel');
+assert.match(referenceDemoCss, /#homepageCategoryTiles\s*\{[^}]*grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/s,
+  'desktop categories use four equal columns');
+assert.match(referenceDemoCss, /#homepageCategoryTiles\s+\.homepage-demo-category-tile\[data-home-demo-category-key="bodys"\]\s*\{[^}]*grid-column:\s*auto/s,
+  'Bodys no longer stretches across a separate row');
+assert.match(referenceDemoCss, /\.homepage-demo-contact-row\s+\.waHelpFloat\s*\{[^}]*position:\s*static\s*!important/s,
+  'the visual-only help control remains in page flow in the Preview');
+assert.match(referenceDemoCss, /homepage-demo-catalog-product\s+\.homepage-demo-product-copy\s+strong\s*\{[^}]*font-size:\s*12px/s,
+  'desktop product names use readable type');
+assert.match(referenceDemoCss, /homepage-demo-catalog-product\s+\.homepage-demo-product-price\s*\{[^}]*font-size:\s*11px/s,
+  'desktop prices use readable type');
+assert.match(referenceDemoCss, /@media\s*\(max-width:\s*760px\)[\s\S]*?#homepageCategoryTiles\s+\.homepage-demo-category-tile\s*\{[^}]*height:\s*118px/s,
+  'mobile category cards have a consistent height');
 assert.match(css, /\.homepage-demo-editorial-placeholder/);
 assert.match(css, /@media \(max-width: 760px\)/);
 assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 assert.doesNotMatch(css, /position\s*:\s*fixed\s*;/,
   'the isolated demo must not add a fixed bottom navigation');
 
-console.log('PASS storefront_homepage_visual_demo_regression: compiled Sandbox Preview target only, query-param rejection, non-commercial hero/category/editorial layout, no fake prices or checkout, favorites hidden, responsive styling, no Supabase call in the demo.');
+console.log('PASS storefront_homepage_visual_demo_regression: compiled Sandbox Preview target only, query-param rejection, clean demo cards, search and informational cart, no fake prices or checkout, responsive styling, no Supabase call in the demo.');

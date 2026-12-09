@@ -309,8 +309,12 @@
         || !root.isConnected) return;
 
     const broken = rows.filter(item => results.get(item.url)?.loaded === false);
-    const skipped = results.size - distinctUrls.filter(url => results.get(url)?.loaded !== null).length;
-    status.textContent = `${broken.length} producto(s) con fotografía que no carga; ${distinctUrls.length - broken.length - skipped} fotografía(s) disponibles${skipped ? `; ${skipped} sin API de comprobación` : ''}. Sin consultas adicionales al catálogo.`;
+    const availableUrls = distinctUrls.filter(url => results.get(url)?.loaded === true).length;
+    const skippedUrls = distinctUrls.filter(url => results.get(url)?.loaded === null).length;
+    const brokenSummary = `${broken.length} producto${broken.length === 1 ? '' : 's'} con fotografía${broken.length === 1 ? '' : 's'} que no carga${broken.length === 1 ? '' : 'n'}`;
+    const availableSummary = `${availableUrls} URL${availableUrls === 1 ? '' : 's'} de fotografía disponible${availableUrls === 1 ? '' : 's'}`;
+    const skippedSummary = `${skippedUrls} URL${skippedUrls === 1 ? '' : 's'} sin API de comprobación`;
+    status.textContent = `${brokenSummary}; ${availableSummary}${skippedUrls ? `; ${skippedSummary}` : ''}. Sin consultas adicionales al catálogo.`;
     for (const item of broken.slice(0, 50)) {
       const row = document.createElement('li');
       const name = String(item.product?.name ?? item.product?.product_name ?? item.product?.title ?? 'Producto sin nombre');

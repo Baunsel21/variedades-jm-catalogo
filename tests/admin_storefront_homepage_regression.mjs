@@ -66,7 +66,8 @@ const renderPreviewLayoutMap = vm.runInNewContext(
   {
     element: layoutPreviewNode,
     state: layoutPreviewState,
-    SECTION_LABELS: { best_sellers: 'Más vendidos', promotions: 'Promociones', favorites: 'Favoritos', special_offers: 'Ofertas especiales' }
+    SECTION_LABELS: { best_sellers: 'Más vendidos', promotions: 'Promociones', special_offers: 'Ofertas especiales' },
+    VISIBLE_SECTION_KEYS: ['best_sellers', 'promotions', 'special_offers']
   }
 );
 const layoutPreviewRoot = layoutPreviewNode('div');
@@ -78,7 +79,8 @@ const layoutPreviewText = flattenPreviewText(layoutPreviewRoot);
 assert.match(layoutPreviewText, /Mapa visual de la portada · DEMO/, 'the local editor preview must show the complete homepage layout guide');
 assert.match(layoutPreviewText, /Imagen para escritorio y móvil/, 'the guide must reserve a responsive Hero slot');
 assert.match(layoutPreviewText, /Categorías destacadas/, 'the guide must show the featured categories area');
-for (const label of ['Más vendidos', 'Promociones', 'Favoritos', 'Ofertas especiales']) {
+assert.doesNotMatch(layoutPreviewText, /Favoritos/, 'the removed Favorites section must not appear in the admin layout guide');
+for (const label of ['Más vendidos', 'Promociones', 'Ofertas especiales']) {
   assert.ok(layoutPreviewText.includes(label), `the guide must include the ${label} section`);
 }
 assert.match(layoutPreviewText, /Los bloques de ejemplo no se publican/, 'the guide must clearly identify placeholders as non-published demo content');
@@ -143,6 +145,7 @@ const saveSlideInterval = vm.runInNewContext(`(${extractFunction(editor, 'saveSl
 const sectionKeys = ['best_sellers', 'promotions', 'favorites', 'special_offers'];
 const normalizeContext = {
   SECTION_KEYS: sectionKeys,
+  VISIBLE_SECTION_KEYS: ['best_sellers', 'promotions', 'special_offers'],
   LINK_TYPES: ['none', 'catalog', 'product', 'category', 'section', 'url'],
   SLIDE_INTERVAL_OPTIONS: intervalOptions,
   unwrapRpcData: value => value,
@@ -178,9 +181,10 @@ const buildPayload = vm.runInNewContext(`(${extractFunction(editor, 'buildPayloa
   state: payloadState,
   LINK_TYPES: ['none', 'catalog', 'product', 'category', 'section', 'url'],
   SECTION_KEYS: sectionKeys,
+  VISIBLE_SECTION_KEYS: ['best_sellers', 'promotions', 'special_offers'],
   productos: homepageProducts,
   isNonCommercialHomepageProductId,
-  SECTION_LABELS: Object.fromEntries(sectionKeys.map(key => [key, key])),
+  SECTION_LABELS: { best_sellers: 'Más vendidos', promotions: 'Promociones', special_offers: 'Ofertas especiales' },
   isUuid: value => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(String(value || '')),
   isCategoryId,
   safeHttpsUrl,
@@ -337,7 +341,7 @@ const tiedOrderConfig = {
 };
 const normalizedOrder = normalizeConfig(tiedOrderConfig);
 assert.deepEqual(JSON.parse(JSON.stringify(normalizedOrder.sections.map(({ key, sort_order }) => [key, sort_order]))), [
-  ['favorites', 0], ['best_sellers', 1], ['promotions', 2], ['special_offers', 3]
+  ['best_sellers', 0], ['promotions', 1], ['special_offers', 2], ['favorites', 3]
 ], 'order must be loaded deterministically and normalized to unique contiguous slots');
 assert.equal(normalizedOrder.banners[0].media_type, 'video');
 assert.equal(normalizedOrder.banners[0].video_url, 'https://media.example.test/hero.mp4');
@@ -351,12 +355,12 @@ const reorder = vm.runInNewContext(`(${extractFunction(editor, 'reorder')})`, {
 });
 reorder('sections', 1, 1);
 assert.deepEqual(JSON.parse(JSON.stringify(moveState.data.sections.map(({ key, sort_order }) => [key, sort_order]))), [
-  ['favorites', 0], ['promotions', 1], ['best_sellers', 2], ['special_offers', 3]
+  ['best_sellers', 0], ['special_offers', 1], ['promotions', 2], ['favorites', 3]
 ], 'the arrow control must persist a contiguous order after moving a section');
 assert.equal(moveDirty, 1, 'moving a section must mark the editor dirty');
 const reorderedPayload = buildPayloadFor({ ...validHomepagePayload, sections: moveState.data.sections });
 assert.deepEqual(normalizeConfig(reorderedPayload).sections.map(({ key }) => key), [
-  'favorites', 'promotions', 'best_sellers', 'special_offers'
+  'best_sellers', 'special_offers', 'promotions', 'favorites'
 ], 'the saved payload must render the persisted order immediately instead of snapping back to canonical key order');
 assert.match(editor, /state\.data = persistedConfig/,
   'successful save must render the configuration read back from authenticated Supabase persistence');
@@ -441,10 +445,13 @@ assert.match(editor, /adminAuthOperationStillCurrent\(userId, authEpoch\)/);
 assert.doesNotMatch(editor, /cloudflare|\bR2\b|storage\.remove\s*\(|FOR\s+DELETE\s+TO\s+authenticated/i);
 assert.doesNotMatch(editor, /\b(?:sb_secret_[a-z0-9_]+|service_role["'=: ]+[a-z0-9._-]{8,})/i);
 
-// The four independent catalog sections and their manual product controls are present.
-for (const key of ['best_sellers', 'promotions', 'favorites', 'special_offers']) {
+// Three customer-visible sections remain editable; the legacy Favorites key is internal and disabled.
+for (const key of ['best_sellers', 'promotions', 'special_offers']) {
   assert.ok(editor.includes(`'${key}'`), `Missing independently editable section ${key}`);
 }
+assert.match(editor, /active: key !== 'favorites' && row\.active === true/);
+assert.match(editor, /VISIBLE_SECTION_KEYS\.includes\(row\.key\)/);
+assert.doesNotMatch(editor, /favorites:\s*['"]Favoritos['"]/);
 assert.match(editor, /section-add-product/);
 assert.match(editor, /move-product/);
 assert.match(editor, /remove-product/);
@@ -593,24 +600,47 @@ const previewElement = (tag, text = '') => {
   if (text !== '') node.textContent = String(text);
   return node;
 };
+const readImagePreviewForTest = vm.runInNewContext(`(${extractFunction(editor, 'readImagePreview')})`, {
+  safeHttpsUrl, element: previewElement
+});
+const readResponsiveImagePreviewForTest = vm.runInNewContext(`(${extractFunction(editor, 'readResponsiveImagePreview')})`, {
+  safeHttpsUrl, readImagePreview: readImagePreviewForTest, element: previewElement
+});
 const renderedPreview = previewElement('div');
 const previewRenderer = vm.runInNewContext(`(${previewSource})`, {
   shell: { preview: renderedPreview },
   state: { data: {
-    banners: [], categories: [],
+    banners: [
+      { active: true, title: 'Hero responsive', subtitle: '', image_url: 'https://images.example.test/desktop.webp', mobile_image_url: 'https://images.example.test/mobile.webp', media_type: 'image', alt_text: 'Banner adaptable', button_label: '', link_type: 'none', sort_order: 0 },
+      { active: true, title: 'Hero desktop', subtitle: '', image_url: 'https://images.example.test/desktop-fallback.webp', mobile_image_url: '', media_type: 'image', alt_text: 'Banner de escritorio', button_label: '', link_type: 'none', sort_order: 1 }
+    ], categories: [],
     sections: [{ key: 'best_sellers', title: 'Más vendidos', active: true, sort_order: 0, layout: 'grid', product_limit: 3,
       product_ids: ['product-real', 'product-no-media', 'product-removed'], show_view_more: true }]
   } },
   injectPreviewStyles: () => {},
   renderPreviewLayoutMap: () => {},
+  sortByConfiguredOrder: vm.runInNewContext(`(${extractFunction(editor, 'sortByConfiguredOrder')})`),
   element: previewElement,
+  readResponsiveImagePreview: readResponsiveImagePreviewForTest,
   emptyMessage: text => { const node = previewElement('p', text); node.className = 'homepage-admin-empty'; return node; },
   productPreviewData,
+  VISIBLE_SECTION_KEYS: ['best_sellers', 'promotions', 'special_offers'],
   SECTION_LABELS: { best_sellers: 'Más vendidos' },
   LINK_LABELS: { none: 'Sin enlace' },
   money: value => `COP ${value}`
 });
 previewRenderer();
+const bannerPicture = findPreviewNodes(renderedPreview, node => node.tagName === 'picture')[0];
+assert.ok(bannerPicture, 'an active banner with a mobile image must render through picture');
+const responsiveSource = findPreviewNodes(bannerPicture, node => node.tagName === 'source')[0];
+const responsiveImage = findPreviewNodes(bannerPicture, node => node.tagName === 'img')[0];
+assert.equal(responsiveSource?.attributes.media, '(max-width: 780px)');
+assert.equal(responsiveSource?.attributes.srcset, 'https://images.example.test/mobile.webp',
+  'the mobile banner URL must be selected by the responsive source');
+assert.equal(responsiveImage?.src, 'https://images.example.test/desktop.webp',
+  'the img element must retain the desktop URL as its fallback');
+const desktopOnlyBanner = findPreviewNodes(renderedPreview, node => node.tagName === 'img' && node.src === 'https://images.example.test/desktop-fallback.webp')[0];
+assert.ok(desktopOnlyBanner, 'a banner without a mobile image must keep its desktop image fallback');
 function findPreviewNodes(node, predicate, matches = []) {
   if (predicate(node)) matches.push(node);
   for (const child of node.children) findPreviewNodes(child, predicate, matches);

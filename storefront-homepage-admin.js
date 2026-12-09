@@ -1,7 +1,9 @@
 (() => {
   'use strict';
 
+  // The RPC still requires its legacy four-row payload; the removed Favorites row stays hidden and inactive.
   const SECTION_KEYS = Object.freeze(['best_sellers', 'promotions', 'favorites', 'special_offers']);
+  const VISIBLE_SECTION_KEYS = Object.freeze(['best_sellers', 'promotions', 'special_offers']);
   const NON_COMMERCIAL_PRODUCT_CODES = new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']);
   const NON_COMMERCIAL_PRODUCT_NAMES = new Set(['producto sandbox a', 'producto sandbox b']);
   const LINK_TYPES = Object.freeze(['none', 'catalog', 'product', 'category', 'section', 'url']);
@@ -41,7 +43,6 @@
   const SECTION_LABELS = Object.freeze({
     best_sellers: 'Más vendidos',
     promotions: 'Promociones',
-    favorites: 'Favoritos',
     special_offers: 'Ofertas especiales'
   });
   const LINK_LABELS = Object.freeze({
@@ -53,6 +54,22 @@
     url: 'URL HTTPS'
   });
   const SLIDE_INTERVAL_OPTIONS = Object.freeze([5000, 7000, 10000]);
+
+  function sortByConfiguredOrder(left, right) {
+    const leftOrder = Number(left?.sort_order);
+    const rightOrder = Number(right?.sort_order);
+    const orderDelta = (Number.isFinite(leftOrder) ? leftOrder : 0) - (Number.isFinite(rightOrder) ? rightOrder : 0);
+    if (orderDelta) return orderDelta;
+
+    const leftKey = String(left?.category_id ?? left?.id ?? '');
+    const rightKey = String(right?.category_id ?? right?.id ?? '');
+    if (/^\d+$/.test(leftKey) && /^\d+$/.test(rightKey)) {
+      const leftId = BigInt(leftKey);
+      const rightId = BigInt(rightKey);
+      return leftId < rightId ? -1 : leftId > rightId ? 1 : 0;
+    }
+    return leftKey.localeCompare(rightKey);
+  }
 
   function element(tag, text = '') {
     const node = document.createElement(tag);
@@ -231,6 +248,32 @@
       .homepage-admin-card h3{margin:0;font-size:16px}.homepage-admin-card-head{justify-content:space-between;margin-bottom:12px}.homepage-admin-card-head .homepage-admin-row-actions{margin-left:auto}
       .homepage-admin-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.homepage-admin-field{display:grid;align-content:start;gap:5px;min-width:0;color:var(--muted,#686473);font-size:12px;font-weight:800}.homepage-admin-field input:not([type=checkbox]):not([type=file]),.homepage-admin-field select{box-sizing:border-box;width:100%;min-width:0;min-height:40px;padding:8px 10px;border:1px solid var(--border,#dedde5);border-radius:9px;background:#fff;color:#282531;font:inherit;font-weight:600}.homepage-admin-field input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary,#7b1730)}.homepage-admin-label{display:block}.homepage-admin-help{font-size:11px;line-height:1.4;font-weight:500}.homepage-admin-upload input{width:100%;font-size:12px}.homepage-admin-actions{display:flex;gap:8px;flex-wrap:wrap}.homepage-admin-active{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#383440}.homepage-admin-image-preview{display:block;max-width:100%;max-height:140px;object-fit:contain;border:1px solid var(--border,#e5e7eb);border-radius:10px;background:#fafafa;margin:8px 0}.homepage-admin-product-list{display:grid;gap:7px;margin-top:10px}.homepage-admin-product-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;border:1px solid var(--border,#e5e7eb);border-radius:9px;background:#faf9fb}.homepage-admin-product-name{min-width:0;overflow-wrap:anywhere;font-size:12px;font-weight:700}.homepage-admin-empty{padding:11px;border:1px dashed var(--border,#d4d1dc);border-radius:10px;color:var(--muted,#686473);font-size:12px}.homepage-admin-preview{display:grid;gap:12px;padding:15px;border:2px solid #dfd8e8;border-radius:15px;background:#fcfbfd}.homepage-admin-preview[hidden]{display:none!important}.homepage-admin-preview h3{margin:0}.homepage-admin-preview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px}.homepage-admin-preview-item{min-width:0;padding:10px;border:1px solid var(--border,#e5e7eb);border-radius:11px;background:#fff}.homepage-admin-preview-item img{display:block;width:100%;height:115px;object-fit:cover;border-radius:8px;margin-bottom:8px;background:#f4f3f5}.homepage-admin-preview-item p{margin:5px 0;font-size:12px;overflow-wrap:anywhere}.homepage-admin-section-products{margin:7px 0 0;padding-left:19px;font-size:12px}.homepage-admin-preview-note{margin:0;color:var(--muted,#686473);font-size:12px}
       @media(max-width:780px){.homepage-admin-grid,.homepage-admin-fields{grid-template-columns:1fr}.homepage-admin-card{padding:12px}.homepage-admin-header{align-items:flex-start;flex-direction:column}.homepage-admin-toolbar{align-items:stretch}.homepage-admin-toolbar button{flex:1}.homepage-admin-card-head{align-items:flex-start}.homepage-admin-product-row{align-items:flex-start;flex-direction:column}.homepage-admin-product-row .homepage-admin-row-actions{width:100%}.homepage-admin-product-row .homepage-admin-row-actions button{flex:1}}
+      /* Sirevya admin visual finish: clearer hierarchy, larger controls and mobile editing. */
+      #storefrontHomepageAdmin{--hp-ruby:#7b1730;--hp-ruby-dark:#5b1024;--hp-blush:#fff5f7;--hp-line:#eadde2;gap:18px}
+      #storefrontHomepageAdmin .homepage-admin-header{padding:4px 2px 10px;border-bottom:1px solid var(--hp-line)}
+      #storefrontHomepageAdmin .homepage-admin-header h2{color:#29242a;font-family:Georgia,'Times New Roman',serif;font-size:clamp(25px,3vw,34px);font-weight:500;letter-spacing:-.025em}
+      #storefrontHomepageAdmin .homepage-admin-header .muted{max-width:70ch;line-height:1.55}
+      #storefrontHomepageAdmin .homepage-admin-toolbar{position:sticky;top:8px;z-index:4;gap:9px;padding:12px;border:1px solid var(--hp-line);border-radius:16px;background:rgba(255,255,255,.96);box-shadow:0 8px 24px rgba(48,24,34,.07);backdrop-filter:blur(12px)}
+      #storefrontHomepageAdmin .homepage-admin-toolbar button{min-height:42px;padding:9px 15px;border-radius:11px;font-weight:750}
+      #storefrontHomepageAdmin .homepage-admin-toolbar button.primary{background:var(--hp-ruby);border-color:var(--hp-ruby);box-shadow:0 5px 13px rgba(123,23,48,.13)}
+      #storefrontHomepageAdmin .homepage-admin-toolbar button.primary:hover{background:var(--hp-ruby-dark)}
+      #storefrontHomepageAdmin .homepage-admin-toolbar button.softbtn{border:1px solid var(--hp-line);background:#fff;color:#51464c}
+      #storefrontHomepageAdmin .homepage-admin-toolbar select{min-width:180px;min-height:42px;padding:8px 12px;border:1px solid var(--hp-line);border-radius:11px;background:#fff;color:#302a30}
+      #storefrontHomepageAdmin .homepage-admin-card{padding:17px;border:1px solid var(--hp-line);border-radius:17px;background:#fff;box-shadow:0 8px 24px rgba(48,24,34,.045)}
+      #storefrontHomepageAdmin .homepage-admin-card h3{color:#302830;font-size:16px;font-weight:800}
+      #storefrontHomepageAdmin .homepage-admin-fields{gap:12px}
+      #storefrontHomepageAdmin .homepage-admin-field{gap:7px;color:#655960;font-size:12px;font-weight:750}
+      #storefrontHomepageAdmin .homepage-admin-field input:not([type=checkbox]):not([type=file]),#storefrontHomepageAdmin .homepage-admin-field select{min-height:43px;padding:9px 12px;border:1px solid var(--hp-line);border-radius:10px;color:#302a30}
+      #storefrontHomepageAdmin .homepage-admin-field input:focus,#storefrontHomepageAdmin .homepage-admin-field select:focus,#storefrontHomepageAdmin .homepage-admin-toolbar select:focus{outline:3px solid rgba(123,23,48,.12);border-color:#c58b9b}
+      #storefrontHomepageAdmin .homepage-admin-row-actions button,#storefrontHomepageAdmin .homepage-admin-inline button{min-width:38px;min-height:38px;border:1px solid var(--hp-line);border-radius:10px;background:#fff;color:var(--hp-ruby);font-weight:800}
+      #storefrontHomepageAdmin .homepage-admin-product-row{padding:10px 12px;border:1px solid var(--hp-line);border-radius:11px;background:#fffafb}
+      #storefrontHomepageAdmin .homepage-admin-preview{padding:18px;border:1px solid #e2cbd3;border-radius:17px;background:linear-gradient(145deg,#fff,#fff7f9)}
+      #storefrontHomepageAdmin .homepage-admin-preview-item{border:1px solid var(--hp-line);border-radius:13px;box-shadow:0 4px 14px rgba(48,24,34,.035)}
+      #storefrontHomepageAdmin .homepage-admin-image-preview{border-radius:12px;background:#fbf6f7}
+      #storefrontHomepageAdmin .homepage-admin-empty{border-color:#d8bac4;background:#fff9fb;line-height:1.5}
+      #storefrontHomepageAdmin .homepage-admin-status{padding:10px 13px;border-radius:11px}
+      #storefrontHomepageAdmin button:focus-visible,#storefrontHomepageAdmin input:focus-visible,#storefrontHomepageAdmin select:focus-visible{outline:3px solid rgba(123,23,48,.22);outline-offset:2px}
+      @media(max-width:780px){#storefrontHomepageAdmin .homepage-admin-toolbar{position:static;padding:10px}#storefrontHomepageAdmin .homepage-admin-card{padding:13px}#storefrontHomepageAdmin .homepage-admin-toolbar select{width:100%}}
     `;
     document.head.append(style);
   }
@@ -389,10 +432,10 @@
       sectionsByKey.set(row.key, {
         key: row.key,
         title: String(row.title || ''),
-        active: row.active === true,
+        active: row.key !== 'favorites' && row.active === true,
         product_limit: clampInteger(row.product_limit, 1, 12, 8),
-        show_view_more: row.show_view_more === true,
-        sort_order: clampInteger(row.sort_order, 0, 99, 0),
+        show_view_more: row.key !== 'favorites' && row.show_view_more === true,
+        sort_order: row.key === 'favorites' ? 99 : clampInteger(row.sort_order, 0, 99, 0),
         layout: row.layout === 'grid' ? 'grid' : 'rail',
         product_ids: [...new Set(row.product_ids.map(String))]
       });
@@ -414,10 +457,10 @@
         video_url: String(row?.video_url || ''),
         alt_text: String(row?.alt_text || ''),
         button_label: String(row?.button_label || ''),
-        link_type: LINK_TYPES.includes(row?.link_type) ? row.link_type : 'none',
+        link_type: row?.link_type === 'section' && row?.link_section_key === 'favorites' ? 'none' : (LINK_TYPES.includes(row?.link_type) ? row.link_type : 'none'),
         link_product_id: row?.link_product_id == null ? null : String(row.link_product_id),
         link_category_id: row?.link_category_id == null ? null : String(row.link_category_id),
-        link_section_key: SECTION_KEYS.includes(row?.link_section_key) ? row.link_section_key : null,
+        link_section_key: VISIBLE_SECTION_KEYS.includes(row?.link_section_key) ? row.link_section_key : null,
         external_url: String(row?.external_url || ''),
         sort_order: clampInteger(row?.sort_order, 0, 999, index),
         active: row?.active === true
@@ -508,6 +551,24 @@
     return image;
   }
 
+  function readResponsiveImagePreview(desktopUrl, mobileUrl, alt) {
+    const desktop = safeHttpsUrl(desktopUrl);
+    const mobile = safeHttpsUrl(mobileUrl);
+    const fallback = desktop || mobile;
+    if (!fallback) return null;
+    const image = readImagePreview(fallback, alt);
+    if (!image || !mobile || mobile === fallback) return image;
+
+    const source = element('source');
+    source.setAttribute('media', '(max-width: 780px)');
+    source.setAttribute('srcset', mobile);
+    const picture = element('picture');
+    picture.className = 'homepage-admin-preview-media';
+    picture.append(source, image);
+    image.className = 'homepage-admin-preview-responsive-image';
+    return picture;
+  }
+
   function readVideoPreview(url, poster, label) {
     const safe = safeVideoUrl(url);
     if (!safe) return null;
@@ -583,7 +644,7 @@
     } else if (row.link_type === 'category') {
       makeSelect('Categoría de destino', row.link_category_id || '', [{ value: '', label: 'Elegir categoría…' }, ...state.categories.map(item => ({ value: item.id, label: item.name }))], 'banners', index, 'link_category_id', fields);
     } else if (row.link_type === 'section') {
-      makeSelect('Sección de destino', row.link_section_key || '', [{ value: '', label: 'Elegir sección…' }, ...SECTION_KEYS.map(key => ({ value: key, label: SECTION_LABELS[key] }))], 'banners', index, 'link_section_key', fields);
+      makeSelect('Sección de destino', row.link_section_key || '', [{ value: '', label: 'Elegir sección…' }, ...VISIBLE_SECTION_KEYS.map(key => ({ value: key, label: SECTION_LABELS[key] }))], 'banners', index, 'link_section_key', fields);
     } else if (row.link_type === 'url') {
       makeInput('URL externa (HTTPS)', row.external_url, 'banners', index, 'external_url', { parent: fields, maxLength: 2048, placeholder: 'https://…', help: 'Solo se aceptan direcciones HTTPS seguras.' });
     }
@@ -762,7 +823,7 @@
     sectionActions.className = 'homepage-admin-row-actions';
     sectionActions.append(
       button('↑', 'move-item', { collection: 'sections', index, itemIndex: 0, title: 'Mover sección hacia arriba', disabled: index <= 0 }),
-      button('↓', 'move-item', { collection: 'sections', index, itemIndex: 1, title: 'Mover sección hacia abajo', disabled: index >= state.data.sections.length - 1 })
+      button('↓', 'move-item', { collection: 'sections', index, itemIndex: 1, title: 'Mover sección hacia abajo', disabled: index >= VISIBLE_SECTION_KEYS.length - 1 })
     );
     head.append(element('h3', SECTION_LABELS[row.key] || row.key), makeActiveControl(row, 'sections', index, `Mostrar ${SECTION_LABELS[row.key] || row.key}`), sectionActions);
     const fields = element('div');
@@ -869,7 +930,7 @@
     sectionsHead.append(element('h3', 'Secciones del catálogo'));
     const sectionGrid = element('div');
     sectionGrid.className = 'homepage-admin-grid';
-    state.data.sections.forEach((row, index) => sectionGrid.append(renderSection(row, index)));
+    state.data.sections.filter(row => VISIBLE_SECTION_KEYS.includes(row.key)).forEach((row, index) => sectionGrid.append(renderSection(row, index)));
     sections.append(sectionsHead, sectionsHelp(), sectionGrid);
     shell.editors.append(settings, banners, categories, sections);
     updateCategoryPicker();
@@ -880,7 +941,7 @@
   }
 
   function sectionsHelp() {
-    const note = element('p', 'Las cuatro secciones son independientes. Los productos, sus fotos y precios se toman del catálogo real; la vista previa indica claramente si falta una foto o un precio. Los SKU de prueba SBX-WOMPI-001 y SBX-WOMPI-002 quedan excluidos. La selección editorial de “Favoritos” no cambia los favoritos personales. Para crear descuentos y vigencias, abre Configuración y usa “Promociones de un producto con otro” o “Cupones de descuento”; seleccionar productos aquí no crea una oferta con descuento.');
+    const note = element('p', 'Configura Más vendidos, Promociones y Ofertas especiales con productos reales del catálogo. Las fotos y precios se toman del catálogo real; los SKU de prueba SBX-WOMPI-001 y SBX-WOMPI-002 quedan excluidos. Para crear descuentos y vigencias, abre Configuración y usa “Promociones de un producto con otro” o “Cupones de descuento”; seleccionar productos aquí no crea una oferta con descuento.');
     note.className = 'homepage-admin-preview-note';
     return note;
   }
@@ -926,6 +987,7 @@
       .homepage-admin-preview-banner-list{display:grid;gap:10px}
       .homepage-admin-preview-hero{position:relative;min-height:210px;aspect-ratio:2.5/1;overflow:hidden;border:1px solid #eee6ec;border-radius:16px;background:#fbf5f8}
       .homepage-admin-preview-media{position:absolute;inset:0;width:100%;height:100%;max-width:none!important;max-height:none!important;object-fit:cover;border:0;border-radius:0;background:#fbf5f8}
+      .homepage-admin-preview-hero picture.homepage-admin-preview-media .homepage-admin-preview-responsive-image{position:absolute;inset:0;width:100%;height:100%;max-width:none!important;max-height:none!important;object-fit:cover;border:0;border-radius:0;background:#fbf5f8}
       .homepage-admin-preview-banner-copy{position:absolute;left:14px;bottom:14px;display:grid;gap:6px;width:min(440px,calc(100% - 28px));padding:13px 15px;border:1px solid rgba(255,255,255,.75);border-radius:13px;background:rgba(255,255,255,.94);color:#2b2830;box-shadow:0 5px 18px rgba(43,40,48,.1);backdrop-filter:blur(8px)}
       .homepage-admin-preview-banner-title{color:#2b2830;font:600 clamp(18px,2.4vw,26px)/1.12 Georgia,'Times New Roman',serif}
       .homepage-admin-preview-banner-copy p{margin:0;color:#716c73;font-size:12px;line-height:1.4}
@@ -1020,10 +1082,9 @@
     const fallbackSections = [
       { key: 'best_sellers', title: 'Más vendidos', active: false },
       { key: 'promotions', title: 'Promociones', active: false },
-      { key: 'favorites', title: 'Favoritos', active: false },
       { key: 'special_offers', title: 'Ofertas especiales', active: false }
     ];
-    (sections.length ? sections : fallbackSections).forEach(section => {
+    (sections.length ? sections : fallbackSections).filter(section => VISIBLE_SECTION_KEYS.includes(section.key)).forEach(section => {
       const card = element('article');
       card.className = 'homepage-admin-layout-map-section';
       const title = String(section.title || SECTION_LABELS[section.key] || 'Sección');
@@ -1046,7 +1107,7 @@
       sectionGrid.append(card);
     });
     sectionsBlock.append(sectionGrid);
-    const sectionNote = element('p', 'Más vendidos, promociones, favoritos y ofertas utilizan productos reales del catálogo. Los descuentos y sus vigencias se configuran en el módulo comercial, no al destacar un producto.');
+    const sectionNote = element('p', 'Más vendidos, promociones y ofertas especiales utilizan productos reales del catálogo. Los descuentos y sus vigencias se configuran en el módulo comercial, no al destacar un producto.');
     sectionNote.className = 'homepage-admin-layout-map-foot';
     sectionsBlock.append(sectionNote);
     wrapper.append(sectionsBlock);
@@ -1068,7 +1129,7 @@
     }
     renderPreviewLayoutMap(preview);
 
-    const activeBanners = state.data.banners.filter(row => row.active);
+    const activeBanners = state.data.banners.filter(row => row.active).sort(sortByConfiguredOrder);
     const bannerTitle = element('h4', `Banners activos (${activeBanners.length})`);
     const bannerGrid = element('div');
     bannerGrid.className = 'homepage-admin-preview-banner-list';
@@ -1078,7 +1139,7 @@
       item.className = 'homepage-admin-preview-hero';
       let media = row.media_type === 'video'
         ? readVideoPreview(row.video_url, row.image_url, row.alt_text || row.title)
-        : readImagePreview(row.image_url, row.alt_text || row.title);
+        : readResponsiveImagePreview(row.image_url, row.mobile_image_url, row.alt_text || row.title);
       if (!media && row.image_url) media = readImagePreview(row.image_url, row.alt_text || row.title);
       if (media) {
         media.className = 'homepage-admin-preview-media';
@@ -1144,7 +1205,7 @@
     const sectionTitle = element('h4', 'Secciones visibles');
     const sectionGrid = element('div');
     sectionGrid.className = 'homepage-admin-preview-section-list';
-    const visibleSections = state.data.sections.filter(row => row.active).sort((a, b) => a.sort_order - b.sort_order);
+    const visibleSections = state.data.sections.filter(row => row.active && VISIBLE_SECTION_KEYS.includes(row.key)).sort((a, b) => a.sort_order - b.sort_order);
     if (!visibleSections.length) sectionGrid.append(emptyMessage('No hay secciones visibles.'));
     visibleSections.forEach(row => {
       const item = element('article');
@@ -1512,7 +1573,7 @@
       if (type === 'product' && !isUuid(row.link_product_id)) throw new Error(`Elige un producto válido para el banner ${index + 1}.`);
       if (type === 'product' && isNonCommercialHomepageProductId(row.link_product_id)) throw new Error(`El producto de prueba del banner ${index + 1} no puede aparecer en contenido comercial.`);
       if (type === 'category' && !isCategoryId(row.link_category_id)) throw new Error(`Elige una categoría válida para el banner ${index + 1}.`);
-      if (type === 'section' && !SECTION_KEYS.includes(row.link_section_key)) throw new Error(`Elige una sección válida para el banner ${index + 1}.`);
+      if (type === 'section' && !VISIBLE_SECTION_KEYS.includes(row.link_section_key)) throw new Error(`Elige una sección válida para el banner ${index + 1}.`);
       const mediaType = row.media_type === 'video' ? 'video' : row.media_type === 'image' ? 'image' : '';
       if (!mediaType) throw new Error(`El tipo de medio del banner ${index + 1} no es válido.`);
       const title = String(row.title || '').trim();
@@ -1576,16 +1637,16 @@
     const sections = SECTION_KEYS.map(key => {
       const row = bySection.get(key);
       const title = String(row.title || '').trim();
-      if (!title || title.length > 80) throw new Error(`El título de la sección ${SECTION_LABELS[key]} debe tener entre 1 y 80 caracteres.`);
+      if (key !== 'favorites' && (!title || title.length > 80)) throw new Error(`El título de la sección ${SECTION_LABELS[key] || 'visible'} debe tener entre 1 y 80 caracteres.`);
       const productIds = Array.isArray(row.product_ids) ? row.product_ids.map(String) : [];
-      if (productIds.some(id => !isUuid(id) || isNonCommercialHomepageProductId(id)) || new Set(productIds).size !== productIds.length) throw new Error(`La selección de productos en ${SECTION_LABELS[key]} no es válida; los productos Wompi de prueba no pueden formar parte de la portada comercial.`);
+      if (productIds.some(id => !isUuid(id) || isNonCommercialHomepageProductId(id)) || new Set(productIds).size !== productIds.length) throw new Error(`La selección de productos en ${SECTION_LABELS[key] || 'la sección interna'} no es válida; los productos Wompi de prueba no pueden formar parte de la portada comercial.`);
       return {
         key,
         title,
-        active: row.active === true,
+        active: key !== 'favorites' && row.active === true,
         product_limit: clampInteger(row.product_limit, 1, 12, 8),
-        show_view_more: row.show_view_more === true,
-        sort_order: clampInteger(row.sort_order, 0, 99, 0),
+        show_view_more: key !== 'favorites' && row.show_view_more === true,
+        sort_order: key === 'favorites' ? 99 : clampInteger(row.sort_order, 0, 99, 0),
         layout: row.layout === 'grid' ? 'grid' : 'rail',
         product_ids: productIds
       };

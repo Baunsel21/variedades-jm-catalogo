@@ -12,7 +12,7 @@ export function patchPrivateSandboxAdminSaveConfirmation(source) {
   html = replaceExactly(
     html,
     'const {error}=await sb.from("products").update(obj).eq("id",originalProductId);if(!isCurrent())return false;if(error)throw error;',
-    'const {data:updatedProduct,error}=await sb.from("products").update(obj).eq("id",originalProductId).select("id").maybeSingle();if(!isCurrent())return false;if(error)throw error;if(!updatedProduct?.id)throw new Error("Supabase no confirmó que el producto siga existiendo y se haya actualizado. El formulario se conservó para que puedas revisar e intentar de nuevo.");',
+    'const {data:updatedProduct,error}=await sb.from("products").update(obj).eq("id",originalProductId).select("id").maybeSingle();if(!isCurrent())return false;if(error)throw error;if(!updatedProduct?.id)throw new Error("Supabase no confirmó el resultado del guardado. El cambio pudo haberse aplicado; verifica el producto antes de reintentar. El formulario se conservó.");',
     'product edit must confirm one affected row'
   );
 

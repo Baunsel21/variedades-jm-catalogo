@@ -57,6 +57,9 @@ run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129015113
 run_sql tests/fixtures/wompi_sandbox_pr136_scratch_data.sql /tmp/wompi_ttl_seed.log
 run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261201011707_20261201010100_sandbox_wompi_resume_same_10m_reservation.sql /tmp/wompi_ttl_resume_migration.log
 run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261201055911_20261201055000_sandbox_wompi_enforce_original_600s_reservation.sql /tmp/wompi_ttl_candidate_migration.log
+run_sql supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261209070001_sandbox_wompi_historical_checkout_request_start_guard.sql /tmp/wompi_ttl_historical_request_guard.log
 run_sql tests/wompi_sandbox_reservation_600s_regression.sql /tmp/wompi_ttl_assertions.log
 cat /tmp/wompi_ttl_assertions.log
+run_sql tests/wompi_historical_checkout_request_lifecycle_regression.sql /tmp/wompi_ttl_historical_request_assertions.log
+cat /tmp/wompi_ttl_historical_request_assertions.log
 printf 'PASS: new reservation TTL/lock SQL regressions only; PostgreSQL 17 disposable DB dropped; no Supabase/Wompi connection.\n'

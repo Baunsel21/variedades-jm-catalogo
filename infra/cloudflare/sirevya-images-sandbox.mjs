@@ -3,7 +3,7 @@ const SANDBOX_SUPABASE_ORIGIN = `https://${SANDBOX_PROJECT_REF}.supabase.co`;
 const SANDBOX_BUCKET_NAME = "sirevya-sandbox-images";
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";
-const ADMIN_PREVIEW_ORIGIN = "https://sandbox-preview.sirevya-sandbox-preview.pages.dev";
+const LEGACY_ADMIN_PREVIEW_ORIGIN = "https://sandbox-preview.sirevya-sandbox-preview.pages.dev";
 const PRODUCT_SECTIONS = new Set(["gallery", "variants", "size-guide"]);
 const READ_MIMES = new Set([
   "image/jpeg",
@@ -32,11 +32,32 @@ function json(body, status = 200, headers = {}) {
   return new Response(JSON.stringify(body), { status, headers: responseHeaders });
 }
 
-function isAllowedAdminOrigin(origin) {
+function configuredManusAdminPreviewOrigin(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:" ||
+        !/^\d+-[a-z0-9-]+\.us5\.manus\.computer$/i.test(parsed.hostname) ||
+        parsed.origin !== raw ||
+        parsed.pathname !== "/" ||
+        parsed.search ||
+        parsed.hash ||
+        parsed.username ||
+        parsed.password) return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+function isAllowedAdminOrigin(origin, env = null) {
   if (!origin) return true;
   try {
     const parsed = new URL(origin);
-    if (parsed.protocol === "https:" && parsed.origin === ADMIN_PREVIEW_ORIGIN) return true;
+    if (parsed.protocol === "https:" &&
+        (parsed.origin === LEGACY_ADMIN_PREVIEW_ORIGIN ||
+         parsed.origin === configuredManusAdminPreviewOrigin(env?.ADMIN_PREVIEW_ORIGIN))) return true;
     return parsed.protocol === "http:" &&
       ["localhost", "127.0.0.1"].includes(parsed.hostname) &&
       ["4173", "5173", "8080", "4180"].includes(parsed.port);
@@ -45,7 +66,7 @@ function isAllowedAdminOrigin(origin) {
   }
 }
 
-function corsHeaders(request, publicRead = false) {
+function corsHeaders(request, publicRead = false, env = null) {
   const headers = new Headers({
     "Access-Control-Allow-Methods": "GET, HEAD, PUT, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Length",
@@ -53,7 +74,7 @@ function corsHeaders(request, publicRead = false) {
     "X-Content-Type-Options": "nosniff",
   });
   const origin = request.headers.get("Origin");
-  if (origin && isAllowedAdminOrigin(origin)) {
+  if (origin && isAllowedAdminOrigin(origin, env)) {
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Vary", "Origin");
   }
@@ -252,23 +273,23 @@ async function finishProductImageDeletion(env, auth, key, operationToken, delete
   return result.ok && result.data.verification_complete === true && result.data.completed === true;
 }
 
-function methodResponse(request, message = "METHOD_NOT_ALLOWED") {
-  return json({ ok: false, error: message }, 405, corsHeaders(request));
+function methodResponse(request, message = "METHOD_NOT_ALLOWED", env = null) {
+  return json({ ok: false, error: message }, 405, corsHeaders(request, false, env));
 }
 
 async function readObject(request, env, key, method) {
   const info = classifyKey(key);
   if (!info || !READ_MIMES.has(contentTypeFromExtension(info.extension))) {
-    return json({ ok: false, error: "IMAGE_NOT_FOUND" }, 404, corsHeaders(request, true));
+    return json({ ok: false, error: "IMAGE_NOT_FOUND" }, 404, corsHeaders(request, true, env));
   }
   let object;
   try {
     object = method === "HEAD" ? await env.IMAGES.head(key) : await env.IMAGES.get(key);
   } catch {
-    return json({ ok: false, error: "IMAGE_READ_FAILED" }, 503, corsHeaders(request, true));
+    return json({ ok: false, error: "IMAGE_READ_FAILED" }, 503, corsHeaders(request, true, env));
   }
-  if (!object) return json({ ok: false, error: "IMAGE_NOT_FOUND" }, 404, corsHeaders(request, true));
-  const headers = corsHeaders(request, true);
+  if (!object) return json({ ok: false, error: "IMAGE_NOT_FOUND" }, 404, corsHeaders(request, true, env));
+  const headers = corsHeaders(request, true, env);
   try { object.writeHttpMetadata(headers); } catch {}
   if (!headers.has("Content-Type")) headers.set("Content-Type", contentTypeFromExtension(info.extension));
   if (!headers.has("Cache-Control")) headers.set("Cache-Control", IMMUTABLE_CACHE);
@@ -280,23 +301,23 @@ async function readObject(request, env, key, method) {
 
 async function uploadObject(request, env, key, classification) {
   const auth = await authorizeSandboxAdmin(request, env);
-  if (auth.status) return json({ ok: false, error: auth.message }, auth.status, corsHeaders(request));
+  if (auth.status) return json({ ok: false, error: auth.message }, auth.status, corsHeaders(request, false, env));
   const mime = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
   if (classification.type === "product") {
     if (classification.extension !== "webp" || mime !== "image/webp") {
-      return json({ ok: false, error: "PRODUCT_IMAGES_MUST_BE_WEBP" }, 415, corsHeaders(request));
+      return json({ ok: false, error: "PRODUCT_IMAGES_MUST_BE_WEBP" }, 415, corsHeaders(request, false, env));
     }
   } else if (classification.type === "branding") {
     if (!BRAND_UPLOAD_MIMES.has(mime) || contentTypeFromExtension(classification.extension) !== mime && !(classification.extension === "ico" && mime === "image/vnd.microsoft.icon")) {
-      return json({ ok: false, error: "UNSUPPORTED_IMAGE_FORMAT" }, 415, corsHeaders(request));
+      return json({ ok: false, error: "UNSUPPORTED_IMAGE_FORMAT" }, 415, corsHeaders(request, false, env));
     }
   } else {
-    return json({ ok: false, error: "LEGACY_BRANDING_PATH_READ_ONLY" }, 409, corsHeaders(request));
+    return json({ ok: false, error: "LEGACY_BRANDING_PATH_READ_ONLY" }, 409, corsHeaders(request, false, env));
   }
   const body = await readLimitedBody(request);
-  if (body.tooLarge) return json({ ok: false, error: "IMAGE_TOO_LARGE", maxBytes: MAX_UPLOAD_BYTES }, 413, corsHeaders(request));
-  if (!body.bytes.length) return json({ ok: false, error: "EMPTY_IMAGE" }, 400, corsHeaders(request));
-  if (!hasImageSignature(body.bytes, mime)) return json({ ok: false, error: "IMAGE_SIGNATURE_MISMATCH" }, 415, corsHeaders(request));
+  if (body.tooLarge) return json({ ok: false, error: "IMAGE_TOO_LARGE", maxBytes: MAX_UPLOAD_BYTES }, 413, corsHeaders(request, false, env));
+  if (!body.bytes.length) return json({ ok: false, error: "EMPTY_IMAGE" }, 400, corsHeaders(request, false, env));
+  if (!hasImageSignature(body.bytes, mime)) return json({ ok: false, error: "IMAGE_SIGNATURE_MISMATCH" }, 415, corsHeaders(request, false, env));
   const digest = await sha256(body.bytes);
   let operationToken = null;
   if (classification.type === "product") {
@@ -306,13 +327,13 @@ async function uploadObject(request, env, key, classification) {
       p_operation_token: operationToken,
       p_sha256: digest,
     });
-    if (!claim.ok) return json({ ok: false, error: claim.error }, claim.status, corsHeaders(request));
+    if (!claim.ok) return json({ ok: false, error: claim.error }, claim.status, corsHeaders(request, false, env));
     if (claim.data.verification_complete !== true || typeof claim.data.claimed !== "boolean") {
-      return json({ ok: false, error: "IMAGE_UPLOAD_STATE_INCOMPLETE" }, 503, corsHeaders(request));
+      return json({ ok: false, error: "IMAGE_UPLOAD_STATE_INCOMPLETE" }, 503, corsHeaders(request, false, env));
     }
     if (!claim.data.claimed) {
       const error = claim.data.reason === "tombstoned" ? "IMAGE_KEY_TOMBSTONED" : "IMAGE_OPERATION_IN_PROGRESS";
-      return json({ ok: false, error }, 409, corsHeaders(request));
+      return json({ ok: false, error }, 409, corsHeaders(request, false, env));
     }
   }
   const options = {
@@ -329,38 +350,38 @@ async function uploadObject(request, env, key, classification) {
     if (stored) {
       if (classification.type === "product" &&
           !await finishProductImageUpload(env, auth, key, operationToken, true, digest)) {
-        return json({ ok: false, error: "IMAGE_UPLOAD_STATE_FINALIZATION_FAILED" }, 503, corsHeaders(request));
+        return json({ ok: false, error: "IMAGE_UPLOAD_STATE_FINALIZATION_FAILED" }, 503, corsHeaders(request, false, env));
       }
-      return json({ ok: true, key, sha256: digest, contentType: mime, byteLength: body.bytes.length, alreadyExisted: false }, 201, corsHeaders(request));
+      return json({ ok: true, key, sha256: digest, contentType: mime, byteLength: body.bytes.length, alreadyExisted: false }, 201, corsHeaders(request, false, env));
     }
     const existing = await env.IMAGES.head(key);
     if (classification.type === "product" &&
         !await finishProductImageUpload(env, auth, key, operationToken, Boolean(existing), existing?.customMetadata?.sha256 || null)) {
-      return json({ ok: false, error: "IMAGE_UPLOAD_STATE_FINALIZATION_FAILED" }, 503, corsHeaders(request));
+      return json({ ok: false, error: "IMAGE_UPLOAD_STATE_FINALIZATION_FAILED" }, 503, corsHeaders(request, false, env));
     }
     if (existing?.customMetadata?.sha256 === digest && existing?.customMetadata?.sandboxProjectRef === SANDBOX_PROJECT_REF) {
-      return json({ ok: true, key, sha256: digest, contentType: mime, byteLength: body.bytes.length, alreadyExisted: true }, 200, corsHeaders(request));
+      return json({ ok: true, key, sha256: digest, contentType: mime, byteLength: body.bytes.length, alreadyExisted: true }, 200, corsHeaders(request, false, env));
     }
-    if (existing) return json({ ok: false, error: "IMAGE_KEY_ALREADY_EXISTS_WITH_DIFFERENT_CONTENT" }, 409, corsHeaders(request));
-    return json({ ok: false, error: "IMAGE_WRITE_NOT_CONFIRMED" }, 503, corsHeaders(request));
+    if (existing) return json({ ok: false, error: "IMAGE_KEY_ALREADY_EXISTS_WITH_DIFFERENT_CONTENT" }, 409, corsHeaders(request, false, env));
+    return json({ ok: false, error: "IMAGE_WRITE_NOT_CONFIRMED" }, 503, corsHeaders(request, false, env));
   } catch {
     if (classification.type === "product") {
       let existing;
       try { existing = await env.IMAGES.head(key); } catch {
         // Keep the upload state locked when R2 cannot tell us whether the write completed.
-        return json({ ok: false, error: "IMAGE_WRITE_OUTCOME_UNKNOWN" }, 503, corsHeaders(request));
+        return json({ ok: false, error: "IMAGE_WRITE_OUTCOME_UNKNOWN" }, 503, corsHeaders(request, false, env));
       }
       const sameSandboxObject = existing?.customMetadata?.sha256 === digest &&
         existing?.customMetadata?.sandboxProjectRef === SANDBOX_PROJECT_REF;
       if (!await finishProductImageUpload(env, auth, key, operationToken, Boolean(existing), existing?.customMetadata?.sha256 || null)) {
-        return json({ ok: false, error: "IMAGE_UPLOAD_STATE_FINALIZATION_FAILED" }, 503, corsHeaders(request));
+        return json({ ok: false, error: "IMAGE_UPLOAD_STATE_FINALIZATION_FAILED" }, 503, corsHeaders(request, false, env));
       }
       if (sameSandboxObject) {
-        return json({ ok: true, key, sha256: digest, contentType: mime, byteLength: body.bytes.length, alreadyExisted: true }, 200, corsHeaders(request));
+        return json({ ok: true, key, sha256: digest, contentType: mime, byteLength: body.bytes.length, alreadyExisted: true }, 200, corsHeaders(request, false, env));
       }
-      if (existing) return json({ ok: false, error: "IMAGE_KEY_ALREADY_EXISTS_WITH_DIFFERENT_CONTENT" }, 409, corsHeaders(request));
+      if (existing) return json({ ok: false, error: "IMAGE_KEY_ALREADY_EXISTS_WITH_DIFFERENT_CONTENT" }, 409, corsHeaders(request, false, env));
     }
-    return json({ ok: false, error: "IMAGE_WRITE_FAILED" }, 503, corsHeaders(request));
+    return json({ ok: false, error: "IMAGE_WRITE_FAILED" }, 503, corsHeaders(request, false, env));
   }
 }
 
@@ -401,20 +422,20 @@ async function claimAndDeleteProductImage(request, env, auth, key) {
 
 async function deleteSingleImage(request, env, key) {
   const auth = await authorizeSandboxAdmin(request, env);
-  if (auth.status) return json({ ok: false, error: auth.message }, auth.status, corsHeaders(request));
+  if (auth.status) return json({ ok: false, error: auth.message }, auth.status, corsHeaders(request, false, env));
   const classification = classifyKey(key);
-  if (!classification || classification.type !== "product") return json({ ok: false, error: "PRODUCT_IMAGE_KEY_REQUIRED" }, 400, corsHeaders(request));
+  if (!classification || classification.type !== "product") return json({ ok: false, error: "PRODUCT_IMAGE_KEY_REQUIRED" }, 400, corsHeaders(request, false, env));
   const outcome = await claimAndDeleteProductImage(request, env, auth, key);
-  if (outcome.ok) return json({ ok: true, deleted: outcome.kind === "deleted" ? 1 : 0, alreadyDeleted: outcome.kind !== "deleted" }, 200, corsHeaders(request));
-  if (outcome.kind === "referenced") return json({ ok: false, error: outcome.error }, 409, corsHeaders(request));
-  if (outcome.kind === "busy") return json({ ok: false, error: outcome.error }, 409, corsHeaders(request));
-  return json({ ok: false, error: outcome.error }, 503, corsHeaders(request));
+  if (outcome.ok) return json({ ok: true, deleted: outcome.kind === "deleted" ? 1 : 0, alreadyDeleted: outcome.kind !== "deleted" }, 200, corsHeaders(request, false, env));
+  if (outcome.kind === "referenced") return json({ ok: false, error: outcome.error }, 409, corsHeaders(request, false, env));
+  if (outcome.kind === "busy") return json({ ok: false, error: outcome.error }, 409, corsHeaders(request, false, env));
+  return json({ ok: false, error: outcome.error }, 503, corsHeaders(request, false, env));
 }
 
 async function deleteProductImages(request, env, productId) {
   const auth = await authorizeSandboxAdmin(request, env);
-  if (auth.status) return json({ ok: false, error: auth.message }, auth.status, corsHeaders(request));
-  if (!isSafeOwnerId(productId)) return json({ ok: false, error: "INVALID_PRODUCT_ID" }, 400, corsHeaders(request));
+  if (auth.status) return json({ ok: false, error: auth.message }, auth.status, corsHeaders(request, false, env));
+  if (!isSafeOwnerId(productId)) return json({ ok: false, error: "INVALID_PRODUCT_ID" }, 400, corsHeaders(request, false, env));
   const prefix = `products/${productId}/`;
   let cursor;
   let deleted = 0;
@@ -436,44 +457,44 @@ async function deleteProductImages(request, env, productId) {
       }
       cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
-    return json({ ok: pending.length === 0, deleted, preserved, pending }, pending.length ? 503 : 200, corsHeaders(request));
+    return json({ ok: pending.length === 0, deleted, preserved, pending }, pending.length ? 503 : 200, corsHeaders(request, false, env));
   } catch {
-    return json({ ok: false, error: "PRODUCT_IMAGE_CLEANUP_FAILED", deleted, preserved, pending }, 503, corsHeaders(request));
+    return json({ ok: false, error: "PRODUCT_IMAGE_CLEANUP_FAILED", deleted, preserved, pending }, 503, corsHeaders(request, false, env));
   }
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const publicHeaders = corsHeaders(request, true);
+    const publicHeaders = corsHeaders(request, true, env);
     if (request.method === "OPTIONS") {
-      if (!isAllowedAdminOrigin(request.headers.get("Origin"))) return json({ ok: false, error: "ORIGIN_NOT_ALLOWED" }, 403, corsHeaders(request));
-      return new Response(null, { status: 204, headers: corsHeaders(request) });
+      if (!isAllowedAdminOrigin(request.headers.get("Origin"), env)) return json({ ok: false, error: "ORIGIN_NOT_ALLOWED" }, 403, corsHeaders(request, false, env));
+      return new Response(null, { status: 204, headers: corsHeaders(request, false, env) });
     }
     if (url.pathname === "/health") {
-      if (request.method !== "GET" && request.method !== "HEAD") return methodResponse(request);
+      if (request.method !== "GET" && request.method !== "HEAD") return methodResponse(request, "METHOD_NOT_ALLOWED", env);
       if (!configuredForSandbox(env)) return json({ ok: false, error: "IMAGE_WORKER_SANDBOX_CONFIGURATION_INVALID" }, 503, publicHeaders);
       return json({ ok: true, environment: "sandbox", projectRef: SANDBOX_PROJECT_REF, bucket: SANDBOX_BUCKET_NAME, writePolicy: "sandbox-admin-only-create-only" }, 200, publicHeaders);
     }
     if (url.pathname === "/_admin/image") {
-      if (request.method !== "DELETE") return methodResponse(request);
+      if (request.method !== "DELETE") return methodResponse(request, "METHOD_NOT_ALLOWED", env);
       const key = url.searchParams.get("key") || "";
       const classification = decodePathKey(`/${key}`);
-      if (!classification) return json({ ok: false, error: "INVALID_IMAGE_KEY" }, 400, corsHeaders(request));
+      if (!classification) return json({ ok: false, error: "INVALID_IMAGE_KEY" }, 400, corsHeaders(request, false, env));
       return deleteSingleImage(request, env, classification);
     }
     const productDelete = /^\/_admin\/products\/([^/]+)$/.exec(url.pathname);
     if (productDelete) {
-      if (request.method !== "DELETE") return methodResponse(request);
+      if (request.method !== "DELETE") return methodResponse(request, "METHOD_NOT_ALLOWED", env);
       let productId;
-      try { productId = decodeURIComponent(productDelete[1]); } catch { return json({ ok: false, error: "INVALID_PRODUCT_ID" }, 400, corsHeaders(request)); }
+      try { productId = decodeURIComponent(productDelete[1]); } catch { return json({ ok: false, error: "INVALID_PRODUCT_ID" }, 400, corsHeaders(request, false, env)); }
       return deleteProductImages(request, env, productId);
     }
-    if (request.method !== "GET" && request.method !== "HEAD" && request.method !== "PUT") return methodResponse(request);
+    if (request.method !== "GET" && request.method !== "HEAD" && request.method !== "PUT") return methodResponse(request, "METHOD_NOT_ALLOWED", env);
     const key = decodePathKey(url.pathname);
-    if (!key) return json({ ok: false, error: "INVALID_IMAGE_KEY" }, 400, request.method === "GET" || request.method === "HEAD" ? publicHeaders : corsHeaders(request));
+    if (!key) return json({ ok: false, error: "INVALID_IMAGE_KEY" }, 400, request.method === "GET" || request.method === "HEAD" ? publicHeaders : corsHeaders(request, false, env));
     const classification = classifyKey(key);
-    if (!classification) return json({ ok: false, error: "INVALID_IMAGE_KEY" }, 400, request.method === "GET" || request.method === "HEAD" ? publicHeaders : corsHeaders(request));
+    if (!classification) return json({ ok: false, error: "INVALID_IMAGE_KEY" }, 400, request.method === "GET" || request.method === "HEAD" ? publicHeaders : corsHeaders(request, false, env));
     if (request.method === "GET" || request.method === "HEAD") return readObject(request, env, key, request.method);
     return uploadObject(request, env, key, classification);
   },

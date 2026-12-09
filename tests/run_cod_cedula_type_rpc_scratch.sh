@@ -6,6 +6,10 @@ DB="sirevya_cod_cedula_type_scratch_$(date +%s)_$$"
 CREATED_ROLES=()
 
 if [[ -n "${SCRATCH_PGHOST:-}" ]]; then
+  case "$SCRATCH_PGHOST" in
+    127.0.0.1|localhost|::1) ;;
+    *) printf 'SCRATCH_PGHOST debe ser loopback; se rechaza el host externo.\n' >&2; exit 2 ;;
+  esac
   PGPORT="${SCRATCH_PGPORT:-5432}"
   export PGHOST="$SCRATCH_PGHOST" PGPORT
   export PGUSER="${SCRATCH_PGUSER:-postgres}" PGPASSWORD="${SCRATCH_PGPASSWORD:-}"
@@ -60,6 +64,7 @@ run_sql() { local_psql -d "$DB" -f "$1"; }
 
 run_sql "$ROOT/tests/fixtures/cod_cedula_type_rpc_scratch.sql"
 run_sql "$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194910_sandbox_cod_customer_cedula_type_20261203.sql"
+run_sql "$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261209020000_sandbox_cod_legacy_rpc_acl_20261209.sql"
 run_sql "$ROOT/tests/cod_cedula_type_rpc_scratch_regression.sql"
 
 local_psql -d postgres -c "DROP DATABASE \"$DB\"" >/dev/null

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import worker from "../infra/cloudflare/sirevya-images-sandbox.mjs";
@@ -12,6 +13,7 @@ const SUPABASE_URL = "https://xfrxvpzmderenmudegqt.supabase.co";
 const ADMIN_USER = "0baebef1-92ad-4e67-bc1f-8b753b274fc0";
 const PRODUCT_KEY = "products/0baebef1-92ad-4e67-bc1f-8b753b274fc0/gallery/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp";
 const PREVIEW_ORIGIN = "https://sandbox-preview.sirevya-sandbox-preview.pages.dev";
+const MANUS_PREVIEW_ORIGIN = "https://4180-sirevya-admin.us5.manus.computer";
 const UPLOAD_LEASE_MS = 15 * 60 * 1000;
 
 class MemoryBucket {
@@ -22,6 +24,7 @@ class MemoryBucket {
     this.deletes = [];
     this.deleteAttempts = 0;
     this.failPut = false;
+    this.timeoutAfterPutCommit = false;
     this.failDelete = false;
     this.failHead = false;
     this.lastPutOptions = null;
@@ -45,6 +48,10 @@ class MemoryBucket {
     };
     this.objects.set(key, object);
     this.successfulPuts += 1;
+    if (this.timeoutAfterPutCommit) {
+      this.timeoutAfterPutCommit = false;
+      throw new DOMException("mock R2 PUT timeout after commit", "TimeoutError");
+    }
     return object;
   }
   async head(key) {
@@ -132,20 +139,23 @@ function mockSupabase({ valid = true, admin = true, rpcFailures = new Map(), rpc
       const current = state.get(key);
       let data;
       switch (procedure) {
-        case "sirevya_begin_r2_product_image_upload":
-          if (["deleting", "delete_failed", "deleted"].includes(current?.state)) {
+        case "sirevya_begin_r2_product_image_upload": {
+          const sameDeletedContent = current?.state === "deleted" && current.contentSha256 === args.p_sha256;
+          if (["deleting", "delete_failed"].includes(current?.state) ||
+              current?.state === "deleted" && !sameDeletedContent) {
             data = { claimed: false, verification_complete: true, reason: "tombstoned" };
           } else if (current?.state === "uploading" &&
                      (current.leaseUntil == null || current.leaseUntil > Date.now())) {
             data = { claimed: false, verification_complete: true, reason: "upload_in_progress" };
           } else {
-            state.set(key, { state: "uploading", token: args.p_operation_token, leaseUntil: Date.now() + UPLOAD_LEASE_MS });
+            state.set(key, { state: "uploading", token: args.p_operation_token, leaseUntil: Date.now() + UPLOAD_LEASE_MS, contentSha256: args.p_sha256 });
             data = { claimed: true, verification_complete: true, state: "uploading" };
           }
           break;
+        }
         case "sirevya_finish_r2_product_image_upload":
           if (current?.state === "uploading" && current.token === args.p_operation_token) {
-            state.set(key, { state: args.p_available ? "available" : "upload_failed", token: null, leaseUntil: null });
+            state.set(key, { state: args.p_available ? "available" : "upload_failed", token: null, leaseUntil: null, contentSha256: args.p_observed_sha256 || current.contentSha256 || null });
             data = { completed: true, verification_complete: true };
           } else data = { completed: false, verification_complete: true };
           break;
@@ -159,13 +169,13 @@ function mockSupabase({ valid = true, admin = true, rpcFailures = new Map(), rpc
           } else if (["uploading", "deleting"].includes(current?.state)) {
             data = { claimed: false, verification_complete: true, reason: "delete_in_progress" };
           } else {
-            state.set(key, { state: "deleting", token: args.p_operation_token });
+            state.set(key, { state: "deleting", token: args.p_operation_token, contentSha256: current?.contentSha256 || null });
             data = { claimed: true, verification_complete: true, state: "deleting" };
           }
           break;
         case "sirevya_finish_r2_product_image_deletion":
           if (current?.state === "deleting" && current.token === args.p_operation_token) {
-            state.set(key, { state: args.p_deleted ? "deleted" : "delete_failed", token: null });
+            state.set(key, { state: args.p_deleted ? "deleted" : "delete_failed", token: null, contentSha256: current.contentSha256 || null });
             data = { completed: true, verification_complete: true };
           } else data = { completed: false, verification_complete: true };
           break;
@@ -432,6 +442,55 @@ test("different bytes at an existing key return conflict without replacement", a
   } finally { supabase.restore(); }
 });
 
+test("post-commit R2 PUT timeout reconciles equal and different retries and gates DELETE on confirmed references", async () => {
+  const originalBytes = validWebp(0x35);
+  const originalDigest = createHash("sha256").update(originalBytes).digest("hex");
+  const differentBytes = validWebp(0x36);
+  const bucket = new MemoryBucket();
+  const { env } = envWith(bucket);
+  const supabase = mockSupabase();
+  bucket.timeoutAfterPutCommit = true;
+  try {
+    const url = `/${PRODUCT_KEY}`;
+    const first = await invoke(request(url, { method: "PUT", token: "sandbox-admin-token", origin: PREVIEW_ORIGIN, headers: { "Content-Type": "image/webp" }, body: originalBytes }), env);
+    assert.equal(first.status, 200, "HEAD must reconcile the committed object after the mocked R2 timeout");
+    assert.equal((await responseJson(first)).alreadyExisted, true);
+    assert.equal(supabase.state.get(PRODUCT_KEY)?.state, "available");
+    assert.equal(supabase.state.get(PRODUCT_KEY)?.contentSha256, originalDigest);
+
+    const sameRetry = await invoke(request(url, { method: "PUT", token: "sandbox-admin-token", origin: PREVIEW_ORIGIN, headers: { "Content-Type": "image/webp" }, body: originalBytes }), env);
+    assert.equal(sameRetry.status, 200);
+    assert.equal((await responseJson(sameRetry)).sha256, originalDigest);
+    assert.equal(bucket.successfulPuts, 1, "same-content retry must not replace the committed object");
+
+    const differentRetry = await invoke(request(url, { method: "PUT", token: "sandbox-admin-token", origin: PREVIEW_ORIGIN, headers: { "Content-Type": "image/webp" }, body: differentBytes }), env);
+    assert.equal(differentRetry.status, 409);
+    assert.equal((await responseJson(differentRetry)).error, "IMAGE_KEY_ALREADY_EXISTS_WITH_DIFFERENT_CONTENT");
+    assert.equal(bucket.successfulPuts, 1, "different-content retry must not replace the committed object");
+    assert.deepEqual(Buffer.from(bucket.objects.get(PRODUCT_KEY).bytes), Buffer.from(originalBytes));
+
+    const deletionProcedure = "sirevya_claim_r2_product_image_deletion";
+    supabase.rpcFailures.set(deletionProcedure, "timeout");
+    const uncertainDelete = await invoke(request(`/_admin/image?key=${encodeURIComponent(PRODUCT_KEY)}`, { method: "DELETE", token: "sandbox-admin-token" }), env);
+    assert.equal(uncertainDelete.status, 503);
+    assert.equal(bucket.deleteAttempts, 0, "an unconfirmed reference check must never issue R2 DELETE");
+    assert.equal(bucket.objects.has(PRODUCT_KEY), true);
+
+    supabase.rpcFailures.delete(deletionProcedure);
+    supabase.references.add(PRODUCT_KEY);
+    const referencedDelete = await invoke(request(`/_admin/image?key=${encodeURIComponent(PRODUCT_KEY)}`, { method: "DELETE", token: "sandbox-admin-token" }), env);
+    assert.equal(referencedDelete.status, 409);
+    assert.equal(bucket.deleteAttempts, 0, "a confirmed live reference must preserve the R2 object");
+    assert.equal(bucket.objects.has(PRODUCT_KEY), true);
+
+    supabase.references.delete(PRODUCT_KEY);
+    const confirmedAbsentDelete = await invoke(request(`/_admin/image?key=${encodeURIComponent(PRODUCT_KEY)}`, { method: "DELETE", token: "sandbox-admin-token" }), env);
+    assert.equal(confirmedAbsentDelete.status, 200);
+    assert.equal(bucket.deleteAttempts, 1, "R2 DELETE may run only after the mock confirms no references");
+    assert.equal(bucket.objects.has(PRODUCT_KEY), false);
+  } finally { supabase.restore(); }
+});
+
 test("rejects non-WebP product uploads even when the MIME claims WebP", async () => {
   const bucket = new MemoryBucket();
   const { env } = envWith(bucket);
@@ -532,6 +591,53 @@ test("rejects sibling preview subdomains instead of allowing a wildcard Pages or
   }), envWith().env);
   assert.equal(response.status, 403);
   assert.equal((await responseJson(response)).error, "ORIGIN_NOT_ALLOWED");
+});
+
+test("allows only the exact configured Manus HTTPS origin for Sandbox R2 CORS", async () => {
+  const bucket = new MemoryBucket();
+  const { env } = envWith(bucket, { ADMIN_PREVIEW_ORIGIN: MANUS_PREVIEW_ORIGIN });
+
+  const preflight = await invoke(request("/health", { method: "OPTIONS", origin: MANUS_PREVIEW_ORIGIN }), env);
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("access-control-allow-origin"), MANUS_PREVIEW_ORIGIN);
+
+  const unconfigured = await invoke(request("/health", { method: "OPTIONS", origin: MANUS_PREVIEW_ORIGIN }), envWith().env);
+  assert.equal(unconfigured.status, 403);
+  assert.equal(unconfigured.headers.get("access-control-allow-origin"), null);
+
+  for (const origin of [
+    "https://attacker-sirevya-admin.us5.manus.computer",
+    "https://4180-sirevya-admin.us5.manus.computer.evil.example",
+    "https://4180-other-admin.us5.manus.computer"
+  ]) {
+    const response = await invoke(request("/health", { method: "OPTIONS", origin }), env);
+    assert.equal(response.status, 403, origin);
+    assert.equal(response.headers.get("access-control-allow-origin"), null, origin);
+  }
+
+  const invalidBinding = envWith(new MemoryBucket(), {
+    ADMIN_PREVIEW_ORIGIN: "https://*.us5.manus.computer"
+  }).env;
+  const invalidConfig = await invoke(request("/health", { method: "OPTIONS", origin: MANUS_PREVIEW_ORIGIN }), invalidBinding);
+  assert.equal(invalidConfig.status, 403);
+  assert.equal((await responseJson(invalidConfig)).error, "ORIGIN_NOT_ALLOWED");
+});
+
+test("Manus-origin R2 upload response includes only the configured CORS origin", async () => {
+  const bucket = new MemoryBucket();
+  const { env } = envWith(bucket, { ADMIN_PREVIEW_ORIGIN: MANUS_PREVIEW_ORIGIN });
+  const supabase = mockSupabase();
+  try {
+    const response = await invoke(request(`/${PRODUCT_KEY}`, {
+      method: "PUT",
+      token: "sandbox-admin-token",
+      origin: MANUS_PREVIEW_ORIGIN,
+      headers: { "Content-Type": "image/webp" },
+      body: validWebp()
+    }), env);
+    assert.equal(response.status, 201);
+    assert.equal(response.headers.get("access-control-allow-origin"), MANUS_PREVIEW_ORIGIN);
+  } finally { supabase.restore(); }
 });
 
 test("supports only the legacy product deletion contract and deletes within the Sandbox binding", async () => {
@@ -713,19 +819,31 @@ test("R2 HEAD failure leaves the object intact and a later retry can complete", 
   } finally { supabase.restore(); }
 });
 
-test("successful deletion tombstones the key against later uploads", async () => {
+test("deleted R2 key permits identical content re-upload but blocks a different SHA", async () => {
+  const bytes = validWebp();
+  const digest = createHash("sha256").update(bytes).digest("hex");
   const bucket = new MemoryBucket();
   const { env } = envWith(bucket);
-  await bucket.put(PRODUCT_KEY, validWebp(), { customMetadata: {} });
+  await bucket.put(PRODUCT_KEY, bytes, { customMetadata: { sha256: digest } });
   const supabase = mockSupabase();
+  supabase.state.set(PRODUCT_KEY, { state: "available", contentSha256: digest });
   try {
     const deleted = await invoke(request(`/_admin/image?key=${encodeURIComponent(PRODUCT_KEY)}`, { method: "DELETE", token: "sandbox-admin-token" }), env);
     assert.equal(deleted.status, 200);
     const putsBeforeRetry = bucket.putAttempts;
-    const upload = await invoke(request(`/${PRODUCT_KEY}`, { method: "PUT", token: "sandbox-admin-token", origin: PREVIEW_ORIGIN, headers: { "Content-Type": "image/webp" }, body: validWebp() }), env);
-    assert.equal(upload.status, 409);
-    assert.equal((await responseJson(upload)).error, "IMAGE_KEY_TOMBSTONED");
-    assert.equal(bucket.putAttempts, putsBeforeRetry);
+    const sameContent = await invoke(request(`/${PRODUCT_KEY}`, { method: "PUT", token: "sandbox-admin-token", origin: PREVIEW_ORIGIN, headers: { "Content-Type": "image/webp" }, body: bytes }), env);
+    assert.equal(sameContent.status, 201);
+    assert.equal((await responseJson(sameContent)).sha256, digest);
+    assert.equal(bucket.putAttempts, putsBeforeRetry + 1);
+    assert.equal(bucket.objects.has(PRODUCT_KEY), true);
+
+    const deletedAgain = await invoke(request(`/_admin/image?key=${encodeURIComponent(PRODUCT_KEY)}`, { method: "DELETE", token: "sandbox-admin-token" }), env);
+    assert.equal(deletedAgain.status, 200);
+    const putsBeforeDifferent = bucket.putAttempts;
+    const differentContent = await invoke(request(`/${PRODUCT_KEY}`, { method: "PUT", token: "sandbox-admin-token", origin: PREVIEW_ORIGIN, headers: { "Content-Type": "image/webp" }, body: validWebp(0x32) }), env);
+    assert.equal(differentContent.status, 409);
+    assert.equal((await responseJson(differentContent)).error, "IMAGE_KEY_TOMBSTONED");
+    assert.equal(bucket.putAttempts, putsBeforeDifferent);
     assert.equal(bucket.objects.has(PRODUCT_KEY), false);
   } finally { supabase.restore(); }
 });

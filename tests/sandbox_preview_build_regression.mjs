@@ -10,6 +10,7 @@ const index = read('index.html');
 const manifest = JSON.parse(read('manifest.webmanifest'));
 const previewBuilder = fs.readFileSync('scripts/build_sandbox_preview.mjs', 'utf8');
 const commerceBuilder = fs.readFileSync('scripts/build_sandbox_commerce.mjs', 'utf8');
+const previewWorkflow = fs.readFileSync('.github/workflows/sandbox-preview-deploy.yml', 'utf8');
 const homepageJs = read('storefront-homepage.js');
 const homepageCss = read('storefront-homepage.css');
 const unifiedCss = read('storefront-unified-experience.css');
@@ -44,6 +45,19 @@ assert.doesNotMatch(commerceBuilder, /sirevya_preview_demo_catalog|storefront-re
   'the connected Sandbox commerce builder must not copy or inject the offline demo fixture or enhancer');
 assert.match(previewBuilder, /tests['"], ['"]fixtures['"], ['"]sirevya_preview_demo_catalog\.json/,
   'only the offline Preview builder reads the synthetic catalog fixture');
+assert.match(previewWorkflow, /- sandbox\/chatgpt-admin-save-confirmation-20261209/,
+  'the PR #187 base branch can build an isolated preview artifact');
+assert.match(previewWorkflow, /- sandbox\/sirevya-issue179-closeout-20261209/,
+  'the current PR #187 head can build an isolated preview artifact');
+assert.match(previewWorkflow, /- assist\/sirevya-visible-completion-20261209-v2/,
+  'the independent visible-completion branch can build an isolated preview artifact');
+assert.match(previewWorkflow, /if: github\.event_name == 'workflow_dispatch' && \(github\.ref == 'refs\/heads\/assist\/sirevya-isolated-preview-build-20261208' \|\| github\.ref == 'refs\/heads\/sandbox\/sirevya-issue179-closeout-20261209' \|\| github\.ref == 'refs\/heads\/assist\/sirevya-visible-completion-20261209-v2'\)/,
+  'deployment is manual and limited to explicitly approved isolated preview source branches');
+assert.match(previewWorkflow, /environment: sandbox-preview/);
+assert.match(previewWorkflow, /command: pages deploy dist\/sandbox-preview --project-name sirevya-sandbox-preview --branch sandbox-preview/,
+  'manual deployment targets only the dedicated Sandbox Pages project and stable preview branch');
+assert.match(previewWorkflow, /CLOUDFLARE_API_TOKEN[\s\S]*?CLOUDFLARE_ACCOUNT_ID/,
+  'deployment fails closed when either scoped Cloudflare secret is missing');
 assert.equal(exists('catalog-price-filter.js'), true);
 assert.equal(exists('catalog-price-filter.css'), true);
 assert.equal(exists('catalog-price-filter-integration.js'), true);
@@ -153,12 +167,18 @@ assert.match(referenceJs, /addTopNavigation/,
   'the reference demo must render the top category and editorial navigation');
 
 assert.match(referenceJs, /addDemoHeader/,
-  'the reference demo must render the brand, search, favorites and cart header');
+  'the reference demo must render the brand, search and informational cart header');
 assert.match(referenceJs, /readPreviewDemoCatalog/);
 assert.match(referenceJs, /addPreviewDemoCatalog/);
 assert.match(referenceJs, /homepage-demo-product-price/);
-assert.match(referenceJs, /DEMO · \$'/,
-  'every sample price is labeled DEMO in both the card and detail view');
+assert.match(referenceJs, /badge\.textContent = 'DEMO'/,
+  'each synthetic card keeps its visible DEMO badge');
+assert.match(referenceJs, /badge\.setAttribute\('aria-label', 'Producto de demostración, no disponible para compra'\)/,
+  'the DEMO badge also identifies synthetic products to assistive technology');
+assert.match(referenceJs, /price\.textContent = '\$' \+ amount \+ ' COP'/,
+  'the sample price remains clean rather than duplicating the DEMO badge text');
+assert.match(referenceJs, /Ficha sintética DEMO\. La imagen y el precio son de muestra; no hay inventario ni compra disponible\./,
+  'the detail view explicitly warns that its displayed price is synthetic and cannot be purchased');
 assert.match(referenceJs, /disablePreviewContactLinks/,
   'the visible WhatsApp icon must not open a real contact from the offline Preview');
 assert.doesNotMatch(referenceJs, /visual-demo=1|query\.get\(['"]visual-demo['"]\)/,
@@ -200,11 +220,12 @@ assert.ok(referenceCss.includes('category-product-atlas.webp'), 'category and pr
 assert.match(referenceCss, /background-position:100% 100%/);
 assert.ok(referenceCss.includes('body.sirevya-homepage-demo-mode .top'), 'the original catalog header is hidden only in visual demo mode');
 assert.match(referenceJs, /addTrustStrip/, 'the reference demo must render the four store-service benefits');
-assert.ok(referenceJs.includes("root.dataset.demoFavoritesOnly === 'true'"), 'favorites-only mode is explicit demo state');
+assert.doesNotMatch(referenceJs, /demoFavoritesOnly|data-demo-favorite|demo-header-favorites|addDemoFavorites/,
+  'the offline Preview has no personal favorite state, control or action');
 assert.match(referenceJs, /homepageDemoNoResults/);
 assert.ok(referenceCss.includes('.homepage-demo-no-results'), 'empty filter results have a visible state');
 assert.match(referenceJs, /applyDemoFilters/,
-  'the visual demo must support category, query and favorites filtering together');
+  'the visual demo must support category and search filtering together');
 assert.ok(referenceJs.includes('dataset.demoProductCategory'), 'sample cards have stable demo category keys');
 assert.ok(referenceJs.includes('data-demo-view-product'), 'sample product cards expose a quick detail view');
 assert.ok(referenceJs.includes('homepageDemoProductDialog'), 'quick view uses an accessible dialog');
@@ -212,8 +233,8 @@ assert.ok(referenceJs.includes('showModal'), 'quick view opens as a native modal
 assert.match(referenceCss, /homepage-demo-product-dialog/);
 assert.match(referenceCss, /homepage-demo-view-details/);
 assert.match(referenceCss, /homepage-demo-search-clear/);
-assert.match(referenceJs, /addDemoFavorites/,
-  'demo product cards must provide working local wishlist controls');
+assert.match(referenceJs, /addDemoProductDetails/,
+  'demo product cards retain the existing local quick-detail interaction');
 assert.match(referenceJs, /addCatalogToolbar/,
   'the visual demo must retain the category, sort and clear controls recovered from #168');
 assert.match(referenceJs, /data-demo-toolbar-category/);
@@ -223,7 +244,8 @@ assert.match(referenceJs, /addBackToTop/);
 assert.match(referenceCss, /homepage-demo-catalog-toolbar/);
 assert.match(referenceCss, /homepage-demo-back-to-top/);
 assert.match(referenceJs, /aria-pressed/);
-assert.match(referenceCss, /homepage-demo-favorite/);
+assert.doesNotMatch(referenceCss, /homepage-demo-favorite/,
+  'the offline Preview contains no stale personal-heart styling');
 for (const label of ['Envíos', 'Pagos', 'Compra segura', 'Atención']) {
   assert.ok(referenceJs.includes(label), 'trust strip must include ' + label);
 }

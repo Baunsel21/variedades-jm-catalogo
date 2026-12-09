@@ -85,7 +85,7 @@ export function patchPrivateSandboxAdminVariants(source) {
   html = replaceExactly(
     html,
     'const key=variantKey(v.color,v.size),old=memory.get(key);',
-    "const key=variantKey(v.color,v.size),old=memory.get(key)||(!String(v.color||'').trim()?memory.get(variantKey('Sin color',v.size)):null);\n   if(!String(v.color||'').trim())memory.delete(variantKey('Sin color',v.size));",
+    "const key=variantKey(v.color,v.size),old=memory.get(key)||(!String(v.color||'').trim()?memory.get(variantKey('Sin color',v.size)):null);",
     'legacy uncolored row migration'
   );
   html = replaceExactly(

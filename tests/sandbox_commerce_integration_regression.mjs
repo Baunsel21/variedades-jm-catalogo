@@ -10,6 +10,8 @@ const homepageSource = fs.readFileSync(path.join(root, 'sandbox', 'storefront-ho
 const priceModule = fs.readFileSync(path.join(root, 'sandbox', 'catalog-price-filter.js'), 'utf8');
 const priceIntegration = fs.readFileSync(path.join(root, 'sandbox', 'catalog-price-filter-integration.js'), 'utf8');
 const buildScript = fs.readFileSync(path.join(root, 'scripts', 'build_sandbox_commerce.mjs'), 'utf8');
+const commercialCatalogSource = fs.readFileSync(path.join(root, 'storefront-commercial-catalog.js'), 'utf8');
+const officialHomepageSource = fs.readFileSync(path.join(root, 'sirevya-official-homepage.js'), 'utf8');
 const unifiedCss = fs.readFileSync(path.join(root, 'sandbox', 'storefront-unified-experience.css'), 'utf8');
 const commerceCss = fs.readFileSync(path.join(root, 'sandbox', 'storefront-commerce-unified.css'), 'utf8');
 const finishCss = fs.readFileSync(path.join(root, 'sandbox', 'storefront-experience-finish.css'), 'utf8');
@@ -61,6 +63,28 @@ assert.match(priceIntegration, /originalCommercialFilter\.call\(this, product\) 
   'the COP filter composes with legacy commercial filters rather than replacing them');
 assert.doesNotMatch(buildScript, /sandbox-preview\.sirevya-sandbox-preview\.pages\.dev/,
   'the live build is independent of the older offline demo host');
+assert.match(buildScript, /'sirevya-official-homepage\.js'/,
+  'the commercial build explicitly allowlists the official homepage runtime');
+assert.match(buildScript, /'sirevya-official-finish\.css'/,
+  'the commercial build explicitly allowlists the official Ruby/blush homepage styles');
+assert.match(officialHomepageSource, /function renderHero\(products\)/);
+assert.match(officialHomepageSource, /if \(!candidates\.length \|\| suppressHero\)/,
+  'the official hero stays hidden until valid catalog products provide real images');
+assert.match(officialHomepageSource, /setSirevyaOfficialHomepageVisibility/,
+  'configured homepage banners/categories can suppress duplicate official sections');
+
+const commercialCatalogContext = { window: {}, Set, Map, String, Array };
+vm.runInNewContext(commercialCatalogSource, commercialCatalogContext);
+const commercialCatalog = commercialCatalogContext.window.SirevyaCommercialCatalog;
+assert.ok(commercialCatalog, 'commercial catalog helper mounts in the isolated Sandbox build');
+const categoryFixtures = [
+  { id: 'real-1', code: 'SKU-REAL-001', name: 'Corset real', category: 'Corsets', image_url: 'https://images.example/real.webp' },
+  { id: 'test-1', code: 'SBX-WOMPI-001', name: 'Prueba Wompi', category: 'Sandbox', image_url: 'https://images.example/test-1.webp' },
+  { id: 'test-2', code: ' sbx-wompi-002 ', name: 'Prueba Wompi 2', category: 'Sandbox', image_url: 'https://images.example/test-2.webp' }
+];
+assert.deepEqual(Array.from(commercialCatalog.products(categoryFixtures), product => product.id), ['real-1']);
+assert.deepEqual(Array.from(commercialCatalog.categories(categoryFixtures)), ['Corsets'],
+  'catalog-derived categories exclude the category supported only by Wompi test SKUs');
 
 class FakeClassList {
   values = new Set();
@@ -81,6 +105,11 @@ class FakeElement {
   }
   appendChild(child) { child.parentNode = this; this.children.push(child); return child; }
   append(...children) { children.forEach(child => this.appendChild(child)); }
+  replaceChildren(...children) {
+    this.children.forEach(child => { child.parentNode = null; });
+    this.children = [];
+    children.forEach(child => this.appendChild(child));
+  }
   prepend(child) { child.parentNode = this; this.children.unshift(child); }
   insertBefore(child, before) {
     const index = this.children.indexOf(before);
@@ -96,11 +125,54 @@ class FakeElement {
   dispatch(name, extra = {}) {
     for (const callback of this.listeners.get(name) || []) callback({ target: this, key: '', preventDefault() {}, ...extra });
   }
+  scrollIntoView() {}
   remove() {
     const index = this.parentNode?.children?.indexOf(this) ?? -1;
     if (index >= 0) this.parentNode.children.splice(index, 1);
   }
 }
+const homepageRoots = new Map([
+  ['sirevyaLiveHomepageHero', new FakeElement('section', null)],
+  ['sirevyaCategoryShowcase', new FakeElement('section', null)],
+  ['catalogo', new FakeElement('section', null)]
+]);
+const homepageDocument = {
+  createElement(tagName) { return new FakeElement(tagName, homepageDocument); },
+  createTextNode(text) { const node = new FakeElement('#text', homepageDocument); node.textContent = String(text); return node; },
+  getElementById(id) { return homepageRoots.get(id) || null; }
+};
+homepageRoots.forEach(root => { root.ownerDocument = homepageDocument; });
+const homepageWindow = { document: homepageDocument, selectCategory(name) { this.selectedCategory = name; } };
+vm.runInNewContext(officialHomepageSource, {
+  window: homepageWindow, document: homepageDocument, Map, Set, String, Object, Array, Number, Intl
+});
+const normalizedHomepageProducts = Array.from(commercialCatalog.products(categoryFixtures), product => ({
+  id: product.id,
+  name: product.name,
+  category: product.category,
+  price: '$42.000 COP',
+  image: product.image_url
+}));
+homepageWindow.renderSirevyaOfficialHomepage(normalizedHomepageProducts);
+const homepageHero = homepageRoots.get('sirevyaLiveHomepageHero');
+const homepageCategories = homepageRoots.get('sirevyaCategoryShowcase');
+assert.equal(homepageHero.hidden, false, 'real commercial products with images activate the official hero');
+assert.equal(homepageCategories.hidden, false, 'real commercial catalog rows activate official category tiles');
+assert.equal(homepageHero.children[0].children[1].children.length, 1,
+  'the hero includes only the eligible commercial product; Wompi test SKUs never become tiles');
+assert.match(homepageHero.children[0].children[1].children[0].children[0].src, /real\.webp$/);
+assert.equal(homepageCategories.children[1].children.length, 1);
+assert.equal(homepageCategories.children[1].children[0].children.at(-1).textContent, 'Corsets');
+homepageWindow.setSirevyaOfficialHomepageVisibility({ hero: true, categories: true });
+assert.equal(homepageHero.hidden, true, 'an active configured banner suppresses a duplicate official hero');
+assert.equal(homepageCategories.hidden, true, 'configured featured categories suppress duplicate official category tiles');
+homepageWindow.setSirevyaOfficialHomepageVisibility({ hero: false, categories: false });
+assert.equal(homepageHero.hidden, false);
+assert.equal(homepageCategories.hidden, false);
+homepageWindow.renderSirevyaOfficialHomepage([]);
+assert.equal(homepageHero.hidden, true, 'the official hero stays hidden when no approved products exist');
+assert.equal(homepageCategories.hidden, true, 'the category showcase stays hidden when no commercial categories exist');
+
 const document = {
   createElement(tagName) { return new FakeElement(tagName, document); },
   querySelector(selector) { return selector === 'meta[name="sirevya-environment"]' ? { content: 'sandbox' } : null; },
@@ -153,11 +225,11 @@ function walk(directory, prefix = '') {
 assert.ok(fs.existsSync(path.join(output, 'index.html')), 'run the isolated commerce builder before this regression');
 walk(output);
 const expected = new Set([
-  'index.html', 'storefront-live-catalog-adapter.js', 'storefront-homepage.js', 'storefront-homepage.css',
+  'index.html', 'storefront-commercial-catalog.js', 'storefront-live-catalog-adapter.js', 'storefront-homepage.js', 'storefront-homepage.css',
   'storefront-ruby.css', 'storefront-visual-polish.css', 'storefront-commerce-unified.css',
   'storefront-unified-experience.css', 'storefront-experience-finish.css', 'storefront-back-to-top.js',
   'catalog-price-filter.js', 'catalog-price-filter-integration.js', 'catalog-price-filter.css',
-  'logo-sirevya-circular.webp', 'preguntas-frecuentes.html', 'politica-privacidad.html',
+  'logo-sirevya-circular.webp', 'sirevya-official-homepage.js', 'sirevya-official-finish.css', 'preguntas-frecuentes.html', 'politica-privacidad.html',
   'cambios-devoluciones.html', 'assets/pwa/icon-192.png', 'assets/pwa/icon-512.png',
   'vendor/supabase.min.js', 'manifest.webmanifest', 'robots.txt', '_headers'
 ]);
@@ -174,6 +246,18 @@ for (const file of files) {
 }
 const builtIndex = fs.readFileSync(path.join(output, 'index.html'), 'utf8');
 const builtUnifiedCss = fs.readFileSync(path.join(output, 'storefront-unified-experience.css'), 'utf8');
+assert.match(builtIndex, /id="sirevyaLiveHomepageHero"/);
+assert.match(builtIndex, /id="sirevyaCategoryShowcase"/);
+assert.match(builtIndex, /href=["']\/sirevya-official-finish\.css["']/);
+assert.match(builtIndex, /src=["']\/storefront-commercial-catalog\.js["']/);
+assert.match(builtIndex, /src=["']\/sirevya-official-homepage\.js["']/);
+assert.ok(builtIndex.indexOf('sirevya-official-homepage.js') < builtIndex.indexOf('storefront-homepage.js'),
+  'the official renderer loads before the configurable homepage runtime');
+assert.match(builtIndex, /window\.SirevyaCommercialCatalog\.products\(productos\)\.map/,
+  'the official hero receives only commercial products from the live Sandbox catalog');
+assert.equal((builtIndex.match(/window\.SirevyaCommercialCatalog\.categories\(productos\)/g) || []).length, 6,
+  'initial, refreshed, and configured promotional categories all use the same anti-SKU filter');
+assert.ok(fs.readFileSync(path.join(output, 'sirevya-official-finish.css'), 'utf8').includes('.sirevya-home-hero'));
 assert.match(builtIndex, /href=["']\/storefront-unified-experience\.css["']/,
   'the commercial build must load the shared Ruby/blush finish');
 assert.match(builtIndex, /href=["']\/storefront-experience-finish\.css["']/,
@@ -200,6 +284,9 @@ assert.doesNotMatch(builtIndex, /connect-src[^;]*cdn\.jsdelivr\.net/i, 'the pinn
 assert.match(builtIndex, /\/vendor\/supabase\.min\.js/);
 const builtHomepage = fs.readFileSync(path.join(output, 'storefront-homepage.js'), 'utf8');
 assert.equal((builtHomepage.match(/const visualDemoRequested = false;/g) || []).length, 2);
+assert.match(builtHomepage, /setSirevyaOfficialHomepageVisibility/);
+assert.match(builtHomepage, /commercialCategoryNames\.has/,
+  'configured category tiles are limited to active categories with commercial catalog products');
 assert.doesNotMatch(builtHomepage, /Producto por vincular|Cadenas de cuerpo|homepage-demo-category-tile/,
   'connected build has no fake product/category demo renderer');
 const headers = fs.readFileSync(path.join(output, '_headers'), 'utf8');

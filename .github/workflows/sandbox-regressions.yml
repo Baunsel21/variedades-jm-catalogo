@@ -9,8 +9,11 @@ on:
       - assist/sirevya-final-consolidated-20261208
       - sandbox/sirevya-preview-20261208
       - sandbox/sirevya-phase-close-20261208
+      - sandbox/chatgpt-admin-save-confirmation-20261209
     paths:
       - 'sandbox/**'
+      - 'tests/private_sandbox_admin_variant_reassignment_mock_regression.mjs'
+      - 'tests/cart_restore_reconciliation_regression.mjs'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
       - 'supabase/functions/admin-wompi-transaction-read-sandbox/**'
       - 'tests/wompi_sandbox_transaction_read_edge_regression.mjs'
@@ -22,6 +25,27 @@ on:
       - '.github/workflows/deploy-admin-wompi-sandbox-recovery.yml'
       - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
+      - 'index.html'
+      - 'offline.html'
+      - '404.html'
+      - 'robots.txt'
+      - 'sitemap.xml'
+      - 'sw.js'
+      - 'scripts/generate_product_seo.mjs'
+      - 'tests/pwa_shell_regression.mjs'
+      - 'tests/pwa_shell_cache_regression.mjs'
+      - 'tests/catalog_lazy_image_observer_lifecycle_regression.mjs'
+      - 'tests/seo_prerender_regression.mjs'
+      - 'tests/seo_routes_regression.mjs'
+      - 'manifest.webmanifest'
+      - 'sirevya-official-finish.css'
+      - 'sirevya-official-homepage.js'
+      - 'tests/admin_product_gallery_webp_regression.mjs'
+      - 'tests/admin_product_image_removal_regression.mjs'
+      - 'tests/admin_product_export_csv_regression.mjs'
+      - 'tests/official_sirevya_finish_regression.mjs'
+      - 'tests/storefront_no_product_favorites_regression.mjs'
+      - 'tests/sandbox_browser_storage_namespace_regression.mjs'
       - 'admin.html'
       - 'admin/**'
       - 'scripts/build_private_sandbox_admin.mjs'
@@ -31,6 +55,11 @@ on:
       - 'tests/admin_storefront_homepage_regression.mjs'
       - 'tests/homepage_video_upload_regression.mjs'
       - 'tests/private_sandbox_admin_integration_regression.mjs'
+      - 'tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs'
+      - 'tests/private_sandbox_admin_gallery_order_mock_regression.mjs'
+      - 'tests/private_sandbox_admin_image_removal_rollback_mock_regression.mjs'
+      - 'tests/private_sandbox_admin_closeout_patch_integration_regression.mjs'
+      - 'scripts/private_sandbox_admin_*_patch.mjs'
       - 'tests/sandbox_commerce_integration_regression.mjs'
       - 'tests/sandbox_preview_build_regression.mjs'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
@@ -69,6 +98,9 @@ on:
       - 'tests/run_telegram_outbox_local.sh'
       - 'tests/run_wompi_request_cancellation_scratch.sh'
       - 'tests/storefront_city_shipping_local_regression.sql'
+      - 'tests/storefront_shipping_city_hint_ui_regression.mjs'
+      - 'tests/storefront_*_regression.mjs'
+      - 'tests/catalog_*_regression.mjs'
       - 'tests/sandbox_storefront_rpc_restore_regression.sql'
       - 'tests/telegram_admin_ui_regression.mjs'
       - 'tests/telegram_dispatch_deploy_config_regression.mjs'
@@ -102,6 +134,8 @@ on:
     branches: [main]
     paths:
       - 'sandbox/**'
+      - 'tests/private_sandbox_admin_variant_reassignment_mock_regression.mjs'
+      - 'tests/cart_restore_reconciliation_regression.mjs'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
       - 'supabase/functions/admin-wompi-transaction-read-sandbox/**'
       - 'tests/wompi_sandbox_transaction_read_edge_regression.mjs'
@@ -113,6 +147,27 @@ on:
       - '.github/workflows/deploy-admin-wompi-sandbox-recovery.yml'
       - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
+      - 'index.html'
+      - 'offline.html'
+      - '404.html'
+      - 'robots.txt'
+      - 'sitemap.xml'
+      - 'sw.js'
+      - 'scripts/generate_product_seo.mjs'
+      - 'tests/pwa_shell_regression.mjs'
+      - 'tests/pwa_shell_cache_regression.mjs'
+      - 'tests/catalog_lazy_image_observer_lifecycle_regression.mjs'
+      - 'tests/seo_prerender_regression.mjs'
+      - 'tests/seo_routes_regression.mjs'
+      - 'manifest.webmanifest'
+      - 'sirevya-official-finish.css'
+      - 'sirevya-official-homepage.js'
+      - 'tests/admin_product_gallery_webp_regression.mjs'
+      - 'tests/admin_product_image_removal_regression.mjs'
+      - 'tests/admin_product_export_csv_regression.mjs'
+      - 'tests/official_sirevya_finish_regression.mjs'
+      - 'tests/storefront_no_product_favorites_regression.mjs'
+      - 'tests/sandbox_browser_storage_namespace_regression.mjs'
       - 'admin.html'
       - 'admin/**'
       - 'scripts/build_private_sandbox_admin.mjs'
@@ -122,6 +177,11 @@ on:
       - 'tests/admin_storefront_homepage_regression.mjs'
       - 'tests/homepage_video_upload_regression.mjs'
       - 'tests/private_sandbox_admin_integration_regression.mjs'
+      - 'tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs'
+      - 'tests/private_sandbox_admin_gallery_order_mock_regression.mjs'
+      - 'tests/private_sandbox_admin_image_removal_rollback_mock_regression.mjs'
+      - 'tests/private_sandbox_admin_closeout_patch_integration_regression.mjs'
+      - 'scripts/private_sandbox_admin_*_patch.mjs'
       - 'tests/sandbox_commerce_integration_regression.mjs'
       - 'tests/sandbox_preview_build_regression.mjs'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
@@ -160,6 +220,9 @@ on:
       - 'tests/run_telegram_outbox_local.sh'
       - 'tests/run_wompi_request_cancellation_scratch.sh'
       - 'tests/storefront_city_shipping_local_regression.sql'
+      - 'tests/storefront_shipping_city_hint_ui_regression.mjs'
+      - 'tests/storefront_*_regression.mjs'
+      - 'tests/catalog_*_regression.mjs'
       - 'tests/sandbox_storefront_rpc_restore_regression.sql'
       - 'tests/telegram_admin_ui_regression.mjs'
       - 'tests/telegram_dispatch_deploy_config_regression.mjs'
@@ -205,6 +268,40 @@ jobs:
           node-version: '22'
       - name: Catalog navigation history
         run: node tests/catalog_navigation_history_regression.mjs
+      - name: Cart restore reconciliation and quantity controls
+        run: node tests/cart_restore_reconciliation_regression.mjs
+      - name: Storefront shipping city hint regression
+        run: node tests/storefront_shipping_city_hint_ui_regression.mjs
+      - name: Storefront catalog and support regressions
+        run: |
+          node tests/storefront_cod_city_alias_regression.mjs
+          node tests/storefront_cod_settings_fail_closed_regression.mjs
+          node tests/storefront_homepage_admin_preview_order_regression.mjs
+          node tests/storefront_homepage_mobile_pause_control_issue179_regression.mjs
+          node tests/storefront_live_catalog_adapter_regression.mjs
+          node tests/storefront_promotion_availability_regression.mjs
+          node tests/storefront_support_card_copy_regression.mjs
+          node tests/storefront_wa_help_collision_regression.mjs
+          node tests/catalog_availability_filter_regression.mjs
+          node tests/catalog_category_bar_regression.mjs
+          node tests/catalog_gallery_accessibility_regression.mjs
+          node tests/catalog_image_fallback_regression.mjs
+          node tests/catalog_price_filter_regression.mjs
+          node tests/catalog_price_share_url_regression.mjs
+          node tests/catalog_price_sort_regression.mjs
+          node tests/catalog_product_reference_regression.mjs
+          node tests/catalog_product_share_link_regression.mjs
+          node tests/catalog_related_carousel_indicators_regression.mjs
+          node tests/catalog_variant_filter_regression.mjs
+      - name: Sandbox read-only catalog GET transport
+        run: node tests/catalog_readonly_rpc_transport_regression.mjs
+      - name: PWA shell, image observer, and SEO regressions
+        run: |
+          node tests/pwa_shell_regression.mjs
+          node tests/pwa_shell_cache_regression.mjs
+          node tests/catalog_lazy_image_observer_lifecycle_regression.mjs
+          node tests/seo_prerender_regression.mjs
+          node tests/seo_routes_regression.mjs
       - name: Wompi expiration-time signature contract
         run: node tests/wompi_checkout_expiration_signature_contract_regression.mjs
       - name: Wompi return and reload policy
@@ -268,11 +365,27 @@ jobs:
           node tests/admin_storefront_homepage_regression.mjs
           node tests/homepage_video_upload_regression.mjs
           node tests/admin_mobile_image_upload_behavior_regression.mjs
+      - name: Official storefront and editor closeout regressions
+        run: |
+          node tests/storefront_no_product_favorites_regression.mjs
+          node tests/official_sirevya_finish_regression.mjs
+          node tests/admin_product_gallery_webp_regression.mjs
+          node tests/admin_product_image_removal_regression.mjs
+          node tests/admin_product_export_csv_regression.mjs
+          node tests/sandbox_browser_storage_namespace_regression.mjs
       - name: Private Sandbox admin build and isolation
         run: |
           node tests/private_sandbox_admin_integration_regression.mjs
+          node tests/private_sandbox_admin_image_health_status_regression.mjs
+          node tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs
+          node tests/private_sandbox_admin_gallery_order_mock_regression.mjs
+          node tests/private_sandbox_admin_image_removal_rollback_mock_regression.mjs
+          node tests/private_sandbox_admin_closeout_patch_integration_regression.mjs
           SIREVYA_VARIANT_ADMIN_PATH=dist/private-sandbox-admin/admin.html node tests/variant_hex_persistence_regression.mjs
           node tests/private_sandbox_admin_variant_safety_regression.mjs
+          node tests/private_sandbox_admin_variant_reassignment_mock_regression.mjs
+      - name: Admin asynchronous account-session race regression
+        run: node tests/admin_account_uncovered_races_regression.mjs
       - name: Build and verify the commercial Sandbox storefront
         env:
           SIREVYA_COMMERCE_PREVIEW_ORIGIN: https://4178-ci-sirevya.us5.manus.computer
@@ -280,6 +393,7 @@ jobs:
           node scripts/build_sandbox_commerce.mjs
           node tests/sandbox_commerce_integration_regression.mjs
           node tests/catalog_favorites_regression.mjs
+          node tests/catalog_price_filter_integration_regression.mjs
           node tests/storefront_favorites_filter_visibility_regression.mjs
           node tests/storefront_homepage_dynamic_regression.mjs
           node tests/storefront_homepage_runtime_integration_regression.mjs
@@ -324,6 +438,13 @@ jobs:
           SCRATCH_PGUSER: postgres
           SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_sandbox_storefront_rpc_restore_scratch.sh
+      - name: Run Sandbox read-only catalog RPC PostgreSQL 17 scratch regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_sandbox_catalog_readonly_rpc_scratch.sh
       - name: Run isolated PostgreSQL 17 category reorder regression
         env:
           SCRATCH_PGHOST: 127.0.0.1

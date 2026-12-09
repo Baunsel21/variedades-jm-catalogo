@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../supabase/functions/wompi-webhook-sandbox/index.ts', import.meta.url), 'utf8');
+const workflow = readFileSync(new URL('../.github/workflows/deploy-wompi-webhook-sandbox.yml', import.meta.url), 'utf8');
 const from = (start, end) => {
   const startAt = source.indexOf(start);
   assert.notEqual(startAt, -1, `Missing source anchor: ${start}`);
@@ -25,6 +26,12 @@ assert.match(inboxUpdate, /updatedRows\.length\s*===\s*0[\s\S]*?verifyResponse[\
   'a zero-row nonterminal update is accepted only after a durable processed-state read');
 assert.match(inboxUpdate, /if\s*\(!response\.ok\)\s*return false/,
   'HTTP success alone is insufficient to confirm an inbox transition');
+assert.match(inboxUpdate, /url\.searchParams\.set\("event_key",\s*`eq\.\$\{eventKey\}`\)/,
+  'Inbox updates must be filtered by the exact durable event key');
+assert.match(inboxUpdate, /verifyUrl\.searchParams\.set\("event_key",\s*`eq\.\$\{eventKey\}`\)/,
+  'Zero-row verification must read back the same durable event key');
+assert.match(inboxUpdate, /verifiedRows\[0\]\?\.processing_state\s*===\s*"processed"/);
+assert.ok(!inboxUpdate.includes('return response.ok;'), 'HTTP 2xx alone is not proof of durable acknowledgement');
 
 const closeHelper = from('async function markWompiWebhookInboxProcessed(', 'Deno.serve(');
 assert.match(closeHelper, /if\s*\(!eventKey\)\s*return true/);
@@ -60,4 +67,37 @@ const finalAckBranch = from('if (eventInboxKey) {\n      const inboxProcessed = 
 assert.match(finalAckBranch, /if\s*\(!inboxProcessed\)[\s\S]*?return json\([\s\S]*?,\s*502\)/,
   'business completion must return a retryable response unless the durable inbox ACK is confirmed');
 
-console.log('PASS wompi_sandbox_webhook_inbox_durable_ack_regression: return=representation, exact-row evidence, zero-row verification, Sandbox signature/API isolation, APPROVED_LATE and stale-attempt ACK failure paths, final closure guard.');
+function balancedBlock(text, openingBraceIndex) {
+  let depth = 0;
+  for (let i = openingBraceIndex; i < text.length; i += 1) {
+    if (text[i] === '{') depth += 1;
+    if (text[i] === '}') {
+      depth -= 1;
+      if (depth === 0) return text.slice(openingBraceIndex, i + 1);
+    }
+  }
+  throw new Error('Unclosed conditional block');
+}
+
+const callToken = 'const inboxProcessed = await markWompiWebhookInboxProcessed(';
+let cursor = 0;
+let callCount = 0;
+while ((cursor = source.indexOf(callToken, cursor)) >= 0) {
+  callCount += 1;
+  const failureStart = source.indexOf('if (!inboxProcessed)', cursor);
+  assert.ok(failureStart >= 0, `Call ${callCount} must handle an unconfirmed inbox acknowledgement`);
+  const openingBrace = source.indexOf('{', failureStart);
+  const block = balancedBlock(source, openingBrace);
+  assert.ok(block.includes('return json('), `Call ${callCount} must return a retryable HTTP response`);
+  assert.ok(block.includes('502'), `Call ${callCount} must return HTTP 502 on unconfirmed durable close`);
+  cursor += callToken.length;
+}
+assert.equal(callCount, 7, 'All seven terminal/idempotent webhook paths must close the durable inbox safely');
+
+const regressionStep = workflow.indexOf('node tests/wompi_sandbox_webhook_inbox_durable_ack_regression.mjs');
+const cliStep = workflow.indexOf('Install pinned Supabase CLI');
+const deployStep = workflow.indexOf('Deploy only the Sandbox webhook');
+assert.ok(regressionStep >= 0 && cliStep > regressionStep && deployStep > cliStep,
+  'The durable inbox regression must pass before any Sandbox webhook deployment');
+
+console.log('PASS wompi_sandbox_webhook_inbox_durable_ack_regression: exact event key, durable row evidence, zero-row read-back, seven terminal paths, Sandbox-only signature/API, APPROVED_LATE/stale-attempt handling, and deploy gate.');

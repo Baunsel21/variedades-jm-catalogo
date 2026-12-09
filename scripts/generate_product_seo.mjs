@@ -10,6 +10,8 @@ const PAGE_SIZE = 1000;
 const MAX_ROWS = 100000;
 const MAX_SITEMAP_URLS = 50000;
 const IMAGE_WORKER_URL = 'https://sirevya-images.variedadesjm99.workers.dev';
+// Use only the explicit read-only endpoint; never fall back to the legacy RPC.
+export const PUBLIC_CATALOG_RPC = 'get_public_catalog_readonly';
 const STATIC_FILES = [
   '404.html',
   'CNAME',
@@ -156,6 +158,147 @@ export function productPath(product) {
   return `${PRODUCT_PATH_PREFIX}${id}/`;
 }
 
+export const CATEGORY_PATH_PREFIX = '/categorias/';
+
+function categoryKey(value) {
+  return plainText(value).normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es-CO').replace(/\s+/g, ' ').trim();
+}
+
+function safeCategoryPath(category) {
+  try {
+    return categoryPath(category);
+  } catch {
+    return null;
+  }
+}
+
+export function categoryPath(category) {
+  const name = plainText(category);
+  if (!name) throw new Error('No se puede formar una ruta con una categoría vacía.');
+  const slug = name.normalize('NFKD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/&/g, ' y ')
+    .toLocaleLowerCase('en')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 72)
+    .replace(/-+$/g, '');
+  if (!slug) throw new Error('La categoría no produce un slug público válido.');
+  return CATEGORY_PATH_PREFIX + slug + '/';
+}
+
+export function renderCategoryPage(rawCategory, rawProducts) {
+  const category = plainText(rawCategory);
+  if (!category) throw new Error('La página de categoría requiere un nombre válido.');
+  if (!Array.isArray(rawProducts)) throw new Error('La página de categoría requiere un arreglo de productos.');
+  const wantedKey = categoryKey(category);
+  const products = rawProducts.map(normalizeProduct).filter(product => categoryKey(product.category) === wantedKey);
+  if (!products.length) throw new Error('No se puede generar una página de categoría sin productos públicos.');
+  const canonical = new URL(categoryPath(category), SITE_ORIGIN).href;
+  const title = truncate(category + ' | Moda femenina en Sirevya', 60);
+  const description = truncate('Explora ' + products.length + ' productos de ' + category + ' en Sirevya. Consulta fotografías, detalles y precios vigentes en nuestra tienda.', 160);
+  const firstImage = products.find(product => product.image)?.image || '';
+  const itemList = products.slice(0, 60).map((product, index) => {
+    const productUrl = new URL(productPath(product), SITE_ORIGIN).href;
+    return {
+      '@type': 'ListItem',
+      position: index + 1,
+      url: productUrl,
+      item: {
+        '@type': 'Product',
+        name: product.name,
+        url: productUrl,
+        ...(product.image ? { image: product.image } : {}),
+        ...(product.code ? { sku: product.code } : {}),
+        ...(product.price == null ? {} : {
+          offers: {
+            '@type': 'Offer',
+            url: productUrl,
+            priceCurrency: 'COP',
+            price: String(product.price),
+            seller: { '@type': 'Organization', name: 'Sirevya' },
+          },
+        }),
+      },
+    };
+  });
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: title,
+    description,
+    url: canonical,
+    mainEntity: { '@type': 'ItemList', numberOfItems: itemList.length, itemListElement: itemList },
+    breadcrumb: {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Inicio', item: SITE_ORIGIN + '/' },
+        { '@type': 'ListItem', position: 2, name: category, item: canonical },
+      ],
+    },
+  };
+  const cards = products.slice(0, 60).map((product, index) => {
+    const route = productPath(product);
+    const image = product.image
+      ? '<img src="' + escapeHtml(product.image) + '" alt="' + escapeHtml(product.name) + '" width="640" height="800" loading="' + (index < 4 ? 'eager' : 'lazy') + '" decoding="async">'
+      : '<span class="placeholder" aria-hidden="true">Sirevya</span>';
+    const price = product.price == null
+      ? '<span class="price-note">Consulta el precio en la tienda</span>'
+      : '<span class="price">' + escapeHtml(new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(product.price)) + '</span>';
+    return '<li class="card"><a href="' + escapeHtml(route) + '"><span class="visual">' + image + '</span><span class="card-body"><strong>' + escapeHtml(product.name) + '</strong>' + price + '</span></a></li>';
+  }).join('\n');
+  const moreMarkup = products.length > 60
+    ? '<p class="more">Mostrando 60 de ' + products.length + ' productos. <a href="/?categoria=' + encodeURIComponent(category) + '">Ver todos en la tienda</a></p>'
+    : '';
+
+  const html = [
+    '<!doctype html><html lang="es"><head><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width,initial-scale=1">',
+    '<meta name="robots" content="index,follow,max-image-preview:large">',
+    '<title>' + escapeHtml(title) + '</title>',
+    '<meta name="description" content="' + escapeHtml(description) + '">',
+    '<link rel="canonical" href="' + escapeHtml(canonical) + '">',
+    '<meta property="og:type" content="website"><meta property="og:site_name" content="Sirevya">',
+    '<meta property="og:title" content="' + escapeHtml(title) + '">',
+    '<meta property="og:description" content="' + escapeHtml(description) + '">',
+    '<meta property="og:url" content="' + escapeHtml(canonical) + '"><meta property="og:locale" content="es_CO">',
+    firstImage ? '<meta property="og:image" content="' + escapeHtml(firstImage) + '">' : '',
+    '<meta name="twitter:card" content="' + (firstImage ? 'summary_large_image' : 'summary') + '">',
+    '<meta name="twitter:title" content="' + escapeHtml(title) + '">',
+    '<meta name="twitter:description" content="' + escapeHtml(description) + '">',
+    '<script type="application/ld+json">' + jsonForScript(schema) + '</script>',
+    '<style>',
+    ':root{color-scheme:light;--ink:#2b2830;--muted:#756a70;--ruby:#7b1730;--paper:#fbf7f8;--line:#eee3e7}',
+    '*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
+    '.shell{max-width:1200px;margin:0 auto;padding:22px}header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0 18px;border-bottom:1px solid var(--line)}',
+    '.brand{color:var(--ruby);font:italic 700 29px Georgia,serif;text-decoration:none}header a:last-child,.back{color:var(--ruby);font-weight:750;text-decoration:none}',
+    '.intro{padding:clamp(28px,7vw,74px) 0 30px}.eyebrow{margin:0 0 9px;color:var(--ruby);font-size:11px;font-weight:850;letter-spacing:.17em;text-transform:uppercase}',
+    'h1{max-width:820px;margin:0;color:var(--ink);font:500 clamp(34px,6vw,61px)/1.04 Georgia,serif;letter-spacing:-.035em}',
+    '.summary{max-width:650px;margin:15px 0 0;color:var(--muted);font-size:15px}.count{margin:10px 0 18px;color:var(--muted);font-size:13px}',
+    '.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px;list-style:none;padding:0;margin:0}',
+    '.card{overflow:hidden;border:1px solid var(--line);border-radius:15px;background:#fff;box-shadow:0 7px 20px rgba(52,24,35,.05)}.card a{display:block;height:100%;color:inherit;text-decoration:none}',
+    '.visual{display:grid;aspect-ratio:4/5;place-items:center;overflow:hidden;background:#f4e9ed}.visual img{width:100%;height:100%;object-fit:cover;transition:transform .25s ease}',
+    '.card a:hover img{transform:scale(1.035)}.placeholder{color:var(--ruby);font:italic 23px Georgia,serif}.card-body{display:grid;gap:7px;padding:12px}',
+    '.card-body strong{font-size:14px;line-height:1.35}.price{color:var(--ruby);font-size:16px;font-weight:850}.price-note{color:var(--muted);font-size:12px}',
+    '.more{margin:25px 0;text-align:center;color:var(--muted)}.more a{color:var(--ruby);font-weight:800}',
+    'footer{margin-top:42px;padding:19px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}',
+    '@media(max-width:850px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}',
+    '@media(max-width:600px){.shell{padding:14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{border-radius:11px}.card-body{padding:9px}.card-body strong{font-size:12px}.price{font-size:14px}.intro{padding:35px 0 20px}}',
+    'header a:focus-visible,.card a:focus-visible,.more a:focus-visible,.back:focus-visible{outline:3px solid #b85b78;outline-offset:4px;border-radius:5px}',
+    '@media(prefers-reduced-motion:reduce){.visual img{transition:none}}',
+    '</style></head><body><div class="shell">',
+    '<header><a class="brand" href="/">Sirevya</a><a href="/">Volver a la tienda</a></header>',
+    '<main><section class="intro"><p class="eyebrow">SIREVYA · MODA FEMENINA</p>',
+    '<h1>' + escapeHtml(category) + '</h1>',
+    '<p class="summary">Descubre nuestra selección de ' + escapeHtml(category) + '. Explora los productos disponibles y consulta sus detalles en Sirevya.</p>',
+    '<p class="count">' + products.length + ' productos en esta categoría</p></section>',
+    '<ul class="grid">' + cards + '</ul>' + moreMarkup + '</main>',
+    '<footer><a class="back" href="/">Volver a Sirevya</a> · Moda y accesorios para mujer.</footer>',
+    '</div></body></html>',
+  ];
+  return html.join('\n');
+}
+
 function jsonForScript(value) {
   return JSON.stringify(value)
     .replace(/</g, '\\u003c')
@@ -201,8 +344,11 @@ export function renderProductPage(rawProduct) {
       },
     }),
   };
+  const categoryRoute = product.category ? safeCategoryPath(product.category) : null;
   const categoryMarkup = product.category
-    ? `<p class="category">${escapeHtml(product.category)}</p>`
+    ? (categoryRoute
+      ? `<p class="category"><a href="${escapeHtml(categoryRoute)}">${escapeHtml(product.category)}</a></p>`
+      : `<p class="category">${escapeHtml(product.category)}</p>`)
     : '';
   const codeMarkup = product.code
     ? `<p class="code">Referencia: ${escapeHtml(product.code)}</p>`
@@ -236,7 +382,7 @@ ${priceMeta}
 <meta name="twitter:description" content="${escapeHtml(description)}">
 <script type="application/ld+json">${jsonForScript(schema)}</script>
 <style>
-:root{color-scheme:light;--ink:#1d1b1b;--muted:#6f6763;--wine:#7b1730;--gold:#c7a56b;--paper:#fffdf9;--line:#e8e1d9}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}.shell{max-width:1080px;margin:0 auto;padding:22px}.top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0 18px}.brand{font-family:Georgia,serif;font-size:27px;font-style:italic;font-weight:700;color:var(--wine);text-decoration:none}.top a:last-child{color:var(--wine);font-weight:700;text-decoration:none}.product{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.85fr);gap:clamp(24px,5vw,64px);align-items:center;padding:clamp(24px,6vw,70px) 0}.visual{min-height:320px;border-radius:22px;background:#f4efe9;display:grid;place-items:center;overflow:hidden}.product-image{display:block;width:100%;height:auto;max-height:680px;object-fit:contain}.image-placeholder{padding:50px 20px;color:var(--wine);font:italic 32px Georgia,serif}.category{color:var(--wine);font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.title{margin:8px 0 14px;font:700 clamp(32px,5vw,52px)/1.1 Georgia,serif}.description{color:#413b38;white-space:pre-line}.code{color:var(--muted);font-size:13px}.price{margin:20px 0;color:var(--wine);font-size:25px;font-weight:800}.price-note{margin:20px 0;color:var(--muted)}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}.button{display:inline-flex;justify-content:center;align-items:center;min-height:48px;padding:12px 20px;border:1px solid var(--wine);border-radius:12px;background:var(--wine);color:#fff;text-decoration:none;font-weight:800}.button.secondary{background:transparent;color:var(--wine)}.note{color:var(--muted);font-size:13px;margin-top:18px}.foot{border-top:1px solid var(--line);padding:18px 0 8px;color:var(--muted);font-size:13px}.foot a{color:var(--wine)}@media(max-width:700px){.shell{padding:14px}.product{grid-template-columns:1fr;gap:20px;padding:24px 0}.visual{min-height:240px}.title{font-size:34px}.actions{display:grid}.button{width:100%}}
+:root{color-scheme:light;--ink:#2b2830;--muted:#756a70;--wine:#7b1730;--blush:#f8eef1;--paper:#fffafb;--line:#eee3e7}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}.shell{max-width:1080px;margin:0 auto;padding:22px}.top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0 18px}.brand{font-family:Georgia,serif;font-size:27px;font-style:italic;font-weight:700;color:var(--wine);text-decoration:none}.top a:last-child{color:var(--wine);font-weight:700;text-decoration:none}.product{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.85fr);gap:clamp(24px,5vw,64px);align-items:center;padding:clamp(24px,6vw,70px) 0}.visual{min-height:320px;border-radius:22px;background:var(--blush);display:grid;place-items:center;overflow:hidden}.product-image{display:block;width:100%;height:auto;max-height:680px;object-fit:contain}.image-placeholder{padding:50px 20px;color:var(--wine);font:italic 32px Georgia,serif}.category{color:var(--wine);font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.category a{color:inherit;text-decoration:underline;text-decoration-color:#d9b4bf;text-underline-offset:4px}.category a:hover{text-decoration-color:var(--wine)}.title{margin:8px 0 14px;font:700 clamp(32px,5vw,52px)/1.1 Georgia,serif}.description{color:#413b38;white-space:pre-line}.code{color:var(--muted);font-size:13px}.price{margin:20px 0;color:var(--wine);font-size:25px;font-weight:800}.price-note{margin:20px 0;color:var(--muted)}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}.button{display:inline-flex;justify-content:center;align-items:center;min-height:48px;padding:12px 20px;border:1px solid var(--wine);border-radius:12px;background:var(--wine);color:#fff;text-decoration:none;font-weight:800}.button.secondary{background:transparent;color:var(--wine)}.note{color:var(--muted);font-size:13px;margin-top:18px}.foot{border-top:1px solid var(--line);padding:18px 0 8px;color:var(--muted);font-size:13px}.foot a{color:var(--wine)}.top a:focus-visible,.category a:focus-visible,.button:focus-visible,.foot a:focus-visible{outline:3px solid #b85b78;outline-offset:4px;border-radius:5px}@media(max-width:700px){.shell{padding:14px}.product{grid-template-columns:1fr;gap:20px;padding:24px 0}.visual{min-height:240px}.title{font-size:34px}.actions{display:grid}.button{width:100%}}
 </style>
 </head>
 <body>
@@ -269,7 +415,7 @@ function escapeXml(value) {
   return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }
 
-export function mergeSitemap(staticSitemap, productUrls) {
+export function mergeSitemap(staticSitemap, productUrls, categoryUrls = []) {
   const staticUrls = [];
   for (const match of String(staticSitemap).matchAll(/<loc>\s*([^<]+)\s*<\/loc>/gi)) {
     let url;
@@ -292,8 +438,17 @@ export function mergeSitemap(staticSitemap, productUrls) {
     }
     if (!urls.includes(parsed.href)) urls.push(parsed.href);
   }
+  for (const categoryUrl of [...categoryUrls].sort()) {
+    const parsed = new URL(categoryUrl);
+    if (parsed.origin !== SITE_ORIGIN || !/^\/categorias\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(parsed.pathname) || parsed.search || parsed.hash) {
+      throw new Error('Se rechazó una ruta de categoría fuera del formato canónico.');
+    }
+    if (!urls.includes(parsed.href)) urls.push(parsed.href);
+  }
   if (urls.length > MAX_SITEMAP_URLS) throw new Error('El sitemap supera el límite de 50.000 URLs.');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(url => `  <url><loc>${escapeXml(url)}</loc></url>`).join('\n')}\n</urlset>\n`;
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + urls.map(url => '  <url><loc>' + escapeXml(url) + '</loc></url>').join('\n')
+    + '\n</urlset>\n';
 }
 
 export function readPublicSupabaseConfig(indexHtml) {
@@ -316,22 +471,20 @@ export function readPublicSupabaseConfig(indexHtml) {
 }
 
 export async function fetchPublicCatalog({ url, anonKey, fetchImpl = fetch, pageSize = PAGE_SIZE, maxRows = MAX_ROWS }) {
-  const endpoint = `${String(url).replace(/\/+$/, '')}/rest/v1/rpc/get_public_catalog`;
+  const endpoint = `${String(url).replace(/\/+$/, '')}/rest/v1/rpc/${PUBLIC_CATALOG_RPC}`;
   const rows = [];
   let offset = 0;
   while (offset < maxRows) {
     const response = await fetchImpl(endpoint, {
-      method: 'POST',
+      method: 'GET',
       redirect: 'error',
       headers: {
         apikey: anonKey,
         authorization: `Bearer ${anonKey}`,
-        'content-type': 'application/json',
         'range-unit': 'items',
         range: `${offset}-${offset + pageSize - 1}`,
         prefer: 'count=exact',
       },
-      body: '{}',
       ...(typeof AbortSignal?.timeout === 'function' ? { signal: AbortSignal.timeout(20000) } : {}),
     });
     if (!response.ok) throw new Error(`No se pudo leer el catálogo público (HTTP ${response.status}).`);
@@ -394,7 +547,7 @@ export async function buildSite({ root = REPO_ROOT, outDir, products }) {
   if (!outDir) throw new Error('Indica un directorio de salida vacío.');
   const resolvedRoot = path.resolve(root);
   const resolvedOut = path.resolve(outDir);
-  if (resolvedOut === resolvedRoot || resolvedRoot.startsWith(`${resolvedOut}${path.sep}`)) {
+  if (resolvedOut === resolvedRoot || resolvedRoot.startsWith(resolvedOut + path.sep)) {
     throw new Error('El directorio de salida no puede ser la raíz del repositorio ni contenerla.');
   }
   await fs.mkdir(resolvedOut, { recursive: true });
@@ -409,23 +562,58 @@ export async function buildSite({ root = REPO_ROOT, outDir, products }) {
     ids.add(product.id);
   }
 
-	await copyStaticFiles(resolvedRoot, resolvedOut);
-	const urls = [];
-	for (let index = 0; index < normalized.length; index += 1) {
-	  const product = normalized[index];
-	  const route = productPath(product);
-	  const pagePath = path.join(resolvedOut, route.slice(1), 'index.html');
-	  await fs.mkdir(path.dirname(pagePath), { recursive: true });
-	  await fs.writeFile(pagePath, renderProductPage(products[index]), 'utf8');
-	  urls.push(new URL(route, SITE_ORIGIN).href);
-	}
+  await copyStaticFiles(resolvedRoot, resolvedOut);
+  const urls = [];
+  for (let index = 0; index < normalized.length; index += 1) {
+    const product = normalized[index];
+    const route = productPath(product);
+    const pagePath = path.join(resolvedOut, route.slice(1), 'index.html');
+    await fs.mkdir(path.dirname(pagePath), { recursive: true });
+    await fs.writeFile(pagePath, renderProductPage(products[index]), 'utf8');
+    urls.push(new URL(route, SITE_ORIGIN).href);
+  }
+
+  const categoryGroups = new Map();
+  for (const product of products) {
+    const normalizedProduct = normalizeProduct(product);
+    if (!normalizedProduct.category) continue;
+    const key = categoryKey(normalizedProduct.category);
+    if (!categoryGroups.has(key)) categoryGroups.set(key, { name: normalizedProduct.category, products: [] });
+    categoryGroups.get(key).products.push(product);
+  }
+
+  const categorySlugs = new Map();
+  const categoryUrls = [];
+  let skippedCategoryCount = 0;
+  for (const group of categoryGroups.values()) {
+    const route = safeCategoryPath(group.name);
+    if (!route) {
+      skippedCategoryCount += 1;
+      continue;
+    }
+    const key = categoryKey(group.name);
+    const priorKey = categorySlugs.get(route);
+    if (priorKey && priorKey !== key) {
+      throw new Error('Dos categorías públicas producen la misma ruta canónica: ' + group.name + '.');
+    }
+    categorySlugs.set(route, key);
+    const pagePath = path.join(resolvedOut, route.slice(1), 'index.html');
+    await fs.mkdir(path.dirname(pagePath), { recursive: true });
+    await fs.writeFile(pagePath, renderCategoryPage(group.name, group.products), 'utf8');
+    categoryUrls.push(new URL(route, SITE_ORIGIN).href);
+  }
 
   const originalSitemap = await fs.readFile(path.join(resolvedRoot, 'sitemap.xml'), 'utf8');
-  const sitemap = mergeSitemap(originalSitemap, urls);
+  const sitemap = mergeSitemap(originalSitemap, urls, categoryUrls);
   await fs.writeFile(path.join(resolvedOut, 'sitemap.xml'), sitemap, 'utf8');
-  return { productCount: normalized.length, sitemapUrlCount: [...sitemap.matchAll(/<loc>/g)].length, outDir: resolvedOut };
+  return {
+    productCount: normalized.length,
+    categoryCount: categoryUrls.length,
+    skippedCategoryCount,
+    sitemapUrlCount: [...sitemap.matchAll(/<loc>/g)].length,
+    outDir: resolvedOut,
+  };
 }
-
 function parseArgs(argv) {
   const options = {};
   for (let index = 0; index < argv.length; index += 1) {

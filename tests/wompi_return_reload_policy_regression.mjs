@@ -82,7 +82,22 @@ assert.match(html, /status==='APPROVED'\?'Wompi confirmó el pago anterior/);
 assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions{display:grid!important;grid-template-columns:1fr!important}'), 'El botón de verificación debe mostrarse dentro de checkoutGrid y vencer la regla que oculta sus hijos');
 assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions .checkoutCancel{display:none!important}'));
 assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions #checkoutConfirmBtn{display:block!important;width:100%!important}'), 'El botón Verificar pago anterior debe permanecer visible tras escribir el teléfono');
-assert.match(pageshow, /event\.persisted&&!!getActiveReservationReference\(\)/);
+const returnedFromHostedCheckoutExpression = pageshow.match(/const returnedFromHostedCheckout=([^;]+);/)?.[1] ?? '';
+assert.ok(returnedFromHostedCheckoutExpression, 'Debe existir una condición explícita para detectar el retorno BFCache');
+assert.match(extractFunction(html, 'closeCheckout'), /checkoutCart=null/, 'El cierre previo al redirect limpia checkoutCart');
+const bfcacheContext = vm.createContext({
+  event: { persisted: true },
+  getActiveReservationReference: () => reference,
+  latestRecoverableWompiRequest: () => ({ requestId, reference, attemptReference, status: 'published' }),
+  WOMPI_RETURN_TRANSACTION_ID_PATTERN: /^[A-Za-z0-9_-]{1,128}$/,
+  checkoutCart: null,
+});
+vm.runInContext(extractFunction(html, 'isVerifiableWompiReturnRecord'), bfcacheContext);
+assert.equal(vm.runInContext(returnedFromHostedCheckoutExpression, bfcacheContext), true,
+  'Un retorno BFCache con solicitud publicada debe recuperarse aunque closeCheckout haya limpiado checkoutCart');
+bfcacheContext.event.persisted = false;
+assert.equal(vm.runInContext(returnedFromHostedCheckoutExpression, bfcacheContext), false,
+  'La recuperación automática BFCache no debe activarse en una carga normal');
 assert.equal((pageshow.match(/recoverWompiCheckoutState\(\)/g) || []).length, 1);
 assert.match(html, /render\(\);if\(wompiReturnRecoveryPending\)void recoverWompiCheckoutState\(\{readOnly:wompiRecoveryState\.readOnly===true\}\);/);
 const deferredLoadGuard = html.match(/if\(!catalogInitialLoadComplete\)\{\s*wompiRecoveryState=\{status:'checking',reference:record\.reference,requestId:record\.requestId,attemptReference:String\(record\.attemptReference\|\|''\),readOnly:options\.readOnly===true\};\s*wompiReturnRecoveryPending=true;resetWompiButton\(\);return null;\s*\}/)?.[0] ?? '';
@@ -108,9 +123,10 @@ assert.ok(html.includes('.checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>lab
 assert.match(html, /No necesitas completar otro pedido ni realizar otro pago/);
 const notReplayableMessage = sandboxEdge.match(/code === "WOMPI_REQUEST_NOT_REPLAYABLE"\s*\?\s*"([^"]+)"/)?.[1] ?? '';
 assert.ok(notReplayableMessage, 'Sandbox debe conservar un mensaje específico para el bloqueo de replay');
-assert.match(notReplayableMessage, /solicitud publicada no cumple los criterios de reanudación segura/);
+assert.match(notReplayableMessage, /solicitud anterior se conserva en el ledger/);
 assert.doesNotMatch(notReplayableMessage, /Wompi exige transaction_id|no documenta una búsqueda por reference/i, 'el RPC puede devolver este código aunque ya haya un transaction_id o por otras condiciones seguras');
-assert.match(notReplayableMessage, /No se emitió otra sesión ni se modificaron el pedido o la reserva/);
+assert.match(notReplayableMessage, /sin evidencia verificable de un checkout activo/);
+assert.match(notReplayableMessage, /No se abrirá otra sesión ni se borrará el registro/);
 assert.match(html, /#toast\{z-index:10000!important\}/, 'Los avisos deben quedar por encima del modal de checkout');
 assert.match(html, /classList\.remove\('open','wompiRecoveryPhoneOnly'\)/, 'Cerrar la recuperación debe limpiar el modo especial');
 assert.match(html, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);

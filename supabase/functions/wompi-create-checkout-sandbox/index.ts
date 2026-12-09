@@ -1312,7 +1312,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         : code === "WOMPI_REQUEST_CANCELLED"
             ? "La solicitud anterior fue cancelada; confirma nuevamente para continuar con una referencia segura."
             : code === "WOMPI_REQUEST_NOT_REPLAYABLE"
-              ? "La solicitud publicada no cumple los criterios de reanudación segura. No se emitió otra sesión ni se modificaron el pedido o la reserva; verifica el estado mediante el retorno o la conciliación existente antes de continuar."
+              ? "La solicitud anterior se conserva en el ledger, pero no se puede reutilizar automáticamente sin evidencia verificable de un checkout activo. No se abrirá otra sesión ni se borrará el registro; revisa su estado antes de continuar."
               : "No se pudo validar la continuidad de este checkout. No se creó otro pedido ni se inició un pago." }, 409);
     }
     const requestState = String(requestStart.result.request_state ?? "started");

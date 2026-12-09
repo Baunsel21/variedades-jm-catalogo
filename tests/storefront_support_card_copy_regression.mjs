@@ -9,7 +9,7 @@ assert.match(card, /<h3>Tu compra, con acompañamiento<\/h3>/);
 assert.match(card, /disponibilidad, tallas, colores, envíos y opciones de pago antes de confirmar tu pedido/);
 assert.match(card, /Consultar por WhatsApp/);
 assert.doesNotMatch(card, /<h3>Atención personalizada<\/h3>|ESTAMOS PARA AYUDARTE/);
-const whatsappHref = card.match(/<a class="detailPersonalizedLink" href="([^"]+)"/)?.[1] ?? '';
+const whatsappHref = card.match(/<a\b(?=[^>]*class="[^"]*\bdetailPersonalizedLink\b[^"]*")(?=[^>]*href="([^"]+)")[^>]*>/)?.[1] ?? '';
 assert.equal(whatsappHref, 'https://wa.me/573025469983?text=Hola%2C%20necesito%20asesor%C3%ADa%20sobre%20un%20producto%20de%20Sirevya.',
   'Se conserva exactamente el destino autorizado de atención.');
 assert.match(card, /rel="noopener noreferrer"/);

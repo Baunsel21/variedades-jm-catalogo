@@ -460,7 +460,12 @@
     const region = node('homepageFeaturedCategories');
     const grid = node('homepageCategoryTiles');
     if (!region || !grid) return;
-    const categories = homepageConfig.categories.filter((category) => category.active === true && category.is_featured === true && String(category.category_name ?? '').trim() && String(category.display_name ?? '').trim());
+    const categoryKey = (value) => String(value ?? '').trim().normalize('NFC').toLocaleLowerCase('es-CO');
+    const commercialCategoryNames = new Set((Array.isArray(productos) ? productos : [])
+      .filter(isCommercialHomepageProduct)
+      .map((product) => categoryKey(product?.category))
+      .filter(Boolean));
+    const categories = homepageConfig.categories.filter((category) => category.active === true && category.is_featured === true && String(category.category_name ?? '').trim() && String(category.display_name ?? '').trim() && commercialCategoryNames.has(categoryKey(category.category_name)));
     const signature = JSON.stringify(categories.map((category) => [category.category_id, category.category_name, category.display_name, category.image_url, category.alt_text, category.sort_order]));
     if (signature === categorySignature) return;
     categorySignature = signature;
@@ -509,8 +514,7 @@
     const price = typeof productPublicPriceMarkup === 'function' ? productPublicPriceMarkup(product) : '';
     const badges = typeof productCommercialBadgeMarkup === 'function' ? productCommercialBadgeMarkup(product) : '';
     const stock = typeof productStockTotal === 'function' ? productStockTotal(product) : 0;
-    const favorite = typeof isCatalogFavorite === 'function' ? isCatalogFavorite(product?.id) : false;
-    return { id: String(product?.id ?? ''), name, image, price, badges, stock, favorite };
+    return { id: String(product?.id ?? ''), name, image, price, badges, stock };
   }
 
   function sectionCardMarkup(product) {
@@ -518,9 +522,7 @@
     const media = data.image
       ? `<img src="${html(data.image)}" alt="${html(data.name)}" data-homepage-fallback="product" loading="lazy" decoding="async">`
       : `<span class="homepage-product-no-image" role="img" aria-label="Fotografía pendiente: ${html(data.name)}">Imagen pendiente</span>`;
-    const favoriteAction = data.favorite ? 'Quitar' : 'Añadir';
-    const favoriteVerb = data.favorite ? 'de' : 'a';
-    return `<article class="homepage-product-card"><button type="button" class="homepage-product-open" data-home-product-id="${html(data.id)}" aria-label="Ver detalles de ${html(data.name)}"><span class="homepage-product-media">${media}</span><span class="homepage-product-name">${html(data.name)}</span>${data.badges}<span class="homepage-product-price">${data.price}</span></button><button type="button" class="homepage-favorite-button" data-favorite-id="${html(data.id)}" aria-pressed="${data.favorite ? 'true' : 'false'}" aria-label="${favoriteAction} ${html(data.name)} ${favoriteVerb} favoritos" onclick="toggleCatalogFavorite(event,this)"><span aria-hidden="true">${data.favorite ? '♥' : '♡'}</span></button></article>`;
+    return `<article class="homepage-product-card"><button type="button" class="homepage-product-open" data-home-product-id="${html(data.id)}" aria-label="Ver detalles de ${html(data.name)}"><span class="homepage-product-media">${media}</span><span class="homepage-product-name">${html(data.name)}</span>${data.badges}<span class="homepage-product-price">${data.price}</span></button></article>`;
   }
 
   function renderEditorialSections() {
@@ -676,6 +678,10 @@
     renderEditorialSections();
     const root = node('storefrontHomepage');
     if (root) root.hidden = !!node('homepageBannerRegion')?.hidden && !!node('homepageFeaturedCategories')?.hidden && !!node('homepageEditorialSections')?.hidden;
+    window.setSirevyaOfficialHomepageVisibility?.({
+      hero: !node('homepageBannerRegion')?.hidden,
+      categories: !node('homepageFeaturedCategories')?.hidden
+    });
   }
 
   function hideHomepage() {
@@ -685,6 +691,7 @@
       const item = node(id);
       if (item) item.hidden = true;
     });
+    window.setSirevyaOfficialHomepageVisibility?.({ hero: false, categories: false });
   }
 
   function isSandboxStorefrontPage() {

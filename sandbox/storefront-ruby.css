@@ -151,25 +151,6 @@ body,
   background: var(--sirevya-ruby) !important;
 }
 
-/* Preserve the favorite control as an icon affordance, not a purchase CTA. */
-#grid .productFavoriteButton,
-.homepage-favorite-button,
-.productFavoriteButton,
-.favoritesFilterButton {
-  border-color: var(--sirevya-line) !important;
-  background: #ffffff !important;
-  color: var(--sirevya-ruby) !important;
-}
-
-#grid .productFavoriteButton[aria-pressed="true"],
-.homepage-favorite-button[aria-pressed="true"],
-.productFavoriteButton[aria-pressed="true"],
-.favoritesFilterButton[aria-pressed="true"] {
-  border-color: var(--sirevya-ruby) !important;
-  background: var(--sirevya-ruby) !important;
-  color: #ffffff !important;
-}
-
 /* Keep WhatsApp recognizable and separate from the boutique action palette. */
 .waHelpFloat {
   border-color: transparent !important;
@@ -201,7 +182,7 @@ body,
   display: none !important;
 }
 
-/* Product cards: the catalog shows name, price and favorite action, not the internal reference. */
+/* Product cards show the public name and price, not the internal reference. */
 #grid .card .productReference {
   display: none !important;
 }
@@ -420,7 +401,7 @@ select {
   color: var(--sirevya-ruby) !important;
 }
 
-/* Catalog cards show the product name, public price and favorite heart — never the internal SKU reference. */
+/* Catalog cards show the product name and public price, never the internal SKU reference. */
 #grid .card .productReference { display: none !important; }
 
 
