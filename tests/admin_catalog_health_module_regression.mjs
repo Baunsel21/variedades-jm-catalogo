@@ -135,6 +135,29 @@ const cyclicImageReport = api.analyze([{
 assert.equal(cyclicImageReport.counts.missing_image, 1,
   'cyclic image metadata must not recurse indefinitely or abort the catalog audit');
 
+const coercedNumericTypes = api.analyze([
+  { id: 'bool-price', name: 'Precio booleano', code: 'NUM-01', sale_price: true,
+    category: 'TEST', image_url: '/media/a.webp', quantity: 1 },
+  { id: 'array-price', name: 'Precio arreglo', code: 'NUM-02', sale_price: [50000],
+    category: 'TEST', image_url: '/media/b.webp', quantity: 1 },
+  { id: 'object-price', name: 'Precio objeto', code: 'NUM-03', sale_price: { amount: 50000 },
+    category: 'TEST', image_url: '/media/c.webp', quantity: 1 },
+  { id: 'bool-stock', name: 'Stock booleano', code: 'NUM-04', sale_price: 50000,
+    category: 'TEST', image_url: '/media/d.webp', quantity: true },
+  { id: 'bool-variant', name: 'Variante con stock booleano', code: 'NUM-05', sale_price: 50000,
+    category: 'TEST', image_url: '/media/e.webp', variants: [{ stock: true }] },
+  { id: 'numeric-string', name: 'Cadena numérica válida', code: 'NUM-06', sale_price: '50000',
+    category: 'TEST', image_url: '/media/f.webp', quantity: '4' }
+]);
+assert.equal(coercedNumericTypes.counts.invalid_price, 3,
+  'boolean, array and object prices must not be implicitly converted to valid COP values');
+assert.equal(coercedNumericTypes.unknownStock, 2,
+  'boolean product or variant stock must be treated as unknown, not as one unit');
+assert.equal(coercedNumericTypes.inStock, 4,
+  'only the four products with trustworthy integer stock count as in stock');
+assert.equal(coercedNumericTypes.healthy, 1,
+  'a numeric-string COP price and integer stock remain valid');
+
 const malformed = api.analyze([{ id: 'z' }], {
   getName: () => { throw new Error('bad product name'); },
   getCode: () => { throw new Error('bad product code'); },
