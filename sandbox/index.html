@@ -5165,7 +5165,14 @@ function renderCart(){
   discountLine.innerHTML=priced.discountTotal>0?`<div style="display:flex;justify-content:space-between;gap:12px"><span>Subtotal: ${money(priced.originalSubtotal)}</span><strong>Descuentos: −${money(priced.discountTotal)}</strong></div><div style="margin-top:3px">${priced.applied.map(row=>`${esc(row.title)}: −${money(row.discount)}`).join(' · ')}</div>`:'';
  }
  updateCartShippingProgress(total);
- items.innerHTML=priced.lines.map(line=>{const x=line.item,i=line.index,p=line.product;const img=p?productImages(p)[0]:'';const discountMeta=line.lineDiscount>0?` · Ahorro ${money(line.lineDiscount)}`:'';return `<div class="cartItem">${img?`<img class="cartThumb" src="${esc(img)}" alt="${esc(x.name)}" loading="lazy" decoding="async">`:''}<div class="cartItemInfo"><div class="cartName">${esc(x.name)}</div><div class="cartMeta">${esc(x.code||p?.code||'')}${x.size?' • Talla '+esc(x.size):''}${x.color?' • '+esc(x.color):''} • ${x.qty} × ${line.promotionActive?`<del>${money(line.unitPrice)}</del> ${money(line.promoUnitPrice)}`:money(line.unitPrice)}${discountMeta}</div></div><div class="cartActions"><button type="button" aria-label="Disminuir cantidad" onclick="changeCart(${i},-1)">−</button><b>${x.qty}</b><button type="button" aria-label="Aumentar cantidad" onclick="changeCart(${i},1)">+</button><button type="button" class="cartRemove" aria-label="Eliminar producto" onclick="removeCart(${i})">×</button></div></div>`}).join('');
+ items.innerHTML=priced.lines.map(line=>{
+  const x=line.item,i=line.index,p=line.product;
+  const img=p?productImages(p)[0]:'';
+  const discountMeta=line.lineDiscount>0?` · Ahorro ${money(line.lineDiscount)}`:'';
+  const noMoreStock=!Number.isFinite(Number(x.max))||Number(x.max)<=0||Number(x.qty)>=Number(x.max);
+  const increaseAttrs=noMoreStock?'disabled aria-disabled="true" title="No hay más unidades disponibles"':'';
+  return `<div class="cartItem">${img?`<img class="cartThumb" src="${esc(img)}" alt="${esc(x.name)}" loading="lazy" decoding="async">`:''}<div class="cartItemInfo"><div class="cartName">${esc(x.name)}</div><div class="cartMeta">${esc(x.code||p?.code||'')}${x.size?' • Talla '+esc(x.size):''}${x.color?' • '+esc(x.color):''} • ${x.qty} × ${line.promotionActive?`<del>${money(line.unitPrice)}</del> ${money(line.promoUnitPrice)}`:money(line.unitPrice)}${discountMeta}</div></div><div class="cartActions"><button type="button" aria-label="Disminuir cantidad" onclick="changeCart(${i},-1)">−</button><b>${x.qty}</b><button type="button" aria-label="Aumentar cantidad" ${increaseAttrs} onclick="changeCart(${i},1)">+</button><button type="button" class="cartRemove" aria-label="Eliminar producto" onclick="removeCart(${i})">×</button></div></div>`
+ }).join('');
 }
 function sendCart(){
  if(!cart.length)return;

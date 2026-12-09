@@ -13,10 +13,12 @@ const renderNotice = extract('renderCartRestoreNotice');
 const renderCart = extract('renderCart');
 const addToCartSource = sandboxHtml.match(/^function addToCart\(p,event\)\{[\s\S]*?^\}/m)?.[0] ?? '';
 const changeCartSource = sandboxHtml.match(/^function changeCart\(i,d\)\{[\s\S]*?^\}/m)?.[0] ?? '';
+const sandboxRenderCart = sandboxHtml.match(/^function renderCart\(\)\{[\s\S]*?^\}/m)?.[0] ?? '';
 assert.ok(reconcile, 'La rutina de reconciliación local está declarada.');
 assert.ok(renderNotice, 'El aviso accesible del carrito restaurado está declarado.');
 assert.ok(addToCartSource, 'El manejador Añadir al carrito Sandbox está declarado.');
 assert.ok(changeCartSource, 'El manejador de cantidades del carrito Sandbox está declarado.');
+assert.ok(sandboxRenderCart, 'El renderer del carrito Sandbox está declarado.');
 assert.ok(renderCart.includes('renderCartRestoreNotice()'), 'El aviso se actualiza al renderizar el carrito.');
 assert.doesNotMatch(reconcile, /\bsb\.rpc|\bfetch\s*\(|reserve_order_inventory|attach_inventory_reservation|release_inventory_reservation/, 'La reconciliación no llama backend ni muta reservas.');
 
@@ -93,6 +95,34 @@ function runAddToCart(cart, product) {
   return JSON.parse(result);
 }
 
+function renderCartItem(cartItem) {
+  const elements = {
+    cartBar: { classList: { add() {}, remove() {} }, setAttribute() {} },
+    cartItems: { innerHTML: '' }, cartSummary: { textContent: '' },
+    cartDrawerTotal: { textContent: '' }, cartDiscountLine: { hidden: false, innerHTML: '' },
+  };
+  const context = {
+    __cart: [structuredClone(cartItem)], elements,
+    updateCartBadge() {}, renderCartRestoreNotice() {}, updateCartShippingProgress() {},
+    calculateStorefrontComboPricing(items) {
+      const item = items[0], price = Number(item.price) || 0;
+      return {
+        lines: [{ item, index: 0, product: null, lineDiscount: 0, unitPrice: price, promoUnitPrice: price, promotionActive: false }],
+        subtotal: price, originalSubtotal: price, discountTotal: 0, applied: [],
+      };
+    },
+    money: value => String(value), esc: value => String(value ?? ''),
+    document: { body: { style: { overflow: '' } } },
+    $: id => elements[id] ?? null,
+  };
+  return vm.runInNewContext(`
+    let cart=__cart,cartOpen=false;
+    ${sandboxRenderCart}
+    renderCart();
+    elements.cartItems.innerHTML;
+  `, context);
+}
+
 const unavailableIncrease = runCartChange([{ id: 'gone-test', qty: 1, max: 0 }], 0, 1);
 assert.equal(unavailableIncrease.cart[0].qty, 1,
   'an unavailable restored item must not be clamped to zero by its increase button');
@@ -136,6 +166,21 @@ assert.equal(addBelowLimit.cart[0].qty, 2);
 assert.equal(addBelowLimit.writes, 1);
 assert.equal(addBelowLimit.renders, 1);
 assert.match(addBelowLimit.toasts[0], /Producto añadido al carrito/);
+
+const outOfStockMarkup = renderCartItem({ id: 'gone-test', name: 'Agotado', price: 9000, qty: 1, max: 0 });
+const outOfStockPlus = outOfStockMarkup.match(/<button type="button" aria-label="Aumentar cantidad"[^>]*>/)?.[0] ?? '';
+const outOfStockMinus = outOfStockMarkup.match(/<button type="button" aria-label="Disminuir cantidad"[^>]*>/)?.[0] ?? '';
+assert.match(outOfStockPlus, /\bdisabled\b/, 'the + control is disabled for a restored item with max=0');
+assert.match(outOfStockPlus, /aria-disabled="true"/);
+assert.doesNotMatch(outOfStockMinus, /\bdisabled\b/, 'the − control remains available to remove the unavailable item');
+
+const availableMarkup = renderCartItem({ id: 'stock-test', name: 'Disponible', price: 9000, qty: 1, max: 2 });
+const availablePlus = availableMarkup.match(/<button type="button" aria-label="Aumentar cantidad"[^>]*>/)?.[0] ?? '';
+assert.doesNotMatch(availablePlus, /\bdisabled\b/, 'the + control remains enabled below the stock limit');
+
+const cappedMarkup = renderCartItem({ id: 'stock-test', name: 'Límite', price: 9000, qty: 2, max: 2 });
+const cappedPlus = cappedMarkup.match(/<button type="button" aria-label="Aumentar cantidad"[^>]*>/)?.[0] ?? '';
+assert.match(cappedPlus, /\bdisabled\b/, 'the + control is disabled when quantity reaches max');
 
 const changed = runScenario({
   cart: [{ id: 'sku-test', name: 'Nombre anterior', code: 'SKU-TEST', price: 10000, qty: 3, max: 5, color: 'Azul', size: 'M' }],
