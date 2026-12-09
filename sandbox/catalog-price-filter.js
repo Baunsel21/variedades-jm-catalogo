@@ -46,6 +46,7 @@
     }
 
     function setRange(value = {}) {
+      if (!value || typeof value !== 'object') value = {};
       minimum = parseBound(value.min);
       maximum = parseBound(value.max);
       valid = !Number.isNaN(minimum) && !Number.isNaN(maximum)
