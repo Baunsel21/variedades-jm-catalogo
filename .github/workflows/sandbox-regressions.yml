@@ -37,6 +37,7 @@ on:
       - 'sirevya-official-finish.css'
       - 'sirevya-official-homepage.js'
       - 'tests/admin_product_gallery_webp_regression.mjs'
+      - 'tests/admin_product_image_removal_regression.mjs'
       - 'tests/official_sirevya_finish_regression.mjs'
       - 'tests/storefront_no_product_favorites_regression.mjs'
       - 'tests/sandbox_browser_storage_namespace_regression.mjs'
@@ -51,7 +52,9 @@ on:
       - 'tests/private_sandbox_admin_integration_regression.mjs'
       - 'tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs'
       - 'tests/private_sandbox_admin_gallery_order_mock_regression.mjs'
-      - 'scripts/private_sandbox_admin_gallery_order_patch.mjs'
+      - 'tests/private_sandbox_admin_image_removal_rollback_mock_regression.mjs'
+      - 'tests/private_sandbox_admin_closeout_patch_integration_regression.mjs'
+      - 'scripts/private_sandbox_admin_*_patch.mjs'
       - 'tests/sandbox_commerce_integration_regression.mjs'
       - 'tests/sandbox_preview_build_regression.mjs'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
@@ -148,6 +151,7 @@ on:
       - 'sirevya-official-finish.css'
       - 'sirevya-official-homepage.js'
       - 'tests/admin_product_gallery_webp_regression.mjs'
+      - 'tests/admin_product_image_removal_regression.mjs'
       - 'tests/official_sirevya_finish_regression.mjs'
       - 'tests/storefront_no_product_favorites_regression.mjs'
       - 'tests/sandbox_browser_storage_namespace_regression.mjs'
@@ -162,7 +166,9 @@ on:
       - 'tests/private_sandbox_admin_integration_regression.mjs'
       - 'tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs'
       - 'tests/private_sandbox_admin_gallery_order_mock_regression.mjs'
-      - 'scripts/private_sandbox_admin_gallery_order_patch.mjs'
+      - 'tests/private_sandbox_admin_image_removal_rollback_mock_regression.mjs'
+      - 'tests/private_sandbox_admin_closeout_patch_integration_regression.mjs'
+      - 'scripts/private_sandbox_admin_*_patch.mjs'
       - 'tests/sandbox_commerce_integration_regression.mjs'
       - 'tests/sandbox_preview_build_regression.mjs'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
@@ -324,6 +330,7 @@ jobs:
           node tests/storefront_no_product_favorites_regression.mjs
           node tests/official_sirevya_finish_regression.mjs
           node tests/admin_product_gallery_webp_regression.mjs
+          node tests/admin_product_image_removal_regression.mjs
           node tests/sandbox_browser_storage_namespace_regression.mjs
       - name: Private Sandbox admin build and isolation
         run: |
@@ -331,6 +338,8 @@ jobs:
           node tests/private_sandbox_admin_image_health_status_regression.mjs
           node tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs
           node tests/private_sandbox_admin_gallery_order_mock_regression.mjs
+          node tests/private_sandbox_admin_image_removal_rollback_mock_regression.mjs
+          node tests/private_sandbox_admin_closeout_patch_integration_regression.mjs
           SIREVYA_VARIANT_ADMIN_PATH=dist/private-sandbox-admin/admin.html node tests/variant_hex_persistence_regression.mjs
           node tests/private_sandbox_admin_variant_safety_regression.mjs
           node tests/private_sandbox_admin_variant_reassignment_mock_regression.mjs
