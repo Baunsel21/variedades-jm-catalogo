@@ -15,15 +15,16 @@ for (const forbidden of [
   assert.equal(source.includes(forbidden), false);
 }
 
+assert.doesNotMatch(source, /[♥♡]/, 'La tienda pública no debe usar corazones decorativos ni controles de favoritos.');
+assert.doesNotMatch(source, /catalogProductReferenceMarkup|productReference/, 'No debe renderizar referencias técnicas.');
 assert.match(source, /class="catalogCardTitle"><div class="name">/);
-assert.match(source, /money\(p\.sale_price\)/);
-assert.match(source, /renderVariantOptions\(p\)/);
-assert.match(source, /\.productReference\{display:none!important\}/);
+assert.match(source, /money\\(p\\.sale_price\\)/);
+assert.match(source, /renderVariantOptions\\(p\\)/);
 
 const paymentValues = [...source.matchAll(/name="paymentMethod" value="([^"]+)"/g)].map(match => match[1]);
 assert.deepEqual(paymentValues, ['Wompi', 'Contra entrega']);
-assert.match(source, /checkout\.wompi\.co\/p\//, 'El pago en línea debe seguir redirigiendo al checkout alojado de Wompi.');
-assert.match(source, /Elige en Wompi tarjeta, PSE, Nequi, Bancolombia/, 'La tienda debe explicar que el método se elige dentro de Wompi.');
+assert.match(source, /checkout\\.wompi\\.co\\/p\\//);
+assert.match(source, /Elige en Wompi tarjeta, PSE, Nequi, Bancolombia/);
 
 await import('./official_sirevya_finish_regression.mjs');
 
