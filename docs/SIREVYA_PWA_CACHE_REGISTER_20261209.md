@@ -39,3 +39,16 @@ Deployment omitido intencionalmente por ser una PR.
 3. Fusionar como bloque PWA separado.
 4. Publicar por el flujo autorizado.
 5. Verificar desde un dispositivo instalado que el service worker active la versión v2 y reciba los nuevos metadatos PWA.
+
+
+## Hardening adicional de la regresión — 9 de diciembre de 2026
+
+Se amplió `tests/pwa_shell_cache_regression.mjs` para verificar que el Service Worker no intercepte:
+
+- Navegación de checkout en dominios externos de pago.
+- Envíos POST a rutas de checkout.
+- Solicitudes del manifiesto con query string, que deben ir a red y no reutilizar una copia posiblemente obsoleta.
+
+Commit: `8eed72e2be75b7281e42d9cb717eaad7d86da571`.
+
+La suite debe volver a ejecutarse en CI antes de considerar aprobado este complemento actualizado.
