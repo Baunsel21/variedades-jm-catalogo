@@ -614,3 +614,41 @@ No se hizo merge, deploy ni cambio en Producción. `dist/` y `PR177-private-sand
 **PASS:** La actualización documental quedó en el commit `568f69e0dc575a82ff158506bfa28ca3f20db883`. El run [48296207349](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48296207349), ejecutado sobre ese head, terminó SUCCESS en `regressions` (25 s), `telegram-scratch` (22 s) y `wompi-scratch` (28 s).
 
 La comprobación posterior confirmó que #187 sigue OPEN, Draft y CLEAN, con los tres checks exitosos. El árbol está sincronizado con origin; `dist/` y `PR177-private-sandbox-editor-review.md` siguen sin seguimiento y no se añadieron al repositorio.
+
+
+## Comparación actual de PR #182 con la rama de #187 — 9 de diciembre de 2026
+
+La revisión actual de GitHub confirma que #182 continúa OPEN y Draft, con head `732289970042f44c061d09df27b0e9642bc636d8`. Sus cuatro commits son `cf88da8d743308306b598c7f14bc841b7c20f06a`, `4715d272c2e33a6f3e0afbd9e74950af70b693d2`, `b7e6e0452b9ecaeeae1c84f24a7fade15cfe0e54` y `732289970042f44c061d09df27b0e9642bc636d8`.
+
+La rama vigente de #187, `sandbox/sirevya-issue179-closeout-20261209`, ya desciende del head actual de #182: los cuatro SHA son ancestros del tip `73b73f21064a2825acb845edbd19dae71700c6b0`; el merge-base es exactamente `732289970042f44c061d09df27b0e9642bc636d8`; `git rev-list --left-right --count #187...#182` devuelve `30 0`. Por eso no hay cuatro commits faltantes que cherry-pickear: hacerlo duplicaría código y reescribiría trabajo ya integrado. No se alteró el historial.
+
+En esta comprobación #187 sigue OPEN, Draft y CLEAN. El run `48296441094` sobre el head vigente terminó con `regressions`, `wompi-scratch` y `telegram-scratch` en SUCCESS.
+
+
+## Contrato GET del catálogo comercial Sandbox — 9 de diciembre de 2026
+
+### Corrección de la revisión anterior
+
+La sección de la revisión previa que atribuía al catálogo actual la llamada a `cleanup_inventory_reservations()` estaba incompleta. El manifiesto local de historial remoto marca aplicada `20261127133033_separate_inventory_cleanup_maintenance_sandbox.sql`. Una consulta SQL de solo lectura a `xfrxvpzmderenmudegqt` confirmó que el cuerpo instalado de `get_public_catalog()` contiene lecturas `SELECT` y no conserva la llamada al cleanup ni sentencias DML. `get_public_product_commercial_attributes()` está `STABLE` y delega a ese getter. El getter base aún aparece como `VOLATILE`, aunque su cuerpo actual no escribe.
+
+La consulta sólo leyó `pg_proc` y `pg_get_functiondef`; no invocó RPC, no consultó ni alteró filas comerciales y no cambió Producción. La advertencia previa sobre una mutación efectiva del getter queda supersedida. Sigue pendiente habilitar una ruta PostgREST GET explícita y verificable.
+
+### Cambio implementado
+
+**IMPLEMENTADA Y PROBADA:** se creó la migración Sandbox `20261209073800_sandbox_catalog_readonly_get_contract.sql`. Antes de cambiar la volatilidad, rechaza el despliegue si encuentra cleanup, DML, SQL dinámico, `CALL` o `PERFORM` en el getter instalado. Marca el getter verificado como `STABLE` y crea `get_public_catalog_readonly()` con la misma forma de diez columnas. Su `search_path` es fijo; sólo `anon` y `authenticated` reciben `EXECUTE`, no `PUBLIC` ni `service_role`.
+
+**IMPLEMENTADA Y PROBADA:** `sandbox/index.html` llama la nueva RPC y los atributos comerciales en modo GET para carga inicial y refresco de inventario. La paginación PostgREST permanece activa; las demás RPC conservan su transporte actual. No se modificó `index.html`, `supabase/migrations/` ni otro path de Producción.
+
+La migración se añadió al manifiesto de pendientes Sandbox, a la prueba de aislamiento y al job scratch de CI. No se aplicó en Supabase. El storefront publicado tampoco se actualizó.
+
+### Verificación local
+
+**PASS:** `node tests/catalog_readonly_rpc_transport_regression.mjs` confirma que se envía `get:true`, que se recorren páginas de 1.000 filas y que el transporte previo de otras RPC no cambia.
+
+**PASS:** `node tests/sandbox_migration_isolation_regression.mjs` confirma que la migración está en Sandbox y ausente del directorio estándar de Producción.
+
+**PASS:** `tests/run_sandbox_catalog_readonly_rpc_scratch.sh` en PostgreSQL local 17 aplica la migración dos veces, compara filas de base y wrapper, comprueba `STABLE`, ACL y ausencia de `EXECUTE` pública, y rechaza una función con cleanup sin dejar DDL parcial. También pasaron `bash -n` y la lectura YAML del workflow con PyYAML.
+
+### PENDIENTE
+
+La migración sigue pendiente en el manifiesto y en el repositorio. Como no se autorizó aplicar migraciones remotas ni desplegar, la nueva RPC todavía no existe en el servicio Sandbox activo; el cambio del storefront sólo estará operativo después de aprobar e instalar ese SQL junto con el código. No se llamó el getter remoto ni se verificaron productos comerciales en vivo. El catálogo aprobado, las pruebas autenticadas del editor y la persistencia real siguen pendientes de los accesos descritos en las secciones anteriores.

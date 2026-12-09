@@ -238,6 +238,8 @@ jobs:
           node-version: '22'
       - name: Catalog navigation history
         run: node tests/catalog_navigation_history_regression.mjs
+      - name: Sandbox read-only catalog GET transport
+        run: node tests/catalog_readonly_rpc_transport_regression.mjs
       - name: PWA shell, image observer, and SEO regressions
         run: |
           node tests/pwa_shell_regression.mjs
@@ -370,6 +372,13 @@ jobs:
           SCRATCH_PGUSER: postgres
           SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_sandbox_storefront_rpc_restore_scratch.sh
+      - name: Run Sandbox read-only catalog RPC PostgreSQL 17 scratch regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_sandbox_catalog_readonly_rpc_scratch.sh
       - name: Run isolated PostgreSQL 17 category reorder regression
         env:
           SCRATCH_PGHOST: 127.0.0.1

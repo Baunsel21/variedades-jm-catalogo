@@ -6545,12 +6545,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('cartBar')?.class
 // PostgREST normally returns fewer than 1,000 rows in a single response.
 // Keep the normal path to one request; fetch more pages only if a response hits
 // the cap, so large catalogs/details don't silently truncate.
-async function fetchAllRpcRows(functionName,args=null){
+// Read-only RPCs can opt into GET; all other calls retain their previous transport.
+async function fetchAllRpcRows(functionName,args=null,rpcOptions=null){
  const rows=[];
  const pageSize=1000;
  const maxRows=100000;
  for(let from=0;from<maxRows;from+=pageSize){
-   let request=args==null?sb.rpc(functionName):sb.rpc(functionName,args);
+   let request=rpcOptions?sb.rpc(functionName,args??{},rpcOptions):(args==null?sb.rpc(functionName):sb.rpc(functionName,args));
    if(typeof request.range==='function')request=request.range(from,from+pageSize-1);
    const {data,error}=await request;
    if(error)return {data:null,error};
@@ -6573,11 +6574,11 @@ async function load(){
  try{
   // La consulta esencial decide cuándo mostrar el catálogo. Los detalles, multifotos
   // y categorías se enriquecen en segundo plano para no bloquear la primera pantalla.
-  const baseTask=fetchAllRpcRows('get_public_catalog');
+  const baseTask=fetchAllRpcRows('get_public_catalog_readonly',null,{get:true});
   const multiTask=fetchAllRpcRows('get_public_catalog_multifotos');
   const categoriesTask=sb.rpc('get_public_category_order');
   const detailsTask=fetchAllRpcRows('get_public_product_details');
-  const commercialTask=fetchAllRpcRows('get_public_product_commercial_attributes');
+  const commercialTask=fetchAllRpcRows('get_public_product_commercial_attributes',null,{get:true});
   optionalTasks=Promise.allSettled([detailsTask,multiTask,categoriesTask,commercialTask]);
   const base=await baseTask;
   if(base.error)throw base.error;
@@ -6791,7 +6792,10 @@ async function refreshInventoryStatus(priority=false){
  if(inventoryRefreshBusy){if(priority)inventoryRefreshPending=true;return;}
  inventoryRefreshBusy=true;
  try{
-   const [base,commercial]=await Promise.all([fetchAllRpcRows('get_public_catalog'),fetchAllRpcRows('get_public_product_commercial_attributes')]);
+   const [base,commercial]=await Promise.all([
+     fetchAllRpcRows('get_public_catalog_readonly',null,{get:true}),
+     fetchAllRpcRows('get_public_product_commercial_attributes',null,{get:true})
+   ]);
    if(base.error)throw base.error;
    const commercialMap=publicCommercialMap(commercial);
    const fresh=(base.data||[]).map(p=>applyPublicCommercialRow({

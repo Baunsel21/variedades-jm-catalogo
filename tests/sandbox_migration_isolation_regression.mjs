@@ -53,6 +53,7 @@ const sandboxOnlyStandardMigrations = [
   "20261204210357_sandbox_configurable_storefront_homepage.sql",
   "20261205033753_sandbox_homepage_video_section_order_20261204.sql",
   "20261207033159_sandbox_r2_image_deletion_serialization.sql",
+  "20261209073800_sandbox_catalog_readonly_get_contract.sql",
 ];
 for (const name of sandboxOnlyStandardMigrations) {
   assert.ok(!existsSync(join(root, "supabase", "migrations", name)), `${name} must not be in the standard Production migration path`);
