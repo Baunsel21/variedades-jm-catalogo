@@ -105,6 +105,10 @@
       })), error: null };
       if (name === 'get_public_category_order') return { data: [...new Set(rows.map(row => row.category))].map((name, index) => ({ name, sort_order: 100 + index })), error: null };
       if (name === 'get_public_storefront_coupon_settings') return { data: [{ success: true, coupons_enabled: false }], error: null };
+      // Fictional read-only settings exist only in the isolated QA/design copies.
+      // Their checkout submit handlers are independently guarded by the builder.
+      if (syntheticQa && name === 'get_public_storefront_cod_settings') return { data: [{ enabled: true, allowed_cities: ['cali', '__other__'] }], error: null };
+      if (syntheticQa && name === 'get_public_storefront_shipping_settings') return { data: [{ success: true, national_shipping_cost: 15000, free_shipping_threshold: 130000, free_shipping_in_cali: true, destination_rules: [] }], error: null };
       if (/online_payment|payment_enabled/.test(name)) return { data: [{ online_payment_enabled: false, enabled: false }], error: null };
       if (/promotion|combo/.test(name)) return { data: [], error: null };
       return { data: [], error: null };

@@ -20,6 +20,11 @@ on:
       - 'tests/sandbox_editorial_design_build_regression.mjs'
       - 'tests/sandbox_editorial_design_browser.py'
       - 'tests/storefront_homepage_category_mosaic_regression.mjs'
+      - 'tests/sandbox_catalog_card_visual_regression.mjs'
+      - 'tests/fixtures/sandbox_variant_gallery_synthetic.json'
+      - 'tests/storefront_variant_gallery_synthetic_regression.mjs'
+      - 'tests/sandbox_checkout_policy_footer_regression.mjs'
+      - 'tests/sandbox_checkout_card_browser.py'
       - 'assets/editorial/*.webp'
       - 'tests/sandbox_catalog_filter_drawer_separation_regression.mjs'
       - 'tests/sandbox_detail_variants_gallery_regression.mjs'
@@ -130,6 +135,11 @@ on:
       - 'tests/sandbox_editorial_design_build_regression.mjs'
       - 'tests/sandbox_editorial_design_browser.py'
       - 'tests/storefront_homepage_category_mosaic_regression.mjs'
+      - 'tests/sandbox_catalog_card_visual_regression.mjs'
+      - 'tests/fixtures/sandbox_variant_gallery_synthetic.json'
+      - 'tests/storefront_variant_gallery_synthetic_regression.mjs'
+      - 'tests/sandbox_checkout_policy_footer_regression.mjs'
+      - 'tests/sandbox_checkout_card_browser.py'
       - 'assets/editorial/*.webp'
       - 'tests/sandbox_catalog_filter_drawer_separation_regression.mjs'
       - 'tests/sandbox_detail_variants_gallery_regression.mjs'
@@ -258,6 +268,12 @@ jobs:
         run: node tests/official_sirevya_finish_regression.mjs
       - name: Catalog without personal Favorites regression
         run: node tests/catalog_favorites_regression.mjs
+      - name: Sandbox product-card visual contract
+        run: node tests/sandbox_catalog_card_visual_regression.mjs
+      - name: Sandbox checkout policy footer regression
+        run: node tests/sandbox_checkout_policy_footer_regression.mjs
+      - name: Synthetic variant stock and cart rejection regression
+        run: node tests/storefront_variant_gallery_synthetic_regression.mjs
       - name: Connected configurable homepage regressions
         run: |
           node tests/storefront_homepage_focus_options_regression.mjs
@@ -288,6 +304,7 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:4173/sandbox/qa/ >/dev/null
           python3 tests/sandbox_synthetic_qa_browser.py --base-url http://127.0.0.1:4173
+          python3 tests/sandbox_checkout_card_browser.py --base-url http://127.0.0.1:4173
           python3 tests/sandbox_editorial_design_browser.py --base-url http://127.0.0.1:4173
       - name: PWA shell, cache and lazy-image regressions
         run: |
