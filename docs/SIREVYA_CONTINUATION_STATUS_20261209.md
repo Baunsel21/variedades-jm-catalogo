@@ -777,3 +777,18 @@ La persistencia CRUD autenticada de Sandbox, las cargas R2 desde Android, PSE ba
 **Límite de evidencia:** Los nuevos casos de orden y rollback usan mocks; la regresión de eliminación también incluye aserciones estáticas sobre el handler. El CSV corre funciones reales con Supabase simulado. Ninguno confirma CRUD autenticado, persistencia remota ni borrado/subida real en R2; no se hicieron escrituras externas.
 
 **PENDIENTE:** Validar edición y borrado en una sesión autenticada de Sandbox, confirmar la persistencia tras volver a cargar y verificar R2 desde el dispositivo/origen autorizado. Se requiere intervención del propietario para esas comprobaciones.
+
+
+## Empty state del catálogo comercial Sandbox — 9 de diciembre de 2026
+
+**IMPLEMENTADA:** La tienda ahora distingue una consulta exitosa sin productos comerciales elegibles de una búsqueda sin coincidencias. Si solo existen filas de prueba excluidas, o el catálogo cargado está vacío, muestra un aviso accesible en lugar del mensaje incorrecto de filtros. Cuando existen productos comerciales y los filtros los excluyen, conserva “No encontramos productos con esos filtros”.
+
+**CORREGIDO:** El error de conexión permanece separado. Si la carga falla y no hay productos, el grid se limpia y el aviso de conexión de Supabase sigue visible. El nuevo estado usa `role="status"`, `aria-live="polite"` y la capa visual Ruby/blush; no añade productos, botones de compra ni datos DEMO.
+
+**PASS local:** Pasaron `node tests/storefront_noncommercial_test_product_filter_regression.mjs`, `node tests/sandbox_commerce_integration_regression.mjs` tras compilar una copia temporal aislada, `node --check` del test y de los dos bloques JavaScript inline, y `git diff --check`. El build comercial aprobó su allowlist y verificó el SDK Supabase fijado. `dist/` existente y la revisión privada sin seguimiento se preservaron.
+
+**CAPTURAS:** Las vistas se generaron desde el build local con scripts deshabilitados y solo assets estáticos; muestran la composición visual, no una sesión real ni una consulta live. [Escritorio](evidence/sirevya-catalog-empty-state-desktop-20261209.png) y [móvil](evidence/sirevya-catalog-empty-state-mobile-20261209.png).
+
+**PENDIENTE:** No se consultó Supabase ni R2 en esta prueba para evitar eventos automáticos de métricas al abrir la tienda. La lectura live, el CRUD autenticado y la persistencia real siguen sujetos al acceso autorizado del propietario. CI de GitHub para el nuevo SHA: pendiente de envío.
+
+**FAIL:** Ninguno en las pruebas focalizadas de este cambio.

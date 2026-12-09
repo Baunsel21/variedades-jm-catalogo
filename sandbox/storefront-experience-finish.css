@@ -199,6 +199,21 @@ button:disabled, input:disabled, select:disabled {
 .catalogCommercialFilters label { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; }
 .catalogCommercialFilters input[type="checkbox"] { width: 17px; height: 17px; min-height: 17px; accent-color: var(--experience-ruby); }
 
+#grid .catalogEmptyState {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: clamp(28px, 5vw, 48px) clamp(16px, 4vw, 32px) !important;
+  background: linear-gradient(145deg, #fff, var(--experience-blush)) !important;
+  border: 1px solid var(--experience-line) !important;
+  color: var(--experience-muted) !important;
+}
+#grid .catalogEmptyState strong {
+  color: var(--experience-ruby);
+  font: 600 clamp(19px, 2.4vw, 25px)/1.25 Georgia, "Times New Roman", serif;
+}
+#grid .catalogEmptyState span { max-width: 55ch; line-height: 1.65; }
+
 /* Product cards: maintain a clean image rhythm and readable pricing hierarchy. */
 #grid.grid { align-items: stretch; }
 #grid .card { min-width: 0; }

@@ -4680,6 +4680,11 @@ function productMatchesCommercialFilters(p){
  if(catalogCommercialFilters.offers&&productPromotionPrice(p)===null)return false;
  return true;
 }
+function catalogEmptyStateMarkup(){
+ const hasCommercialProducts=productos.some(p=>!NON_COMMERCIAL_CATALOG_PRODUCT_CODES.has(String(p?.code||'').trim().toUpperCase()));
+ if(hasCommercialProducts)return '<div class="empty">No encontramos productos con esos filtros.</div>';
+ return '<div class="empty catalogEmptyState" role="status" aria-live="polite"><strong>El catálogo comercial de Sandbox aún no tiene productos</strong><span>No hay productos publicados para compra. Las referencias técnicas de prueba se mantienen ocultas.</span></div>';
+}
 function setCatalogAvailabilityFilter(value){
  const next=['available','all','sold_out'].includes(value)?value:'available';
  catalogAvailabilityFilter=next;
@@ -4775,7 +4780,7 @@ function render(){
    const blocked=!ok && !hasOwnActiveReservationForProduct(p.id);
    const key='photo_'+p.id;
 return `<article class="card ${blocked?'inventoryUnavailable':''}" data-product-id="${esc(p.id)}" aria-disabled="${blocked?'true':'false'}" onclick="openProductDetail('${esc(p.id)}',event)">${blocked?'<div class="inventoryLock">🔒 RESERVADO / AGOTADO</div>':''}<div class="photo photoSwipe" data-photo="${esc(key)}" data-index="0" onpointerdown="photoTouchStart(event)" onpointermove="photoTouchMove(event)" onpointerup="photoTouchEnd(event)" onpointercancel="photoTouchEnd(event)" onclick="photoClickGuard(event)" onpointerenter="photoHover(event)" onpointerleave="photoHoverLeave(event)">${imgs.length?`<img data-src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="showCardImageFallback(this)" onload="clearCardImageFallback(this)">${imgs.length>1?``:''}`:'<div class="noimg">📦</div>'}</div><div class="body"><div class="catalogCardTitle"><div class="name">${esc(elegantProductTitle(p.name))}</div></div>${catalogProductReferenceMarkup(p)}${productCommercialBadgeMarkup(p)}<div class="price">${productPublicPriceMarkup(p)}</div>${renderVariantOptions(p)}</div></article>`
- }).join(''):'<div class="empty">No encontramos productos con esos filtros.</div>';
+ }).join(''):catalogEmptyStateMarkup();
  activateFirstCatalogImage();
  restoreSelectedCatalogCardImage();
  document.querySelectorAll('#grid .card').forEach(card=>{const p=productos.find(x=>String(x.id)===String(card.dataset.productId));if(p)updateVariantAvailability(card,p)});
