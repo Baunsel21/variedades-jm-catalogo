@@ -171,9 +171,9 @@ assert.doesNotMatch(detailFinish, /#fffaf3|#eadfd3|#f2eee9|#665a51|#94645f|#fffd
   'Final product detail and combo surfaces must not reintroduce cream/beige/brown styling.');
 
 
-assert.ok(
-  storefrontCss.includes('html body:not(.sirevya-category-view) main#inicio>.benefits {') &&
-  storefrontCss.includes('display:none!important'),
+assert.match(
+  storefrontCss,
+  /html body:not\\(\\.sirevya-category-view\\) main#inicio>\\.benefits \\{\\s*display:none!important;\\s*\\}/,
   'The Home benefits strip must stay hidden even against the legacy high-specificity main#inicio rule'
 );
 
