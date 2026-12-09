@@ -17,7 +17,7 @@ export function patchPrivateSandboxHomepageEmptyState(source) {
       emptyState.className = 'homepage-admin-card homepage-admin-unconfigured';
       emptyState.setAttribute('role', 'status');
       const heading = element('h3', 'La portada aún no está configurada');
-      const explanation = element('p', 'Todavía no hay banners con medios válidos, mosaicos de categorías con imagen ni secciones con productos comerciales disponibles. Agrega imágenes HTTPS y selecciona productos vigentes del catálogo; después guarda y vuelve a cargar para confirmar que los cambios quedaron persistidos.');
+      const explanation = element('p', 'Todavía no hay banners con medios válidos, mosaicos de categorías con imagen ni secciones con productos existentes en el catálogo comercial. Agrega imágenes HTTPS y selecciona productos vigentes del catálogo; después guarda y vuelve a cargar para confirmar que los cambios quedaron persistidos.');
       explanation.className = 'homepage-admin-preview-note';
       const warning = element('p', 'Esta vista administrativa no crea productos ni imágenes de demostración. El catálogo DEMO permanece exclusivo del Preview aislado y no se mezcla con la tienda comercial.');
       warning.className = 'homepage-admin-preview-note';
