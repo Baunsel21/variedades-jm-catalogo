@@ -25,10 +25,11 @@ BEGIN
   v_color_count := (length(v_definition) - length(replace(v_definition, v_color_old, ''))) / length(v_color_old);
   v_size_count := (length(v_definition) - length(replace(v_definition, v_size_old, ''))) / length(v_size_old);
 
-  -- Current finalizer selects the matching variant and updates its stock with the
-  -- same equality. Require exactly two occurrences of each to avoid partial patches.
-  IF v_color_count <> 2 OR v_size_count <> 2 THEN
-    RAISE EXCEPTION 'Unexpected finalizer source anchors: color %, size % (expected 2 each)', v_color_count, v_size_count;
+  -- Depending on the deployed implementation, the finalizer either repeats the
+  -- equality in its UPDATE (two occurrences) or selects a unique ordinal and updates
+  -- by ordinal (one occurrence). Require the same supported count for both keys.
+  IF v_color_count NOT IN (1, 2) OR v_size_count <> v_color_count THEN
+    RAISE EXCEPTION 'Unexpected finalizer source anchors: color %, size % (expected matching counts of 1 or 2)', v_color_count, v_size_count;
   END IF;
 
   v_definition := replace(v_definition, v_color_old, v_color_new);
