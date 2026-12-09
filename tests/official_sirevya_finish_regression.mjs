@@ -19,8 +19,10 @@ assert.match(index, /id="sirevyaLiveHomepageHero"[^>]*hidden/,
   'Hero slot must start hidden until live catalog rows are available');
 assert.match(index, /id="sirevyaCategoryShowcase"[^>]*hidden/,
   'Category showcase must start hidden until categories come from the catalog');
-assert.match(index, /window\.renderSirevyaOfficialHomepage\(productos\.map/,
-  'The existing storefront renderer must provide complete live product rows to the homepage layer');
+assert.match(index, /const liveHomepageProducts=productos\.map/,
+  'The existing storefront renderer must adapt complete live catalog rows for the homepage layer');
+assert.match(index, /window\.renderSirevyaOfficialHomepage\(liveHomepageProducts\)/,
+  'The official homepage renderer must receive the adapted live catalog rows when already loaded');
 assert.match(index, /window\.__sirevyaHomepagePendingProducts=liveHomepageProducts/,
   'Catalog results must be queued if the deferred homepage script has not loaded yet');
 assert.match(index, /window\.__sirevyaHomepageCategoryOrder=clean\.slice\(\)/,
