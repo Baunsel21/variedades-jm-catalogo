@@ -65,4 +65,7 @@ assert.ok(
   'Home cover, categories and promotion must share the same mobile gutters'
 );
 
+assert.doesNotMatch(storefrontCss, /#f4f0ed/i,
+  'The storefront must not reintroduce beige/brown tones into category cards; use the Sirevya blush palette');
+
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
