@@ -1,6 +1,6 @@
 assert.ok(!storefrontCss.includes("#b99162"), 'Storefront must not retain the former brown/gold accent');
-assert.match(storefrontCss, /--gold:\\s*var\\(--sirevya-ruby\\)/, 'Legacy gold token must resolve to the ruby brand accent');
-assert.match(storefrontCss, /\.benefitIcon,\\s*\.footerFeatureIcon/, 'Decorative emoji icons must not clutter the storefront benefits/footer');
+assert.match(storefrontCss, /--gold:\s*var\(--sirevya-ruby\)/, 'Legacy gold token must resolve to the ruby brand accent');
+assert.match(storefrontCss, /\.benefitIcon,\s*\.footerFeatureIcon/, 'Decorative emoji icons must not clutter the storefront benefits/footer');
 assert.match(adminCss, /variantCollisionWarning[\\s\\S]*?background:#fff1f4/, 'Admin validation warnings must use the ruby/blush palette rather than yellow-brown');
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -19,7 +19,7 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-2"/,
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-3"/,
   'Official storefront must load the finishing stylesheet');
 assert.match(index, /src="\/sirevya-official-homepage\.js" defer/,
   'Official storefront must load the live homepage renderer');
