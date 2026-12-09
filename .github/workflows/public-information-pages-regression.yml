@@ -1,0 +1,35 @@
+name: Sirevya public information pages
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'cambios-devoluciones.html'
+      - 'politica-privacidad.html'
+      - 'preguntas-frecuentes.html'
+      - '404.html'
+      - 'tests/public_information_pages_brand_regression.mjs'
+      - '.github/workflows/public-information-pages-regression.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'cambios-devoluciones.html'
+      - 'politica-privacidad.html'
+      - 'preguntas-frecuentes.html'
+      - '404.html'
+      - 'tests/public_information_pages_brand_regression.mjs'
+      - '.github/workflows/public-information-pages-regression.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  public-pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate public information pages brand and accessibility
+        run: node tests/public_information_pages_brand_regression.mjs
