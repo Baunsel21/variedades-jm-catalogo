@@ -255,6 +255,7 @@
     const document = root.ownerDocument;
     let products = Array.isArray(options.products) ? options.products : [];
     let selectedIssue = 'all';
+    let visibleLimit = 100;
     let report = null;
 
     function render() {
@@ -315,6 +316,7 @@
       select.value = selectedIssue;
       select.addEventListener('change', () => {
         selectedIssue = select.value;
+        visibleLimit = 100;
         render();
       });
       tools.appendChild(select);
@@ -328,7 +330,8 @@
         if (!groups.has(key)) groups.set(key, { product: issue.product, name: issue.productName, code: issue.productCode, labels: [] });
         groups.get(key).labels.push(issue.label);
       }
-      for (const item of [...groups.values()].slice(0, 100)) {
+      const groupedItems = [...groups.values()];
+      for (const item of groupedItems.slice(0, visibleLimit)) {
         const row = make(document, 'li', 'sirevya-catalog-health-row');
         const copy = make(document, 'div', 'sirevya-catalog-health-row-copy');
         copy.append(make(document, 'strong', '', item.name));
@@ -349,6 +352,18 @@
         list.appendChild(empty);
       }
       panel.appendChild(list);
+      if (groupedItems.length > visibleLimit) {
+        const remaining = groupedItems.length - visibleLimit;
+        const more = make(document, 'button', 'sirevya-catalog-health-more',
+          'Mostrar más productos (' + Math.min(100, remaining) + ' de ' + remaining + ')');
+        more.type = 'button';
+        more.setAttribute('aria-label', 'Mostrar más productos con incidencias del catálogo');
+        more.addEventListener('click', () => {
+          visibleLimit += 100;
+          render();
+        });
+        panel.appendChild(more);
+      }
       const footer = make(document, 'p', 'sirevya-catalog-health-footer',
         'En stock: ' + report.inStock + ' · Agotados: ' + report.outOfStock
         + ' · Registros con stock no verificable: ' + report.unknownStock + '.');
