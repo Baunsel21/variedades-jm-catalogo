@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="sirevya-environment" content="sandbox">
+  <meta name="sirevya-preview-build" content="true">
+  <meta name="sirevya-build-target" content="preview-local">
+  <meta name="sirevya-supabase-url" content="https://xfrxvpzmderenmudegqt.supabase.co">
+  <meta name="sirevya-supabase-anon-key" content="sb_publishable_V3xJh5d7k--OEKorPvcyng_RFDc9k07">
+  <meta name="theme-color" content="#7b1730">
+  <title>Editor privado de portada · Sandbox Sirevya</title>
+  <link rel="stylesheet" href="./_assets/_storefront-homepage-admin.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous" defer></script>
+  <script src="./_assets/_storefront-homepage-admin.js" defer></script>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-header">
+      <a class="brand" href="./" aria-label="Volver a la tienda Sandbox">
+        <img src="./logo-sirevya-circular.webp" alt="" width="48" height="48">
+        <span><strong>Sirevya</strong><small>Editor de portada · Sandbox</small></span>
+      </a>
+      <span class="environment-tag">PREVIEW PRIVADO</span>
+    </header>
+
+    <section class="intro-card" aria-labelledby="page-title">
+      <p class="eyebrow">Contenido de tienda</p>
+      <h1 id="page-title">Editor de portada</h1>
+      <p>Administra banners, categorías destacadas y los tres bloques comerciales del proyecto de pruebas. Los cambios se guardan únicamente con las RPC administrativas de Sandbox.</p>
+      <p class="security-note"><strong>Aislamiento:</strong> este editor solo se conecta a <code>xfrxvpzmderenmudegqt</code>. El servidor debe autorizar la cuenta mediante las RPC; el cliente no sustituye ese control.</p>
+    </section>
+
+    <p id="editor-status" class="status" role="status" aria-live="polite">Comprobando la configuración del editor…</p>
+
+    <section id="auth-panel" class="panel auth-panel" aria-labelledby="auth-title" hidden>
+      <h2 id="auth-title">Inicia sesión en Sandbox</h2>
+      <p>Usa la cuenta autorizada para administrar la tienda. La clave pública de esta página no concede permisos administrativos.</p>
+      <form id="login-form" autocomplete="on">
+        <label>Correo electrónico<input id="login-email" type="email" name="email" autocomplete="username" required></label>
+        <label>Contraseña<input id="login-password" type="password" name="password" autocomplete="current-password" required></label>
+        <button class="button primary" type="submit">Iniciar sesión</button>
+      </form>
+    </section>
+
+    <section id="editor-panel" hidden>
+      <div class="toolbar panel">
+        <div><strong id="session-label">Sesión Sandbox</strong><span id="dirty-label" class="dirty-label">Sin cambios</span></div>
+        <div class="toolbar-actions">
+          <button id="reload-button" class="button secondary" type="button">Recargar</button>
+          <button id="local-save-button" class="button secondary" type="button" hidden>Guardar borrador local</button>
+          <button id="save-button" class="button primary" type="button" disabled>Guardar Sandbox</button>
+          <button id="logout-button" class="button quiet" type="button">Cerrar sesión</button>
+        </div>
+      </div>
+      <div id="mode-note" class="panel limits-note" hidden></div>
+      <div id="editor-content" class="editor-content"></div>
+      <section class="panel preview-panel" aria-labelledby="preview-title">
+        <div class="section-heading"><div><p class="eyebrow">Solo vista local</p><h2 id="preview-title">Vista previa de tienda</h2></div></div>
+        <p id="preview-caption" class="preview-caption"></p>
+        <iframe id="store-preview" title="Vista previa local de la tienda" sandbox="allow-scripts allow-same-origin" loading="lazy"></iframe>
+      </section>
+    </section>
+
+    <footer>Herramienta privada de pruebas. No usar credenciales privadas ni publicar este archivo en Production.</footer>
+  </main>
+</body>
+</html>
