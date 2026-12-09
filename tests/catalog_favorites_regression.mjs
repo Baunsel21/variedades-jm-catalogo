@@ -71,6 +71,8 @@ assert.match(customerFavorites, /state\.filtering = state\.ids\.size > 0/,
   'El primer corazón abre el filtro de favoritos y retirar el último devuelve el catálogo completo.');
 assert.match(customerFavorites, /new MutationObserver/,
   'Los corazones deben volver a añadirse cuando el catálogo se renderiza dinámicamente.');
+assert.match(customerFavorites, /if \(button\.textContent !== heart\) button\.textContent = heart/,
+  'El observer no debe provocar un bucle de mutaciones al volver a sincronizar el mismo corazón.');
 assert.match(customerFavorites, /window\.addEventListener\('storage'/,
   'Los favoritos deben sincronizarse entre pestañas del mismo navegador.');
 assert.match(customerFavoritesCss, /\.sirevya-customer-favorite/);
