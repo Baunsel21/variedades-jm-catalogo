@@ -15,6 +15,8 @@ assert.ok(privateAdmin.includes('SIREVYA_PENDING_R2_PRODUCT_CLEANUP_KEY'),
   'the queue is persisted in local storage across page reloads');
 assert.ok(privateAdmin.includes('deleteProductImagesFromR2(row.productId, isCurrent)'),
   'each retry calls the authenticated Worker product cleanup route');
+assert.ok((privateAdmin.match(/no se pudo guardar la tarea de reintento R2 en este navegador/gi)||[]).length >= 2,
+  'immediate cleanup failure and partial success distinguish a persisted retry from localStorage failure');
 assert.ok(rootAdmin.includes('async function borrarProducto(id){'),
   'the public root admin source remains the unchanged source file');
 
@@ -85,5 +87,16 @@ deleteResult = { ok: true, deleted: 1, pending: [] };
 assert.equal(await vm.runInContext('retryPendingR2ProductCleanups(() => true)', context), true,
   'a later authenticated session can retry and clear the remaining task');
 assert.equal(vm.runInContext('readPendingR2ProductCleanups().length', context), 0);
+
+
+const blockedStorage = vm.createContext({
+  localStorage: { getItem() { return null; }, setItem() { throw new Error('storage quota exceeded'); } },
+  Date: FakeDate
+});
+vm.runInContext(helperCode, blockedStorage);
+assert.equal(vm.runInContext(`queuePendingR2ProductCleanup('${id}', 'Producto eliminado')`, blockedStorage), false,
+  'the local queue reports when browser storage cannot persist a retry task');
+assert.equal(vm.runInContext('readPendingR2ProductCleanups().length', blockedStorage), 0,
+  'a blocked storage write is not mistaken for a durable retry');
 
 console.log('PASS admin_r2_product_cleanup_retry_regression: durable local cleanup queue, UUID validation, cooldown, auth-session fencing, retry persistence on partial failure, and clearing after Worker confirmation.');
