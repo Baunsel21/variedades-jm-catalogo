@@ -39,4 +39,5 @@
 - The isolated preview workflow includes this branch for build/artifact generation. The successful artifact run is [48363778137](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48363778137).
 - It runs the preview safety/build checks and the three favorites-removal regressions before uploading the artifact.
 - Deployment is manual via `workflow_dispatch`, gated to the dedicated Cloudflare Pages project `sirevya-sandbox-preview` and the environment secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-- The deploy job was skipped on the `push` event. This environment cannot dispatch a GitHub Actions workflow directly; an authorized maintainer must run `workflow_dispatch` on this branch. Do not claim a live preview URL until that deploy job succeeds and the resulting URL is verified.
+- The isolated preview builder uses the approved synthetic DEMO fixture (four products/four categories) only in `dist/sandbox-preview`; it is noindex and has no real checkout, contact, or persistence. The connected commercial Sandbox builder does not receive that fixture.
+- The deploy job was skipped on the PR/push event. An authorized maintainer must run `workflow_dispatch` on this branch. Do not claim a live preview URL until that deploy job succeeds and the resulting URL is verified.
