@@ -13,7 +13,7 @@ assert.ok(privateAdmin.includes("button.disabled=true;button.textContent='Regist
 assert.ok(privateAdmin.includes('ADMIN_POS_SALE_PENDING_KEY'), 'pending POS request is persisted in sessionStorage');
 assert.ok(privateAdmin.includes('idempotent_replay'), 'a successful replay is reported without a second inventory deduction');
 const saleStart = privateAdmin.indexOf('async function registrarVenta(){');
-const saleEnd = privateAdmin.indexOf('\\nfunction adminHistoryPageInfo', saleStart);
+const saleEnd = privateAdmin.indexOf('\nfunction adminHistoryPageInfo', saleStart);
 assert.ok(saleStart >= 0 && saleEnd > saleStart, 'POS sale handler boundaries are present');
 const saleHandler = privateAdmin.slice(saleStart, saleEnd);
 assert.ok(saleHandler.indexOf('clearAdminPosSaleRequestId(requestId)') < saleHandler.indexOf('notifyPublicCatalogChanged()'),
