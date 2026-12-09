@@ -40,6 +40,13 @@ const toggle = html.slice(toggleStart, toggleEnd);
 assert.doesNotMatch(toggle, /closest\('#mobileMenu'\)/);
 assert.match(toggle, /panel\.hidden=!open/);
 assert.match(toggle, /aria-expanded/);
+assert.match(html,/function closeCatalogFilterPanelOnEscape\\(event\\)/);
+assert.match(html,/toggleFilterPanel\\(false\\);\\s*\\$\\('catalogFilterToggle'\\)\\?\\.focus\\(\\{preventScroll:true\\}\\)/);
+assert.match(html,/function closeCatalogFilterPanelOutside\\(event\\)/);
+assert.match(html,/panel\\.contains\\(target\\)\\|\\|trigger\\?\\.contains\\(target\\)/);
+assert.match(html,/document\\.addEventListener\\('keydown',closeCatalogFilterPanelOnEscape\\)/);
+assert.match(html,/document\\.addEventListener\\('click',closeCatalogFilterPanelOutside\\)/);
+
 
 assert.match(css, /\.catalogFilterTrigger/);
 assert.match(css, /#filterPanel\[hidden\]\s*\{\s*display:none!important/);
