@@ -2,7 +2,7 @@
   'use strict';
 
   // The RPC still requires its legacy four-row payload; the removed Favorites row stays hidden and inactive.
-  const RPC_SECTION_KEYS = Object.freeze(['best_sellers', 'promotions', 'favorites', 'special_offers']);
+  const SECTION_KEYS = Object.freeze(['best_sellers', 'promotions', 'favorites', 'special_offers']);
   const VISIBLE_SECTION_KEYS = Object.freeze(['best_sellers', 'promotions', 'special_offers']);
   const NON_COMMERCIAL_PRODUCT_CODES = new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']);
   const NON_COMMERCIAL_PRODUCT_NAMES = new Set(['producto sandbox a', 'producto sandbox b']);
@@ -427,7 +427,7 @@
     if (!Array.isArray(config.banners) || !Array.isArray(config.categories) || !Array.isArray(config.sections)) throw new Error('La respuesta no incluye las listas requeridas de banners, categorías y secciones.');
     const sectionsByKey = new Map();
     for (const row of config.sections) {
-      if (!RPC_SECTION_KEYS.includes(row?.key) || sectionsByKey.has(row.key)) throw new Error('La configuración contiene una sección desconocida o duplicada.');
+      if (!SECTION_KEYS.includes(row?.key) || sectionsByKey.has(row.key)) throw new Error('La configuración contiene una sección desconocida o duplicada.');
       if (!Array.isArray(row.product_ids) || row.product_ids.some(id => !isUuid(id))) throw new Error('La configuración contiene identificadores de producto no válidos.');
       sectionsByKey.set(row.key, {
         key: row.key,
@@ -440,9 +440,9 @@
         product_ids: [...new Set(row.product_ids.map(String))]
       });
     }
-    if (RPC_SECTION_KEYS.some(key => !sectionsByKey.has(key))) throw new Error('La configuración debe incluir las cuatro secciones del catálogo.');
-    const orderedSections = RPC_SECTION_KEYS.map(key => sectionsByKey.get(key)).sort((left, right) =>
-      left.sort_order - right.sort_order || RPC_SECTION_KEYS.indexOf(left.key) - RPC_SECTION_KEYS.indexOf(right.key));
+    if (SECTION_KEYS.some(key => !sectionsByKey.has(key))) throw new Error('La configuración debe incluir las cuatro secciones del catálogo.');
+    const orderedSections = SECTION_KEYS.map(key => sectionsByKey.get(key)).sort((left, right) =>
+      left.sort_order - right.sort_order || SECTION_KEYS.indexOf(left.key) - SECTION_KEYS.indexOf(right.key));
     orderedSections.forEach((row, index) => { row.sort_order = index; });
     return {
       version: 1,
@@ -1633,8 +1633,8 @@
       };
     });
     const bySection = new Map(state.data.sections.map(section => [section.key, section]));
-    if (RPC_SECTION_KEYS.some(key => !bySection.has(key))) throw new Error('Las cuatro secciones son obligatorias.');
-    const sections = RPC_SECTION_KEYS.map(key => {
+    if (SECTION_KEYS.some(key => !bySection.has(key))) throw new Error('Las cuatro secciones son obligatorias.');
+    const sections = SECTION_KEYS.map(key => {
       const row = bySection.get(key);
       const title = String(row.title || '').trim();
       if (key !== 'favorites' && (!title || title.length > 80)) throw new Error(`El título de la sección ${SECTION_LABELS[key] || 'visible'} debe tener entre 1 y 80 caracteres.`);
