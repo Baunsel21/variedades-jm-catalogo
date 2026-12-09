@@ -11,6 +11,8 @@ const priceModule = fs.readFileSync(path.join(root, 'sandbox', 'catalog-price-fi
 const priceIntegration = fs.readFileSync(path.join(root, 'sandbox', 'catalog-price-filter-integration.js'), 'utf8');
 const buildScript = fs.readFileSync(path.join(root, 'scripts', 'build_sandbox_commerce.mjs'), 'utf8');
 const unifiedCss = fs.readFileSync(path.join(root, 'sandbox', 'storefront-unified-experience.css'), 'utf8');
+const commerceCss = fs.readFileSync(path.join(root, 'sandbox', 'storefront-commerce-unified.css'), 'utf8');
+const finishCss = fs.readFileSync(path.join(root, 'sandbox', 'storefront-experience-finish.css'), 'utf8');
 
 assert.match(source, /get_public_catalog/);
 assert.match(source, /SirevyaStorefrontLiveCatalogAdapter/);
@@ -33,10 +35,17 @@ assert.match(source, /get_public_catalog/);
 assert.match(source, /catalog-price-filter\.js/);
 assert.match(source, /catalog-price-filter-integration\.js/);
 assert.match(source, /storefront-commerce-unified\.css/);
+assert.match(source, /href="\/sandbox\/storefront-experience-finish\.css"/);
+assert.match(source, /src="\/sandbox\/storefront-back-to-top\.js"/);
 assert.match(source, /href="\/sandbox\/storefront-unified-experience\.css"/,
   'the real Sandbox storefront loads the final design layer');
 assert.ok(source.indexOf('storefront-unified-experience.css') > source.indexOf('storefront-commerce-unified.css'),
   'the final visual layer loads after the existing commerce styles');
+assert.ok(source.indexOf('storefront-experience-finish.css') > source.indexOf('storefront-unified-experience.css'),
+  'the recovered mobile/desktop finish loads last so it can override earlier presentation rules');
+assert.match(commerceCss, /@import url\('\.\/storefront-experience-finish\.css'\);/,
+  'the unified commerce stylesheet also resolves the selected visual finish');
+assert.match(finishCss, /@media\s*\(max-width:\s*760px\)/);
 for (const selector of ['#contactanos.footer', '#contactanos .footerFeature', '#orderSuccess.orderSuccess', '#orderSuccess .orderSuccessBox button']) {
   assert.ok(unifiedCss.includes(selector), 'the final design layer must cover ' + selector);
 }
@@ -146,7 +155,7 @@ walk(output);
 const expected = new Set([
   'index.html', 'storefront-live-catalog-adapter.js', 'storefront-homepage.js', 'storefront-homepage.css',
   'storefront-ruby.css', 'storefront-visual-polish.css', 'storefront-commerce-unified.css',
-  'storefront-unified-experience.css',
+  'storefront-unified-experience.css', 'storefront-experience-finish.css', 'storefront-back-to-top.js',
   'catalog-price-filter.js', 'catalog-price-filter-integration.js', 'catalog-price-filter.css',
   'logo-sirevya-circular.webp', 'preguntas-frecuentes.html', 'politica-privacidad.html',
   'cambios-devoluciones.html', 'assets/pwa/icon-192.png', 'assets/pwa/icon-512.png',
@@ -167,7 +176,12 @@ const builtIndex = fs.readFileSync(path.join(output, 'index.html'), 'utf8');
 const builtUnifiedCss = fs.readFileSync(path.join(output, 'storefront-unified-experience.css'), 'utf8');
 assert.match(builtIndex, /href=["']\/storefront-unified-experience\.css["']/,
   'the commercial build must load the shared Ruby/blush finish');
+assert.match(builtIndex, /href=["']\/storefront-experience-finish\.css["']/,
+  'the isolated commercial build must retain the finishing layer');
+assert.match(builtIndex, /src=["']\/storefront-back-to-top\.js["']/,
+  'the isolated commercial build must include the back-to-top control');
 assert.ok(builtIndex.indexOf('storefront-unified-experience.css') > builtIndex.indexOf('storefront-commerce-unified.css'));
+assert.ok(builtIndex.indexOf('storefront-experience-finish.css') > builtIndex.indexOf('storefront-unified-experience.css'));
 assert.ok(builtUnifiedCss.includes('#contactanos.footer') && builtUnifiedCss.includes('#orderSuccess .orderSuccessBox'));
 assert.match(builtIndex, new RegExp(`name="sirevya-commerce-preview-origin" content="${previewOrigin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
 assert.match(builtIndex, /redirect-url/);

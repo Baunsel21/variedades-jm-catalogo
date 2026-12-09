@@ -62,7 +62,8 @@ assert.deepEqual(branchesFor('pull_request'), [
   'main',
   'assist/sirevya-final-image-quality-20261208',
   'assist/sirevya-final-consolidated-20261208',
-  'sandbox/sirevya-preview-20261208'
+  'sandbox/sirevya-preview-20261208',
+  'sandbox/sirevya-phase-close-20261208'
 ], 'Sandbox regressions must target the intended main and stacked Sirevya branches');
 assert.deepEqual(branchesFor('push'), ['main'], 'push-triggered regressions remain limited to main');
 assert.match(workflow, /^  workflow_dispatch:\s*$/m, 'the regression workflow supports manual runs');

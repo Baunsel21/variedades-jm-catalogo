@@ -1746,6 +1746,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 <link rel="stylesheet" href="/sandbox/catalog-price-filter.css">
 <link rel="stylesheet" href="/sandbox/storefront-commerce-unified.css">
 <link rel="stylesheet" href="/sandbox/storefront-unified-experience.css">
+<link rel="stylesheet" href="/sandbox/storefront-experience-finish.css">
 </head>
 <body>
 <header class="top">
@@ -4670,7 +4671,9 @@ function syncCatalogCommercialControls(){
  const box=$('catalogActiveFilters');if(box)box.textContent=labels.length?'Filtros activos: '+labels.join(' · '):'';
  const filterButton=$('catalogFilterToggle');if(filterButton)filterButton.classList.toggle('has-active-filters',labels.length>0);
 }
+const NON_COMMERCIAL_CATALOG_PRODUCT_CODES=new Set(['SBX-WOMPI-001','SBX-WOMPI-002']);
 function productMatchesCommercialFilters(p){
+ if(NON_COMMERCIAL_CATALOG_PRODUCT_CODES.has(String(p?.code||'').trim().toUpperCase()))return false;
  if(catalogCommercialFilters.featured&&p?.is_featured!==true)return false;
  if(catalogCommercialFilters.isNew&&p?.is_new!==true)return false;
  if(catalogCommercialFilters.offers&&productPromotionPrice(p)===null)return false;
@@ -7302,4 +7305,5 @@ runTickerPhysicalDiagnostic();
 <script src="/sandbox/storefront-homepage.js"></script>
 <script src="/sandbox/catalog-price-filter.js"></script>
 <script src="/sandbox/catalog-price-filter-integration.js"></script>
+<script src="/sandbox/storefront-back-to-top.js"></script>
 </body></html>

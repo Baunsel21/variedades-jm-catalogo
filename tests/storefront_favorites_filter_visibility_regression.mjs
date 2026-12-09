@@ -4,6 +4,7 @@ import vm from 'node:vm';
 
 const html = readFileSync('sandbox/index.html', 'utf8');
 const polish = readFileSync('sandbox/storefront-visual-polish.css', 'utf8');
+const finish = readFileSync('sandbox/storefront-experience-finish.css', 'utf8');
 const homepage = readFileSync('sandbox/storefront-homepage.js', 'utf8');
 
 function extractFunction(source, name) {
@@ -27,6 +28,8 @@ assert.match(html, /function updateFavoriteControls\(/);
 assert.match(html, /favoriteProductIds\.size/);
 assert.match(polish, /#favoritesOnlyToggle\.favoritesFilterButton\[aria-label\$="0 guardados\."\]\s*\{\s*display:\s*none\s*!important;?\s*\}/,
   'hide the favorites filter only while its accessible saved-count label is zero');
+assert.doesNotMatch(finish, /(?:#favoritesOnlyToggle|\.favoritesFilterButton|\.productFavoriteButton|\.homepage-favorite-button|#homepage-section-favorites|data-home-section="favorites")[^{]*\{\s*display:\s*none/i,
+  'the new visual finish must not remove the personal favorites filter, card hearts, or saved state');
 assert.match(html, /class="productFavoriteButton"/,
   'individual product heart controls must remain visible so the user can create the first favorite');
 assert.match(homepage, /class="homepage-favorite-button"/,
