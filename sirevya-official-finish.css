@@ -822,12 +822,6 @@ body.sirevya-category-view #catalogo,
 body.sirevya-category-view #storefrontComboCatalogSection {
   display:none!important;
 }
-body.sirevya-category-view #catalogSearchRow,
-body.sirevya-category-view .catalogCountLine,
-body.sirevya-category-view #filterPanel,
-body.sirevya-category-view #grid.grid {
-  display:block;
-}
 body.sirevya-category-view #grid.grid { margin-top:14px!important; }
 body.sirevya-category-view .catalogSearchRow { margin-top:12px!important; }
 @media(max-width:760px) {
