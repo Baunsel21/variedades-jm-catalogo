@@ -1775,3 +1775,16 @@ html body .checkoutConfirm { min-height:48px!important; }
 @media(max-width:760px) {
   .sirevya-category-card span { font-size:clamp(15px,4vw,18px)!important; }
 }
+
+
+/* WhatsApp assistance: use the recognizable green brand mark beside the plain label. */
+.waHelpFloat .waHelpIcon {
+  display:block!important;
+  width:24px!important;
+  height:24px!important;
+  flex:0 0 24px!important;
+  background:transparent!important;
+  border-radius:50%!important;
+}
+.waHelpFloat .waHelpIcon:before { display:none!important; content:none!important; }
+.waHelpFloat .waHelpLabel b { color:#168b52!important; }
