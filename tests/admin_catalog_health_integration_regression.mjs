@@ -60,6 +60,15 @@ class FakeElement {
   dispatch(name, event = {}) {
     for (const callback of this.listeners.get(name) || []) callback({ target: this, preventDefault() {}, ...event });
   }
+  click() {
+    this.clicked = true;
+    this.dispatch('click');
+  }
+  remove() {
+    const index = this.parentNode?.children?.indexOf(this) ?? -1;
+    if (index >= 0) this.parentNode.children.splice(index, 1);
+    this.parentNode = null;
+  }
   querySelector(selector) {
     if (selector === '.searchbar') return this.children.find(child => child.className === 'searchbar') || null;
     return null;
@@ -76,10 +85,17 @@ function makeContext(environment, authorized) {
   inventory.append(searchbar, cards);
 
   const head = new FakeElement('head', null);
+  const body = new FakeElement('body', null);
+  const createdElements = [];
   const document = {
     head,
-    body: new FakeElement('body', null),
-    createElement(tagName) { return new FakeElement(tagName, document); },
+    body,
+    createdElements,
+    createElement(tagName) {
+      const element = new FakeElement(tagName, document);
+      createdElements.push(element);
+      return element;
+    },
     querySelector(selector) {
       if (selector === 'meta[name="sirevya-environment"]') return { content: environment };
       if (selector === 'link[data-sirevya-catalog-health-style]') {
@@ -102,10 +118,28 @@ function makeContext(environment, authorized) {
     { id: '2', name: '', code: '', sale_price: 0, category: '', image_url: '', quantity: 0 }
   ];
   const opened = [];
+  const blobs = [];
+  const revokedObjectUrls = [];
+  let objectUrlSequence = 0;
   let renderCount = 0;
   const window = {
     document,
     console,
+    Blob: class FakeBlob {
+      constructor(parts, options = {}) {
+        this.parts = parts;
+        this.type = options.type || '';
+        blobs.push(this);
+      }
+    },
+    URL: {
+      createObjectURL(blob) {
+        assert.ok(blobs.includes(blob), 'only a Blob created by this context is downloaded');
+        return 'blob:sirevya-catalog-health-' + (++objectUrlSequence);
+      },
+      revokeObjectURL(url) { revokedObjectUrls.push(url); }
+    },
+    setTimeout(callback) { callback(); return 1; },
     getImageUrl(value) { return String(value).startsWith('https://') ? value : `https://sirevya-images-sandbox.variedadesjm99.workers.dev/${String(value).replace(/^\/+/, '')}`; },
     openProduct(id) { opened.push(String(id)); },
     availableQuantity(product) { return Number(product.quantity); },
@@ -121,7 +155,7 @@ function makeContext(environment, authorized) {
     }
   };
   vm.runInNewContext(healthSource, context);
-  return { context, window, document, inventory, products, opened, get renderCount() { return renderCount; } };
+  return { context, window, document, inventory, products, opened, blobs, revokedObjectUrls, get renderCount() { return renderCount; } };
 }
 
 const production = makeContext('production', true);
@@ -170,6 +204,25 @@ assert.ok(titleId, 'the health panel section references an accessible title');
 assert.ok(findById(healthSection, titleId),
   'aria-labelledby must resolve to the actual heading ID instead of a missing hard-coded target');
 
+const exportButton = findByClass(panel, 'sirevya-catalog-health-export');
+assert.ok(exportButton, 'the authenticated Sandbox health panel exposes CSV export');
+assert.equal(exportButton.disabled, false, 'CSV export is enabled when the catalog has findings');
+exportButton.click();
+assert.equal(sandbox.blobs.length, 1, 'clicking Exportar CSV creates exactly one Blob');
+assert.equal(sandbox.blobs[0].type, 'text/csv;charset=utf-8');
+const downloadedCsv = sandbox.blobs[0].parts.join('');
+assert.equal(downloadedCsv.charCodeAt(0), 0xfeff, 'downloaded file begins with UTF-8 BOM');
+assert.ok(downloadedCsv.includes('Nombre pendiente'), 'download contains the real issue labels from the analyzed catalog');
+const downloadAnchor = sandbox.document.createdElements.find(element => element.tagName === 'a');
+assert.ok(downloadAnchor?.clicked, 'the export creates and clicks a temporary download link');
+assert.match(downloadAnchor.download, /^sirevya-auditoria-catalogo-\d{4}-\d{2}-\d{2}\.csv$/);
+assert.equal(downloadAnchor.parentNode, null, 'the temporary download anchor is removed after clicking');
+assert.deepEqual(sandbox.revokedObjectUrls, ['blob:sirevya-catalog-health-1'],
+  'the temporary object URL is revoked after the download is triggered');
+const exportStatus = findByClass(panel, 'sirevya-catalog-health-export-status');
+assert.equal(exportStatus.textContent, 'CSV generado. Revisa las descargas de tu navegador.');
+assert.equal(exportStatus.attributes.get('aria-live'), 'polite');
+
 const secondRoot = new FakeElement('div', sandbox.document);
 const secondController = sandbox.window.SirevyaCatalogHealth.mount(secondRoot, { products: sandbox.products });
 const secondSection = secondRoot.children[0];
@@ -211,7 +264,7 @@ const largeController = sandbox.window.SirevyaCatalogHealth.mount(largeRoot, {
   }
 });
 function findByClass(node, className) {
-  if (node?.className === className) return node;
+  if (String(node?.className || '').split(/\s+/).includes(className)) return node;
   for (const child of node?.children || []) {
     const found = findByClass(child, className);
     if (found) return found;
