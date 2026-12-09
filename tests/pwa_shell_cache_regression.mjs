@@ -12,7 +12,9 @@ assert.match(source, /const CACHE_NAME = 'sirevya-shell-v2';/,
 assert.match(source, /const CACHE_PREFIX = 'sirevya-shell-';/);
 assert.match(source, /'\/manifest\.webmanifest'/,
   'The refreshed PWA manifest must be part of the versioned shell cache');
-assert.doesNotMatch(source, /'\/index\.html'|'\//'(?=\s*,)/,
+const shellBlock = source.match(/const SHELL_URLS = \\[([\\s\\S]*?)\\];/)?.[1] || '';
+const shellUrls = [...shellBlock.matchAll(/'([^']+)'/g)].map(match => match[1]);
+assert.ok(!shellUrls.includes('/') && !shellUrls.includes('/index.html'),
   'Storefront HTML must not be pinned in the offline shell cache');
 
 const listeners = new Map();
