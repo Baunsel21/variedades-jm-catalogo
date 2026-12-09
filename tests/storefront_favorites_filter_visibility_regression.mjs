@@ -20,6 +20,11 @@ assert.match(officialHomepage, /sirevya-customer-favorites\.js/,
   'the official live storefront loads the independent personal favorites controller');
 assert.match(officialHomepage, /sirevya-customer-favorites\.css/,
   'the official live storefront loads the matching heart-control styles');
+const sandboxHomepage = readFileSync('sandbox/storefront-homepage.js', 'utf8');
+assert.match(sandboxHomepage, /sirevya-customer-favorites\.js/,
+  'the real Sandbox storefront loads the same customer favorites controller');
+assert.match(sandboxHomepage, /buildTarget !== 'preview-offline'/,
+  'the offline visual DEMO remains isolated from persistent customer favorites');
 assert.match(customerFavorites, /sirevya_catalog_favorites_v1/,
   'personal favorites persist locally using a versioned key');
 assert.match(customerFavorites, /toggleFavorite\(String\(card\.dataset\.productId \|\| ''\)\)/,
