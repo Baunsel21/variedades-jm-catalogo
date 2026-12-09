@@ -1,0 +1,51 @@
+name: Sirevya private admin mutation and R2 guards
+
+on:
+  push:
+    branches:
+      - sandbox/chatgpt-product-edit-conflict-guard-20261209
+    paths:
+      - 'scripts/private_sandbox_admin_write_confirmation_patch.mjs'
+      - 'scripts/private_sandbox_admin_product_edit_conflict_patch.mjs'
+      - 'scripts/private_sandbox_admin_r2_cleanup_retry_patch.mjs'
+      - 'scripts/private_sandbox_admin_r2_delete_response_guard_patch.mjs'
+      - 'tests/admin_write_confirmation_regression.mjs'
+      - 'tests/admin_product_edit_conflict_regression.mjs'
+      - 'tests/admin_r2_product_cleanup_retry_regression.mjs'
+      - 'tests/admin_r2_delete_response_guard_regression.mjs'
+      - '.github/workflows/sirevya-private-admin-guards.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sirevya-private-admin-guards-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  private-admin-guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check patch syntax
+        run: |
+          node --check scripts/private_sandbox_admin_write_confirmation_patch.mjs
+          node --check scripts/private_sandbox_admin_product_edit_conflict_patch.mjs
+          node --check scripts/private_sandbox_admin_r2_cleanup_retry_patch.mjs
+          node --check scripts/private_sandbox_admin_r2_delete_response_guard_patch.mjs
+      - name: Run mutation confirmation regression
+        run: node tests/admin_write_confirmation_regression.mjs
+      - name: Run concurrent product edit regression
+        run: node tests/admin_product_edit_conflict_regression.mjs
+      - name: Run R2 cleanup retry regression
+        run: node tests/admin_r2_product_cleanup_retry_regression.mjs
+      - name: Run R2 deletion response guard regression
+        run: node tests/admin_r2_delete_response_guard_regression.mjs
