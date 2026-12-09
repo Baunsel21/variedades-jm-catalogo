@@ -239,11 +239,15 @@ const publicSectionProducts = vm.runInNewContext(`(${sectionProductsSource})`, {
   isCommercialHomepageProduct: publicCommercialProductGuard,
   productStockTotal: () => 3
 });
-assert.equal(publicSectionProducts(configuredFavorites.sections[0]).length, 0,
-  'an active Favorites section with no administrator-selected product IDs must remain empty');
-assert.equal(publicSectionProducts({ ...configuredFavorites.sections[0], product_ids: [homepageTestProducts[2].id] })[0]?.id,
+const configuredBestSellers = normalizePublicHomepageConfig({
+  version: 1, slide_interval_ms: 7000, banners: [], categories: [],
+  sections: [{ key: 'best_sellers', title: 'Más vendidos', active: true, product_limit: 4, show_view_more: true, sort_order: 0, layout: 'rail', product_ids: [] }]
+}).sections[0];
+assert.equal(publicSectionProducts(configuredBestSellers).length, 0,
+  'an active commercial section with no administrator-selected product IDs must remain empty');
+assert.equal(publicSectionProducts({ ...configuredBestSellers, product_ids: [homepageTestProducts[2].id] })[0]?.id,
   homepageTestProducts[2].id,
-  'an active Favorites section renders only the real in-stock product explicitly selected by the administrator');
+  'an active commercial section renders only the real in-stock product explicitly selected by the administrator');
 assert.deepEqual(JSON.parse(JSON.stringify(publicSectionProducts({
   product_ids: homepageTestProducts.map(product => product.id), product_limit: 8
 }).map(product => product.id))), [homepageTestProducts[2].id],
