@@ -9,6 +9,7 @@ import { patchPrivateSandboxR2CleanupRetry } from './private_sandbox_admin_r2_cl
 import { patchPrivateSandboxProductEditConflictGuard } from './private_sandbox_admin_product_edit_conflict_patch.mjs';
 import { patchPrivateSandboxProductCostConfirmation } from './private_sandbox_admin_product_cost_confirmation_patch.mjs';
 import { patchPrivateSandboxR2DeleteResponseGuard } from './private_sandbox_admin_r2_delete_response_guard_patch.mjs';
+import { patchPrivateSandboxPosSaleIdempotency } from './private_sandbox_admin_pos_sale_idempotency_patch.mjs';
 
 const root = process.cwd();
 const output = path.join(root, 'dist', 'private-sandbox-admin');
@@ -181,7 +182,7 @@ if (!recoverySource.includes("const RECOVERY_FUNCTION = 'admin-wompi-exceptional
 await fs.rm(output, { recursive: true, force: true });
 await fs.mkdir(output, { recursive: true });
 const preparedAdmin = patchPrivateSandboxAdminVariants(preparePrivateAdmin(sourceAdmin, sandboxConfig));
-await writeText('admin.html', patchPrivateSandboxR2DeleteResponseGuard(patchPrivateSandboxProductCostConfirmation(patchPrivateSandboxProductEditConflictGuard(patchPrivateSandboxR2CleanupRetry(patchPrivateSandboxAdminWriteConfirmations(patchPrivateSandboxAdminSaveConfirmation(preparedAdmin)))))));
+await writeText('admin.html', patchPrivateSandboxPosSaleIdempotency(patchPrivateSandboxR2DeleteResponseGuard(patchPrivateSandboxProductCostConfirmation(patchPrivateSandboxProductEditConflictGuard(patchPrivateSandboxR2CleanupRetry(patchPrivateSandboxAdminWriteConfirmations(patchPrivateSandboxAdminSaveConfirmation(preparedAdmin))))))));
 await writeText('recovery/admin-wompi-recovery.html', prepareArchivedRecovery(recoverySource, sandboxConfig));
 
 for (const asset of [
