@@ -17,7 +17,7 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-14"/,
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-15"/,
   'Official storefront must load the finishing stylesheet');
 assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261209-1" defer/,
   'Official storefront must load the live homepage renderer');
@@ -262,6 +262,19 @@ assert.match(admin, /Temporada · vino y blush/);
 assert.match(admin, /Elegante · vino y blanco/);
 
 
+
+assert.match(storefrontCss, /html body \.privacyModal \{[\s\S]*?background:rgba\(43,40,48,\.64\)!important;/,
+  'The privacy consent modal backdrop must use neutral charcoal, not the inherited brown overlay');
+assert.match(storefrontCss, /html body \.privacyBox \{[\s\S]*?background:#fff!important;[\s\S]*?border:1px solid var\(--sirevya-line\)!important;/,
+  'The privacy modal card must use the shared white/blush surface');
+assert.match(storefrontCss, /html body \.privacyClose \{[\s\S]*?background:var\(--sirevya-ruby\)!important;[\s\S]*?color:#fff!important;/,
+  'The privacy modal close control must use the Sirevya ruby button treatment');
+assert.match(storefrontCss, /html body \.privacyBox h3 \{[\s\S]*?color:var\(--sirevya-ruby\)!important;/,
+  'Privacy modal section headings must use the same ruby brand color');
+const privacyModalFinish = storefrontCss.slice(storefrontCss.lastIndexOf('/* PRIVACY MODAL'));
+assert.doesNotMatch(privacyModalFinish, /#fffaf3|#332d28|#21171a|#8b7a6c|#8f1630/i,
+  'The final privacy modal finish must not reintroduce cream, dark brown or the legacy red shade');
+
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
 
 
@@ -269,10 +282,10 @@ assert.doesNotMatch(index, /id="detailShare"|Compartir producto|shareCurrentProd
   'The obsolete product-share action must not appear in the product detail or leave a dead handler behind');
 assert.match(storefrontCss, /\.sirevya-category-card span \{[\s\S]*?background:transparent!important;[\s\S]*?text-shadow:0 2px 12px/,
   'Category image labels must use elegant transparent typography rather than opaque white rectangles');
-assert.match(index, /sirevya-official-finish\.css\?v=20261209-14/,
+assert.match(index, /sirevya-official-finish\.css\?v=20261209-15/,
   'The revised category-label stylesheet must bypass stale browser cache');
 
-assert.match(index, /sirevya-official-finish\.css\?v=20261209-14/,
+assert.match(index, /sirevya-official-finish\.css\?v=20261209-15/,
   'The selected variant ruby/blush styling must bypass stale browser cache');
 assert.match(storefrontCss, /#grid \.card \.colorDot\.active,[\s\S]*?outline:2px solid var\(--sirevya-ruby\)!important;[\s\S]*?box-shadow:0 0 0 5px var\(--sirevya-blush\)!important;/,
   'Selected catalog color swatches must use ruby outlines and blush halos instead of inherited gold');
