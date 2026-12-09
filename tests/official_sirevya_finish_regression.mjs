@@ -216,3 +216,10 @@ assert.match(storefrontCss, /\.sirevya-category-card span \{[\s\S]*?background:t
   'Category image labels must use elegant transparent typography rather than opaque white rectangles');
 assert.match(index, /sirevya-official-finish\.css\?v=20261209-13/,
   'The revised category-label stylesheet must bypass stale browser cache');
+
+assert.match(index, /class="waHelpIcon" viewBox="0 0 32 32"/,
+  'The WhatsApp assistance control must use a recognizable scalable green WhatsApp mark, not a placeholder dot');
+assert.match(index, /<span class="waHelpLabel"><b>Asesoría<\/b><\/span>/,
+  'The WhatsApp assistance label must remain visible beside its icon');
+assert.match(storefrontCss, /\.waHelpFloat \.waHelpIcon:before \{ display:none!important;/,
+  'The old solid pseudo-element placeholder must not cover the WhatsApp mark');
