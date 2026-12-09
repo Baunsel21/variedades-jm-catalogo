@@ -460,7 +460,12 @@
     const region = node('homepageFeaturedCategories');
     const grid = node('homepageCategoryTiles');
     if (!region || !grid) return;
-    const categories = homepageConfig.categories.filter((category) => category.active === true && category.is_featured === true && String(category.category_name ?? '').trim() && String(category.display_name ?? '').trim());
+    const categoryKey = (value) => String(value ?? '').trim().normalize('NFC').toLocaleLowerCase('es-CO');
+    const commercialCategoryNames = new Set((Array.isArray(productos) ? productos : [])
+      .filter(isCommercialHomepageProduct)
+      .map((product) => categoryKey(product?.category))
+      .filter(Boolean));
+    const categories = homepageConfig.categories.filter((category) => category.active === true && category.is_featured === true && String(category.category_name ?? '').trim() && String(category.display_name ?? '').trim() && commercialCategoryNames.has(categoryKey(category.category_name)));
     const signature = JSON.stringify(categories.map((category) => [category.category_id, category.category_name, category.display_name, category.image_url, category.alt_text, category.sort_order]));
     if (signature === categorySignature) return;
     categorySignature = signature;
@@ -673,6 +678,10 @@
     renderEditorialSections();
     const root = node('storefrontHomepage');
     if (root) root.hidden = !!node('homepageBannerRegion')?.hidden && !!node('homepageFeaturedCategories')?.hidden && !!node('homepageEditorialSections')?.hidden;
+    window.setSirevyaOfficialHomepageVisibility?.({
+      hero: !node('homepageBannerRegion')?.hidden,
+      categories: !node('homepageFeaturedCategories')?.hidden
+    });
   }
 
   function hideHomepage() {
@@ -682,6 +691,7 @@
       const item = node(id);
       if (item) item.hidden = true;
     });
+    window.setSirevyaOfficialHomepageVisibility?.({ hero: false, categories: false });
   }
 
   function isSandboxStorefrontPage() {

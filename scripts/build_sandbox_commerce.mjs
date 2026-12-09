@@ -13,6 +13,7 @@ const supabaseSdkSha384 = 'gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBq
 const extensionSet = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.txt', '.xml', '.svg', '.md']);
 const sourceFiles = [
   'sandbox/index.html',
+  'storefront-commercial-catalog.js',
   'sandbox/storefront-live-catalog-adapter.js',
   'sandbox/storefront-homepage.js',
   'sandbox/storefront-homepage.css',
@@ -29,6 +30,8 @@ const sourceFiles = [
   'sandbox/preguntas-frecuentes.html',
   'sandbox/politica-privacidad.html',
   'sandbox/cambios-devoluciones.html',
+  'sirevya-official-homepage.js',
+  'sirevya-official-finish.css',
   'sandbox/manifest.webmanifest',
   'assets/pwa/icon-192.png',
   'assets/pwa/icon-512.png'
@@ -40,6 +43,7 @@ const legalRoutes = new Set([
 ]);
 const allowedArtifacts = new Set([
   'index.html',
+  'storefront-commercial-catalog.js',
   'storefront-live-catalog-adapter.js',
   'storefront-homepage.js',
   'storefront-homepage.css',
@@ -53,6 +57,8 @@ const allowedArtifacts = new Set([
   'catalog-price-filter-integration.js',
   'catalog-price-filter.css',
   'logo-sirevya-circular.webp',
+  'sirevya-official-homepage.js',
+  'sirevya-official-finish.css',
   ...legalRoutes,
   'assets/pwa/icon-192.png',
   'assets/pwa/icon-512.png',
@@ -172,6 +178,42 @@ const tickerEnd = tickerStart < 0 ? -1 : index.indexOf(tickerEndMarker, tickerSt
 if (tickerStart < 0 || tickerEnd < 0) throw new Error('Could not isolate the preview-only ticker diagnostic block.');
 const tickerEndAfter = tickerEnd + tickerEndMarker.length;
 index = index.slice(0, tickerStart) + index.slice(tickerEndAfter);
+index = replaceExactlyOnce(index,
+  /const NON_COMMERCIAL_CATALOG_PRODUCT_CODES=new Set\(\['SBX-WOMPI-001','SBX-WOMPI-002'\]\);/g,
+  'const NON_COMMERCIAL_CATALOG_PRODUCT_CODES=window.SirevyaCommercialCatalog.nonCommercialProductCodes;',
+  'shared Sandbox test-SKU exclusion set');
+const categorySetPattern = /new Set\(productos\.map\(p=>String\(p\.category\|\|''\)\.trim\(\)\)\.filter\(Boolean\)\)/g;
+const categorySetCount = (index.match(categorySetPattern) || []).length;
+if (categorySetCount !== 4) throw new Error('Expected four catalog-derived category sets; found ' + categorySetCount + '.');
+index = index.replace(categorySetPattern, 'new Set(window.SirevyaCommercialCatalog.categories(productos))');
+const promoCategoryPattern = /new Set\(\(Array\.isArray\(productos\)\?productos:\[\]\)\.map\(item=>String\(item\?\.category\|\|''\)\.trim\(\)\)\.filter\(Boolean\)\)/g;
+const promoCategoryCount = (index.match(promoCategoryPattern) || []).length;
+if (promoCategoryCount !== 2) throw new Error('Expected two catalog-derived promo category sets; found ' + promoCategoryCount + '.');
+index = index.replace(promoCategoryPattern, 'new Set(window.SirevyaCommercialCatalog.categories(productos))');
+index = replaceExactlyOnce(index,
+  /renderCart\(\);\n scheduleWaHelpCollisionCheck\(\);if\(typeof window\.refreshStorefrontHomepage==='function'\)window\.refreshStorefrontHomepage\(\);/g,
+  `renderCart();
+ const liveHomepageProducts=window.SirevyaCommercialCatalog.products(productos).map(p=>({
+  id:String(p.id||''),name:elegantProductTitle(p.name),category:String(p.category||'').trim(),
+  price:money(productPublicUnitPrice(p)),image:productImages(p)[0]||''
+ })).filter(p=>p.id&&p.name);
+ window.__sirevyaHomepageCategoryOrder=[...document.querySelectorAll('#category option')].map(option=>String(option.value||'')).filter(Boolean);
+ if(typeof window.renderSirevyaOfficialHomepage==='function')window.renderSirevyaOfficialHomepage(liveHomepageProducts);
+ else window.__sirevyaHomepagePendingProducts=liveHomepageProducts;
+ scheduleWaHelpCollisionCheck();if(typeof window.refreshStorefrontHomepage==='function')window.refreshStorefrontHomepage();`,
+  'live commercial catalog to official homepage integration');
+index = replaceExactlyOnce(index,
+  /<section id="storefrontHomepage"/g,
+  '<section id="sirevyaLiveHomepageHero" hidden aria-label="Portada Sirevya"></section>\n<section id="sirevyaCategoryShowcase" class="sirevya-category-showcase" hidden aria-label="Explora categorías"></section>\n<section id="storefrontHomepage"',
+  'official homepage mounting points');
+index = replaceExactlyOnce(index,
+  /<script src="\/storefront-homepage\.js"><\/script>/g,
+  '<script src="/sirevya-official-homepage.js"></script>\n<script src="/storefront-homepage.js"></script>',
+  'official homepage runtime reference');
+index = replaceExactlyOnce(index,
+  /<\/head>/gi,
+  '  <link rel="stylesheet" href="/sirevya-official-finish.css">\n  <script src="/storefront-commercial-catalog.js"></script>\n</head>',
+  'official homepage stylesheet and commercial catalog helper');
 await fs.writeFile(indexPath, index, 'utf8');
 
 const homepagePath = path.join(output, 'storefront-homepage.js');
