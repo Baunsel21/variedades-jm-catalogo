@@ -7,10 +7,10 @@ const catalog = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8
 
 assert.match(admin, /async function moveExistingProductPhoto\(/, 'El editor debe permitir reordenar fotos guardadas.');
 assert.match(admin, /async function setPrimaryProductPhoto\(/, 'El editor debe permitir seleccionar la foto principal.');
-assert.match(admin, /moveExistingProductPhoto\(\\$\{i\},-1\)/, 'El control debe permitir subir una foto.');
-assert.match(admin, /moveExistingProductPhoto\(\\$\{i\},1\)/, 'El control debe permitir bajar una foto.');
-assert.match(admin, /setPrimaryProductPhoto\(\\$\{i\}\)/, 'El control debe permitir establecer la foto principal.');
-assert.match(admin, /row\.sort_order\)\);/, 'La galería conserva la marca de foto principal al cargar.');
+assert.ok(admin.includes('onclick="moveExistingProductPhoto(${i},-1)"'), 'El control debe permitir subir una foto.');
+assert.ok(admin.includes('onclick="moveExistingProductPhoto(${i},1)"'), 'El control debe permitir bajar una foto.');
+assert.ok(admin.includes('onclick="setPrimaryProductPhoto(${i})"'), 'El control debe permitir establecer la foto principal.');
+assert.ok(admin.includes("true,row.sort_order));"), 'La galería conserva el orden recibido desde Supabase.');
 assert.match(admin, /sortOrder:item\.sortOrder/, 'El editor conserva el orden recibido desde Supabase.');
 
 const uploadFunction = admin.match(/async function uploadProductImages\([\s\S]*?\n\}/)?.[0];
