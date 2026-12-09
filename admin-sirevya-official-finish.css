@@ -1,0 +1,94 @@
+/* Sirevya official admin identity layer. Visual overrides only. */
+:root {
+  --bg: #fbf7f8;
+  --surface: #ffffff;
+  --surface2: #fff1f4;
+  --text: #2b2830;
+  --muted: #756a70;
+  --primary: #7b1730;
+  --primary2: #a33d59;
+  --border: #eee3e7;
+  --danger: #c53f50;
+  --success: #198754;
+  --shadow: 0 9px 26px rgba(54,24,36,.065);
+  --radius: 17px;
+}
+body { background: #fbf7f8 !important; color: #2b2830 !important; }
+.sidebar { background: #351521 !important; }
+.sidebar .brand b { color: #fff; font-family: Georgia, "Times New Roman", serif; font-size: 22px; font-weight: 500; }
+.sidebar .brand small { color: #dfc8d0 !important; }
+.sidebar .logo { background: #fff !important; border: 1px solid rgba(255,255,255,.4) !important; color: #7b1730; }
+.sidebar .navtitle { color: #c7aab5 !important; }
+.navbtn { color: #eadce1 !important; }
+.navbtn:hover, .navbtn.active {
+  background: linear-gradient(135deg,#7b1730,#9b3954) !important;
+  color: #fff !important;
+}
+.sidebarClose { background: #512133 !important; color: #fff !important; }
+.topbar {
+  background: rgba(255,255,255,.94) !important;
+  border-bottom-color: #eee3e7 !important;
+  box-shadow: 0 3px 15px rgba(54,24,36,.045);
+}
+.topTitle h1 { color: #2b2830; font-family: Georgia, "Times New Roman", serif; font-weight: 600; }
+.topTitle p { color: #756a70 !important; }
+.iconbtn, .softbtn {
+  background: #fff1f4 !important;
+  color: #7b1730 !important;
+  border: 1px solid #ecd8df !important;
+}
+.primary {
+  background: linear-gradient(135deg,#7b1730,#9b3954) !important;
+  color: #fff !important;
+  box-shadow: 0 6px 16px rgba(123,23,48,.17) !important;
+}
+.dangerbtn { background: #c53f50 !important; }
+.hero {
+  background: radial-gradient(circle at 90% 10%,rgba(255,255,255,.13),transparent 30%),linear-gradient(120deg,#401827,#7b1730 62%,#a3425c) !important;
+  color: #fff !important;
+  box-shadow: 0 15px 32px rgba(75,23,43,.15) !important;
+}
+.card, .box, .adminSettingsAccordion {
+  border-color: #eee3e7 !important;
+  box-shadow: 0 8px 22px rgba(54,24,36,.05) !important;
+}
+.stat .bubble { background: #fff1f4 !important; color: #7b1730 !important; }
+input:focus, select:focus, textarea:focus {
+  border-color: #b56c81 !important;
+  box-shadow: 0 0 0 3px rgba(123,23,48,.10) !important;
+}
+label { color: #62575d !important; }
+th { background: #fff1f4 !important; color: #71515d !important; }
+.action { background: #fff1f4 !important; color: #6e273d !important; }
+.action:hover { background: #f7e4e9 !important; }
+.saleProductCard:hover { border-color: #c88d9e !important; }
+.saleProductCard.selected {
+  border-color: #7b1730 !important;
+  outline-color: #e8cbd4 !important;
+  box-shadow: 0 0 0 4px rgba(123,23,48,.09) !important;
+  background: #fff9fa !important;
+}
+.saleSelected { background: #7b1730 !important; }
+.productCode, .saleProductCode { color: #7b1730 !important; }
+.saleVariantPreview { border-color: #7b1730 !important; background: #fff6f8 !important; }
+.salesHint { background: #fff6f8 !important; border-color: #ead3dc !important; color: #6e273d !important; }
+.progress span { background: linear-gradient(90deg,#7b1730,#b56c81) !important; }
+.loginScreen {
+  background: radial-gradient(circle at top,#f3e3e8 0%,#fbf7f8 54%,#fff 100%) !important;
+}
+.loginCard { border-color: #eee3e7 !important; box-shadow: 0 22px 60px rgba(54,24,36,.09) !important; }
+.loginCard .logo { background: #351521 !important; color: #fff !important; border-color: #e9d5dc !important; }
+.loginBrand h2 { color: #7b1730; font-family: Georgia, "Times New Roman", serif; font-weight: 600; }
+.modal { border: 1px solid #eee3e7; }
+.toast { background: #351521 !important; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline-color: #b56c81;
+}
+@media (max-width: 780px) {
+  .topbar { background: rgba(255,255,255,.97) !important; }
+  .content { padding-top: 15px !important; }
+  .hero { border-radius: 19px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *:before, *:after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
