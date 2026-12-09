@@ -50,6 +50,8 @@ on:
       - 'tests/homepage_video_upload_regression.mjs'
       - 'tests/private_sandbox_admin_integration_regression.mjs'
       - 'tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs'
+      - 'tests/private_sandbox_admin_gallery_order_mock_regression.mjs'
+      - 'scripts/private_sandbox_admin_gallery_order_patch.mjs'
       - 'tests/sandbox_commerce_integration_regression.mjs'
       - 'tests/sandbox_preview_build_regression.mjs'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
@@ -159,6 +161,8 @@ on:
       - 'tests/homepage_video_upload_regression.mjs'
       - 'tests/private_sandbox_admin_integration_regression.mjs'
       - 'tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs'
+      - 'tests/private_sandbox_admin_gallery_order_mock_regression.mjs'
+      - 'scripts/private_sandbox_admin_gallery_order_patch.mjs'
       - 'tests/sandbox_commerce_integration_regression.mjs'
       - 'tests/sandbox_preview_build_regression.mjs'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
@@ -326,6 +330,7 @@ jobs:
           node tests/private_sandbox_admin_integration_regression.mjs
           node tests/private_sandbox_admin_image_health_status_regression.mjs
           node tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs
+          node tests/private_sandbox_admin_gallery_order_mock_regression.mjs
           SIREVYA_VARIANT_ADMIN_PATH=dist/private-sandbox-admin/admin.html node tests/variant_hex_persistence_regression.mjs
           node tests/private_sandbox_admin_variant_safety_regression.mjs
           node tests/private_sandbox_admin_variant_reassignment_mock_regression.mjs
