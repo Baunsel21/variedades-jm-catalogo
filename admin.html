@@ -6408,7 +6408,7 @@ function renderSeasonalPromoAdminPreview(){
  const badge=mini.querySelector('.sirevyaPromoBadge'),title=mini.querySelector('.sirevyaPromoTitle'),message=mini.querySelector('.sirevyaPromoMessage'),cta=mini.querySelector('.sirevyaPromoCta'),ornament=mini.querySelector('.sirevyaPromoOrnament');
  if(badge)badge.textContent=config.eyebrow;if(title)title.textContent=config.title;if(message)message.textContent=config.message;
  if(cta){cta.textContent=config.button_label;const arrow=document.createElement('span');arrow.textContent=' ↗';cta.appendChild(arrow);cta.removeAttribute('onclick');cta.href='#';cta.onclick=e=>e.preventDefault()}
- if(ornament){ornament.replaceChildren();const glyphs={halloween:['✦','✧','✦'],elegant:['✦','✧','❋'],romantic:['♡','✧','♡'],festive:['❄','✧','❄']}[config.style]||['✦'];glyphs.forEach(g=>{const span=document.createElement('span');span.textContent=g;ornament.appendChild(span)})}
+ if(ornament){ornament.replaceChildren();const glyphs={halloween:['✦','✧','✦'],elegant:['✦','✧','❋'],romantic:['✦','✧','✦'],festive:['❄','✧','❄']}[config.style]||['✦'];glyphs.forEach(g=>{const span=document.createElement('span');span.textContent=g;ornament.appendChild(span)})}
  const falling=mini.querySelector('.sirevyaPromoFalling');if(falling)falling.remove();
  const close=mini.querySelector('.sirevyaPromoClose');if(close)close.remove();
  mini.style.maxHeight='none';mini.style.margin='0 auto';mini.style.width='';
