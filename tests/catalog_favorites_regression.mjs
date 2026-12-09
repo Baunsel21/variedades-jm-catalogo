@@ -25,7 +25,7 @@ assert.doesNotMatch(html, /localStorage\.removeItem\(\s*['"]sirevya_catalog_favo
   'La tienda no elimina preferencias personales antiguas del navegador.');
 
 const renderStart = html.indexOf('function render(){');
-const renderEnd = html.indexOf('\nconst SIREVYA_BROWSER_STORAGE_NAMESPACE =', renderStart);
+const renderEnd = html.indexOf('\nfunction catalogProductSortPrice(', renderStart);
 assert.ok(renderStart >= 0 && renderEnd > renderStart, 'El renderer del catálogo raíz debe existir.');
 const render = html.slice(renderStart, renderEnd);
 assert.match(render, /catalogProductMatchesAvailability\(p,catalogAvailabilityFilter\)/,
