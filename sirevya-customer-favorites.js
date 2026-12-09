@@ -44,7 +44,8 @@
     button.setAttribute('aria-pressed', selected ? 'true' : 'false');
     button.setAttribute('aria-label', (selected ? 'Quitar de' : 'Agregar a') + ' favoritos: ' + productName(card));
     button.title = selected ? 'Quitar de favoritos' : 'Agregar a favoritos';
-    button.textContent = selected ? '♥' : '♡';
+    const heart = selected ? '♥' : '♡';
+    if (button.textContent !== heart) button.textContent = heart;
     button.classList.toggle('is-selected', selected);
   }
 
