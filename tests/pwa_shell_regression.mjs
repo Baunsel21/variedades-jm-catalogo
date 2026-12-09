@@ -141,10 +141,10 @@ assert.match(storefrontHtml, /if \(reloadingForWorkerUpdate\) return/);
 // later worker replacement must reload exactly once. Existing controlled tabs reload
 // once on update and ignore duplicate controllerchange notifications.
 const pwaRegistrationStart = storefrontHtml.indexOf("if ('serviceWorker' in navigator) {");
-const pwaRegistrationEnd = storefrontHtml.indexOf("\\n}\\n</script>", pwaRegistrationStart);
+const pwaRegistrationEnd = storefrontHtml.indexOf("\n</script>", pwaRegistrationStart);
 assert.ok(pwaRegistrationStart >= 0 && pwaRegistrationEnd > pwaRegistrationStart,
   'service worker registration block boundaries must exist');
-const pwaRegistrationBlock = storefrontHtml.slice(pwaRegistrationStart, pwaRegistrationEnd + 2);
+const pwaRegistrationBlock = storefrontHtml.slice(pwaRegistrationStart, pwaRegistrationEnd);
 
 async function simulateControllerChanges(initiallyControlled) {
   const handlers = {};
