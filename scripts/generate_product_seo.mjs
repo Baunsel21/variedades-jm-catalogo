@@ -10,7 +10,7 @@ const PAGE_SIZE = 1000;
 const MAX_ROWS = 100000;
 const MAX_SITEMAP_URLS = 50000;
 const IMAGE_WORKER_URL = 'https://sirevya-images.variedadesjm99.workers.dev';
-// Never call get_public_catalog(): its deployed PL/pgSQL body runs cleanup_inventory_reservations().
+// Use only the explicit read-only endpoint; never fall back to the legacy RPC.
 export const PUBLIC_CATALOG_RPC = 'get_public_catalog_readonly';
 const STATIC_FILES = [
   '404.html',
@@ -476,17 +476,15 @@ export async function fetchPublicCatalog({ url, anonKey, fetchImpl = fetch, page
   let offset = 0;
   while (offset < maxRows) {
     const response = await fetchImpl(endpoint, {
-      method: 'POST',
+      method: 'GET',
       redirect: 'error',
       headers: {
         apikey: anonKey,
         authorization: `Bearer ${anonKey}`,
-        'content-type': 'application/json',
         'range-unit': 'items',
         range: `${offset}-${offset + pageSize - 1}`,
         prefer: 'count=exact',
       },
-      body: '{}',
       ...(typeof AbortSignal?.timeout === 'function' ? { signal: AbortSignal.timeout(20000) } : {}),
     });
     if (!response.ok) throw new Error(`No se pudo leer el catálogo público (HTTP ${response.status}).`);

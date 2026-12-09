@@ -652,3 +652,14 @@ La migración se añadió al manifiesto de pendientes Sandbox, a la prueba de ai
 ### PENDIENTE
 
 La migración sigue pendiente en el manifiesto y en el repositorio. Como no se autorizó aplicar migraciones remotas ni desplegar, la nueva RPC todavía no existe en el servicio Sandbox activo; el cambio del storefront sólo estará operativo después de aprobar e instalar ese SQL junto con el código. No se llamó el getter remoto ni se verificaron productos comerciales en vivo. El catálogo aprobado, las pruebas autenticadas del editor y la persistencia real siguen pendientes de los accesos descritos en las secciones anteriores.
+
+
+## Prerender SEO GET y CI de la RPC Sandbox — 9 de diciembre de 2026
+
+**PASS:** El workflow [48304515724](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48304515724), ejecutado sobre `a8b48c2ef0b38210ac6ba203ee66b61a4a4a1f78`, terminó SUCCESS en `regressions`, `telegram-scratch` y `wompi-scratch`. La nueva prueba del catálogo pasó en el job principal y en PostgreSQL 17 scratch.
+
+**IMPLEMENTADA Y PROBADA:** `scripts/generate_product_seo.mjs` consulta su RPC explícitamente read-only con HTTP GET y sin cuerpo. El comentario anterior que atribuía cleanup al getter Sandbox fue corregido; el generador no hace fallback al RPC legado. `tests/seo_prerender_regression.mjs` ahora verifica el método GET, ausencia de body, paginación y error cerrado cuando falta la RPC.
+
+**PASS:** `node --check scripts/generate_product_seo.mjs`, `node --check tests/seo_prerender_regression.mjs`, `node tests/seo_prerender_regression.mjs` y `git diff --check`. Las respuestas usadas por esta prueba son fixtures y un servidor HTTP local; no se leyó un catálogo remoto.
+
+**PENDIENTE:** el generador por defecto toma URL y clave pública de `index.html` raíz. No se ejecutó contra Producción ni se cambió su esquema remoto. Su ejecución en vivo requiere que el proyecto configurado ya ofrezca `get_public_catalog_readonly` como función compatible con GET; el nuevo contrato de este PR sólo existe como migración Sandbox pendiente.

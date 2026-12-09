@@ -98,9 +98,9 @@ const loadedRows = await fetchPublicCatalog({
   maxRows: 10,
   fetchImpl: async (url, options) => {
     assert.equal(url, 'https://project.example.supabase.co/rest/v1/rpc/get_public_catalog_readonly');
-    assert.equal(options.method, 'POST');
+    assert.equal(options.method, 'GET');
     assert.equal(options.redirect, 'error');
-    assert.equal(options.body, '{}');
+    assert.equal(options.body, undefined, 'read-only catalog GET sends no request body');
     assert.equal(options.headers.apikey, 'public-test-key');
     assert.equal(options.headers.authorization, 'Bearer public-test-key');
     const range = options.headers.range;
@@ -146,7 +146,7 @@ const missingReadOnlyRpc = await fetchPublicCatalog({
   },
 }).catch(error => error);
 assert.match(missingReadOnlyRpc.message, /HTTP 404/,
-  'If the explicitly read-only catalog RPC is not provisioned, SEO build must fail closed without falling back to the mutating RPC');
+  'If the dedicated read-only catalog RPC is missing, SEO build must fail closed without falling back to the legacy RPC');
 
 const missingRange = await fetchPublicCatalog({
   url: 'https://project.example.supabase.co',
