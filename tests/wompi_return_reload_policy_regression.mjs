@@ -123,9 +123,10 @@ assert.ok(html.includes('.checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>lab
 assert.match(html, /No necesitas completar otro pedido ni realizar otro pago/);
 const notReplayableMessage = sandboxEdge.match(/code === "WOMPI_REQUEST_NOT_REPLAYABLE"\s*\?\s*"([^"]+)"/)?.[1] ?? '';
 assert.ok(notReplayableMessage, 'Sandbox debe conservar un mensaje específico para el bloqueo de replay');
-assert.match(notReplayableMessage, /solicitud publicada no cumple los criterios de reanudación segura/);
+assert.match(notReplayableMessage, /solicitud anterior se conserva en el ledger/);
 assert.doesNotMatch(notReplayableMessage, /Wompi exige transaction_id|no documenta una búsqueda por reference/i, 'el RPC puede devolver este código aunque ya haya un transaction_id o por otras condiciones seguras');
-assert.match(notReplayableMessage, /No se emitió otra sesión ni se modificaron el pedido o la reserva/);
+assert.match(notReplayableMessage, /sin evidencia verificable de un checkout activo/);
+assert.match(notReplayableMessage, /No se abrirá otra sesión ni se borrará el registro/);
 assert.match(html, /#toast\{z-index:10000!important\}/, 'Los avisos deben quedar por encima del modal de checkout');
 assert.match(html, /classList\.remove\('open','wompiRecoveryPhoneOnly'\)/, 'Cerrar la recuperación debe limpiar el modo especial');
 assert.match(html, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
