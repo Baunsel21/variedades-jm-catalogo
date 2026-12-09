@@ -88,6 +88,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'tests/storefront_no_product_favorites_regression.mjs'
+      - 'tests/catalog_product_reference_regression.mjs'
       - 'sandbox/**'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
       - 'supabase/functions/admin-wompi-transaction-read-sandbox/**'
