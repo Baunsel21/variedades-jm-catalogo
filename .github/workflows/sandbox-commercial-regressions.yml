@@ -9,6 +9,7 @@ on:
       - integrate/sirevya-unified-closure-20261203
       - sandbox/chatgpt-finalizer-alias-normalization-20261209
       - sandbox/chatgpt-admin-write-confirmations-20261209
+      - sandbox/chatgpt-r2-cleanup-retry-queue-20261209
     paths:
       - '.github/workflows/sandbox-commercial-regressions.yml'
       - 'index.html'
@@ -21,6 +22,8 @@ on:
       - 'tests/admin_storefront_homepage_regression.mjs'
       - 'tests/admin_write_confirmation_regression.mjs'
       - 'scripts/private_sandbox_admin_write_confirmation_patch.mjs'
+      - 'scripts/private_sandbox_admin_r2_cleanup_retry_patch.mjs'
+      - 'tests/admin_r2_product_cleanup_retry_regression.mjs'
       - 'scripts/build_private_sandbox_admin.mjs'
       - 'tests/storefront_homepage_dynamic_regression.mjs'
       - 'tests/homepage_video_upload_regression.mjs'
