@@ -18,20 +18,23 @@
     return;
   }
 
+  function parseCOP(value) {
+    let numeric;
+    if (typeof value === 'number') numeric = value;
+    else if (typeof value === 'string' && /^\d+$/.test(value.trim())) numeric = Number(value.trim());
+    else return null;
+    return Number.isSafeInteger(numeric) && numeric >= 0 ? numeric : null;
+  }
+
   const filter = api.create({
     getPrice(product) {
-      const regular = product?.sale_price;
-      if (regular === null || regular === undefined || regular === '') return null;
-      const numericRegular = Number(regular);
-      if (!Number.isSafeInteger(numericRegular) || numericRegular < 0) return null;
+      const numericRegular = parseCOP(product?.sale_price);
+      if (numericRegular === null) return null;
 
       const publicPrice = typeof global.productPublicUnitPrice === 'function'
         ? global.productPublicUnitPrice(product)
         : numericRegular;
-      const numericPublic = Number(publicPrice);
-      return Number.isSafeInteger(numericPublic) && numericPublic >= 0
-        ? numericPublic
-        : null;
+      return parseCOP(publicPrice);
     },
     onChange() {
       if (typeof global.render === 'function') global.render();
