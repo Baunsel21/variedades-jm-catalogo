@@ -162,6 +162,14 @@ function categoryKey(value) {
   return plainText(value).normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es-CO').replace(/\s+/g, ' ').trim();
 }
 
+function safeCategoryPath(category) {
+  try {
+    return categoryPath(category);
+  } catch {
+    return null;
+  }
+}
+
 export function categoryPath(category) {
   const name = plainText(category);
   if (!name) throw new Error('No se puede formar una ruta con una categoría vacía.');
@@ -188,7 +196,7 @@ export function renderCategoryPage(rawCategory, rawProducts) {
   const title = truncate(category + ' | Moda femenina en Sirevya', 60);
   const description = truncate('Explora ' + products.length + ' productos de ' + category + ' en Sirevya. Consulta fotografías, detalles y precios vigentes en nuestra tienda.', 160);
   const firstImage = products.find(product => product.image)?.image || '';
-  const itemList = products.map((product, index) => ({
+  const itemList = products.slice(0, 60).map((product, index) => ({
     '@type': 'ListItem',
     position: index + 1,
     url: new URL(productPath(product), SITE_ORIGIN).href,
@@ -205,7 +213,7 @@ export function renderCategoryPage(rawCategory, rawProducts) {
     name: title,
     description,
     url: canonical,
-    mainEntity: { '@type': 'ItemList', numberOfItems: products.length, itemListElement: itemList },
+    mainEntity: { '@type': 'ItemList', numberOfItems: itemList.length, itemListElement: itemList },
     breadcrumb: {
       '@type': 'BreadcrumbList',
       itemListElement: [
@@ -320,8 +328,11 @@ export function renderProductPage(rawProduct) {
       },
     }),
   };
+  const categoryRoute = product.category ? safeCategoryPath(product.category) : null;
   const categoryMarkup = product.category
-    ? `<p class="category"><a href="${escapeHtml(categoryPath(product.category))}">${escapeHtml(product.category)}</a></p>`
+    ? (categoryRoute
+      ? `<p class="category"><a href="${escapeHtml(categoryRoute)}">${escapeHtml(product.category)}</a></p>`
+      : `<p class="category">${escapeHtml(product.category)}</p>`)
     : '';
   const codeMarkup = product.code
     ? `<p class="code">Referencia: ${escapeHtml(product.code)}</p>`
@@ -559,8 +570,13 @@ export async function buildSite({ root = REPO_ROOT, outDir, products }) {
 
   const categorySlugs = new Map();
   const categoryUrls = [];
+  let skippedCategoryCount = 0;
   for (const group of categoryGroups.values()) {
-    const route = categoryPath(group.name);
+    const route = safeCategoryPath(group.name);
+    if (!route) {
+      skippedCategoryCount += 1;
+      continue;
+    }
     const key = categoryKey(group.name);
     const priorKey = categorySlugs.get(route);
     if (priorKey && priorKey !== key) {
@@ -578,7 +594,8 @@ export async function buildSite({ root = REPO_ROOT, outDir, products }) {
   await fs.writeFile(path.join(resolvedOut, 'sitemap.xml'), sitemap, 'utf8');
   return {
     productCount: normalized.length,
-    categoryCount: categoryGroups.size,
+    categoryCount: categoryUrls.length,
+    skippedCategoryCount,
     sitemapUrlCount: [...sitemap.matchAll(/<loc>/g)].length,
     outDir: resolvedOut,
   };
