@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const start = html.indexOf('function activateCatalogLazyImages(){');
+const start = html.indexOf('let catalogLazyImageObserver=null;');
 const end = html.indexOf('\n\nfunction categoryIcon(', start);
 assert.ok(start >= 0 && end > start, 'catalog lazy-image helper boundaries must exist');
 const helper = html.slice(start, end);
