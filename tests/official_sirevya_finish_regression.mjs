@@ -6,7 +6,11 @@ const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 const storefrontCss = readFileSync(new URL('../sirevya-official-finish.css', import.meta.url), 'utf8');
 const homepageJs = readFileSync(new URL('../sirevya-official-homepage.js', import.meta.url), 'utf8');
 const adminCss = readFileSync(new URL('../admin-sirevya-official-finish.css', import.meta.url), 'utf8');
+const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
 
+assert.equal(manifest.theme_color, '#7b1730', 'Installed PWA theme color must match the Sirevya ruby brand');
+assert.equal(manifest.background_color, '#fbf7f8', 'Installed PWA background must match the light storefront theme');
+assert.equal(manifest.description, 'Tienda en línea Sirevya.', 'Installed PWA metadata must not retain the legacy business name');
 assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
