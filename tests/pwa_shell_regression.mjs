@@ -68,7 +68,7 @@ const sandbox = {
   },
   caches: {
     async open(name) { openedCaches.push(name); return cache; },
-    async keys() { return ['unrelated-cache', 'sirevya-shell-v1', 'sirevya-shell-v3']; },
+    async keys() { return ['unrelated-cache', 'sirevya-shell-v1', 'sirevya-shell-v2']; },
     async delete(name) { deletedCaches.push(name); return true; },
     async match(request) {
       globalMatchedRequests.push(request);
