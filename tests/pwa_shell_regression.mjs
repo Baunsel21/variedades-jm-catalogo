@@ -130,4 +130,10 @@ const offlinePage = await dispatchFetch({
 assert.equal(offlinePage, 'offline-shell');
 assert.ok(matchedRequests.includes('/offline.html'));
 
+
+assert.match(storefrontHtml, /hasSeenInitialController = Boolean\(navigator\.serviceWorker\.controller\)/);
+assert.match(storefrontHtml, /addEventListener\('controllerchange'/);
+assert.match(storefrontHtml, /window\.location\.reload\(\)/);
+assert.match(storefrontHtml, /if \(reloadingForWorkerUpdate\) return/);
+
 console.log('pwa_shell_regression: OK (iconos cuadrados; solo shell estático en caché; navegación viva network-first; catálogo, APIs y mutaciones sin caché)');
