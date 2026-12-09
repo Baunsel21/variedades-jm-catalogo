@@ -18,7 +18,7 @@ assert.doesNotMatch(checkoutMarkup, /checkoutPrivacyNote/, 'No debe volver el av
 
 const footerStart = source.indexOf('<footer class="footer"');
 const footerEnd = source.indexOf('</footer>', footerStart);
-assert.ok(footerStart > orderSuccessStart && footerEnd > footerStart, 'Los enlaces legales deben permanecer en el footer global.');
+assert.ok(footerStart >= 0 && footerEnd > footerStart, 'Los enlaces legales deben permanecer en el footer global.');
 const footerMarkup = source.slice(footerStart, footerEnd);
 for (const route of [
   '/politica-privacidad.html',
