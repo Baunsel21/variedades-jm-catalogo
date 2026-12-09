@@ -85,7 +85,7 @@
       '<button type="button" class="sirevya-quick-action" data-go="inventario"><span class="sirevya-quick-icon">▦</span><span><strong>Inventario</strong><small>Consultar existencias</small></span></button>' +
       '<button type="button" class="sirevya-quick-action" data-go="pedidos"><span class="sirevya-quick-icon">▤</span><span><strong>Pedidos</strong><small>Gestionar pedidos web</small></span></button>' +
       '<button type="button" class="sirevya-quick-action" data-go="config"><span class="sirevya-quick-icon">⚙</span><span><strong>Configuración</strong><small>Envíos, pagos y tienda</small></span></button>' +
-      '<button type="button" class="sirevya-quick-action" data-go="reportes"><span class="sirevya-quick-icon">▥</span><span><strong>Reportes</strong><small>Revisar resultados</small></span></button>' +
+      '<button type="button" class="sirevya-quick-action" data-go="reportes"><span class="sirevya-quick-icon">▥</span><span><strong>Reportes</strong><small>Revisar resultados</small></span></button><button type="button" class="sirevya-quick-action" data-go-group="catalog"><span class="sirevya-quick-icon">▤</span><span><strong>Categorías</strong><small>Ordenar y administrar</small></span></button><button type="button" class="sirevya-quick-action" data-go-group="promotions"><span class="sirevya-quick-icon">◇</span><span><strong>Promociones y cupones</strong><small>Campañas y descuentos</small></span></button><button type="button" class="sirevya-quick-action" data-go-group="shipping"><span class="sirevya-quick-icon">⌁</span><span><strong>Envíos</strong><small>Tarifas por ciudad</small></span></button><button type="button" class="sirevya-quick-action" data-go-group="payments"><span class="sirevya-quick-icon">₱</span><span><strong>Pagos</strong><small>Wompi y contraentrega</small></span></button>' +
       '</div></article></section>';
   }
   function authorizedContext() {
@@ -193,7 +193,21 @@
     root.querySelectorAll('[data-go]').forEach(button => {
       if (button.dataset.bound==='true') return;
       button.dataset.bound='true';
-      button.addEventListener('click',()=>{ const view=button.dataset.go; if (typeof show==='function') show(view,document.querySelector('[data-view="'+view+'"]')); });
+      button.addEventListener('click',()=>{
+        const group=button.dataset.goGroup;
+        if(group){
+          if(typeof show==='function')show('config',document.querySelector('[data-view="config"]'));
+          const target=document.querySelector('#config details[data-settings-accordion="'+group+'"]');
+          if(target){
+            target.open=true;
+            const reduced=typeof global.matchMedia==='function'&&global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            target.scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});
+          }
+          return;
+        }
+        const view=button.dataset.go;
+        if(typeof show==='function')show(view,document.querySelector('[data-view="'+view+'"]'));
+      });
     });
     const refresh=$('[data-refresh-orders]',root);
     if (refresh && refresh.dataset.bound!=='true') { refresh.dataset.bound='true'; refresh.addEventListener('click',()=>{void loadOrders(root,true);}); }
