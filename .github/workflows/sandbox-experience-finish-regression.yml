@@ -1,0 +1,35 @@
+name: Sirevya Sandbox experience finish regression
+
+on:
+  push:
+    branches: [assist/sirevya-sandbox-experience-finish-20261209]
+    paths:
+      - 'sandbox/index.html'
+      - 'sandbox/storefront-experience.css'
+      - 'sandbox/storefront-experience-finish.css'
+      - 'sandbox/storefront-homepage.css'
+      - 'tests/sandbox_experience_finish_regression.mjs'
+      - '.github/workflows/sandbox-experience-finish-regression.yml'
+  pull_request:
+    branches: [work/sirevya-connected-storefront-20261209]
+    paths:
+      - 'sandbox/index.html'
+      - 'sandbox/storefront-experience.css'
+      - 'sandbox/storefront-experience-finish.css'
+      - 'sandbox/storefront-homepage.css'
+      - 'tests/sandbox_experience_finish_regression.mjs'
+      - '.github/workflows/sandbox-experience-finish-regression.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  experience-finish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate responsive product, cart, checkout and homepage finish
+        run: node tests/sandbox_experience_finish_regression.mjs
