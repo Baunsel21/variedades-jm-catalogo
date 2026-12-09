@@ -883,3 +883,18 @@ No se generaron capturas nuevas porque el cambio afecta la elegibilidad de ident
 **Límite de evidencia:** La regresión ejecuta funciones en una VM con stubs y verifica el contrato del mensaje. No es E2E de navegador, no consulta la tarifa vigente ni verifica persistencia. No se modificó `index.html` ni se hicieron llamadas externas.
 
 **PENDIENTE CI:** La incorporación al workflow está local y se comprobará después del push fast-forward a #187.
+
+
+## Regresiones de catálogo, variantes y soporte conectadas al CI — 9 de diciembre de 2026
+
+**CORREGIDO:** `storefront_support_card_copy_regression.mjs` buscaba un `<a>` con `class` antes de `href`; el HTML válido tiene `id`, `class` y `href`. El matcher ahora localiza el enlace por clase y captura `href` sin depender del orden de atributos. No se modificó `index.html` ni se abrió el enlace de WhatsApp.
+
+**CORREGIDO:** `sandbox-regressions.yml` ejecuta 19 pruebas existentes sobre alias y opciones COD, orden y pausa móvil de portada, adaptación del catálogo, promociones, la tarjeta de soporte, colisiones del acceso WhatsApp, disponibilidad y categoría, accesibilidad de galería, fallback de imagen, filtros y orden por precio, referencias y enlaces compartidos, indicadores del carrusel y filtros de variantes. Los globs `tests/storefront_*_regression.mjs` y `tests/catalog_*_regression.mjs` activan el workflow para futuras ediciones de esas pruebas, tanto en PR como en `main`.
+
+**PASS local:** Las 19 regresiones terminaron correctamente tras corregir el selector. También pasaron `node --check tests/storefront_support_card_copy_regression.mjs`, el parseo del YAML, la comprobación de ambos globs y de los 19 comandos del job, y `git diff --check`.
+
+**PASS CI previo:** El run [48341975864](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48341975864), sobre `51bf2c591d3e14f6b3e68a1d39f7d73a6156fad1`, pasó `regressions`, `wompi-scratch` y `telegram-scratch`; incluyó la guía de ciudad. La nueva suite de 19 pruebas requiere el siguiente SHA para CI.
+
+**Límite de evidencia:** Son regresiones Node/VM y comprobaciones estáticas de contratos; no son Playwright/E2E. No verifican atención real, tarifas live, checkout o persistencia. No se enviaron mensajes ni se hicieron pagos o llamadas remotas.
+
+**PENDIENTE CI:** El ajuste de matcher y la suite agrupada están locales; se verificará el workflow después del push fast-forward.

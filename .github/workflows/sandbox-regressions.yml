@@ -95,6 +95,8 @@ on:
       - 'tests/run_wompi_request_cancellation_scratch.sh'
       - 'tests/storefront_city_shipping_local_regression.sql'
       - 'tests/storefront_shipping_city_hint_ui_regression.mjs'
+      - 'tests/storefront_*_regression.mjs'
+      - 'tests/catalog_*_regression.mjs'
       - 'tests/sandbox_storefront_rpc_restore_regression.sql'
       - 'tests/telegram_admin_ui_regression.mjs'
       - 'tests/telegram_dispatch_deploy_config_regression.mjs'
@@ -211,6 +213,8 @@ on:
       - 'tests/run_wompi_request_cancellation_scratch.sh'
       - 'tests/storefront_city_shipping_local_regression.sql'
       - 'tests/storefront_shipping_city_hint_ui_regression.mjs'
+      - 'tests/storefront_*_regression.mjs'
+      - 'tests/catalog_*_regression.mjs'
       - 'tests/sandbox_storefront_rpc_restore_regression.sql'
       - 'tests/telegram_admin_ui_regression.mjs'
       - 'tests/telegram_dispatch_deploy_config_regression.mjs'
@@ -260,6 +264,27 @@ jobs:
         run: node tests/cart_restore_reconciliation_regression.mjs
       - name: Storefront shipping city hint regression
         run: node tests/storefront_shipping_city_hint_ui_regression.mjs
+      - name: Storefront catalog and support regressions
+        run: |
+          node tests/storefront_cod_city_alias_regression.mjs
+          node tests/storefront_cod_settings_fail_closed_regression.mjs
+          node tests/storefront_homepage_admin_preview_order_regression.mjs
+          node tests/storefront_homepage_mobile_pause_control_issue179_regression.mjs
+          node tests/storefront_live_catalog_adapter_regression.mjs
+          node tests/storefront_promotion_availability_regression.mjs
+          node tests/storefront_support_card_copy_regression.mjs
+          node tests/storefront_wa_help_collision_regression.mjs
+          node tests/catalog_availability_filter_regression.mjs
+          node tests/catalog_category_bar_regression.mjs
+          node tests/catalog_gallery_accessibility_regression.mjs
+          node tests/catalog_image_fallback_regression.mjs
+          node tests/catalog_price_filter_regression.mjs
+          node tests/catalog_price_share_url_regression.mjs
+          node tests/catalog_price_sort_regression.mjs
+          node tests/catalog_product_reference_regression.mjs
+          node tests/catalog_product_share_link_regression.mjs
+          node tests/catalog_related_carousel_indicators_regression.mjs
+          node tests/catalog_variant_filter_regression.mjs
       - name: Sandbox read-only catalog GET transport
         run: node tests/catalog_readonly_rpc_transport_regression.mjs
       - name: PWA shell, image observer, and SEO regressions
