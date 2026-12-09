@@ -913,3 +913,63 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
   body.sirevya-route-category #grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
   .sirevya-home-copy { text-align: left !important; }
 }
+
+/* Home promotion block: sourced only from the existing active public campaign. */
+body.sirevya-route-category #sirevyaHomePromotion { display: none !important; }
+.sirevya-home-promotion { max-width: 1180px; margin: 28px auto 32px; }
+.sirevya-home-promotion-heading {
+  margin: 0 0 14px;
+  color: #5b1024;
+  font: 500 clamp(23px, 3vw, 30px)/1.15 Georgia, 'Times New Roman', serif;
+}
+.sirevya-home-promotion-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 24px;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid #ead7de;
+  border-radius: 18px;
+  background: linear-gradient(110deg, #fff8fa, #f7e8ed 60%, #fbf5f6);
+  box-shadow: 0 8px 24px rgba(91,16,36,.06);
+}
+.sirevya-home-promotion-eyebrow {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #9d2947;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.sirevya-home-promotion-card h3 {
+  margin: 0;
+  color: #5b1024;
+  font: 500 clamp(20px, 2.7vw, 28px)/1.15 Georgia, 'Times New Roman', serif;
+}
+.sirevya-home-promotion-message {
+  grid-column: 1;
+  margin: 0;
+  max-width: 740px;
+  color: #62575d;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.sirevya-home-promotion-action {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  min-height: 46px;
+  padding: 10px 20px;
+  border: 1px solid #7b1730;
+  border-radius: 999px;
+  background: #7b1730;
+  color: #fff;
+  font-weight: 700;
+}
+.sirevya-home-promotion-action:hover { background: #5b1024; border-color: #5b1024; }
+@media (max-width: 760px) {
+  .sirevya-home-promotion { width: calc(100% - 22px); margin: 22px auto 28px; }
+  .sirevya-home-promotion-card { grid-template-columns: minmax(0,1fr); gap: 10px; padding: 18px; }
+  .sirevya-home-promotion-action { grid-column: 1; grid-row: auto; justify-self: start; }
+  .sirevya-home-promotion-message { grid-column: 1; }
+}
