@@ -1,5 +1,5 @@
 /* Live homepage composition from the official public catalog.
-   No fixture products, prices, images, or categories are created here. */
+   No sample products, prices, images, or categories are created here. */
 (function () {
   'use strict';
 
