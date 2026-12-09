@@ -115,7 +115,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .photoPreview .photoItem span {
   background: rgba(53,21,33,.88) !important;
 }
-.photoUploadState[data-state="uploading"] { color: #9a6b34 !important; }
+.photoUploadState[data-state="uploading"] { color: #7b1730 !important; }
 .photoUploadState[data-state="success"] { color: #198754 !important; }
 .photoUploadState[data-state="error"] { color: #b4232a !important; }
 .photoRetryBtn {
@@ -170,9 +170,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .variantAdminRow input:focus,
 .variantAdminRow select:focus { border-color: #b56c81 !important; }
 .variantCollisionWarning {
-  border-color: #e6c985 !important;
-  background: #fff9e9 !important;
-  color: #785a20 !important;
+  border-color: #d9b3bf !important;
+  background: #fbf0f3 !important;
+  color: #7b1730 !important;
 }
 #productModal .modal {
   width: min(900px,100%) !important;
