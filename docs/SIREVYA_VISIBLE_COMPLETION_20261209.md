@@ -28,10 +28,11 @@
 - CSS brace balance: PASS for all modified finish/theme stylesheets.
 - Static acceptance checks: PASS for absence of customer favorites controls and hidden/inactive legacy RPC row.
 - Full Node regression suite and browser E2E: NOT YET RUN in this branch.
+- GitHub Actions isolated preview build run `48361410869`: SUCCESS for build, preview safety/completeness, COP price-filter integration, and the three Favorites-removal regressions. Artifact `sirevya-sandbox-preview-site` was uploaded (7-day retention).
 
 ## Sandbox preview
 
-- The isolated preview workflow now includes this branch for build/artifact generation.
+- The isolated preview workflow includes this branch for build/artifact generation. The successful artifact run is [48361410869](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48361410869).
 - It runs the preview safety/build checks and the three favorites-removal regressions before uploading the artifact.
 - Deployment is manual via `workflow_dispatch`, gated to the dedicated Cloudflare Pages project `sirevya-sandbox-preview` and the environment secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-- Do not claim a live preview URL until the workflow's deploy job succeeds and the resulting URL is verified.
+- The deploy job was skipped on the `push` event. This environment cannot dispatch a GitHub Actions workflow directly; an authorized maintainer must run `workflow_dispatch` on this branch. Do not claim a live preview URL until that deploy job succeeds and the resulting URL is verified.
