@@ -25,6 +25,7 @@ on:
       - 'tests/storefront_variant_gallery_synthetic_regression.mjs'
       - 'tests/sandbox_checkout_policy_footer_regression.mjs'
       - 'tests/sandbox_checkout_card_browser.py'
+      - 'tests/sandbox_product_gallery_admin_regression.mjs'
       - 'assets/editorial/*.webp'
       - 'tests/sandbox_catalog_filter_drawer_separation_regression.mjs'
       - 'tests/sandbox_detail_variants_gallery_regression.mjs'
@@ -144,6 +145,7 @@ on:
       - 'tests/storefront_variant_gallery_synthetic_regression.mjs'
       - 'tests/sandbox_checkout_policy_footer_regression.mjs'
       - 'tests/sandbox_checkout_card_browser.py'
+      - 'tests/sandbox_product_gallery_admin_regression.mjs'
       - 'assets/editorial/*.webp'
       - 'tests/sandbox_catalog_filter_drawer_separation_regression.mjs'
       - 'tests/sandbox_detail_variants_gallery_regression.mjs'
@@ -251,7 +253,7 @@ permissions:
 
 jobs:
   regressions:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -282,6 +284,8 @@ jobs:
         run: node tests/sandbox_checkout_policy_footer_regression.mjs
       - name: Synthetic variant stock and cart rejection regression
         run: node tests/storefront_variant_gallery_synthetic_regression.mjs
+      - name: Sandbox product gallery administration regression
+        run: node tests/sandbox_product_gallery_admin_regression.mjs
       - name: Connected configurable homepage regressions
         run: |
           node tests/storefront_homepage_focus_options_regression.mjs
