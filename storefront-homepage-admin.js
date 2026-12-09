@@ -1,7 +1,9 @@
 (() => {
   'use strict';
 
+  // Keep the four-key RPC contract for backwards compatibility; only three sections are customer-configurable.
   const SECTION_KEYS = Object.freeze(['best_sellers', 'promotions', 'favorites', 'special_offers']);
+  const VISIBLE_SECTION_KEYS = Object.freeze(['best_sellers', 'promotions', 'special_offers']);
   const NON_COMMERCIAL_PRODUCT_CODES = new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']);
   const NON_COMMERCIAL_PRODUCT_NAMES = new Set(['producto sandbox a', 'producto sandbox b']);
   const LINK_TYPES = Object.freeze(['none', 'catalog', 'product', 'category', 'section', 'url']);
@@ -41,7 +43,6 @@
   const SECTION_LABELS = Object.freeze({
     best_sellers: 'Más vendidos',
     promotions: 'Promociones',
-    favorites: 'Favoritos',
     special_offers: 'Ofertas especiales'
   });
   const LINK_LABELS = Object.freeze({
@@ -405,10 +406,10 @@
       sectionsByKey.set(row.key, {
         key: row.key,
         title: String(row.title || ''),
-        active: row.active === true,
+        active: row.key !== 'favorites' && row.active === true,
         product_limit: clampInteger(row.product_limit, 1, 12, 8),
-        show_view_more: row.show_view_more === true,
-        sort_order: clampInteger(row.sort_order, 0, 99, 0),
+        show_view_more: row.key !== 'favorites' && row.show_view_more === true,
+        sort_order: row.key === 'favorites' ? 99 : clampInteger(row.sort_order, 0, 99, 0),
         layout: row.layout === 'grid' ? 'grid' : 'rail',
         product_ids: [...new Set(row.product_ids.map(String))]
       });
@@ -430,10 +431,10 @@
         video_url: String(row?.video_url || ''),
         alt_text: String(row?.alt_text || ''),
         button_label: String(row?.button_label || ''),
-        link_type: LINK_TYPES.includes(row?.link_type) ? row.link_type : 'none',
+        link_type: row?.link_type === 'section' && row?.link_section_key === 'favorites' ? 'none' : (LINK_TYPES.includes(row?.link_type) ? row.link_type : 'none'),
         link_product_id: row?.link_product_id == null ? null : String(row.link_product_id),
         link_category_id: row?.link_category_id == null ? null : String(row.link_category_id),
-        link_section_key: SECTION_KEYS.includes(row?.link_section_key) ? row.link_section_key : null,
+        link_section_key: VISIBLE_SECTION_KEYS.includes(row?.link_section_key) ? row.link_section_key : null,
         external_url: String(row?.external_url || ''),
         sort_order: clampInteger(row?.sort_order, 0, 999, index),
         active: row?.active === true
@@ -617,7 +618,7 @@
     } else if (row.link_type === 'category') {
       makeSelect('Categoría de destino', row.link_category_id || '', [{ value: '', label: 'Elegir categoría…' }, ...state.categories.map(item => ({ value: item.id, label: item.name }))], 'banners', index, 'link_category_id', fields);
     } else if (row.link_type === 'section') {
-      makeSelect('Sección de destino', row.link_section_key || '', [{ value: '', label: 'Elegir sección…' }, ...SECTION_KEYS.map(key => ({ value: key, label: SECTION_LABELS[key] }))], 'banners', index, 'link_section_key', fields);
+      makeSelect('Sección de destino', row.link_section_key || '', [{ value: '', label: 'Elegir sección…' }, ...VISIBLE_SECTION_KEYS.map(key => ({ value: key, label: SECTION_LABELS[key] }))], 'banners', index, 'link_section_key', fields);
     } else if (row.link_type === 'url') {
       makeInput('URL externa (HTTPS)', row.external_url, 'banners', index, 'external_url', { parent: fields, maxLength: 2048, placeholder: 'https://…', help: 'Solo se aceptan direcciones HTTPS seguras.' });
     }
@@ -903,7 +904,7 @@
     sectionsHead.append(element('h3', 'Secciones del catálogo'));
     const sectionGrid = element('div');
     sectionGrid.className = 'homepage-admin-grid';
-    state.data.sections.forEach((row, index) => sectionGrid.append(renderSection(row, index)));
+    state.data.sections.filter(row => VISIBLE_SECTION_KEYS.includes(row.key)).forEach((row, index) => sectionGrid.append(renderSection(row, index)));
     sections.append(sectionsHead, sectionsHelp(), sectionGrid);
     shell.editors.append(settings, banners, categories, sections);
     updateCategoryPicker();
@@ -914,7 +915,7 @@
   }
 
   function sectionsHelp() {
-    const note = element('p', 'Las cuatro secciones son independientes. Los productos, sus fotos y precios se toman del catálogo real; la vista previa indica claramente si falta una foto o un precio. Los SKU de prueba SBX-WOMPI-001 y SBX-WOMPI-002 quedan excluidos. La selección editorial de “Favoritos” no cambia los favoritos personales. Para crear descuentos y vigencias, abre Configuración y usa “Promociones de un producto con otro” o “Cupones de descuento”; seleccionar productos aquí no crea una oferta con descuento.');
+    const note = element('p', 'Configura Más vendidos, Promociones y Ofertas especiales con productos reales del catálogo. Los productos, sus fotos y precios se toman del catálogo real; los SKU de prueba SBX-WOMPI-001 y SBX-WOMPI-002 quedan excluidos. Para crear descuentos y vigencias, abre Configuración y usa “Promociones de un producto con otro” o “Cupones de descuento”; seleccionar productos aquí no crea una oferta con descuento.');
     note.className = 'homepage-admin-preview-note';
     return note;
   }
@@ -1055,10 +1056,9 @@
     const fallbackSections = [
       { key: 'best_sellers', title: 'Más vendidos', active: false },
       { key: 'promotions', title: 'Promociones', active: false },
-      { key: 'favorites', title: 'Favoritos', active: false },
       { key: 'special_offers', title: 'Ofertas especiales', active: false }
     ];
-    (sections.length ? sections : fallbackSections).forEach(section => {
+    (sections.length ? sections : fallbackSections).filter(section => VISIBLE_SECTION_KEYS.includes(section.key)).forEach(section => {
       const card = element('article');
       card.className = 'homepage-admin-layout-map-section';
       const title = String(section.title || SECTION_LABELS[section.key] || 'Sección');
@@ -1081,7 +1081,7 @@
       sectionGrid.append(card);
     });
     sectionsBlock.append(sectionGrid);
-    const sectionNote = element('p', 'Más vendidos, promociones, favoritos y ofertas utilizan productos reales del catálogo. Los descuentos y sus vigencias se configuran en el módulo comercial, no al destacar un producto.');
+    const sectionNote = element('p', 'Más vendidos, promociones y ofertas especiales utilizan productos reales del catálogo. Los descuentos y sus vigencias se configuran en el módulo comercial, no al destacar un producto.');
     sectionNote.className = 'homepage-admin-layout-map-foot';
     sectionsBlock.append(sectionNote);
     wrapper.append(sectionsBlock);
@@ -1179,7 +1179,7 @@
     const sectionTitle = element('h4', 'Secciones visibles');
     const sectionGrid = element('div');
     sectionGrid.className = 'homepage-admin-preview-section-list';
-    const visibleSections = state.data.sections.filter(row => row.active).sort((a, b) => a.sort_order - b.sort_order);
+    const visibleSections = state.data.sections.filter(row => row.active && VISIBLE_SECTION_KEYS.includes(row.key)).sort((a, b) => a.sort_order - b.sort_order);
     if (!visibleSections.length) sectionGrid.append(emptyMessage('No hay secciones visibles.'));
     visibleSections.forEach(row => {
       const item = element('article');
@@ -1547,7 +1547,7 @@
       if (type === 'product' && !isUuid(row.link_product_id)) throw new Error(`Elige un producto válido para el banner ${index + 1}.`);
       if (type === 'product' && isNonCommercialHomepageProductId(row.link_product_id)) throw new Error(`El producto de prueba del banner ${index + 1} no puede aparecer en contenido comercial.`);
       if (type === 'category' && !isCategoryId(row.link_category_id)) throw new Error(`Elige una categoría válida para el banner ${index + 1}.`);
-      if (type === 'section' && !SECTION_KEYS.includes(row.link_section_key)) throw new Error(`Elige una sección válida para el banner ${index + 1}.`);
+      if (type === 'section' && !VISIBLE_SECTION_KEYS.includes(row.link_section_key)) throw new Error(`Elige una sección válida para el banner ${index + 1}.`);
       const mediaType = row.media_type === 'video' ? 'video' : row.media_type === 'image' ? 'image' : '';
       if (!mediaType) throw new Error(`El tipo de medio del banner ${index + 1} no es válido.`);
       const title = String(row.title || '').trim();
