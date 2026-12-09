@@ -155,7 +155,7 @@
         label: meta.label,
         severity: meta.severity,
         product,
-        productId: cleanText(product.id ?? product.product_id ?? ''),
+        productId: cleanText(safeRead(row => row.id ?? row.product_id ?? '', product)),
         index,
         productName: cleanText(safeRead(getName, product)) || 'Producto sin nombre',
         productCode: cleanText(safeRead(getCode, product))
