@@ -2,7 +2,7 @@ name: Build product SEO pages
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, assist/sirevya-admin-overview-20261209]
     paths:
       - 'index.html'
       - 'sandbox/index.html'
