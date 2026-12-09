@@ -388,7 +388,15 @@
         if (typeof options.onOpenProduct === 'function') {
           const action = make(document, 'button', 'sirevya-catalog-health-open', 'Revisar producto');
           action.type = 'button';
-          action.addEventListener('click', () => options.onOpenProduct(item.product));
+          action.addEventListener('click', () => {
+            try {
+              options.onOpenProduct(item.product);
+            } catch (error) {
+              if (global.console && typeof global.console.error === 'function') {
+                global.console.error('Sirevya catalog-health product navigation failed', error);
+              }
+            }
+          });
           row.appendChild(action);
         }
         list.appendChild(row);
