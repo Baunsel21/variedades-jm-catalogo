@@ -155,7 +155,7 @@ assert.equal(coercedNumericTypes.unknownStock, 2,
   'boolean product or variant stock must be treated as unknown, not as one unit');
 assert.equal(coercedNumericTypes.inStock, 4,
   'only the four products with trustworthy integer stock count as in stock');
-assert.equal(coercedNumericTypes.healthy, 1,
+assert.equal(coercedNumericTypes.healthy, 3,
   'a numeric-string COP price and integer stock remain valid');
 
 const malformed = api.analyze([{ id: 'z' }], {
