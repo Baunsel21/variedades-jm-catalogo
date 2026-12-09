@@ -285,4 +285,4 @@ try {
   await fs.rm(tempRoot, { recursive: true, force: true });
 }
 
-console.log('seo_prerender_regression: PASS (HTML individual and category landing, malformed category fallback, canonical/meta/JSON-LD/robots/sitemap, RPC pagination, sanitized fields, stable legacy query and local HTTP navigation).');
+console.log('seo_prerender_regression: PASS (HTML individual and category landing, malformed category fallback, category size caps, canonical/meta/JSON-LD/robots/sitemap, RPC pagination, sanitized fields, stable legacy query and local HTTP navigation).');
