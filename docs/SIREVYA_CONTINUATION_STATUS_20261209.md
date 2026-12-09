@@ -14,21 +14,21 @@ La rama `sandbox/sirevya-issue179-continuation-20261209` parte del SHA `4734e583
 
 | Módulo | Estado | Evidencia y límite actual |
 |---|---|---|
-| Portada y Preview | Implementado y verificado | Cuatro tarjetas DEMO y cuatro categorías en el bundle offline. Búsqueda, filtros, detalle, vacíos y navegación móvil respondieron en Playwright. El build comercial quedó sin fixture. |
-| Catálogo Sandbox y filtro COP | Parcial | La lectura limitada de `public.products` encontró solo `SBX-WOMPI-001` y `SBX-WOMPI-002`, productos de prueba en categoría `Sandbox`, a COP 2.000 y COP 3.000 [2]. El filtro puro devolvió los resultados esperados en los límites y rangos probados. No se invocó `get_public_catalog()` porque su definición ejecuta limpieza de reservas; no hay productos publicables distintos de esas dos filas para validar el storefront real. |
-| Favoritos | Verificado en UI DEMO | El corazón cambia con clic, Favoritos elimina los filtros incompatibles y retirar el último corazón muestra el vacío. Los favoritos de esta fixture son temporales y no se escriben en DB. Las regresiones heredadas del catálogo siguen en PASS; no se repitieron. |
+| Portada y Preview | Implementado y verificado | Cuatro tarjetas DEMO y cuatro categorías en el bundle offline. Búsqueda, filtros, detalle, vacíos y navegación móvil respondieron en Playwright. El build comercial quedó sin fixture. La vista previa del editor ordena banners por `sort_order` con desempate estable; su regresión focalizada pasó. |
+| Catálogo Sandbox y filtro COP | Parcial; corrección local en RPC | La lectura limitada de `public.products` encontró solo `SBX-WOMPI-001` y `SBX-WOMPI-002`, productos de prueba en categoría `Sandbox`, a COP 2.000 y COP 3.000 [2]. El filtro puro devolvió los resultados esperados en los límites y rangos probados. Una migración Sandbox pendiente añade `products.image_url` como primera foto de la galería y elimina duplicados; el scratch PostgreSQL 17 pasó. No se invocó `get_public_catalog()` porque su definición ejecuta limpieza de reservas. |
+| Favoritos | Verificado en UI DEMO | El corazón cambia con clic, Favoritos elimina los filtros incompatibles y retirar el último corazón muestra el vacío. La rama también desactiva el filtro cuando se quita el último favorito. Los favoritos DEMO son temporales y no se escriben en DB. |
 | Carrito y checkout | Sin compra en Preview | El contador DEMO permanece en cero y el botón es informativo. Las regresiones locales heredadas de carrito/COD quedaron en PASS; no se creó pedido ni reserva. |
-| Envíos, umbral gratis, COD y ciudades | PASS heredado | Las regresiones locales/scratch existentes quedaron aprobadas y no se repitieron. No se cambió configuración de tarifas, ciudades ni condiciones de pago y no se hizo checkout autenticado. |
+| Envíos, umbral gratis, COD y ciudades | PASS heredado; normalización nueva en scratch | La nueva migración reutiliza la normalización común de ciudades, incluso con tildes Unicode descompuestas. Pasó PostgreSQL 17 scratch. No se alteró `allowed_cities=['*']` ni otra configuración COD remota; no hubo checkout autenticado. |
 | Cédula | PASS heredado | Las pruebas locales de validación y tipo de cédula quedaron aprobadas. No se ingresó ni modificó información personal real. |
-| Variantes, combos y editor | Corrección privada verificada | «Sin color» comparte clave con el color vacío en el builder privado. Pasaron las regresiones de alias, integración del admin privado y seguridad de variantes. El HTML raíz no cambió. No se completó CRUD autenticado en el admin privado. |
+| Variantes, combos y editor | Correcciones privadas verificadas | «Sin color» comparte clave con el color vacío. La verificación de foto exige que la ruta persistida coincida con la recién subida. El aviso de guardado aclara que una respuesta ambigua puede seguir el cambio ya aplicado. Pasaron sus pruebas mock. `admin.html` raíz no cambió; falta CRUD autenticado. |
 | Configuración dinámica del storefront | Parcial | Las pruebas heredadas de contrato y scratch están en PASS. No se guardó ni releyó configuración con una sesión privada autenticada; hace falta esa sesión para confirmar persistencia real. |
 | Cupones y promociones | PASS heredado | Las suites locales/scratch quedaron aprobadas; no se activaron cupones ni promociones ni se escribieron filas. El historial remoto incluye versiones de migración cuyo SQL fuente local no está disponible; véase la sección de migraciones. |
 | Tracking | PASS heredado | La UI y los contratos de auditoría local/scratch quedaron aprobados. No se consultaron pedidos reales ni se alteró tracking. |
-| Ventas | PASS heredado | Las regresiones de períodos y panel quedaron aprobadas con datos de prueba. No se leyeron ventas reales. |
-| Inventario | PASS heredado | Las pruebas de permisos, reserva, idempotencia y variantes en scratch quedaron aprobadas. No se cambió stock, reservas ni ledger remoto. |
+| Ventas | Idempotencia POS añadida | Un reintento ambiguo conserva `request_id`, payload y fecha automática original. La prueba VM simula commit seguido de timeout, cambio de stock y replay sin segundo descuento. No se consultaron ventas ni se cambió stock remoto. |
+| Inventario | Idempotencia de movimientos añadida | Los movimientos conservan el mismo `request_id` y payload después de un timeout. Un cambio de datos se bloquea mientras el resultado siga ambiguo; la prueba confirma que el estado se limpia tras éxito. No se modificó el ledger remoto. |
 | Notificaciones Telegram | PASS sintético; envío real pendiente | Las pruebas de outbox/worker quedaron aprobadas. Se recuperó el SQL original de cuarentena y coincide byte por byte con el blob de origen; no se aplicó. No se envió ningún mensaje real. |
-| Wompi y PSE | PASS local; E2E pendiente | `/sandbox/` usa la clave `pub_test_` y el endpoint Sandbox. El flujo abre checkout hospedado y no fuerza PSE. No se abrió checkout, no se autorizó pago y no se creó pedido. |
-| Imágenes R2 y Android | 3/3 simuladas; prueba física bloqueada | Los tres casos nuevos del Worker pasan con mocks. Falta Android físico, sesión autenticada y origen privado aprobado; seguir `ANDROID_R2_TEST_PROCEDURE.md`, pasos 7–11 y 15–22. |
+| Wompi y PSE | Default de prueba en Sandbox; E2E PSE pendiente | Una migración establece `test` para intentos Wompi nuevos sin tocar filas existentes; el scratch PostgreSQL 17 pasó. `/sandbox/` usa `pub_test_` y endpoint Sandbox. No se abrió checkout, autorizó un pago ni creó pedidos. |
+| Imágenes R2 y Android | Mocks y scratch PASS; prueba física bloqueada | El Worker permite re-subir una clave borrada solo con el mismo SHA-256; otros contenidos siguen bloqueados. La galería agrega lotes después del `sort_order` máximo, y la RPC devuelve primero la foto principal sin duplicarla. Pasaron sus pruebas locales. Falta Android físico, sesión autenticada y origen privado aprobado; seguir `ANDROID_R2_TEST_PROCEDURE.md`, pasos 7–11 y 15–22. |
 
 ## Pruebas ejecutadas
 
@@ -39,12 +39,18 @@ La rama `sandbox/sirevya-issue179-continuation-20261209` parte del SHA `4734e583
 - `node tests/sirevya_images_sandbox_worker_regression.mjs` — PASS en los mocks nuevos de reintento, estado incierto PUT/HEAD y timeout de finalización; 3/3 casos.
 - Playwright en viewports de 1440×1000 y 390×844 — PASS; cuatro productos y categorías, menú abre/cierra, búsqueda vacía y limpieza, Corsets, favoritos, detalle accesible con Escape y carrito en cero. Se registraron 18 recursos, cero solicitudes externas y cero errores de consola o página.
 - Fault injection Playwright en móvil — PASS; se retrasó 1,5 s el runtime local y se falló deliberadamente el atlas WebP. Las cuatro tarjetas y sus etiquetas accesibles siguieron disponibles; búsqueda, vacío y recuperación funcionaron, sin errores de página ni solicitudes externas.
+- `node tests/private_sandbox_admin_inventory_idempotency_mock_regression.mjs` — PASS; POS y movimientos reutilizan clave y payload exactos tras commit/timeout, bloquean cambios de payload y limpian el estado tras confirmación.
+- `node tests/private_sandbox_admin_gallery_order_mock_regression.mjs` y `node tests/private_sandbox_admin_closeout_patch_integration_regression.mjs` — PASS; los lotes nuevos siguen el último orden y los scripts del admin parcheado compilan. El test verifica también que `admin.html` conserva su hash.
+- `node tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs` y `node tests/private_sandbox_variant_photo_verification_mock_regression.mjs` — PASS; incluyen respuesta ambigua y verificación de la ruta de foto persistida.
+- `node tests/storefront_homepage_admin_preview_order_regression.mjs` y `node tests/sandbox_migration_isolation_regression.mjs` — PASS.
+- Los cinco runners PostgreSQL 17 scratch de limpieza de categoría, ciudades COD, re-subida R2, default Wompi y galería principal — PASS. No conectan a Supabase remoto.
+- `node --check` para el builder y parches nuevos — PASS. El builder privado se ejecutó con sus guardas; produjo 14 archivos locales y no se incluyó ese bundle en la rama.
 - Build comercial aislado — PASS; 23 archivos. Build offline Preview — PASS; 36 archivos. Los artefactos se dejaron fuera del commit.
 - Lecturas remotas de Sandbox — solo `SELECT` y metadatos. El filtro COP se contrastó con las dos filas sintéticas. La consulta de historial devolvió 96 migraciones aplicadas [2]. No se consultó Producción.
 
 ## Migraciones y seguridad
 
-El historial remoto de Sandbox registra 96 versiones aplicadas, desde `20261116045518` hasta `20261207033159` [2]. El manifiesto local contiene 87 versiones aplicadas y dos pendientes. Los 87 nombres aplicados aparecen en el historial remoto; faltan nueve archivos SQL originales en el worktree, snapshots de recuperación y refs remotas locales consultadas:
+El historial remoto de Sandbox registra 96 versiones aplicadas, desde `20261116045518` hasta `20261207033159` [2]. El seguimiento local conserva 87 versiones aplicadas y ocho pendientes; las 87 aplicadas aparecen en el historial remoto. Faltan nueve archivos SQL originales en el worktree, snapshots de recuperación y refs remotas locales consultadas:
 
 - `20261204163529_sandbox_restore_public_coupon_settings_rpc_20261204.sql`
 - `20261204163554_sandbox_wompi_pending_reconciliation_throttle_20261204.sql`
@@ -56,9 +62,9 @@ El historial remoto de Sandbox registra 96 versiones aplicadas, desde `202611160
 - `20261205210347_sandbox_realtime_public_catalog_policies_20261205.sql`
 - `20261206212732_sandbox_product_promotions_checkout_quote_20261206.sql`
 
-Los dos pendientes locales son `20261204000400_sandbox_restore_public_coupon_settings_rpc.sql` y `20261204010300_sandbox_wompi_pending_reconciliation_throttle.sql`; no aparecen en el historial remoto. No se inventó ni ejecutó SQL. Para cerrar el desfase se necesita el archivo original de un artefacto/commit archivado o una copia autorizada de su fuente.
+Dos pendientes locales preexistían y no aparecen en el historial remoto: `20261204000400_sandbox_restore_public_coupon_settings_rpc.sql` y `20261204010300_sandbox_wompi_pending_reconciliation_throttle.sql`. La rama añadió seis migraciones bajo `supabase-sandbox/xfrxvpzmderenmudegqt/`: ACL COD heredado, limpieza al borrar categoría, normalización de ciudad, tombstone R2, default Wompi `test` y foto principal de galería. Cada corrección nueva pasó scratch local. Ninguna migración se ejecutó remotamente. Para cerrar el desfase de los nueve originales se necesita recuperar su SQL fuente, no reconstruirlo por nombre.
 
-En los directorios locales se cuentan 55 migraciones raíz con 54 prefijos por una colisión entre `20261114010000_admin_suppliers_expenses.sql` y `20261114010000_web_order_tracking_and_change_log.sql`, además de 89 archivos bajo la copia de Sandbox y dos en `sandbox/migrations`. La colisión histórica no se renombró.
+En los directorios locales se cuentan 55 migraciones raíz con 54 prefijos por una colisión entre `20261114010000_admin_suppliers_expenses.sql` y `20261114010000_web_order_tracking_and_change_log.sql`, además de 95 archivos bajo la copia de Sandbox y dos en `sandbox/migrations`. La colisión histórica no se renombró.
 
 La lectura de ACL en Sandbox cubrió solo `admin_add_category`, `admin_delete_category` y `admin_rename_category`: `EXECUTE` está concedido a `authenticated` y `postgres`, no a `PUBLIC` ni `anon`. RLS está activo en `categories` y `products`; en la primera se observó `categories_admin_read`, y en la segunda una política `ALL` condicionada a administrador y `auth.uid()`. `FORCE ROW LEVEL SECURITY` está desactivado en ambas tablas. La cadena local de esa migración no declara `REVOKE/GRANT`, aunque sus funciones verifican `is_store_admin()` y `auth.uid()`. No se demostró bypass y no se modificaron permisos; la lectura no cubre otras funciones o tablas.
 
@@ -73,12 +79,24 @@ La lectura de ACL en Sandbox cubrió solo `admin_add_category`, `admin_delete_ca
 
 ## Archivos de esta continuación
 
-Se incluyen cambios en `sandbox/storefront-homepage.js`, `sandbox/storefront-reference-demo.js`, `sandbox/storefront-reference-demo.css`, `scripts/build_sandbox_preview.mjs`, `scripts/build_sandbox_commerce.mjs` y `scripts/private_sandbox_admin_variant_patch.mjs`. También se incluyen las regresiones `tests/storefront_homepage_visual_demo_regression.mjs`, `tests/sandbox_preview_build_regression.mjs`, `tests/sirevya_images_sandbox_worker_regression.mjs`, `tests/admin_variant_uncolored_alias_regression.mjs` y la fixture `tests/fixtures/sirevya_preview_demo_catalog.json`. Este informe se añade como `docs/SIREVYA_CONTINUATION_STATUS_20261209.md`.
+Se incluyen cambios previos de Preview/DEMO y de esta continuación en `storefront-homepage-admin.js`, `scripts/build_private_sandbox_admin.mjs`, los parches `scripts/private_sandbox_admin_*_patch.mjs` y las migraciones exclusivas de Sandbox. Las regresiones nuevas están en `tests/private_sandbox_admin_*`, `tests/public_catalog_primary_image_gallery_scratch_regression.sql` y los runners PostgreSQL 17. El artefacto privado `dist/private-sandbox-admin` se mantuvo fuera de los commits.
 
 Las capturas se guardan fuera del repositorio para no añadir builds ni datos de sesión: escritorio full-page con viewport 1440×1000, móvil full-page con viewport 390×844, menú móvil abierto y riel horizontal de categorías. La cuarta categoría, Conjuntos, se alcanza desplazando el riel móvil.
+
+## Revisión de PRs y correcciones de la continuación
+
+PR #180, #181 y #182 siguen abiertas como Draft. #182 parte del head `bfc00f79759b451830f41f4e99dcb47533e8994b` de #181 y confirma filas afectadas al guardar producto y variantes. La revisión estática la consideró compatible con #181; las suboperaciones de producto y fotos siguen sin ser transaccionales [4]. La rama de continuación se publicó como PR Draft #187, apilada sobre el head `732289970042f44c061d09df27b0e9642bc636d8` de #182 [5].
+
+La rama `sandbox/sirevya-issue179-closeout-20261209` parte del head exacto de #182 y contiene cuatro commits de código: `7bebe0f`, `e3cf5b0`, `a012515` y `c4f12b3`. `7bebe0f` cerró el acceso directo a dos RPC COD heredadas, corrigió Favoritos y limita el runner COD a PostgreSQL loopback. Los tres commits siguientes añaden las correcciones de admin, migraciones y previsualización descritas arriba. PR #187 sigue en Draft y usa `sandbox/chatgpt-admin-save-confirmation-20261209` como base.
+
+Pasaron la regresión Favoritos, los scratch COD y Telegram, las nuevas regresiones de admin, galería y migraciones, y el build privado local. El builder tenía una referencia indefinida a `builtAdmin`; se corrigió y el build terminó con 14 archivos. `admin.html` raíz conserva SHA-256 `620f762bc5c5ae4813cafa7f3d5ad52ed6c867a4567190e44d1b449ad53c081a`. `sandbox/admin.html` no existe; el bundle privado quedó fuera de Git y no se publicó. No hubo escrituras remotas, compras, pagos reales ni mensajes de Telegram.
+
+Capturas conservadas: [escritorio, 1440×1000](/tmp/sirevya-recovery/sirevya-preview-final-20261209-DMTYiB/sirevya-preview-desktop-fullpage-1440x1000-confirmed.png) y [móvil, 390×844](/tmp/sirevya-recovery/sirevya-preview-final-20261209-DMTYiB/sirevya-preview-mobile-fullpage-390x844-confirmed.png).
 
 ## Referencias
 
 [1]: https://github.com/Baunsel21/variedades-jm-catalogo/pull/180 "PR #180 — cierre funcional integrador del Issue #179"
 [2]: https://supabase.com/dashboard/project/xfrxvpzmderenmudegqt "Proyecto Supabase Sandbox de Sirevya"
 [3]: https://github.com/Baunsel21/variedades-jm-catalogo/pull/181 "PR Draft #181 — continuación Sirevya Sandbox"
+[4]: https://github.com/Baunsel21/variedades-jm-catalogo/pull/182 "PR Draft #182 — confirmación de guardado del admin privado"
+[5]: https://github.com/Baunsel21/variedades-jm-catalogo/pull/187 "PR Draft #187 — continuación funcional apilada sobre #182"
