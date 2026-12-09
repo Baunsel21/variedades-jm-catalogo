@@ -190,7 +190,7 @@
     orderCache.promise=request; orderCache.promiseKey=ctx.key; return request;
   }
   function bind(root) {
-    root.querySelectorAll('[data-go]').forEach(button => {
+    root.querySelectorAll('[data-go],[data-go-group]').forEach(button => {
       if (button.dataset.bound==='true') return;
       button.dataset.bound='true';
       button.addEventListener('click',()=>{
