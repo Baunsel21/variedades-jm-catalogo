@@ -21,7 +21,7 @@ const report = api.analyze([
 const allCsv = api.buildIssuesCsv(report);
 assert.equal(allCsv.charCodeAt(0), 0xfeff, 'CSV begins with a UTF-8 BOM for spreadsheet compatibility');
 assert.ok(allCsv.includes('\r\n'), 'CSV uses CRLF row separators');
-assert.ok(allCsv.includes('"\' =HYPERLINK(""https://evil.example"",""Abrir"")"'),
+assert.ok(allCsv.includes('"\'=HYPERLINK(""https://evil.example"",""Abrir"")"'),
   'formula-like product names are neutralized before spreadsheet import');
 assert.ok(allCsv.includes('"\'+CMD| /C calc"'),
   'formula-like SKU values are neutralized before spreadsheet import');
