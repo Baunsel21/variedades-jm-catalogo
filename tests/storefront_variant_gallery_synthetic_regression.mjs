@@ -114,6 +114,7 @@ assert.equal(context.galleryIndex,0,'single-image gallery does not move');
 
 const cartRuntime = {
   cart: [],
+  detailProduct: null,
   toastMessages: [],
   saveCalls: 0,
   renderCalls: 0,
