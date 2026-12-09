@@ -51,7 +51,7 @@ Se amplió `tests/pwa_shell_cache_regression.mjs` para verificar que el Service 
 
 Commit: `8eed72e2be75b7281e42d9cb717eaad7d86da571`.
 
-La suite debe volver a ejecutarse en CI antes de considerar aprobado este complemento actualizado.
+La suite PWA quedó aprobada en GitHub Actions run #48246333601 (SUCCESS); el build y las pruebas del fallback offline, reintento, rutas externas y checkout finalizaron correctamente. El deploy permaneció SKIPPED.
 
 
 Se añadió además una prueba de navegación offline: cuando falla la petición de la portada, el Service Worker debe servir `offline.html` desde la caché. Commit: `7b3c362a5b601faeb641fb450ee6de73b693f037`. La validación automatizada se ejecuta en el workflow de Pages.
@@ -67,6 +67,8 @@ La página `offline.html` también estaba conservando la identidad anterior (fon
 - `theme-color` alineado con el manifiesto (`#7b1730`).
 - Se conserva `noindex,follow` y el mensaje que evita mostrar inventario o precios obsoletos.
 
-La regresión PWA ahora inspecciona el contenido de `offline.html`, verifica la acción de reintento y rechaza los colores anteriores. El workflow observa `offline.html` tanto en PR como en push.
+La regresión PWA ahora inspecciona el contenido de `offline.html`, verifica la acción de reintento y rechaza los colores anteriores. El workflow observa `offline.html` tanto en PR como en push. El mock de Cache API se ajustó para registrar correctamente solicitudes recibidas como URL string.
+
+**CI final:** run #48246333601 — SUCCESS. Build/artifact PASS; deploy SKIPPED.
 
 Commits de implementación y guardas: `1da691ad9ba838a2de5cdebcaee395cec0b5b20e`, `c5b9e0db83d3bc69db69ea34afe17bab578b8a57`, `8d19154655aa9c87e85a509b477213e1571c3531`.
