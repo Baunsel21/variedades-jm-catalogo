@@ -781,14 +781,24 @@ La persistencia CRUD autenticada de Sandbox, las cargas R2 desde Android, PSE ba
 
 ## Empty state del catálogo comercial Sandbox — 9 de diciembre de 2026
 
-**IMPLEMENTADA:** La tienda ahora distingue una consulta exitosa sin productos comerciales elegibles de una búsqueda sin coincidencias. Si solo existen filas de prueba excluidas, o el catálogo cargado está vacío, muestra un aviso accesible en lugar del mensaje incorrecto de filtros. Cuando existen productos comerciales y los filtros los excluyen, conserva “No encontramos productos con esos filtros”.
+**IMPLEMENTADA:** La tienda ahora distingue una consulta exitosa sin productos comerciales elegibles de una búsqueda sin coincidencias. Si solo existen filas de prueba excluidas, o el catálogo cargado está vacío, muestra un aviso accesible en lugar del mensaje incorrecto de filtros. Cuando existen productos comerciales y los filtros los excluyen, muestra el aviso correcto y ofrece “Limpiar filtros”, conectado a `clearCatalogFilters()`.
 
 **CORREGIDO:** El error de conexión permanece separado. Si la carga falla y no hay productos, el grid se limpia y el aviso de conexión de Supabase sigue visible. El nuevo estado usa `role="status"`, `aria-live="polite"` y la capa visual Ruby/blush; no añade productos, botones de compra ni datos DEMO.
 
-**PASS local:** Pasaron `node tests/storefront_noncommercial_test_product_filter_regression.mjs`, `node tests/sandbox_commerce_integration_regression.mjs` tras compilar una copia temporal aislada, `node --check` del test y de los dos bloques JavaScript inline, y `git diff --check`. El build comercial aprobó su allowlist y verificó el SDK Supabase fijado. `dist/` existente y la revisión privada sin seguimiento se preservaron.
+**PASS local:** Pasaron `node tests/storefront_noncommercial_test_product_filter_regression.mjs`, que ejecuta la función real `clearCatalogFilters()` con stubs y verifica la separación de errores, `node tests/catalog_availability_filter_regression.mjs`, el build comercial e integración en una copia temporal aislada, `node --check` del test y de los dos bloques JavaScript inline, y `git diff --check`. El build aprobó su allowlist y verificó el SDK Supabase fijado. `dist/` existente y la revisión privada sin seguimiento se preservaron.
 
-**CAPTURAS:** Las vistas se generaron desde el build local con scripts deshabilitados y solo assets estáticos; muestran la composición visual, no una sesión real ni una consulta live. [Escritorio](evidence/sirevya-catalog-empty-state-desktop-20261209.png) y [móvil](evidence/sirevya-catalog-empty-state-mobile-20261209.png).
+**CAPTURAS:** Las vistas se generaron desde el build local con scripts deshabilitados y solo assets estáticos; muestran la composición visual, no una sesión real ni una consulta live. Catálogo sin productos: [escritorio](evidence/sirevya-catalog-empty-state-desktop-20261209.png) y [móvil](evidence/sirevya-catalog-empty-state-mobile-20261209.png). Sin coincidencias y con CTA: [escritorio](evidence/sirevya-catalog-filter-empty-desktop-20261209.png) y [móvil](evidence/sirevya-catalog-filter-empty-mobile-20261209.png).
 
-**PENDIENTE:** No se consultó Supabase ni R2 en esta prueba para evitar eventos automáticos de métricas al abrir la tienda. La lectura live, el CRUD autenticado y la persistencia real siguen sujetos al acceso autorizado del propietario. CI de GitHub para el nuevo SHA: pendiente de envío.
+**PENDIENTE:** No se consultó Supabase ni R2 en esta prueba para evitar eventos automáticos de métricas al abrir la tienda. La lectura live, el CRUD autenticado y la persistencia real siguen sujetos al acceso autorizado del propietario.
 
-**FAIL:** Ninguno en las pruebas focalizadas de este cambio.
+**PASS CI:** El workflow [48333232494](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48333232494) terminó SUCCESS sobre `e2be69cb1419330c3b8daebb32a20ef82219f8bf`, antes de añadir la CTA. Pasaron `regressions`, `wompi-scratch` y `telegram-scratch`.
+
+**PASS PR:** #187 sigue OPEN, Draft y CLEAN en `e2be69c`.
+
+**CORREGIDO (ejecución de prueba):** Dos repeticiones del test de integración fallaron por usar el directorio de trabajo equivocado y por dejar dos páginas estáticas de captura dentro del `dist` temporal. Se ejecutó desde la copia aislada y se retiraron únicamente esos fixtures; el test de allowlist y la integración pasaron. El `dist/` del checkout no se tocó.
+
+**FAIL:** Ninguno en el código; las dos invocaciones fallidas quedaron corregidas antes del siguiente commit.
+
+**AVISO CI:** GitHub mostró una advertencia no bloqueante sobre la deprecación de Node.js 20 en `actions/checkout@v4`; el workflow completó con éxito.
+
+**PENDIENTE CI:** La CTA y sus capturas ya pasan pruebas locales; falta ejecutar GitHub Actions para el siguiente SHA antes de dar este incremento por verificado en remoto.

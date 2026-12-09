@@ -8,20 +8,25 @@ assert.match(finishCss, /#grid \.catalogEmptyState\s*\{[\s\S]*?background: linea
   'the dedicated empty state retains the Ruby/blush visual treatment');
 assert.match(finishCss, /#grid \.catalogEmptyState strong\s*\{[\s\S]*?color: var\(--experience-ruby\);/,
   'the empty-state heading uses the approved Ruby accent');
-const start = html.indexOf('function productMatchesCommercialFilters(');
-assert.notEqual(start, -1, 'the storefront must use its commercial filter predicate');
-const open = html.indexOf('{', start);
-let depth = 0;
-let end = -1;
-for (let index = open; index < html.length; index += 1) {
-  if (html[index] === '{') depth += 1;
-  if (html[index] === '}') {
-    depth -= 1;
-    if (depth === 0) { end = index + 1; break; }
+assert.match(finishCss, /#grid \.catalogFilterEmptyState \.filterClear\s*\{[^}]*min-height: 44px;[^}]*justify-self: center;/,
+  'the filter-reset action has a centered, touch-sized target');
+function extractFunction(name) {
+  const start = html.indexOf(`function ${name}(`);
+  assert.notEqual(start, -1, `the storefront must define ${name}`);
+  const open = html.indexOf('{', start);
+  let depth = 0;
+  let end = -1;
+  for (let index = open; index < html.length; index += 1) {
+    if (html[index] === '{') depth += 1;
+    if (html[index] === '}') {
+      depth -= 1;
+      if (depth === 0) { end = index + 1; break; }
+    }
   }
+  assert.ok(end > start, `${name} must be a closed function`);
+  return html.slice(start, end);
 }
-assert.ok(end > start, 'the commercial filter function must be closed');
-const predicate = html.slice(start, end);
+const predicate = extractFunction('productMatchesCommercialFilters');
 assert.match(html, /const NON_COMMERCIAL_CATALOG_PRODUCT_CODES=new Set\(\['SBX-WOMPI-001','SBX-WOMPI-002'\]\)/,
   'only the two existing non-commercial Wompi test SKUs are reserved');
 assert.match(html, /if\(!productMatchesCommercialFilters\(p\)\)return false/,
@@ -33,20 +38,14 @@ assert.match(html, /\$\('error'\)\.textContent='No se pudo cargar el catálogo\.
 assert.match(html, /if\(!productos\.length\)\$\('grid'\)\.innerHTML='';/,
   'a load failure with no products clears the grid instead of showing the successful empty state');
 
-const emptyStateStart = html.indexOf('function catalogEmptyStateMarkup()');
-assert.notEqual(emptyStateStart, -1, 'the commercial catalog defines its empty-state decision');
-const emptyStateOpen = html.indexOf('{', emptyStateStart);
-let emptyStateDepth = 0;
-let emptyStateEnd = -1;
-for (let index = emptyStateOpen; index < html.length; index += 1) {
-  if (html[index] === '{') emptyStateDepth += 1;
-  if (html[index] === '}') {
-    emptyStateDepth -= 1;
-    if (emptyStateDepth === 0) { emptyStateEnd = index + 1; break; }
-  }
-}
-assert.ok(emptyStateEnd > emptyStateStart, 'the empty-state decision must be a closed function');
-const emptyState = html.slice(emptyStateStart, emptyStateEnd);
+const emptyState = extractFunction('catalogEmptyStateMarkup');
+const clearFilters = extractFunction('clearCatalogFilters');
+assert.match(clearFilters, /selectedCatalogColors\.clear\(\)[\s\S]*selectedCatalogSizes\.clear\(\)/,
+  'the clear action resets selected color and size filters');
+assert.match(clearFilters, /catalogAvailabilityFilter='available'/,
+  'the clear action restores the default availability filter');
+assert.doesNotMatch(clearFilters, /\b(?:fetch|XMLHttpRequest|sendBeacon|\.rpc\s*\(|\.from\s*\()/,
+  'clearing filters only resets local UI state and does not call a remote service');
 
 const context = vm.createContext({
   NON_COMMERCIAL_CATALOG_PRODUCT_CODES: new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']),
@@ -81,7 +80,50 @@ assert.match(context.catalogEmptyStateMarkup(), /catalogEmptyState/,
 
 context.productos = [{ code: 'SKU-REAL-001', is_featured: false }];
 context.catalogCommercialFilters.featured = true;
-assert.equal(context.catalogEmptyStateMarkup(), '<div class="empty">No encontramos productos con esos filtros.</div>',
-  'when commercial products exist but active filters exclude them, the storefront reports no filter matches');
+const noFilterMatchesMarkup = context.catalogEmptyStateMarkup();
+assert.match(noFilterMatchesMarkup, /class="empty catalogFilterEmptyState" role="status" aria-live="polite"/);
+assert.match(noFilterMatchesMarkup, /No encontramos productos con esos filtros/);
+assert.match(noFilterMatchesMarkup, /onclick="clearCatalogFilters\(\)"[^>]*>Limpiar filtros/,
+  'when commercial products exist but active filters exclude them, an accessible action calls the existing filter reset');
 
-console.log('PASS storefront_noncommercial_test_product_filter_regression: only the two designated Wompi test SKUs are excluded, and successful empty catalogs remain distinct from filter and connection errors.');
+const resetElements = {
+  category: { value: 'Corsets' },
+  filterCategory: { value: 'Corsets' },
+  sort: { value: 'price_asc' },
+  catalogAvailabilityFilter: { value: 'sold_out' },
+  search: { value: 'body' }
+};
+let resetRenderCalls = 0;
+let resetRange;
+const resetContext = vm.createContext({
+  $: id => resetElements[id] || null,
+  catalogAvailabilityFilter: 'sold_out',
+  catalogCommercialFilters: { featured: true, isNew: true, offers: true },
+  selectedCatalogColors: new Set(['rojo']),
+  selectedCatalogColorNames: new Set(['Rojo']),
+  selectedCatalogSizes: new Set(['m']),
+  selectedCatalogSizeNames: new Set(['M']),
+  window: { __sirevyaPriceFilterIntegration: { mounted: { setRange: value => { resetRange = value; } } } },
+  updateCategoryButtons() {},
+  render() { resetRenderCalls += 1; },
+  toggleFilterPanel(value) { assert.equal(value, false); },
+  toggleColorFilterOptions(value) { assert.equal(value, false); },
+  toggleSizeFilterOptions(value) { assert.equal(value, false); }
+});
+vm.runInContext(clearFilters, resetContext);
+resetContext.clearCatalogFilters();
+assert.equal(resetElements.category.value, '');
+assert.equal(resetElements.filterCategory.value, '');
+assert.equal(resetElements.sort.value, 'recent');
+assert.equal(resetElements.catalogAvailabilityFilter.value, 'available');
+assert.equal(resetElements.search.value, '');
+assert.equal(resetContext.catalogAvailabilityFilter, 'available');
+assert.deepEqual({ ...resetContext.catalogCommercialFilters }, { featured: false, isNew: false, offers: false });
+assert.equal(resetContext.selectedCatalogColors.size, 0);
+assert.equal(resetContext.selectedCatalogColorNames.size, 0);
+assert.equal(resetContext.selectedCatalogSizes.size, 0);
+assert.equal(resetContext.selectedCatalogSizeNames.size, 0);
+assert.equal(Object.keys(resetRange).length, 0);
+assert.equal(resetRenderCalls, 1);
+
+console.log('PASS storefront_noncommercial_test_product_filter_regression: commercial empty/filter states, reset action, Wompi SKU exclusions and connection-error separation.');

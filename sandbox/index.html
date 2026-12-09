@@ -4682,7 +4682,7 @@ function productMatchesCommercialFilters(p){
 }
 function catalogEmptyStateMarkup(){
  const hasCommercialProducts=productos.some(p=>!NON_COMMERCIAL_CATALOG_PRODUCT_CODES.has(String(p?.code||'').trim().toUpperCase()));
- if(hasCommercialProducts)return '<div class="empty">No encontramos productos con esos filtros.</div>';
+ if(hasCommercialProducts)return '<div class="empty catalogFilterEmptyState" role="status" aria-live="polite"><strong>No encontramos productos con esos filtros.</strong><span>Prueba a ajustar la búsqueda o restablece los filtros.</span><button type="button" class="filterClear" onclick="clearCatalogFilters()">Limpiar filtros</button></div>';
  return '<div class="empty catalogEmptyState" role="status" aria-live="polite"><strong>El catálogo comercial de Sandbox aún no tiene productos</strong><span>No hay productos publicados para compra. Las referencias técnicas de prueba se mantienen ocultas.</span></div>';
 }
 function setCatalogAvailabilityFilter(value){

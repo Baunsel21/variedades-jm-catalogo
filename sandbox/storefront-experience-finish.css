@@ -213,6 +213,18 @@ button:disabled, input:disabled, select:disabled {
   font: 600 clamp(19px, 2.4vw, 25px)/1.25 Georgia, "Times New Roman", serif;
 }
 #grid .catalogEmptyState span { max-width: 55ch; line-height: 1.65; }
+#grid .catalogFilterEmptyState {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: clamp(28px, 5vw, 48px) clamp(16px, 4vw, 32px) !important;
+}
+#grid .catalogFilterEmptyState strong {
+  color: var(--experience-ruby);
+  font: 600 clamp(19px, 2.4vw, 25px)/1.25 Georgia, "Times New Roman", serif;
+}
+#grid .catalogFilterEmptyState span { max-width: 55ch; line-height: 1.65; }
+#grid .catalogFilterEmptyState .filterClear { min-height: 44px; justify-self: center; padding: 10px 20px; }
 
 /* Product cards: maintain a clean image rhythm and readable pricing hierarchy. */
 #grid.grid { align-items: stretch; }
