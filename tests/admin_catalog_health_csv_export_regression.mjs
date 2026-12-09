@@ -25,8 +25,19 @@ assert.ok(allCsv.includes('"\'=HYPERLINK(""https://evil.example"",""Abrir"")"'),
   'formula-like product names are neutralized before spreadsheet import');
 assert.ok(allCsv.includes('"\'+CMD| /C calc"'),
   'formula-like SKU values are neutralized before spreadsheet import');
-assert.ok(allCsv.includes('"Body ""Noche""\nEdición"'),
-  'embedded quotes and newlines are escaped using CSV quoting rules');
+assert.ok(allCsv.includes('"Body ""Noche"" Edición"'),
+  'the catalog analyzer normalizes line breaks in product names before export');
+const multilineCsv = api.buildIssuesCsv({
+  issues: [{
+    productName: 'Body "Noche"\nEdición',
+    productCode: 'BODY-02',
+    label: 'Detalle con salto',
+    code: 'custom_issue',
+    severity: 'warning'
+  }]
+});
+assert.ok(multilineCsv.includes('"Body ""Noche""\nEdición"'),
+  'raw multiline CSV values preserve newlines inside correctly quoted fields');
 assert.ok(allCsv.includes('"Precio por revisar"'), 'the export includes the issue label');
 assert.ok(!allCsv.includes('"Producto sin nombre"'), 'valid names are not replaced in the export');
 
