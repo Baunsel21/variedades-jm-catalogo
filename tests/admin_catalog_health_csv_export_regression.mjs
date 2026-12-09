@@ -49,6 +49,18 @@ const variantCsv = api.buildIssuesCsv({
 });
 assert.ok(variantCsv.includes('"Azul petróleo / M · HEX: rgb(20,30,40)"'),
   'CSV export includes the actionable variant color, size and invalid HEX detail');
+const malformedVariantCsv = api.buildIssuesCsv({
+  issues: [{
+    productName: 'Producto con metadatos ilegibles',
+    productCode: 'VAR-BAD-01',
+    label: 'Metadatos de variante ilegibles',
+    detail: 'Fila 2: no se pudieron leer color, talla o HEX.',
+    code: 'malformed_variant_metadata',
+    severity: 'error'
+  }]
+});
+assert.ok(malformedVariantCsv.includes('"Fila 2: no se pudieron leer color, talla o HEX."'),
+  'CSV export includes the reason and row for malformed variant metadata');
 assert.ok(!allCsv.includes('"Producto sin nombre"'), 'valid names are not replaced in the export');
 
 const filtered = api.buildIssuesCsv(report, 'invalid_price');
