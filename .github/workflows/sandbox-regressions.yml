@@ -6,6 +6,9 @@ on:
     paths:
       - 'sandbox/**'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
+      - 'supabase/functions/wompi-webhook-sandbox/index.ts'
+      - 'tests/wompi_sandbox_webhook_inbox_durable_ack_regression.mjs'
+      - '.github/workflows/deploy-wompi-webhook-sandbox.yml'
       - 'tests/storefront_no_product_favorites_regression.mjs'
       - 'supabase/functions/admin-wompi-transaction-read-sandbox/**'
       - 'tests/wompi_sandbox_transaction_read_edge_regression.mjs'
@@ -176,6 +179,8 @@ jobs:
         run: node tests/admin_product_editor_save_confirmation_regression.mjs
       - name: Catalog navigation history
         run: node tests/catalog_navigation_history_regression.mjs
+      - name: Wompi Sandbox durable webhook inbox acknowledgement
+        run: node tests/wompi_sandbox_webhook_inbox_durable_ack_regression.mjs
       - name: Wompi expiration-time signature contract
         run: node tests/wompi_checkout_expiration_signature_contract_regression.mjs
       - name: Wompi return and reload policy
