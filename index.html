@@ -1710,7 +1710,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 @media(max-width:390px){.footerFeatures{grid-template-columns:1fr!important;width:calc(100% - 24px)}.footerFeature{min-height:86px}.floatingPromoWidget{right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 44px);width:98px}.floatingPromoAction{width:98px;min-width:98px;height:38px;min-height:38px;padding:4px 6px;font-size:10px}.floatingPromoActionIcon{flex-basis:18px;width:18px;font-size:16px}}
 @media(prefers-reduced-motion:reduce){.footerFeature,.floatingPromoWidget,.floatingPromoAction{animation:none!important;transition:none!important}.footerFeature:hover,.floatingPromoAction:hover{transform:none}}
 </style>
-<link rel="stylesheet" href="/sirevya-official-finish.css?v=20261209-12">
+<link rel="stylesheet" href="/sirevya-official-finish.css?v=20261209-13">
 <script src="/sirevya-official-homepage.js?v=20261209-1" defer></script>
 <script src="/sirevya-category-view-router.js?v=20261209-3" defer></script>
 </head>
@@ -1974,7 +1974,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
         <div id="detailPrice" class="detailPrice"></div>
         <div id="detailStockNotice" class="detailStockNotice" hidden></div>
         <div id="detailVariants" class="detailVariants"></div>
-        <div class="detailPurchaseActions"><button id="detailAdd" class="detailAdd" type="button" onclick="detailAddToCart(event)">🛒 Agregar al carrito</button><button id="detailBuyNow" class="detailBuyNow" type="button" onclick="detailBuyNow(event)">⚡ Comprar ahora</button><button id="detailShare" class="detailShare" type="button" onclick="shareCurrentProductLink()" aria-label="Copiar enlace de este producto">Compartir producto</button></div>
+        <div class="detailPurchaseActions"><button id="detailAdd" class="detailAdd" type="button" onclick="detailAddToCart(event)">🛒 Agregar al carrito</button><button id="detailBuyNow" class="detailBuyNow" type="button" onclick="detailBuyNow(event)">⚡ Comprar ahora</button></div>
         <section class="detailShippingBenefits" aria-label="Información de envíos">
           <div class="detailShippingHeadline"><span aria-hidden="true">✈</span><div><b>Envíos a toda Colombia</b><small>Tu estilo llega hasta tu ciudad.</small></div></div>
           <div class="detailShippingRule"><span class="detailShippingIcon" aria-hidden="true">⌖</span><div><b>Tarifa de envío en Cali</b><small>Se confirma al verificar la configuración vigente.</small></div></div>
@@ -2009,7 +2009,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
   </div>
 </div>
 <a class="waHelpFloat" href="https://wa.me/573025469983?text=Hola%2C%20necesito%20asesor%C3%ADa%20sobre%20un%20producto." target="_blank" rel="noopener noreferrer" aria-label="Contactar con asesoría por WhatsApp">
-  <span class="waHelpLabel"><b>Asesoría</b></span><span class="waHelpIcon" aria-hidden="true">●</span>
+  <svg class="waHelpIcon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="15" fill="#25D366"/><path fill="#fff" d="M23.2 19.1c-.4-.2-2.1-1-2.4-1.1-.3-.1-.6-.2-.8.2-.2.4-.9 1.1-1.1 1.3-.2.2-.4.3-.8.1-.4-.2-1.5-.6-2.8-1.8-1-.9-1.8-2-2-2.4-.2-.4 0-.6.2-.8l.6-.7c.2-.2.2-.4.4-.6.1-.2.1-.4 0-.6-.1-.2-.8-2-1.1-2.7-.3-.7-.6-.6-.8-.6h-.7c-.2 0-.6.1-.9.4-.3.4-1.2 1.2-1.2 3s1.2 3.4 1.4 3.6c.2.2 2.4 3.7 5.8 5.1.8.3 1.4.5 1.9.6.8.2 1.5.2 2 .1.6-.1 2.1-.9 2.4-1.7.3-.8.3-1.5.2-1.7-.1-.1-.3-.2-.7-.4z"/><path fill="#fff" d="M16 3.5A12.4 12.4 0 0 0 5.4 22.3L4 28l5.9-1.5A12.5 12.5 0 1 0 16 3.5zm0 22.7c-1.9 0-3.7-.5-5.3-1.5l-.4-.2-3.5.9.9-3.4-.2-.4A10.3 10.3 0 1 1 16 26.2z"/></svg><span class="waHelpLabel"><b>Asesoría</b></span>
 </a>
 <div id="toast" class="toast"></div>
 
@@ -4812,21 +4812,6 @@ function openDirectProductFromLocation(){
   openProductDetail(p.id,null,{fromDirectLink:true});
   return !!$('productDetailModal')?.classList.contains('open');
  }catch(error){console.debug('No se pudo abrir el producto enlazado.',error);return false}
-}
-async function shareCurrentProductLink(){
- const id=String(detailProduct?.id??'').trim();
- if(!id||id.length>128||/[\u0000-\u001f\u007f]/.test(id)){showToast('No se puede compartir esta ficha ahora.');return false}
- const url=new URL('/',window.location.origin);
- url.searchParams.set('producto',id);
- url.hash='catalogo';
- try{
-  await navigator.clipboard.writeText(url.href);
-  showToast('Enlace del producto copiado. No incluye carrito ni datos del cliente.');
-  return true;
- }catch{
-  showToast(`No se pudo copiar. Enlace del producto: ${url.href}`);
-  return false;
- }
 }
 
 function restoreCheckoutFromReservation(){

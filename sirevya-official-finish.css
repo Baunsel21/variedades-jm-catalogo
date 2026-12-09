@@ -1738,3 +1738,53 @@ html body #cartBar .cartClose:focus-visible {
 
 /* Integrate Manus's existing checkout confirmation sizing: 48px, not a second redesign. */
 html body .checkoutConfirm { min-height:48px!important; }
+
+
+/* SIREVYA CATEGORY TILES — elegant image-led labels, without opaque text boxes. */
+.sirevya-category-card {
+  isolation:isolate;
+  text-decoration:none!important;
+}
+.sirevya-category-card:after {
+  inset:0!important;
+  background:linear-gradient(180deg,rgba(28,12,19,.02) 28%,rgba(28,12,19,.12) 54%,rgba(28,12,19,.68) 100%)!important;
+}
+.sirevya-category-card span {
+  display:block!important;
+  width:max-content!important;
+  max-width:100%!important;
+  padding:0!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  color:#fff!important;
+  font-family:Georgia,'Times New Roman',serif!important;
+  font-size:clamp(17px,1.8vw,22px)!important;
+  font-weight:600!important;
+  line-height:1.12!important;
+  letter-spacing:.01em!important;
+  text-shadow:0 2px 12px rgba(20,8,13,.58)!important;
+  box-shadow:none!important;
+}
+.sirevya-category-card--text-only span {
+  color:#5b1024!important;
+  text-shadow:none!important;
+}
+.sirevya-category-card--text-only:after { display:none!important; }
+@media(max-width:760px) {
+  .sirevya-category-card span { font-size:clamp(15px,4vw,18px)!important; }
+}
+
+
+/* WhatsApp assistance: use the recognizable green brand mark beside the plain label. */
+.waHelpFloat .waHelpIcon {
+  display:block!important;
+  width:24px!important;
+  height:24px!important;
+  flex:0 0 24px!important;
+  background:transparent!important;
+  border-radius:50%!important;
+}
+.waHelpFloat .waHelpIcon:before { display:none!important; content:none!important; }
+.waHelpFloat .waHelpLabel b { color:#168b52!important; }
