@@ -17,6 +17,8 @@ assert.match(index, /id="sirevyaCategoryShowcase"[^>]*hidden/,
   'Category showcase must start hidden until categories come from the catalog');
 assert.match(index, /window\.renderSirevyaOfficialHomepage\(productos\.map/,
   'The existing storefront renderer must provide complete live product rows to the homepage layer');
+assert.match(index, /window\.__sirevyaHomepagePendingProducts=liveHomepageProducts/,
+  'Catalog results must be queued if the deferred homepage script has not loaded yet');
 assert.match(index, /function render\(\)/,
   'Existing storefront render lifecycle must remain present');
 assert.match(index, /function confirmCheckout\(/,
@@ -36,6 +38,8 @@ assert.match(homepageJs, /window\.selectCategory/,
   'Selecting a category tile must use the existing category filter');
 assert.match(homepageJs, /lastCatalogSignature[\s\S]*?if \(signature === lastCatalogSignature\) return/,
   'Homepage images and category tiles must not be rebuilt on every catalog filter render');
+assert.match(homepageJs, /window\.__sirevyaHomepagePendingProducts[\s\S]*?window\.renderSirevyaOfficialHomepage\(window\.__sirevyaHomepagePendingProducts\)/,
+  'The deferred homepage renderer must consume product data queued by a faster catalog response');
 assert.doesNotMatch(homepageJs, /fixture|fake product|demo product|synthetic product/i,
   'The live homepage renderer must not introduce fixture or fake catalog data');
 
