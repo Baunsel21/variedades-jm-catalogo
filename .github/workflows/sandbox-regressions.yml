@@ -2,7 +2,7 @@ name: Sirevya Sandbox regressions
 
 on:
   pull_request:
-    branches: [main, assist/sirevya-sandbox-experience-finish-20261209]
+    branches: [main, assist/sirevya-sandbox-experience-finish-20261209, assist/sirevya-sandbox-category-drawer-filter-20261209]
     paths:
       - 'sandbox/**'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
@@ -35,6 +35,7 @@ on:
       - 'assets/sirevya-home-hero.webp'
       - 'tests/official_sirevya_finish_regression.mjs'
       - 'tests/sandbox_category_drawer_compact_filter_regression.mjs'
+      - 'tests/sandbox_checkout_policy_footer_regression.mjs'
       - 'tests/pwa_shell_regression.mjs'
       - 'tests/pwa_shell_cache_regression.mjs'
       - 'tests/catalog_lazy_image_observer_lifecycle_regression.mjs'
@@ -108,6 +109,7 @@ on:
       - 'tests/storefront_no_product_favorites_regression.mjs'
       - 'tests/catalog_product_reference_regression.mjs'
       - 'tests/official_sirevya_finish_regression.mjs'
+      - 'tests/sandbox_checkout_policy_footer_regression.mjs'
       - 'tests/sandbox_category_drawer_compact_filter_regression.mjs'
       - 'tests/storefront_homepage_focus_options_regression.mjs'
       - 'tests/storefront_homepage_connected_editor_regression.mjs'
@@ -223,6 +225,8 @@ jobs:
         run: node tests/official_sirevya_finish_regression.mjs
       - name: Sandbox category-only drawer and compact filter regression
         run: node tests/sandbox_category_drawer_compact_filter_regression.mjs
+      - name: Sandbox checkout policy footer regression
+        run: node tests/sandbox_checkout_policy_footer_regression.mjs
       - name: Catalog without personal Favorites regression
         run: node tests/catalog_favorites_regression.mjs
       - name: Connected configurable homepage regressions
