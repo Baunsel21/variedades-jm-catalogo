@@ -598,3 +598,12 @@ PASS: `tests/catalog_lazy_image_observer_lifecycle_regression.mjs`, `tests/pwa_s
 **PASS:** `node tests/pwa_shell_regression.mjs`, `node tests/pwa_shell_cache_regression.mjs`, `node tests/catalog_lazy_image_observer_lifecycle_regression.mjs`, `node tests/seo_prerender_regression.mjs`, `node --check` de los cinco módulos JavaScript afectados, `git diff --check` y parseo del workflow YAML. El fallo temporal sobre tema y caché se corrigió alineando el test con `#7b1730` y v2.
 
 **PENDIENTE:** CI remoto para el nuevo commit aún no empezó. La consulta previa confirmó #187 OPEN, Draft, CLEAN, con tres checks aprobados en `4b68a111d9cf16399044afde67e2d63b608c495e`. El commit se limitará a código, pruebas, workflow e informe. `dist/` y `PR177-private-sandbox-editor-review.md` quedan fuera del stage.
+
+
+## CI y estado final de PR #187 — 9 de diciembre de 2026
+
+**PASS:** El push de fast-forward publicó el commit `bb5c40a04d071fea4cacd91a0380f230675b6007` únicamente en `sandbox/sirevya-issue179-closeout-20261209`. El workflow [48295855260](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48295855260) terminó SUCCESS: `regressions` (37 s), `telegram-scratch` (22 s) y `wompi-scratch` (31 s). Hubo cero fallos, cancelaciones, omisiones o jobs pendientes.
+
+**PASS:** La verificación posterior confirma PR [#187](https://github.com/Baunsel21/variedades-jm-catalogo/pull/187) OPEN, Draft y CLEAN. El head remoto coincide con `bb5c40a04d071fea4cacd91a0380f230675b6007`; `gh pr checks` presenta los tres checks aprobados.
+
+No se hizo merge, deploy ni cambio en Producción. `dist/` y `PR177-private-sandbox-editor-review.md` continúan intactos y fuera del commit. El worktree está sincronizado con origin salvo esos dos archivos sin seguimiento.
