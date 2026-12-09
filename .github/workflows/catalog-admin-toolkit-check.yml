@@ -9,6 +9,7 @@ on:
     paths:
       - 'sandbox/catalog-price-filter.js'
       - 'admin/catalog-health-panel.js'
+      - 'admin/catalog-health-panel.css'
       - 'tests/catalog_price_filter_module_regression.mjs'
       - 'tests/admin_catalog_health_module_regression.mjs'
       - 'tests/admin_catalog_health_integration_regression.mjs'
