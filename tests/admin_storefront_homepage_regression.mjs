@@ -624,6 +624,7 @@ const previewRenderer = vm.runInNewContext(`(${previewSource})`, {
   readResponsiveImagePreview: readResponsiveImagePreviewForTest,
   emptyMessage: text => { const node = previewElement('p', text); node.className = 'homepage-admin-empty'; return node; },
   productPreviewData,
+  VISIBLE_SECTION_KEYS: ['best_sellers', 'promotions', 'special_offers'],
   SECTION_LABELS: { best_sellers: 'Más vendidos' },
   LINK_LABELS: { none: 'Sin enlace' },
   money: value => `COP ${value}`
