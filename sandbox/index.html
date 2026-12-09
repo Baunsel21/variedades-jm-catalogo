@@ -5719,7 +5719,7 @@ function openRecoveredWompiCheckoutIfReady(options={}){
 }
 window.addEventListener('pageshow',event=>{
  const redirectIdCaptured=captureWompiRedirectTransactionId();
- const returnedFromHostedCheckout=event.persisted&&!!getActiveReservationReference()&&Array.isArray(checkoutCart)&&checkoutCart.length>0;
+ const returnedFromHostedCheckout=event.persisted&&!!getActiveReservationReference()&&isVerifiableWompiReturnRecord(latestRecoverableWompiRequest());
  if(redirectIdCaptured||returnedFromHostedCheckout){
   // Safari/Chrome can restore the entire checkout DOM from BFCache. Never reuse
   // its old phone value or leave the full payment form visible after returning

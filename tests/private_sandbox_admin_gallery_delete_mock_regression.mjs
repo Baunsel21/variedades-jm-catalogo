@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { patchPrivateSandboxAdminGalleryOrder } from '../scripts/private_sandbox_admin_gallery_order_patch.mjs';
 
-const admin = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+const rootAdmin = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+const admin = patchPrivateSandboxAdminGalleryOrder(rootAdmin);
 
 function extractFunction(source, name) {
   const marker = `function ${name}(`;
@@ -47,7 +49,7 @@ function extractFunction(source, name) {
 const removeGalleryPhoto = extractFunction(admin, 'eliminarFotoProducto');
 new vm.Script(removeGalleryPhoto);
 
-function makeScenario({ deleteResponse, referenceResult = false, removingPrimary = false }) {
+function makeScenario({ deleteResponse, rollbackResponse = { data: { id: 'product-1' }, error: null }, referenceResult = false, removingPrimary = false }) {
   const calls = [];
   const alerts = [];
   const toasts = [];
@@ -70,8 +72,9 @@ function makeScenario({ deleteResponse, referenceResult = false, removingPrimary
       eq(column, value) { state.filters.push([column, value]); return this; },
       select(columns) { state.selected = columns; return this; },
       maybeSingle() {
-        calls.push({ type: 'primary-update', table, payload: state.payload, filters: state.filters });
-        return Promise.resolve(updateResponse);
+        const isRollback = removingPrimary && state.payload?.image_url === selectedPhoto.path;
+        calls.push({ type: isRollback ? 'primary-rollback' : 'primary-update', table, payload: state.payload, filters: state.filters });
+        return Promise.resolve(isRollback ? rollbackResponse : updateResponse);
       },
       then(resolve, reject) {
         calls.push({ type: 'gallery-delete', table, filters: state.filters, selected: state.selected });
@@ -150,6 +153,35 @@ for (const [label, deleteResponse] of [
   assert.equal(failedDelete.alerts.length, 1, `${label}: the admin receives a visible failure`);
 }
 
+const confirmedRollback = makeScenario({
+  deleteResponse: { data: [], error: null },
+  removingPrimary: true,
+});
+await confirmedRollback.context.eliminarFotoProducto(0);
+assert.ok(confirmedRollback.calls.some(call => call.type === 'primary-rollback'),
+  'a failed primary-image deletion must attempt to restore and confirm the old primary');
+assert.equal(confirmedRollback.calls.some(call => call.type === 'r2-delete'), false,
+  'the file must remain when gallery deletion fails, even after a successful primary rollback');
+assert.equal(confirmedRollback.alerts.some(message => message.includes('No se pudo confirmar la restauración')), false,
+  'a confirmed rollback must not be reported as uncertain');
+assert.equal(confirmedRollback.context.editingProductImages.length, 2,
+  'a failed gallery deletion must keep both photos in the editor after rollback');
+
+const unconfirmedRollback = makeScenario({
+  deleteResponse: { data: [], error: null },
+  rollbackResponse: { data: null, error: null },
+  removingPrimary: true,
+});
+await unconfirmedRollback.context.eliminarFotoProducto(0);
+assert.ok(unconfirmedRollback.calls.some(call => call.type === 'primary-rollback'),
+  'a failed primary-image deletion must request a confirmed rollback row');
+assert.equal(unconfirmedRollback.calls.some(call => call.type === 'r2-delete'), false,
+  'an unconfirmed primary rollback must never proceed to physical image cleanup');
+assert.ok(unconfirmedRollback.alerts.some(message => message.includes('No se pudo confirmar la restauración')),
+  'the admin must be told when Supabase does not confirm restoration of the old primary image');
+assert.equal(unconfirmedRollback.context.editingProductImages.length, 2,
+  'an unconfirmed rollback must keep both gallery entries in the editor');
+
 const stillReferenced = makeScenario({
   deleteResponse: { data: [{ image_path: 'products/p1/back.webp' }], error: null },
   referenceResult: true,
@@ -174,4 +206,4 @@ assert.equal(uncertainReferences.calls.some(call => call.type === 'r2-delete'), 
 assert.ok(uncertainReferences.alerts.some(message => message.includes('no se envió DELETE a R2')),
   'the admin must be told the file was retained when reference status is unknown');
 
-console.log('PASS private_sandbox_admin_gallery_delete_mock_regression: Supabase confirma la referencia antes de R2; error, cero filas, referencias restantes o consulta incierta bloquean el borrado físico.');
+console.log('PASS private_sandbox_admin_gallery_delete_mock_regression: Supabase confirma la referencia antes de R2; error, cero filas, rollback principal no confirmado, referencias restantes o consulta incierta bloquean el borrado físico.');

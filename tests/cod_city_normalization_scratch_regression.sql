@@ -11,6 +11,22 @@ BEGIN
 END
 $cali$;
 
+DO $cali_configured_alias$
+BEGIN
+  UPDATE public.storefront_cod_settings SET allowed_cities=ARRAY['Santiago de Cali']::text[] WHERE id=1;
+  IF NOT public.storefront_cod_city_allowed('Cali')
+     OR NOT public.storefront_cod_city_allowed('Cali Valle del Cauca')
+     OR NOT public.storefront_cod_city_allowed('Santiago de Cali') THEN
+    RAISE EXCEPTION 'TEST FAILED: canonical Cali inputs must match a configured Cali alias';
+  END IF;
+  UPDATE public.storefront_cod_settings SET allowed_cities=ARRAY['Cali Valle del Cauca']::text[] WHERE id=1;
+  IF NOT public.storefront_cod_city_allowed('Cali')
+     OR NOT public.storefront_cod_city_allowed('Santiago de Cali') THEN
+    RAISE EXCEPTION 'TEST FAILED: configured Cali Valle del Cauca alias must match canonical Cali inputs';
+  END IF;
+END
+$cali_configured_alias$;
+
 DO $bogota$
 BEGIN
   UPDATE public.storefront_cod_settings SET allowed_cities=ARRAY['Bogotá']::text[] WHERE id=1;

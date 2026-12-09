@@ -171,3 +171,24 @@ Antes del push, GitHub confirmó PR #187 abierta y Draft. Su cabeza remota `ba18
 - **PENDIENTE:** Falta una sesión autenticada para probar CRUD y persistencia real en Supabase/R2. El staging correcto no pudo usar `127.0.0.1:4180` porque lo ocupa un servidor previo con otra copia; no se usó esa copia. También faltan productos comerciales Sandbox aprobados para validar tarjetas reales y la participación autorizada para pruebas E2E de PSE, pagos de prueba y Telegram.
 
 GitHub confirma PR #187 abierta como Draft, con cabeza `342353aabf9af652450e1bc4a862270075e6f591`. El push fue fast-forward desde `ba18fd7e9ebdb42d743188ea470c7684ef4135e0`. No se fusionó ni desplegó. El workflow de Preview no admite esta rama como disparador de despliegue; su job de deploy exige ejecución manual y una rama distinta. `dist/` y `PR177-private-sandbox-editor-review.md` siguen sin seguimiento y fuera del commit.
+
+## Acceso a Cloudflare para el enlace comercial
+
+La configuración de sesión muestra el conector Cloudflare habilitado con token replacement activo; el estado OAuth del servidor figura como desconocido aunque hay un token almacenado. El primer listado de herramientas falló por EOF de transporte y una búsqueda posterior sí devolvió las herramientas de consulta/ejecución de Cloudflare. Aún no se consultaron cuentas, proyectos ni dominios, y no se modificó ni desplegó ningún recurso.
+
+La especificación API consultada identifica `GET /accounts/{account_id}/pages/projects` para listar Pages, `GET /accounts/{account_id}/pages/projects/{project_name}/deployments` para ver deployments y `POST` en esa ruta para crear uno. Solo se hizo búsqueda de esquema; todavía no se consultó Cloudflare con esas rutas ni se desplegó.
+
+La ruta `GET /accounts` de Cloudflare es de solo lectura y ofrece paginación (`page`, `per_page`, con máximo 50) y filtro opcional por nombre. La consulta que sigue se limitará a identificar el proyecto Pages de Sandbox; no se crearán cuentas ni proyectos.
+
+El esquema de `GET /accounts/{account_id}/pages/projects` permite identificar un proyecto con `name`, `subdomain`, `domains`, `production_branch`, `latest_deployment` y `canonical_deployment`; su listado admite hasta 10 proyectos por página. En la respuesta de revisión se excluirán variables de entorno y credenciales. Aún no se llamó a la API de recursos.
+
+La lectura del inventario de cuentas/proyectos Pages respondió `403 insufficient_scope`: el conector requiere el alcance `page.read`. La llamada fue exclusivamente `GET`; no devolvió cuentas ni cambió recursos. Con el permiso actual no se puede comprobar si existe un Pages comercial distinto del Preview DEMO conocido ni confirmar sus dominios/deployments. No se intentará alterar credenciales ni permisos desde esta sesión.
+
+## Verificación al reanudar — 9 de diciembre de 2026
+
+- **CORREGIDO:** El retorno BFCache de Wompi ya usa la solicitud publicada verificable y no depende de `checkoutCart`, que el cierre limpia. La galería confirma que Supabase restauró la foto principal antes de seguir; COD reconoce los aliases configurados de Cali; el control móvil de pausa del carrusel permanece visible. El código de Telegram y R2 cubre ACK durable, reintento 429 sintético y timeout posterior a PUT.
+- **PASS:** `node tests/pse_sandbox_bank_selector_cancel_mock_regression.mjs` y `node tests/storefront_homepage_mobile_pause_control_issue179_regression.mjs` pasaron. `node --check` pasó para los siete módulos/regresiones JavaScript cambiados, y para los dos scripts ejecutables extraídos de `sandbox/index.html`. `git diff --check` pasó. Las regresiones Wompi, galería, R2, Telegram y COD scratch ya constan aprobadas en el bloque previo y no se repitieron.
+- **FAIL:** No falló ninguna regresión de aplicación. La llamada directa `node --check sandbox/index.html` no es válida porque Node no acepta `.html`; se sustituyó por extracción y comprobación de los dos bloques JavaScript inline, que pasó. GitHub informa que la PR no tiene checks configurados ni reportados.
+- **PENDIENTE:** Cloudflare deniega el inventario Pages con `403 insufficient_scope` (falta `page.read`). No se pudo confirmar un proyecto Pages comercial dedicado ni un nuevo enlace estable. El enlace conocido `https://sirevya.com.co/sandbox/` apunta a contenido anterior; `sandbox-preview.sirevya-sandbox-preview.pages.dev` sigue siendo Preview DEMO y no sustituye la tienda comercial. El catálogo Sandbox solo ofrece los dos SKU de prueba excluidos del storefront.
+
+GitHub confirmó que PR #187 sigue `OPEN` y `Draft`, base `sandbox/chatgpt-admin-save-confirmation-20261209`, cabeza remota/local `db582d93e6d227b2ac69ca276e1895abe7849c89`; no se reportaron checks. En esta verificación los cambios nuevos aún estaban locales, sin stage ni commit. No se desplegó, fusionó, publicó el admin, ejecutó pagos ni modificó datos remotos.

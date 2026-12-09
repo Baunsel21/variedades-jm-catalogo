@@ -39,7 +39,10 @@ BEGIN
   IF '*'=ANY(coalesce(v_cities,ARRAY[]::text[])) THEN RETURN true; END IF;
   IF EXISTS (
     SELECT 1 FROM unnest(coalesce(v_cities,ARRAY[]::text[])) AS city_entry(city)
-     WHERE public.normalize_storefront_delivery_city(city_entry.city)=v_key
+     WHERE CASE
+       WHEN public.normalize_storefront_delivery_city(city_entry.city) IN ('santiago de cali','cali valle del cauca') THEN 'cali'
+       ELSE public.normalize_storefront_delivery_city(city_entry.city)
+     END = v_key
   ) THEN
     RETURN true;
   END IF;

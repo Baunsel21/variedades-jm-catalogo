@@ -23,6 +23,7 @@ class MemoryBucket {
     this.deletes = [];
     this.deleteAttempts = 0;
     this.failPut = false;
+    this.timeoutAfterPutCommit = false;
     this.failDelete = false;
     this.failHead = false;
     this.lastPutOptions = null;
@@ -46,6 +47,10 @@ class MemoryBucket {
     };
     this.objects.set(key, object);
     this.successfulPuts += 1;
+    if (this.timeoutAfterPutCommit) {
+      this.timeoutAfterPutCommit = false;
+      throw new DOMException("mock R2 PUT timeout after commit", "TimeoutError");
+    }
     return object;
   }
   async head(key) {
@@ -433,6 +438,55 @@ test("different bytes at an existing key return conflict without replacement", a
     assert.equal(second.status, 409);
     assert.equal(bucket.successfulPuts, 1);
     assert.deepEqual(Buffer.from(bucket.objects.get(PRODUCT_KEY).bytes), originalBytes);
+  } finally { supabase.restore(); }
+});
+
+test("post-commit R2 PUT timeout reconciles equal and different retries and gates DELETE on confirmed references", async () => {
+  const originalBytes = validWebp(0x35);
+  const originalDigest = createHash("sha256").update(originalBytes).digest("hex");
+  const differentBytes = validWebp(0x36);
+  const bucket = new MemoryBucket();
+  const { env } = envWith(bucket);
+  const supabase = mockSupabase();
+  bucket.timeoutAfterPutCommit = true;
+  try {
+    const url = `/${PRODUCT_KEY}`;
+    const first = await invoke(request(url, { method: "PUT", token: "sandbox-admin-token", origin: PREVIEW_ORIGIN, headers: { "Content-Type": "image/webp" }, body: originalBytes }), env);
+    assert.equal(first.status, 200, "HEAD must reconcile the committed object after the mocked R2 timeout");
+    assert.equal((await responseJson(first)).alreadyExisted, true);
+    assert.equal(supabase.state.get(PRODUCT_KEY)?.state, "available");
+    assert.equal(supabase.state.get(PRODUCT_KEY)?.contentSha256, originalDigest);
+
+    const sameRetry = await invoke(request(url, { method: "PUT", token: "sandbox-admin-token", origin: PREVIEW_ORIGIN, headers: { "Content-Type": "image/webp" }, body: originalBytes }), env);
+    assert.equal(sameRetry.status, 200);
+    assert.equal((await responseJson(sameRetry)).sha256, originalDigest);
+    assert.equal(bucket.successfulPuts, 1, "same-content retry must not replace the committed object");
+
+    const differentRetry = await invoke(request(url, { method: "PUT", token: "sandbox-admin-token", origin: PREVIEW_ORIGIN, headers: { "Content-Type": "image/webp" }, body: differentBytes }), env);
+    assert.equal(differentRetry.status, 409);
+    assert.equal((await responseJson(differentRetry)).error, "IMAGE_KEY_ALREADY_EXISTS_WITH_DIFFERENT_CONTENT");
+    assert.equal(bucket.successfulPuts, 1, "different-content retry must not replace the committed object");
+    assert.deepEqual(Buffer.from(bucket.objects.get(PRODUCT_KEY).bytes), Buffer.from(originalBytes));
+
+    const deletionProcedure = "sirevya_claim_r2_product_image_deletion";
+    supabase.rpcFailures.set(deletionProcedure, "timeout");
+    const uncertainDelete = await invoke(request(`/_admin/image?key=${encodeURIComponent(PRODUCT_KEY)}`, { method: "DELETE", token: "sandbox-admin-token" }), env);
+    assert.equal(uncertainDelete.status, 503);
+    assert.equal(bucket.deleteAttempts, 0, "an unconfirmed reference check must never issue R2 DELETE");
+    assert.equal(bucket.objects.has(PRODUCT_KEY), true);
+
+    supabase.rpcFailures.delete(deletionProcedure);
+    supabase.references.add(PRODUCT_KEY);
+    const referencedDelete = await invoke(request(`/_admin/image?key=${encodeURIComponent(PRODUCT_KEY)}`, { method: "DELETE", token: "sandbox-admin-token" }), env);
+    assert.equal(referencedDelete.status, 409);
+    assert.equal(bucket.deleteAttempts, 0, "a confirmed live reference must preserve the R2 object");
+    assert.equal(bucket.objects.has(PRODUCT_KEY), true);
+
+    supabase.references.delete(PRODUCT_KEY);
+    const confirmedAbsentDelete = await invoke(request(`/_admin/image?key=${encodeURIComponent(PRODUCT_KEY)}`, { method: "DELETE", token: "sandbox-admin-token" }), env);
+    assert.equal(confirmedAbsentDelete.status, 200);
+    assert.equal(bucket.deleteAttempts, 1, "R2 DELETE may run only after the mock confirms no references");
+    assert.equal(bucket.objects.has(PRODUCT_KEY), false);
   } finally { supabase.restore(); }
 });
 

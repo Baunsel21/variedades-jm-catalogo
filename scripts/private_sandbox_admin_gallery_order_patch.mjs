@@ -15,5 +15,11 @@ export function patchPrivateSandboxAdminGalleryOrder(source) {
     'read the latest existing gallery order before upload'
   );
   html = replaceExactly(html, 'sort_order:i});', 'sort_order:nextSortOrder+i});', 'append new rows after the existing gallery order');
+  html = replaceExactly(
+    html,
+    'const rollback=await sb.from(\'products\').update({image_url:oldPrimary}).eq(\'id\',productId);\n     if(!isEditorCurrent())return false;\n     if(rollback.error)console.error(\'No se pudo restaurar la foto principal tras el error de galería:\',rollback.error);',
+    'const rollback=await sb.from(\'products\').update({image_url:oldPrimary}).eq(\'id\',productId).select(\'id\').maybeSingle();\n     if(!isEditorCurrent())return false;\n     if(rollback.error||!rollback.data?.id){const reason=rollback.error?.message||\'no se recibió una fila confirmada\';console.error(\'No se pudo restaurar la foto principal tras el error de galería:\',rollback.error||reason);throw new Error(\'No se pudo confirmar la restauración de la foto principal. Verifica la referencia del producto antes de continuar. \'+reason)}',
+    'confirm the primary image rollback after gallery-delete failure'
+  );
   return html;
 }

@@ -82,7 +82,22 @@ assert.match(html, /status==='APPROVED'\?'Wompi confirmó el pago anterior/);
 assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions{display:grid!important;grid-template-columns:1fr!important}'), 'El botón de verificación debe mostrarse dentro de checkoutGrid y vencer la regla que oculta sus hijos');
 assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions .checkoutCancel{display:none!important}'));
 assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions #checkoutConfirmBtn{display:block!important;width:100%!important}'), 'El botón Verificar pago anterior debe permanecer visible tras escribir el teléfono');
-assert.match(pageshow, /event\.persisted&&!!getActiveReservationReference\(\)/);
+const returnedFromHostedCheckoutExpression = pageshow.match(/const returnedFromHostedCheckout=([^;]+);/)?.[1] ?? '';
+assert.ok(returnedFromHostedCheckoutExpression, 'Debe existir una condición explícita para detectar el retorno BFCache');
+assert.match(extractFunction(html, 'closeCheckout'), /checkoutCart=null/, 'El cierre previo al redirect limpia checkoutCart');
+const bfcacheContext = vm.createContext({
+  event: { persisted: true },
+  getActiveReservationReference: () => reference,
+  latestRecoverableWompiRequest: () => ({ requestId, reference, attemptReference, status: 'published' }),
+  WOMPI_RETURN_TRANSACTION_ID_PATTERN: /^[A-Za-z0-9_-]{1,128}$/,
+  checkoutCart: null,
+});
+vm.runInContext(extractFunction(html, 'isVerifiableWompiReturnRecord'), bfcacheContext);
+assert.equal(vm.runInContext(returnedFromHostedCheckoutExpression, bfcacheContext), true,
+  'Un retorno BFCache con solicitud publicada debe recuperarse aunque closeCheckout haya limpiado checkoutCart');
+bfcacheContext.event.persisted = false;
+assert.equal(vm.runInContext(returnedFromHostedCheckoutExpression, bfcacheContext), false,
+  'La recuperación automática BFCache no debe activarse en una carga normal');
 assert.equal((pageshow.match(/recoverWompiCheckoutState\(\)/g) || []).length, 1);
 assert.match(html, /render\(\);if\(wompiReturnRecoveryPending\)void recoverWompiCheckoutState\(\{readOnly:wompiRecoveryState\.readOnly===true\}\);/);
 const deferredLoadGuard = html.match(/if\(!catalogInitialLoadComplete\)\{\s*wompiRecoveryState=\{status:'checking',reference:record\.reference,requestId:record\.requestId,attemptReference:String\(record\.attemptReference\|\|''\),readOnly:options\.readOnly===true\};\s*wompiReturnRecoveryPending=true;resetWompiButton\(\);return null;\s*\}/)?.[0] ?? '';

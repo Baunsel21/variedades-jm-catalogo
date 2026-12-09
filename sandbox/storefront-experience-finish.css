@@ -458,9 +458,19 @@ button:disabled, input:disabled, select:disabled {
     box-shadow: none;
     backdrop-filter: none;
   }
-  .homepage-slider-controls .homepage-slider-toggle,
   .homepage-slider-controls .homepage-slider-arrow {
     display: none;
+  }
+  .homepage-slider-controls .homepage-slider-toggle {
+    display: inline-flex;
+    min-height: 32px;
+    padding: 0 9px;
+    border: 1px solid rgba(255,255,255,.9);
+    border-radius: 999px;
+    background: rgba(255,255,255,.96);
+    color: #7b1730;
+    box-shadow: 0 3px 10px rgba(43,24,31,.12);
+    font-size: 11px;
   }
   .homepage-slider-dot {
     width: 8px;
