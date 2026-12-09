@@ -38,4 +38,8 @@ assert.match(css,/@media\(max-width:640px\)/);
 assert.match(css,/prefers-reduced-motion/);
 assert.match(admin,/admin-dashboard-overview\.css/);
 assert.match(admin,/admin-dashboard-overview\.js/);
+for(const group of ['catalog','promotions','shipping','payments']){
+  assert.match(source,new RegExp('data-go-group="'+group+'"'));
+  assert.match(source,new RegExp('data-settings-accordion=\\\\"\'+group+'\\\\"'));
+}
 console.log('PASS admin-dashboard-overview: seven-day POS chart, catalog health, privacy-safe recent orders, read-only access, mobile Ruby/Blush layout and admin integration.');
