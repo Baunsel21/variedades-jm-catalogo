@@ -7048,22 +7048,30 @@ if ('serviceWorker' in navigator) {
   let hasSeenInitialController = Boolean(navigator.serviceWorker.controller);
   let reloadingForWorkerUpdate = false;
   let pendingWorkerUpdateReload = false;
-  let checkoutUpdateObserver = null;
-  const checkoutModalForWorkerUpdate = document.getElementById('checkoutModal');
+  const purchaseFlowModalsForWorkerUpdate = ['checkoutModal', 'orderSuccess']
+    .map(id => document.getElementById(id)).filter(Boolean);
+  const purchaseFlowUpdateObservers = [];
+  const purchaseFlowModalIsOpen = () =>
+    purchaseFlowModalsForWorkerUpdate.some(modal => modal.classList.contains('open'));
   const reloadAfterWorkerUpdateWhenSafe = () => {
     if (!pendingWorkerUpdateReload || reloadingForWorkerUpdate) return;
-    if (document.visibilityState === 'hidden' || checkoutModalForWorkerUpdate?.classList.contains('open')) return;
+    if (document.visibilityState === 'hidden' || purchaseFlowModalIsOpen()) return;
     pendingWorkerUpdateReload = false;
-    checkoutUpdateObserver?.disconnect();
-    checkoutUpdateObserver = null;
+    purchaseFlowUpdateObservers.forEach(observer => observer.disconnect());
+    purchaseFlowUpdateObservers.length = 0;
     reloadingForWorkerUpdate = true;
     window.location.reload();
   };
   const deferWorkerUpdateReloadUntilSafe = () => {
     pendingWorkerUpdateReload = true;
-    if (checkoutModalForWorkerUpdate && !checkoutUpdateObserver && typeof MutationObserver === 'function') {
-      checkoutUpdateObserver = new MutationObserver(reloadAfterWorkerUpdateWhenSafe);
-      checkoutUpdateObserver.observe(checkoutModalForWorkerUpdate, { attributes: true, attributeFilter: ['class'] });
+    if (typeof MutationObserver === 'function') {
+      purchaseFlowModalsForWorkerUpdate.forEach(modal => {
+        if (purchaseFlowUpdateObservers.some(observer => observer.target === modal)) return;
+        const observer = new MutationObserver(reloadAfterWorkerUpdateWhenSafe);
+        observer.target = modal;
+        observer.observe(modal, { attributes: true, attributeFilter: ['class'] });
+        purchaseFlowUpdateObservers.push(observer);
+      });
     }
     reloadAfterWorkerUpdateWhenSafe();
   };
