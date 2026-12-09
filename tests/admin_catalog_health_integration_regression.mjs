@@ -222,6 +222,19 @@ assert.deepEqual(sandbox.revokedObjectUrls, ['blob:sirevya-catalog-health-1'],
 const exportStatus = findByClass(panel, 'sirevya-catalog-health-export-status');
 assert.equal(exportStatus.textContent, 'CSV generado. Revisa las descargas de tu navegador.');
 assert.equal(exportStatus.attributes.get('aria-live'), 'polite');
+const nativeBlob = sandbox.window.Blob;
+const blobsBeforeUnsupported = sandbox.blobs.length;
+const urlsBeforeUnsupported = sandbox.revokedObjectUrls.length;
+sandbox.window.Blob = null;
+exportButton.click();
+assert.equal(exportStatus.textContent, 'Este navegador no permite generar la descarga CSV.',
+  'the panel explains when Blob downloads are unavailable');
+assert.equal(exportStatus.className, 'sirevya-catalog-health-export-status is-error');
+assert.equal(sandbox.blobs.length, blobsBeforeUnsupported,
+  'an unsupported browser does not create a fallback fake file');
+assert.equal(sandbox.revokedObjectUrls.length, urlsBeforeUnsupported,
+  'an unsupported browser does not create or leak a temporary object URL');
+sandbox.window.Blob = nativeBlob;
 
 const secondRoot = new FakeElement('div', sandbox.document);
 const secondController = sandbox.window.SirevyaCatalogHealth.mount(secondRoot, { products: sandbox.products });
