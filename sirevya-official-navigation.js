@@ -199,6 +199,26 @@
       openCategory(category);
     }, true);
 
+    // Top navigation links use the same single-page views instead of scrolling
+    // to a hidden legacy catalog section.
+    document.addEventListener('click', (event) => {
+      const link = event.target?.closest?.('#mobileMenu a[href="#inicio"], .mainNav a[href="#inicio"]');
+      if (!link) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (typeof window.closeMobileMenu === 'function') window.closeMobileMenu();
+      goHome();
+    }, true);
+    document.addEventListener('click', (event) => {
+      const link = event.target?.closest?.('#mobileMenu a[href="#catalogo"], .mainNav a[href="#catalogo"]');
+      if (!link) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (typeof window.closeMobileMenu === 'function') window.closeMobileMenu();
+      goHome();
+      document.getElementById('sirevyaCategoryShowcase')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, true);
+
     // The category selector inside the filter drawer must not fall back to
     // the legacy scroll-to-grid behavior either.
     document.addEventListener('change', (event) => {
