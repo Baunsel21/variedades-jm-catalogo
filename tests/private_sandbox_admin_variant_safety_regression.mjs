@@ -13,7 +13,7 @@ assert.ok(patchedAdmin.includes('.update(obj).eq("id",originalProductId).select(
   'editing a product must request the affected row from PostgREST');
 assert.ok(patchedAdmin.includes('if(!updatedProduct?.id)throw new Error("Supabase no confirmó'),
   'an update with no returned row must stop before success and preserve the form');
-assert.equal((patchedAdmin.match(/update\\(\\{variants:updatedVariants,quantity:totalVariantStock\\(updatedVariants\\)\\}\\)[^;]*\\.select\\("id"\\)\\.maybeSingle\\(\\)/g)||[]).length, 2,
+assert.equal((patchedAdmin.match(/update\(\{variants:updatedVariants,quantity:totalVariantStock\(updatedVariants\)\}\)[^;]*\.select\("id"\)\.maybeSingle\(\)/g)||[]).length, 2,
   'both edit and create variant-photo persistence paths must confirm the affected product row');
 assert.ok(patchedAdmin.indexOf('if(!updatedProduct?.id)') < patchedAdmin.indexOf('toast("Producto actualizado correctamente")'),
   'product edit success must be reachable only after the row confirmation');
