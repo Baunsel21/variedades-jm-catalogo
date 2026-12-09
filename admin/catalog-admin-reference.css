@@ -799,3 +799,137 @@ body.sirevya-admin-reference-legacy .sidebarOverlay { background:rgba(24,15,19,.
     padding-left:13px;
   }
 }
+
+
+/* Private Sandbox admin polish.
+   This file is copied into the isolated private admin bundle by build_private_sandbox_admin.mjs.
+   Global legacy selectors are therefore scoped by delivery to that private bundle only. */
+:root {
+  --admin-focus: rgba(123,23,48,.24);
+  --admin-control-line: #e8dce0;
+  --admin-control-soft: #fff5f7;
+}
+body {
+  background: #fff8fa !important;
+  color: #2b2830 !important;
+}
+.sidebar {
+  background: linear-gradient(180deg,#35101d 0%,#571326 54%,#71182f 100%) !important;
+  box-shadow: 5px 0 24px rgba(49,15,27,.08);
+}
+.brand b { letter-spacing: -.025em; }
+.navbtn {
+  min-height: 43px;
+  border: 1px solid transparent !important;
+  border-radius: 11px !important;
+  transition: background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease;
+}
+.navbtn:hover {
+  border-color: rgba(255,255,255,.09) !important;
+  background: rgba(255,255,255,.09) !important;
+}
+.navbtn.active {
+  border-color: rgba(255,255,255,.12) !important;
+  background: linear-gradient(120deg,#7b1730,#982541) !important;
+  box-shadow: 0 7px 18px rgba(20,5,11,.18);
+}
+.topbar {
+  background: rgba(255,255,255,.97) !important;
+  box-shadow: 0 3px 16px rgba(43,40,48,.045);
+}
+.topTitle h1 { color: #641126 !important; }
+.primary,
+.dangerbtn,
+.softbtn,
+.iconbtn,
+.action,
+.photoRetryBtn {
+  min-height: 40px;
+  border-radius: 11px !important;
+  font-weight: 750;
+  transition: background .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+.primary {
+  border: 1px solid #7b1730 !important;
+  background: #7b1730 !important;
+  color: #fff !important;
+  box-shadow: 0 6px 15px rgba(123,23,48,.14) !important;
+}
+.primary:hover {
+  border-color: #5b1024 !important;
+  background: #5b1024 !important;
+  box-shadow: 0 8px 19px rgba(123,23,48,.18) !important;
+}
+.softbtn,
+.iconbtn,
+.action,
+.photoRetryBtn {
+  border: 1px solid var(--admin-control-line) !important;
+  background: #fff !important;
+  color: #702039 !important;
+}
+.softbtn:hover,
+.iconbtn:hover,
+.action:hover,
+.photoRetryBtn:hover {
+  border-color: #d7b5c0 !important;
+  background: var(--admin-control-soft) !important;
+  color: #5b1024 !important;
+}
+.dangerbtn {
+  border: 1px solid #a12a42 !important;
+  background: #a12a42 !important;
+  color: #fff !important;
+}
+.dangerbtn:hover { border-color:#801d33 !important;background:#801d33 !important; }
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),select,textarea) {
+  min-height: 40px;
+  border-color: var(--admin-control-line) !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: #2b2830 !important;
+}
+:where(input,select,textarea):focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--admin-focus) !important;
+  outline-offset: 2px !important;
+}
+:where(input,select,textarea):focus {
+  border-color: #b77b8c !important;
+  box-shadow: 0 0 0 3px rgba(123,23,48,.10) !important;
+}
+:where(button):disabled,
+:where(input,select,textarea):disabled {
+  cursor: not-allowed !important;
+  opacity: .58;
+}
+.card,
+.box,
+.adminSettingsAccordion,
+.loginCard,
+.modal {
+  border-color: #eee1e6 !important;
+  box-shadow: 0 8px 24px rgba(43,40,48,.055) !important;
+}
+.card,
+.box { background: #fff !important; }
+.adminSettingsAccordion > summary:hover { background: #fff7f9 !important; }
+table th {
+  background: #fff2f5 !important;
+  color: #6d293c !important;
+}
+.tableWrap,
+.orderCard,
+.orderArchiveBatch { border-color: #eee1e6 !important; }
+.toast { background: #35101d !important; }
+@media (max-width: 780px) {
+  .navbtn { min-height: 46px; }
+  .primary,.dangerbtn,.softbtn,.iconbtn,.action { min-height: 42px; }
+  .topbar { gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navbtn,.primary,.dangerbtn,.softbtn,.iconbtn,.action,.photoRetryBtn {
+    transition: none !important;
+  }
+}
