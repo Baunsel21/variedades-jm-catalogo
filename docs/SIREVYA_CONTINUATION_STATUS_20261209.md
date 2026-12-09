@@ -341,3 +341,15 @@ La autorización Cloudflare sigue sin token. Se inició la tarjeta para recupera
 PR #187 y la rama existente siguen sin fusionar. Este bloque no modificó Producción, datos, pagos, credenciales, R2, DNS ni funciones remotas. `dist/` y `PR177-private-sandbox-editor-review.md` se conservaron sin seguimiento.
 
 [16]: https://github.com/Baunsel21/variedades-jm-catalogo/blob/972dabaeebeb817129dcf147e707144271154ebf/.github/workflows/deploy-wompi-webhook-production.yml "Workflow de despliegue del webhook de Producción"
+
+
+## Cierre de la continuación actual — 9 de diciembre de 2026
+
+- **CORREGIDO:** La tienda comercial raíz deja de mostrar corazones, acciones y filtros personales de Favoritos. Se conserva la sección editorial «Favoritos» configurable. El commit `28f3e1e3fdf7bf48705a5d90261fc1e970824f27` se envió como fast-forward a la rama existente de PR #187.
+- **PASS:** Las ocho regresiones focalizadas de catálogo, filtros, tarjetas, almacenamiento y portada dinámica pasaron; también seis `node --check` y `git diff --check`. La API fresca de GitHub confirma PR #187 abierta como Draft, base `sandbox/chatgpt-admin-save-confirmation-20261209`, head `28f3e1e3fdf7bf48705a5d90261fc1e970824f27`, sin merge y con estado de merge limpio.
+- **PASS / Telegram:** La migración original terminaliza intencionalmente un `reservation.created` sin pedido enlazado cuando las reservas correspondientes se liberaron o vencieron y ya no queda una línea activa. `tests/telegram_outbox_local_regression.sql` codifica ese caso con filas sintéticas. Los dos eventos de Producción `dead` con `reservation_unlinked` concuerdan con esa salvaguarda; no se reencolaron porque podrían originar avisos obsoletos. No se leyó su payload ni se envió ningún mensaje.
+- **PASS / Wompi Producción:** La clasificación de los 123 pedidos queda sin cambios y fue solo de lectura: permanecen `PENDING`/`NUEVO`, sin `transaction_id`; no se aprobaron ni modificaron.
+- **PENDIENTE:** Cloudflare `page.read` sigue esperando en la tarjeta OAuth; `auth.status` indica `waiting` y no hay token guardado. No se listaron proyectos Pages ni se publicó. La tienda oficial continúa accesible en `https://sirevya.com.co/`, pero no se comprobó un enlace Pages comercial nuevo ni se actualizó el contenido publicado.
+- **PENDIENTE:** El admin autenticado y la persistencia real de cambios en Supabase/R2, la carga Android física, el flujo bancario PSE y el despacho Telegram a un destino de prueba requieren sesión, dispositivo o destinatario aislado. No se realizaron pagos ni mensajes reales.
+
+La PR no se fusionó y no hubo despliegues ni cambios en Producción. `dist/` y `PR177-private-sandbox-editor-review.md` permanecen intactos, sin seguimiento y fuera del commit.
