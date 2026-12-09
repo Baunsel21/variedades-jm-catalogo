@@ -155,6 +155,30 @@ assert.equal(sandbox.document.head.children.filter(el => el.tagName === 'link').
   'the adapter loads the read-only health stylesheet only in Sandbox');
 assert.equal(sandbox.document.head.children.filter(el => el.tagName === 'script').length, 0,
   'an already available module is reused instead of being loaded a second time');
+
+const healthSection = panel.children[0];
+const titleId = healthSection.attributes.get('aria-labelledby');
+function findById(node, id) {
+  if (node?.id === id) return node;
+  for (const child of node?.children || []) {
+    const found = findById(child, id);
+    if (found) return found;
+  }
+  return null;
+}
+assert.ok(titleId, 'the health panel section references an accessible title');
+assert.ok(findById(healthSection, titleId),
+  'aria-labelledby must resolve to the actual heading ID instead of a missing hard-coded target');
+
+const secondRoot = new FakeElement('div', sandbox.document);
+const secondController = sandbox.window.SirevyaCatalogHealth.mount(secondRoot, { products: sandbox.products });
+const secondSection = secondRoot.children[0];
+const secondTitleId = secondSection.attributes.get('aria-labelledby');
+assert.ok(secondTitleId && findById(secondSection, secondTitleId),
+  'a second health panel also has a valid accessible title');
+assert.notEqual(secondTitleId, titleId,
+  'multiple mounted health panels must not create duplicate title IDs');
+secondController.destroy();
 assert.equal(sandbox.window.__sirevyaCatalogHealthAdapter !== undefined, true);
 
 sandbox.window.__sirevyaCatalogHealthAdapter.destroy();
