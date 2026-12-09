@@ -1,5 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
 const api=require('../admin-dashboard-overview.js');
 const catalog=api.catalogSummary([
  {code:'A-01',image_url:'/a.webp',sale_price:50000,quantity:3},
@@ -25,4 +27,15 @@ assert.equal(api.statusOf({status:'Enviado'}).tone,'info');
 assert.equal(api.statusOf({status:'Cancelado'}).tone,'danger');
 assert.equal(api.orderId('98d0-45AB-1234'),'Pedido #98D045AB');
 assert.match(api.money(50000),/50\.000/);
-console.log('PASS admin-dashboard-overview: seven-day POS chart, catalog health, order status, responsive Ruby/Blush UI.');
+const source=fs.readFileSync(path.join(__dirname,'..','admin-dashboard-overview.js'),'utf8');
+const css=fs.readFileSync(path.join(__dirname,'..','admin-dashboard-overview.css'),'utf8');
+const admin=fs.readFileSync(path.join(__dirname,'..','admin.html'),'utf8');
+assert.match(source,/\.from\('web_orders'\)\.select\('id,status,created_at,total,payment_method'\)/);
+assert.doesNotMatch(source,/customer_phone|customer_address|service_role|WOMPI_PRIVATE_KEY/i);
+assert.doesNotMatch(source,/\.insert\s*\(|\.update\s*\(|\.delete\s*\(/);
+assert.match(css,/#7b1730/i);
+assert.match(css,/@media\(max-width:640px\)/);
+assert.match(css,/prefers-reduced-motion/);
+assert.match(admin,/admin-dashboard-overview\.css/);
+assert.match(admin,/admin-dashboard-overview\.js/);
+console.log('PASS admin-dashboard-overview: seven-day POS chart, catalog health, privacy-safe recent orders, read-only access, mobile Ruby/Blush layout and admin integration.');
