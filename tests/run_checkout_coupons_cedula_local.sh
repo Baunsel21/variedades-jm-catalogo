@@ -39,7 +39,22 @@ run_sql "$ROOT/tests/coupons_regression.sql"
 run_sql "$ROOT/tests/storefront_coupon_feature_toggle_regression.sql"
 run_sql "$ROOT/tests/checkout_cedula_local_regression.sql"
 
+ROLLED_BACK_FIXTURES="$(sudo -u postgres env PGHOST="$PGSOCKET" PGPORT="$PGPORT" \
+  psql -X -qAt -d "$DB" -c "SELECT (SELECT count(*) FROM public.products)||'|'||
+    (SELECT count(*) FROM public.storefront_product_combos)||'|'||
+    (SELECT count(*) FROM public.storefront_coupons)||'|'||
+    (SELECT count(*) FROM public.storefront_coupon_redemptions)")"
+if [[ "$ROLLED_BACK_FIXTURES" != "0|0|0|0" ]]; then
+  printf 'FAIL: fixtures locales sobrevivieron a ROLLBACK: %s\n' "$ROLLED_BACK_FIXTURES" >&2
+  exit 1
+fi
+
+run_sql "$ROOT/tests/fixtures/issue179_coupon_concurrency_local_setup.sql"
+SIREVYA_LOCAL_TEST_DB="$DB" PGHOST="$PGSOCKET" PGPORT="$PGPORT" \
+  bash "$ROOT/tests/coupons_concurrency_local_regression.sh"
+node "$ROOT/tests/issue179_discounts_local_fixtures_regression.mjs"
+
 # El runner solo anuncia éxito después de confirmar que el scratch se eliminó.
 sudo -u postgres env PGHOST="$PGSOCKET" PGPORT="$PGPORT" dropdb --if-exists "$DB" >/dev/null
 trap - EXIT
-printf '%s\n' 'run_checkout_coupons_cedula_local: PASS (scratch local; fixtures sintéticos; sin red, pagos, importación ni filas persistentes)'
+printf '%s\n' 'run_checkout_coupons_cedula_local: PASS (scratch local; límites concurrentes, fixtures sintéticos, catálogo vacío; sin red ni filas persistentes)'

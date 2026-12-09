@@ -2564,9 +2564,10 @@ function storefrontShippingPolicyText(city=''){
   return `${caliSummary} En otras ciudades, la tarifa y el mínimo se determinan según la regla de ciudad/zona o la tarifa general vigente.`;
  }
  const threshold=storefrontShippingSettings.free_shipping_threshold;
+ const nationalFee=money(storefrontShippingSettings.national_shipping_cost);
  return threshold===null
-  ?`${caliSummary} En otras ciudades se aplica la tarifa nacional vigente.`
-  :`${caliSummary} En otras ciudades el envío es gratis desde ${money(threshold)}.`;
+  ?`${caliSummary} En otras ciudades se aplica la tarifa nacional de ${nationalFee}.`
+  :`${caliSummary} En otras ciudades la tarifa nacional es ${nationalFee}; el envío es gratis desde ${money(threshold)}.`;
 }
 function updateStorefrontShippingCopy(){
  const shippingTicker=document.querySelector('.jmTickerTrack [data-shipping-policy]');
@@ -2608,10 +2609,10 @@ function updateStorefrontShippingCopy(){
   if(caliNote){caliNote.hidden=false;caliNote.textContent=caliIsFree?'🚚 Envío gratis a Cali también':'🚚 Cali tiene tarifa propia; consulta el costo al elegir la ciudad';}
   return;
  }
-	 setShippingTickerText(caliIsFree?(threshold===null?'✦ Envío nacional: tarifa vigente; Cali gratis':`✦ Envío gratis desde ${money(threshold)} fuera de Cali`):'✦ Tarifa de Cali según la regla vigente');
-	 if(caliBenefit)caliBenefit.textContent=caliIsFree?'Envío gratis':'Tarifa por consultar';
-	 if(otherBenefit)otherBenefit.textContent=threshold===null?`Tarifa nacional: ${money(storefrontShippingSettings.national_shipping_cost)}`:`Envío gratis desde ${money(threshold)}`;
- if(foot)foot.textContent=caliIsFree?(threshold===null?`Fuera de Cali: ${money(storefrontShippingSettings.national_shipping_cost)} de envío`:`Envío gratis desde ${money(threshold)} fuera de Cali`):'Selecciona Cali para consultar su tarifa vigente';
+ setShippingTickerText(caliIsFree?(threshold===null?`✦ Tarifa nacional ${money(storefrontShippingSettings.national_shipping_cost)} · Cali gratis`:`✦ Tarifa nacional ${money(storefrontShippingSettings.national_shipping_cost)} · envío gratis desde ${money(threshold)} fuera de Cali`):'✦ Tarifa de Cali según la regla vigente');
+ if(caliBenefit)caliBenefit.textContent=caliIsFree?'Envío gratis':'Tarifa por consultar';
+ if(otherBenefit)otherBenefit.textContent=threshold===null?`Tarifa nacional: ${money(storefrontShippingSettings.national_shipping_cost)}`:`Tarifa nacional: ${money(storefrontShippingSettings.national_shipping_cost)} · gratis desde ${money(threshold)}`;
+ if(foot)foot.textContent=caliIsFree?(threshold===null?`Fuera de Cali: ${money(storefrontShippingSettings.national_shipping_cost)} de envío`:`Fuera de Cali: ${money(storefrontShippingSettings.national_shipping_cost)}; gratis desde ${money(threshold)}`):'Selecciona Cali para consultar su tarifa vigente';
  const caliShippingRule=rules[0];
  if(caliShippingRule){const h=caliShippingRule.querySelector('b'),c=caliShippingRule.querySelector('small');if(h)h.textContent=caliIsFree?'Envío gratis en Cali':'Tarifa de Cali';if(c)c.textContent=caliIsFree?'Sin costo de envío en Cali.':'El costo se confirma según la regla de ciudad vigente.';}
  const otherCityShippingRule=rules[1];
@@ -2619,7 +2620,7 @@ function updateStorefrontShippingCopy(){
   const detailHeading=otherCityShippingRule.querySelector('b');
   const detailCopy=otherCityShippingRule.querySelector('small');
   if(detailHeading)detailHeading.textContent=threshold===null?'Tarifa fuera de Cali':'Envío gratis a otras ciudades';
-  if(detailCopy)detailCopy.textContent=threshold===null?`Envío nacional: ${money(storefrontShippingSettings.national_shipping_cost)}.`:`En compras desde ${money(threshold)} después de descuentos.`;
+  if(detailCopy)detailCopy.textContent=threshold===null?`Envío nacional: ${money(storefrontShippingSettings.national_shipping_cost)}.`:`Tarifa nacional: ${money(storefrontShippingSettings.national_shipping_cost)}; gratis desde ${money(threshold)} después de descuentos.`;
  }
  if(paymentNote)paymentNote.textContent=`${policy} Los pagos en línea se procesan de forma segura con Wompi. Puedes elegir PSE, tarjeta, Nequi o Bancolombia.`;
  if(track)track.setAttribute('aria-valuemax',threshold===null?'1':String(threshold));
@@ -5123,8 +5124,8 @@ function updateCartShippingProgress(total){
    message.innerHTML=!hasThreshold
      ? `En Cali el envío es gratis. Fuera de Cali: <strong>${money(storefrontShippingSettings.national_shipping_cost)}</strong>.`
      : safeTotal>=target
-       ? '¡Excelente! <strong>Tu pedido ya tiene envío gratis</strong> fuera de Cali. 🚚'
-       : `¡Agrega <strong>${money(missing)}</strong> más para obtener envío gratis fuera de Cali!`;
+       ? `¡Tu pedido ya tiene envío gratis fuera de Cali desde ${money(target)}! Tarifa nacional: <strong>${money(storefrontShippingSettings.national_shipping_cost)}</strong>. 🚚`
+       : `Fuera de Cali: tarifa nacional <strong>${money(storefrontShippingSettings.national_shipping_cost)}</strong>. Agrega <strong>${money(missing)}</strong> para obtener envío gratis desde ${money(target)}.`;
  }
  if(fill)fill.style.width=progress+'%';
  if(truck)truck.style.left=Math.max(3,Math.min(97,progress))+'%';

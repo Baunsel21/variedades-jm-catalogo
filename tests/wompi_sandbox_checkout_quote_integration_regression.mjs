@@ -155,7 +155,11 @@ globalThis.fetch = async (input, init = {}) => {
       orderCreatedByRequest: false,
     });
     const record = requestRecords.get(body.p_request_id);
+    if (prior && record.state === 'started' && !record.attemptReference && !record.publishedAt && !record.manualVerifiedAt) {
+      return jsonResponse({ success: false, code: 'WOMPI_REQUEST_NOT_REPLAYABLE', request_state: 'started' });
+    }
     if (record.state === 'published') return jsonResponse({ success: false, code: 'WOMPI_REQUEST_NOT_REPLAYABLE' });
+    if (record.state === 'manual_recovery_required') return jsonResponse({ success: false, code: 'WOMPI_MANUAL_RECOVERY_REQUIRED' });
     return jsonResponse({ success: true, request_state: record.state, replay_ready: false,
       reference: record.reference, order_created_by_request: record.orderCreatedByRequest });
   }
@@ -346,6 +350,37 @@ assert.equal((await replay.json()).code, 'WOMPI_REQUEST_NOT_REPLAYABLE');
 assert.equal(orderCreates.length, beforeReplayOrders);
 assert.equal(attemptCreates.length, beforeReplayAttempts);
 assert.equal(stepCalls.length, beforeReplayAdvance, 'a second click/replay cannot reserve, create or claim again');
+
+// Historical started rows without an attempt/publication stay in the ledger and never replay.
+const historicalRecord = requestRecords.get(requestId);
+historicalRecord.state = 'started';
+historicalRecord.attemptReference = null;
+historicalRecord.publishedAt = null;
+historicalRecord.manualVerifiedAt = null;
+historicalRecord.createdAt = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString();
+const historicalOrderCount = orderCreates.length;
+const historicalAttemptCount = attemptCreates.length;
+const historicalAdvanceCount = stepCalls.length;
+const historicalReplay = await handlers.checkout(jsonRequest(baseBody));
+assert.equal(historicalReplay.status, 409);
+assert.equal((await historicalReplay.json()).code, 'WOMPI_REQUEST_NOT_REPLAYABLE');
+assert.equal(historicalRecord.state, 'started', 'historical Sandbox ledger row is retained');
+assert.equal(historicalRecord.attemptReference, null);
+assert.equal(historicalRecord.publishedAt, null);
+assert.equal(orderCreates.length, historicalOrderCount);
+assert.equal(attemptCreates.length, historicalAttemptCount);
+assert.equal(stepCalls.length, historicalAdvanceCount, 'a historical start cannot reserve or advance another checkout');
+
+// manual_recovery_required without a linked attempt remains protected as well.
+historicalRecord.state = 'manual_recovery_required';
+const manualRecoveryReplay = await handlers.checkout(jsonRequest(baseBody));
+assert.equal(manualRecoveryReplay.status, 409);
+assert.equal((await manualRecoveryReplay.json()).code, 'WOMPI_MANUAL_RECOVERY_REQUIRED');
+assert.equal(historicalRecord.state, 'manual_recovery_required');
+assert.equal(historicalRecord.attemptReference, null);
+assert.equal(orderCreates.length, historicalOrderCount);
+assert.equal(attemptCreates.length, historicalAttemptCount);
+assert.equal(stepCalls.length, historicalAdvanceCount);
 
 // A browser-supplied APPROVED label never approves payment. The read-only return
 // query asks the server for its snapshot and verifies the transaction by ID.

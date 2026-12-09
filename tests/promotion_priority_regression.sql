@@ -1,4 +1,4 @@
--- REGRESIÓN DE PROMOCIONES/ENVÍO: ejecutar tras migraciones city/zone y combos/calendario.
+-- REGRESIÓN LOCAL DE PROMOCIONES/ENVÍO: ejecutar solo con tests/run_promotion_calendar_local.sh.
 -- Inserta productos, combos y reglas city/zone sintéticas dentro de una transacción revertida.
 -- No crea pedidos ni reservas, no modifica tarifas generales ni pagos/datos históricos.
 BEGIN;
@@ -9,8 +9,12 @@ DECLARE
   v_tag text;
   v_product_a uuid;
   v_product_b uuid;
+  v_category_product_a uuid;
+  v_category_product_b uuid;
   v_high_priority_combo uuid;
   v_legacy_combo uuid;
+  v_category_combo_id uuid;
+  v_scheduled_combo_id uuid;
   v_city_rule_id uuid;
   v_zone_rule_id uuid;
   v_quote jsonb;
@@ -18,10 +22,15 @@ DECLARE
   v_line_discount numeric;
   v_calendar_priority integer;
   v_time_zone text;
+  v_category_a text;
+  v_category_b text;
+  v_count integer;
   v_error_context text;
 BEGIN
   SELECT admin_user_id INTO v_admin FROM public.store_settings WHERE id=1 LIMIT 1;
   IF v_admin IS NULL THEN RAISE EXCEPTION 'TEST FAILED: falta administrador de tienda'; END IF;
+  SELECT count(*) INTO v_count FROM public.products;
+  IF v_count<>0 THEN RAISE EXCEPTION 'TEST FAILED: el scratch local de combos debe iniciar con catálogo vacío'; END IF;
 
   IF has_function_privilege('anon','public.get_public_storefront_product_combos_v2()','EXECUTE') IS DISTINCT FROM true
      OR has_function_privilege('service_role','public.get_public_storefront_product_combos_v2()','EXECUTE') IS DISTINCT FROM true
@@ -48,6 +57,14 @@ BEGIN
     INSERT INTO public.products(user_id,code,name,category,quantity,cost_price,sale_price)
     VALUES(v_admin,'TEST-CAL-B-'||substr(v_tag,1,20),'Prueba calendario B','__test_cal_'||substr(v_tag,1,12),2,0,100000)
     RETURNING id INTO v_product_b;
+    v_category_a:='ISSUE179_CAT_A_'||substr(v_tag,1,10);
+    v_category_b:='ISSUE179_CAT_B_'||substr(v_tag,1,10);
+    INSERT INTO public.products(user_id,code,name,category,quantity,cost_price,sale_price)
+    VALUES(v_admin,'ISSUE179-CAT-A-'||substr(v_tag,1,16),'Fixture categoría A',v_category_a,2,0,60000)
+    RETURNING id INTO v_category_product_a;
+    INSERT INTO public.products(user_id,code,name,category,quantity,cost_price,sale_price)
+    VALUES(v_admin,'ISSUE179-CAT-B-'||substr(v_tag,1,16),'Fixture categoría B',v_category_b,2,0,60000)
+    RETURNING id INTO v_category_product_b;
 
     PERFORM set_config('request.jwt.claim.sub',v_admin::text,true);
     SELECT public.admin_save_storefront_product_combo_v2(
@@ -161,6 +178,61 @@ BEGIN
     IF v_calendar_priority IS DISTINCT FROM 1000 OR v_time_zone IS DISTINCT FROM 'America/Bogota' THEN
       RAISE EXCEPTION 'TEST FAILED: salida pública del calendario difiere de la regla guardada';
     END IF;
+
+    INSERT INTO public.storefront_product_combos(
+      rule_type,category_a,category_b,title,enabled,discount_type,discount_value,priority,time_zone
+    ) VALUES (
+      'category_pair','  '||upper(v_category_a)||'  ',upper(v_category_b),
+      'ISSUE179-CATEGORY-'||substr(v_tag,1,12),true,'fixed_amount',12000,500,'America/Bogota'
+    ) RETURNING id INTO v_category_combo_id;
+    SELECT public.get_storefront_cart_quote(
+      jsonb_build_array(
+        jsonb_build_object('id',v_category_product_a::text,'qty',1,'color','','size',''),
+        jsonb_build_object('id',v_category_product_b::text,'qty',1,'color','','size','')
+      ),'Bogota'
+    ) INTO v_quote;
+    IF v_quote->>'success' IS DISTINCT FROM 'true'
+       OR (v_quote->>'original_subtotal')::numeric IS DISTINCT FROM 120000
+       OR (v_quote->>'discount_total')::numeric IS DISTINCT FROM 12000
+       OR (v_quote->>'discounted_subtotal')::numeric IS DISTINCT FROM 108000
+       OR jsonb_array_length(coalesce(v_quote->'discounts','[]'::jsonb)) IS DISTINCT FROM 1
+       OR v_quote#>>'{discounts,0,id}' IS DISTINCT FROM v_category_combo_id::text THEN
+      RAISE EXCEPTION 'TEST FAILED: el combo category_pair no aplicó el descuento a dos productos sintéticos: %',v_quote;
+    END IF;
+
+    UPDATE public.storefront_product_combos SET priority=900 WHERE id=v_high_priority_combo;
+    INSERT INTO public.storefront_product_combos(
+      product_a_id,product_b_id,title,enabled,rule_type,discount_type,discount_value,
+      start_at,end_at,priority,time_zone
+    ) VALUES (
+      v_product_a,v_product_b,'ISSUE179-SCHEDULED-'||substr(v_tag,1,12),true,'product_pair','fixed_amount',25000,
+      now()+interval '1 day',now()+interval '2 days',1000,'America/Bogota'
+    ) RETURNING id INTO v_scheduled_combo_id;
+    SELECT public.get_storefront_cart_quote(
+      jsonb_build_array(
+        jsonb_build_object('id',v_product_a::text,'qty',1,'color','','size',''),
+        jsonb_build_object('id',v_product_b::text,'qty',1,'color','','size','')
+      ),'Bogota'
+    ) INTO v_quote;
+    IF (v_quote->>'discount_total')::numeric IS DISTINCT FROM 7000 THEN
+      RAISE EXCEPTION 'TEST FAILED: la promoción programada se aplicó antes de start_at: %',v_quote;
+    END IF;
+    UPDATE public.storefront_product_combos
+       SET start_at=now()-interval '1 minute',end_at=now()+interval '1 day'
+     WHERE id=v_scheduled_combo_id;
+    SELECT public.get_storefront_cart_quote(
+      jsonb_build_array(
+        jsonb_build_object('id',v_product_a::text,'qty',1,'color','','size',''),
+        jsonb_build_object('id',v_product_b::text,'qty',1,'color','','size','')
+      ),'Bogota'
+    ) INTO v_quote;
+    IF (v_quote->>'discount_total')::numeric IS DISTINCT FROM 25000
+       OR v_quote#>>'{discounts,0,id}' IS DISTINCT FROM v_scheduled_combo_id::text THEN
+      RAISE EXCEPTION 'TEST FAILED: la promoción de producto no se aplicó dentro de su ventana programada: %',v_quote;
+    END IF;
+    DELETE FROM public.storefront_product_combos WHERE id=v_scheduled_combo_id;
+    UPDATE public.storefront_product_combos SET priority=1000 WHERE id=v_high_priority_combo;
+
     IF v_legacy_combo IS NULL THEN RAISE EXCEPTION 'TEST FAILED: no se creó la regla legacy sintética'; END IF;
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_error_context = PG_EXCEPTION_CONTEXT;

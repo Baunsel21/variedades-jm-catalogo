@@ -41,6 +41,30 @@ BEGIN
     RAISE EXCEPTION 'TEST FAILED: normalización Unicode o espacios';
   END IF;
 
+  SELECT public.get_public_storefront_shipping_settings() INTO v_settings;
+  IF (v_settings->>'national_shipping_cost')::numeric IS DISTINCT FROM 15000
+     OR (v_settings->>'free_shipping_threshold')::numeric IS DISTINCT FROM 130000
+     OR (v_settings->>'free_shipping_in_cali')::boolean IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'TEST FAILED: la configuración inicial de tarifa general/umbral/Cali no coincide: %',v_settings;
+  END IF;
+  SELECT public.get_storefront_cart_quote(
+    jsonb_build_array(jsonb_build_object('id',v_product_id::text,'qty',1,'color','','size','')),
+    'Bogotá'
+  ) INTO v_quote;
+  IF v_quote->>'destination_status' IS DISTINCT FROM 'fallback'
+     OR (v_quote->>'shipping')::numeric IS DISTINCT FROM 15000 THEN
+    RAISE EXCEPTION 'TEST FAILED: tarifa nacional de 15.000 COP no aplicada bajo el mínimo: %',v_quote;
+  END IF;
+  SELECT public.get_storefront_cart_quote(
+    jsonb_build_array(jsonb_build_object('id',v_product_id::text,'qty',2,'color','','size','')),
+    'Bogotá'
+  ) INTO v_quote;
+  IF v_quote->>'destination_status' IS DISTINCT FROM 'fallback'
+     OR (v_quote->>'discounted_subtotal')::numeric IS DISTINCT FROM 200000
+     OR (v_quote->>'shipping')::numeric IS DISTINCT FROM 0 THEN
+    RAISE EXCEPTION 'TEST FAILED: envío gratis general desde 130.000 COP no aplicado: %',v_quote;
+  END IF;
+
   SELECT public.get_storefront_cart_quote(
     jsonb_build_array(jsonb_build_object('id',v_product_id::text,'qty',1,'color','','size','')),
     'Santiago de Cali'

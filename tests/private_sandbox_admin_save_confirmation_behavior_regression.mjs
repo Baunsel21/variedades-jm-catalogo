@@ -50,6 +50,7 @@ function makeHarness(outcome) {
   const alerts = [];
   const toasts = [];
   const writes = [];
+  let cleanupCount = 0;
   const store = { product: { id: 'product-1', name: 'Antes' } };
   const fields = new Map();
   const field = (value = '') => ({ value, files: [], setCustomValidity() {}, reportValidity() {}, focus() {} });
@@ -86,7 +87,7 @@ function makeHarness(outcome) {
     imageObjectKey: value => String(value || '').trim(),
     adminAuthOperationStillCurrent: () => true,
     notifyPublicCatalogChanged() {},
-    limpiarProducto() {},
+    limpiarProducto() { cleanupCount += 1; },
     cargarTodo: async () => {},
     show() {},
     renderVariantEditor() {},
@@ -116,7 +117,7 @@ function makeHarness(outcome) {
     }
   });
   vm.runInContext(saveFunctionSource, context);
-  return { context, alerts, toasts, writes, store };
+  return { context, alerts, toasts, writes, store, fields, cleanupCount: () => cleanupCount };
 }
 
 const success = makeHarness('success');
@@ -124,12 +125,16 @@ await vm.runInContext('guardarProducto(false)', success.context);
 assert.equal(success.toasts[0], 'Producto actualizado correctamente');
 assert.equal(success.alerts.length, 0);
 assert.equal(success.writes.length, 1);
+assert.equal(success.cleanupCount(), 1, 'a confirmed product update may clear the form');
 
 for (const outcome of ['no-row', 'rls-error']) {
   const failed = makeHarness(outcome);
   await vm.runInContext('guardarProducto(false)', failed.context);
   assert.equal(failed.toasts.length, 0, `${outcome} must never report success`);
   assert.equal(failed.alerts.length, 1, `${outcome} must surface a reviewable error`);
+  assert.equal(failed.cleanupCount(), 0, `${outcome} must preserve the editor form`);
+  assert.equal(failed.context.editingId, 'product-1', `${outcome} must stay in edit mode`);
+  assert.equal(failed.fields.get('pNombre').value, 'Producto sintético', `${outcome} must retain the user's product data`);
 }
 
 const ambiguous = makeHarness('applied-no-row');
@@ -141,5 +146,9 @@ assert.match(ambiguous.alerts[0], /pudo haberse aplicado/,
   'the user must be warned that a failed confirmation may follow a committed update');
 assert.match(ambiguous.alerts[0], /No lo crees de nuevo/,
   'the existing retry guidance must prevent duplicate product creation');
+assert.equal(ambiguous.cleanupCount(), 0, 'an ambiguous committed update must retain the editor form');
+assert.equal(ambiguous.context.editingId, 'product-1', 'an ambiguous update must remain an edit, not become a new product');
+assert.equal(ambiguous.fields.get('pNombre').value, 'Producto sintético',
+  "an ambiguous update must preserve the user's product data for review");
 
 console.log('PASS private_sandbox_admin_save_confirmation_behavior_regression: mocked row confirmation, no-row/RLS failures, ambiguous committed update warning, and no success toast on unconfirmed saves.');

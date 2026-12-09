@@ -1,4 +1,4 @@
--- REGRESIÓN DE CUPONES: ejecutar solo en un proyecto aislado después de 20261109120000.
+-- REGRESIÓN LOCAL DE CUPONES: ejecutar solo con tests/run_checkout_coupons_cedula_local.sh.
 -- Todo fixture queda dentro de BEGIN/ROLLBACK; no hace pagos ni conserva pedidos,
 -- productos, combos, cupones, reservas ni cambios de configuración.
 BEGIN;
@@ -57,7 +57,11 @@ DECLARE
   v_status text;
   v_reconciliation boolean;
 BEGIN
-  SELECT s.admin_user_id INTO v_admin FROM public.store_settings AS s WHERE s.id=1 LIMIT 1;
+  SELECT count(*) INTO v_count FROM public.products;
+  IF v_count<>0 THEN
+    RAISE EXCEPTION 'TEST FAILED: el scratch local de cupones debe iniciar con catálogo vacío; no cargar fixtures sobre productos comerciales';
+  END IF;
+  SELECT s.admin_user_id INTO v_admin FROM public.store_settings AS s WHERE id=1 LIMIT 1;
   IF v_admin IS NULL THEN RAISE EXCEPTION 'TEST FAILED: falta administrador de tienda'; END IF;
   SELECT s.national_shipping_cost,s.free_shipping_threshold
     INTO v_original_fee,v_original_threshold
