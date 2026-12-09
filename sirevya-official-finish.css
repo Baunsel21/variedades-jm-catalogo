@@ -1177,3 +1177,43 @@ body:not(.sirevya-category-view) .benefits {
   .sirevya-home-promotion { margin-top:18px; margin-bottom:26px; }
   .sirevya-category-showcase-head { align-items:flex-start; }
 }
+
+
+/* Floating promotion widget — the previous gold/beige treatment is replaced by Sirevya ruby. */
+.floatingPromoWidget { color:#2b2830!important; }
+.floatingPromoClose {
+  border:1px solid #7b1730!important;
+  background:#7b1730!important;
+  color:#fff!important;
+  box-shadow:0 3px 9px rgba(123,23,48,.22)!important;
+}
+.floatingPromoClose:hover { background:#5b1024!important; border-color:#5b1024!important; }
+.floatingPromoClose:focus-visible,
+.floatingPromoAction:focus-visible {
+  outline:3px solid #c88d9e!important;
+  outline-offset:3px!important;
+}
+.floatingPromoAction {
+  border:1px solid #7b1730!important;
+  border-radius:999px!important;
+  background:linear-gradient(135deg,#7b1730,#9b3954)!important;
+  color:#fff!important;
+  box-shadow:0 3px 9px rgba(91,16,36,.18)!important;
+}
+.floatingPromoAction:hover {
+  background:#5b1024!important;
+  border-color:#5b1024!important;
+  box-shadow:0 6px 14px rgba(91,16,36,.23)!important;
+}
+.floatingPromoAction--outline {
+  border-color:#c88d9e!important;
+  background:#fff!important;
+  color:#7b1730!important;
+  box-shadow:0 2px 8px rgba(91,16,36,.08)!important;
+}
+.floatingPromoAction--outline:hover {
+  background:#fff1f4!important;
+  border-color:#7b1730!important;
+}
+.floatingPromoActionIcon,
+.floatingPromoActionLabel { color:inherit!important; }
