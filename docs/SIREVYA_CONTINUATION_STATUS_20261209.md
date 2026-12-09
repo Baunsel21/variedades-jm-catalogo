@@ -203,3 +203,33 @@ El commit `0f2047fe974a2d1fb5f970a036f1cd69cde6bd36` quedó publicado en `sandbo
 - **PASS:** La prueba PSE/Wompi y `tests/wompi_return_reload_policy_regression.mjs` pasaron. Se confirmó la misma referencia, `requestId`, reserva y vencimiento; cero llamadas de red y cero envíos de formulario. `node --check` del test y `git diff --check` pasaron.
 - **FAIL:** La primera versión del límite rechazó el caso exacto de 60 segundos por usar `<`. Se cambió a `<=` y la prueba volvió a pasar. El fallo fue de la aserción temporal del mock, no del checkout.
 - **PENDIENTE:** Es evidencia sintética local; no se abrió PSE/Wompi, no se envió pago y no se creó ni extendió una reserva remota. Los dos SKU actuales siguen excluidos del storefront comercial.
+
+## Informe de lo listo y lo pendiente — 9 de diciembre de 2026
+
+### Lo listo
+
+- **CORREGIDO:** La recuperación de Wompi vuelve desde BFCache con la solicitud publicada verificable. El retorno/cancelación PSE conserva referencia, `requestId` y vencimiento absoluto de la reserva; una prueba sintética se ejecuta con hasta 60 segundos restantes para detectar cualquier reinicio del TTL de 10 minutos.
+- **PASS:** `node tests/pse_sandbox_bank_selector_cancel_mock_regression.mjs`, `node tests/wompi_return_reload_policy_regression.mjs`, la regresión móvil de pausa, las pruebas mock de galería/R2/Telegram y el scratch COD PostgreSQL 17 están aprobados en esta continuación. `node --check` de los scripts modificados y `git diff --check` también pasaron.
+- **PASS:** PR #187 permanece abierta como Draft, con base `sandbox/chatgpt-admin-save-confirmation-20261209` y head `74bdc98d5de97abbe123fa6b283ad42ef8d4d1a2`. No hay checks automáticos reportados. El worktree rastreado está limpio.
+- **PASS:** `dist/` y `PR177-private-sandbox-editor-review.md` se conservaron sin seguimiento y fuera de la PR. No hubo merge, deploy, pago real, mensaje real, cambio de secretos ni escritura/migración remota.
+
+### Lo pendiente
+
+- **PENDIENTE:** La tarjeta de autorización Cloudflare sigue en estado `waiting`. La usuaria autorizó solo `page.read`; se cerró el token previo para iniciar esa reautorización y el estado actual muestra que no hay token almacenado. No se consultó ningún proyecto Pages. Completar la tarjeta con solo `page.read` permitiría confirmar dominios y deployments, pero no autorizará despliegues.
+- **PENDIENTE:** El enlace conocido `https://sirevya.com.co/sandbox/` aún sirve contenido anterior. `sandbox-preview.sirevya-sandbox-preview.pages.dev` sigue siendo DEMO. Falta confirmar un Pages comercial separado y un enlace estable actualizado.
+- **PENDIENTE:** El catálogo Sandbox sigue teniendo solo `SBX-WOMPI-001` y `SBX-WOMPI-002`, ambos SKU de prueba que el storefront comercial excluye. No se inventaron productos ni se creó una compra para forzar tarjetas visibles.
+- **PENDIENTE:** No se pudo probar el admin autenticado ni la persistencia real de productos/configuración/galería en Supabase y R2. La búsqueda de secretos guardados indicó que no están disponibles en este entorno; el servidor 4180 sigue siendo una copia antigua distinta del bundle privado actual. Las pruebas existentes del editor son mocks y staging local, no CRUD autenticado.
+- **PENDIENTE:** Telegram real y el flujo bancario PSE real siguen sin probarse. Requieren credenciales exclusivas de Sandbox, un destinatario de prueba y productos Sandbox comerciales aprobados. Las pruebas actuales son sintéticas y no enviaron mensajes ni pagos.
+
+### Estado
+
+**CORREGIDO:** el retorno PSE/Wompi conserva el hold original y se reforzó su regresión. **PASS:** pruebas focalizadas, validación de sintaxis y PR actualizada. **FAIL:** no hay fallos de aplicación en las pruebas ejecutadas; la primera aserción de 60 segundos se ajustó de `<` a `<=` y luego pasó. **PENDIENTE:** autorización Cloudflare todavía en espera, productos comerciales reales de Sandbox y sesión autenticada del admin.
+
+## Admin privado y autorización Cloudflare — 9 de diciembre de 2026
+
+- **CORREGIDO:** Se preparó el bundle privado vigente, separado de `admin.html` de Producción, con SHA-256 `4c620caa7b7e77a359d6acc5a1e05e9614711d15742af4b9d4ad371028b3bd61`. Se sirvió solo por loopback en el puerto temporal 4181; su `robots.txt` contiene `Disallow: /`.
+- **PASS:** `GET /admin.html` respondió HTTP 200 en localhost. Se detuvo el servidor tras la prueba y el puerto 4181 quedó libre. No se publicó el admin ni se hicieron llamadas de escritura.
+- **FAIL:** El navegador Sandbox mostró “This page is currently unavailable” al abrir la URL reenviada. No llegó al formulario de login y no se pudo iniciar takeover ni probar autenticación. No se usó el servidor antiguo de 4180.
+- **PENDIENTE:** La búsqueda de secretos guardados no está disponible en este entorno. Después de iniciar la reautorización Cloudflare, `auth.status` figura `unknown` y no hay token almacenado; no se consultaron Pages. La tarjeta debe completarse con solo `page.read` para volver a listar proyectos.
+
+El admin autenticado y la persistencia real en Supabase/R2 siguen pendientes de una sesión válida y de un origen local que el navegador pueda alcanzar. La tienda comercial sigue sin productos elegibles. No se cambió Producción, R2, Supabase, DNS, pagos ni Telegram.
