@@ -979,3 +979,11 @@ No se modificaron Producción, DNS, secretos, pagos, pedidos, inventario ni dato
 [24]: https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48360196830 "Build de preview por push"
 [25]: https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48360210613 "Build de preview por PR"
 [26]: https://github.com/Baunsel21/variedades-jm-catalogo/pull/187 "PR #187 de Sirevya Sandbox"
+
+
+## Verificación GitHub tras el push documental — 9 de diciembre de 2026
+
+El commit documental `619c85519fd33c287a786b760276a04db5fa8e99` se publicó por fast-forward desde `737c637`. Después del push, GitHub confirmó que PR #187 sigue `OPEN`, Draft y `CLEAN`, con `619c855` como head. Sus checks muestran cuatro resultados `SUCCESS` —`regressions`, `build`, `wompi-scratch` y `telegram-scratch`— y un job `deploy` `SKIPPED`. Los runs fueron [48362060786][27] y [48362060711][28]. No hubo fallos ni despliegue.
+
+[27]: https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48362060786 "Regresiones, scratch Wompi y Telegram para el SHA 619c855"
+[28]: https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48362060711 "Build aislado de Preview para el SHA 619c855; deploy omitido"
