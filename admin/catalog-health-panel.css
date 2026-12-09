@@ -111,6 +111,18 @@
   opacity: .5;
   cursor: not-allowed;
 }
+.sirevya-catalog-health-export-status {
+  margin: 0;
+  color: #756a70;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.sirevya-catalog-health-export-status.is-success {
+  color: #286747;
+}
+.sirevya-catalog-health-export-status.is-error {
+  color: #9b263f;
+}
 .sirevya-catalog-health-export:focus-visible {
   outline: 3px solid #bd7890;
   outline-offset: 3px;
