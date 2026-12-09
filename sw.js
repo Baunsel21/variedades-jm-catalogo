@@ -39,7 +39,7 @@ self.addEventListener('fetch', event => {
 
   if (SHELL_PATHS.has(url.pathname) && !url.search) {
     event.respondWith(
-      caches.match(request).then(cached => cached || fetch(request)),
+      caches.open(CACHE_NAME).then(cache => cache.match(request)).then(cached => cached || fetch(request)),
     );
     return;
   }
@@ -47,6 +47,9 @@ self.addEventListener('fetch', event => {
   if (request.mode !== 'navigate' || !STOREFRONT_NAVIGATION_PATHS.has(url.pathname)) return;
 
   event.respondWith(
-    fetch(request).catch(async () => (await caches.match('/offline.html')) || Response.error()),
+    fetch(request).catch(async () => {
+      const cache = await caches.open(CACHE_NAME);
+      return (await cache.match('/offline.html')) || Response.error();
+    }),
   );
 });

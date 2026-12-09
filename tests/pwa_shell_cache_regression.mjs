@@ -37,15 +37,22 @@ assert.ok(!shellUrls.includes('/') && !shellUrls.includes('/index.html'),
   'Storefront HTML must not be pinned in the offline shell cache');
 
 const listeners = new Map();
-const calls = { opened: [], added: [], deleted: [], fetched: [], matched: [], skipWaiting: 0, claimed: 0 };
+const calls = { opened: [], added: [], deleted: [], fetched: [], activeMatched: [], globalMatched: [], skipWaiting: 0, claimed: 0 };
 const cache = {
   async addAll(urls) { calls.added.push([...urls]); },
+  async match(request) {
+    calls.activeMatched.push(typeof request === 'string' ? request : request.url);
+    return new Response('cached shell v2');
+  },
 };
 const cachesMock = {
   async open(name) { calls.opened.push(name); return cache; },
   async keys() { return ['sirevya-shell-v1', 'sirevya-shell-v2', 'unrelated-cache']; },
   async delete(name) { calls.deleted.push(name); return true; },
-  async match(request) { calls.matched.push(typeof request === 'string' ? request : request.url); return new Response('cached shell'); },
+  async match(request) {
+    calls.globalMatched.push(typeof request === 'string' ? request : request.url);
+    return new Response('stale unrelated shell');
+  },
 };
 const selfMock = {
   location: { origin: 'https://sirevya.com.co' },
@@ -100,9 +107,11 @@ handleFetch({
   request: { method: 'GET', mode: 'cors', url: 'https://sirevya.com.co/manifest.webmanifest' },
   respondWith(promise) { manifestResponse = promise; },
 });
-assert.equal(await (await manifestResponse).text(), 'cached shell');
-assert.ok(calls.matched.includes('https://sirevya.com.co/manifest.webmanifest'),
-  'The manifest can use the newly versioned shell cache');
+assert.equal(await (await manifestResponse).text(), 'cached shell v2',
+  'the active versioned cache must win over a stale duplicate URL in an unrelated cache');
+assert.ok(calls.activeMatched.includes('https://sirevya.com.co/manifest.webmanifest'),
+  'The manifest must be read from the newly versioned shell cache');
+assert.deepEqual(calls.globalMatched, [], 'shell assets must never be looked up across unrelated caches');
 
 let checkoutIntercepted = false;
 handleFetch({
@@ -142,9 +151,10 @@ handleFetch({
   request: { method: 'GET', mode: 'navigate', url: 'https://sirevya.com.co/' },
   respondWith(promise) { offlineFallback = promise; },
 });
-assert.equal(await (await offlineFallback).text(), 'cached shell',
+assert.equal(await (await offlineFallback).text(), 'cached shell v2',
   'When the storefront network request fails, the worker must fall back to the cached offline page');
-assert.ok(calls.matched.includes('/offline.html'),
-  'Offline navigation fallback must request the offline shell document');
+assert.ok(calls.activeMatched.includes('/offline.html'),
+  'Offline navigation fallback must read the offline document from the active shell cache');
+assert.deepEqual(calls.globalMatched, [], 'offline fallback must not use a stale unrelated cache');
 
 console.log('pwa_shell_cache_regression: PASS (cache version refresh, new manifest shell, stale cache cleanup, network-first storefront navigation, no checkout interception).');

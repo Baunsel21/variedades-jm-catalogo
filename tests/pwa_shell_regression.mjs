@@ -35,6 +35,7 @@ const handlers = {};
 const openedCaches = [];
 const deletedCaches = [];
 const matchedRequests = [];
+const globalMatchedRequests = [];
 let precached = [];
 let networkFailures = false;
 let networkFetches = 0;
@@ -43,6 +44,12 @@ let claimedClients = false;
 
 const cache = {
   async addAll(urls) { precached = [...urls]; },
+  async match(request) {
+    matchedRequests.push(request);
+    if (request === '/offline.html') return 'offline-shell';
+    if (typeof request === 'object' && request.url.endsWith('/assets/pwa/icon-192.png')) return 'cached-icon';
+    return null;
+  },
 };
 
 const sandbox = {
@@ -60,10 +67,8 @@ const sandbox = {
     async keys() { return ['unrelated-cache', 'sirevya-shell-v1', 'sirevya-shell-v2']; },
     async delete(name) { deletedCaches.push(name); return true; },
     async match(request) {
-      matchedRequests.push(request);
-      if (request === '/offline.html') return 'offline-shell';
-      if (typeof request === 'object' && request.url.endsWith('/assets/pwa/icon-192.png')) return 'cached-icon';
-      return null;
+      globalMatchedRequests.push(request);
+      return 'stale-unrelated-cache';
     },
   },
   self: {
@@ -103,6 +108,7 @@ const cachedIcon = await dispatchFetch({
 });
 assert.equal(cachedIcon, 'cached-icon');
 assert.equal(networkFetches, 0);
+assert.deepEqual(globalMatchedRequests, [], 'shell assets must be read from the versioned cache, not unrelated caches');
 
 for (const url of [
   'https://sirevya.test/rest/v1/products',
@@ -129,6 +135,7 @@ const offlinePage = await dispatchFetch({
 });
 assert.equal(offlinePage, 'offline-shell');
 assert.ok(matchedRequests.includes('/offline.html'));
+assert.deepEqual(globalMatchedRequests, [], 'offline fallback must not search unrelated caches');
 
 
 assert.match(storefrontHtml, /hasSeenInitialController = Boolean\(navigator\.serviceWorker\.controller\)/);
