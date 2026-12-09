@@ -159,4 +159,9 @@
     renderHero(normalized);
     renderCategories(normalized);
   };
+
+  if (Array.isArray(window.__sirevyaHomepagePendingProducts)) {
+    window.renderSirevyaOfficialHomepage(window.__sirevyaHomepagePendingProducts);
+    delete window.__sirevyaHomepagePendingProducts;
+  }
 }());
