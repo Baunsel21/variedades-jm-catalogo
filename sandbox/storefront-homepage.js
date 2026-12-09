@@ -734,4 +734,22 @@
   }
 
   window.refreshStorefrontHomepage = refreshStorefrontHomepage;
+
+  // Use the same customer favorites layer on the real Sandbox storefront.
+  // The offline visual DEMO intentionally remains isolated and non-persistent.
+  const buildTarget = document.querySelector('meta[name="sirevya-build-target"]')?.getAttribute('content');
+  if (isSandboxStorefrontPage() && buildTarget !== 'preview-offline' &&
+      !document.querySelector('script[data-sirevya-customer-favorites]')) {
+    const styles = document.createElement('link');
+    styles.rel = 'stylesheet';
+    styles.href = '../sirevya-customer-favorites.css?v=20261209';
+    styles.dataset.sirevyaCustomerFavorites = 'styles';
+    document.head.appendChild(styles);
+
+    const script = document.createElement('script');
+    script.src = '../sirevya-customer-favorites.js?v=20261209';
+    script.defer = true;
+    script.dataset.sirevyaCustomerFavorites = 'script';
+    document.head.appendChild(script);
+  }
 })();
