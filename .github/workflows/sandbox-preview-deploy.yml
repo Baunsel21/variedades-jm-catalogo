@@ -19,6 +19,7 @@ on:
       - assist/sirevya-functional-hardening-20261208
       - assist/sirevya-isolated-preview-build-20261208
       - sandbox/sirevya-issue179-closeout-20261209
+      - assist/sirevya-visible-completion-20261209-v2
     paths:
       - 'sandbox/**'
       - 'scripts/build_sandbox_preview.mjs'
@@ -62,7 +63,7 @@ jobs:
           retention-days: 7
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/assist/sirevya-isolated-preview-build-20261208' || github.ref == 'refs/heads/sandbox/sirevya-issue179-closeout-20261209')
+    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/assist/sirevya-isolated-preview-build-20261208' || github.ref == 'refs/heads/sandbox/sirevya-issue179-closeout-20261209' || github.ref == 'refs/heads/assist/sirevya-visible-completion-20261209-v2')
     needs: build
     runs-on: ubuntu-latest
     environment: sandbox-preview
