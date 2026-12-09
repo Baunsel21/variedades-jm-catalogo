@@ -151,24 +151,6 @@ body,
   background: var(--sirevya-ruby) !important;
 }
 
-/* Personal favorites remain a separate customer preference, not a purchase action. */
-#grid .productFavoriteButton,
-.homepage-favorite-button,
-.productFavoriteButton,
-.favoritesFilterButton {
-  border-color: var(--sirevya-line) !important;
-  background: #ffffff !important;
-  color: var(--sirevya-ruby) !important;
-}
-
-#grid .productFavoriteButton[aria-pressed="true"],
-.homepage-favorite-button[aria-pressed="true"],
-.productFavoriteButton[aria-pressed="true"],
-.favoritesFilterButton[aria-pressed="true"] {
-  border-color: var(--sirevya-ruby) !important;
-  background: var(--sirevya-ruby) !important;
-  color: #ffffff !important;
-}
 
 /* Keep WhatsApp recognizable and separate from the boutique action palette. */
 .waHelpFloat {
