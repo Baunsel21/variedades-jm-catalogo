@@ -9,10 +9,14 @@ on:
       - 'scripts/private_sandbox_admin_product_edit_conflict_patch.mjs'
       - 'scripts/private_sandbox_admin_r2_cleanup_retry_patch.mjs'
       - 'scripts/private_sandbox_admin_r2_delete_response_guard_patch.mjs'
+      - 'scripts/private_sandbox_homepage_empty_state_patch.mjs'
+      - 'storefront-homepage-admin.js'
       - 'tests/admin_write_confirmation_regression.mjs'
       - 'tests/admin_product_edit_conflict_regression.mjs'
       - 'tests/admin_r2_product_cleanup_retry_regression.mjs'
       - 'tests/admin_r2_delete_response_guard_regression.mjs'
+      - 'tests/private_sandbox_homepage_empty_state_regression.mjs'
+      - 'scripts/build_private_sandbox_admin.mjs'
       - '.github/workflows/sirevya-private-admin-guards.yml'
 
 permissions:
@@ -41,6 +45,7 @@ jobs:
           node --check scripts/private_sandbox_admin_product_edit_conflict_patch.mjs
           node --check scripts/private_sandbox_admin_r2_cleanup_retry_patch.mjs
           node --check scripts/private_sandbox_admin_r2_delete_response_guard_patch.mjs
+          node --check scripts/private_sandbox_homepage_empty_state_patch.mjs
       - name: Run mutation confirmation regression
         run: node tests/admin_write_confirmation_regression.mjs
       - name: Run concurrent product edit regression
@@ -49,3 +54,5 @@ jobs:
         run: node tests/admin_r2_product_cleanup_retry_regression.mjs
       - name: Run R2 deletion response guard regression
         run: node tests/admin_r2_delete_response_guard_regression.mjs
+      - name: Run private homepage empty-state regression
+        run: node tests/private_sandbox_homepage_empty_state_regression.mjs
