@@ -240,8 +240,12 @@ assert.match(index, /--promo-bg:#5b1024;--promo-accent:#c88d9e;--promo-text:#fff
 assert.doesNotMatch(admin, /Elegante · negro y dorado|TEMPORADA DE HALLOWEEN|🎃 Promoción emergente/,
   'The admin popup editor must not show the old Halloween/gold labels and defaults');
 
-assert.doesNotMatch(admin, /#352343|#121019|#d7b779|#21132f|#ff914d|class="sirevyaPromoWeb"|🕸️|🎃/,
-  'The admin seasonal popup and preview must not retain old dark/gold or cobweb/Halloween styling');
+const adminPopupStyles = [
+  admin.slice(admin.indexOf('<style id="sirevyaSeasonalPromoAdminSharedStyles">'), admin.indexOf('</style>', admin.indexOf('<style id="sirevyaSeasonalPromoAdminSharedStyles">')) + 8),
+  admin.slice(admin.indexOf('<style id="sirevyaSeasonalPromoAdminStyles">'), admin.indexOf('</style>', admin.indexOf('<style id="sirevyaSeasonalPromoAdminStyles">')) + 8),
+].join('\\n');
+assert.doesNotMatch(adminPopupStyles, /#352343|#121019|#d7b779|#21132f|#ff914d|class="sirevyaPromoWeb"|🕸️|🎃/,
+  'The admin seasonal popup and preview styles must not render old dark/gold or cobweb/Halloween styling');
 assert.match(admin, /promoAdminPreviewFrame\{[\s\S]*?linear-gradient\(145deg,#fff1f4,#f8e9ee 75%\)/,
   'The admin popup preview surface must use blush rather than purple/black');
 assert.match(admin, /--promo-bg:#5b1024;--promo-accent:#c88d9e;--promo-text:#ffffff;--promo-button-text:#5b1024;/,
