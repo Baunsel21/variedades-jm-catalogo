@@ -40,7 +40,7 @@ assert.match(index, /function confirmCheckout\(/,
 assert.match(index, /function openProductDetail\(/,
   'Existing product detail implementation must remain present');
 
-assert.match(index, /sirevya-category-view-router\.js\?v=20261209-3/, 'Official storefront must load the category view router');
+assert.match(index, /sirevya-category-view-router\.js\?v=20261209-4/, 'Official storefront must load the category view router');
 assert.match(viewRouter, /function navigateCategory\(category\)/, 'Category cards must navigate to an independent category view');
 assert.match(viewRouter, /history\.pushState/, 'Category and catalog views must participate in browser history');
 assert.match(viewRouter, /window\.addEventListener\('popstate', syncFromLocation\)/, 'Back/forward navigation must restore the current view');

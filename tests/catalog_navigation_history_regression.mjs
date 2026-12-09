@@ -73,3 +73,103 @@ assert.equal(new URL(currentUrl).searchParams.get('producto'),'p3');
 assert.equal(new URL(currentUrl).searchParams.get('campaign'),'x');
 
 console.log('PASS catalog_navigation_history_regression: categoría y producto sincronizados con URL, back/forward entre varios productos, sin duplicar categoría, URL directa conserva parámetros.');
+
+// Official storefront category router: preserve route state through the legacy
+// selector's replaceState(null), Back/Forward navigation and BFCache restores.
+{
+  const officialRouterSource = fs.readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
+  const officialUrl = new URL('https://sirevya.test/?categoria=Corset&campaign=instagram');
+  const officialEntries = [{ url: officialUrl.href, state: { keepExistingHistoryState: true } }];
+  let officialCursor = 0;
+  const officialListeners = new Map();
+  const officialActiveClasses = new Set();
+  const officialCategory = { value: '' };
+  const officialHistory = {
+    get state() { return officialEntries[officialCursor].state; },
+    get length() { return officialEntries.length; },
+    pushState(state, _title, url) {
+      const next = new URL(url, officialUrl);
+      officialEntries.splice(officialCursor + 1);
+      officialEntries.push({ url: next.href, state: JSON.parse(JSON.stringify(state)) });
+      officialCursor += 1;
+      officialUrl.href = next.href;
+    },
+    replaceState(state, _title, url) {
+      const next = new URL(url, officialUrl);
+      officialUrl.href = next.href;
+      officialEntries[officialCursor] = { url: next.href, state };
+    },
+    back() {
+      if (officialCursor <= 0) return;
+      officialCursor -= 1;
+      officialUrl.href = officialEntries[officialCursor].url;
+      for (const listener of officialListeners.get('popstate') || []) listener({});
+    },
+    forward() {
+      if (officialCursor >= officialEntries.length - 1) return;
+      officialCursor += 1;
+      officialUrl.href = officialEntries[officialCursor].url;
+      for (const listener of officialListeners.get('popstate') || []) listener({});
+    },
+  };
+  const officialWindow = {
+    get location() { return officialUrl; },
+    addEventListener(type, listener) {
+      if (!officialListeners.has(type)) officialListeners.set(type, []);
+      officialListeners.get(type).push(listener);
+    },
+    requestAnimationFrame(callback) { callback(); },
+    scrollTo() {},
+    selectCategory(category) {
+      officialCategory.value = category;
+      const next = new URL(officialUrl.href);
+      if (category) next.searchParams.set('categoria', category);
+      else next.searchParams.delete('categoria');
+      officialHistory.replaceState(null, '', next.pathname + next.search + next.hash);
+    },
+  };
+  const officialDocument = {
+    readyState: 'complete',
+    body: { classList: { toggle(name, active) {
+      if (active) officialActiveClasses.add(name);
+      else officialActiveClasses.delete(name);
+    } } },
+    getElementById(id) { return id === 'category' ? officialCategory : null; },
+    addEventListener() {},
+  };
+  vm.runInNewContext(officialRouterSource, {
+    window: officialWindow,
+    document: officialDocument,
+    history: officialHistory,
+    URL,
+    URLSearchParams,
+  });
+
+  assert.equal(officialCategory.value, 'Corset', 'a direct category URL restores the selected category');
+  assert.equal(officialUrl.searchParams.get('campaign'), 'instagram', 'campaign parameters survive category routing');
+  assert.equal(JSON.stringify(officialHistory.state), JSON.stringify({ keepExistingHistoryState: true }),
+    'initial route synchronization keeps pre-existing history state');
+
+  officialWindow.selectCategory('Cinturilla');
+  assert.equal(officialHistory.length, 2, 'a category selection creates exactly one history entry');
+  assert.equal(officialUrl.searchParams.get('categoria'), 'Cinturilla');
+  assert.deepEqual(officialHistory.state, { sirevyaView: 'category', category: 'Cinturilla' },
+    'the route state survives the legacy selector history.replaceState(null, ...)');
+
+  officialHistory.back();
+  assert.equal(officialUrl.searchParams.get('categoria'), 'Corset');
+  assert.equal(officialCategory.value, 'Corset', 'Back restores the prior selected category');
+  officialHistory.forward();
+  assert.equal(officialUrl.searchParams.get('categoria'), 'Cinturilla');
+  assert.equal(officialCategory.value, 'Cinturilla', 'Forward restores the next selected category');
+
+  officialCategory.value = '';
+  for (const listener of officialListeners.get('pageshow') || []) listener({ persisted: true });
+  assert.equal(officialCategory.value, 'Cinturilla', 'BFCache restoration reapplies the URL-backed category');
+
+  officialWindow.returnSirevyaHome();
+  assert.equal(officialUrl.searchParams.has('categoria'), false, 'Home removes only the category route parameter');
+  assert.equal(officialUrl.searchParams.get('campaign'), 'instagram', 'Home preserves campaign attribution');
+  assert.equal(officialCategory.value, '');
+  assert.equal(officialActiveClasses.has('sirevya-category-view'), false);
+}

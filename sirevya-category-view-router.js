@@ -18,6 +18,16 @@
     document.body.classList.toggle(ROUTE_CLASS, !!route.active);
   }
 
+  // The legacy selector calls history.replaceState(null, ...) while applying a
+  // category. Keep the route entry created above (and any product-detail state)
+  // without undoing the URL change made by that selector.
+  function applyOriginalSelectCategory(category) {
+    if (typeof originalSelectCategory !== 'function') return;
+    const state = history.state ?? null;
+    originalSelectCategory(category);
+    const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+    history.replaceState(state, '', currentUrl);
+  }
 
   function makeUrl(category, catalog) {
     const url = new URL(window.location.href);
@@ -44,7 +54,7 @@
       history.pushState({ sirevyaView: 'category', category: clean }, '', next);
     }
     setRoute({ active: true, category: clean, catalog: false });
-    if (typeof originalSelectCategory === 'function') originalSelectCategory(clean);
+    applyOriginalSelectCategory(clean);
     scrollToViewTop();
   }
 
@@ -54,7 +64,7 @@
       history.pushState({ sirevyaView: 'catalog' }, '', next);
     }
     setRoute({ active: true, category: '', catalog: true });
-    if (typeof originalSelectCategory === 'function') originalSelectCategory('');
+    applyOriginalSelectCategory('');
     scrollToViewTop();
   }
 
@@ -64,7 +74,7 @@
       history.pushState({ sirevyaView: 'home' }, '', next);
     }
     setRoute({ active: false, category: '', catalog: false });
-    if (typeof originalSelectCategory === 'function') originalSelectCategory('');
+    applyOriginalSelectCategory('');
     scrollToViewTop();
   }
 
@@ -74,8 +84,8 @@
     if (typeof originalSelectCategory === 'function') {
       const select = document.getElementById('category');
       const selected = String(select?.value || '').trim();
-      if (selected !== route.category) originalSelectCategory(route.category);
-      else if (!route.active && selected) originalSelectCategory('');
+      if (selected !== route.category) applyOriginalSelectCategory(route.category);
+      else if (!route.active && selected) applyOriginalSelectCategory('');
     }
     scrollToViewTop();
   }
@@ -163,6 +173,11 @@
     }, true);
 
     window.addEventListener('popstate', syncFromLocation);
+    // Browsers may restore a tab from the back-forward cache without a reload.
+    // Reapply the URL-backed view when that happens.
+    window.addEventListener('pageshow', function (event) {
+      if (event && event.persisted) syncFromLocation();
+    });
     syncFromLocation();
   }
 
