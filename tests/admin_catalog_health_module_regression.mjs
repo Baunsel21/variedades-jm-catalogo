@@ -190,6 +190,30 @@ assert.equal(validVariants.counts.duplicate_variant, 0,
 assert.equal(validVariants.counts.invalid_variant_hex, 0,
   'an optional empty HEX value does not count as malformed');
 
+const brokenVariantRow = {};
+Object.defineProperty(brokenVariantRow, 'color', {
+  get() { throw new Error('malformed color getter'); }
+});
+const malformedVariantMetadata = api.analyze([{
+  id: 'bad-variant-row', name: 'Corset con variante ilegible', code: 'VAR-BAD-01',
+  sale_price: 50000, category: 'Corsets', image_url: '/media/valid.webp',
+  variants: [brokenVariantRow, { color: 'Menta', size: 'M', stock: 1, color_hex: '#12aa88' }]
+}]);
+assert.equal(malformedVariantMetadata.total, 1,
+  'malformed variant metadata must not abort the whole product audit');
+assert.equal(malformedVariantMetadata.counts.malformed_variant_metadata, 1,
+  'a throwing variant field getter is reported as unreadable metadata');
+assert.equal(malformedVariantMetadata.unknownStock, 1,
+  'stock is not trusted when a variant row cannot be fully inspected');
+const throwingVariantsList = {
+  id: 'bad-variants-list', name: 'Producto con lista ilegible', code: 'VAR-BAD-02',
+  sale_price: 50000, category: 'Corsets', image_url: '/media/valid.webp',
+  get variants() { throw new Error('broken variants getter'); }
+};
+const malformedVariantsListReport = api.analyze([throwingVariantsList]);
+assert.equal(malformedVariantsListReport.counts.malformed_variant_metadata, 1,
+  'a throwing variants property getter is reported instead of crashing the audit');
+
 const malformed = api.analyze([{ id: 'z' }], {
   getName: () => { throw new Error('bad product name'); },
   getCode: () => { throw new Error('bad product code'); },
