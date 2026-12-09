@@ -6,8 +6,6 @@
 
   const ROUTE_CLASS = 'sirevya-category-view';
   let originalSelectCategory = null;
-  let routeHeader = null;
-  let routeTitle = null;
 
   function currentRoute() {
     const params = new URLSearchParams(window.location.search);
@@ -16,39 +14,10 @@
     return { category, catalog, active: !!category || catalog };
   }
 
-  function ensureHeader() {
-    if (routeHeader && routeHeader.isConnected) return;
-    const searchRow = document.getElementById('catalogSearchRow');
-    if (!searchRow || !searchRow.parentNode) return;
-    routeHeader = document.createElement('section');
-    routeHeader.id = 'sirevyaCategoryRouteHeader';
-    routeHeader.hidden = true;
-    routeHeader.setAttribute('aria-label', 'Catálogo');
-    const back = document.createElement('button');
-    back.type = 'button';
-    back.className = 'sirevya-route-back';
-    back.textContent = 'Volver al inicio';
-    back.addEventListener('click', goHome);
-    const copy = document.createElement('div');
-    copy.className = 'sirevya-route-copy';
-    routeTitle = document.createElement('h1');
-    routeTitle.id = 'sirevyaCategoryRouteTitle';
-    const subtitle = document.createElement('p');
-    subtitle.textContent = 'Explora los productos disponibles y elige tus favoritos.';
-    copy.append(routeTitle, subtitle);
-    routeHeader.append(back, copy);
-    searchRow.parentNode.insertBefore(routeHeader, searchRow);
+  function setRoute(route) {
+    document.body.classList.toggle(ROUTE_CLASS, !!route.active);
   }
 
-  function setRoute(route) {
-    ensureHeader();
-    document.body.classList.toggle(ROUTE_CLASS, !!route.active);
-    if (!routeHeader) return;
-    routeHeader.hidden = !route.active;
-    if (routeTitle) {
-      routeTitle.textContent = route.category || 'Todos los productos';
-    }
-  }
 
   function makeUrl(category, catalog) {
     const url = new URL(window.location.href);
@@ -152,7 +121,6 @@
   window.setSirevyaHomePromotion = setHomePromotion;
 
   function install() {
-    ensureHeader();
     originalSelectCategory = typeof window.selectCategory === 'function'
       ? window.selectCategory.bind(window)
       : null;
