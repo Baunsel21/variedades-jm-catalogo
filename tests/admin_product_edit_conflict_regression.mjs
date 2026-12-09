@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { patchPrivateSandboxAdminSaveConfirmation } from '../scripts/private_sandbox_admin_save_confirmation_patch.mjs';
 import { patchPrivateSandboxProductEditConflictGuard } from '../scripts/private_sandbox_admin_product_edit_conflict_patch.mjs';
 
 const rootAdmin = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
-const privateAdmin = patchPrivateSandboxProductEditConflictGuard(rootAdmin);
+const confirmedSaveAdmin = patchPrivateSandboxAdminSaveConfirmation(rootAdmin);
+const privateAdmin = patchPrivateSandboxProductEditConflictGuard(confirmedSaveAdmin);
 
 assert.ok(rootAdmin.includes('async function guardarProducto(agregarOtro=false){'),
   'the root admin remains the unmodified source file');
