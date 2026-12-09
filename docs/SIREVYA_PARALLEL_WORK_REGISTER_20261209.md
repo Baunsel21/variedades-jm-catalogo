@@ -21,6 +21,9 @@ Se agregaron landing pages estáticas para cada categoría que realmente tenga p
 - Enlaces desde fichas de producto de vuelta a su categoría.
 - Canonical, Open Graph, Twitter cards y datos estructurados CollectionPage, ItemList y BreadcrumbList.
 - Inclusión de rutas de categoría en sitemap.
+- Las fichas de producto enlazan de vuelta a su página de categoría.
+- La página y su ItemList estructurado muestran como máximo 60 productos; si hay más, enlaza al filtro de categoría existente.
+- Categorías con etiquetas que no generan un slug seguro no bloquean la generación de fichas de producto: se omite solo su landing y se conserva el texto de categoría.
 - Diseño adaptable a escritorio y móvil.
 - Muestra máximo 60 productos por landing; si hay más, ofrece enlace al catálogo filtrado.
 
