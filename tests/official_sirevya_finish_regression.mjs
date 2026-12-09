@@ -57,7 +57,7 @@ assert.match(homepageJs, /window\.__sirevyaHomepagePendingProducts[\s\S]*?window
 assert.doesNotMatch(homepageJs, /fixture|fake product|demo product|synthetic product/i,
   'The live homepage renderer must not introduce fixture or fake catalog data');
 
-for (const token of ['--sirevya-ruby: #7b1730', '.sirevya-home-hero', '.sirevya-category-grid', '#grid .card .productReference', '.checkoutConfirm']) {
+for (const token of ['--sirevya-ruby: #7b1730', '.sirevya-home-hero', '.sirevya-category-grid', '#grid .card .productReference', '.checkoutConfirm', '.detailComboButton', '.detailBuyNow']) {
   assert.ok(storefrontCss.includes(token), 'Storefront theme must include ' + token);
 }
 assert.match(storefrontCss, /#grid \.card \.productReference,\s*#grid \.card \.code,\s*#grid \.card \.cat\s*\{\s*display:\s*none/s,
