@@ -16,6 +16,7 @@ on:
       - 'tests/admin_catalog_health_module_regression.mjs'
       - 'tests/admin_catalog_health_integration_regression.mjs'
       - 'tests/admin_catalog_health_resource_retry_regression.mjs'
+      - 'tests/admin_catalog_health_csv_export_regression.mjs'
       - '.github/workflows/catalog-admin-toolkit-check.yml'
   pull_request:
     branches:
@@ -62,3 +63,5 @@ jobs:
         run: node tests/admin_catalog_health_integration_regression.mjs
       - name: Run catalog health resource retry regression
         run: node tests/admin_catalog_health_resource_retry_regression.mjs
+      - name: Run safe catalog health CSV export regression
+        run: node tests/admin_catalog_health_csv_export_regression.mjs
