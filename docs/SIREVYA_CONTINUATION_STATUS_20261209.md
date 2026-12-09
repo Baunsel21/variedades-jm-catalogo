@@ -43,7 +43,7 @@ La rama `sandbox/sirevya-issue179-continuation-20261209` parte del SHA `4734e583
 - `node tests/private_sandbox_admin_gallery_order_mock_regression.mjs` y `node tests/private_sandbox_admin_closeout_patch_integration_regression.mjs` — PASS; los lotes nuevos siguen el último orden y los scripts del admin parcheado compilan. El test verifica también que `admin.html` conserva su hash.
 - `node tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs` y `node tests/private_sandbox_variant_photo_verification_mock_regression.mjs` — PASS; incluyen respuesta ambigua y verificación de la ruta de foto persistida.
 - `node tests/storefront_homepage_admin_preview_order_regression.mjs` y `node tests/sandbox_migration_isolation_regression.mjs` — PASS.
-- Los cinco runners PostgreSQL 17 scratch de limpieza de categoría, ciudades COD, re-subida R2, default Wompi y galería principal — PASS. No conectan a Supabase remoto.
+- `tests/run_homepage_category_delete_postgres17_scratch.sh`, `tests/run_cod_city_normalization_postgres17_scratch.sh`, `tests/run_r2_same_content_reupload_postgres17_scratch.sh`, `tests/run_wompi_test_default_postgres17_scratch.sh` y `tests/run_public_catalog_primary_image_gallery_postgres17_scratch.sh` — PASS. No conectan a Supabase remoto.
 - `node --check` para el builder y parches nuevos — PASS. El builder privado se ejecutó con sus guardas; produjo 14 archivos locales y no se incluyó ese bundle en la rama.
 - Build comercial aislado — PASS; 23 archivos. Build offline Preview — PASS; 36 archivos. Los artefactos se dejaron fuera del commit.
 - Lecturas remotas de Sandbox — solo `SELECT` y metadatos. El filtro COP se contrastó con las dos filas sintéticas. La consulta de historial devolvió 96 migraciones aplicadas [2]. No se consultó Producción.
@@ -79,7 +79,7 @@ La lectura de ACL en Sandbox cubrió solo `admin_add_category`, `admin_delete_ca
 
 ## Archivos de esta continuación
 
-Se incluyen cambios previos de Preview/DEMO y de esta continuación en `storefront-homepage-admin.js`, `scripts/build_private_sandbox_admin.mjs`, los parches `scripts/private_sandbox_admin_*_patch.mjs` y las migraciones exclusivas de Sandbox. Las regresiones nuevas están en `tests/private_sandbox_admin_*`, `tests/public_catalog_primary_image_gallery_scratch_regression.sql` y los runners PostgreSQL 17. El artefacto privado `dist/private-sandbox-admin` se mantuvo fuera de los commits.
+Se incluyen cambios previos de Preview/DEMO y de esta continuación en `storefront-homepage-admin.js`, `scripts/build_private_sandbox_admin.mjs`, los parches `scripts/private_sandbox_admin_*_patch.mjs` y las migraciones exclusivas de Sandbox. Las regresiones nuevas están en `tests/private_sandbox_admin_*`, `tests/public_catalog_primary_image_gallery_scratch_regression.sql` y los runners PostgreSQL 17. El listado exacto de rutas está en [Files changed de PR #187](https://github.com/Baunsel21/variedades-jm-catalogo/pull/187/files). El artefacto privado `dist/private-sandbox-admin` se mantuvo fuera de los commits.
 
 Las capturas se guardan fuera del repositorio para no añadir builds ni datos de sesión: escritorio full-page con viewport 1440×1000, móvil full-page con viewport 390×844, menú móvil abierto y riel horizontal de categorías. La cuarta categoría, Conjuntos, se alcanza desplazando el riel móvil.
 
