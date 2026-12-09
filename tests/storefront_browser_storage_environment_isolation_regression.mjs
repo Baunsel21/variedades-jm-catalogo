@@ -8,8 +8,7 @@ const names = [
   ['COD_ORDER_DRAFT_KEY', 'jm_cod_order_draft_v1'],
   ['SIREVYA_PROMO_SESSION_KEY', 'sirevya_seasonal_promo_shown_v2'],
   ['FLOATING_PROMO_DISMISSAL_KEY', 'sirevya_floating_promo_dismissed_v1'],
-  ['SIREVYA_MARKETING_SESSION_KEY', 'sirevya_marketing_session_key'],
-  ['SIREVYA_CATALOG_FAVORITES_KEY', 'sirevya_catalog_favorites_v1']
+  ['SIREVYA_MARKETING_SESSION_KEY', 'sirevya_marketing_session_key']
 ];
 function extractNamespace(source) {
   const start = source.indexOf('const SIREVYA_BROWSER_STORAGE_NAMESPACE =');
@@ -37,8 +36,6 @@ for (const [constant, legacy] of names) {
     assert.ok(production.includes("const COD_ORDER_DRAFT_KEY='jm_cod_order_draft_v1';"), 'Production keeps the exact COD legacy declaration for recovery compatibility');
   } else if (constant === 'FLOATING_PROMO_DISMISSAL_KEY') {
     assert.ok(production.includes("const FLOATING_PROMO_DISMISSAL_KEY='sirevya_floating_promo_dismissed_v1';"), 'Production keeps the exact floating-promotion dismissal key');
-  } else if (constant === 'SIREVYA_CATALOG_FAVORITES_KEY') {
-    assert.doesNotMatch(production, /SIREVYA_CATALOG_FAVORITES_KEY|sirevya_catalog_favorites_v1/, 'Production does not read or write the Sandbox favorite preference');
   } else {
     assert.ok(production.includes(declaration), 'Production keeps exact legacy key for ' + constant);
   }
@@ -54,4 +51,4 @@ assert.match(production, /const WOMPI_STORAGE_PREFIX='sirevya:wompi:production:v
 assert.match(sandbox, /const WOMPI_STORAGE_PREFIX='sirevya:wompi:sandbox:v2:'/);
 assert.match(production, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
 assert.match(sandbox, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
-console.log('PASS storefront_browser_storage_environment_isolation_regression: COD, promotions, marketing and favorites are namespaced; Production favorites and Wompi keys remain isolated.');
+console.log('PASS storefront_browser_storage_environment_isolation_regression: COD, promotions and marketing sessions isolated; legacy personal favorites untouched; Wompi namespaces and 600-second reservation TTL unchanged.');

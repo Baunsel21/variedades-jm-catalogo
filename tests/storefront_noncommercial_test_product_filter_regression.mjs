@@ -161,19 +161,15 @@ const resetElements = {
 };
 let resetRenderCalls = 0;
 let resetRange;
-let favoriteControlUpdates = 0;
 const resetContext = vm.createContext({
   $: id => resetElements[id] || null,
   catalogAvailabilityFilter: 'sold_out',
-  catalogFavoritesOnly: true,
-  favoriteProductIds: new Set(['kept-favorite']),
   catalogCommercialFilters: { featured: true, isNew: true, offers: true },
   selectedCatalogColors: new Set(['rojo']),
   selectedCatalogColorNames: new Set(['Rojo']),
   selectedCatalogSizes: new Set(['m']),
   selectedCatalogSizeNames: new Set(['M']),
   window: { __sirevyaPriceFilterIntegration: { mounted: { setRange: value => { resetRange = value; } } } },
-  updateFavoriteControls() { favoriteControlUpdates += 1; },
   updateCategoryButtons() {},
   render() { resetRenderCalls += 1; },
   toggleFilterPanel(value) { assert.equal(value, false); },
@@ -188,9 +184,6 @@ assert.equal(resetElements.sort.value, 'recent');
 assert.equal(resetElements.catalogAvailabilityFilter.value, 'available');
 assert.equal(resetElements.search.value, '');
 assert.equal(resetContext.catalogAvailabilityFilter, 'available');
-assert.equal(resetContext.catalogFavoritesOnly, false);
-assert.equal(favoriteControlUpdates, 1, 'reset synchronizes the personal-favorites control once');
-assert.deepEqual([...resetContext.favoriteProductIds], ['kept-favorite'], 'reset clears the filter, not saved favorites');
 assert.deepEqual({ ...resetContext.catalogCommercialFilters }, { featured: false, isNew: false, offers: false });
 assert.equal(resetContext.selectedCatalogColors.size, 0);
 assert.equal(resetContext.selectedCatalogColorNames.size, 0);

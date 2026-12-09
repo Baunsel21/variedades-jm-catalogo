@@ -44,8 +44,7 @@ on:
       - 'tests/admin_product_image_removal_regression.mjs'
       - 'tests/admin_product_export_csv_regression.mjs'
       - 'tests/official_sirevya_finish_regression.mjs'
-      - 'tests/storefront_favorites_environment_regression.mjs'
-      - 'tests/storefront_sandbox_favorites_runtime_regression.mjs'
+      - 'tests/storefront_no_product_favorites_regression.mjs'
       - 'tests/sandbox_browser_storage_namespace_regression.mjs'
       - 'admin.html'
       - 'admin/**'
@@ -167,8 +166,7 @@ on:
       - 'tests/admin_product_image_removal_regression.mjs'
       - 'tests/admin_product_export_csv_regression.mjs'
       - 'tests/official_sirevya_finish_regression.mjs'
-      - 'tests/storefront_favorites_environment_regression.mjs'
-      - 'tests/storefront_sandbox_favorites_runtime_regression.mjs'
+      - 'tests/storefront_no_product_favorites_regression.mjs'
       - 'tests/sandbox_browser_storage_namespace_regression.mjs'
       - 'admin.html'
       - 'admin/**'
@@ -369,7 +367,7 @@ jobs:
           node tests/admin_mobile_image_upload_behavior_regression.mjs
       - name: Official storefront and editor closeout regressions
         run: |
-          node tests/storefront_favorites_environment_regression.mjs
+          node tests/storefront_no_product_favorites_regression.mjs
           node tests/official_sirevya_finish_regression.mjs
           node tests/admin_product_gallery_webp_regression.mjs
           node tests/admin_product_image_removal_regression.mjs
@@ -395,7 +393,6 @@ jobs:
           node scripts/build_sandbox_commerce.mjs
           node tests/sandbox_commerce_integration_regression.mjs
           node tests/catalog_favorites_regression.mjs
-          node tests/storefront_sandbox_favorites_runtime_regression.mjs
           node tests/catalog_price_filter_integration_regression.mjs
           node tests/storefront_favorites_filter_visibility_regression.mjs
           node tests/storefront_homepage_dynamic_regression.mjs

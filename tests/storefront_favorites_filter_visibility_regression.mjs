@@ -7,14 +7,12 @@ const homepage = readFileSync('sandbox/storefront-homepage.js', 'utf8');
 const adminEditor = readFileSync('storefront-homepage-admin.js', 'utf8');
 const experienceCss = readFileSync('sandbox/storefront-experience-finish.css', 'utf8');
 
-assert.doesNotMatch(productionHtml, /favoritesOnlyToggle|favoritesFilterButton|productFavoriteButton|data-favorite-id|toggleCatalogFavorite|toggleFavoriteFilter|catalogFavoritesOnly|favoriteProductIds|SIREVYA_CATALOG_FAVORITES_KEY|sirevya_catalog_favorites_v1/,
-  'Production does not expose or store the Sandbox personal favorites feature');
-assert.match(html, /class="productFavoriteButton"[^>]*data-favorite-id=[\s\S]*?toggleCatalogFavorite\(event,this\)/,
-  'the Sandbox catalog connects its heart to the personal favorites handler');
-assert.match(html, /id="favoritesOnlyToggle"[^>]*onclick="toggleFavoriteFilter\(\)"/,
-  'the Sandbox catalog retains its favorites-only filter');
-assert.match(homepage, /class="homepage-favorite-button"[^>]*data-favorite-id=[\s\S]*?toggleCatalogFavorite\(event,this\)/,
-  'Sandbox editorial product cards connect a shopper heart without changing editorial selection');
+for (const [name, storefront] of [['Production storefront', productionHtml], ['Sandbox storefront', html]]) {
+  assert.doesNotMatch(storefront, /favoritesOnlyToggle|favoritesFilterButton|productFavoriteButton|data-favorite-id|toggleCatalogFavorite|toggleFavoriteFilter|catalogFavoritesOnly|favoriteProductIds|SIREVYA_CATALOG_FAVORITES_KEY|sirevya_catalog_favorites_v1/,
+    `${name} no longer exposes or stores customer personal favorites`);
+}
+assert.doesNotMatch(homepage, /data-favorite-id|homepage-favorite-button|toggleCatalogFavorite|isCatalogFavorite/,
+  'dynamic editorial product cards no longer expose personal favorite actions');
 assert.match(homepage, /const SECTION_KEYS = new Set\(\['best_sellers', 'promotions', 'favorites', 'special_offers'\]\)/,
   'the administrator-configurable editorial Favorites key remains supported');
 assert.match(homepage, /section\.active === true && SECTION_KEYS\.has\(section\.key\)/,
@@ -30,4 +28,4 @@ assert.match(html, /productPublicPriceMarkup\(p\)/,
 assert.match(html, /renderVariantOptions\(p\)/,
   'catalog cards retain their existing variant selection controls');
 
-console.log('PASS storefront_favorites_filter_visibility_regression: Sandbox personal favorites and administrator-configured editorial Favorites remain separate; Production has no personal-favorites controls.');
+console.log('PASS storefront_favorites_filter_visibility_regression: personal favorite controls removed; administrator-configured editorial Favorites retained.');

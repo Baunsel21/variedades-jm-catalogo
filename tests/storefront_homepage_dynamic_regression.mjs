@@ -218,10 +218,8 @@ assert.match(js, /selectCategory\(button\.dataset\.homeCategory\)/,
 assert.match(js, /typeof selectCategory === 'function'\) selectCategory\(button\.dataset\.homeCategory\)/);
 assert.doesNotMatch(js, /addToCart|toggleCart|sendCart|checkout|addOrder|cartButton/i,
   'homepage product cards contain no cart or checkout actions');
-assert.match(js, /const favorite = typeof isCatalogFavorite === 'function' \? isCatalogFavorite\(product\?\.id\) : false/,
-  'editorial cards reflect the Sandbox shopper favorites state.');
-assert.match(js, /class="homepage-favorite-button"[^>]*data-favorite-id=[\s\S]*?toggleCatalogFavorite\(event,this\)/,
-  'homepage hearts use the shared local favorites action without adding a purchase button.');
+assert.doesNotMatch(js, /isCatalogFavorite|toggleCatalogFavorite|data-favorite-id|homepage-favorite-button/,
+  'customer-facing cards have no personal favorite button or action');
 const sectionProductsSource = extractFunction(js, 'sectionProducts');
 assert.match(sectionProductsSource, /for \(const id of section\.product_ids\)/,
   'editorial section membership remains explicitly configured by the administrator');
@@ -587,7 +585,7 @@ assert.match(css, /\.homepage-slide-video/);
 assert.match(css, /:focus-visible/);
 assert.doesNotMatch(css, /position\s*:\s*fixed\s*;/, 'no fixed bottom navigation is introduced');
 
-console.log('PASS storefront_homepage_dynamic_regression: transient RPC retry, RPC-only config, personal hearts, explicitly configured editorial Favorites, existing navigation/detail flows, no cart actions, and responsive/reduced-motion behavior.');
+console.log('PASS storefront_homepage_dynamic_regression: transient RPC retry, RPC-only config, clean product cards, explicitly configured editorial Favorites, existing navigation/detail flows, no cart actions, and responsive/reduced-motion behavior.');
 
 
 const stickyScrollCalls = [];
