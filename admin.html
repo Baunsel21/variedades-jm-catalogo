@@ -6417,7 +6417,7 @@ function renderSeasonalPromoAdminPreview(){
 function seasonalPromoButtonText(hex){const h=String(hex||'#c88d9e').replace('#','');if(!/^[0-9a-f]{6}$/i.test(h))return '#5b1024';const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return (0.299*r+0.587*g+0.114*b)>158?'#21132f':'#ffffff'}
 function fillSeasonalPromoPopup(config){
  const overlay=$('seasonalPromoOverlay'),card=$('seasonalPromoCard');if(!overlay||!card||!config)return;
- const palette={halloween:['🕸️','🎃','🕷️','✦','🦇'],elegant:['✦','✧','❋','✦','✧'],romantic:['♥','✦','💗','♡','♥'],festive:['❄','✧','❄','✦','❄']};
+ const palette={halloween:['✦','✧','✦','✧','✦'],elegant:['✦','✧','❋','✦','✧'],romantic:['♡','✧','♡','✧','♡'],festive:['❄','✧','❄','✦','❄']};
  const glyphs=palette[config.style]||palette.halloween;
  overlay.dataset.position=['center','bottom-right','bottom-center'].includes(config.popup_position)?config.popup_position:'center';
  overlay.dataset.animation=config.animate===false?'none':(['falling','sparkle','none'].includes(config.animation_style)?config.animation_style:'falling');
