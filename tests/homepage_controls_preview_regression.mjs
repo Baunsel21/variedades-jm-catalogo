@@ -16,6 +16,8 @@ assert.match(html, /Secciones de portada/i);
 assert.match(html, /Estilo general/i);
 assert.match(html, /sólo en este navegador/i);
 assert.match(html, /no se envían a Producción ni al administrador real/i);
+assert.doesNotMatch(html, /class="store-preview"[^>]*aria-live=/i,
+  'the entire mutable preview must not be a live region that repeats every replaced category and section');
 
 for (const action of ['add-banner', 'remove-banner', 'move', 'save', 'reset', 'open-store']) {
   assert.ok(js.includes(`data-action="${action}"`) || js.includes(`action === '${action}'`),

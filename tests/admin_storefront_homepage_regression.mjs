@@ -593,11 +593,20 @@ const previewElement = (tag, text = '') => {
   if (text !== '') node.textContent = String(text);
   return node;
 };
+const readImagePreviewForTest = vm.runInNewContext(`(${extractFunction(editor, 'readImagePreview')})`, {
+  safeHttpsUrl, element: previewElement
+});
+const readResponsiveImagePreviewForTest = vm.runInNewContext(`(${extractFunction(editor, 'readResponsiveImagePreview')})`, {
+  safeHttpsUrl, readImagePreview: readImagePreviewForTest, element: previewElement
+});
 const renderedPreview = previewElement('div');
 const previewRenderer = vm.runInNewContext(`(${previewSource})`, {
   shell: { preview: renderedPreview },
   state: { data: {
-    banners: [], categories: [],
+    banners: [
+      { active: true, title: 'Hero responsive', subtitle: '', image_url: 'https://images.example.test/desktop.webp', mobile_image_url: 'https://images.example.test/mobile.webp', media_type: 'image', alt_text: 'Banner adaptable', button_label: '', link_type: 'none', sort_order: 0 },
+      { active: true, title: 'Hero desktop', subtitle: '', image_url: 'https://images.example.test/desktop-fallback.webp', mobile_image_url: '', media_type: 'image', alt_text: 'Banner de escritorio', button_label: '', link_type: 'none', sort_order: 1 }
+    ], categories: [],
     sections: [{ key: 'best_sellers', title: 'Más vendidos', active: true, sort_order: 0, layout: 'grid', product_limit: 3,
       product_ids: ['product-real', 'product-no-media', 'product-removed'], show_view_more: true }]
   } },
@@ -605,6 +614,7 @@ const previewRenderer = vm.runInNewContext(`(${previewSource})`, {
   renderPreviewLayoutMap: () => {},
   sortByConfiguredOrder: vm.runInNewContext(`(${extractFunction(editor, 'sortByConfiguredOrder')})`),
   element: previewElement,
+  readResponsiveImagePreview: readResponsiveImagePreviewForTest,
   emptyMessage: text => { const node = previewElement('p', text); node.className = 'homepage-admin-empty'; return node; },
   productPreviewData,
   SECTION_LABELS: { best_sellers: 'Más vendidos' },
@@ -612,6 +622,17 @@ const previewRenderer = vm.runInNewContext(`(${previewSource})`, {
   money: value => `COP ${value}`
 });
 previewRenderer();
+const bannerPicture = findPreviewNodes(renderedPreview, node => node.tagName === 'picture')[0];
+assert.ok(bannerPicture, 'an active banner with a mobile image must render through picture');
+const responsiveSource = findPreviewNodes(bannerPicture, node => node.tagName === 'source')[0];
+const responsiveImage = findPreviewNodes(bannerPicture, node => node.tagName === 'img')[0];
+assert.equal(responsiveSource?.attributes.media, '(max-width: 780px)');
+assert.equal(responsiveSource?.attributes.srcset, 'https://images.example.test/mobile.webp',
+  'the mobile banner URL must be selected by the responsive source');
+assert.equal(responsiveImage?.src, 'https://images.example.test/desktop.webp',
+  'the img element must retain the desktop URL as its fallback');
+const desktopOnlyBanner = findPreviewNodes(renderedPreview, node => node.tagName === 'img' && node.src === 'https://images.example.test/desktop-fallback.webp')[0];
+assert.ok(desktopOnlyBanner, 'a banner without a mobile image must keep its desktop image fallback');
 function findPreviewNodes(node, predicate, matches = []) {
   if (predicate(node)) matches.push(node);
   for (const child of node.children) findPreviewNodes(child, predicate, matches);

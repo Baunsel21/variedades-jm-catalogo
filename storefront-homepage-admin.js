@@ -524,6 +524,24 @@
     return image;
   }
 
+  function readResponsiveImagePreview(desktopUrl, mobileUrl, alt) {
+    const desktop = safeHttpsUrl(desktopUrl);
+    const mobile = safeHttpsUrl(mobileUrl);
+    const fallback = desktop || mobile;
+    if (!fallback) return null;
+    const image = readImagePreview(fallback, alt);
+    if (!image || !mobile || mobile === fallback) return image;
+
+    const source = element('source');
+    source.setAttribute('media', '(max-width: 780px)');
+    source.setAttribute('srcset', mobile);
+    const picture = element('picture');
+    picture.className = 'homepage-admin-preview-media';
+    picture.append(source, image);
+    image.className = 'homepage-admin-preview-responsive-image';
+    return picture;
+  }
+
   function readVideoPreview(url, poster, label) {
     const safe = safeVideoUrl(url);
     if (!safe) return null;
@@ -942,6 +960,7 @@
       .homepage-admin-preview-banner-list{display:grid;gap:10px}
       .homepage-admin-preview-hero{position:relative;min-height:210px;aspect-ratio:2.5/1;overflow:hidden;border:1px solid #eee6ec;border-radius:16px;background:#fbf5f8}
       .homepage-admin-preview-media{position:absolute;inset:0;width:100%;height:100%;max-width:none!important;max-height:none!important;object-fit:cover;border:0;border-radius:0;background:#fbf5f8}
+      .homepage-admin-preview-hero picture.homepage-admin-preview-media .homepage-admin-preview-responsive-image{position:absolute;inset:0;width:100%;height:100%;max-width:none!important;max-height:none!important;object-fit:cover;border:0;border-radius:0;background:#fbf5f8}
       .homepage-admin-preview-banner-copy{position:absolute;left:14px;bottom:14px;display:grid;gap:6px;width:min(440px,calc(100% - 28px));padding:13px 15px;border:1px solid rgba(255,255,255,.75);border-radius:13px;background:rgba(255,255,255,.94);color:#2b2830;box-shadow:0 5px 18px rgba(43,40,48,.1);backdrop-filter:blur(8px)}
       .homepage-admin-preview-banner-title{color:#2b2830;font:600 clamp(18px,2.4vw,26px)/1.12 Georgia,'Times New Roman',serif}
       .homepage-admin-preview-banner-copy p{margin:0;color:#716c73;font-size:12px;line-height:1.4}
@@ -1094,7 +1113,7 @@
       item.className = 'homepage-admin-preview-hero';
       let media = row.media_type === 'video'
         ? readVideoPreview(row.video_url, row.image_url, row.alt_text || row.title)
-        : readImagePreview(row.image_url, row.alt_text || row.title);
+        : readResponsiveImagePreview(row.image_url, row.mobile_image_url, row.alt_text || row.title);
       if (!media && row.image_url) media = readImagePreview(row.image_url, row.alt_text || row.title);
       if (media) {
         media.className = 'homepage-admin-preview-media';
