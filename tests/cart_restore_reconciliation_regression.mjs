@@ -80,7 +80,18 @@ assert.equal(unavailableRemoval.clearedReferences, 1);
 
 const cappedIncrease = runCartChange([{ id: 'stock-test', qty: 2, max: 2 }], 0, 1);
 assert.equal(cappedIncrease.cart[0].qty, 2, 'available stock remains the upper quantity bound');
-assert.equal(cappedIncrease.writes, 1);
+assert.equal(cappedIncrease.writes, 0, 'an increase at the stock limit must not rewrite an unchanged cart');
+assert.equal(cappedIncrease.clearedReferences, 0, 'a no-op at the stock limit must preserve a pending payment reference');
+assert.equal(cappedIncrease.invalidatedQuotes, 0, 'a no-op at the stock limit must preserve a coupon quote');
+assert.match(cappedIncrease.toasts[0], /No hay más unidades/);
+
+const increaseToLimit = runCartChange([{ id: 'stock-test', qty: 1, max: 2 }], 0, 1);
+assert.equal(increaseToLimit.cart[0].qty, 2, 'an increase below the stock limit is applied');
+assert.equal(increaseToLimit.writes, 1);
+
+const restoredOverStock = runCartChange([{ id: 'restored-test', qty: 3, max: 2 }], 0, 1);
+assert.equal(restoredOverStock.cart[0].qty, 3, 'an increase does not silently discard an over-stock restored quantity');
+assert.equal(restoredOverStock.writes, 0);
 
 const changed = runScenario({
   cart: [{ id: 'sku-test', name: 'Nombre anterior', code: 'SKU-TEST', price: 10000, qty: 3, max: 5, color: 'Azul', size: 'M' }],

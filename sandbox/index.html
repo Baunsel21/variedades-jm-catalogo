@@ -5044,12 +5044,13 @@ function addToCart(p,event){
 }
 function changeCart(i,d){
  if(!cart[i])return;
- const delta=Number(d),max=Number(cart[i].max);
+ const delta=Number(d),max=Number(cart[i].max),qty=Math.max(0,Math.floor(Number(cart[i].qty)||0));
  if(!Number.isInteger(delta)||delta===0)return;
  if(delta>0&&(!Number.isFinite(max)||max<=0)){showToast('Este producto no está disponible para aumentar su cantidad.');return}
+ if(delta>0&&qty>=max){showToast('No hay más unidades disponibles.');return}
  clearPendingWompiReference();
  invalidateCheckoutCouponQuote();
- cart[i].qty=(Number(cart[i].qty)||0)+delta;
+ cart[i].qty=qty+delta;
  if(Number.isFinite(max)&&cart[i].qty>max)cart[i].qty=max;
  if(cart[i].qty<=0)cart.splice(i,1);
  saveWompiCart();
