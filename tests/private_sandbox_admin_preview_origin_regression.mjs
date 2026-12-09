@@ -36,7 +36,7 @@ assert.ok(patchedIntegration.includes('global.isPrivateSandboxOrigin = isPrivate
 assert.ok(patchedIntegration.includes("const PROJECT_REF = 'xfrxvpzmderenmudegqt';"));
 assert.doesNotMatch(patchedIntegration, /https:\/\/sirevya\.com\.co/);
 assert.throws(
-  () => patchPrivateSandboxIntegrationForPreview(integrationSource.replace('const ALLOWED_ORIGINS', 'const ALLOWED_ORIGINS\nconst ALLOWED_ORIGINS'), validOrigin),
+  () => patchPrivateSandboxIntegrationForPreview(integrationSource.replace('const ALLOWED_ORIGINS = new Set([', 'const OTHER_ORIGINS = new Set(['), validOrigin),
   /coincidencia exacta/
 );
 
