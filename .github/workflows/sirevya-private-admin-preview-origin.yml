@@ -26,6 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -35,3 +37,16 @@ jobs:
           node --check scripts/build_private_sandbox_admin_preview.mjs
       - name: Test exact private preview origin and recovery isolation
         run: node tests/private_sandbox_admin_preview_origin_regression.mjs
+      - name: Build isolated private Sandbox web preview
+        env:
+          SIREVYA_PRIVATE_ADMIN_ORIGIN: https://4180-ci-preview.us5.manus.computer
+        run: node scripts/build_private_sandbox_admin_preview.mjs
+      - name: Verify generated preview stays private and excludes Recovery
+        run: |
+          test -f dist/private-sandbox-admin/admin.html
+          test -f dist/private-sandbox-admin/admin/private-sandbox-integration.js
+          test ! -e dist/private-sandbox-admin/recovery
+          grep -Fq 'https://4180-ci-preview.us5.manus.computer' dist/private-sandbox-admin/admin.html
+          grep -Fq 'https://4180-ci-preview.us5.manus.computer' dist/private-sandbox-admin/admin/private-sandbox-integration.js
+          grep -Fq 'Disallow: /' dist/private-sandbox-admin/robots.txt
+          grep -Fq 'Wompi recovery tools are excluded' dist/private-sandbox-admin/PRIVATE-ONLY.txt
