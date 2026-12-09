@@ -1,0 +1,97 @@
+{
+  "note": "Synthetic-only fixture for regression. Not a customer product, not loaded by the storefront and never written to Supabase.",
+  "product": {
+    "id": "synthetic-variant-gallery-001",
+    "code": "TEST-CORSET-001",
+    "name": "Corset de prueba — variantes y galería",
+    "sale_price": 125000,
+    "quantity": 0,
+    "image_url": "products/synthetic-variant-gallery-001/main.webp",
+    "image_paths": [
+      "products/synthetic-variant-gallery-001/main.webp",
+      "products/synthetic-variant-gallery-001/detail.webp",
+      "products/synthetic-variant-gallery-001/back.webp"
+    ],
+    "colors": [
+      "Negro",
+      "Rubí"
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L"
+    ],
+    "variants": [
+      {
+        "color": "Negro",
+        "size": "S",
+        "stock": 2,
+        "image_path": "products/synthetic-variant-gallery-001/negro-s.webp"
+      },
+      {
+        "color": "Negro",
+        "size": "M",
+        "stock": 0,
+        "image_path": "products/synthetic-variant-gallery-001/negro-m.webp"
+      },
+      {
+        "color": "Negro",
+        "size": "L",
+        "stock": 1,
+        "image_path": "products/synthetic-variant-gallery-001/negro-l.webp"
+      },
+      {
+        "color": "Rubí",
+        "size": "S",
+        "stock": 3,
+        "image_path": "products/synthetic-variant-gallery-001/rubi-s.webp"
+      },
+      {
+        "color": "Rubí",
+        "size": "M",
+        "stock": 4,
+        "image_path": "products/synthetic-variant-gallery-001/rubi-m.webp"
+      },
+      {
+        "color": "Rubí",
+        "size": "L",
+        "stock": 0,
+        "image_path": "products/synthetic-variant-gallery-001/rubi-l.webp"
+      }
+    ]
+  },
+  "noNamedColorProduct": {
+    "id": "synthetic-one-size-002",
+    "colors": [],
+    "quantity": 0,
+    "variants": [
+      {
+        "color": "Sin color",
+        "size": "Única",
+        "stock": 5,
+        "image_path": "products/synthetic-one-size-002/main.webp"
+      }
+    ]
+  },
+  "ambiguousDuplicateProduct": {
+    "id": "synthetic-ambiguous-003",
+    "colors": [
+      "Negro"
+    ],
+    "quantity": 0,
+    "variants": [
+      {
+        "color": "Negro",
+        "size": "S",
+        "stock": 2,
+        "image_path": "products/synthetic-ambiguous-003/a.webp"
+      },
+      {
+        "color": "NEGRO",
+        "size": "s",
+        "stock": 4,
+        "image_path": "products/synthetic-ambiguous-003/b.webp"
+      }
+    ]
+  }
+}

@@ -282,4 +282,4 @@ COMMIT;
 
 runLocalPostgresScratch();
 console.log('PASS storefront_homepage_presentation_admin_regression: optional presentation contract, independent desktop/mobile controls, connected-only postMessage, local-only localStorage, upload/session guards, preserved video/ordering/ACL contract, and active-only public response.');
-console.log('NOTE: renderer integration is unavailable within the assigned file scope; this test confirms message emission only, not storefront application of the draft.');
+console.log('NOTE: end-to-end draft application and storefront rendering are covered by tests/storefront_homepage_runtime_regression.mjs.');

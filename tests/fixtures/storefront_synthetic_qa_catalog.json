@@ -1,0 +1,26 @@
+[
+  {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "name": "PRUEBA — Combinaciones de color y talla",
+    "category": "PRUEBA VARIANTES",
+    "quantity": 6,
+    "sale_price": 90000,
+    "image_url": "/assets/sirevya-home-hero.webp",
+    "image_paths": ["/assets/sirevya-home-hero.webp", "/logo-sirevya.webp", "/logo-sirevya-circular.webp"],
+    "colors": ["Rojo", "Negro"],
+    "sizes": ["S", "M", "L"],
+    "variants": [
+      {"color": "Rojo", "size": "S", "stock": 2, "image_path": "/assets/sirevya-home-hero.webp"},
+      {"color": "Rojo", "size": "M", "stock": 1, "image_path": "/logo-sirevya.webp"},
+      {"color": "Rojo", "size": "L", "stock": 0, "image_path": ""},
+      {"color": "Negro", "size": "S", "stock": 0, "image_path": ""},
+      {"color": "Negro", "size": "M", "stock": 3, "image_path": "/logo-sirevya-circular.webp"},
+      {"color": "Negro", "size": "L", "stock": 0, "image_path": ""}
+    ]
+  },
+  {"id": "00000000-0000-4000-8000-000000000002", "name": "PRUEBA — Segunda selección", "category": "PRUEBA SELECCIÓN", "quantity": 4, "sale_price": 80000, "image_url": "/logo-sirevya.webp", "image_paths": [], "colors": [], "sizes": [], "variants": []},
+  {"id": "00000000-0000-4000-8000-000000000003", "name": "PRUEBA — Tercera selección", "category": "PRUEBA PROMOCIÓN", "quantity": 5, "sale_price": 70000, "promo_price": 60000, "image_url": "/logo-sirevya-circular.webp", "image_paths": [], "colors": [], "sizes": [], "variants": []},
+  {"id": "00000000-0000-4000-8000-000000000004", "name": "PRUEBA — Cuarta selección", "category": "PRUEBA VARIANTES", "quantity": 3, "sale_price": 60000, "image_url": "/assets/sirevya-home-hero.webp", "image_paths": [], "colors": [], "sizes": [], "variants": []},
+  {"id": "00000000-0000-4000-8000-000000000005", "name": "PRUEBA — Quinta selección", "category": "PRUEBA SELECCIÓN", "quantity": 2, "sale_price": 50000, "image_url": "/logo-sirevya.webp", "image_paths": [], "colors": [], "sizes": [], "variants": []},
+  {"id": "00000000-0000-4000-8000-000000000006", "name": "PRUEBA — Sexta selección", "category": "PRUEBA PROMOCIÓN", "quantity": 1, "sale_price": 40000, "promo_price": 30000, "image_url": "/logo-sirevya-circular.webp", "image_paths": [], "colors": [], "sizes": [], "variants": []}
+]
