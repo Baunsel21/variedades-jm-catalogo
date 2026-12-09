@@ -9,6 +9,8 @@ on:
       - 'sandbox/**'
       - 'tests/wompi_environment_storage_isolation_regression.mjs'
       - 'sitemap.xml'
+      - 'sw.js'
+      - 'tests/pwa_shell_cache_regression.mjs'
       - 'robots.txt'
       - 'scripts/generate_product_seo.mjs'
       - 'tests/seo_prerender_regression.mjs'
@@ -55,6 +57,8 @@ jobs:
         run: node tests/seo_pages_deploy_workflow_regression.mjs
       - name: Verify official product cards have no favorites controls
         run: node tests/storefront_no_product_favorites_regression.mjs
+      - name: Verify PWA shell cache refresh and storefront navigation strategy
+        run: node tests/pwa_shell_cache_regression.mjs
       - name: Build fixture pages for pull-request checks
         if: github.event_name == 'pull_request'
         run: node scripts/generate_product_seo.mjs --out-dir _site --fixture tests/fixtures/seo_public_catalog.json
