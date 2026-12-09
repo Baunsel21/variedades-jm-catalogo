@@ -104,4 +104,12 @@ for (const token of ['--primary: #7b1730', '.navbtn.active', '.primary {', '.log
 
 assert.match(storefrontCss, /--gold:\s*var\(--sirevya-ruby\)\s*!important/, 'Legacy gold token must stay locked to ruby despite older inline theme declarations');
 
+
+assert.match(storefrontCss, /body:not\\(\\.sirevya-category-view\\) \\.jmTicker,[\\s\\S]*?body:not\\(\\.sirevya-category-view\\) \\.benefits[\\s\\S]*?display:none!important/,
+  'Home must not show the old ticker or benefits strip competing with the cover, category cards and active promotion');
+assert.match(storefrontCss, /\\.sirevya-home-hero,[\\s\\S]*?\\.sirevya-category-showcase,[\\s\\S]*?\\.sirevya-home-promotion[\\s\\S]*?width:min\\(1240px,calc\\(100% - 44px\\)\\)/,
+  'Home cover, category grid and promotion card must share one centered content width');
+assert.match(storefrontCss, /@media\\(max-width:760px\\)[\\s\\S]*?\\.sirevya-home-hero,[\\s\\S]*?\\.sirevya-home-promotion \\{ width:calc\\(100% - 22px\\)/,
+  'Home cover, categories and promotion must share the same mobile gutters');
+
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
