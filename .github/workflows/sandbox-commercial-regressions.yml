@@ -162,7 +162,8 @@ jobs:
             tests/order_tracking_admin_ui_regression.mjs \
             tests/promotion_admin_legacy_fallback_regression.mjs \
             tests/storefront_cod_*_regression.mjs \
-            tests/checkout_quote_success_contract_regression.mjs; do
+            tests/checkout_quote_success_contract_regression.mjs \
+            tests/pwa_shell_regression.mjs; do
             name="${test##*/}"
             if [[ "$name" =~ [Ww][Oo][Mm][Pp][Ii]|[Tt][Ee][Ll][Ee][Gg][Rr][Aa][Mm] ]]; then
               echo "SKIP: ${name} queda fuera del alcance de esta etapa."
