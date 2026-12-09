@@ -141,7 +141,10 @@
     const empty = document.getElementById(EMPTY_ID);
     if (empty) empty.hidden = !(state.filtering && visible === 0);
     const count = document.getElementById('count');
-    if (count && state.filtering) count.textContent = visible + ' favorito' + (visible === 1 ? '' : 's');
+    if (count) {
+      if (state.filtering) count.textContent = visible + ' favorito' + (visible === 1 ? '' : 's');
+      else count.textContent = cards.length + ' producto' + (cards.length === 1 ? '' : 's');
+    }
   }
 
   function refresh() {
