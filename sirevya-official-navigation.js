@@ -9,6 +9,7 @@
   const CATEGORY_CLASS = 'sirevya-route-category';
   let observer = null;
   let lastAppliedCategory = null;
+  let pendingUrlResolution = false;
 
   const byId = (id) => document.getElementById(id);
 
@@ -152,6 +153,7 @@
       }
       applyCategory(matched, { render: opts.render !== false, scroll: opts.scroll === true });
     } else {
+      pendingUrlResolution = true;
       setVisibleView(requested);
       lastAppliedCategory = requested;
     }
@@ -170,11 +172,9 @@
     const select = categorySelect();
     if (select && typeof MutationObserver === 'function') {
       observer = new MutationObserver(() => {
-        if (select.options.length > 1) {
-          const requested = new URL(window.location.href).searchParams.get(CATEGORY_PARAM) || '';
-          if (requested && normalize(requested) !== normalize(lastAppliedCategory)) {
-            syncFromLocation({ render: false, scroll: false });
-          }
+        if (select.options.length > 1 && pendingUrlResolution) {
+          pendingUrlResolution = false;
+          syncFromLocation({ render: true, scroll: false });
         }
       });
       observer.observe(select, { childList: true });
@@ -184,7 +184,7 @@
       // Product detail owns its own history entry; let the existing detail
       // controller close it, then restore the category/home state underneath.
       if (history.state?.sirevyaProductDetailOpen === true) return;
-      syncFromLocation({ render: false, scroll: true });
+      syncFromLocation({ render: true, scroll: true });
     });
 
     // Category links cloned into the mobile drawer must use the same route.
