@@ -70,6 +70,29 @@
     });
   }
 
+  function placePreviewContact(root) {
+    const link = document.querySelector('.waHelpFloat');
+    const categorySection = root?.querySelector('#homepageFeaturedCategories');
+    if (!link || !categorySection || link.dataset.previewVisualOnly !== 'true') return false;
+    let row = root.querySelector('.homepage-demo-contact-row');
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'homepage-demo-contact-row';
+      row.setAttribute('aria-label', 'Asesoría de WhatsApp · vista de referencia');
+    }
+    if (link.parentNode !== row) row.appendChild(link);
+    if (categorySection.nextElementSibling !== row) categorySection.insertAdjacentElement('afterend', row);
+    return true;
+  }
+
+  function setDemoCategoryLink(link) {
+    if (!link) return;
+    const arrow = document.createElement('span');
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '→';
+    link.replaceChildren(arrow);
+  }
+
   function setHeading(node, first, second) {
     if (!node) return;
     const lead = document.createElement('span');
@@ -112,7 +135,9 @@
     let visibleCards = 0;
     let visibleCategories = 0;
     root.querySelectorAll('.homepage-demo-product-card').forEach(card => {
-      const copy = (card.querySelector('.homepage-demo-product-copy')?.textContent || '').toLocaleLowerCase('es-CO');
+      const cardText = card.querySelector('.homepage-demo-product-copy')?.textContent || '';
+      const categoryText = card.dataset.demoProductCategoryName || '';
+      const copy = (cardText + ' ' + categoryText).toLocaleLowerCase('es-CO');
       const categoryMatch = !activeCategory || card.dataset.demoProductCategory === activeCategory;
       const searchMatch = !term || copy.includes(term);
       const favoriteMatch = !favoritesOnly || card.querySelector('[data-demo-favorite][aria-pressed="true"]');
@@ -441,6 +466,7 @@
       card.dataset.demoProductCategory = String(product.category);
       card.dataset.demoOriginalOrder = String(index);
       card.dataset.demoPriceCop = String(product.price_cop);
+      card.dataset.demoProductCategoryName = String(categoryNames.get(String(product.category)) || 'Categoría DEMO');
 
       const art = document.createElement('span');
       art.className = 'homepage-demo-product-art homepage-demo-product-art--reference-' + String(product.image_slot);
@@ -458,16 +484,14 @@
       copy.className = 'homepage-demo-product-copy';
       const name = document.createElement('strong');
       name.textContent = String(product.name);
-      const category = document.createElement('small');
-      category.textContent = String(categoryNames.get(String(product.category)) || 'Categoría DEMO') + ' · sin inventario';
       const price = document.createElement('span');
       price.className = 'homepage-demo-product-price';
       let amount = String(product.price_cop);
       try {
         amount = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(product.price_cop);
       } catch {}
-      price.textContent = 'DEMO · $' + amount + ' COP';
-      copy.append(name, category, price);
+      price.textContent = '$' + amount + ' COP';
+      copy.append(name, price);
       card.appendChild(copy);
       list.appendChild(card);
     });
@@ -859,7 +883,7 @@
       const note = tile.querySelector('.homepage-demo-category-copy small');
       if (note) note.textContent = 'Explora la colección';
       const link = tile.querySelector('.homepage-demo-category-link');
-      if (link) link.textContent = 'Ver colección →';
+      setDemoCategoryLink(link);
     });
 
     const categoryIntro = root.querySelector('.homepage-demo-section-intro');
@@ -884,6 +908,7 @@
     }
     addDemoFavorites(root);
     addCatalogToolbar(root, editorial);
+    placePreviewContact(root);
     if (!demoCatalog) addSectionMoreButtons(root);
     addBackToTop(root);
     addTrustStrip(root, editorial);

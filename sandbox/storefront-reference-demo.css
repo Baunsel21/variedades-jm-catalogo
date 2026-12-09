@@ -1857,3 +1857,88 @@ body.sirevya-reference-layout .homepage-demo-dialog-price {
   body.sirevya-reference-layout *::before,
   body.sirevya-reference-layout *::after { scroll-behavior:auto !important;transition-duration:.01ms !important;animation-duration:.01ms !important; }
 }
+
+
+/* Final isolated-preview cleanup: balanced categories, clean product cards and non-overlapping help. */
+body.sirevya-reference-layout #homepageCategoryTiles {
+  align-items: stretch;
+}
+body.sirevya-reference-layout #homepageCategoryTiles .homepage-demo-category-tile[data-home-demo-category-key="bodys"] {
+  grid-column: auto;
+  min-height: 0;
+}
+@media (min-width: 761px) {
+  body.sirevya-reference-layout #homepageCategoryTiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  body.sirevya-reference-layout #homepageCategoryTiles .homepage-demo-category-tile {
+    height: clamp(150px, 13vw, 178px);
+    min-height: 0;
+  }
+}
+@media (max-width: 760px) {
+  body.sirevya-reference-layout #homepageCategoryTiles .homepage-demo-category-tile {
+    grid-column: auto;
+    height: 118px;
+    min-height: 118px;
+  }
+}
+body.sirevya-reference-layout .homepage-demo-contact-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 8px;
+}
+body.sirevya-reference-layout .homepage-demo-contact-row .waHelpFloat {
+  position: static !important;
+  inset: auto !important;
+  z-index: auto !important;
+  display: inline-flex !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 4px 9px !important;
+  border: 1px solid #e4eee7 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: #24533a !important;
+  box-shadow: 0 2px 8px rgba(34, 74, 47, .08) !important;
+  transform: none !important;
+}
+body.sirevya-reference-layout .homepage-demo-contact-row .waHelpIcon {
+  width: 23px !important;
+  height: 23px !important;
+  min-width: 23px !important;
+  flex: 0 0 23px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #25d366 !important;
+}
+body.sirevya-reference-layout .homepage-demo-contact-row .waHelpIcon > .waHelpSvg {
+  width: 22px !important;
+  height: 22px !important;
+}
+body.sirevya-reference-layout .homepage-demo-contact-row .waHelpLabel b {
+  color: #24533a !important;
+  font-size: 12px !important;
+}
+
+body.sirevya-reference-layout .homepage-demo-catalog-product .homepage-demo-product-copy strong {
+  font-size: 12px;
+  line-height: 1.35;
+}
+body.sirevya-reference-layout .homepage-demo-catalog-product .homepage-demo-product-price {
+  font-size: 11px;
+  line-height: 1.3;
+}
+@media (max-width: 760px) {
+  body.sirevya-reference-layout .homepage-demo-catalog-product .homepage-demo-product-copy strong {
+    font-size: 11px;
+  }
+  body.sirevya-reference-layout .homepage-demo-catalog-product .homepage-demo-product-price {
+    font-size: 10px;
+  }
+}

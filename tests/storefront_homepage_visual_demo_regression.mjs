@@ -37,6 +37,58 @@ assert.equal(updateDemoCatalogCount(demoCountRoot), 3, 'the count includes only 
 assert.equal(queriedDemoCardSelector, '.homepage-demo-catalog-product', 'editorial placeholder cards are excluded from the catalog count');
 assert.equal(demoCountOutput.textContent, '3 productos DEMO visibles');
 
+function makePreviewNode(tagName) {
+  return {
+    tagName,
+    children: [],
+    dataset: {},
+    attributes: {},
+    parentNode: null,
+    setAttribute(name, value) { this.attributes[name] = value; },
+    appendChild(child) { child.parentNode = this; this.children.push(child); return child; },
+    append(...children) { children.forEach(child => this.appendChild(child)); }
+  };
+}
+const demoCategoryRegion = {
+  parentNode: {},
+  insertAdjacentElement(position, child) { this.inserted = { position, child }; }
+};
+const generatedDemoRoot = {
+  querySelector(selector) {
+    if (selector === '#homepageFeaturedCategories') return demoCategoryRegion;
+    return null;
+  }
+};
+const addPreviewDemoCatalog = vm.runInNewContext(`(() => {
+  ${extractFunction(referenceDemoJs, 'addPreviewDemoCatalog')}
+  return addPreviewDemoCatalog;
+})()`, {
+  document: { createElement: tagName => makePreviewNode(tagName) },
+  hideUnlinkedDemoEditorialSections() {}
+});
+const generatedDemoSection = addPreviewDemoCatalog(generatedDemoRoot, {
+  categories: [{ key: 'corsets', name: 'Corsets' }],
+  products: [{ id: 'DEMO-TEST-1', category: 'corsets', image_slot: 0, name: 'Corset Rubí', price_cop: 89900 }]
+});
+const generatedDemoCard = generatedDemoSection.children[2].children[0];
+const generatedDemoCopy = generatedDemoCard.children.find(child => child.className === 'homepage-demo-product-copy');
+assert.equal(generatedDemoCard.dataset.demoProductCategoryName, 'Corsets', 'category remains available as filter metadata');
+assert.deepEqual(generatedDemoCopy.children.map(child => child.tagName), ['strong', 'span'], 'product cards render only the name and price as copy');
+assert.equal(generatedDemoCopy.children[0].textContent, 'Corset Rubí');
+assert.equal(generatedDemoCopy.children[1].textContent, '$89.900 COP', 'the DEMO badge, rather than duplicate price text, labels synthetic products');
+assert.equal(demoCategoryRegion.inserted.position, 'afterend');
+assert.match(referenceDemoJs, /cardText\s*\+\s*' '\s*\+\s*categoryText/, 'search can still match a category that is no longer shown below the product name');
+assert.match(referenceDemoJs, /function placePreviewContact\(root\)/, 'preview help is moved into the page flow instead of covering categories');
+const categoryArrow = makePreviewNode('span');
+const generatedCategoryLink = { children: [], replaceChildren(...children) { this.children = children; } };
+const setDemoCategoryLink = vm.runInNewContext(`(() => {
+  ${extractFunction(referenceDemoJs, 'setDemoCategoryLink')}
+  return setDemoCategoryLink;
+})()`, { document: { createElement: () => categoryArrow } });
+setDemoCategoryLink(generatedCategoryLink);
+assert.equal(generatedCategoryLink.children[0].textContent, '→', 'the reference category control retains a visible arrow');
+assert.equal(categoryArrow.attributes['aria-hidden'], 'true', 'the decorative arrow stays hidden from assistive technology');
+
 const editorialSections = [{ hidden: false }, { hidden: false }, { hidden: false }];
 const editorialAttributes = {};
 const editorialRegion = {
@@ -274,6 +326,18 @@ assert.match(css, /\.homepage-demo-slide/);
 assert.match(css, /\.homepage-demo-category-grid/);
 assert.match(referenceDemoCss, /is-menu-open\s+\.homepage-demo-header\s*\{[^}]*z-index:\s*30/s,
   'the header stacking context stays above its open navigation panel');
+assert.match(referenceDemoCss, /#homepageCategoryTiles\s*\{[^}]*grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/s,
+  'desktop categories use four equal columns');
+assert.match(referenceDemoCss, /#homepageCategoryTiles\s+\.homepage-demo-category-tile\[data-home-demo-category-key="bodys"\]\s*\{[^}]*grid-column:\s*auto/s,
+  'Bodys no longer stretches across a separate row');
+assert.match(referenceDemoCss, /\.homepage-demo-contact-row\s+\.waHelpFloat\s*\{[^}]*position:\s*static\s*!important/s,
+  'the visual-only help control remains in page flow in the Preview');
+assert.match(referenceDemoCss, /homepage-demo-catalog-product\s+\.homepage-demo-product-copy\s+strong\s*\{[^}]*font-size:\s*12px/s,
+  'desktop product names use readable type');
+assert.match(referenceDemoCss, /homepage-demo-catalog-product\s+\.homepage-demo-product-price\s*\{[^}]*font-size:\s*11px/s,
+  'desktop prices use readable type');
+assert.match(referenceDemoCss, /@media\s*\(max-width:\s*760px\)[\s\S]*?#homepageCategoryTiles\s+\.homepage-demo-category-tile\s*\{[^}]*height:\s*118px/s,
+  'mobile category cards have a consistent height');
 assert.match(css, /\.homepage-demo-editorial-placeholder/);
 assert.match(css, /@media \(max-width: 760px\)/);
 assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
