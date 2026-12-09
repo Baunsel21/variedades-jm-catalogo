@@ -17,7 +17,7 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-13"/,
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-14"/,
   'Official storefront must load the finishing stylesheet');
 assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261209-1" defer/,
   'Official storefront must load the live homepage renderer');
@@ -226,7 +226,7 @@ assert.doesNotMatch(index, /id="detailShare"|Compartir producto|shareCurrentProd
   'The obsolete product-share action must not appear in the product detail or leave a dead handler behind');
 assert.match(storefrontCss, /\.sirevya-category-card span \{[\s\S]*?background:transparent!important;[\s\S]*?text-shadow:0 2px 12px/,
   'Category image labels must use elegant transparent typography rather than opaque white rectangles');
-assert.match(index, /sirevya-official-finish\.css\?v=20261209-13/,
+assert.match(index, /sirevya-official-finish\.css\?v=20261209-14/,
   'The revised category-label stylesheet must bypass stale browser cache');
 
 assert.match(index, /sirevya-official-finish\.css\?v=20261209-14/,
