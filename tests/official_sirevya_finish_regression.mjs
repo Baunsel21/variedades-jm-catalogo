@@ -71,6 +71,14 @@ assert.doesNotMatch(adminCss, /#9a6b34|#785a20|#e6c985/i,
   'The official admin finish must not retain the disliked brown/gold accents');
 assert.match(navigationJs, /sirevya-route-category/,
   'The category view must have an independent visibility state');
+assert.match(navigationJs, /setSirevyaHomePromotion/,
+  'The active configured promotion must be displayed below the homepage categories');
+assert.match(index, /window\.setSirevyaHomePromotion/,
+  'The public promotion RPC must supply the actual configured promotion to Home');
+assert.match(index, /window\.openSirevyaCurrentPromotion/,
+  'The homepage promotion button must open the existing configured promotion');
+assert.match(storefrontCss, /sirevya-home-promotion-card/,
+  'The active promotion block must follow the ruby and blush design');
 assert.match(index, /sirevya-official-navigation\.js/,
   'The official storefront must load the navigation controller');
 assert.match(homepageJs, /categoryOrder: configuredOrder[\s\S]*?renderCategories\(normalized, configuredOrder\)/,
