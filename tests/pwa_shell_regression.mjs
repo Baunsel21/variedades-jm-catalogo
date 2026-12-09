@@ -146,13 +146,14 @@ assert.ok(pwaRegistrationStart >= 0 && pwaRegistrationEnd > pwaRegistrationStart
   'service worker registration block boundaries must exist');
 const pwaRegistrationBlock = storefrontHtml.slice(pwaRegistrationStart, pwaRegistrationEnd);
 
-async function simulateControllerChanges({ initiallyControlled, checkoutOpen = false, initiallyHidden = false }) {
+async function simulateControllerChanges({ initiallyControlled, checkoutOpen = false, orderSuccessOpen = false, initiallyHidden = false }) {
   const handlers = {};
   const documentHandlers = {};
   const windowHandlers = {};
   let reloadCount = 0;
   let checkoutIsOpen = checkoutOpen;
-  let mutationCallback = null;
+  let orderSuccessIsOpen = orderSuccessOpen;
+  const mutationCallbacks = new Map();
   const registrations = [];
   const serviceWorker = {
     controller: initiallyControlled ? { scriptURL: 'https://sirevya.test/sw.js' } : null,
@@ -160,17 +161,24 @@ async function simulateControllerChanges({ initiallyControlled, checkoutOpen = f
     register(...args) { registrations.push(args); return Promise.resolve({}); },
   };
   const checkoutModal = { classList: { contains(name) { return name === 'open' && checkoutIsOpen; } } };
+  const orderSuccessModal = { classList: { contains(name) { return name === 'open' && orderSuccessIsOpen; } } };
   class FakeMutationObserver {
-    constructor(callback) { mutationCallback = callback; this.disconnected = false; }
+    constructor(callback) { this.callback = callback; this.disconnected = false; this.target = null; }
     observe(target, options) {
-      assert.equal(target, checkoutModal, 'safe reload observer must watch the checkout modal');
+      assert.ok([checkoutModal, orderSuccessModal].includes(target), 'safe reload observer must watch purchase-flow screens');
       assert.equal(options.attributeFilter[0], 'class');
+      this.target = target;
+      mutationCallbacks.set(target, this.callback);
     }
     disconnect() { this.disconnected = true; }
   }
   const document = {
     visibilityState: initiallyHidden ? 'hidden' : 'visible',
-    getElementById(id) { return id === 'checkoutModal' ? checkoutModal : null; },
+    getElementById(id) {
+      if (id === 'checkoutModal') return checkoutModal;
+      if (id === 'orderSuccess') return orderSuccessModal;
+      return null;
+    },
     addEventListener(name, callback) { documentHandlers[name] = callback; },
   };
   const window = {
@@ -193,12 +201,17 @@ async function simulateControllerChanges({ initiallyControlled, checkoutOpen = f
   handlers.controllerchange();
   handlers.controllerchange();
 
-  if (checkoutOpen || initiallyHidden) {
-    assert.equal(reloadCount, 0, 'worker update must not reload while checkout is open or the tab is hidden');
+  if (checkoutOpen || orderSuccessOpen || initiallyHidden) {
+    assert.equal(reloadCount, 0, 'worker update must not reload during checkout, order confirmation, or a hidden tab');
     if (checkoutOpen) {
       checkoutIsOpen = false;
-      assert.equal(typeof mutationCallback, 'function', 'checkout close must be observed');
-      mutationCallback();
+      assert.equal(typeof mutationCallbacks.get(checkoutModal), 'function', 'checkout close must be observed');
+      mutationCallbacks.get(checkoutModal)();
+    }
+    if (orderSuccessOpen) {
+      orderSuccessIsOpen = false;
+      assert.equal(typeof mutationCallbacks.get(orderSuccessModal), 'function', 'order confirmation close must be observed');
+      mutationCallbacks.get(orderSuccessModal)();
     }
     if (initiallyHidden) {
       document.visibilityState = 'visible';
@@ -215,6 +228,7 @@ async function simulateControllerChanges({ initiallyControlled, checkoutOpen = f
 assert.equal(await simulateControllerChanges({ initiallyControlled: false }), 1);
 assert.equal(await simulateControllerChanges({ initiallyControlled: true }), 1);
 assert.equal(await simulateControllerChanges({ initiallyControlled: true, checkoutOpen: true }), 1);
+assert.equal(await simulateControllerChanges({ initiallyControlled: true, orderSuccessOpen: true }), 1);
 assert.equal(await simulateControllerChanges({ initiallyControlled: true, initiallyHidden: true }), 1);
 
 console.log('pwa_shell_regression: OK (iconos cuadrados; solo shell estático en caché; navegación viva network-first; catálogo, APIs y mutaciones sin caché)');
