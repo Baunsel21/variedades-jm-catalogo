@@ -26,13 +26,14 @@ assert.match(offlinePage, /<meta name="robots" content="noindex,follow">/);
 assert.doesNotMatch(offlinePage, /#e7193f|#050505|color-scheme: dark/,
   'The offline page must not retain the previous red/black visual theme');
 
-assert.match(source, /const CACHE_NAME = 'sirevya-shell-v2';/,
+assert.match(source, /const CACHE_NAME = 'sirevya-shell-v3';/,
   'The service worker must bump its shell cache after the Sirevya PWA manifest rebrand');
 assert.match(source, /const CACHE_PREFIX = 'sirevya-shell-';/);
 assert.match(source, /'\/manifest\.webmanifest'/,
   'The refreshed PWA manifest must be part of the versioned shell cache');
 const shellBlock = source.match(/const SHELL_URLS = \[([\s\S]*?)\];/)?.[1] || '';
 const shellUrls = [...shellBlock.matchAll(/'([^']+)'/g)].map(match => match[1]);
+assert.ok(shellUrls.includes('/assets/sirevya-home-hero.webp'));
 assert.ok(!shellUrls.includes('/') && !shellUrls.includes('/index.html'),
   'Storefront HTML must not be pinned in the offline shell cache');
 
@@ -83,13 +84,14 @@ install({ waitUntil(promise) { installPromise = promise; } });
 await installPromise;
 assert.deepEqual(calls.opened, ['sirevya-shell-v2']);
 assert.ok(calls.added[0].includes('/manifest.webmanifest'));
+assert.ok(calls.added[0].includes('/assets/sirevya-home-hero.webp'));
 assert.equal(calls.skipWaiting, 1);
 
 const activate = listeners.get('activate');
 let activatePromise;
 activate({ waitUntil(promise) { activatePromise = promise; } });
 await activatePromise;
-assert.deepEqual(calls.deleted, ['sirevya-shell-v1']);
+assert.deepEqual(calls.deleted, ['sirevya-shell-v1', 'sirevya-shell-v2']);
 assert.equal(calls.claimed, 1);
 
 const handleFetch = listeners.get('fetch');
