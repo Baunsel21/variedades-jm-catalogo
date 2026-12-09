@@ -12,7 +12,11 @@ assert.ok(privateAdmin.includes('if(adminPosSaleSubmitting)return false'), 'doub
 assert.ok(privateAdmin.includes("button.disabled=true;button.textContent='Registrando…'"), 'submit button is visibly locked while the request is in flight');
 assert.ok(privateAdmin.includes('ADMIN_POS_SALE_PENDING_KEY'), 'pending POS request is persisted in sessionStorage');
 assert.ok(privateAdmin.includes('idempotent_replay'), 'a successful replay is reported without a second inventory deduction');
-assert.ok(privateAdmin.indexOf('clearAdminPosSaleRequestId(requestId)') < privateAdmin.indexOf('notifyPublicCatalogChanged()'),
+const saleStart = privateAdmin.indexOf('async function registrarVenta(){');
+const saleEnd = privateAdmin.indexOf('\\nfunction adminHistoryPageInfo', saleStart);
+assert.ok(saleStart >= 0 && saleEnd > saleStart, 'POS sale handler boundaries are present');
+const saleHandler = privateAdmin.slice(saleStart, saleEnd);
+assert.ok(saleHandler.indexOf('clearAdminPosSaleRequestId(requestId)') < saleHandler.indexOf('notifyPublicCatalogChanged()'),
   'the pending request key is cleared only after server success');
 
 const helperStart = privateAdmin.indexOf('function getAdminPosSaleRequestId(payload)');
