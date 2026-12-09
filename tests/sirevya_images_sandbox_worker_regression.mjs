@@ -21,6 +21,7 @@ class MemoryBucket {
     this.successfulPuts = 0;
     this.deletes = [];
     this.deleteAttempts = 0;
+    this.failPut = false;
     this.failDelete = false;
     this.failHead = false;
     this.lastPutOptions = null;
@@ -28,6 +29,7 @@ class MemoryBucket {
   async put(key, value, options = {}) {
     this.putAttempts += 1;
     this.lastPutOptions = options;
+    if (this.failPut) throw new Error("R2 PUT failed");
     const condition = new Headers(options.onlyIf).get("If-None-Match");
     if (condition === "*" && this.objects.has(key)) return null;
     const bytes = value instanceof Uint8Array ? new Uint8Array(value) : new Uint8Array(value);
@@ -335,6 +337,67 @@ test("accepts WebP product images and uses create-only R2 writes", async () => {
     assert.equal(bucket.lastPutOptions.httpMetadata.contentType, "image/webp");
     assert.equal(bucket.lastPutOptions.customMetadata.sandboxProjectRef, "xfrxvpzmderenmudegqt");
     assert.ok(supabase.requests.every(item => item.url.startsWith(SUPABASE_URL + "/")));
+  } finally { supabase.restore(); }
+});
+
+test("R2 PUT failure is recorded and a same-key retry can complete", async () => {
+  const bucket = new MemoryBucket();
+  const { env } = envWith(bucket);
+  const supabase = mockSupabase();
+  bucket.failPut = true;
+  try {
+    const url = `/${PRODUCT_KEY}`;
+    const first = await invoke(request(url, { method: "PUT", token: "sandbox-admin-token", origin: PREVIEW_ORIGIN, headers: { "Content-Type": "image/webp" }, body: validWebp() }), env);
+    assert.equal(first.status, 503);
+    assert.equal((await responseJson(first)).error, "IMAGE_WRITE_FAILED");
+    assert.equal(supabase.state.get(PRODUCT_KEY)?.state, "upload_failed");
+    assert.equal(bucket.objects.has(PRODUCT_KEY), false);
+
+    bucket.failPut = false;
+    const retry = await invoke(request(url, { method: "PUT", token: "sandbox-admin-token", origin: PREVIEW_ORIGIN, headers: { "Content-Type": "image/webp" }, body: validWebp() }), env);
+    assert.equal(retry.status, 201);
+    assert.equal(supabase.state.get(PRODUCT_KEY)?.state, "available");
+    assert.equal(bucket.putAttempts, 2);
+    assert.equal(bucket.successfulPuts, 1);
+  } finally { supabase.restore(); }
+});
+
+test("R2 PUT plus HEAD failure leaves upload outcome unknown and blocks deletion", async () => {
+  const bucket = new MemoryBucket();
+  const { env } = envWith(bucket);
+  const supabase = mockSupabase();
+  bucket.failPut = true;
+  bucket.failHead = true;
+  try {
+    const upload = await invoke(request(`/${PRODUCT_KEY}`, { method: "PUT", token: "sandbox-admin-token", origin: PREVIEW_ORIGIN, headers: { "Content-Type": "image/webp" }, body: validWebp() }), env);
+    assert.equal(upload.status, 503);
+    assert.equal((await responseJson(upload)).error, "IMAGE_WRITE_OUTCOME_UNKNOWN");
+    assert.equal(supabase.state.get(PRODUCT_KEY)?.state, "uploading");
+    assert.equal(bucket.objects.has(PRODUCT_KEY), false);
+
+    const deletion = await invoke(request(`/_admin/image?key=${encodeURIComponent(PRODUCT_KEY)}`, { method: "DELETE", token: "sandbox-admin-token" }), env);
+    assert.equal(deletion.status, 409);
+    assert.equal((await responseJson(deletion)).error, "IMAGE_OPERATION_IN_PROGRESS");
+    assert.equal(bucket.deleteAttempts, 0);
+  } finally { supabase.restore(); }
+});
+
+test("upload finalization RPC timeout leaves the object protected", async () => {
+  const bucket = new MemoryBucket();
+  const { env } = envWith(bucket);
+  const procedure = "sirevya_finish_r2_product_image_upload";
+  const supabase = mockSupabase({ rpcFailures: new Map([[procedure, "timeout"]]) });
+  try {
+    const upload = await invoke(request(`/${PRODUCT_KEY}`, { method: "PUT", token: "sandbox-admin-token", origin: PREVIEW_ORIGIN, headers: { "Content-Type": "image/webp" }, body: validWebp() }), env);
+    assert.equal(upload.status, 503);
+    assert.equal((await responseJson(upload)).error, "IMAGE_UPLOAD_STATE_FINALIZATION_FAILED");
+    assert.equal(supabase.state.get(PRODUCT_KEY)?.state, "uploading");
+    assert.equal(bucket.objects.has(PRODUCT_KEY), true);
+
+    const deletion = await invoke(request(`/_admin/image?key=${encodeURIComponent(PRODUCT_KEY)}`, { method: "DELETE", token: "sandbox-admin-token" }), env);
+    assert.equal(deletion.status, 409);
+    assert.equal((await responseJson(deletion)).error, "IMAGE_OPERATION_IN_PROGRESS");
+    assert.equal(bucket.deleteAttempts, 0);
   } finally { supabase.restore(); }
 });
 

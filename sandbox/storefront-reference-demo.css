@@ -1194,8 +1194,7 @@ body.sirevya-reference-layout #storefrontHomepage {
   margin: 0 auto 30px;
   padding: 0 clamp(10px, 2vw, 24px);
 }
-body.sirevya-homepage-demo-mode .jmTicker { display:none !important; }
-body.sirevya-homepage-demo-mode .waHelpFloat,
+body.sirevya-homepage-demo-mode .waHelpFloat[aria-hidden="true"] { display:none !important; }
 body.sirevya-homepage-demo-mode .contactLink,
 body.sirevya-homepage-demo-mode .detailPersonalizedLink,
 body.sirevya-homepage-demo-mode .sirevya-preview-tools-link { display:none !important; }
@@ -1346,6 +1345,10 @@ body.sirevya-reference-layout .homepage-demo-search-clear {
   height:25px;
 }
 body.sirevya-reference-layout .homepage-demo-top-nav { display:none; }
+body.sirevya-reference-layout #storefrontHomepage.is-menu-open .homepage-demo-menu-toggle {
+  position:relative;
+  z-index:26;
+}
 body.sirevya-reference-layout #storefrontHomepage.is-menu-open .homepage-demo-top-nav {
   display:flex;
   position:absolute;
@@ -1362,6 +1365,9 @@ body.sirevya-reference-layout #storefrontHomepage.is-menu-open .homepage-demo-to
   border-radius:13px;
   background:#fff;
   box-shadow:0 14px 32px rgba(43,24,33,.14);
+}
+body.sirevya-reference-layout #storefrontHomepage.is-menu-open .homepage-demo-header {
+  z-index:30;
 }
 body.sirevya-reference-layout #storefrontHomepage.is-menu-open .homepage-demo-top-links {
   display:grid;
@@ -1777,6 +1783,74 @@ body.sirevya-reference-layout .homepage-demo-product-dialog { font-family:Inter,
   body.sirevya-reference-layout .homepage-demo-product-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
   body.sirevya-reference-layout .homepage-demo-category-tile { min-height:100px; }
   body.sirevya-reference-layout .homepage-demo-section-more { display:none; }
+}
+body.sirevya-reference-layout .homepage-demo-catalog-section {
+  margin-top:12px;
+  padding:13px;
+  border:1px solid #ead6dd;
+  border-radius:13px;
+  background:#fffafb;
+}
+body.sirevya-reference-layout .homepage-demo-catalog-section .homepage-section-heading > div::before { content:"✦"; }
+body.sirevya-reference-layout .homepage-demo-catalog-label {
+  display:inline-flex;
+  align-items:center;
+  border:1px solid #e8b9c7;
+  border-radius:999px;
+  background:#fff0f4;
+  color:#7b1730;
+  font-size:9px;
+  font-weight:850;
+}
+body.sirevya-reference-layout .homepage-demo-catalog-disclaimer {
+  max-width:88ch;
+  margin:0 0 10px;
+  color:#694d57;
+  font-size:10px;
+  line-height:1.45;
+}
+body.sirevya-reference-layout .homepage-demo-catalog-grid {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+body.sirevya-reference-layout .homepage-demo-product-badge {
+  position:absolute;
+  z-index:2;
+  top:7px;
+  left:7px;
+  padding:4px 7px;
+  border:1px solid rgba(255,255,255,.82);
+  border-radius:999px;
+  background:rgba(91,16,36,.92);
+  color:#fff;
+  font:850 8px/1 Inter,system-ui,sans-serif;
+  letter-spacing:.06em;
+}
+body.sirevya-reference-layout .homepage-demo-product-copy .homepage-demo-product-price {
+  color:#7b1730;
+  font-size:10px;
+  font-weight:900;
+}
+body.sirevya-reference-layout .homepage-demo-dialog-price {
+  margin:0 0 13px;
+  color:#7b1730;
+  font-size:15px;
+  font-weight:900;
+}
+@media (max-width:760px) {
+  body.sirevya-reference-layout #homepageCategoryTiles {
+    grid-template-columns:none;
+    grid-auto-flow:column;
+    grid-auto-columns:calc((100% - 14px) / 3);
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    scroll-snap-type:x mandatory;
+    scrollbar-width:thin;
+  }
+  body.sirevya-reference-layout .homepage-demo-category-tile { scroll-snap-align:start; }
+  body.sirevya-reference-layout .homepage-demo-catalog-section { padding:10px; }
+  body.sirevya-reference-layout .homepage-demo-catalog-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body.sirevya-reference-layout .homepage-demo-product-badge { top:5px;left:5px;padding:4px 6px;font-size:7px; }
+  body.sirevya-reference-layout .homepage-demo-product-copy .homepage-demo-product-price { font-size:9px; }
 }
 @media (prefers-reduced-motion:reduce) {
   body.sirevya-reference-layout *,

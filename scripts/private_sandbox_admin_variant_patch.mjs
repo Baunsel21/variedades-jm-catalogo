@@ -11,6 +11,13 @@ export function patchPrivateSandboxAdminVariants(source) {
 
   html = replaceExactly(
     html,
+    "function variantKey(color,size){return normalizeVariantText(color)+'||'+normalizeVariantText(size)}",
+    "function variantKey(color,size){const colorKey=normalizeVariantText(color);return (colorKey==='sin color'?'':colorKey)+'||'+normalizeVariantText(size)}",
+    'legacy uncolored canonical key'
+  );
+
+  html = replaceExactly(
+    html,
     "function hiddenAdminVariantsWithData(memory,current){const visible=new Set(parseVariants(current).map(v=>variantKey(v.color,v.size)));return parseVariants(memory).filter(v=>!visible.has(variantKey(v.color,v.size))&&adminVariantHasProtectedData(v))}",
     "function hiddenAdminVariantsWithData(memory,current){const visible=new Set(parseVariants(current).map(v=>variantKey(v.color,v.size))),visibleUncoloredSizes=new Set(parseVariants(current).filter(v=>!String(v.color||'').trim()||normalizeAdminColorName(v.color)==='sin color').map(v=>normalizeVariantText(v.size)));return parseVariants(memory).filter(v=>{const key=variantKey(v.color,v.size),sameUncolored=!String(v.color||'').trim()||normalizeAdminColorName(v.color)==='sin color';return !visible.has(key)&&!(sameUncolored&&visibleUncoloredSizes.has(normalizeVariantText(v.size)))&&adminVariantHasProtectedData(v)})}",
     'legacy uncolored visibility'
