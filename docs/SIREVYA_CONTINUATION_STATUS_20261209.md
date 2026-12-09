@@ -681,3 +681,10 @@ La migración sigue pendiente en el manifiesto y en el repositorio. Como no se a
 **PASS:** `node tests/catalog_price_filter_integration_regression.mjs`, `node tests/catalog_price_filter_module_regression.mjs`, `node tests/catalog_price_filter_regression.mjs`, `node tests/private_sandbox_admin_image_health_status_regression.mjs`, `node tests/admin_catalog_health_module_regression.mjs` y `node tests/admin_catalog_health_integration_regression.mjs`. También pasaron `node --check` en los archivos nuevos/modificados, parsing YAML del workflow y `git diff --check`.
 
 **PASS CI:** El workflow [48307124198](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48307124198), ejecutado sobre `014f590650d6aa2c626ee9b070701b03836c9e58`, terminó SUCCESS en `regressions`, `telegram-scratch` y `wompi-scratch`. #187 sigue OPEN, Draft y CLEAN con ese head. No se llamó a Supabase/R2, no se alteró `admin.html`, `dist/` ni el archivo de revisión sin seguimiento, y no se hizo despliegue o escritura remota.
+
+
+## Verificación final sobre el head de documentación — 9 de diciembre de 2026
+
+**PASS:** El workflow manual [48307460766](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48307460766) terminó SUCCESS sobre `c1f95c3551baecd1b52d0fe54cc95a04a75df116`. Pasaron `regressions`, `telegram-scratch` y `wompi-scratch`.
+
+**PASS:** La consulta final de GitHub confirmó que PR #187 sigue OPEN, Draft y CLEAN, con ese mismo head y tres checks exitosos. El commit `c1f95c3` sólo actualiza este informe respecto al SHA de código ya probado `014f590`; no cambia la aplicación.
