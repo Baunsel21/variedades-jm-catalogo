@@ -15,6 +15,26 @@ on:
       - 'tests/storefront_homepage_focus_options_regression.mjs'
       - 'tests/storefront_homepage_connected_editor_regression.mjs'
       - 'tests/storefront_homepage_presentation_admin_regression.mjs'
+      - 'tests/sandbox_synthetic_qa_build_regression.mjs'
+      - 'tests/sandbox_synthetic_qa_browser.py'
+      - 'tests/sandbox_editorial_design_build_regression.mjs'
+      - 'tests/sandbox_editorial_design_browser.py'
+      - 'tests/storefront_homepage_category_mosaic_regression.mjs'
+      - 'tests/sandbox_catalog_card_visual_regression.mjs'
+      - 'tests/fixtures/sandbox_variant_gallery_synthetic.json'
+      - 'tests/storefront_variant_gallery_synthetic_regression.mjs'
+      - 'tests/sandbox_checkout_policy_footer_regression.mjs'
+      - 'tests/sandbox_checkout_card_browser.py'
+      - 'assets/editorial/*.webp'
+      - 'tests/sandbox_catalog_filter_drawer_separation_regression.mjs'
+      - 'tests/sandbox_detail_variants_gallery_regression.mjs'
+      - 'tests/sandbox_gallery_keyboard_integration_regression.mjs'
+      - 'tests/variant_hex_persistence_roundtrip_mock_regression.mjs'
+      - 'tests/variant_hex_persistence_roundtrip_postgres_regression.mjs'
+      - 'tests/storefront_homepage_runtime_regression.mjs'
+      - 'tests/fixtures/storefront_synthetic_qa_catalog.json'
+      - 'scripts/build_configurable_home_preview.mjs'
+      - 'sirevya-catalog-filter.css'
       - 'tests/fixtures/storefront_homepage_scratch_setup.sql'
       - 'supabase/functions/admin-wompi-transaction-read-sandbox/**'
       - 'tests/wompi_sandbox_transaction_read_edge_regression.mjs'
@@ -110,6 +130,26 @@ on:
       - 'tests/storefront_homepage_focus_options_regression.mjs'
       - 'tests/storefront_homepage_connected_editor_regression.mjs'
       - 'tests/storefront_homepage_presentation_admin_regression.mjs'
+      - 'tests/sandbox_synthetic_qa_build_regression.mjs'
+      - 'tests/sandbox_synthetic_qa_browser.py'
+      - 'tests/sandbox_editorial_design_build_regression.mjs'
+      - 'tests/sandbox_editorial_design_browser.py'
+      - 'tests/storefront_homepage_category_mosaic_regression.mjs'
+      - 'tests/sandbox_catalog_card_visual_regression.mjs'
+      - 'tests/fixtures/sandbox_variant_gallery_synthetic.json'
+      - 'tests/storefront_variant_gallery_synthetic_regression.mjs'
+      - 'tests/sandbox_checkout_policy_footer_regression.mjs'
+      - 'tests/sandbox_checkout_card_browser.py'
+      - 'assets/editorial/*.webp'
+      - 'tests/sandbox_catalog_filter_drawer_separation_regression.mjs'
+      - 'tests/sandbox_detail_variants_gallery_regression.mjs'
+      - 'tests/sandbox_gallery_keyboard_integration_regression.mjs'
+      - 'tests/variant_hex_persistence_roundtrip_mock_regression.mjs'
+      - 'tests/variant_hex_persistence_roundtrip_postgres_regression.mjs'
+      - 'tests/storefront_homepage_runtime_regression.mjs'
+      - 'tests/fixtures/storefront_synthetic_qa_catalog.json'
+      - 'scripts/build_configurable_home_preview.mjs'
+      - 'sirevya-catalog-filter.css'
       - 'tests/fixtures/storefront_homepage_scratch_setup.sql'
       - 'sandbox/**'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
@@ -213,6 +253,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser regression dependencies
+        run: |
+          python -m pip install playwright==1.65.3
+          python -m playwright install --with-deps chromium
       - name: Official storefront product and payment selector regression
         run: node tests/storefront_no_product_favorites_regression.mjs
       - name: Public product reference removal regression
@@ -221,11 +268,44 @@ jobs:
         run: node tests/official_sirevya_finish_regression.mjs
       - name: Catalog without personal Favorites regression
         run: node tests/catalog_favorites_regression.mjs
+      - name: Sandbox product-card visual contract
+        run: node tests/sandbox_catalog_card_visual_regression.mjs
+      - name: Sandbox checkout policy footer regression
+        run: node tests/sandbox_checkout_policy_footer_regression.mjs
+      - name: Synthetic variant stock and cart rejection regression
+        run: node tests/storefront_variant_gallery_synthetic_regression.mjs
       - name: Connected configurable homepage regressions
         run: |
           node tests/storefront_homepage_focus_options_regression.mjs
           node tests/storefront_homepage_connected_editor_regression.mjs
           node tests/storefront_homepage_presentation_admin_regression.mjs
+          node tests/storefront_homepage_runtime_regression.mjs
+          node tests/storefront_homepage_category_mosaic_regression.mjs
+          node tests/sandbox_detail_variants_gallery_regression.mjs
+          node tests/sandbox_catalog_filter_drawer_separation_regression.mjs
+          node tests/sandbox_gallery_keyboard_integration_regression.mjs
+          node tests/variant_hex_persistence_roundtrip_mock_regression.mjs
+      - name: Build isolated Sandbox preview and run synthetic QA
+        run: |
+          git fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
+          node scripts/build_configurable_home_preview.mjs
+          node tests/connected_preview_build_regression.mjs
+          node tests/configurable_home_preview_build_regression.mjs
+          node tests/sandbox_synthetic_qa_build_regression.mjs
+          node tests/sandbox_editorial_design_build_regression.mjs
+      - name: Synthetic QA browser regression
+        run: |
+          python3 -m http.server 4173 --directory dist/configurable-home-preview >/tmp/sirevya-qa-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/sandbox/qa/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4173/sandbox/qa/ >/dev/null
+          python3 tests/sandbox_synthetic_qa_browser.py --base-url http://127.0.0.1:4173
+          python3 tests/sandbox_checkout_card_browser.py --base-url http://127.0.0.1:4173
+          python3 tests/sandbox_editorial_design_browser.py --base-url http://127.0.0.1:4173
       - name: PWA shell, cache and lazy-image regressions
         run: |
           node tests/pwa_shell_regression.mjs
