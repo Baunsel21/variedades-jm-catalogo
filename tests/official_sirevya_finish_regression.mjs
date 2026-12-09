@@ -207,6 +207,18 @@ assert.match(storefrontCss, /html body \.checkoutConfirm \{ min-height:48px!impo
 assert.match(viewRouter, /window\.returnSirevyaHome = goHome/,
   'The primary Sirevya home navigation must remain available after removing the category banner');
 
+
+assert.match(index, /id="detailBuyNow" class="detailBuyNow" type="button" onclick="detailBuyNow\(event\)">Comprar ahora<\/button>/,
+  'Buy now must use the elegant text-only label without the lightning emoji');
+assert.doesNotMatch(index, /⚡|class="checkoutPrivacyNote"/,
+  'The lightning icon and duplicated red checkout privacy paragraph must stay removed');
+assert.match(index, /class="footerPolicyLinks"/,
+  'Privacy, returns and FAQ links must remain available in the site footer');
+assert.match(index, /<button type="button" class="footerPolicyLink" onclick="openPrivacy\(event\)">/,
+  'The privacy policy remains reachable from the footer through the existing modal action');
+assert.match(index, /href="\/politica-privacidad\.html"/,
+  'The footer privacy action retains a route to the standalone privacy policy');
+
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
 
 
