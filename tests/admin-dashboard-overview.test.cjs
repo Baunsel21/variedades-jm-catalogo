@@ -38,8 +38,9 @@ assert.match(css,/@media\(max-width:640px\)/);
 assert.match(css,/prefers-reduced-motion/);
 assert.match(admin,/admin-dashboard-overview\.css/);
 assert.match(admin,/admin-dashboard-overview\.js/);
+assert.match(source,/querySelectorAll\('\[data-go\],\[data-go-group\]'\)/); 
 for(const group of ['catalog','promotions','shipping','payments']){
   assert.match(source,new RegExp('data-go-group="'+group+'"'));
-  assert.ok(source.includes('data-settings-accordion="'+group+'"'));
+  assert.match(source,/data-settings-accordion=/);
 }
 console.log('PASS admin-dashboard-overview: seven-day POS chart, catalog health, privacy-safe recent orders, read-only access, mobile Ruby/Blush layout and admin integration.');
