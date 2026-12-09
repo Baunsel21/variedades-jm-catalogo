@@ -12,6 +12,7 @@ on:
       - sandbox/chatgpt-admin-save-confirmation-20261209
     paths:
       - 'sandbox/**'
+      - 'tests/private_sandbox_admin_variant_reassignment_mock_regression.mjs'
       - 'tests/cart_restore_reconciliation_regression.mjs'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
       - 'supabase/functions/admin-wompi-transaction-read-sandbox/**'
@@ -120,6 +121,7 @@ on:
     branches: [main]
     paths:
       - 'sandbox/**'
+      - 'tests/private_sandbox_admin_variant_reassignment_mock_regression.mjs'
       - 'tests/cart_restore_reconciliation_regression.mjs'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
       - 'supabase/functions/admin-wompi-transaction-read-sandbox/**'
@@ -326,6 +328,7 @@ jobs:
           node tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs
           SIREVYA_VARIANT_ADMIN_PATH=dist/private-sandbox-admin/admin.html node tests/variant_hex_persistence_regression.mjs
           node tests/private_sandbox_admin_variant_safety_regression.mjs
+          node tests/private_sandbox_admin_variant_reassignment_mock_regression.mjs
       - name: Admin asynchronous account-session race regression
         run: node tests/admin_account_uncovered_races_regression.mjs
       - name: Build and verify the commercial Sandbox storefront
