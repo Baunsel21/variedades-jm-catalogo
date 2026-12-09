@@ -24,17 +24,17 @@ const helperEnd = privateAdmin.indexOf('async function registrarVenta(){', helpe
 assert.ok(helperStart >= 0 && helperEnd > helperStart);
 const helpers = privateAdmin.slice(helperStart, helperEnd);
 
-const storage = new Map();
+const storage = Object.create(null);
 let randomCounter = 0;
 function makeContext({ userId = 'admin-user', failStorage = false, uuidAvailable = true } = {}) {
   return vm.createContext({
     adminSessionUserId: userId,
     sessionStorage: {
-      getItem(key) { return storage.get(key) ?? null; },
-      setItem(key, value) { if (failStorage) throw new Error('quota'); storage.set(key, String(value)); },
-      removeItem(key) { if (failStorage) throw new Error('quota'); storage.delete(key); }
+      getItem(key) { return Object.prototype.hasOwnProperty.call(storage, key) ? storage[key] : null; },
+      setItem(key, value) { if (failStorage) throw new Error('quota'); storage[key] = String(value); },
+      removeItem(key) { if (failStorage) throw new Error('quota'); delete storage[key]; }
     },
-    crypto: uuidAvailable ? { randomUUID() { randomCounter += 1; return `123e4567-e89b-42d3-a456-${String(randomCounter).padStart(12,'0')}`; } } : undefined,
+    crypto: uuidAvailable ? { randomUUID() { randomCounter += 1; return '123e4567-e89b-42d3-a456-' + String(randomCounter).padStart(12,'0'); } } : undefined,
     console: { warn() {} }
   });
 }
@@ -50,7 +50,7 @@ const first = makeContext();
 vm.runInContext(helpers, first);
 const requestId = first.getAdminPosSaleRequestId(payload);
 assert.match(requestId, /^[0-9a-f-]{36}$/i);
-assert.equal(JSON.parse(storage.get('sirevya_admin_pos_sale_pending_v1')).requestId, requestId);
+assert.equal(JSON.parse(storage['sirevya_admin_pos_sale_pending_v1']).requestId, requestId);
 
 const afterReload = makeContext();
 vm.runInContext(helpers, afterReload);
@@ -62,7 +62,7 @@ assert.throws(() => afterReload.getAdminPosSaleRequestId({ ...payload, p_quantit
   'a changed sale payload cannot silently get a new key while the prior request is uncertain');
 
 afterReload.clearAdminPosSaleRequestId(requestId);
-assert.equal(storage.has('sirevya_admin_pos_sale_pending_v1'), false,
+assert.equal(Object.prototype.hasOwnProperty.call(storage, 'sirevya_admin_pos_sale_pending_v1'), false,
   'confirmed server success clears only the matching pending request');
 
 const noStorageContext = makeContext({ failStorage: true });
@@ -75,7 +75,7 @@ vm.runInContext(helpers, noCryptoContext);
 assert.throws(() => noCryptoContext.getAdminPosSaleRequestId(payload), /generador seguro de identificadores/,
   'the sale fails closed if secure UUID generation is unavailable');
 
-storage.clear();
+for (const key of Object.keys(storage)) delete storage[key];
 const otherUser = makeContext({ userId: 'different-admin' });
 vm.runInContext(helpers, otherUser);
 const otherId = otherUser.getAdminPosSaleRequestId(payload);
