@@ -83,4 +83,9 @@ for (const token of ['--primary: #7b1730', '.navbtn.active', '.primary {', '.log
   assert.ok(adminCss.includes(token), 'Admin theme must include ' + token);
 }
 
+assert.ok(!storefrontCss.includes('#b99162'), 'Storefront must not retain the former brown/gold accent');
+assert.match(storefrontCss, /--gold:\s*var\(--sirevya-ruby\)/, 'Legacy gold token must resolve to the ruby brand accent');
+assert.match(storefrontCss, /\.benefitIcon,\s*\.footerFeatureIcon/, 'Decorative emoji icons must not clutter storefront benefits/footer');
+assert.ok(!adminCss.includes('#e6c985') && !adminCss.includes('#fff9e9') && !adminCss.includes('#785a20'), 'Admin validation warnings must not use yellow-brown styling');
+
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
