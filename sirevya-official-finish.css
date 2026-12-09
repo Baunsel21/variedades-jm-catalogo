@@ -729,7 +729,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible { 
   --sirevya-accent-soft: #fff1f4;
   --sirevya-content-width: 1240px;
   --sirevya-content-gutter: 22px;
-  --gold: var(--sirevya-ruby);
+  --gold: var(--sirevya-ruby) !important;
 }
 .brandName:after,
 .productsHeading .star,
