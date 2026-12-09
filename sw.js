@@ -1,6 +1,7 @@
 'use strict';
 
-const CACHE_NAME = 'sirevya-shell-v1';
+// Bump this version whenever a cached shell asset (especially the PWA manifest) changes.
+const CACHE_NAME = 'sirevya-shell-v2';
 const CACHE_PREFIX = 'sirevya-shell-';
 const SHELL_URLS = [
   '/offline.html',
