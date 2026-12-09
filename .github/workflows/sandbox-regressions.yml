@@ -205,6 +205,8 @@ jobs:
         run: node tests/storefront_no_product_favorites_regression.mjs
       - name: Public product reference removal regression
         run: node tests/catalog_product_reference_regression.mjs
+      - name: Official Sirevya visual finish and full-screen cart regression
+        run: node tests/official_sirevya_finish_regression.mjs
       - name: Catalog without personal Favorites regression
         run: node tests/catalog_favorites_regression.mjs
       - name: PWA shell, cache and lazy-image regressions
