@@ -721,12 +721,16 @@ La consulta posterior confirmó PR [#187](https://github.com/Baunsel21/variedade
 La persistencia CRUD autenticada de Sandbox, las cargas R2 desde Android, PSE bancario y Telegram real siguen bloqueadas por sesión, dispositivo o destino de prueba. Estas correcciones son validaciones locales y de CI; no se hicieron escrituras en Supabase/R2, pagos ni envíos externos.
 
 
-## Aumento de cantidad en líneas sin stock — 9 de diciembre de 2026
+## Límites de stock y botones del carrito Sandbox — 9 de diciembre de 2026
 
-**IMPLEMENTADA Y PROBADA:** Se corrigió en `sandbox/index.html` el caso preexistente en que aumentar un producto restaurado con `max=0` podía dejar su cantidad en cero y borrar la línea. El aumento ahora se rechaza antes de invalidar una referencia Wompi o cotización de cupón y antes de guardar. El control de decremento sigue permitiendo quitar la línea; los incrementos con stock positivo se mantienen limitados por `max`. El storefront raíz no fue modificado.
+**IMPLEMENTADA:** Se corrigió el caso preexistente en que aumentar un producto restaurado con `max=0` podía dejar su cantidad en cero y borrar la línea. El aumento se bloquea antes de invalidar la referencia Wompi, la cotización de cupón o guardar el carrito. El decremento sigue permitiendo retirar el artículo agotado. El storefront raíz no fue modificado.
 
-**IMPLEMENTADA Y PROBADA:** `tests/cart_restore_reconciliation_regression.mjs` conserva sus escenarios previos sobre la raíz y extrae `changeCart()` exclusivamente de Sandbox para comprobar `max=0`, ausencia de escrituras y efectos laterales, decremento/eliminación y límite de stock. El workflow `homepage-admin-layout-preview-check.yml` ejecuta esta regresión.
+**IMPLEMENTADA:** `changeCart()` ahora trata un incremento al máximo positivo como no-op, sin invalidar referencias ni reescribir un carrito sin cambios. `addToCart()` también detiene un incremento en el límite, evita render/escritura y no emite un segundo mensaje de éxito. Las cantidades restauradas mayores que el stock se conservan hasta que el cliente las ajuste.
 
-**PASS local:** `node tests/cart_restore_reconciliation_regression.mjs`, `node --check tests/cart_restore_reconciliation_regression.mjs`, `git diff --check` y parseo YAML del workflow actualizado.
+**PASS local:** `node tests/cart_restore_reconciliation_regression.mjs`, `node --check tests/cart_restore_reconciliation_regression.mjs`, `git diff --check` y parseo PyYAML de los dos workflows modificados. La regresión invoca las funciones reales extraídas del HTML mediante VM y usa stubs para DOM y persistencia; verifica `max=0`, conservación de referencias, retiro, tope positivo, incremento normal y ausencia de escritura/render/toast de éxito cuando no hay cambio. No es una prueba E2E de navegador.
 
-**PENDIENTE:** Confirmar el workflow de GitHub en el nuevo SHA después de enviar el commit a la rama de #187. No se reconstruyó `dist/`, no se alteraron datos remotos ni Producción y no se desplegó.
+**PASS CI:** El workflow [48315073803](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48315073803) terminó SUCCESS en el SHA `478ecfe1450546556b410388bbb34e9d97eb0e58`. El log confirma el paso `Cart restore reconciliation and quantity controls`; también pasaron `wompi-scratch` y `telegram-scratch`.
+
+**PASS PR:** En ese SHA, #187 seguía OPEN, Draft y mergeable, con tres checks exitosos. El test se añadió al workflow activo `sandbox-regressions.yml`; el workflow de portada no tenía un filtro de base que incluyera esta PR.
+
+**PENDIENTE:** No se probó el carrito en navegador con catálogo comercial ni se ejecutó checkout/pago real. No se reconstruyó `dist/`, no se alteraron datos remotos o Producción, y no se desplegó. `dist/` y `PR177-private-sandbox-editor-review.md` siguen fuera de seguimiento y sin cambios.
