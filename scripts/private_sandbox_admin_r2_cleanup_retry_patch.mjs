@@ -66,8 +66,13 @@ async function retryPendingR2ProductCleanups(isCurrent = () => true) {
       const result = await deleteProductImagesFromR2(row.productId, isCurrent);
       if (!isCurrent()) return false;
       if (result?.ok === true && (!Array.isArray(result.pending) || result.pending.length === 0)) {
-        removePendingR2ProductCleanup(row.productId);
-        completed += 1;
+        const removed = removePendingR2ProductCleanup(row.productId);
+        if (removed) {
+          completed += 1;
+        } else {
+          waiting += 1;
+          console.warn('R2 confirmó la limpieza, pero no se pudo retirar la tarea local de reintento; se conserva para otra sesión:', row.productId);
+        }
       } else {
         updatePendingR2ProductCleanup(row.productId, result?.pending?.[0]?.error || 'R2 no confirmó la limpieza completa');
         waiting += 1;
