@@ -1852,8 +1852,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
       <div class="shippingBox"><div class="shippingLine"><span>🚚 Envío</span><span id="shippingValue">Selecciona una ciudad</span></div><div id="shippingNote" class="shippingSmall">La tarifa se confirma al verificar la configuración vigente.</div></div>
       <label>Forma de pago</label>
       <div class="paymentOptions">
-        <label class="paymentOption onlinePaymentOption"><input type="radio" name="paymentMethod" value="PSE" checked> 🏦 <span><b>Pago en línea · PSE o Nequi</b><small>Continuar a Wompi para elegir el medio disponible.</small></span></label>
-        <label class="paymentOption onlinePaymentOption"><input type="radio" name="paymentMethod" value="Tarjeta"> 💳 <span><b>Tarjeta, Bancolombia y otros medios</b><small>Pago seguro mediante Wompi; allí confirmas el medio.</small></span></label>
+        <label class="paymentOption onlinePaymentOption"><input type="radio" name="paymentMethod" value="Wompi" checked> <span><b>Pago en línea con Wompi</b><small>Elige en Wompi tarjeta, PSE, Nequi, Bancolombia y los medios habilitados.</small></span></label>
         <label class="paymentOption paymentContraEntrega"><input type="radio" name="paymentMethod" value="Contra entrega" disabled> 💵 <span><b>Pago contra entrega</b><small id="contraEntregaNote">Disponible según las ciudades habilitadas por la tienda.</small></span></label>
       </div>
       <div class="checkoutCouponTriggerWrap" id="checkoutCouponTriggerWrap" hidden><button id="checkoutCouponToggle" class="checkoutCouponTrigger" type="button" aria-expanded="false" aria-controls="checkoutCouponBox" onclick="toggleCheckoutCouponPanel()" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3.4 13.4V4h9.4l7.8 7.8a1.2 1.2 0 0 1 0 1.6Z"/><circle cx="7.5" cy="7.5" r="1.1"/></svg><span>Agregar descuento</span></button></div>
@@ -5151,8 +5150,8 @@ function syncPaymentOptions(){
  // fall back to the original checkout default (PSE).
  const selected=radios.find(r=>r.checked&&!r.disabled&&!r.closest('.paymentOption')?.hidden);
  if(!selected){
-  const pse=document.querySelector('input[name="paymentMethod"][value="PSE"]');
-  if(pse)pse.checked=true;
+  const wompi=document.querySelector('input[name="paymentMethod"][value="Wompi"]');
+  if(wompi)wompi.checked=true;
  }
 }
 function updateContraEntregaAvailability(city){
