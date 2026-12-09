@@ -32,6 +32,14 @@ const sandboxKey = sandboxStorefront.match(/const SUPABASE_KEY="(sb_publishable_
 const workerUrl = sandboxStorefront.match(/const IMAGE_WORKER_URL="(https:\/\/[^\"]+)";/)?.[1];
 assert.ok(sandboxKey && workerUrl, 'the public Supabase Sandbox key and Sandbox image worker must exist in the storefront source');
 
+assert.match(privateAdmin, /ADMIN_POS_SALE_PENDING_KEY/,
+  'the generated private POS form must persist an idempotency key for uncertain sales');
+assert.match(privateAdmin, /p_request_id:requestId/,
+  'the generated private POS form must send the saved request key to the secure inventory-sale RPC');
+assert.match(privateAdmin, /if\(adminPosSaleSubmitting\)return false/,
+  'the generated private POS handler must block a concurrent second submit');
+assert.doesNotMatch(originalAdmin, /p_request_id:requestId/,
+  'POS idempotency enhancement must remain in the generated private copy, not the tracked root admin');
 assert.match(privateAdmin, /name="sirevya-environment" content="sandbox"/);
 assert.match(privateAdmin, /name="robots" content="noindex,nofollow"/);
 assert.match(privateAdmin, /const SUPABASE_URL="https:\/\/xfrxvpzmderenmudegqt\.supabase\.co"/);
