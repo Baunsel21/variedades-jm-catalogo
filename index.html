@@ -4532,6 +4532,25 @@ function toggleFilterPanel(force){
  const trigger=$('catalogFilterToggle');
  if(trigger)trigger.setAttribute('aria-expanded',String(open));
 }
+function closeCatalogFilterPanelOnEscape(event){
+ if(event.key!=='Escape')return;
+ const panel=$('filterPanel');
+ if(!panel||panel.hidden)return;
+ event.preventDefault();
+ event.stopPropagation();
+ toggleFilterPanel(false);
+ $('catalogFilterToggle')?.focus({preventScroll:true});
+}
+function closeCatalogFilterPanelOutside(event){
+ const panel=$('filterPanel'),trigger=$('catalogFilterToggle');
+ if(!panel||panel.hidden)return;
+ const target=event.target;
+ if(panel.contains(target)||trigger?.contains(target))return;
+ toggleFilterPanel(false);
+}
+document.addEventListener('keydown',closeCatalogFilterPanelOnEscape);
+document.addEventListener('click',closeCatalogFilterPanelOutside);
+
 function applyFilterCategory(value){
  toggleFilterPanel(false);
  selectCategory(value||'');
