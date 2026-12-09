@@ -12,7 +12,9 @@
     invalid_price: { label: 'Precio por revisar', severity: 'error' },
     missing_category: { label: 'Categoría pendiente', severity: 'warning' },
     missing_image: { label: 'Fotografía principal pendiente', severity: 'warning' },
-    invalid_image: { label: 'URL de imagen inválida o insegura', severity: 'error' }
+    invalid_image: { label: 'URL de imagen inválida o insegura', severity: 'error' },
+    invalid_variant_hex: { label: 'Color de variante con HEX inválido', severity: 'error' },
+    duplicate_variant: { label: 'Combinación de color y talla duplicada', severity: 'error' }
   });
 
   function cleanText(value) {
@@ -140,6 +142,36 @@
     return [...new Set(values)];
   }
 
+  function normalizeVariantKeyPart(value) {
+    const text = cleanText(value);
+    const normalized = typeof text.normalize === 'function'
+      ? text.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      : text;
+    const lower = normalized.toLocaleLowerCase('es-CO');
+    return lower === 'sin color' ? '' : lower;
+  }
+
+  function inspectVariantIntegrity(product) {
+    const variants = Array.isArray(product?.variants) ? product.variants : [];
+    const seen = new Set();
+    let duplicate = false;
+    let invalidHex = false;
+    for (const variant of variants) {
+      if (!variant || typeof variant !== 'object') continue;
+      const color = normalizeVariantKeyPart(variant.color ?? variant.color_name);
+      const size = normalizeVariantKeyPart(variant.size ?? variant.talla);
+      const key = color + '||' + size;
+      if (seen.has(key)) duplicate = true;
+      else seen.add(key);
+      const rawHex = variant.color_hex ?? variant.hex_color ?? variant.colorHex;
+      if (rawHex !== undefined && rawHex !== null && cleanText(rawHex)
+          && !/^#[0-9a-f]{6}$/i.test(String(rawHex).trim())) {
+        invalidHex = true;
+      }
+    }
+    return { duplicate, invalidHex };
+  }
+
   function parseSafeInteger(value, minimum = 0) {
     let numeric;
     if (typeof value === 'number') numeric = value;
@@ -243,6 +275,9 @@
         codeGroups.get(codeKey).push({ product, index });
       }
       if (price === null) addIssue(product, 'invalid_price', index);
+      const variantIntegrity = inspectVariantIntegrity(product);
+      if (variantIntegrity.invalidHex) addIssue(product, 'invalid_variant_hex', index);
+      if (variantIntegrity.duplicate) addIssue(product, 'duplicate_variant', index);
       if (category === null || category === undefined || cleanText(category) === '') {
         addIssue(product, 'missing_category', index);
       }
