@@ -19,16 +19,63 @@
     return String(value ?? '').replace(/\s+/g, ' ').trim();
   }
 
+  function decodeBase64Prefix(payload, maxBytes = 64) {
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    const bytes = [];
+    let buffer = 0;
+    let bits = 0;
+    for (let index = 0; index < payload.length && bytes.length < maxBytes; index += 1) {
+      const char = payload[index];
+      if (char === '=') break;
+      const value = alphabet.indexOf(char);
+      if (value < 0) return [];
+      buffer = (buffer << 6) | value;
+      bits += 6;
+      if (bits >= 8) {
+        bits -= 8;
+        bytes.push((buffer >> bits) & 0xff);
+        buffer &= (1 << bits) - 1;
+      }
+    }
+    return bytes;
+  }
+
+  function hasRasterSignature(mime, bytes) {
+    const ascii = values => String.fromCharCode(...values);
+    if (mime === 'image/png') {
+      return bytes.length >= 8
+        && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+          .every((value, index) => bytes[index] === value);
+    }
+    if (mime === 'image/jpeg') {
+      return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    }
+    if (mime === 'image/webp') {
+      return bytes.length >= 12 && ascii(bytes.slice(0, 4)) === 'RIFF'
+        && ascii(bytes.slice(8, 12)) === 'WEBP';
+    }
+    if (mime === 'image/gif') {
+      return bytes.length >= 6 && ['GIF87a', 'GIF89a'].includes(ascii(bytes.slice(0, 6)));
+    }
+    if (mime === 'image/avif') {
+      if (bytes.length < 12 || ascii(bytes.slice(4, 8)) !== 'ftyp') return false;
+      const brands = ascii(bytes.slice(8));
+      return brands.includes('avif') || brands.includes('avis');
+    }
+    return false;
+  }
+
   function isUnsafeImageReference(value) {
     const text = String(value ?? '').trim();
     if (!text || /[\s\\\u0000-\u001f\u007f]/.test(text)) return true;
     if (/^data:/i.test(text)) {
-      const match = /^data:image\/(?:png|jpeg|webp|avif|gif);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(text);
+      const match = /^data:(image\/(?:png|jpeg|webp|avif|gif));base64,([A-Za-z0-9+/]+={0,2})$/i.exec(text);
       if (!match) return true;
-      const payload = match[1];
+      const payload = match[2];
       const padding = (payload.match(/=+$/) || [''])[0].length;
       const unpaddedLength = payload.length - padding;
-      return padding > 2 || (padding > 0 && payload.length % 4 !== 0) || unpaddedLength % 4 === 1;
+      if (padding > 2 || (padding > 0 && payload.length % 4 !== 0) || unpaddedLength % 4 === 1) return true;
+      return !hasRasterSignature(match[1].toLowerCase(), decodeBase64Prefix(payload));
     }
     if (/^https:/i.test(text)) {
       try {
