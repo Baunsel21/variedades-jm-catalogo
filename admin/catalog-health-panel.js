@@ -140,6 +140,14 @@
     return [...new Set(values)];
   }
 
+  function parseSafeInteger(value, minimum = 0) {
+    let numeric;
+    if (typeof value === 'number') numeric = value;
+    else if (typeof value === 'string' && /^\\d+$/.test(value.trim())) numeric = Number(value.trim());
+    else return null;
+    return Number.isSafeInteger(numeric) && numeric >= minimum ? numeric : null;
+  }
+
   function defaultStock(product) {
     if (product?.stock_metadata_available === true) {
       return product.stock_reliable === true
@@ -151,16 +159,15 @@
     if (Array.isArray(product?.variants) && product.variants.length) {
       let total = 0;
       for (const variant of product.variants) {
-        const value = Number(variant?.stock);
-        if (!Number.isSafeInteger(value) || value < 0) return null;
+        const value = parseSafeInteger(variant?.stock);
+        if (value === null) return null;
         total += value;
         if (!Number.isSafeInteger(total)) return null;
       }
       return total;
     }
     if (product?.quantity === null || product?.quantity === undefined || product?.quantity === '') return null;
-    const quantity = Number(product.quantity);
-    return Number.isSafeInteger(quantity) && quantity >= 0 ? quantity : null;
+    return parseSafeInteger(product.quantity);
   }
 
   function analyze(products, adapters = {}) {
@@ -217,9 +224,7 @@
       const code = cleanText(safeRead(getCode, product));
       const codeKey = code.toLocaleUpperCase('es-CO');
       const rawPrice = safeRead(getPrice, product);
-      const price = rawPrice === null || rawPrice === undefined || rawPrice === ''
-        ? NaN
-        : Number(rawPrice);
+      const price = parseSafeInteger(rawPrice, 1);
       const category = safeRead(getCategory, product);
       let imageUrls = [];
       try {
@@ -237,7 +242,7 @@
         if (!codeGroups.has(codeKey)) codeGroups.set(codeKey, []);
         codeGroups.get(codeKey).push({ product, index });
       }
-      if (!Number.isSafeInteger(price) || price <= 0) addIssue(product, 'invalid_price', index);
+      if (price === null) addIssue(product, 'invalid_price', index);
       if (category === null || category === undefined || cleanText(category) === '') {
         addIssue(product, 'missing_category', index);
       }
@@ -249,7 +254,7 @@
         const rawStock = safeRead(getStock, product);
         stock = rawStock === null || rawStock === undefined || rawStock === ''
           ? null
-          : Number(rawStock);
+          : parseSafeInteger(rawStock);
       } catch (_) {
         stock = null;
       }
