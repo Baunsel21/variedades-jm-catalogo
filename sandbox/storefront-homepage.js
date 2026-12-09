@@ -241,11 +241,12 @@
       && typeof window.matchMedia === 'function'
       && window.matchMedia('(max-width: 760px)').matches;
     const poster = isMobileViewport ? mobileImage || desktopImage : desktopImage || mobileImage;
+    const imageFallback = desktopImage || mobileImage;
     const videoType = /\.webm$/i.test(new URL(videoUrl || 'https://invalid.example/video.mp4').pathname) ? 'video/webm' : 'video/mp4';
     const picture = videoUrl
       ? `<video class="homepage-slide-video" data-homepage-video="true" muted loop playsinline preload="none"${poster ? ` poster="${html(poster)}"` : ''} aria-hidden="true"><source src="${html(videoUrl)}" type="${videoType}"></video>`
-      : desktopImage
-      ? `<picture>${mobileImage && mobileImage !== desktopImage ? `<source media="(max-width: 760px)" srcset="${html(mobileImage)}">` : ''}<img class="homepage-slide-image" data-homepage-fallback="hero" src="${html(desktopImage)}" alt="${html(alt)}" loading="${loading}" decoding="async"${priority}></picture>`
+      : imageFallback
+      ? `<picture>${desktopImage && mobileImage && mobileImage !== desktopImage ? `<source media="(max-width: 760px)" srcset="${html(mobileImage)}">` : ''}<img class="homepage-slide-image" data-homepage-fallback="hero" src="${html(imageFallback)}" alt="${html(alt)}" loading="${loading}" decoding="async"${priority}></picture>`
       : '';
     const action = bannerActionMarkup(banner);
     return `<article class="homepage-slide${index === 0 ? ' is-active' : ''}" data-home-slide="${index}" role="group" aria-roledescription="slide" aria-label="${index + 1} de ${count}" aria-hidden="${index === 0 ? 'false' : 'true'}"${index === 0 ? '' : ' hidden'}>${picture}<div class="homepage-slide-shade" aria-hidden="true"></div><div class="homepage-slide-copy">${title ? `<h2>${html(title)}</h2>` : ''}${subtitle ? `<p>${html(subtitle)}</p>` : ''}${action}</div></article>`;
