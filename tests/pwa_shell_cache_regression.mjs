@@ -91,4 +91,28 @@ handleFetch({
 assert.equal(checkoutIntercepted, false,
   'Unknown or payment navigation routes must not be intercepted by the shell worker');
 
+let externalIntercepted = false;
+handleFetch({
+  request: { method: 'GET', mode: 'navigate', url: 'https://payments.example.test/checkout' },
+  respondWith() { externalIntercepted = true; },
+});
+assert.equal(externalIntercepted, false,
+  'Cross-origin payment navigation must never be intercepted');
+
+let postIntercepted = false;
+handleFetch({
+  request: { method: 'POST', mode: 'navigate', url: 'https://sirevya.com.co/checkout' },
+  respondWith() { postIntercepted = true; },
+});
+assert.equal(postIntercepted, false,
+  'Non-GET checkout submissions must never be intercepted');
+
+let queryManifestIntercepted = false;
+handleFetch({
+  request: { method: 'GET', mode: 'cors', url: 'https://sirevya.com.co/manifest.webmanifest?v=2' },
+  respondWith() { queryManifestIntercepted = true; },
+});
+assert.equal(queryManifestIntercepted, false,
+  'Versioned manifest requests with query parameters must use the network rather than stale shell cache');
+
 console.log('pwa_shell_cache_regression: PASS (cache version refresh, new manifest shell, stale cache cleanup, network-first storefront navigation, no checkout interception).');
