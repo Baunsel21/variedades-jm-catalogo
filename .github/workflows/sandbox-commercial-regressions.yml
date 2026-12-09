@@ -188,7 +188,6 @@ jobs:
         run: bash tests/run_financial_costs_supplier_scratch.sh
       - name: Build and verify private Sandbox admin bundle and variant persistence
         run: |
-          node scripts/build_private_sandbox_admin.mjs
           node tests/private_sandbox_admin_integration_regression.mjs
           SIREVYA_VARIANT_ADMIN_PATH=dist/private-sandbox-admin/admin.html node tests/variant_hex_persistence_regression.mjs
           node tests/private_sandbox_admin_variant_safety_regression.mjs
