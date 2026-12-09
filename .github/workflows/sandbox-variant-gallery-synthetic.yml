@@ -9,6 +9,14 @@ on:
       - 'tests/storefront_variant_gallery_synthetic_regression.mjs'
       - '.github/workflows/sandbox-variant-gallery-synthetic.yml'
 
+  push:
+    branches: [assist/sirevya-variant-gallery-regression-20261209]
+    paths:
+      - 'sandbox/index.html'
+      - 'tests/fixtures/sandbox_variant_gallery_synthetic.json'
+      - 'tests/storefront_variant_gallery_synthetic_regression.mjs'
+      - '.github/workflows/sandbox-variant-gallery-synthetic.yml'
+
 permissions:
   contents: read
 
