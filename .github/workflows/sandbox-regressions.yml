@@ -326,6 +326,8 @@ jobs:
           node tests/private_sandbox_admin_save_confirmation_behavior_regression.mjs
           SIREVYA_VARIANT_ADMIN_PATH=dist/private-sandbox-admin/admin.html node tests/variant_hex_persistence_regression.mjs
           node tests/private_sandbox_admin_variant_safety_regression.mjs
+      - name: Admin asynchronous account-session race regression
+        run: node tests/admin_account_uncovered_races_regression.mjs
       - name: Build and verify the commercial Sandbox storefront
         env:
           SIREVYA_COMMERCE_PREVIEW_ORIGIN: https://4178-ci-sirevya.us5.manus.computer
