@@ -23,18 +23,20 @@
 
 ## Validation performed in this branch
 
-- PR #206 is temporarily targeted at PR #187's base branch to exercise the complete Sandbox regression workflow against the combined PR #187 + visible-completion tree. It must be retargeted to PR #187's head after CI finishes; it is not to be merged into the base branch.
+- PR #206 was temporarily targeted at PR #187's base branch to exercise the complete Sandbox regression workflow against the combined tree, then retargeted to PR #187's current head. It remains Draft and is mergeable; do not merge until the isolated preview is deployed and visually verified.
 
 - JavaScript syntax parse: PASS for modified homepage/admin scripts and updated regression tests.
 - Inline JavaScript syntax parse: PASS for both `index.html` and `sandbox/index.html` (JSON-LD excluded).
 - CSS brace balance: PASS for all modified finish/theme stylesheets.
 - Static acceptance checks: PASS for absence of customer favorites controls and hidden/inactive legacy RPC row.
-- Full Node regression suite and browser E2E: NOT YET RUN in this branch.
-- GitHub Actions isolated preview build run `48361410869`: SUCCESS for build, preview safety/completeness, COP price-filter integration, and the three Favorites-removal regressions. Artifact `sirevya-sandbox-preview-site` was uploaded (7-day retention).
+- Full Sandbox regression workflow: PASS in GitHub Actions run `48363778377`, including the regressions, Wompi PostgreSQL scratch, and Telegram scratch jobs.
+- Isolated preview build workflow: PASS in run `48363778137`; artifact `sirevya-sandbox-preview-site` uploaded.
+- Browser E2E on the deployed preview: NOT YET RUN; the deploy job remains skipped until a manual `workflow_dispatch`.
+- GitHub Actions isolated preview build run `48363778137`: SUCCESS for build, preview safety/completeness, COP price-filter integration, and the three Favorites-removal regressions. Artifact `sirevya-sandbox-preview-site` was uploaded (7-day retention).
 
 ## Sandbox preview
 
-- The isolated preview workflow includes this branch for build/artifact generation. The successful artifact run is [48361410869](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48361410869).
+- The isolated preview workflow includes this branch for build/artifact generation. The successful artifact run is [48363778137](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48363778137).
 - It runs the preview safety/build checks and the three favorites-removal regressions before uploading the artifact.
 - Deployment is manual via `workflow_dispatch`, gated to the dedicated Cloudflare Pages project `sirevya-sandbox-preview` and the environment secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 - The deploy job was skipped on the `push` event. This environment cannot dispatch a GitHub Actions workflow directly; an authorized maintainer must run `workflow_dispatch` on this branch. Do not claim a live preview URL until that deploy job succeeds and the resulting URL is verified.
