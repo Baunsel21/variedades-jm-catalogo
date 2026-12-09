@@ -40,10 +40,10 @@ assert.match(homepage,/@media\\s*\\(max-width:\\s*760px\\)[\\s\\S]*?--home-mobil
 const cartSection=finish.slice(finish.indexOf('#cartBar {'),finish.indexOf('/* Checkout:'));
 assert.match(cartSection,/display:\\s*flex/);
 assert.match(cartSection,/overflow-y:\\s*auto/);
-assert.match(cartSection,/env\\(safe-area-inset-bottom/);
+assert.ok(cartSection.includes('env(safe-area-inset-bottom'), 'cart respects the bottom device safe area');
 
 const checkoutSection=finish.slice(finish.indexOf('/* Checkout:'),finish.indexOf('/* Confirmation'));
-assert.match(checkoutSection,/max-height:\\s*calc\\(100dvh/);
-assert.match(checkoutSection,/overflow-y:\\s*auto/);
+assert.ok(checkoutSection.includes('max-height: calc(100dvh'), 'checkout stays inside the visible viewport');
+assert.ok(checkoutSection.includes('overflow-y: auto'), 'checkout content scrolls internally');
 
 console.log('PASS sandbox_experience_finish_regression: safe-area full-screen cart, independent cart scrolling, viewport-safe checkout, readable validation, consistent finish tokens, accessibility, and homepage CSS precedence for the configurable category mosaic.');
