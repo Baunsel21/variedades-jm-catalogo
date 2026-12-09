@@ -5,6 +5,7 @@ import vm from 'node:vm';
 const manifest = JSON.parse(await readFile(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
 const workerSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 const offlineHtml = await readFile(new URL('../offline.html', import.meta.url), 'utf8');
+const homepageHero = await readFile(new URL('../assets/sirevya-home-hero.webp', import.meta.url));
 const storefrontHtml = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 assert.equal(manifest.id, '/');
@@ -23,6 +24,8 @@ for (const icon of manifest.icons) {
   assert.equal(image.readUInt32BE(20), size);
 }
 
+assert.equal(homepageHero.subarray(0, 4).toString('ascii'), 'RIFF');
+assert.equal(homepageHero.subarray(8, 12).toString('ascii'), 'WEBP');
 assert.match(storefrontHtml, /<meta name="theme-color" content="#7b1730">/);
 assert.match(storefrontHtml, /<link rel="manifest" href="\/manifest\.webmanifest">/);
 assert.match(storefrontHtml, /navigator\.serviceWorker\.register\('\/sw\.js', \{ scope: '\/' \}\)/);
@@ -48,6 +51,7 @@ const cache = {
     matchedRequests.push(request);
     if (request === '/offline.html') return 'offline-shell';
     if (typeof request === 'object' && request.url.endsWith('/assets/pwa/icon-192.png')) return 'cached-icon';
+    if (typeof request === 'object' && request.url.endsWith('/assets/sirevya-home-hero.webp')) return 'cached-home-hero';
     return null;
   },
 };
@@ -87,14 +91,14 @@ assert.equal(typeof handlers.fetch, 'function');
 let installWork;
 handlers.install({ waitUntil(promise) { installWork = promise; } });
 await installWork;
-assert.deepEqual(precached, ['/offline.html', '/manifest.webmanifest', '/assets/pwa/icon-192.png', '/assets/pwa/icon-512.png']);
-assert.deepEqual(openedCaches, ['sirevya-shell-v2']);
+assert.deepEqual(precached, ['/offline.html', '/manifest.webmanifest', '/assets/pwa/icon-192.png', '/assets/pwa/icon-512.png', '/assets/sirevya-home-hero.webp']);
+assert.deepEqual(openedCaches, ['sirevya-shell-v3']);
 assert.equal(skippedWaiting, true);
 
 let activateWork;
 handlers.activate({ waitUntil(promise) { activateWork = promise; } });
 await activateWork;
-assert.deepEqual(deletedCaches, ['sirevya-shell-v1']);
+assert.deepEqual(deletedCaches, ['sirevya-shell-v1', 'sirevya-shell-v2']);
 assert.equal(claimedClients, true);
 
 async function dispatchFetch(request) {
@@ -107,6 +111,10 @@ const cachedIcon = await dispatchFetch({
   method: 'GET', mode: 'cors', url: 'https://sirevya.test/assets/pwa/icon-192.png',
 });
 assert.equal(cachedIcon, 'cached-icon');
+const cachedHomeHero = await dispatchFetch({
+  method: 'GET', mode: 'cors', url: 'https://sirevya.test/assets/sirevya-home-hero.webp',
+});
+assert.equal(cachedHomeHero, 'cached-home-hero');
 assert.equal(networkFetches, 0);
 assert.deepEqual(globalMatchedRequests, [], 'shell assets must be read from the versioned cache, not unrelated caches');
 
@@ -246,4 +254,4 @@ assert.equal(await simulateControllerChanges({ initiallyControlled: true, checko
 assert.equal(await simulateControllerChanges({ initiallyControlled: true, orderSuccessOpen: true }), 1);
 assert.equal(await simulateControllerChanges({ initiallyControlled: true, initiallyHidden: true }), 1);
 
-console.log('pwa_shell_regression: OK (iconos cuadrados; solo shell estático en caché; navegación viva network-first; catálogo, APIs y mutaciones sin caché)');
+console.log('pwa_shell_regression: OK (iconos y hero originales en caché; solo shell estático en caché; navegación viva network-first; catálogo, APIs y mutaciones sin caché)');

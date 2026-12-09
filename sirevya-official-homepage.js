@@ -65,34 +65,41 @@
     const copy = make('div', 'sirevya-home-copy');
     copy.appendChild(make('p', 'sirevya-home-kicker', 'SIREVYA · MODA FEMENINA'));
     const heading = make('h2', 'sirevya-home-title');
-    heading.appendChild(document.createTextNode('Tu estilo, '));
-    const emphasis = make('em', '', 'en cada detalle.');
+    heading.appendChild(document.createTextNode('Siéntete '));
+    const emphasis = make('em', '', 'increíble.');
     heading.appendChild(emphasis);
     copy.appendChild(heading);
     copy.appendChild(make('p', 'sirevya-home-description',
-      'Explora el catálogo, descubre prendas y elige las combinaciones que mejor expresan tu estilo.'));
+      'Corsets, bodys, conjuntos y lencería para realzar tu estilo.'));
     const actions = make('div', 'sirevya-home-actions');
-    const primary = make('a', 'sirevya-home-cta', 'Explorar catálogo');
-    primary.href = '#catalogo';
+    const primary = make('a', 'sirevya-home-cta', 'Explora categorías');
+    primary.href = '#sirevyaCategoryShowcase';
     primary.addEventListener('click', function (event) {
-      event.preventDefault();
-      scrollToCatalog();
-    });
-    actions.appendChild(primary);
-    const secondary = make('a', 'sirevya-home-cta sirevya-home-cta--secondary', 'Ver categorías');
-    secondary.href = '#sirevyaCategoryShowcase';
-    secondary.addEventListener('click', function (event) {
       event.preventDefault();
       document.getElementById('sirevyaCategoryShowcase')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-    actions.appendChild(secondary);
+    actions.appendChild(primary);
     copy.appendChild(actions);
     hero.appendChild(copy);
 
     const visuals = make('div', 'sirevya-home-visuals');
-    addProductTile(visuals, candidates[0], 'sirevya-home-product--main');
-    if (candidates[1]) addProductTile(visuals, candidates[1], 'sirevya-home-product--side');
-    if (candidates[2]) addProductTile(visuals, candidates[2], 'sirevya-home-product--side');
+    const cover = make('div', 'sirevya-home-cover-art');
+    const coverImage = make('img');
+    coverImage.className = 'sirevya-home-cover-image';
+    coverImage.src = '/assets/sirevya-home-hero.webp';
+    coverImage.alt = 'Colección Sirevya Sirevya — corset vino sobre fondo rosa';
+    coverImage.loading = 'eager';
+    coverImage.decoding = 'async';
+    coverImage.addEventListener('error', function () {
+      if (coverImage.dataset.catalogFallbackApplied !== 'true' && candidates[0]?.image) {
+        coverImage.dataset.catalogFallbackApplied = 'true';
+        coverImage.src = candidates[0].image;
+        return;
+      }
+      cover.hidden = true;
+    });
+    cover.appendChild(coverImage);
+    visuals.appendChild(cover);
     hero.appendChild(visuals);
     root.appendChild(hero);
   }
@@ -149,7 +156,7 @@
       }
       button.appendChild(make('span', '', entry.name));
       button.addEventListener('click', function () {
-        if (typeof window.selectCategory === 'function') window.selectCategory(entry.name);
+        if (typeof window.openSirevyaCategoryView === 'function') window.openSirevyaCategoryView(entry.name);
         else scrollToCatalog();
       });
       grid.appendChild(button);

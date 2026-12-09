@@ -1711,9 +1711,10 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 @media(prefers-reduced-motion:reduce){.footerFeature,.floatingPromoWidget,.floatingPromoAction{animation:none!important;transition:none!important}.footerFeature:hover,.floatingPromoAction:hover{transform:none}}
 </style>
 <link rel="stylesheet" href="/sirevya-official-finish.css?v=20261209-3">
-<script src="/sirevya-official-homepage.js" defer></script>
+<script src="/sirevya-official-homepage.js?v=20261209-2" defer></script>
+<script src="/sirevya-official-navigation.js" defer></script>
 </head>
-<body>
+<body class="sirevya-route-home" data-sirevya-view="home">
 <header class="top">
 <div class="wrap topin">
   <div class="headerLeft">
@@ -3508,9 +3509,24 @@ function returnToCatalogHome(event){
  const tools=document.querySelector('.marketplaceToolbar');if(tools)tools.classList.remove('mobileToolsOpen');
  if(typeof showAllCatalog==='function')showAllCatalog();
  else window.scrollTo({top:0,behavior:'auto'});
- // Si veníamos de una ficha, elimina su entrada de historial sin salir del catálogo.
- if(shouldPopProductState)popProductDetailHistory();
- else {try{history.replaceState(null,'',window.location.pathname+window.location.search)}catch{}}
+ // El logo siempre devuelve a Inicio. Al salir desde una ficha, sustituye el
+ // estado actual por Home en vez de volver a la categoría anterior sin querer.
+ try{
+  const url=new URL(window.location.href);
+  url.searchParams.delete('categoria');
+  url.searchParams.delete('producto');
+  if(shouldPopProductState){
+   productDetailHistoryActive=false;
+   productDetailOpenedFromDirectLink=false;
+  }
+  const homeState={...(history.state||{})};
+  delete homeState.sirevyaProductDetailOpen;
+  delete homeState.sirevyaProductDetailId;
+  homeState.sirevyaRoute='home';
+  homeState.sirevyaCategory='';
+  history.replaceState(homeState,'',url.pathname+(url.search?url.search:'')+(url.hash||''));
+ }catch{}
+ if(typeof window.syncSirevyaNavigationFromUrl==='function')window.syncSirevyaNavigationFromUrl();
  window.scrollTo({top:0,behavior:'auto'});
  return false;
 }
@@ -6826,6 +6842,9 @@ async function loadSeasonalPromoFromSupabase({force=false}={}){
   if(error)throw error;
   const row=Array.isArray(data)?data[0]:data;
   sirevyaPromoConfig=normalizeSeasonalPromoRow(row);
+  if(typeof window.setSirevyaHomePromotion==='function'){
+    window.setSirevyaHomePromotion(sirevyaPromoConfig&&isSeasonalPromoInDateRange(sirevyaPromoConfig)?sirevyaPromoConfig:null);
+  }
   if(!sirevyaPromoConfig){if(!$('seasonalPromoOverlay')?.hidden)closeSeasonalPromo();return null}
   if(!isSeasonalPromoInDateRange(sirevyaPromoConfig)){
     if(sirevyaPromoTimer){clearTimeout(sirevyaPromoTimer);sirevyaPromoTimer=null}
@@ -6835,6 +6854,9 @@ async function loadSeasonalPromoFromSupabase({force=false}={}){
   maybeShowSeasonalPromo(sirevyaPromoConfig);return sirevyaPromoConfig;
  }catch(error){console.info('La promoción emergente no está configurada todavía; el catálogo continúa normalmente.',error?.message||error);return null}
 }
+window.openSirevyaCurrentPromotion=function(){
+ if(sirevyaPromoConfig&&isSeasonalPromoInDateRange(sirevyaPromoConfig))openSeasonalPromo(sirevyaPromoConfig);
+};
 const FLOATING_PROMO_DISMISSAL_KEY='sirevya_floating_promo_dismissed_v1';
 const FLOATING_PROMO_KEYS=['best_selling','trending','top_product'];
 let floatingPromoCampaign=null,floatingPromoStartTimer=null,floatingPromoAutoCloseTimer=null,floatingPromoCycleToken=0,floatingPromoDismissedSessionVersion='';
