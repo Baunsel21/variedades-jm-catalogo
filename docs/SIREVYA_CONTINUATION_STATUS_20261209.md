@@ -607,3 +607,10 @@ PASS: `tests/catalog_lazy_image_observer_lifecycle_regression.mjs`, `tests/pwa_s
 **PASS:** La verificación posterior confirma PR [#187](https://github.com/Baunsel21/variedades-jm-catalogo/pull/187) OPEN, Draft y CLEAN. El head remoto coincide con `bb5c40a04d071fea4cacd91a0380f230675b6007`; `gh pr checks` presenta los tres checks aprobados.
 
 No se hizo merge, deploy ni cambio en Producción. `dist/` y `PR177-private-sandbox-editor-review.md` continúan intactos y fuera del commit. El worktree está sincronizado con origin salvo esos dos archivos sin seguimiento.
+
+
+## Seguimiento de la sincronización final — 9 de diciembre de 2026
+
+**PASS:** La actualización documental quedó en el commit `568f69e0dc575a82ff158506bfa28ca3f20db883`. El run [48296207349](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48296207349), ejecutado sobre ese head, terminó SUCCESS en `regressions` (25 s), `telegram-scratch` (22 s) y `wompi-scratch` (28 s).
+
+La comprobación posterior confirmó que #187 sigue OPEN, Draft y CLEAN, con los tres checks exitosos. El árbol está sincronizado con origin; `dist/` y `PR177-private-sandbox-editor-review.md` siguen sin seguimiento y no se añadieron al repositorio.
