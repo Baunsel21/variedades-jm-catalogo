@@ -37,4 +37,4 @@ jobs:
         run: node --test tests/sirevya_images_sandbox_worker_regression.mjs
       - name: Verify the binding contract names one optional preview origin
         run: |
-          node --input-type=module -e "import fs from 'node:fs'; const c=JSON.parse(fs.readFileSync('infra/cloudflare/sirevya-images-sandbox.bindings.json','utf8')); const b=c.bindings.filter(x=>x.name==='ADMIN_PREVIEW_ORIGIN'); if(b.length!==1 || b[0].type!=='plain_text' || !/exact HTTPS Manus/.test(b[0].text_source||'')) process.exit(1);"
+          node --input-type=module -e "import fs from 'node:fs'; const c=JSON.parse(fs.readFileSync('infra/cloudflare/sirevya-images-sandbox.bindings.json','utf8')); const b=c.bindings.filter(x=>x.name==='ADMIN_PREVIEW_ORIGIN'); if(b.length!==1 || b[0].type!=='plain_text' || !/Exact HTTPS Manus/.test(b[0].text_source||'')) process.exit(1);"
