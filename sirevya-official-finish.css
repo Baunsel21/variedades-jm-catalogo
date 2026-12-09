@@ -830,3 +830,13 @@ body.sirevya-category-view .catalogSearchRow { margin-top:12px!important; }
   .sirevya-route-copy h1 { font-size:27px; }
   .sirevya-route-copy p { font-size:12px; }
 }
+
+
+/* Home is a true landing view: do not append the full catalog beneath the category tiles. */
+body:not(.sirevya-category-view) #catalogo,
+body:not(.sirevya-category-view) #catalogSearchRow,
+body:not(.sirevya-category-view) .catalogCountLine,
+body:not(.sirevya-category-view) #filterPanel,
+body:not(.sirevya-category-view) #grid.grid {
+  display:none!important;
+}
