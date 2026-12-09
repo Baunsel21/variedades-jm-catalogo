@@ -25,7 +25,7 @@ const workflow = readFileSync(join(root, ".github", "workflows", "sandbox-regres
 assert.match(workflow, /supabase-sandbox\/\*\*/m);
 assert.match(workflow, /node tests\/telegram_sandbox_migration_isolation_regression\.mjs/);
 assert.match(workflow, /tests\/run_telegram_sandbox_migration_postgres17_scratch\.sh/);
-assert.match(workflow, /pull_request:\n    branches: \[main\]/);
+assert.match(workflow, /pull_request:\n    branches: \[main, assist\/sirevya-sandbox-experience-finish-20261209\]/, 'the Manus integration branch is allowed only as a PR validation target');
 assert.match(workflow, /push:\n    branches: \[main\]/);
 const pushPaths = workflow.match(/\n  push:\n([\s\S]*?)\n\npermissions:/)?.[1] ?? "";
 for (const path of [
