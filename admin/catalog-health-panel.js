@@ -3,6 +3,8 @@
 
   if (!global || global.SirevyaCatalogHealth) return;
 
+  let nextPanelId = 0;
+
   const ISSUE_META = Object.freeze({
     missing_name: { label: 'Nombre pendiente', severity: 'error' },
     missing_code: { label: 'Referencia / SKU pendiente', severity: 'warning' },
@@ -42,6 +44,7 @@
 
   function defaultImageUrls(product) {
     const values = [];
+    const seen = new WeakSet();
     const candidates = [
       product?.image_url, product?.image_path, product?.image,
       product?.main_image, product?.photo_url, product?.cover_image,
@@ -51,18 +54,39 @@
       if (typeof value === 'string') {
         const text = cleanText(value);
         if (!text) return;
-        if ((text.startsWith('[') || text.startsWith('{')) && text.length < 200000) {
-          try { collect(JSON.parse(text)); return; } catch (_) {}
+        if (text.startsWith('[') || text.startsWith('{')) {
+          if (text.length >= 200000) {
+            values.push('invalid-image-reference:oversized-structured-value');
+            return;
+          }
+          try {
+            collect(JSON.parse(text));
+            return;
+          } catch (_) {
+            // Malformed JSON-like image metadata is not a usable relative image path.
+            values.push('invalid-image-reference:malformed-structured-value');
+            return;
+          }
         }
         values.push(text);
         return;
       }
       if (Array.isArray(value)) {
+        if (seen.has(value)) return;
+        seen.add(value);
         value.forEach(collect);
         return;
       }
       if (value && typeof value === 'object') {
-        collect(value.url ?? value.image_url ?? value.image_path ?? value.path ?? value.src);
+        if (seen.has(value)) return;
+        seen.add(value);
+        // Inspect every supported alias. A blank "url" must not hide a valid
+        // image_path/src fallback on the same object.
+        for (const key of ['url', 'image_url', 'image_path', 'path', 'src']) {
+          if (value[key] !== undefined && value[key] !== null && value[key] !== '') {
+            collect(value[key]);
+          }
+        }
       }
     }
     candidates.forEach(collect);
@@ -237,11 +261,14 @@
       report = analyze(products, options);
       root.replaceChildren();
       const panel = make(document, 'section', 'sirevya-catalog-health');
-      panel.setAttribute('aria-labelledby', 'sirevyaCatalogHealthTitle');
+      const titleId = 'sirevyaCatalogHealthTitle-' + (++nextPanelId);
+      panel.setAttribute('aria-labelledby', titleId);
       const header = make(document, 'header', 'sirevya-catalog-health-header');
       const heading = make(document, 'div', 'sirevya-catalog-health-heading');
+      const title = make(document, 'h2', '', 'Salud del catálogo');
+      title.id = titleId;
       heading.append(
-        make(document, 'h2', '', 'Salud del catálogo'),
+        title,
         make(document, 'p', '', 'Revisión de calidad de solo lectura. No modifica productos ni inventario.')
       );
       const score = make(document, 'div', 'sirevya-catalog-health-score');
