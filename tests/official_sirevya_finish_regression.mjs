@@ -17,7 +17,7 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-6"/,
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-7"/,
   'Official storefront must load the finishing stylesheet');
 assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261209-1" defer/,
   'Official storefront must load the live homepage renderer');
@@ -119,5 +119,26 @@ for (const token of [
 assert.doesNotMatch(storefrontCss.slice(storefrontCss.lastIndexOf('/* SIREVYA PRODUCT + CHECKOUT SURFACES')),
   /#fffaf3|#eadfd3|#f2eee9|#665a51|#94645f/,
   'The final product-detail/checkout presentation must not reintroduce the legacy cream/brown palette.');
+
+
+assert.ok(
+  storefrontCss.includes('body:not(.sirevya-category-view) .jmTicker,') &&
+  storefrontCss.includes('body:not(.sirevya-category-view) .benefits') &&
+  storefrontCss.includes('display:none!important'),
+  'Home must not show the old ticker or benefits strip competing with the cover, category cards and active promotion'
+);
+assert.ok(
+  storefrontCss.includes('.sirevya-home-hero,\n.sirevya-category-showcase,\n.sirevya-home-promotion') &&
+  storefrontCss.includes('width:min(1240px,calc(100% - 44px))'),
+  'Home cover, category grid and promotion card must share one centered content width'
+);
+assert.ok(
+  storefrontCss.includes('@media(max-width:760px)') &&
+  storefrontCss.includes('.sirevya-home-hero,\n  .sirevya-category-showcase,\n  .sirevya-home-promotion { width:calc(100% - 22px); }'),
+  'Home cover, categories and promotion must share the same mobile gutters'
+);
+assert.doesNotMatch(storefrontCss, /#f4f0ed/i,
+  'The storefront must not reintroduce beige/brown tones into category cards; use the Sirevya blush palette');
+
 
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
