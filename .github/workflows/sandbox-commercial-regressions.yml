@@ -172,6 +172,10 @@ jobs:
         run: bash tests/run_sandbox_inventory_finalizer_variant_ambiguity_scratch.sh
       - name: Run financial supplier ownership and RLS hardening (PostgreSQL 17)
         run: bash tests/run_financial_costs_supplier_scratch.sh
+      - name: Build isolated Sandbox Preview assets for artifact-dependent regressions
+        run: |
+          node scripts/build_sandbox_preview.mjs
+          node tests/sandbox_preview_build_regression.mjs
       - name: Run commercial UI and administration regressions (excluding Wompi and Telegram)
         shell: bash
         run: |
