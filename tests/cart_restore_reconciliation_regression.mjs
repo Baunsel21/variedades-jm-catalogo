@@ -11,9 +11,11 @@ const extract = name => {
 const reconcile = extract('reconcileRestoredCartWithCatalog');
 const renderNotice = extract('renderCartRestoreNotice');
 const renderCart = extract('renderCart');
+const addToCartSource = sandboxHtml.match(/^function addToCart\(p,event\)\{[\s\S]*?^\}/m)?.[0] ?? '';
 const changeCartSource = sandboxHtml.match(/^function changeCart\(i,d\)\{[\s\S]*?^\}/m)?.[0] ?? '';
 assert.ok(reconcile, 'La rutina de reconciliación local está declarada.');
 assert.ok(renderNotice, 'El aviso accesible del carrito restaurado está declarado.');
+assert.ok(addToCartSource, 'El manejador Añadir al carrito Sandbox está declarado.');
 assert.ok(changeCartSource, 'El manejador de cantidades del carrito Sandbox está declarado.');
 assert.ok(renderCart.includes('renderCartRestoreNotice()'), 'El aviso se actualiza al renderizar el carrito.');
 assert.doesNotMatch(reconcile, /\bsb\.rpc|\bfetch\s*\(|reserve_order_inventory|attach_inventory_reservation|release_inventory_reservation/, 'La reconciliación no llama backend ni muta reservas.');
@@ -64,6 +66,33 @@ function runCartChange(cart, index, delta) {
   return JSON.parse(result);
 }
 
+function runAddToCart(cart, product) {
+  const context = {
+    __cart: structuredClone(cart), __product: structuredClone(product),
+    writes: 0, renders: 0, toasts: [],
+    productIsBlockedForThisDevice: () => false,
+    showInventoryBlockedMessage() {},
+    validateVariants: () => ({ color: '', size: '' }),
+    getPendingWompiReference: () => null,
+    variantList: p => Array.isArray(p?.variants) ? p.variants : [],
+    variantStock: (p, color, size) => {
+      const variant = (p?.variants || []).find(row => row.color === color && row.size === size);
+      return Number(variant?.stock) || 0;
+    },
+    productStockTotal: p => Math.max(0, Number(p?.quantity) || 0),
+    saveWompiCart() { context.writes += 1; },
+    renderCart() { context.renders += 1; },
+    showToast(message) { context.toasts.push(String(message)); },
+  };
+  const result = vm.runInNewContext(`
+    let cart=__cart;
+    ${addToCartSource}
+    addToCart(__product);
+    JSON.stringify({cart,writes,renders,toasts});
+  `, context);
+  return JSON.parse(result);
+}
+
 const unavailableIncrease = runCartChange([{ id: 'gone-test', qty: 1, max: 0 }], 0, 1);
 assert.equal(unavailableIncrease.cart[0].qty, 1,
   'an unavailable restored item must not be clamped to zero by its increase button');
@@ -92,6 +121,21 @@ assert.equal(increaseToLimit.writes, 1);
 const restoredOverStock = runCartChange([{ id: 'restored-test', qty: 3, max: 2 }], 0, 1);
 assert.equal(restoredOverStock.cart[0].qty, 3, 'an increase does not silently discard an over-stock restored quantity');
 assert.equal(restoredOverStock.writes, 0);
+
+const addAtLimit = runAddToCart([{ id: 'stock-test', qty: 2, max: 2, color: '', size: '' }],
+  { id: 'stock-test', quantity: 2, variants: [] });
+assert.equal(addAtLimit.cart[0].qty, 2, 'the primary add button does not exceed available stock');
+assert.equal(addAtLimit.writes, 0, 'a capped add does not persist an unchanged cart');
+assert.equal(addAtLimit.renders, 0, 'a capped add does not render an unchanged cart');
+assert.deepEqual(addAtLimit.toasts, ['No hay más unidades disponibles.'],
+  'a capped add does not also claim that the product was added');
+
+const addBelowLimit = runAddToCart([{ id: 'stock-test', qty: 1, max: 2, color: '', size: '' }],
+  { id: 'stock-test', quantity: 2, variants: [] });
+assert.equal(addBelowLimit.cart[0].qty, 2);
+assert.equal(addBelowLimit.writes, 1);
+assert.equal(addBelowLimit.renders, 1);
+assert.match(addBelowLimit.toasts[0], /Producto añadido al carrito/);
 
 const changed = runScenario({
   cart: [{ id: 'sku-test', name: 'Nombre anterior', code: 'SKU-TEST', price: 10000, qty: 3, max: 5, color: 'Azul', size: 'M' }],

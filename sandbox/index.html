@@ -5033,8 +5033,9 @@ function addToCart(p,event){
  const max=found ? found.max : variantMax;
  if(max<1 && !(pending && found))return;
  if(found){
-   if(found.qty<found.max)found.qty++;
-   else showToast('No hay más unidades disponibles.');
+   const foundMax=Number(found.max),currentQty=Math.max(0,Math.floor(Number(found.qty)||0));
+   if(!Number.isFinite(foundMax)||foundMax<=0||currentQty>=foundMax){showToast('No hay más unidades disponibles.');return}
+   found.qty=currentQty+1;
  }else{
    cart.push({id:p.id,name:p.name,code:p.code,price:Number(p.sale_price)||0,qty:1,max:max,color:variants.color,size:variants.size});
  }
