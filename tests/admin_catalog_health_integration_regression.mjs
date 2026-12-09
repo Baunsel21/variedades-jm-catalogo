@@ -5,6 +5,17 @@ import vm from 'node:vm';
 
 const healthSource = fs.readFileSync(new URL('../admin/catalog-health-panel.js', import.meta.url), 'utf8');
 const adapterSource = fs.readFileSync(new URL('../admin/catalog-health-panel-integration.js', import.meta.url), 'utf8');
+const privateBuilderSource = fs.readFileSync(new URL('../scripts/build_private_sandbox_admin.mjs', import.meta.url), 'utf8');
+for (const asset of [
+  'admin/catalog-health-panel-integration.js',
+  'admin/catalog-health-panel.js',
+  'admin/catalog-health-panel.css'
+]) {
+  assert.ok(privateBuilderSource.includes("'" + asset + "'"),
+    'the private Sandbox builder copies ' + asset + ' into the generated admin bundle');
+}
+assert.ok(privateBuilderSource.includes('<script src="./admin/catalog-health-panel-integration.js"></script>'),
+  'the generated private admin loads the catalog health integration adapter');
 assert.match(adapterSource, /typeof global\.getImageUrl === 'function' \? global\.getImageUrl\(text\) : text/,
   'the integration must map cached R2 object paths through the admin’s existing Sandbox image URL helper');
 assert.match(adapterSource, /product\?\.image_paths, product\?\.product_images/,
