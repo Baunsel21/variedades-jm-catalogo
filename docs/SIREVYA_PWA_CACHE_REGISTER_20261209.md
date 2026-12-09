@@ -55,3 +55,18 @@ La suite debe volver a ejecutarse en CI antes de considerar aprobado este comple
 
 
 Se añadió además una prueba de navegación offline: cuando falla la petición de la portada, el Service Worker debe servir `offline.html` desde la caché. Commit: `7b3c362a5b601faeb641fb450ee6de73b693f037`. La validación automatizada se ejecuta en el workflow de Pages.
+
+
+## Acabado visual de la página sin conexión
+
+La página `offline.html` también estaba conservando la identidad anterior (fondo casi negro y rojo intenso), aunque el manifiesto ya utiliza la paleta oficial Sirevya. Se alineó con el tema rubí/blush:
+
+- Fondo claro y tarjeta blanca.
+- Título borgoña y aviso suave de disponibilidad.
+- Botón accesible «Intentar de nuevo» que recarga la página.
+- `theme-color` alineado con el manifiesto (`#7b1730`).
+- Se conserva `noindex,follow` y el mensaje que evita mostrar inventario o precios obsoletos.
+
+La regresión PWA ahora inspecciona el contenido de `offline.html`, verifica la acción de reintento y rechaza los colores anteriores. El workflow observa `offline.html` tanto en PR como en push.
+
+Commits de implementación y guardas: `1da691ad9ba838a2de5cdebcaee395cec0b5b20e`, `c5b9e0db83d3bc69db69ea34afe17bab578b8a57`, `8d19154655aa9c87e85a509b477213e1571c3531`.
