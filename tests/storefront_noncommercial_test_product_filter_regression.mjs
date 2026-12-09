@@ -27,6 +27,7 @@ function extractFunction(name) {
   return html.slice(start, end);
 }
 const predicate = extractFunction('productMatchesCommercialFilters');
+const commercialProduct = extractFunction('isCommercialCatalogProduct');
 const categoryFilter = extractFunction('catalogCommercialCategoryNames');
 const normalizeText = extractFunction('normalizeText');
 const normalizeFloatingPromo = extractFunction('normalizeFloatingPromoCampaign');
@@ -63,11 +64,20 @@ const context = vm.createContext({
   catalogCommercialFilters: { featured: false, isNew: false, offers: false },
   productPromotionPrice: () => null
 });
+vm.runInContext(commercialProduct, context);
 vm.runInContext(predicate, context);
 vm.runInContext(emptyState, context);
 assert.equal(context.productMatchesCommercialFilters({ code: 'SBX-WOMPI-001' }), false);
 assert.equal(context.productMatchesCommercialFilters({ code: ' sbx-wompi-002 ' }), false,
   'test SKUs remain hidden if the catalog changes casing or adds spaces');
+assert.equal(context.productMatchesCommercialFilters({ product_code: 'SBX-WOMPI-001' }), false,
+  'the product_code compatibility alias cannot bypass the commercial exclusion');
+assert.equal(context.productMatchesCommercialFilters({ sku: ' SBX-WOMPI-002 ' }), false,
+  'the sku compatibility alias cannot bypass the commercial exclusion');
+assert.equal(context.productMatchesCommercialFilters({ code: ' ', product_code: 'SBX-WOMPI-001' }), false,
+  'a blank canonical code cannot hide a non-commercial product_code alias');
+assert.equal(context.productMatchesCommercialFilters({ code: 'SKU-REAL-001', sku: 'SBX-WOMPI-002' }), false,
+  'a non-commercial SKU in any identifier keeps the product excluded');
 assert.equal(context.productMatchesCommercialFilters({ code: 'SKU-REAL-001', sale_price: 42000 }), true,
   'an ordinary catalog product still renders');
 assert.equal(context.productMatchesCommercialFilters({ code: 'SKU-REAL-001', is_featured: false }), true,
@@ -80,13 +90,14 @@ const categoryContext = vm.createContext({
   NON_COMMERCIAL_CATALOG_PRODUCT_CODES: new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']),
   productos: [
     { code: 'SKU-REAL-001', category: 'Corsets' },
-    { code: 'SBX-WOMPI-001', category: 'Sandbox' },
-    { code: ' sbx-wompi-002 ', category: 'Sandbox' },
+    { product_code: 'SBX-WOMPI-001', category: 'Sandbox' },
+    { sku: ' sbx-wompi-002 ', category: 'Sandbox' },
     { code: 'SKU-REAL-002', category: 'Lencería' },
-    { code: 'SBX-WOMPI-001', category: 'Corsets' }
+    { product_code: 'SBX-WOMPI-001', category: 'Corsets' }
   ]
 });
 vm.runInContext(normalizeText, categoryContext);
+vm.runInContext(commercialProduct, categoryContext);
 vm.runInContext(categoryFilter, categoryContext);
 assert.deepEqual(Array.from(categoryContext.catalogCommercialCategoryNames(['Corsets', 'Sandbox', 'Lencería', 'Sin productos'])),
   ['Corsets', 'Lencería'],
@@ -98,6 +109,7 @@ const promoContext = vm.createContext({
   productos: categoryContext.productos
 });
 vm.runInContext(normalizeText, promoContext);
+vm.runInContext(commercialProduct, promoContext);
 vm.runInContext(categoryFilter, promoContext);
 vm.runInContext(normalizeFloatingPromo, promoContext);
 vm.runInContext(floatingPromoCategoriesExist, promoContext);
@@ -128,9 +140,9 @@ assert.match(noProductsMarkup, /referencias técnicas de prueba se mantienen ocu
 assert.doesNotMatch(noProductsMarkup, /No se pudo cargar el catálogo|href=|<button/i,
   'a successfully loaded catalog without eligible products is informational, not a connection error or purchase action');
 
-context.productos = [{ code: 'SBX-WOMPI-001' }, { code: ' sbx-wompi-002 ' }];
+context.productos = [{ product_code: 'SBX-WOMPI-001' }, { sku: ' sbx-wompi-002 ' }];
 assert.match(context.catalogEmptyStateMarkup(), /catalogEmptyState/,
-  'a catalog containing only the two existing non-commercial test SKUs has the same honest empty state');
+  'a catalog containing test SKUs through product_code and sku still uses the honest commercial empty state');
 
 context.productos = [{ code: 'SKU-REAL-001', is_featured: false }];
 context.catalogCommercialFilters.featured = true;

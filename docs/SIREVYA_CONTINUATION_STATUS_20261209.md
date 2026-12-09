@@ -853,3 +853,18 @@ El builder comercial conserva sus cuatro patrones de categorías del catálogo y
 **PASS CI:** El run [48339605272](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48339605272), ejecutado sobre `45f273207b937cb9cedd89a298090c9775be994f`, terminó SUCCESS. `regressions`, `wompi-scratch` y `telegram-scratch` pasaron.
 
 **PASS PR:** PR #187 sigue OPEN, Draft y CLEAN con `45f2732` como head. No se fusionó ni desplegó.
+
+
+## Exclusión unificada de SKU en el storefront — 9 de diciembre de 2026
+
+**CORREGIDO:** `isCommercialCatalogProduct()` evalúa todos los valores presentes en `code`, `product_code` y `sku`. Basta que uno coincida con un SKU Wompi de prueba para excluir el registro, incluso si el código canónico está vacío o los identificadores discrepan. La misma función controla tarjetas, estado vacío, categorías y promociones.
+
+**PASS local:** La regresión VM prueba ambos aliases, el código canónico, un código canónico vacío y valores contradictorios. Pasaron `node tests/storefront_noncommercial_test_product_filter_regression.mjs`, `node tests/catalog_availability_filter_regression.mjs`, `node --check` del test, parseo de dos scripts inline y `git diff --check`.
+
+**PASS build:** El builder aislado produjo 26 archivos y `tests/sandbox_commerce_integration_regression.mjs` pasó. Los seis sets de categorías se compilaron a `SirevyaCommercialCatalog.categories(productos)`; la allowlist y el SDK fijado pasaron sus verificaciones. El artefacto quedó en `/tmp/sirevya-sku-alias-final.NGKusm/repo`; no se tocó `dist/` del checkout.
+
+No se generaron capturas nuevas porque el cambio afecta la elegibilidad de identificadores, no la presentación.
+
+**PASS CI previo:** El run [48339995681](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48339995681), sobre el commit documental `b9cff6d6e774097ebe284175a20ff73fe09e5857`, terminó SUCCESS en los tres jobs.
+
+**PENDIENTE CI:** El cambio de aliases aún está local; después del commit y push fast-forward, se comprobará el nuevo SHA. No se consultó ni modificó Supabase/R2 y no hubo despliegue, fusión o cambios en Producción.

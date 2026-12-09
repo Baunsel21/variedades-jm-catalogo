@@ -4673,19 +4673,24 @@ function syncCatalogCommercialControls(){
  const filterButton=$('catalogFilterToggle');if(filterButton)filterButton.classList.toggle('has-active-filters',labels.length>0);
 }
 const NON_COMMERCIAL_CATALOG_PRODUCT_CODES=new Set(['SBX-WOMPI-001','SBX-WOMPI-002']);
+function isCommercialCatalogProduct(product){
+ if(!product||typeof product!=='object'||Array.isArray(product))return false;
+ const codes=[product.code,product.product_code,product.sku].map(value=>String(value||'').trim().toUpperCase()).filter(Boolean);
+ return !codes.some(code=>NON_COMMERCIAL_CATALOG_PRODUCT_CODES.has(code));
+}
 function catalogCommercialCategoryNames(categories,rows=productos){
- const supported=new Set((Array.isArray(rows)?rows:[]).filter(product=>product&&typeof product==='object'&&!Array.isArray(product)&&!NON_COMMERCIAL_CATALOG_PRODUCT_CODES.has(String(product.code||'').trim().toUpperCase())).map(product=>normalizeText(product.category||'')).filter(Boolean));
+ const supported=new Set((Array.isArray(rows)?rows:[]).filter(isCommercialCatalogProduct).map(product=>normalizeText(product.category||'')).filter(Boolean));
  return (Array.isArray(categories)?categories:[]).filter(category=>supported.has(normalizeText(category)));
 }
 function productMatchesCommercialFilters(p){
- if(NON_COMMERCIAL_CATALOG_PRODUCT_CODES.has(String(p?.code||'').trim().toUpperCase()))return false;
+ if(!isCommercialCatalogProduct(p))return false;
  if(catalogCommercialFilters.featured&&p?.is_featured!==true)return false;
  if(catalogCommercialFilters.isNew&&p?.is_new!==true)return false;
  if(catalogCommercialFilters.offers&&productPromotionPrice(p)===null)return false;
  return true;
 }
 function catalogEmptyStateMarkup(){
- const hasCommercialProducts=productos.some(p=>!NON_COMMERCIAL_CATALOG_PRODUCT_CODES.has(String(p?.code||'').trim().toUpperCase()));
+ const hasCommercialProducts=productos.some(isCommercialCatalogProduct);
  if(hasCommercialProducts)return '<div class="empty catalogFilterEmptyState" role="status" aria-live="polite"><strong>No encontramos productos con esos filtros.</strong><span>Prueba a ajustar la búsqueda o restablece los filtros.</span><button type="button" class="filterClear" onclick="clearCatalogFilters()">Limpiar filtros</button></div>';
  return '<div class="empty catalogEmptyState" role="status" aria-live="polite"><strong>El catálogo comercial de Sandbox aún no tiene productos</strong><span>No hay productos publicados para compra. Las referencias técnicas de prueba se mantienen ocultas.</span></div>';
 }
