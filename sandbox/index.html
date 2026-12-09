@@ -1735,6 +1735,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 <link rel="stylesheet" href="/sandbox/storefront-experience.css">
 <link rel="stylesheet" href="/sandbox/storefront-experience-finish.css">
 <link rel="stylesheet" href="/sandbox/storefront-homepage.css">
+<link rel="stylesheet" href="/sandbox/storefront-compact-filter.css">
 <script src="/sirevya-official-homepage.js?v=20261209-1" defer></script>
 </head>
 <body>
@@ -1757,11 +1758,43 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
       <a class="mobileMenuDrawerBrand" href="#inicio" onclick="return returnToCatalogHome(event)" aria-label="Sirevya, volver al inicio"><img class="mobileMenuLogo" src="logo-sirevya-circular.webp" width="600" height="539" alt="Sirevya" decoding="async" loading="lazy"></a>
       <button type="button" onclick="closeMobileMenu()" aria-label="Cerrar menú">×</button>
     </div>
-    <a href="#inicio" onclick="return returnToCatalogHome(event)">Inicio</a>
-    <a href="#catalogo" onclick="closeProductDetail();closeMobileMenu()">Catálogo</a>
-    <button type="button" class="mobileMenuCart" onclick="closeMobileMenu();toggleCart()"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"></path><path d="M8 8V6a4 4 0 0 1 8 0v2"></path></svg> Mi carrito</span><span class="mobileMenuCartArrow">›</span></button>
-    <div class="mobileMenuLabel">Explora y filtra</div>
-    <div class="filterPanel mobileMenuFilterSection" id="filterPanel">
+    <div class="mobileMenuLabel">Categorías</div>
+    <div id="mobileMenuCategories" class="mobileMenuCategories"></div>
+  </div>
+</div>
+<main id="inicio" class="wrap">
+<section id="sirevyaLiveHomepageHero" hidden aria-label="Portada Sirevya"></section>
+<section id="sirevyaCategoryShowcase" class="sirevya-category-showcase" hidden aria-label="Explora categorías"></section>
+<section class="benefits"><div class="benefit"><div class="benefitIcon">📍</div><div><b>Cali</b><small>Consulta la tarifa al elegir tu ciudad</small></div></div><div class="benefit"><div class="benefitIcon">🎁</div><div><b>Otras ciudades</b><small>La tarifa se calcula según ciudad o zona</small></div></div><div class="benefit"><div class="benefitIcon">🛡️</div><div><b>Compra segura</b><small>Contra entrega o pago online</small></div></div></section>
+<div id="error" class="error"></div>
+
+
+
+
+<section id="storefrontHomepage" class="storefrontHomepage" aria-label="Portada editorial" hidden>
+  <section id="homepageBannerRegion" aria-label="Promociones destacadas" hidden>
+    <div id="homepageSlider" class="homepage-slider" tabindex="0" aria-roledescription="carrusel"></div>
+  </section>
+  <section id="homepageFeaturedCategories" aria-label="Categorías destacadas" hidden>
+    <div id="homepageCategoryTiles"></div>
+  </section>
+  <div id="homepageEditorialSections" hidden></div>
+</section>
+<div id="homepageSectionFilterStatus" class="homepage-section-filter-status" role="status" hidden><span id="homepageSectionFilterLabel"></span><button type="button" id="homepageClearSectionFilter">Ver catálogo completo</button></div>
+<section class="categoryPanel" id="catalogo" tabindex="-1"><h2 class="categoryTitle">Categorías</h2><p class="categoryHint">Selecciona una categoría para ver sus productos.</p><div id="categoryButtons" class="categoryButtons"></div><select id="category" onchange="selectCategory(this.value)" style="display:none"><option value="">Todas las categorías</option></select></section>
+<div class="catalogSearchRow" id="catalogSearchRow">
+  <input id="search" class="search" placeholder="Buscar productos..." oninput="handleSearchInput()" aria-label="Buscar productos">
+</div>
+<div class="catalogCountLine">
+  <span id="count" class="count">Cargando catálogo…</span>
+  <button id="catalogFilterToggle" class="catalogFilterTrigger" type="button" aria-label="Abrir filtros del catálogo" aria-controls="filterPanel" aria-expanded="false" onclick="toggleFilterPanel()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 6h5m4 0h7M4 12h9m4 0h3M4 18h2m4 0h10"></path>
+      <circle cx="11" cy="6" r="2"></circle><circle cx="15" cy="12" r="2"></circle><circle cx="8" cy="18" r="2"></circle>
+    </svg>
+    <span>Filtrar</span>
+  </button>
+  <div class="filterPanel" id="filterPanel" hidden aria-label="Filtros del catálogo">
       <label class="filterField filterCategoryField" for="filterCategory">Categoría
         <select id="filterCategory" onchange="applyFilterCategory(this.value)">
           <option value="">Todas las categorías</option>
@@ -1820,35 +1853,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
       </div>
       <button class="filterClear" type="button" onclick="clearCatalogFilters()">Limpiar filtros</button>
     </div>
-    <div class="mobileMenuLabel">Categorías activas</div>
-    <div id="mobileMenuCategories" class="mobileMenuCategories"></div>
-    <a href="#contactanos" onclick="closeProductDetail();openContact(event);closeMobileMenu()">Contáctanos</a>
-  </div>
 </div>
-<main id="inicio" class="wrap">
-<section id="sirevyaLiveHomepageHero" hidden aria-label="Portada Sirevya"></section>
-<section id="sirevyaCategoryShowcase" class="sirevya-category-showcase" hidden aria-label="Explora categorías"></section>
-<section class="benefits"><div class="benefit"><div class="benefitIcon">📍</div><div><b>Cali</b><small>Consulta la tarifa al elegir tu ciudad</small></div></div><div class="benefit"><div class="benefitIcon">🎁</div><div><b>Otras ciudades</b><small>La tarifa se calcula según ciudad o zona</small></div></div><div class="benefit"><div class="benefitIcon">🛡️</div><div><b>Compra segura</b><small>Contra entrega o pago online</small></div></div></section>
-<div id="error" class="error"></div>
-
-
-
-
-<section id="storefrontHomepage" class="storefrontHomepage" aria-label="Portada editorial" hidden>
-  <section id="homepageBannerRegion" aria-label="Promociones destacadas" hidden>
-    <div id="homepageSlider" class="homepage-slider" tabindex="0" aria-roledescription="carrusel"></div>
-  </section>
-  <section id="homepageFeaturedCategories" aria-label="Categorías destacadas" hidden>
-    <div id="homepageCategoryTiles"></div>
-  </section>
-  <div id="homepageEditorialSections" hidden></div>
-</section>
-<div id="homepageSectionFilterStatus" class="homepage-section-filter-status" role="status" hidden><span id="homepageSectionFilterLabel"></span><button type="button" id="homepageClearSectionFilter">Ver catálogo completo</button></div>
-<section class="categoryPanel" id="catalogo" tabindex="-1"><h2 class="categoryTitle">Categorías</h2><p class="categoryHint">Selecciona una categoría para ver sus productos.</p><div id="categoryButtons" class="categoryButtons"></div><select id="category" onchange="selectCategory(this.value)" style="display:none"><option value="">Todas las categorías</option></select></section>
-<div class="catalogSearchRow" id="catalogSearchRow">
-  <input id="search" class="search" placeholder="Buscar productos..." oninput="handleSearchInput()" aria-label="Buscar productos">
-</div>
-<div class="catalogCountLine"><span id="count" class="count">Cargando catálogo…</span></div>
 <section id="cartBar" class="cartBar" aria-hidden="true" onclick="if(event.target===this)hideCart()"><div class="cartPanel" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle"><div class="cartDrawerBody"><div class="cartHead"><div><div id="cartDrawerTitle" class="cartTitle">Tu carrito</div><div id="cartSummary" class="cartSummary">0 productos</div></div><button class="cartClose" type="button" onclick="hideCart()" aria-label="Cerrar carrito">×</button></div><div class="cartShippingBox" aria-live="polite"><div id="cartShippingMessage" class="cartShippingMessage">Consultando la tarifa vigente de envío…</div><div class="cartShippingTrack" style="display:none" hidden aria-hidden="true" role="progressbar" aria-label="Progreso para envío gratis fuera de Cali" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="cartShippingFill" class="cartShippingFill"></div><span id="cartShippingTruck" class="cartShippingTruck" aria-hidden="true">🚚</span></div><div class="cartShippingFoot"><span>La tarifa se confirma al seleccionar una ciudad</span><span id="cartShippingPercent">—</span></div><div class="cartShippingLocalNote" hidden>🚚 Envío gratis a Cali también</div></div><div id="cartItems" class="cartItems"></div><div class="cartFooter"><div class="cartFooterTotal"><span>Total estimado</span><strong id="cartDrawerTotal">$0</strong></div><div id="cartDiscountLine" class="cartDiscountSummary" hidden></div><p class="cartFooterNote">El envío se confirma según tu ciudad en el siguiente paso.</p><button id="cartSend" class="cartSend" type="button" onclick="sendCart()">Pagar pedido</button></div></div></div></section>
 <div id="storefrontComboCatalogStatus" class="storefrontComboCatalogStatus" role="status" aria-live="polite" hidden></div>
 <section id="storefrontComboCatalogSection" class="storefrontComboCatalogSection" hidden aria-labelledby="storefrontComboCatalogTitle">
@@ -3184,7 +3189,7 @@ function categoryIcon(name){
  if(s.includes('hogar')||s.includes('casa'))return '⌂';
  if(s.includes('accesor'))return '◇';
  if(s.includes('bolso')||s.includes('cartera'))return '♧';
- return '✦';
+ return '';
 }
 
 function normalizeText(v){
@@ -4451,7 +4456,7 @@ function openMobileMenu(event){
  if(box){
   // Keep category names in data attributes so apostrophes and other valid characters
   // cannot break an inline JavaScript string in the generated menu.
-  box.innerHTML=cats.map(c=>`<button type="button" data-mobile-category="${esc(c)}">✦ ${esc(c)}</button>`).join('');
+  box.innerHTML=cats.map(c=>`<button type="button" data-mobile-category="${esc(c)}">${esc(c)}</button>`).join('');
   box.onclick=event=>{
    const button=event.target.closest('button[data-mobile-category]');
    if(button&&box.contains(button))selectCategoryFromMenu(button.dataset.mobileCategory||'');
@@ -4684,13 +4689,31 @@ function setCatalogAvailabilityFilter(value){
 }
 
 function toggleFilterPanel(force){
- // Los filtros viven directamente dentro del menú lateral; no necesitan un segundo botón "Filtrar".
  const panel=$('filterPanel');
  if(!panel)return;
- if(panel.closest('#mobileMenu')){panel.hidden=false;return;}
  const open=typeof force==='boolean'?force:panel.hidden;
  panel.hidden=!open;
+ const trigger=$('catalogFilterToggle');
+ if(trigger)trigger.setAttribute('aria-expanded',String(open));
 }
+function closeCatalogFilterPanelOnEscape(event){
+ if(event.key!=='Escape')return;
+ const panel=$('filterPanel');
+ if(!panel||panel.hidden)return;
+ event.preventDefault();
+ event.stopPropagation();
+ toggleFilterPanel(false);
+ $('catalogFilterToggle')?.focus({preventScroll:true});
+}
+function closeCatalogFilterPanelOutside(event){
+ const panel=$('filterPanel'),trigger=$('catalogFilterToggle');
+ if(!panel||panel.hidden)return;
+ const target=event.target;
+ if(panel.contains(target)||trigger?.contains(target))return;
+ toggleFilterPanel(false);
+}
+document.addEventListener('keydown',closeCatalogFilterPanelOnEscape);
+document.addEventListener('click',closeCatalogFilterPanelOutside);
 function applyFilterCategory(value){
  toggleFilterPanel(false);
  selectCategory(value||'');
