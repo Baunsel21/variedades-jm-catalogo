@@ -5022,22 +5022,23 @@ function saveWompiCart(){
 }
 function addToCart(p,event){
  if(event){event.preventDefault();event.stopPropagation()}
- if(productIsBlockedForThisDevice(p)){showInventoryBlockedMessage();return;}
- const variants=validateVariants(p,event);if(!variants)return;
+ if(productIsBlockedForThisDevice(p)){showInventoryBlockedMessage();return false;}
+ const variants=validateVariants(p,event);if(!variants)return false;
  const found=cart.find(x=>String(x.id)===String(p.id)&&x.color===variants.color&&x.size===variants.size);
  const pending=!!getPendingWompiReference();
  const variantMax=variantList(p).length?variantStock(p,variants.color||'',variants.size||''):productStockTotal(p);
  const max=found ? found.max : variantMax;
- if(max<1 && !(pending && found))return;
+ if(max<1 && !(pending && found))return false;
  if(found){
    if(found.qty<found.max)found.qty++;
-   else showToast('No hay más unidades disponibles.');
+   else {showToast('No hay más unidades disponibles.');return false;}
  }else{
    cart.push({id:p.id,name:p.name,code:p.code,price:Number(p.sale_price)||0,qty:1,max:max,color:variants.color,size:variants.size});
  }
  saveWompiCart();
  renderCart();
  showToast('✅ Producto añadido al carrito.');
+ return true;
 }
 function changeCart(i,d){
  if(!cart[i])return;
