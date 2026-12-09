@@ -840,3 +840,97 @@ body:not(.sirevya-category-view) #filterPanel,
 body:not(.sirevya-category-view) #grid.grid {
   display:none!important;
 }
+
+/* SIREVYA HOME — one clear editorial cover, one category grid, one active promotion. */
+.sirevya-home-hero {
+  grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr)!important;
+  gap:clamp(22px,3.5vw,46px)!important;
+  align-items:center!important;
+  background:linear-gradient(115deg,#fff9fa 0%,#f9eef1 100%)!important;
+}
+.sirevya-home-copy { max-width:470px; }
+.sirevya-home-kicker { color:#7b1730!important; }
+.sirevya-home-title { color:#5b1024!important; }
+.sirevya-home-title em { color:#9b3954!important; }
+.sirevya-home-description { color:#6f6268!important; max-width:390px; }
+.sirevya-home-visuals {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:minmax(320px,1fr)!important;
+  min-height:380px!important;
+  gap:0!important;
+}
+.sirevya-home-cover-art {
+  width:100%; height:100%; min-width:0; min-height:320px;
+  overflow:hidden; border:1px solid #ead3da; border-radius:20px;
+  background:#f4e2e8; box-shadow:0 12px 30px rgba(91,16,36,.10);
+}
+.sirevya-home-cover-image {
+  display:block; width:100%; height:100%; min-height:320px; max-height:450px;
+  object-fit:cover; object-position:center 28%;
+}
+.sirevya-home-product--side { display:none!important; }
+.sirevya-home-actions { gap:0!important; }
+.sirevya-home-cta {
+  background:#7b1730!important; border-color:#7b1730!important; color:#fff!important;
+  border-radius:999px!important; box-shadow:0 6px 16px rgba(123,23,48,.15)!important;
+}
+.sirevya-home-cta:hover { background:#5b1024!important; border-color:#5b1024!important; }
+.sirevya-category-showcase { margin:28px auto 12px!important; }
+.sirevya-category-showcase-head h2 { color:#5b1024!important; font-family:Georgia,'Times New Roman',serif!important; }
+.sirevya-category-showcase-head p { color:#756a70!important; }
+.sirevya-category-card {
+  border:1px solid #ead7de!important; border-radius:16px!important;
+  background:#fbf5f6!important; color:#5b1024!important;
+  box-shadow:0 6px 18px rgba(91,16,36,.06)!important; overflow:hidden;
+}
+.sirevya-category-card span { color:#5b1024!important; background:rgba(255,255,255,.9)!important; }
+body.sirevya-category-view #sirevyaHomePromotion { display:none!important; }
+.sirevya-home-promotion { max-width:1240px; margin:28px auto 32px; }
+.sirevya-home-promotion-heading {
+  margin:0 0 14px; color:#5b1024;
+  font:500 clamp(23px,3vw,30px)/1.15 Georgia,'Times New Roman',serif;
+}
+.sirevya-home-promotion-card {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  gap:10px 24px; padding:clamp(18px,3vw,28px);
+  border:1px solid #ead7de; border-radius:18px;
+  background:linear-gradient(110deg,#fff8fa,#f7e8ed 60%,#fbf5f6);
+  box-shadow:0 8px 24px rgba(91,16,36,.06);
+}
+.sirevya-home-promotion-eyebrow {
+  grid-column:1/-1; margin:0; color:#9b3954;
+  font-size:11px; font-weight:750; letter-spacing:.13em; text-transform:uppercase;
+}
+.sirevya-home-promotion-card h3 {
+  margin:0; color:#5b1024;
+  font:500 clamp(20px,2.7vw,28px)/1.15 Georgia,'Times New Roman',serif;
+}
+.sirevya-home-promotion-message {
+  grid-column:1; margin:0; max-width:740px; color:#62575d;
+  font-size:14px; line-height:1.55;
+}
+.sirevya-home-promotion-action {
+  grid-column:2; grid-row:2/span 2; min-height:46px; padding:10px 20px;
+  border:1px solid #7b1730; border-radius:999px; background:#7b1730;
+  color:#fff; font-weight:700;
+}
+.sirevya-home-promotion-action:hover { background:#5b1024; border-color:#5b1024; }
+@media(max-width:760px) {
+  .sirevya-home-hero {
+    grid-template-columns:minmax(0,1fr)!important; width:calc(100% - 22px)!important;
+    margin:14px auto 18px!important; padding:18px!important; gap:15px!important;
+    border-radius:18px!important;
+  }
+  .sirevya-home-copy { max-width:none; }
+  .sirevya-home-visuals { min-height:240px!important; grid-template-rows:minmax(240px,1fr)!important; }
+  .sirevya-home-cover-art,.sirevya-home-cover-image { min-height:240px; max-height:340px; }
+  .sirevya-category-showcase { width:calc(100% - 22px); margin-bottom:16px!important; }
+  .sirevya-category-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:9px!important; }
+  .sirevya-category-card { min-height:138px; border-radius:13px; padding:11px; }
+  .sirevya-category-card span { font-size:16px; }
+  .sirevya-home-promotion { width:calc(100% - 22px); margin:22px auto 28px; }
+  .sirevya-home-promotion-card { grid-template-columns:minmax(0,1fr); gap:10px; padding:18px; }
+  .sirevya-home-promotion-action { grid-column:1; grid-row:auto; justify-self:start; }
+  .sirevya-home-promotion-message { grid-column:1; }
+}

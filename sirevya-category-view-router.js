@@ -54,6 +54,7 @@
     const url = new URL(window.location.href);
     url.searchParams.delete('categoria');
     url.searchParams.delete('catalogo');
+    url.searchParams.delete('producto');
     if (category) url.searchParams.set('categoria', category);
     else if (catalog) url.searchParams.set('catalogo', '1');
     url.hash = '';
@@ -110,6 +111,46 @@
     scrollToViewTop();
   }
 
+
+  function setHomePromotion(config) {
+    let section = document.getElementById('sirevyaHomePromotion');
+    if (!config || config.enabled !== true) {
+      if (section) section.remove();
+      return;
+    }
+    const categories = document.getElementById('sirevyaCategoryShowcase');
+    if (!categories || !categories.parentNode) return;
+    if (!section) {
+      section = document.createElement('section');
+      section.id = 'sirevyaHomePromotion';
+      section.className = 'sirevya-home-promotion';
+    }
+    const heading = document.createElement('h2');
+    heading.className = 'sirevya-home-promotion-heading';
+    heading.textContent = 'Promociones y descuentos';
+    const card = document.createElement('div');
+    card.className = 'sirevya-home-promotion-card';
+    const eyebrow = document.createElement('p');
+    eyebrow.className = 'sirevya-home-promotion-eyebrow';
+    eyebrow.textContent = String(config.eyebrow || 'SIREVYA · PROMOCIÓN ACTIVA').slice(0, 48);
+    const title = document.createElement('h3');
+    title.textContent = String(config.title || 'Promoción Sirevya').slice(0, 90);
+    const message = document.createElement('p');
+    message.className = 'sirevya-home-promotion-message';
+    message.textContent = String(config.message || '').slice(0, 240);
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.className = 'sirevya-home-promotion-action';
+    action.textContent = String(config.button_label || 'Ver promoción').slice(0, 32);
+    action.addEventListener('click', function () {
+      if (typeof window.openSirevyaCurrentPromotion === 'function') window.openSirevyaCurrentPromotion();
+    });
+    card.append(eyebrow, title, message, action);
+    section.replaceChildren(heading, card);
+    categories.insertAdjacentElement('afterend', section);
+  }
+  window.setSirevyaHomePromotion = setHomePromotion;
+
   function install() {
     ensureHeader();
     originalSelectCategory = typeof window.selectCategory === 'function'
@@ -125,6 +166,25 @@
     if (typeof window.showAllCatalog === 'function') {
       window.showAllCatalog = navigateCatalog;
     }
+    window.returnSirevyaHome = goHome;
+
+    document.addEventListener('click', function (event) {
+      const homeLink = event.target?.closest?.('.mainNav a[href="#inicio"], #mobileMenu a[href="#inicio"]');
+      if (!homeLink) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (typeof window.closeMobileMenu === 'function') window.closeMobileMenu();
+      goHome();
+    }, true);
+
+    document.addEventListener('click', function (event) {
+      const catalogLink = event.target?.closest?.('.mainNav a[href="#catalogo"], #mobileMenu a[href="#catalogo"]');
+      if (!catalogLink) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (typeof window.closeMobileMenu === 'function') window.closeMobileMenu();
+      navigateCatalog();
+    }, true);
 
     document.addEventListener('click', function (event) {
       const explore = event.target?.closest?.('.sirevya-home-cta[href="#catalogo"]');
@@ -135,7 +195,7 @@
     }, true);
 
     window.addEventListener('popstate', syncFromLocation);
-    setRoute(currentRoute());
+    syncFromLocation();
   }
 
   if (document.readyState === 'loading') {

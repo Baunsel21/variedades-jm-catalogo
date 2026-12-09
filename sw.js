@@ -1,13 +1,14 @@
 'use strict';
 
 // Bump this version whenever a cached shell asset (especially the PWA manifest) changes.
-const CACHE_NAME = 'sirevya-shell-v2';
+const CACHE_NAME = 'sirevya-shell-v3';
 const CACHE_PREFIX = 'sirevya-shell-';
 const SHELL_URLS = [
   '/offline.html',
   '/manifest.webmanifest',
   '/assets/pwa/icon-192.png',
   '/assets/pwa/icon-512.png',
+  '/assets/sirevya-home-hero.webp',
 ];
 const SHELL_PATHS = new Set(SHELL_URLS);
 const STOREFRONT_NAVIGATION_PATHS = new Set(['/', '/index.html', '/storefront']);
