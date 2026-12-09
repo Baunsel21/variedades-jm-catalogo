@@ -17,7 +17,7 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-10"/,
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-11"/,
   'Official storefront must load the finishing stylesheet');
 assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261209-1" defer/,
   'Official storefront must load the live homepage renderer');
@@ -176,5 +176,24 @@ assert.match(
   /html body:not\(\.sirevya-category-view\) main#inicio>\.benefits \{\s*display:none!important;\s*\}/,
   'The Home benefits strip must stay hidden even against the legacy high-specificity main#inicio rule'
 );
+
+
+
+assert.match(index, /id="cartBar" class="cartBar"/,
+  'The official cart dialog must remain attached to the live storefront');
+assert.match(index, /function toggleCart\(\)/,
+  'The existing cart open/close handler must remain intact');
+assert.match(index, /function sendCart\(\)/,
+  'The existing cart-to-checkout handler must remain intact');
+assert.match(storefrontCss, /html body #cartBar \.cartPanel \{[\s\S]*?width: 100vw!important;[\s\S]*?height: 100dvh!important;[\s\S]*?transform: translateY\(104%\)!important;/,
+  'The public cart must occupy the complete viewport and animate as a full-screen surface');
+assert.match(storefrontCss, /html body #cartBar\.cartOpen \.cartPanel \{\s*transform: translateY\(0\)!important;/,
+  'Opening the existing cart state must bring the full-screen cart into view');
+assert.match(storefrontCss, /html body #cartBar \.cartItems \{[\s\S]*?overflow-y: auto!important;/,
+  'Cart items must scroll independently while the summary and payment action remain visible');
+assert.match(storefrontCss, /env\(safe-area-inset-top, 0px\)/,
+  'The full-screen cart header must respect mobile safe areas');
+assert.match(storefrontCss, /env\(safe-area-inset-bottom, 0px\)/,
+  'The full-screen cart footer must respect mobile safe areas');
 
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
