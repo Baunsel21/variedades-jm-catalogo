@@ -762,3 +762,18 @@ La persistencia CRUD autenticada de Sandbox, las cargas R2 desde Android, PSE ba
 **PASS PR:** En ese SHA, #187 estaba OPEN, Draft y mergeable, con tres checks exitosos. `738368f` se envió como fast-forward.
 
 **PENDIENTE:** La regresión de variantes usa VM y mocks; no confirma persistencia real en Supabase ni la edición en una sesión autenticada. Esas validaciones siguen pendientes por falta de sesión del propietario.
+
+
+## Galería privada, borrado de fotos y exportación CSV — 9 de diciembre de 2026
+
+**IMPLEMENTADA Y PROBADA:** El workflow activo de #187 ahora ejecuta la regresión de orden de galería, la regresión de eliminación de fotos, un test VM para rollback no confirmado, la integración de parches privados y la exportación CSV. El filtro de rutas incluye todos los `scripts/private_sandbox_admin_*_patch.mjs`, para que cambios futuros a esos parches reactiven el CI.
+
+**CORREGIDO:** `admin_product_export_csv_regression.mjs` ya no sustituye `safeCSVCell` por una copia del test. Extrae y ejecuta la función real de `admin.html`. Prueba neutralización de fórmulas con BOM, números negativos, comillas CSV, autorización y galería opcional ausente. No se modificó `admin.html`.
+
+**PASS local:** Pasaron `private_sandbox_admin_gallery_order_mock_regression.mjs`, `admin_product_image_removal_regression.mjs`, `private_sandbox_admin_image_removal_rollback_mock_regression.mjs`, `private_sandbox_admin_closeout_patch_integration_regression.mjs` y `admin_product_export_csv_regression.mjs`. También pasaron `node --check` para los tests cambiados, `git diff --check` y parseo YAML con PyYAML.
+
+**PASS CI:** El run [48319946935](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48319946935) terminó SUCCESS sobre `01d50d0e62448128a4960fafdff769f2f603eaa8`. Sus tres checks —`regressions`, `wompi-scratch` y `telegram-scratch`— finalizaron en verde. En ese SHA, #187 sigue OPEN, Draft y mergeable.
+
+**Límite de evidencia:** Los nuevos casos de orden y rollback usan mocks; la regresión de eliminación también incluye aserciones estáticas sobre el handler. El CSV corre funciones reales con Supabase simulado. Ninguno confirma CRUD autenticado, persistencia remota ni borrado/subida real en R2; no se hicieron escrituras externas.
+
+**PENDIENTE:** Validar edición y borrado en una sesión autenticada de Sandbox, confirmar la persistencia tras volver a cargar y verificar R2 desde el dispositivo/origen autorizado. Se requiere intervención del propietario para esas comprobaciones.
