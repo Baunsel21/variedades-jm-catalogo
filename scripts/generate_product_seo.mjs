@@ -522,7 +522,7 @@ export async function buildSite({ root = REPO_ROOT, outDir, products }) {
   if (!outDir) throw new Error('Indica un directorio de salida vacío.');
   const resolvedRoot = path.resolve(root);
   const resolvedOut = path.resolve(outDir);
-  if (resolvedOut === resolvedRoot || resolvedRoot.startsWith(`${resolvedOut}${path.sep}`)) {
+  if (resolvedOut === resolvedRoot || resolvedRoot.startsWith(resolvedOut + path.sep)) {
     throw new Error('El directorio de salida no puede ser la raíz del repositorio ni contenerla.');
   }
   await fs.mkdir(resolvedOut, { recursive: true });
@@ -537,23 +537,52 @@ export async function buildSite({ root = REPO_ROOT, outDir, products }) {
     ids.add(product.id);
   }
 
-	await copyStaticFiles(resolvedRoot, resolvedOut);
-	const urls = [];
-	for (let index = 0; index < normalized.length; index += 1) {
-	  const product = normalized[index];
-	  const route = productPath(product);
-	  const pagePath = path.join(resolvedOut, route.slice(1), 'index.html');
-	  await fs.mkdir(path.dirname(pagePath), { recursive: true });
-	  await fs.writeFile(pagePath, renderProductPage(products[index]), 'utf8');
-	  urls.push(new URL(route, SITE_ORIGIN).href);
-	}
+  await copyStaticFiles(resolvedRoot, resolvedOut);
+  const urls = [];
+  for (let index = 0; index < normalized.length; index += 1) {
+    const product = normalized[index];
+    const route = productPath(product);
+    const pagePath = path.join(resolvedOut, route.slice(1), 'index.html');
+    await fs.mkdir(path.dirname(pagePath), { recursive: true });
+    await fs.writeFile(pagePath, renderProductPage(products[index]), 'utf8');
+    urls.push(new URL(route, SITE_ORIGIN).href);
+  }
+
+  const categoryGroups = new Map();
+  for (const product of products) {
+    const normalizedProduct = normalizeProduct(product);
+    if (!normalizedProduct.category) continue;
+    const key = categoryKey(normalizedProduct.category);
+    if (!categoryGroups.has(key)) categoryGroups.set(key, { name: normalizedProduct.category, products: [] });
+    categoryGroups.get(key).products.push(product);
+  }
+
+  const categorySlugs = new Map();
+  const categoryUrls = [];
+  for (const group of categoryGroups.values()) {
+    const route = categoryPath(group.name);
+    const key = categoryKey(group.name);
+    const priorKey = categorySlugs.get(route);
+    if (priorKey && priorKey !== key) {
+      throw new Error('Dos categorías públicas producen la misma ruta canónica: ' + group.name + '.');
+    }
+    categorySlugs.set(route, key);
+    const pagePath = path.join(resolvedOut, route.slice(1), 'index.html');
+    await fs.mkdir(path.dirname(pagePath), { recursive: true });
+    await fs.writeFile(pagePath, renderCategoryPage(group.name, group.products), 'utf8');
+    categoryUrls.push(new URL(route, SITE_ORIGIN).href);
+  }
 
   const originalSitemap = await fs.readFile(path.join(resolvedRoot, 'sitemap.xml'), 'utf8');
-  const sitemap = mergeSitemap(originalSitemap, urls);
+  const sitemap = mergeSitemap(originalSitemap, urls, categoryUrls);
   await fs.writeFile(path.join(resolvedOut, 'sitemap.xml'), sitemap, 'utf8');
-  return { productCount: normalized.length, sitemapUrlCount: [...sitemap.matchAll(/<loc>/g)].length, outDir: resolvedOut };
+  return {
+    productCount: normalized.length,
+    categoryCount: categoryGroups.size,
+    sitemapUrlCount: [...sitemap.matchAll(/<loc>/g)].length,
+    outDir: resolvedOut,
+  };
 }
-
 function parseArgs(argv) {
   const options = {};
   for (let index = 0; index < argv.length; index += 1) {
