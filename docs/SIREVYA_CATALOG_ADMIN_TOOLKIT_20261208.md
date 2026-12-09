@@ -159,3 +159,10 @@ Se agregaron correcciones de borde en una rama auxiliar apilada sobre PR #187, s
 
 
 El API del filtro COP también trata un rango externo `null` como estado vacío válido, en vez de lanzar una excepción. La regresión automatizada incluye este caso. Validación más reciente: GitHub Actions run #48311415517 — SUCCESS.
+
+
+### Integridad de datos URI de imagen
+
+Las referencias `data:image/*;base64` ya no se aceptan solo por su forma textual. El auditor decodifica el prefijo Base64 localmente y comprueba la firma binaria correspondiente al MIME declarado (PNG, JPEG, WebP, GIF o AVIF). No descarga el recurso ni ejecuta contenido. Se agregaron regresiones para Base64 malformado y para un MIME JPEG que contiene bytes PNG.
+
+**CI:** GitHub Actions run #48311846547 — SUCCESS.
