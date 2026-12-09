@@ -214,8 +214,10 @@ assert.doesNotMatch(index, /⚡|class="checkoutPrivacyNote"/,
   'The lightning icon and duplicated red checkout privacy paragraph must stay removed');
 assert.match(index, /class="footerPolicyLinks"/,
   'Privacy, returns and FAQ links must remain available in the site footer');
-assert.match(index, /class="footerPolicyLink" href="\/politica-privacidad\.html"/,
-  'The privacy policy remains reachable from the footer');
+assert.match(index, /<button type="button" class="footerPolicyLink" onclick="openPrivacy\(event\)">/,
+  'The privacy policy remains reachable from the footer through the existing modal action');
+assert.match(index, /href="\/politica-privacidad\.html"/,
+  'The footer privacy action retains a route to the standalone privacy policy');
 
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
 
