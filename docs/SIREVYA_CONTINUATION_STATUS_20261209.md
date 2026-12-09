@@ -736,3 +736,16 @@ La persistencia CRUD autenticada de Sandbox, las cargas R2 desde Android, PSE ba
 **COMMITS:** `3ce9f78`, `bd9f4ff`, `33304c7`, `478ecfe` y `ff9b747` registran código, regresiones y workflow como avances incrementales. `b3eda16` y `6bf6019` actualizan el informe; todos se enviaron como fast-forward a la misma rama.
 
 **PENDIENTE:** No se probó el carrito en navegador con catálogo comercial ni se ejecutó checkout/pago real. No se reconstruyó `dist/`, no se alteraron datos remotos o Producción, y no se desplegó. `dist/` y `PR177-private-sandbox-editor-review.md` siguen fuera de seguimiento y sin cambios.
+
+
+## Cobertura CI de carreras de sesión del administrador — 9 de diciembre de 2026
+
+**IMPLEMENTADA:** El workflow activo `sandbox-regressions.yml` ahora ejecuta `tests/admin_account_uncovered_races_regression.mjs`, que ya estaba en el filtro de rutas pero no en los pasos del job. La prueba cubre operaciones obsoletas A→B en marca, tokens R2, borrado de producto y mutaciones de categoría. No hace llamadas reales ni modifica `admin.html`.
+
+**PASS local:** `node tests/admin_account_uncovered_races_regression.mjs`, `node --check` del test, `git diff --check` y parseo YAML del workflow.
+
+**PASS CI:** El workflow [48317157783](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48317157783) terminó SUCCESS sobre `4078dcb2afe7ed2fb7d0f33225b08394dd1539b0`. El paso `Admin asynchronous account-session race regression` y los jobs `regressions`, `wompi-scratch` y `telegram-scratch` pasaron.
+
+**PASS PR:** En ese SHA, #187 seguía OPEN, Draft y mergeable, con tres checks exitosos. `4078dcb` se envió como fast-forward a la misma rama.
+
+**PENDIENTE:** La prueba usa stubs y no sustituye una sesión autenticada ni valida persistencia real. CRUD real del administrador, cargas R2 y operaciones de dispositivo siguen pendientes por falta de sesión y acceso propietario.
