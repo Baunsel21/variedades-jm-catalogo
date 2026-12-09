@@ -3519,7 +3519,12 @@ function returnToCatalogHome(event){
    productDetailHistoryActive=false;
    productDetailOpenedFromDirectLink=false;
   }
-  history.replaceState({...(history.state||{}),sirevyaRoute:'home',sirevyaCategory:''},'',url.pathname+(url.search?url.search:'')+(url.hash||''));
+  const homeState={...(history.state||{})};
+  delete homeState.sirevyaProductDetailOpen;
+  delete homeState.sirevyaProductDetailId;
+  homeState.sirevyaRoute='home';
+  homeState.sirevyaCategory='';
+  history.replaceState(homeState,'',url.pathname+(url.search?url.search:'')+(url.hash||''));
  }catch{}
  if(typeof window.syncSirevyaNavigationFromUrl==='function')window.syncSirevyaNavigationFromUrl();
  window.scrollTo({top:0,behavior:'auto'});
