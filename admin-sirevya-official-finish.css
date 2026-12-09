@@ -223,3 +223,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   #productModal .photoPreview .photoItem { width: min(43vw,130px); }
   #productModal .photoPreview .photoItem img { width: 100%; height: auto; aspect-ratio: 1; }
 }
+
+.paymentSwitch input:focus-visible+.paymentSwitchTrack {
+  outline: 3px solid rgba(123,23,48,.32) !important;
+  outline-offset: 3px;
+}
+.paymentSwitch input:checked+.paymentSwitchTrack { background: #198754 !important; }
