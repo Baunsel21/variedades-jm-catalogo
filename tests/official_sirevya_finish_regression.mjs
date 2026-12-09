@@ -5,6 +5,7 @@ const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 const storefrontCss = readFileSync(new URL('../sirevya-official-finish.css', import.meta.url), 'utf8');
 const homepageJs = readFileSync(new URL('../sirevya-official-homepage.js', import.meta.url), 'utf8');
+const router = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
 const viewRouter = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
 const adminCss = readFileSync(new URL('../admin-sirevya-official-finish.css', import.meta.url), 'utf8');
 const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
@@ -16,9 +17,9 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-5"/,
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-6"/,
   'Official storefront must load the finishing stylesheet');
-assert.match(index, /src="\/sirevya-official-homepage\.js" defer/,
+assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261209-1" defer/,
   'Official storefront must load the live homepage renderer');
 assert.match(index, /id="sirevyaLiveHomepageHero"[^>]*hidden/,
   'Hero slot must start hidden until live catalog rows are available');
@@ -39,23 +40,33 @@ assert.match(index, /function confirmCheckout\(/,
 assert.match(index, /function openProductDetail\(/,
   'Existing product detail implementation must remain present');
 
-assert.match(index, /sirevya-category-view-router\.js\?v=20261209-1/, 'Official storefront must load the category view router');
+assert.match(index, /sirevya-category-view-router\.js\?v=20261209-2/, 'Official storefront must load the category view router');
 assert.match(viewRouter, /function navigateCategory\(category\)/, 'Category cards must navigate to an independent category view');
 assert.match(viewRouter, /history\.pushState/, 'Category and catalog views must participate in browser history');
 assert.match(viewRouter, /window\.addEventListener\('popstate', syncFromLocation\)/, 'Back/forward navigation must restore the current view');
 assert.match(viewRouter, /function goHome\(\)/, 'Category view must provide a route back to Home');
+assert.match(viewRouter, /window\.returnSirevyaHome = goHome/,
+  'The storefront logo must return to the Home view, not the full catalog');
 assert.match(viewRouter, /sirevya-category-view/, 'The router must toggle the dedicated category view');
 assert.match(storefrontCss, /body:not\(\.sirevya-category-view\) #grid\.grid/, 'Home must not append the complete product catalog below its category tiles');
 assert.match(storefrontCss, /body\.sirevya-category-view #catalogo/, 'The legacy duplicate category list must be hidden in category view');
 assert.match(storefrontCss, /body\.sirevya-category-view #sirevyaLiveHomepageHero/, 'Category view must hide the homepage hero');
 assert.match(storefrontCss, /body\.sirevya-category-view #sirevyaCategoryShowcase/, 'Category view must hide repeated homepage categories');
 
+assert.match(homepageJs, /coverImage\.src = '\/assets\/sirevya-home-hero\.webp'/,
+  'Homepage must load the original panoramic Sirevya hero image');
 assert.match(homepageJs, /function renderHero\(products\)/,
   'Homepage hero must be rendered from the supplied live products');
 assert.match(homepageJs, /item\.image/,
   'Hero/category imagery must come from actual catalog image fields');
 assert.match(homepageJs, /new Map\(\)/,
   'Category tiles must be derived from unique live catalog categories');
+assert.match(router, /setSirevyaHomePromotion/,
+  'The active configured campaign must appear below homepage categories');
+assert.match(index, /window\.setSirevyaHomePromotion/,
+  'The active campaign must be sourced from the existing public promotion RPC');
+assert.match(index, /window\.openSirevyaCurrentPromotion/,
+  'The Home promotion action must open the existing campaign flow');
 assert.match(homepageJs, /window\.openProductDetail/,
   'Selecting a hero product must open the existing product-detail flow');
 assert.match(homepageJs, /window\.selectCategory/,
