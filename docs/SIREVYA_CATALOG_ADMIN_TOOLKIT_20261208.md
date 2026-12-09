@@ -177,3 +177,11 @@ Se añadió `tests/admin_catalog_health_resource_retry_regression.mjs`, que simu
 
 
 El adaptador Sandbox del filtro COP valida ahora tanto `sale_price` como el precio público/promocional efectivo sin coerción de booleanos, arreglos u objetos a números. El workflow también hace `node --check` de `sandbox/catalog-price-filter-integration.js` y observa ese archivo en sus rutas de activación.
+
+
+### Optimización del panel y tolerancia a fallos del editor
+- El análisis del catálogo ahora se recalcula solo cuando se monta o se reciben productos nuevos mediante `refresh()`. Cambiar el filtro de incidencias o pulsar «Mostrar más» reutiliza el informe ya calculado; esto evita recorrer dos veces todo el catálogo al paginar una lista grande.
+- La regresión del catálogo de 105 incidencias verifica que filtros/paginación no incrementan el número de lecturas de precio y que `refresh()` sí procesa el nuevo conjunto de productos.
+- El botón «Revisar producto» encapsula la excepción que pueda lanzar el callback del editor anfitrión; una navegación fallida no interrumpe el panel ni el resto de la vista.
+
+**CI:** GitHub Actions run #48314612394 — SUCCESS (sintaxis, filtro COP, salud read-only, integración autenticada y recuperación de recursos).
