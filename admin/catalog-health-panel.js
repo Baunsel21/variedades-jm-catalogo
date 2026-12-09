@@ -3,6 +3,8 @@
 
   if (!global || global.SirevyaCatalogHealth) return;
 
+  let nextPanelId = 0;
+
   const ISSUE_META = Object.freeze({
     missing_name: { label: 'Nombre pendiente', severity: 'error' },
     missing_code: { label: 'Referencia / SKU pendiente', severity: 'warning' },
@@ -17,16 +19,63 @@
     return String(value ?? '').replace(/\s+/g, ' ').trim();
   }
 
+  function decodeBase64Prefix(payload, maxBytes = 64) {
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    const bytes = [];
+    let buffer = 0;
+    let bits = 0;
+    for (let index = 0; index < payload.length && bytes.length < maxBytes; index += 1) {
+      const char = payload[index];
+      if (char === '=') break;
+      const value = alphabet.indexOf(char);
+      if (value < 0) return [];
+      buffer = (buffer << 6) | value;
+      bits += 6;
+      if (bits >= 8) {
+        bits -= 8;
+        bytes.push((buffer >> bits) & 0xff);
+        buffer &= (1 << bits) - 1;
+      }
+    }
+    return bytes;
+  }
+
+  function hasRasterSignature(mime, bytes) {
+    const ascii = values => String.fromCharCode(...values);
+    if (mime === 'image/png') {
+      return bytes.length >= 8
+        && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+          .every((value, index) => bytes[index] === value);
+    }
+    if (mime === 'image/jpeg') {
+      return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    }
+    if (mime === 'image/webp') {
+      return bytes.length >= 12 && ascii(bytes.slice(0, 4)) === 'RIFF'
+        && ascii(bytes.slice(8, 12)) === 'WEBP';
+    }
+    if (mime === 'image/gif') {
+      return bytes.length >= 6 && ['GIF87a', 'GIF89a'].includes(ascii(bytes.slice(0, 6)));
+    }
+    if (mime === 'image/avif') {
+      if (bytes.length < 12 || ascii(bytes.slice(4, 8)) !== 'ftyp') return false;
+      const brands = ascii(bytes.slice(8));
+      return brands.includes('avif') || brands.includes('avis');
+    }
+    return false;
+  }
+
   function isUnsafeImageReference(value) {
     const text = String(value ?? '').trim();
     if (!text || /[\s\\\u0000-\u001f\u007f]/.test(text)) return true;
     if (/^data:/i.test(text)) {
-      const match = /^data:image\/(?:png|jpeg|webp|avif|gif);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(text);
+      const match = /^data:(image\/(?:png|jpeg|webp|avif|gif));base64,([A-Za-z0-9+/]+={0,2})$/i.exec(text);
       if (!match) return true;
-      const payload = match[1];
+      const payload = match[2];
       const padding = (payload.match(/=+$/) || [''])[0].length;
       const unpaddedLength = payload.length - padding;
-      return padding > 2 || (padding > 0 && payload.length % 4 !== 0) || unpaddedLength % 4 === 1;
+      if (padding > 2 || (padding > 0 && payload.length % 4 !== 0) || unpaddedLength % 4 === 1) return true;
+      return !hasRasterSignature(match[1].toLowerCase(), decodeBase64Prefix(payload));
     }
     if (/^https:/i.test(text)) {
       try {
@@ -42,6 +91,7 @@
 
   function defaultImageUrls(product) {
     const values = [];
+    const seen = new WeakSet();
     const candidates = [
       product?.image_url, product?.image_path, product?.image,
       product?.main_image, product?.photo_url, product?.cover_image,
@@ -51,18 +101,39 @@
       if (typeof value === 'string') {
         const text = cleanText(value);
         if (!text) return;
-        if ((text.startsWith('[') || text.startsWith('{')) && text.length < 200000) {
-          try { collect(JSON.parse(text)); return; } catch (_) {}
+        if (text.startsWith('[') || text.startsWith('{')) {
+          if (text.length >= 200000) {
+            values.push('invalid-image-reference:oversized-structured-value');
+            return;
+          }
+          try {
+            collect(JSON.parse(text));
+            return;
+          } catch (_) {
+            // Malformed JSON-like image metadata is not a usable relative image path.
+            values.push('invalid-image-reference:malformed-structured-value');
+            return;
+          }
         }
         values.push(text);
         return;
       }
       if (Array.isArray(value)) {
+        if (seen.has(value)) return;
+        seen.add(value);
         value.forEach(collect);
         return;
       }
       if (value && typeof value === 'object') {
-        collect(value.url ?? value.image_url ?? value.image_path ?? value.path ?? value.src);
+        if (seen.has(value)) return;
+        seen.add(value);
+        // Inspect every supported alias. A blank "url" must not hide a valid
+        // image_path/src fallback on the same object.
+        for (const key of ['url', 'image_url', 'image_path', 'path', 'src']) {
+          if (value[key] !== undefined && value[key] !== null && value[key] !== '') {
+            collect(value[key]);
+          }
+        }
       }
     }
     candidates.forEach(collect);
@@ -131,7 +202,7 @@
         label: meta.label,
         severity: meta.severity,
         product,
-        productId: cleanText(product.id ?? product.product_id ?? ''),
+        productId: cleanText(safeRead(row => row.id ?? row.product_id ?? '', product)),
         index,
         productName: cleanText(safeRead(getName, product)) || 'Producto sin nombre',
         productCode: cleanText(safeRead(getCode, product))
@@ -219,6 +290,49 @@
     };
   }
 
+  function csvField(value) {
+    let text = String(value ?? '');
+    // Spreadsheet programs may execute cells beginning with formula markers.
+    if (/^[\s\u0000-\u001f]*[=+\-@]/.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""') + '"';
+  }
+
+  function buildIssuesCsv(report, selectedIssue = 'all') {
+    const rows = Array.isArray(report?.issues) ? report.issues : [];
+    const filtered = rows.filter(issue => selectedIssue === 'all' || issue.code === selectedIssue);
+    const header = ['Producto', 'Referencia / SKU', 'Incidencia', 'Código', 'Severidad'];
+    const lines = [header, ...filtered.map(issue => [
+      issue.productName,
+      issue.productCode,
+      issue.label,
+      issue.code,
+      issue.severity
+    ])].map(row => row.map(csvField).join(','));
+    return '\uFEFF' + lines.join('\r\n') + '\r\n';
+  }
+
+  function downloadIssuesCsv(report, selectedIssue, document, environment) {
+    if (!environment || typeof environment.Blob !== 'function' ||
+        !environment.URL || typeof environment.URL.createObjectURL !== 'function') return false;
+    const csv = buildIssuesCsv(report, selectedIssue);
+    const blob = new environment.Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = environment.URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'sirevya-auditoria-catalogo-' + new Date().toISOString().slice(0, 10) + '.csv';
+    anchor.hidden = true;
+    (document.body || document.documentElement).appendChild(anchor);
+    try {
+      anchor.click();
+    } finally {
+      anchor.remove();
+      const revoke = () => environment.URL.revokeObjectURL(url);
+      if (typeof environment.setTimeout === 'function') environment.setTimeout(revoke, 1000);
+      else revoke();
+    }
+    return true;
+  }
+
   function make(document, tag, className, text) {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -231,17 +345,21 @@
     const document = root.ownerDocument;
     let products = Array.isArray(options.products) ? options.products : [];
     let selectedIssue = 'all';
+    let visibleLimit = 100;
     let report = null;
 
-    function render() {
-      report = analyze(products, options);
+    function render(recalculate = false) {
+      if (recalculate || !report) report = analyze(products, options);
       root.replaceChildren();
       const panel = make(document, 'section', 'sirevya-catalog-health');
-      panel.setAttribute('aria-labelledby', 'sirevyaCatalogHealthTitle');
+      const titleId = 'sirevyaCatalogHealthTitle-' + (++nextPanelId);
+      panel.setAttribute('aria-labelledby', titleId);
       const header = make(document, 'header', 'sirevya-catalog-health-header');
       const heading = make(document, 'div', 'sirevya-catalog-health-heading');
+      const title = make(document, 'h2', '', 'Salud del catálogo');
+      title.id = titleId;
       heading.append(
-        make(document, 'h2', '', 'Salud del catálogo'),
+        title,
         make(document, 'p', '', 'Revisión de calidad de solo lectura. No modifica productos ni inventario.')
       );
       const score = make(document, 'div', 'sirevya-catalog-health-score');
@@ -288,9 +406,38 @@
       select.value = selectedIssue;
       select.addEventListener('change', () => {
         selectedIssue = select.value;
-        render();
+        visibleLimit = 100;
+        render(false);
       });
       tools.appendChild(select);
+      const exportButton = make(document, 'button', 'sirevya-catalog-health-export', 'Exportar CSV');
+      exportButton.type = 'button';
+      exportButton.disabled = !report.issues.some(issue => selectedIssue === 'all' || issue.code === selectedIssue);
+      exportButton.setAttribute('aria-label', 'Exportar las incidencias filtradas a un archivo CSV');
+      const exportStatus = make(document, 'p', 'sirevya-catalog-health-export-status', '');
+      exportStatus.setAttribute('role', 'status');
+      exportStatus.setAttribute('aria-live', 'polite');
+      exportStatus.hidden = true;
+      exportButton.addEventListener('click', () => {
+        try {
+          if (downloadIssuesCsv(report, selectedIssue, document, global)) {
+            exportStatus.textContent = 'CSV generado. Revisa las descargas de tu navegador.';
+            exportStatus.className = 'sirevya-catalog-health-export-status is-success';
+          } else {
+            exportStatus.textContent = 'Este navegador no permite generar la descarga CSV.';
+            exportStatus.className = 'sirevya-catalog-health-export-status is-error';
+          }
+        } catch (error) {
+          exportStatus.textContent = 'No se pudo generar el CSV. Vuelve a intentarlo.';
+          exportStatus.className = 'sirevya-catalog-health-export-status is-error';
+          if (global.console && typeof global.console.error === 'function') {
+            global.console.error('Sirevya catalog-health CSV export failed', error);
+          }
+        }
+        exportStatus.hidden = false;
+      });
+      tools.appendChild(exportButton);
+      tools.appendChild(exportStatus);
       panel.appendChild(tools);
 
       const list = make(document, 'ul', 'sirevya-catalog-health-list');
@@ -301,7 +448,8 @@
         if (!groups.has(key)) groups.set(key, { product: issue.product, name: issue.productName, code: issue.productCode, labels: [] });
         groups.get(key).labels.push(issue.label);
       }
-      for (const item of [...groups.values()].slice(0, 100)) {
+      const groupedItems = [...groups.values()];
+      for (const item of groupedItems.slice(0, visibleLimit)) {
         const row = make(document, 'li', 'sirevya-catalog-health-row');
         const copy = make(document, 'div', 'sirevya-catalog-health-row-copy');
         copy.append(make(document, 'strong', '', item.name));
@@ -311,7 +459,15 @@
         if (typeof options.onOpenProduct === 'function') {
           const action = make(document, 'button', 'sirevya-catalog-health-open', 'Revisar producto');
           action.type = 'button';
-          action.addEventListener('click', () => options.onOpenProduct(item.product));
+          action.addEventListener('click', () => {
+            try {
+              options.onOpenProduct(item.product);
+            } catch (error) {
+              if (global.console && typeof global.console.error === 'function') {
+                global.console.error('Sirevya catalog-health product navigation failed', error);
+              }
+            }
+          });
           row.appendChild(action);
         }
         list.appendChild(row);
@@ -322,6 +478,18 @@
         list.appendChild(empty);
       }
       panel.appendChild(list);
+      if (groupedItems.length > visibleLimit) {
+        const remaining = groupedItems.length - visibleLimit;
+        const more = make(document, 'button', 'sirevya-catalog-health-more',
+          'Mostrar más productos (' + Math.min(100, remaining) + ' de ' + remaining + ')');
+        more.type = 'button';
+        more.setAttribute('aria-label', 'Mostrar más productos con incidencias del catálogo');
+        more.addEventListener('click', () => {
+          visibleLimit += 100;
+          render(false);
+        });
+        panel.appendChild(more);
+      }
       const footer = make(document, 'p', 'sirevya-catalog-health-footer',
         'En stock: ' + report.inStock + ' · Agotados: ' + report.outOfStock
         + ' · Registros con stock no verificable: ' + report.unknownStock + '.');
@@ -329,11 +497,11 @@
       root.appendChild(panel);
     }
 
-    render();
+    render(true);
     return {
       refresh(nextProducts) {
         products = Array.isArray(nextProducts) ? nextProducts : [];
-        render();
+        render(true);
         return report;
       },
       getReport() {
@@ -346,5 +514,5 @@
     };
   }
 
-  global.SirevyaCatalogHealth = Object.freeze({ analyze, mount, issueMeta: ISSUE_META });
+  global.SirevyaCatalogHealth = Object.freeze({ analyze, mount, buildIssuesCsv, issueMeta: ISSUE_META });
 })(typeof window !== 'undefined' ? window : globalThis);
