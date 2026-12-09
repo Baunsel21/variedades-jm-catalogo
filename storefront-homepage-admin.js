@@ -54,6 +54,22 @@
   });
   const SLIDE_INTERVAL_OPTIONS = Object.freeze([5000, 7000, 10000]);
 
+  function sortByConfiguredOrder(left, right) {
+    const leftOrder = Number(left?.sort_order);
+    const rightOrder = Number(right?.sort_order);
+    const orderDelta = (Number.isFinite(leftOrder) ? leftOrder : 0) - (Number.isFinite(rightOrder) ? rightOrder : 0);
+    if (orderDelta) return orderDelta;
+
+    const leftKey = String(left?.category_id ?? left?.id ?? '');
+    const rightKey = String(right?.category_id ?? right?.id ?? '');
+    if (/^\d+$/.test(leftKey) && /^\d+$/.test(rightKey)) {
+      const leftId = BigInt(leftKey);
+      const rightId = BigInt(rightKey);
+      return leftId < rightId ? -1 : leftId > rightId ? 1 : 0;
+    }
+    return leftKey.localeCompare(rightKey);
+  }
+
   function element(tag, text = '') {
     const node = document.createElement(tag);
     if (text !== '') node.textContent = String(text);
@@ -1068,7 +1084,7 @@
     }
     renderPreviewLayoutMap(preview);
 
-    const activeBanners = state.data.banners.filter(row => row.active);
+    const activeBanners = state.data.banners.filter(row => row.active).sort(sortByConfiguredOrder);
     const bannerTitle = element('h4', `Banners activos (${activeBanners.length})`);
     const bannerGrid = element('div');
     bannerGrid.className = 'homepage-admin-preview-banner-list';
