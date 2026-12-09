@@ -1,0 +1,40 @@
+name: Sirevya Sandbox image Worker exact admin origin
+
+on:
+  pull_request:
+    paths:
+      - 'infra/cloudflare/sirevya-images-sandbox.mjs'
+      - 'infra/cloudflare/sirevya-images-sandbox.bindings.json'
+      - 'tests/sirevya_images_sandbox_worker_regression.mjs'
+      - '.github/workflows/sirevya-images-sandbox-origin-config.yml'
+      - 'docs/deployment/sirevya-images-sandbox-manus-origin.md'
+  push:
+    branches:
+      - 'assist/sirevya-r2-worker-exact-manus-origin-20261209'
+    paths:
+      - 'infra/cloudflare/sirevya-images-sandbox.mjs'
+      - 'infra/cloudflare/sirevya-images-sandbox.bindings.json'
+      - 'tests/sirevya_images_sandbox_worker_regression.mjs'
+      - '.github/workflows/sirevya-images-sandbox-origin-config.yml'
+      - 'docs/deployment/sirevya-images-sandbox-manus-origin.md'
+
+permissions:
+  contents: read
+
+jobs:
+  sandbox-image-origin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax-check Sandbox image Worker and regression suite
+        run: |
+          node --check infra/cloudflare/sirevya-images-sandbox.mjs
+          node --check tests/sirevya_images_sandbox_worker_regression.mjs
+      - name: Run full mocked Sandbox image Worker regression suite
+        run: node --test tests/sirevya_images_sandbox_worker_regression.mjs
+      - name: Verify the binding contract names one optional preview origin
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; const c=JSON.parse(fs.readFileSync('infra/cloudflare/sirevya-images-sandbox.bindings.json','utf8')); const b=c.bindings.filter(x=>x.name==='ADMIN_PREVIEW_ORIGIN'); if(b.length!==1 || b[0].type!=='plain_text' || !/exact HTTPS Manus/.test(b[0].text_source||'')) process.exit(1);"
