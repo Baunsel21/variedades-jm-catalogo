@@ -86,11 +86,18 @@
     const cover = make('div', 'sirevya-home-cover-art');
     const coverImage = make('img');
     coverImage.className = 'sirevya-home-cover-image';
-    coverImage.src = candidates[0].image;
-    coverImage.alt = 'Colección Sirevya';
+    coverImage.src = '/assets/sirevya-home-hero.webp';
+    coverImage.alt = 'Colección Sirevya Sirevya — corset vino sobre fondo rosa';
     coverImage.loading = 'eager';
     coverImage.decoding = 'async';
-    coverImage.addEventListener('error', function () { cover.hidden = true; });
+    coverImage.addEventListener('error', function () {
+      if (coverImage.dataset.catalogFallbackApplied !== 'true' && candidates[0]?.image) {
+        coverImage.dataset.catalogFallbackApplied = 'true';
+        coverImage.src = candidates[0].image;
+        return;
+      }
+      cover.hidden = true;
+    });
     cover.appendChild(coverImage);
     visuals.appendChild(cover);
     hero.appendChild(visuals);
