@@ -24,8 +24,8 @@ assert.match(source, /function catalogProductSortPrice\(product\)/, 'El orden po
 assert.match(source, /else if\(sort==='price_asc'\) arr\.sort\(\(a,b\)=>compareCatalogPrice\(a,b,1\)\)/);
 assert.match(source, /else if\(sort==='price_desc'\) arr\.sort\(\(a,b\)=>compareCatalogPrice\(a,b,-1\)\)/);
 assert.match(source, /id="categoryButtons"/, 'La navegación de categorías se conserva.');
-assert.match(source, /id="favoritesOnlyToggle"/, 'El filtro de favoritos se conserva.');
-assert.match(source, /class="productFavoriteButton"/, 'Los corazones por producto se conservan.');
+assert.doesNotMatch(source, /favoritesOnlyToggle|favoritesFilterButton|productFavoriteButton|data-favorite-id|toggleCatalogFavorite|toggleFavoriteFilter/,
+  'La tienda elimina controles y acciones de favoritos personales.');
 assert.match(source, /id="detailShare"/, 'El enlace compartible de producto se conserva.');
 assert.match(source, /function clearCatalogFilters\(\)/, 'La acción general de limpiar filtros se conserva.');
 assert.match(source, /function restoreCatalogPublicFiltersFromUrl\(\)/);
@@ -35,4 +35,4 @@ assert.match(source, /url\.searchParams\.delete\('min_price'\);url\.searchParams
 assert.doesNotMatch(source, /searchParams\.(?:get|set)\('(min_price|max_price)'/,
   'El navegador no restaura ni genera un filtro de rango oculto.');
 
-console.log('catalog_price_filter_regression: OK (rango retirado, orden por precio/categorías/favoritos/compartir producto conservados)');
+console.log('catalog_price_filter_regression: OK (rango retirado, orden por precio/categorías/compartir producto conservados; favoritos personales ausentes)');

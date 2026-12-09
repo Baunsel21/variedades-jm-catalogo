@@ -1,88 +1,59 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
 
-const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-const helperStart = html.indexOf("const SIREVYA_CATALOG_FAVORITES_KEY='sirevya_catalog_favorites_v1';");
-const helperEnd = html.indexOf('\nlet cart=[];', helperStart);
-assert.ok(helperStart >= 0 && helperEnd > helperStart, 'El bloque de favoritos locales debe existir antes del carrito.');
-const helpers = html.slice(helperStart, helperEnd);
-const renderStart = html.indexOf('function render(){');
-const renderEnd = html.indexOf('\nconst SIREVYA_CATALOG_FAVORITES_KEY=', renderStart);
-const render = html.slice(renderStart, renderEnd);
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const editorialStorefront = readFileSync(new URL('../sandbox/storefront-homepage.js', import.meta.url), 'utf8');
+const adminEditor = readFileSync(new URL('../storefront-homepage-admin.js', import.meta.url), 'utf8');
 
-assert.match(html, /id="favoritesOnlyToggle"[^>]+onclick="toggleFavoriteFilter\(\)"/);
-assert.match(html, /class="productFavoriteButton"[^>]+onclick="toggleCatalogFavorite\(event,this\)"/);
-assert.match(render, /catalogFavoritesOnly&&!favoriteProductIds\.has\(String\(p\.id\)\)/);
-assert.match(render, /catalogProductMatchesAvailability\(p,catalogAvailabilityFilter\)/);
-assert.match(render, /money\(p\.sale_price\)/);
-assert.match(render, /renderVariantOptions\(p\)/);
-assert.match(render, /renderStorefrontComboCatalog\(\)/);
-assert.match(render, /renderCart\(\)/);
-assert.doesNotMatch(helpers, /\.rpc\(|fetch\(/i, 'Los favoritos no consultan ni escriben en Supabase.');
-assert.doesNotMatch(helpers, /wompi|checkout|reservation|inventory/i);
-
-const values = new Map();
-const key = 'sirevya_catalog_favorites_v1';
-values.set(key, '["saved-product"]');
-const storageListeners = new Map();
-const attributes = {};
-const filterButton = {
-  innerHTML: '',
-  setAttribute(name, value) { attributes[name] = value; },
-};
-let renders = 0;
-const toasts = [];
-const context = {
-  localStorage: {
-    getItem(key) { return values.has(key) ? values.get(key) : null; },
-    setItem(key, value) { values.set(key, String(value)); },
-  },
-  window: { addEventListener(name, callback) { storageListeners.set(name, callback); } },
-  catalogInitialLoadComplete: true,
-  $(id) { return id === 'favoritesOnlyToggle' ? filterButton : null; },
-  render() { renders += 1; },
-  showToast(message) { toasts.push(message); },
-};
-vm.createContext(context);
-vm.runInContext(helpers, context);
-
-assert.equal(vm.runInContext('favoriteProductIds.size', context), 1);
-assert.match(filterButton.innerHTML, /Favoritos <span id="favoriteProductCount">1<\/span>/, 'El contador inicial refleja favoritos guardados.');
-assert.equal(attributes['aria-pressed'], 'false', 'El filtro no se activa hasta que el usuario lo solicita.');
-assert.equal(vm.runInContext("isCatalogFavorite('saved-product')", context), true);
-const eventFlags = { prevented: false, stopped: false };
-const button = { dataset: { favoriteId: 'product-1' } };
-context.toggleCatalogFavorite({
-  preventDefault() { eventFlags.prevented = true; },
-  stopPropagation() { eventFlags.stopped = true; },
-}, button);
-assert.equal(eventFlags.prevented, true);
-assert.equal(eventFlags.stopped, true);
-assert.equal(vm.runInContext("isCatalogFavorite('product-1')", context), true);
-assert.deepEqual(JSON.parse(values.get(key)), ['saved-product', 'product-1']);
-assert.equal(renders, 1);
-
-context.toggleFavoriteFilter();
-assert.equal(attributes['aria-pressed'], 'true');
-assert.match(filterButton.innerHTML, /Favoritos <span id="favoriteProductCount">2<\/span>/);
-assert.equal(renders, 2);
-
-const storageListener = storageListeners.get('storage');
-assert.equal(typeof storageListener, 'function');
-storageListener({ key, newValue: '["product-2"]' });
-assert.equal(vm.runInContext("isCatalogFavorite('product-1')", context), false);
-assert.equal(vm.runInContext("isCatalogFavorite('product-2')", context), true);
-assert.equal(renders, 3);
-
-storageListener({ key: null, newValue: null });
-assert.equal(vm.runInContext('favoriteProductIds.size', context), 0, 'Limpiar el almacenamiento sincroniza favoritos entre pestañas.');
-assert.equal(renders, 4);
-assert.equal(vm.runInContext("parseCatalogFavorites('{broken').size", context), 0);
-assert.equal(vm.runInContext("parseCatalogFavorites(JSON.stringify(Array.from({length:510},(_,i)=>'p'+i))).size", context), 500);
-
-for (const [name, line] of [['checkout', 'function getCheckoutItems()'], ['cart', 'function addToCart(p,event)'], ['shipping', 'function updateShipping('], ['Wompi', 'function sendCart(']]) {
-  assert.ok(html.includes(line), `Se conserva el punto de entrada de ${name}.`);
+for (const removed of [
+  'favoritesOnlyToggle',
+  'favoritesFilterButton',
+  'productFavoriteButton',
+  'data-favorite-id',
+  'toggleCatalogFavorite',
+  'toggleFavoriteFilter',
+  'catalogFavoritesOnly',
+  'favoriteProductIds',
+  'SIREVYA_CATALOG_FAVORITES_KEY',
+  'sirevya_catalog_favorites_v1',
+]) {
+  assert.equal(html.includes(removed), false, `La tienda raíz no expone ni consulta favoritos personales: ${removed}.`);
 }
-assert.deepEqual(toasts, []);
-console.log('catalog_favorites_regression: OK (solo localStorage; catálogo, carrito y stock intactos)');
+assert.doesNotMatch(html, /localStorage\.clear\s*\(/,
+  'La tienda nunca limpia por completo el almacenamiento del navegador.');
+assert.doesNotMatch(html, /localStorage\.removeItem\(\s*['"]sirevya_catalog_favorites_v1['"]\s*\)/,
+  'La tienda no elimina preferencias personales antiguas del navegador.');
+
+const renderStart = html.indexOf('function render(){');
+const renderEnd = html.indexOf('\nconst SIREVYA_BROWSER_STORAGE_NAMESPACE =', renderStart);
+assert.ok(renderStart >= 0 && renderEnd > renderStart, 'El renderer del catálogo raíz debe existir.');
+const render = html.slice(renderStart, renderEnd);
+assert.match(render, /catalogProductMatchesAvailability\(p,catalogAvailabilityFilter\)/,
+  'El filtro de disponibilidad y stock permanece activo.');
+assert.match(render, /money\(p\.sale_price\)/,
+  'La tarjeta conserva el precio comercial del catálogo.');
+assert.match(render, /renderVariantOptions\(p\)/,
+  'La tarjeta conserva el contrato actual de variantes.');
+assert.doesNotMatch(render, /favoriteProductIds|catalogFavoritesOnly|isCatalogFavorite|toggleCatalogFavorite/,
+  'La renderización no filtra ni guarda favoritos personales.');
+
+const cardStart = render.indexOf('return `<article class="card ');
+const cardEnd = render.indexOf("}).join(''):'<div class=\"empty\"", cardStart);
+assert.ok(cardStart >= 0 && cardEnd > cardStart, 'La plantilla comercial de tarjeta debe estar presente.');
+const card = render.slice(cardStart, cardEnd);
+assert.doesNotMatch(card, /productFavoriteButton|data-favorite-id|toggleCatalogFavorite|aria-label="(?:Añadir|Quitar).*favoritos/i,
+  'La tarjeta comercial no contiene botón ni acción de favoritos personales.');
+assert.doesNotMatch(card, /[♥♡]/, 'La tarjeta comercial no muestra símbolos de corazón.');
+assert.match(card, /class="name"/, 'El nombre del producto permanece en la tarjeta.');
+assert.match(card, /class="price"/, 'El precio permanece en la tarjeta.');
+
+assert.match(editorialStorefront, /const SECTION_KEYS = new Set\(\['best_sellers', 'promotions', 'favorites', 'special_offers'\]\)/,
+  'La portada mantiene la clave editorial Favoritos.');
+assert.match(editorialStorefront, /section\.active === true && SECTION_KEYS\.has\(section\.key\)/,
+  'La sección editorial Favoritos solo se muestra cuando la activa el administrador.');
+assert.match(adminEditor, /const SECTION_KEYS = Object\.freeze\(\['best_sellers', 'promotions', 'favorites', 'special_offers'\]\)/,
+  'El editor privado conserva la configuración de Favoritos editorial.');
+assert.doesNotMatch(editorialStorefront, /productFavoriteButton|data-favorite-id|toggleCatalogFavorite|isCatalogFavorite/,
+  'Las tarjetas de las secciones editoriales tampoco ofrecen acción personal de favoritos.');
+
+console.log('PASS catalog_favorites_regression: tarjetas comerciales sin favoritos personales; Favoritos editorial configurable; almacenamiento heredado no se borra.');

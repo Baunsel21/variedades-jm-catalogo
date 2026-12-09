@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync('sandbox/index.html', 'utf8');
+const productionHtml = readFileSync('index.html', 'utf8');
 const homepage = readFileSync('sandbox/storefront-homepage.js', 'utf8');
 const adminEditor = readFileSync('storefront-homepage-admin.js', 'utf8');
 const experienceCss = readFileSync('sandbox/storefront-experience-finish.css', 'utf8');
 
-assert.doesNotMatch(html, /favoritesOnlyToggle|favoritesFilterButton|productFavoriteButton|data-favorite-id|toggleCatalogFavorite|toggleFavoriteFilter|catalogFavoritesOnly|favoriteProductIds|SIREVYA_CATALOG_FAVORITES_KEY/,
-  'the real Sandbox catalog no longer exposes or stores customer personal favorites');
+for (const [name, storefront] of [['Production storefront', productionHtml], ['Sandbox storefront', html]]) {
+  assert.doesNotMatch(storefront, /favoritesOnlyToggle|favoritesFilterButton|productFavoriteButton|data-favorite-id|toggleCatalogFavorite|toggleFavoriteFilter|catalogFavoritesOnly|favoriteProductIds|SIREVYA_CATALOG_FAVORITES_KEY|sirevya_catalog_favorites_v1/,
+    `${name} no longer exposes or stores customer personal favorites`);
+}
 assert.doesNotMatch(homepage, /data-favorite-id|homepage-favorite-button|toggleCatalogFavorite|isCatalogFavorite/,
   'dynamic editorial product cards no longer expose personal favorite actions');
 assert.match(homepage, /const SECTION_KEYS = new Set\(\['best_sellers', 'promotions', 'favorites', 'special_offers'\]\)/,

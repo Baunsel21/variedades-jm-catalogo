@@ -1432,17 +1432,12 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 .detailHeaderWordmark{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-width:0!important;text-align:center!important;color:#28231f!important;line-height:1!important}
 .detailHeaderWordmark strong{font-family:Georgia,'Times New Roman',serif!important;font-weight:500!important;font-size:clamp(28px,4vw,40px)!important;letter-spacing:-.03em!important}
 .detailHeaderWordmark small{font-size:8px!important;letter-spacing:1.15px!important;text-transform:uppercase!important;color:#756c62!important;white-space:nowrap!important}
-/* Favoritos de catálogo: estado local del navegador, separado del carrito y de la cuenta. */
 .marketplaceToolbar{display:none!important}
 .catalogCountLine{display:flex!important;justify-content:space-between!important;align-items:center!important;min-height:32px!important;margin:0 12px 5px!important;padding:0 2px!important;background:transparent!important}
 .catalogCountLine .count{display:block!important;margin:0!important;padding:3px 0!important;color:#8b8178!important;font-size:11px!important;text-align:right!important}
-.favoritesFilterButton{display:inline-flex!important;align-items:center!important;gap:5px!important;min-height:30px!important;padding:5px 10px!important;border:1px solid #ead8da!important;border-radius:999px!important;background:#fff!important;color:#7b1730!important;font-size:12px!important;font-weight:700!important;cursor:pointer!important}
-.favoritesFilterButton[aria-pressed="true"]{background:#7b1730!important;color:#fff!important;border-color:#7b1730!important}
 .catalogCardTitle{display:flex!important;align-items:center!important;gap:8px!important;min-width:0!important}
 .catalogCardTitle .name{flex:1 1 auto!important;min-width:0!important}
 .productReference{display:block!important;margin-top:2px!important;color:#8b8178!important;font-size:10px!important;line-height:1.25!important;overflow-wrap:anywhere!important}
-.productFavoriteButton{display:inline-flex!important;flex:0 0 34px!important;align-items:center!important;justify-content:center!important;width:34px!important;height:34px!important;padding:0!important;border:1px solid #ead8da!important;border-radius:50%!important;background:#fff!important;color:#7b1730!important;font-size:20px!important;line-height:1!important;cursor:pointer!important}
-.productFavoriteButton[aria-pressed="true"]{background:#7b1730!important;color:#fff!important;border-color:#7b1730!important}
 /* Menú lateral: logo al principio y controles de categoría, orden y color disponibles directamente. */
 .mobileMenu{z-index:650!important}
 .mobileMenuPanel{width:min(88vw,380px)!important;max-width:380px!important;background:#fff!important;color:#302b27!important}
@@ -1756,7 +1751,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 <div class="catalogSearchRow" id="catalogSearchRow">
   <input id="search" class="search" placeholder="Buscar productos..." oninput="handleSearchInput()" aria-label="Buscar productos">
 </div>
-<div class="catalogCountLine"><div class="catalogQuickActions"><button id="catalogFilterToggle" class="catalogFilterToggle" type="button" aria-expanded="false" aria-controls="filterPanel" onclick="toggleFilterPanel()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="8" cy="18" r="2" fill="currentColor" stroke="none"/></svg><span>Filtros</span></button><button id="favoritesOnlyToggle" class="favoritesFilterButton" type="button" aria-pressed="false" onclick="toggleFavoriteFilter()"><span aria-hidden="true">♡</span> Favoritos <span id="favoriteProductCount">0</span></button></div><span id="count" class="count">Cargando catálogo…</span></div>
+<div class="catalogCountLine"><div class="catalogQuickActions"><button id="catalogFilterToggle" class="catalogFilterToggle" type="button" aria-expanded="false" aria-controls="filterPanel" onclick="toggleFilterPanel()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="8" cy="18" r="2" fill="currentColor" stroke="none"/></svg><span>Filtros</span></button></div><span id="count" class="count">Cargando catálogo…</span></div>
 <div id="filterPanel" class="filterPanel" hidden>
       <label class="filterField filterCategoryField" for="filterCategory">Categoría
         <select id="filterCategory" onchange="applyFilterCategory(this.value)">
@@ -4560,7 +4555,6 @@ function render(){
  const text=normalizeText((p.code||'')+' '+(p.name||'')+' '+(p.category||''));
  // El stock por variante prevalece sobre quantity cuando hay combinaciones configuradas.
  if(!catalogProductMatchesAvailability(p,catalogAvailabilityFilter))return false;
- if(catalogFavoritesOnly&&!favoriteProductIds.has(String(p.id)))return false;
  if(!text.includes(q)||(cat&&p.category!==cat))return false;
  if(!productMatchesCatalogVariantFilters(p,chosenColors,chosenSizes))return false;
  return true;
@@ -4579,7 +4573,7 @@ function render(){
    const ok=variantTotal>0 || reservedForThisSession;
    const blocked=!ok && !hasOwnActiveReservationForProduct(p.id);
    const key='photo_'+p.id;
-return `<article class="card ${blocked?'inventoryUnavailable':''}" data-product-id="${esc(p.id)}" aria-disabled="${blocked?'true':'false'}" onclick="openProductDetail('${esc(p.id)}',event)">${blocked?'<div class="inventoryLock">🔒 RESERVADO / AGOTADO</div>':''}<div class="photo photoSwipe" data-photo="${esc(key)}" data-index="0" onpointerdown="photoTouchStart(event)" onpointermove="photoTouchMove(event)" onpointerup="photoTouchEnd(event)" onpointercancel="photoTouchEnd(event)" onclick="photoClickGuard(event)" onpointerenter="photoHover(event)" onpointerleave="photoHoverLeave(event)">${imgs.length?`<img data-src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="showCardImageFallback(this)" onload="clearCardImageFallback(this)">${imgs.length>1?``:''}`:'<div class="noimg">📦</div>'}</div><div class="body"><div class="catalogCardTitle"><div class="name">${esc(elegantProductTitle(p.name))}</div><button class="productFavoriteButton" type="button" data-favorite-id="${esc(p.id)}" aria-pressed="${isCatalogFavorite(p.id)}" aria-label="${isCatalogFavorite(p.id)?'Quitar':'Añadir'} ${esc(p.name)} ${isCatalogFavorite(p.id)?'de':'a'} favoritos" onclick="toggleCatalogFavorite(event,this)"><span aria-hidden="true">${isCatalogFavorite(p.id)?'♥':'♡'}</span></button></div>${catalogProductReferenceMarkup(p)}<div class="price">${money(p.sale_price)}</div>${renderVariantOptions(p)}</div></article>`
+return `<article class="card ${blocked?'inventoryUnavailable':''}" data-product-id="${esc(p.id)}" aria-disabled="${blocked?'true':'false'}" onclick="openProductDetail('${esc(p.id)}',event)">${blocked?'<div class="inventoryLock">🔒 RESERVADO / AGOTADO</div>':''}<div class="photo photoSwipe" data-photo="${esc(key)}" data-index="0" onpointerdown="photoTouchStart(event)" onpointermove="photoTouchMove(event)" onpointerup="photoTouchEnd(event)" onpointercancel="photoTouchEnd(event)" onclick="photoClickGuard(event)" onpointerenter="photoHover(event)" onpointerleave="photoHoverLeave(event)">${imgs.length?`<img data-src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="showCardImageFallback(this)" onload="clearCardImageFallback(this)">${imgs.length>1?``:''}`:'<div class="noimg">📦</div>'}</div><div class="body"><div class="catalogCardTitle"><div class="name">${esc(elegantProductTitle(p.name))}</div></div>${catalogProductReferenceMarkup(p)}<div class="price">${money(p.sale_price)}</div>${renderVariantOptions(p)}</div></article>`
  }).join(''):'<div class="empty">No encontramos productos con esos filtros.</div>';
  activateFirstCatalogImage();
  restoreSelectedCatalogCardImage();
@@ -4596,49 +4590,6 @@ const SIREVYA_BROWSER_STORAGE_NAMESPACE = (() => {
   return marker === 'sandbox' || /^\/sandbox(?:\/|$)/i.test(pathname) ? 'sandbox:' : '';
 })();
 const SIREVYA_MARKETING_SESSION_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_marketing_session_key`;
-const SIREVYA_CATALOG_FAVORITES_KEY='sirevya_catalog_favorites_v1';
-const CATALOG_FAVORITES_LIMIT=500;
-let favoriteProductIds=loadCatalogFavorites();
-let catalogFavoritesOnly=false;
-function parseCatalogFavorites(raw){
- try{
-  const value=JSON.parse(String(raw||'[]'));
-  if(!Array.isArray(value))return new Set();
-  return new Set(value.map(item=>String(item??'').trim()).filter(id=>id&&id.length<=128&&!/[\u0000-\u001f]/.test(id)).slice(0,CATALOG_FAVORITES_LIMIT));
- }catch{return new Set();}
-}
-function loadCatalogFavorites(){
- try{return parseCatalogFavorites(localStorage.getItem(SIREVYA_CATALOG_FAVORITES_KEY))}catch{return new Set()}
-}
-function saveCatalogFavorites(){
- try{localStorage.setItem(SIREVYA_CATALOG_FAVORITES_KEY,JSON.stringify([...favoriteProductIds].slice(0,CATALOG_FAVORITES_LIMIT)));return true}
- catch{showToast('No se pudieron guardar los favoritos en este navegador.');return false}
-}
-function isCatalogFavorite(id){return favoriteProductIds.has(String(id??''))}
-function updateFavoriteControls(){
- const button=$('favoritesOnlyToggle');
- if(!button)return;
- button.setAttribute('aria-pressed',String(catalogFavoritesOnly));
- button.setAttribute('aria-label',`Mostrar solo mis favoritos. ${favoriteProductIds.size} guardados.`);
- button.innerHTML=`<span aria-hidden="true">${catalogFavoritesOnly?'♥':'♡'}</span> Favoritos <span id="favoriteProductCount">${favoriteProductIds.size}</span>`;
-}
-function toggleFavoriteFilter(){catalogFavoritesOnly=!catalogFavoritesOnly;updateFavoriteControls();render()}
-function toggleCatalogFavorite(event,button){
- if(event){event.preventDefault();event.stopPropagation()}
- const id=String(button?.dataset?.favoriteId||'').trim();
- if(!id)return;
- if(favoriteProductIds.has(id))favoriteProductIds.delete(id);
- else if(favoriteProductIds.size<CATALOG_FAVORITES_LIMIT)favoriteProductIds.add(id);
- else{showToast('Puedes guardar hasta 500 favoritos en este navegador.');return}
- saveCatalogFavorites();updateFavoriteControls();render();
-}
-window.addEventListener('storage',event=>{
- if(event.key!==SIREVYA_CATALOG_FAVORITES_KEY&&event.key!==null)return;
- favoriteProductIds=event.key===null?new Set():parseCatalogFavorites(event.newValue);
- updateFavoriteControls();
- if(catalogInitialLoadComplete)render();
-});
-updateFavoriteControls();
 
 function catalogProductSortPrice(product){
  const raw=product?.sale_price;

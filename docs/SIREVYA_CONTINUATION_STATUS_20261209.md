@@ -233,3 +233,111 @@ El commit `0f2047fe974a2d1fb5f970a036f1cd69cde6bd36` quedó publicado en `sandbo
 - **PENDIENTE:** La búsqueda de secretos guardados no está disponible en este entorno. Después de iniciar la reautorización Cloudflare, `auth.status` figura `unknown` y no hay token almacenado; no se consultaron Pages. La tarjeta debe completarse con solo `page.read` para volver a listar proyectos.
 
 El admin autenticado y la persistencia real en Supabase/R2 siguen pendientes de una sesión válida y de un origen local que el navegador pueda alcanzar. La tienda comercial sigue sin productos elegibles. No se cambió Producción, R2, Supabase, DNS, pagos ni Telegram.
+
+## Estado al recibir el prompt de publicación — 9 de diciembre de 2026
+
+GitHub confirmó PR #187 abierta como Draft, base `sandbox/chatgpt-admin-save-confirmation-20261209`, head `b3c06cbd380ac6a6640845c47dc2d577150cab83`; la rama local coincide con `origin`. El descubrimiento de herramientas del servidor Supabase MCP agotó su tiempo de espera antes de listar herramientas; no se ejecutó ninguna lectura SQL ni escritura remota. El siguiente intento de Supabase se hará después del intervalo indicado por el servicio.
+
+## Evidencia GitHub de PR #172 y rama paralela — 9 de diciembre de 2026
+
+La consulta de GitHub muestra PR #172 abierta como Draft, con base `main` y head `assist/wompi-sandbox-webhook-durable-ack-20261208` en `4de9a36d7eec39a4cf5d427cf483290f804022b4`. Los archivos del PR son el workflow `deploy-wompi-webhook-sandbox.yml` (+6 líneas), `sandbox-regressions.yml` (+8), el webhook `index.ts` (+45/−6) y una regresión de ACK durable nueva (+49). El remoto confirma la rama paralela solicitada `assist/wompi-sandbox-durable-ack-fix-20261209` en `c72a34fb1a2c77c5e8a1e6364770a6e16515a2fd`; `main` está en `972dabaeebeb817129dcf147e707144271154ebf`. La comparación de contenido y el estado del webhook desplegado siguen pendientes [6] [7].
+
+[6]: https://github.com/Baunsel21/variedades-jm-catalogo/pull/172 "PR #172 — durable acknowledgement for Sandbox webhook"
+[7]: https://github.com/Baunsel21/variedades-jm-catalogo/tree/assist/wompi-sandbox-durable-ack-fix-20261209 "Rama paralela de corrección del webhook Sandbox"
+
+La comparación de objetos Git ya está disponible en local. Entre PR #172 y la rama paralela difieren solo `supabase/functions/wompi-webhook-sandbox/index.ts` (18 inserciones y 25 eliminaciones) y su regresión (33 inserciones y 31 eliminaciones); el workflow de deploy no difiere. Frente a HEAD de PR #187 (`b3c06cbd380ac6a6640845c47dc2d577150cab83`), la rama paralela cambia el workflow (6 líneas), el webhook (85 líneas en el diff) y la regresión (97 líneas en el diff). Se preservó el worktree; solo se descargaron objetos Git y se generaron diffs en `/tmp/sirevya-webhook-compare-ybRBEd` [6] [7].
+
+## Conclusión de revisión de la rama paralela
+
+PR #172 declara en su descripción que su fuente coincide con el webhook Sandbox desplegado v19 al abrirse el PR; no acredita v20 [6]. La rama paralela `c72a34f` reduce la cobertura del ACK durable: deja sin comprobar el resultado de cierre en las ramas de intento anterior y aprobación tardía, elimina cierres requeridos en rutas idempotentes y de estados terminales, y quita del test las aserciones de las rutas de ACK no final. También elimina del workflow la regresión runtime firmada. El único cambio potencialmente correctivo es el escape de backticks en una aserción regex, pero no compensa la pérdida de garantías; no se integrará la rama completa [7].
+
+El segundo intento de listar herramientas Supabase MCP también agotó el tiempo de espera; el servidor indicó volver a intentar tras dos minutos. No se ejecutaron consultas a Producción ni se consultó la versión remota v20. Por tanto, la comparación con el webhook realmente desplegado v20 queda bloqueada por acceso; PR #172 aporta evidencia histórica v19, no una verificación actual [6].
+
+## Alcance de PR #187 frente a main y acceso Cloudflare
+
+La comparación de GitHub muestra que PR #187 (`b3c06cb`) difiere de `main` (`972daba`) en 28 rutas de frontend dentro de `index.html` y `sandbox/`, con 8.283 inserciones y 137 eliminaciones. El conjunto contiene componentes explícitos de Preview/DEMO y varios paneles privados Sandbox. No es seguro desplegar la rama completa al dominio comercial: requiere separar una integración de producción acotada y probarla contra el storefront real [8] [9].
+
+La consulta `auth.status` de Cloudflare agotó el tiempo de espera; el estado actual del token y el alcance efectivo no pudieron confirmarse. No se listaron proyectos Pages ni se inició un despliegue. La autorización anterior de la usuaria cubre `page.read` únicamente; el permiso de publicación aún debe confirmarse antes de cualquier escritura [10].
+
+[8]: https://github.com/Baunsel21/variedades-jm-catalogo/tree/b3c06cbd380ac6a6640845c47dc2d577150cab83 "Head de PR #187"
+[9]: https://github.com/Baunsel21/variedades-jm-catalogo/commit/972dabaeebeb817129dcf147e707144271154ebf "Main consultado para la comparación"
+[10]: https://developers.cloudflare.com/pages/ "Cloudflare Pages"
+
+## Regresión local del ACK durable en PR #187
+
+`node tests/wompi_sandbox_webhook_inbox_durable_ack_regression.mjs` y `node tests/wompi_sandbox_webhook_runtime_regression.mjs` pasaron en Node 22.23.4. La regresión de runtime simula las solicitudes a Wompi/Supabase, verifica reintentos tras fallos de ACK en aprobación, estados terminales, `APPROVED_LATE` e intentos antiguos, y confirma que inventario/cupones no se duplican. No se hizo ninguna solicitud de red real. `git diff --check` pasó. Estas pruebas validan el código actual de PR #187, no prueban la función desplegada en Supabase.
+
+## Dependencias de PR y mecanismo de publicación
+
+La lista de GitHub muestra que PR #180, #181 y #182 forman una pila de Sandbox, y que #183 y #184 también son Drafts apiladas sobre ramas de normalización/admin. PR #172 es la propuesta de webhook Sandbox con destino `main`; las PRs visuales #177, #178 y #159–#171 apuntan a ramas Sandbox/Preview o de integración, no constituyen una publicación comercial aprobada [11].
+
+El árbol de `main` contiene workflows separados para el webhook Wompi de Producción y para funciones Sandbox, pero no contiene un workflow de despliegue de Cloudflare Pages. La rama actual agrega workflows de Preview y regresiones y modifica `seo-pages.yml`; no existe en Git la ruta de publicación Pages identificada aún. Esto deja el mecanismo oficial de deploy pendiente de confirmar con acceso Pages y evita disparar workflows de funciones de pago [9].
+
+[11]: https://github.com/Baunsel21/variedades-jm-catalogo/pulls "Pull requests abiertas de Sirevya"
+
+## Estado público de la tienda y de Sandbox
+
+El HTML extraído de `https://sirevya.com.co/` muestra la tienda raíz oficial con carrito y formularios de checkout, pagos en línea vía Wompi, contraentrega, contacto y políticas. El catálogo aparece como «Cargando catálogo…» en la extracción, por lo que no se toma como evidencia de productos cargados [12].
+
+`https://sirevya.com.co/sandbox/` expone otro texto de checkout que menciona PSE/Nequi y la sección personal «Favoritos» con contador; la extracción también muestra catálogo en carga, sin tarjetas de producto. Esta ruta aún no refleja los cambios locales de PR #187 y no sustituye la tienda oficial [13]. El dominio raíz es la URL oficial estable observada; Pages todavía no confirmó el mecanismo para actualizarla.
+
+[12]: https://sirevya.com.co/ "Tienda oficial Sirevya"
+[13]: https://sirevya.com.co/sandbox/ "Ruta Sandbox pública de Sirevya"
+
+El tercer descubrimiento de herramientas Supabase sí respondió: hay herramientas para enumerar proyectos, ejecutar SQL y leer el código fuente de Edge Functions. Se retomará el procedimiento desde `list_projects`, que debe preceder a cualquier SQL. La función `get_edge_function` permitirá verificar la fuente Sandbox desplegada si el proyecto y la herramienta entregan esa versión. Aún no se ejecutó ninguna consulta a la base de datos.
+
+## Proyectos Supabase identificados — 9 de diciembre de 2026
+
+`list_projects` respondió correctamente y mostró dos proyectos activos saludables. `xfrxvpzmderenmudegqt` está identificado explícitamente como `sirevya-wompi-sandbox`. El otro, `hnlbbtnfmbnbkcgegufa`, tiene un nombre genérico y todavía no se confirmó como Producción de Sirevya. No consultaré pedidos hasta identificar sin ambigüedad el proyecto de Producción. La lectura de la función Sandbox podrá continuar con el proyecto ya identificado [14] [15].
+
+[14]: https://supabase.com/dashboard/project/xfrxvpzmderenmudegqt "Proyecto Supabase Sandbox de Sirevya"
+[15]: https://supabase.com/dashboard/project/hnlbbtnfmbnbkcgegufa "Proyecto Supabase de Producción de Sirevya"
+
+## Webhook Sandbox desplegado v20
+
+La herramienta Supabase leyó `wompi-webhook-sandbox` del proyecto Sandbox. Reporta estado `ACTIVE`, versión `20` y SHA-256 `0d3d25f99de37b60cf78184e3c80207d00f8cffda6fcdda1e36974778718d37a`. Se obtuvo el contenido fuente, no se cambió ni desplegó la función. Se comparará byte por byte con PR #172, la rama paralela y PR #187 antes de concluir qué código puede integrarse [14].
+
+La fuente descargada de la versión desplegada v20 tiene SHA-256 calculado `0ca88bde999c96ad9e005920d0bbff020600bebdf98e79002bb295d666743453`, idéntico al archivo local de PR #187. La metadata de Supabase también incluye el valor `ezbr_sha256=0d3d25f99de37b60cf78184e3c80207d00f8cffda6fcdda1e36974778718d37a`; se conserva separado porque el nombre de campo no declara que sea el hash del archivo fuente. La versión remota no se modificó [14].
+
+Hashes de `index.ts`: PR #172 `b0f9126c2dfb55b81c1c62e243c8356e69bac0ad3e8a1e4ce530a892cd602cef`; rama paralela `a4633c57dce4642012109563661d578be3f8792d4440863219b46fa5d46ab73b`; v20 y PR #187 `0ca88bde999c96ad9e005920d0bbff020600bebdf98e79002bb295d666743453`. Entre PR #172 y v20 difieren 92 líneas del webhook, 100 del test y 6 del workflow; entre la rama paralela y v20 difieren 85 líneas del webhook, 97 del test y 6 del workflow. Los tres diffs de comparación quedaron en `/tmp/sirevya-wompi-deployed-v20-7Iv8zZ/` para análisis focalizado [6] [7] [14].
+
+
+## Tienda raíz, pedidos Wompi y Telegram — 9 de diciembre de 2026
+
+### CORREGIDO: tarjetas comerciales sin favoritos personales
+
+`index.html` ya no presenta el botón de corazón ni el filtro personal «Favoritos». Se retiraron también su estado JavaScript, el listener de almacenamiento y las lecturas/escrituras de `sirevya_catalog_favorites_v1`. La tienda no borra el almacenamiento del navegador, por lo que cualquier valor antiguo queda intacto. Se conservaron búsqueda, categorías, filtros, orden por precio, disponibilidad, precios, variantes y las tarjetas de combos.
+
+La sección editorial `favorites` permanece como opción separada. `sandbox/storefront-homepage.js` solo la muestra cuando está activa y `storefront-homepage-admin.js` conserva su configuración. No se modificó `admin.html` ni `sandbox/admin.html`.
+
+**PASS:** `catalog_favorites_regression.mjs`, `catalog_price_filter_regression.mjs`, `storefront_ruby_theme_regression.mjs`, `storefront_catalog_card_minimal_content_regression.mjs`, `storefront_browser_storage_environment_isolation_regression.mjs`, `storefront_favorites_filter_visibility_regression.mjs`, `storefront_homepage_dynamic_regression.mjs` y `storefront_homepage_runtime_integration_regression.mjs` pasaron. También pasaron seis comprobaciones `node --check` y `git diff --check`. La primera ejecución del test nuevo encontró un anclaje de texto equivocado dentro de la prueba; se corrigió y la suite completa volvió a pasar. **FAIL actual:** ninguno en las suites ejecutadas.
+
+### Comparación final del webhook Sandbox
+
+El archivo local de PR #187 y el código descargado de `wompi-webhook-sandbox` versión 20 tienen el mismo SHA-256: `0ca88bde999c96ad9e005920d0bbff020600bebdf98e79002bb295d666743453`. PR #172 tiene hash distinto y su descripción lo identifica como fuente v19, no como la versión v20 actual [6] [14].
+
+La comparación directa de la rama paralela con PR #172 confirma que el workflow de despliegue no cambia. El webhook omite la comprobación del resultado del cierre durable para un intento antiguo y elimina la comprobación de cierre en la ruta idempotente de aprobación duplicada. Su regresión también quita aserciones sobre el resultado de la lectura del inbox, el fallback de fila procesada y las rutas de cierre. Aunque el cuerpo final aún responde 502 si falla el ACK, no compensa las garantías que se pierden en esas rutas. No se copió la rama paralela ni se desplegó la función [6] [7].
+
+### Clasificación de pedidos Wompi de Producción
+
+El proyecto `hnlbbtnfmbnbkcgegufa` queda identificado como Producción por el workflow que fija ese ID para desplegar `wompi-webhook` y por el inventario de funciones de Producción; Sandbox es `xfrxvpzmderenmudegqt` [14] [15] [16]. Las consultas Supabase fueron de solo lectura, incluyeron `LIMIT` explícito y devolvieron agregados sin valores de cliente ni payloads.
+
+Al 9 de diciembre de 2026, `public.orders` contiene **123** pedidos con `payment_method=wompi` y `payment_status=PENDING`. Los 123 siguen con `order_status=NUEVO`, no tienen `transaction_id` y no tienen marcadas las banderas de conciliación Wompi o cupón. El más antiguo se creó el 20 de septiembre de 2026 y el más reciente el 18 de noviembre de 2026. No hay referencias duplicadas entre ese conjunto.
+
+De esos pedidos, **119** tienen más de 30 días y no conservan un intento Wompi asociado ni un checkout lock. Los otros **4** tienen entre 8 y 30 días; su intento más reciente figura `INITIATED` en ambiente `prod` y tampoco tiene `transaction_id`. Los cuatro locks ya vencieron: tres conservan estado `active` con expiración pasada y uno figura `expired`.
+
+La base no permite confirmar si Wompi llegó a crear o aprobar una transacción para esas órdenes, porque ninguna tiene un ID de transacción enlazado. No se consultó la API de Wompi ni se aprobó, eliminó o modificó ningún pedido. Las 123 quedan clasificadas como **pendientes sin transacción enlazada y sin verificación externa**, no como pagos confirmados.
+
+### Eventos Telegram históricos
+
+La consulta agregada de Producción confirma **dos** eventos `reservation.created` de `inventory_reservations` en estado `dead`, ambos con `last_error_code=reservation_unlinked`, creados el 15 de noviembre de 2026 entre 04:32 y 04:54 UTC. La configuración de Producción tiene `enabled=true` y `dispatcher_ready=true`, sin lease activo. En Sandbox no hay eventos `dead` y el dispatcher está deshabilitado y no preparado.
+
+No se leyó el payload ni se expusieron IDs o datos de clientes. Los eventos no se reencolaron: con el dispatcher de Producción habilitado, un reintento podría enviar mensajes reales. La corrección segura y el envío de prueba quedan **PENDIENTES** hasta disponer de un destino controlado y una ruta que no despache notificaciones a clientes.
+
+### Publicación y trabajo restante
+
+La autorización Cloudflare sigue sin token. Se inició la tarjeta para recuperar `page.read`, que está esperando; no se listaron proyectos Pages ni se hizo un despliegue. El permiso de lectura no autoriza publicar. La URL oficial registrada sigue siendo `https://sirevya.com.co/`; la ruta pública `/sandbox/` y el Pages Preview conocido aún no reflejan este cambio. Se requiere recuperar el acceso `page.read` para identificar el proyecto y dominio Pages, y un permiso de escritura/despliegue de Pages antes de publicar los avances.
+
+PR #187 y la rama existente siguen sin fusionar. Este bloque no modificó Producción, datos, pagos, credenciales, R2, DNS ni funciones remotas. `dist/` y `PR177-private-sandbox-editor-review.md` se conservaron sin seguimiento.
+
+[16]: https://github.com/Baunsel21/variedades-jm-catalogo/blob/972dabaeebeb817129dcf147e707144271154ebf/.github/workflows/deploy-wompi-webhook-production.yml "Workflow de despliegue del webhook de Producción"

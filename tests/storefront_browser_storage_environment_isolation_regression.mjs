@@ -5,7 +5,6 @@ import vm from 'node:vm';
 const production = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sandbox = readFileSync(new URL('../sandbox/index.html', import.meta.url), 'utf8');
 const names = [
-  ['SIREVYA_CATALOG_FAVORITES_KEY', 'sirevya_catalog_favorites_v1'],
   ['COD_ORDER_DRAFT_KEY', 'jm_cod_order_draft_v1'],
   ['SIREVYA_PROMO_SESSION_KEY', 'sirevya_seasonal_promo_shown_v2'],
   ['FLOATING_PROMO_DISMISSAL_KEY', 'sirevya_floating_promo_dismissed_v1'],
@@ -35,8 +34,6 @@ for (const [constant, legacy] of names) {
   const declaration = 'const ' + constant + '=' + tick + '${SIREVYA_BROWSER_STORAGE_NAMESPACE}' + legacy + tick;
   if (constant === 'COD_ORDER_DRAFT_KEY') {
     assert.ok(production.includes("const COD_ORDER_DRAFT_KEY='jm_cod_order_draft_v1';"), 'Production keeps the exact COD legacy declaration for recovery compatibility');
-  } else if (constant === 'SIREVYA_CATALOG_FAVORITES_KEY') {
-    assert.ok(production.includes("const SIREVYA_CATALOG_FAVORITES_KEY='sirevya_catalog_favorites_v1';"), 'Production keeps the exact favorites key for existing customer preferences');
   } else if (constant === 'FLOATING_PROMO_DISMISSAL_KEY') {
     assert.ok(production.includes("const FLOATING_PROMO_DISMISSAL_KEY='sirevya_floating_promo_dismissed_v1';"), 'Production keeps the exact floating-promotion dismissal key');
   } else {
@@ -44,8 +41,14 @@ for (const [constant, legacy] of names) {
   }
   assert.ok(sandbox.includes(declaration), 'Sandbox namespaces ' + constant);
 }
+assert.doesNotMatch(production, /SIREVYA_CATALOG_FAVORITES_KEY|sirevya_catalog_favorites_v1|favoritesOnlyToggle|productFavoriteButton/,
+  'Production storefront no longer reads or writes the legacy personal-favorites preference.');
+assert.doesNotMatch(production, /localStorage\.clear\s*\(/,
+  'Removing the feature does not clear unrelated customer browser data.');
+assert.doesNotMatch(production, /localStorage\.removeItem\(\s*['"]sirevya_catalog_favorites_v1['"]\s*\)/,
+  'Removing the feature does not delete existing personal-favorites data from browsers.');
 assert.match(production, /const WOMPI_STORAGE_PREFIX='sirevya:wompi:production:v2:'/);
 assert.match(sandbox, /const WOMPI_STORAGE_PREFIX='sirevya:wompi:sandbox:v2:'/);
 assert.match(production, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
 assert.match(sandbox, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
-console.log('PASS storefront_browser_storage_environment_isolation_regression: favorites, COD draft, promotions and marketing analytics sessions isolated; Production legacy keys preserved; Wompi namespaces and 600-second reservation TTL unchanged.');
+console.log('PASS storefront_browser_storage_environment_isolation_regression: COD, promotions and marketing sessions isolated; legacy personal favorites untouched; Wompi namespaces and 600-second reservation TTL unchanged.');
