@@ -77,3 +77,6 @@ Commits de implementación y guardas: `1da691ad9ba838a2de5cdebcaee395cec0b5b20e`
 ## Consistencia de color de tema PWA
 
 El test del shell comprobará que `theme_color` del manifiesto, el `meta[name=theme-color]` del documento principal y el color de tema de `offline.html` permanezcan alineados. Se agregó `manifest.webmanifest` a los filtros de paths del workflow para ejecutar esta validación cuando cambie el manifiesto.
+
+
+Última validación tras agregar la comprobación cruzada de color de tema entre `manifest.webmanifest`, `index.html` y `offline.html`: GitHub Actions run #48246859414 — **SUCCESS**; deploy SKIPPED.
