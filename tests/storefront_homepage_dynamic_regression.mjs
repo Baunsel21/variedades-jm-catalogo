@@ -167,7 +167,7 @@ assert.match(js, /document\.addEventListener\('visibilitychange', \(\) => \{[\s\
 assert.match(js, /value\.banners\.filter\(\(row\) => row && typeof row === 'object' && row\.active === true/);
 assert.match(js, /value\.categories\.filter\(\(row\) => row && typeof row === 'object' && row\.active === true/);
 assert.match(js, /category\.active === true && category\.is_featured === true/);
-assert.match(js, /const SECTION_KEYS = new Set\(\['best_sellers', 'promotions', 'favorites', 'special_offers'\]\)/,
+assert.match(js, /const SECTION_KEYS = new Set\(\['best_sellers', 'promotions', 'special_offers'\]\)/,
   'the public catalog only accepts the three approved commercial homepage sections');
 assert.match(adminEditor, /const SECTION_KEYS = Object\.freeze\(\['best_sellers', 'promotions', 'favorites', 'special_offers'\]\)/,
   'the authenticated private editor and public storefront share the four-section configuration contract');
