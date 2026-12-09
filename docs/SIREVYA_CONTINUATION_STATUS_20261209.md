@@ -845,4 +845,11 @@ El builder comercial conserva sus cuatro patrones de categorías del catálogo y
 
 **PASS CI previo:** El run [48339128768](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48339128768), sobre `09c15154fe58c3b54c198cea012a1505b1ad87c7`, completó los tres checks. Ese SHA no contiene todavía esta ampliación de la regresión.
 
-**PENDIENTE CI:** La prueba ampliada está local y debe llegar al siguiente SHA para que GitHub la ejecute. PR #187 continúa OPEN y Draft; no se fusionó ni desplegó.
+**PASS CI:** La ampliación se publicó como `45f2732`; el run [48339605272](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48339605272) pasó los tres checks. PR #187 sigue OPEN, Draft y CLEAN.
+
+
+## CI de la cobertura promocional — 9 de diciembre de 2026
+
+**PASS CI:** El run [48339605272](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48339605272), ejecutado sobre `45f273207b937cb9cedd89a298090c9775be994f`, terminó SUCCESS. `regressions`, `wompi-scratch` y `telegram-scratch` pasaron.
+
+**PASS PR:** PR #187 sigue OPEN, Draft y CLEAN con `45f2732` como head. No se fusionó ni desplegó.
