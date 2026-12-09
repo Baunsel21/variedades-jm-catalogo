@@ -82,7 +82,10 @@
 
   function safeHttpsUrl(value) {
     const raw = String(value ?? '').trim();
-    if (isLocalHomepagePreview() && raw.startsWith('/') && !raw.startsWith('//')) {
+    const isolatedFixtureImage = window.__SIREVYA_SYNTHETIC_QA === true
+      && /^\/sandbox\/(?:qa|diseno)\/(?:index\.html)?$/.test(window.location.pathname || '')
+      && /^https?:\/\//i.test(raw);
+    if ((isLocalHomepagePreview() && raw.startsWith('/') && !raw.startsWith('//')) || isolatedFixtureImage) {
       try {
         const local = new URL(raw, window.location.href);
         if (local.origin === window.location.origin && local.username === '' && local.password === '') return local.href;
@@ -531,12 +534,9 @@
     const region = node('homepageFeaturedCategories');
     const grid = node('homepageCategoryTiles');
     if (!region || !grid) return;
-    const categoryKey = (value) => String(value ?? '').trim().normalize('NFC').toLocaleLowerCase('es-CO');
-    const commercialCategoryNames = new Set(homepageCatalogProducts()
-      .filter(isCommercialHomepageProduct)
-      .map((product) => categoryKey(product?.category))
-      .filter(Boolean));
-    const categories = homepageConfig.categories.filter((category) => category.active === true && category.is_featured === true && String(category.category_name ?? '').trim() && String(category.display_name ?? '').trim() && commercialCategoryNames.has(categoryKey(category.category_name)));
+    // A configured collection is navigation, not a claim about inventory. Keep it
+    // visible even when its catalog is empty; the administrator controls order.
+    const categories = homepageConfig.categories.filter((category) => category.active === true && category.is_featured === true && String(category.category_name ?? '').trim() && String(category.display_name ?? '').trim());
     const signature = JSON.stringify(categories.map((category) => [category.category_id, category.category_name, category.display_name, category.image_url, category.alt_text, category.sort_order]));
     if (signature === categorySignature) return;
     categorySignature = signature;

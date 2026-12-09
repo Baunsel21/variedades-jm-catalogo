@@ -11,7 +11,7 @@ const rootHtml = fs.readFileSync(artifact('index.html'), 'utf8');
 const sandboxHtml = fs.readFileSync(artifact('sandbox/index.html'), 'utf8');
 const demoHtml = fs.readFileSync(artifact('demo/index.html'), 'utf8');
 
-assert.match(rootHtml, /http-equiv="refresh" content="0;url=\/sandbox\/"/, 'the preview root redirects to the path guarded by the Sandbox storefront');
+assert.match(rootHtml, /http-equiv="refresh" content="0;url=\/sandbox\/diseno\/"/, 'the preview root opens the clearly marked isolated design composition');
 assert.match(rootHtml, /href="\/sandbox\/">Abrir la tienda Sandbox conectada/);
 const routePairs = [['/sandbox/', sandboxHtml]];
 for (const [route, html] of routePairs) {
@@ -69,7 +69,7 @@ function assertLocalAssetReferences(html, route) {
     .filter(reference => /\.(?:js|css|webp|png|json|html|webmanifest)$/i.test(reference));
   for (const reference of refs) assert.ok(fs.existsSync(artifact(reference)), `${route}: missing local asset ${reference}`);
 }
-assert.match(rootHtml, /url=\/sandbox\//);
+assert.match(rootHtml, /url=\/sandbox\/diseno\//);
 assertLocalAssetReferences(sandboxHtml, '/sandbox/');
 assertLocalAssetReferences(demoHtml, '/demo/');
 
@@ -82,4 +82,4 @@ const baselineRouter = execFileSync('git', ['show', 'origin/main:sirevya-categor
 assert.equal(read('sirevya-category-view-router.js'), baselineRouter, 'The #227 router in the working tree remains identical to origin/main');
 assert.equal(fs.readFileSync(artifact('sirevya-category-view-router.js'), 'utf8'), baselineRouter, 'The #227 router is shipped intact for /demo/');
 execFileSync('git', ['diff', '--exit-code', 'origin/main', '--', 'index.html', 'admin.html', 'sirevya-official-homepage.js', 'sirevya-official-finish.css', 'sirevya-category-view-router.js', 'supabase', 'infra'], { cwd: root, stdio: 'pipe' });
-console.log('PASS: / safely redirects to guarded real Sandbox at /sandbox/; /demo/ remains a separate preview-local static shell with local SDK; no Production source/admin mutation.');
+console.log('PASS: / opens the isolated design; real Sandbox stays connected at /sandbox/; /demo/ remains separate; no Production source/admin mutation.');

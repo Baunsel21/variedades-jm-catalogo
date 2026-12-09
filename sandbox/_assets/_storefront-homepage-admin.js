@@ -544,7 +544,7 @@
     const pres = state.data.presentation?.[row.id] || { desktop: { aspect_ratio: 'wide', object_fit: 'cover', object_position: '50% 50%' }, mobile: { aspect_ratio: 'portrait', object_fit: 'cover', object_position: '50% 50%' } };
     for (const device of ['desktop','mobile']) {
       const cfg = pres[device];
-      fields.append(makeSelect(`${device === 'desktop' ? 'Escritorio' : 'Móvil'} · proporción`, cfg.aspect_ratio, [{value:'wide',label:'Panorámica 16:9'},{value:'landscape',label:'Horizontal 4:3'},{value:'square',label:'Cuadrada 1:1'},{value:'portrait',label:'Vertical 4:5'},{value:'tall',label:'Vertical 9:16'}], {collection:'presentation', index, field:`${device}.aspect_ratio`}));
+      fields.append(makeSelect(`${device === 'desktop' ? 'Escritorio' : 'Móvil'} · proporción`, cfg.aspect_ratio, [{value:'wide',label:'Panorámica 21:9'},{value:'landscape',label:'Horizontal 16:9'},{value:'square',label:'Cuadrada 1:1'},{value:'portrait',label:'Vertical 4:5'},{value:'tall',label:'Vertical 9:16'}], {collection:'presentation', index, field:`${device}.aspect_ratio`}));
       fields.append(makeSelect(`${device === 'desktop' ? 'Escritorio' : 'Móvil'} · ajuste`, cfg.object_fit, [{value:'cover',label:'Cubrir (recorta)'},{value:'contain',label:'Contener (sin recorte)'}], {collection:'presentation', index, field:`${device}.object_fit`}));
       fields.append(makeSelect(`${device === 'desktop' ? 'Escritorio' : 'Móvil'} · foco`, cfg.object_position, focusPositionOptions(cfg.object_position), {collection:'presentation', index, field:`${device}.object_position`}));
     }
@@ -724,6 +724,18 @@
     intervalGroup.append(makeSelect('Intervalo', state.data.slide_interval_ms, SECTION_OPTIONS.map(value => ({ value, label: `${value / 1000} segundos` })), { collection: 'root', index: 0, field: 'slide_interval_ms' }));
     content.append(intervalGroup);
 
+    const editorialPhotos = create('section', 'editor-card');
+    editorialPhotos.append(create('h2', '', 'Fotografías editoriales'), create('p', 'group-help', 'Cuatro fotografías originales, independientes y con prendas opacas. Descarga cada WebP y usa “Subir imagen WebP” en su banner o colección para alojarla en Storage Sandbox. La descarga no cambia ninguna configuración ni sube archivos. El guardado sigue siendo explícito.'));
+    const photoLinks = create('div', 'image-tools');
+    for (const [file, label] of [['hero-editorial', 'Portada'], ['collection-corsets', 'Corsets'], ['collection-lingerie', 'Lencería'], ['collection-bodys', 'Bodys']]) {
+      const link = create('a', 'inline-button', `Descargar ${label}`);
+      link.href = `/assets/editorial/sirevya-${file}.webp`;
+      link.download = `sirevya-${file}.webp`;
+      photoLinks.append(link);
+    }
+    editorialPhotos.append(photoLinks);
+    content.append(editorialPhotos);
+
     const bannerRows = [...state.data.banners].sort((a, b) => a.sort_order - b.sort_order);
     content.append(renderGroup('Imagen principal y banners', 'Edita las imágenes principales, textos, CTA, destinos y visibilidad. Las rutas se suben como WebP al Storage Sandbox.', bannerRows, bannerCard, '＋ Agregar banner', 'add-banner'));
 
@@ -734,7 +746,8 @@
       : state.catalogCategories.length
         ? `Reordena y activa los mosaicos. Las opciones combinan nombres y orden públicos con IDs devueltos por la RPC administrativa; los IDs existentes que no aparezcan se conservan seleccionados.${categoryWarning}`
         : `Reordena y activa los mosaicos. No hay nombres de categoría disponibles desde las RPC; puedes agregar una por ID numérico, que la RPC administrativa validará sin consultar tablas desde el navegador.${categoryWarning}`;
-    content.append(renderGroup('Categorías destacadas', categoryHelp, categoryRows, categoryCard, state.catalogCategories.length ? '＋ Agregar categoría existente' : '＋ Agregar categoría por ID manual', 'add-category', state.catalogCategories));
+    const mosaicHelp = ' La primera categoría visible y destacada ocupa todo el ancho; las siguientes se colocan de dos en dos. Para la composición editorial, ordena Corsets, Lencería y Bodys. Cada una conserva su propia fotografía, nombre y categoría de destino, aunque no tenga productos. Solo se incluyen categorías existentes; esta pantalla no crea inventario.';
+    content.append(renderGroup('Nuestras Colecciones', categoryHelp + mosaicHelp, categoryRows, categoryCard, state.catalogCategories.length ? '＋ Agregar categoría existente' : '＋ Agregar categoría por ID manual', 'add-category', state.catalogCategories));
 
     const visible = state.data.sections.filter(row => VISIBLE_SECTION_KEYS.includes(row.key)).sort((a, b) => a.sort_order - b.sort_order);
     const sectionCards = visible.map((row, visibleIndex) => sectionCard(row, state.data.sections.findIndex(item => item.key === row.key), visibleIndex, visible.length));

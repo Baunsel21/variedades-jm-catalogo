@@ -81,6 +81,8 @@ const sharedFiles = [
   'sirevya-catalog-filter.css',
   'sandbox/storefront-homepage.js', 'sandbox/storefront-homepage.css', 'sandbox/storefront-experience.css',
   'assets/sirevya-home-hero.webp', 'logo-sirevya.webp', 'logo-sirevya-circular.webp',
+  'assets/editorial/sirevya-hero-editorial.webp', 'assets/editorial/sirevya-collection-corsets.webp',
+  'assets/editorial/sirevya-collection-lingerie.webp', 'assets/editorial/sirevya-collection-bodys.webp',
   'assets/pwa/icon-192.png', 'assets/pwa/icon-512.png',
   'preguntas-frecuentes.html', 'politica-privacidad.html', 'cambios-devoluciones.html'
 ];
@@ -120,7 +122,7 @@ demo = guardCheckout(demo, 'local');
 if (!demo.includes('src="/sirevya-category-view-router.js')) throw new Error('The main #227 category-view router must remain wired in the DEMO');
 const renderFilter = 'let arr=productos.filter(p=>{';
 if (demo.split(renderFilter).length !== 2) throw new Error('Expected exactly one main catalog renderer');
-const mounts = '<section id="storefrontHomepage" class="storefrontHomepage" aria-label="Portada editorial configurable" hidden><section id="homepageBannerRegion" aria-label="Portada destacada" hidden><div id="homepageSlider" class="homepage-slider" tabindex="0" aria-roledescription="carrusel"></div></section><section id="homepageFeaturedCategories" aria-label="Categorías destacadas" hidden><div id="homepageCategoryTiles"></div></section><div id="homepageEditorialSections" hidden></div></section>';
+const mounts = '<section id="storefrontHomepage" class="storefrontHomepage" aria-label="Portada editorial configurable" hidden><section id="homepageBannerRegion" aria-label="Portada destacada" hidden><div id="homepageSlider" class="homepage-slider" tabindex="0" aria-roledescription="carrusel"></div></section><section id="homepageFeaturedCategories" aria-label="Categorías destacadas" hidden><h2 class="homepage-collections-title">Nuestras Colecciones</h2><div id="homepageCategoryTiles"></div></section><div id="homepageEditorialSections" hidden></div></section>';
 const showcase = /(<section id="sirevyaCategoryShowcase"[^>]*><\/section>)/;
 if (!showcase.test(demo)) throw new Error('Expected one main category showcase for the local editorial mounts');
 demo = demo.replace(showcase, `$1${mounts}`);
@@ -147,13 +149,13 @@ const sandboxSafetyGate = "if(!isWompiSandboxEnvironmentSafe()){\n const blocker
 const readonlySafetyGate = "if(!isWompiSandboxEnvironmentSafe()&&!document.querySelector('meta[name=\"sirevya-build-target\"][content=\"review-sandbox-readonly\"]')){\n const blocker=document.createElement('main');";
 if (connected.split(sandboxSafetyGate).length !== 2) throw new Error('Expected exactly one global Sandbox environment blocker');
 connected = connected.replace(sandboxSafetyGate, readonlySafetyGate);
-connected = injectOnce(connected, '<body>', '<body><div class="preview-review-note" role="note"><span>REVISIÓN · Sandbox real conectado · 2 productos actuales. Contenido en revisión; no se declara una versión terminada.</span><a href="/sandbox/_admin.html">Abrir editor Sandbox</a><a href="/demo/">Ver DEMO local (separada)</a></div>', 'connected review banner');
+connected = injectOnce(connected, '<body>', '<body><div class="preview-review-note" role="note"><span>REVISIÓN · Sandbox real conectado · 2 productos actuales. Contenido en revisión; no se declara una versión terminada.</span><a href="/sandbox/diseno/">Ver diseño completo · muestras aisladas</a><a href="/sandbox/_admin.html">Abrir editor Sandbox</a><a href="/demo/">Ver DEMO local (separada)</a></div>', 'connected review banner');
 connected = guardCheckout(connected, 'connected');
 connected = injectOnce(connected, '</body>', '<script src="/preview-review.js"></script></body>', 'connected review script');
 if (!connected.includes('https://xfrxvpzmderenmudegqt.supabase.co') || connected.includes('/preview-sdk.js')) {
   throw new Error('Connected Sandbox must keep the real Sandbox client and must not use the local SDK shim');
 }
-await ensure('index.html', '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="0;url=/sandbox/"><link rel="canonical" href="/sandbox/"><title>Sirevya Sandbox</title></head><body><a href="/sandbox/">Abrir la tienda Sandbox conectada</a></body></html>');
+await ensure('index.html', '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="0;url=/sandbox/diseno/"><link rel="canonical" href="/sandbox/diseno/"><title>Sirevya · Diseño Sandbox</title></head><body><a href="/sandbox/diseno/">Ver diseño completo con muestras aisladas</a><a href="/sandbox/">Abrir la tienda Sandbox conectada</a></body></html>');
 await ensure('sandbox/index.html', connected);
 await ensure('live/index.html', '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="0;url=/sandbox/"><title>Abrir Sandbox</title></head><body><a href="/sandbox/">Abrir la tienda Sandbox</a></body></html>');
 
@@ -191,6 +193,17 @@ if (syntheticQa.includes('sirevya:wompi:sandbox:v2:') || syntheticQa.includes('j
 await ensure('sandbox/qa/index.html', syntheticQa);
 await copy('tests/fixtures/storefront_synthetic_qa_catalog.json', 'sandbox/qa/catalog.json');
 
+// Visual acceptance uses the real Sandbox renderer and an explicitly fictional
+// catalog. Never overlay these names/photos/quantities onto the connected route.
+const editorialDesign = syntheticQa
+  .replace('window.__SIREVYA_SYNTHETIC_QA=true;', 'window.__SIREVYA_SYNTHETIC_QA=true;window.__SIREVYA_EDITORIAL_DESIGN=true;')
+  .replace('<title>Sirevya — Tu estilo, nuestra pasión</title>', '<title>Sirevya · Diseño editorial Sandbox</title>')
+  .replace('PRUEBA SINTÉTICA AISLADA · stock y productos ficticios; fotos de prueba. No es el catálogo real. Pedidos y pagos bloqueados.',
+    'VISTA DE DISEÑO · productos, precios y stock de muestra. No es inventario real. Pedidos y pagos bloqueados.')
+  .replace('<a href="/sandbox/diseno/">Ver diseño completo · muestras aisladas</a>', '<a href="/sandbox/">Ver Sandbox real conectado</a>')
+  .replaceAll('sirevya:synthetic-qa:v1:', 'sirevya:editorial-design:v1:');
+await ensure('sandbox/diseno/index.html', editorialDesign);
+
 // Patch only the built private editor's local-preview iframe; its authenticated mode still targets '/'.
 for (const entry of await fs.readdir(path.join(root, 'sandbox/_assets'), { withFileTypes: true })) {
   if (!entry.isFile() || !/^_[a-z0-9-]+\.(?:js|css|json)$/i.test(entry.name)) throw new Error('Unexpected private editor asset');
@@ -205,8 +218,9 @@ await ensure('sandbox/_assets/_storefront-homepage-admin.js', builtEditorJs);
 
 await ensure('robots.txt', 'User-agent: *\nDisallow: /\n');
 await ensure('manus-routes.json', JSON.stringify({ routes: [
-  { path: '/', title: 'Sirevya · Sandbox real · revisión' },
+  { path: '/', title: 'Sirevya · Diseño editorial Sandbox' },
   { path: '/sandbox/', title: 'Sirevya · Sandbox real · revisión' },
+  { path: '/sandbox/diseno/', title: 'Sirevya · Diseño completo · muestras aisladas' },
   { path: '/demo/', title: 'Sirevya · DEMO local separada' },
   { path: '/sandbox/qa/', title: 'QA · Variantes y galería · datos sintéticos' },
   { path: '/live/', title: 'Abrir Sandbox' },
@@ -238,4 +252,4 @@ await ensure('build-receipt.json', JSON.stringify({
   noProductionWrite: true,
   files: buildFiles.sort()
 }, null, 2) + '\n');
-console.log(`PASS: / redirects to /sandbox/ (connected Sandbox review); static DEMO isolated at /demo/ (${buildFiles.length} files; ${snapshot.length} local demo products); checkout and writes blocked.`);
+console.log(`PASS: / opens isolated design at /sandbox/diseno/; real Sandbox remains at /sandbox/; DEMO at /demo/ (${buildFiles.length} files; ${snapshot.length} local demo products); checkout and writes blocked.`);
