@@ -126,7 +126,15 @@ function makeContext(environment, authorized) {
   head.ownerDocument = document;
   const products = [
     { id: '1', name: 'Corset rubí', code: 'COR-01', sale_price: 50000, category: 'Corsets', image_url: '/media/corset.webp', quantity: 4 },
-    { id: '2', name: '', code: '', sale_price: 0, category: '', image_url: '', quantity: 0 }
+    { id: '2', name: '', code: '', sale_price: 0, category: '', image_url: '', quantity: 0 },
+    {
+      id: '3', name: 'Corset con variantes por revisar', code: 'COR-03',
+      sale_price: 58000, category: 'Corsets', image_url: '/media/variant.webp', quantity: 2,
+      variants: [
+        { color: 'Azul petróleo', size: 'M', stock: 1, color_hex: '#2468AC' },
+        { color: 'AZUL PETROLEO', size: ' M ', stock: 1, color_hex: 'rgb(1,2,3)' }
+      ]
+    }
   ];
   const opened = [];
   const blobs = [];
@@ -196,6 +204,10 @@ assert.ok(panel, 'the health panel mounts inside the existing inventory view aft
 assert.match(panel.textContent, /Salud del catálogo/);
 assert.match(panel.textContent, /Nombre pendiente/);
 assert.match(panel.textContent, /Referencia pendiente/);
+assert.match(panel.textContent, /AZUL PETROLEO \/ M · HEX: rgb\(1,2,3\)/,
+  'the rendered admin panel shows the exact color, size and malformed HEX value');
+assert.match(panel.textContent, /AZUL PETROLEO \/ M \(filas 1 y 2\)/,
+  'the rendered admin panel shows the duplicated variant combination and source rows');
 assert.equal(sandbox.document.head.children.filter(el => el.tagName === 'link').length, 1,
   'the adapter loads the read-only health stylesheet only in Sandbox');
 assert.equal(sandbox.document.head.children.filter(el => el.tagName === 'script').length, 0,
@@ -224,6 +236,10 @@ assert.equal(sandbox.blobs[0].type, 'text/csv;charset=utf-8');
 const downloadedCsv = sandbox.blobs[0].parts.join('');
 assert.equal(downloadedCsv.charCodeAt(0), 0xfeff, 'downloaded file begins with UTF-8 BOM');
 assert.ok(downloadedCsv.includes('Nombre pendiente'), 'download contains the real issue labels from the analyzed catalog');
+assert.ok(downloadedCsv.includes('AZUL PETROLEO / M · HEX: rgb(1,2,3)'),
+  'the downloaded CSV includes exact malformed variant detail');
+assert.ok(downloadedCsv.includes('AZUL PETROLEO / M (filas 1 y 2)'),
+  'the downloaded CSV includes exact duplicate variant row detail');
 const downloadAnchor = sandbox.document.createdElements.find(element => element.tagName === 'a');
 assert.ok(downloadAnchor?.clicked, 'the export creates and clicks a temporary download link');
 assert.match(downloadAnchor.download, /^sirevya-auditoria-catalogo-\d{4}-\d{2}-\d{2}\.csv$/);
