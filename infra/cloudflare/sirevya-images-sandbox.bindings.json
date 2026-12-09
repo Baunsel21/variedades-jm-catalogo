@@ -29,6 +29,11 @@
       "type": "plain_text",
       "name": "SUPABASE_ANON_KEY",
       "text_source": "sandbox/admin.sandbox-test.html:SUPABASE_ANON_KEY (publishable Sandbox key)"
+    },
+    {
+      "type": "plain_text",
+      "name": "ADMIN_PREVIEW_ORIGIN",
+      "text_source": "Exact HTTPS Manus private admin preview origin; set only after Manus creates the preview; never use wildcard"
     }
   ]
 }
