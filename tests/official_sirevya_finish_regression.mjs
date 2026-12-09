@@ -18,7 +18,7 @@ assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'")
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
 assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-3"/,
   'Official storefront must load the finishing stylesheet');
-assert.match(index, /src="\/sirevya-official-homepage\.js" defer/,
+assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261209-2" defer/,
   'Official storefront must load the live homepage renderer');
 assert.match(index, /id="sirevyaLiveHomepageHero"[^>]*hidden/,
   'Hero slot must start hidden until live catalog rows are available');
@@ -39,6 +39,8 @@ assert.match(index, /function confirmCheckout\(/,
 assert.match(index, /function openProductDetail\(/,
   'Existing product detail implementation must remain present');
 
+assert.match(homepageJs, /coverImage\.src = '\/assets\/sirevya-home-hero\.webp'/,
+  'Homepage must load the original panoramic Sirevya hero asset');
 assert.match(homepageJs, /function renderHero\(products\)/,
   'Homepage hero must be rendered from the supplied live products');
 assert.match(homepageJs, /item\.image/,
