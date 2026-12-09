@@ -1483,10 +1483,10 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 
 <style id="sirevyaSeasonalPromoStyles">
 /* Seasonal promotion popup: isolated styles, no dependencies on cart/checkout CSS. */
-.sirevyaPromoOverlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(9,6,15,.28);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease;overflow:hidden;isolation:isolate}
+.sirevyaPromoOverlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(48,15,28,.28);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease;overflow:hidden;isolation:isolate}
 .sirevyaPromoOverlay[hidden]{display:none!important}
 .sirevyaPromoOverlay.is-visible{opacity:1;visibility:visible}
-.sirevyaPromoCard{z-index:2;--promo-bg:#21132f;--promo-accent:#ff914d;--promo-text:#ffffff;--promo-button-text:#21132f;position:relative;isolation:isolate;overflow:hidden;width:min(82vw,252px);max-height:min(72vh,500px);overflow-y:auto;padding:15px 13px 11px;border:1px solid var(--promo-accent);border-radius:17px;background-color:var(--promo-bg);background-image:radial-gradient(circle at 50% -10%,rgba(255,255,255,.09),transparent 42%),linear-gradient(145deg,rgba(255,255,255,.065),transparent 65%);color:var(--promo-text);text-align:center;box-shadow:0 16px 48px rgba(0,0,0,.32),0 0 20px rgba(255,255,255,.05);transform:translateY(12px) scale(.98);transition:transform .24s cubic-bezier(.2,.8,.2,1);scrollbar-width:thin}
+.sirevyaPromoCard{z-index:2;--promo-bg:#5b1024;--promo-accent:#c88d9e;--promo-text:#ffffff;--promo-button-text:#5b1024;position:relative;isolation:isolate;overflow:hidden;width:min(82vw,252px);max-height:min(72vh,500px);overflow-y:auto;padding:15px 13px 11px;border:1px solid var(--promo-accent);border-radius:17px;background-color:var(--promo-bg);background-image:radial-gradient(circle at 50% -10%,rgba(255,255,255,.09),transparent 42%),linear-gradient(145deg,rgba(255,255,255,.065),transparent 65%);color:var(--promo-text);text-align:center;box-shadow:0 16px 48px rgba(0,0,0,.32),0 0 20px rgba(255,255,255,.05);transform:translateY(12px) scale(.98);transition:transform .24s cubic-bezier(.2,.8,.2,1);scrollbar-width:thin}
 .sirevyaPromoOverlay.is-visible .sirevyaPromoCard{transform:translateY(0) scale(1)}
 .sirevyaPromoCard:after{content:"";position:absolute;inset:6px;border:1px solid rgba(255,255,255,.13);border-radius:15px;pointer-events:none;z-index:-1}
 .sirevyaPromoClose{position:absolute;top:7px;right:7px;z-index:5;display:grid;place-items:center;width:29px;height:29px;border:1px solid rgba(255,255,255,.24);border-radius:50%;background:rgba(255,255,255,.09);color:var(--promo-text,#fff);font-size:20px;line-height:1;cursor:pointer;transition:background .15s ease,transform .15s ease}
@@ -1827,7 +1827,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
   <section id="seasonalPromoCard" class="sirevyaPromoCard" data-style="halloween" data-size="small" data-shape="rounded" role="dialog" aria-modal="true" aria-labelledby="seasonalPromoTitle" aria-describedby="seasonalPromoMessage" tabindex="-1">
     <div class="sirevyaPromoWeb" aria-hidden="true"></div>
     <button type="button" class="sirevyaPromoClose" aria-label="Cerrar promoción" title="Cerrar" onclick="closeSeasonalPromo()">×</button>
-    <div id="seasonalPromoOrnament" class="sirevyaPromoOrnament" aria-hidden="true"><span>🕸️</span><span>🎃</span><span>✦</span></div>
+    <div id="seasonalPromoOrnament" class="sirevyaPromoOrnament" aria-hidden="true"><span>✦</span><span>✧</span><span>❋</span></div>
     <div id="seasonalPromoBadge" class="sirevyaPromoBadge">TEMPORADA ESPECIAL</div>
     <h2 id="seasonalPromoTitle" class="sirevyaPromoTitle">Una sorpresa para ti</h2>
     <p id="seasonalPromoMessage" class="sirevyaPromoMessage">Descubre una promoción especial de Sirevya.</p>
@@ -6704,11 +6704,24 @@ window.addEventListener('pageshow',()=>{if(catalogInitialLoadComplete&&document.
 const SIREVYA_PROMO_SESSION_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_seasonal_promo_shown_v2`;
 function seasonalPromoSessionKey(config){const version=String(config?.updated_at||'legacy');return `${SIREVYA_PROMO_SESSION_KEY}:${version}`}
 const SIREVYA_PROMO_PRESETS={
- halloween:{background_color:'#21132f',accent_color:'#ff914d',particles:['🕸️','🎃','🕷️','✦','🦇'],eyebrow:'TEMPORADA DE HALLOWEEN',title:'¡Halloween con estilo!',message:'Descubre la temporada y consulta las tarifas vigentes al elegir tu ciudad.',button_label:'Ver promoción'},
- elegant:{background_color:'#17131d',accent_color:'#d7b779',particles:['✦','✧','❋','✦','✧'],eyebrow:'DETALLES QUE ENAMORAN',title:'Un detalle para ti',message:'Descubre nuestras novedades y consulta las tarifas vigentes al elegir tu ciudad.',button_label:'Explorar catálogo'},
- romantic:{background_color:'#381426',accent_color:'#ff78a6',particles:['✦','✧','❋','✦','✧'],eyebrow:'UNA SORPRESA QUE ENAMORA',title:'Tu estilo merece brillar',message:'Descubre una prenda especial con una promoción especial.',button_label:'Quiero verlo'},
- festive:{background_color:'#101f36',accent_color:'#83dcff',particles:['❄','✧','❄','✦','❄'],eyebrow:'CELEBRA CON SIREVYA',title:'La temporada se viste de estilo',message:'Descubre nuestras novedades y promociones especiales.',button_label:'Ver promociones'}
+ halloween:{background_color:'#5b1024',accent_color:'#c88d9e',text_color:'#ffffff',particles:['✦','✧','✦','✧','✦'],eyebrow:'TEMPORADA SIREVYA',title:'Una sorpresa para ti',message:'Descubre la temporada y consulta las tarifas vigentes al elegir tu ciudad.',button_label:'Ver promoción'},
+ elegant:{background_color:'#fff1f4',accent_color:'#7b1730',text_color:'#5b1024',particles:['✦','✧','❋','✦','✧'],eyebrow:'DETALLES QUE ENAMORAN',title:'Un detalle para ti',message:'Descubre nuestras novedades y consulta las tarifas vigentes al elegir tu ciudad.',button_label:'Explorar catálogo'},
+ romantic:{background_color:'#7b1730',accent_color:'#e8bfcb',text_color:'#ffffff',particles:['♡','✧','♡','✧','♡'],eyebrow:'UNA SORPRESA QUE ENAMORA',title:'Tu estilo merece brillar',message:'Descubre una prenda especial con una promoción especial.',button_label:'Quiero verlo'},
+ festive:{background_color:'#5b1024',accent_color:'#fff1f4',text_color:'#ffffff',particles:['❄','✧','❄','✦','❄'],eyebrow:'CELEBRA CON SIREVYA',title:'La temporada se viste de estilo',message:'Descubre nuestras novedades y promociones especiales.',button_label:'Ver promociones'}
 };
+const SIREVYA_PROMO_LEGACY_PALETTES={
+ halloween:{background_color:'#21132f',accent_color:'#ff914d',text_color:'#ffffff'},
+ elegant:{background_color:'#17131d',accent_color:'#d7b779',text_color:'#ffffff'},
+ romantic:{background_color:'#381426',accent_color:'#ff78a6',text_color:'#ffffff'},
+ festive:{background_color:'#101f36',accent_color:'#83dcff',text_color:'#ffffff'}
+};
+function seasonalPromoBrandColor(row,field,preset){
+ const value=String(row?.[field]||'').trim().toLowerCase();
+ if(!/^#[0-9a-f]{6}$/i.test(value))return String(preset?.[field]||'#ffffff').toLowerCase();
+ const legacy=SIREVYA_PROMO_LEGACY_PALETTES[String(row?.style||'')];
+ if(legacy&&String(legacy[field]||'').toLowerCase()===value)return String(preset?.[field]||value).toLowerCase();
+ return value;
+}
 let sirevyaPromoConfig=null,sirevyaPromoTimer=null,sirevyaPromoStartTimer=null,sirevyaPromoAutoCloseTimer=null,sirevyaPromoPreviewMode=false,sirevyaPromoPreviousFocus=null,sirevyaPromoPreviousOverflow='';
 function safeSeasonalPromoUrl(value){
  const v=String(value||'').trim();
@@ -6720,7 +6733,7 @@ function normalizeSeasonalPromoRow(row){
  if(!row||typeof row!=='object')return null;
  const style=SIREVYA_PROMO_PRESETS[row.style]?row.style:'halloween',preset=SIREVYA_PROMO_PRESETS[style];
  const color=value=>/^#[0-9a-f]{6}$/i.test(String(value||''))?String(value).toLowerCase():null;
- return {enabled:row.enabled===true,style,eyebrow:String(row.eyebrow??preset.eyebrow).slice(0,48),title:String(row.title??preset.title).slice(0,90),message:String(row.message??preset.message).slice(0,240),button_label:String(row.button_label??preset.button_label).slice(0,32),button_url:safeSeasonalPromoUrl(row.button_url||'#catalogo'),background_color:color(row.background_color)||preset.background_color,accent_color:color(row.accent_color)||preset.accent_color,text_color:color(row.text_color)||'#ffffff',popup_size:['micro','tiny','small','medium','large'].includes(row.popup_size)?row.popup_size:'small',popup_shape:['rounded','circle'].includes(row.popup_shape)?row.popup_shape:'rounded',popup_position:['center','bottom-right','bottom-center'].includes(row.popup_position)?row.popup_position:'center',animation_style:['falling','sparkle','none'].includes(row.animation_style)?row.animation_style:(row.animate===false?'none':'falling'),animate:row.animate!==false,delay_ms:[0,800,1600,3000,5000].includes(Number(row.delay_ms))?Number(row.delay_ms):1600,visible_duration_ms:[0,3000,5000,8000,10000].includes(Number(row.visible_duration_ms))?Number(row.visible_duration_ms):3000,display_frequency:['once_per_session','every_page_load'].includes(row.display_frequency)?row.display_frequency:'once_per_session',start_at:row.start_at||null,end_at:row.end_at||null,updated_at:row.updated_at||''};
+ return {enabled:row.enabled===true,style,eyebrow:String(row.eyebrow??preset.eyebrow).slice(0,48),title:String(row.title??preset.title).slice(0,90),message:String(row.message??preset.message).slice(0,240),button_label:String(row.button_label??preset.button_label).slice(0,32),button_url:safeSeasonalPromoUrl(row.button_url||'#catalogo'),background_color:seasonalPromoBrandColor(row,'background_color',preset)||preset.background_color,accent_color:seasonalPromoBrandColor(row,'accent_color',preset)||preset.accent_color,text_color:seasonalPromoBrandColor(row,'text_color',preset)||preset.text_color||'#ffffff',popup_size:['micro','tiny','small','medium','large'].includes(row.popup_size)?row.popup_size:'small',popup_shape:['rounded','circle'].includes(row.popup_shape)?row.popup_shape:'rounded',popup_position:['center','bottom-right','bottom-center'].includes(row.popup_position)?row.popup_position:'center',animation_style:['falling','sparkle','none'].includes(row.animation_style)?row.animation_style:(row.animate===false?'none':'falling'),animate:row.animate!==false,delay_ms:[0,800,1600,3000,5000].includes(Number(row.delay_ms))?Number(row.delay_ms):1600,visible_duration_ms:[0,3000,5000,8000,10000].includes(Number(row.visible_duration_ms))?Number(row.visible_duration_ms):3000,display_frequency:['once_per_session','every_page_load'].includes(row.display_frequency)?row.display_frequency:'once_per_session',start_at:row.start_at||null,end_at:row.end_at||null,updated_at:row.updated_at||''};
 }
 function isSeasonalPromoInDateRange(config,now=new Date()){
  if(!config?.enabled)return false;
@@ -6737,7 +6750,7 @@ function fillSeasonalPromoPopup(config){
  card.style.setProperty('--promo-bg',config.background_color);
  card.style.setProperty('--promo-accent',config.accent_color);
  card.style.setProperty('--promo-text',config.text_color||'#ffffff');
- const hex=String(config.accent_color||'#ff914d').replace('#','');const rgb=/^[0-9a-f]{6}$/i.test(hex)?[parseInt(hex.slice(0,2),16),parseInt(hex.slice(2,4),16),parseInt(hex.slice(4,6),16)]:[255,145,77];
+ const hex=String(config.accent_color||'#c88d9e').replace('#','');const rgb=/^[0-9a-f]{6}$/i.test(hex)?[parseInt(hex.slice(0,2),16),parseInt(hex.slice(2,4),16),parseInt(hex.slice(4,6),16)]:[200,141,158];
  card.style.setProperty('--promo-button-text',(0.299*rgb[0]+0.587*rgb[1]+0.114*rgb[2])>158?'#21132f':'#ffffff');
  $('seasonalPromoBadge').textContent=config.eyebrow||'';
  $('seasonalPromoTitle').textContent=config.title||'';
