@@ -940,3 +940,42 @@ No se generaron capturas nuevas porque el cambio afecta la elegibilidad de ident
 [17]: https://sandbox-preview.sirevya-sandbox-preview.pages.dev/sandbox/ "Cloudflare Pages Sandbox preview observado el 9 de diciembre de 2026"
 [18]: https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48355515173 "GitHub Actions CI de PR #187 sobre 31f01b7"
 [19]: https://github.com/Baunsel21/variedades-jm-catalogo/pull/187 "PR #187 de Sirevya Sandbox"
+
+
+## Estado vigente de favoritos y preview aislado — 9 de diciembre de 2026
+
+Esta actualización supersede para el estado actual la sección anterior «Corazones personales en Sandbox y estado del enlace», que describía una revisión intermedia. El código probado está en `737c6373a9fb15b33f8e155b4d6a80d9755453cf`.
+
+### Favoritos y revisión de PR #205
+
+**CORREGIDO:** El commit `8e09ac3` retira del catálogo Sandbox el corazón y la acción personal, así como el filtro, estado y almacenamiento personal de Favoritos [21]. No se reemplazó esa función con otro controlador. La sección editorial «Favoritos» permanece separada y configurable desde el administrador; solo aparece en la portada cuando se activa.
+
+**IMPLEMENTADO:** Se revisó [PR #205][20] sin integrarla completa. Se conservaron únicamente los estilos compatibles e independientes en `sirevya-official-finish.css` y `admin/catalog-admin-reference.css`. Se excluyeron su controlador de favoritos, corazones, filtros y persistencia personal. El commit `737c637` prepara también el gate de build y publicación manual a un proyecto Cloudflare Pages exclusivo de Sandbox [22].
+
+### Pruebas y preview temporal
+
+**PASS local:** Las regresiones focalizadas de catálogo sin favoritos personales, filtros, portada dinámica y tarjetas pasaron. También pasaron `official_sirevya_finish_regression.mjs`, `sandbox_preview_build_regression.mjs` y `private_sandbox_admin_integration_regression.mjs`, la validación de sintaxis JavaScript y el parseo YAML. Los builds aislados produjeron 26 archivos comerciales, 36 de DEMO offline y 14 del administrador privado; `dist/` no se añadió a Git.
+
+**PASS CI:** Para el SHA de código `737c637`, GitHub reportó cinco checks aprobados, dos jobs de deploy omitidos y cero fallidos. Los runs de regresiones y Preview por push y por PR son [48360210634][23], [48360196830][24] y [48360210613][25].
+
+**PASS navegador:** El preview [temporal DEMO](https://4174-ij84orp74mv6432u9rco4-6435058c.us5.manus.computer/) respondió HTTP 200 y declara el build `preview-offline`. El navegador mostró cuatro tarjetas DEMO sintéticas, cero controles de favoritos personales, ninguna clave personal de Favoritos en `localStorage`, cero recursos externos y ningún desbordamiento horizontal a 1280×1100. La [captura del preview temporal](/home/ubuntu/screenshots/4174-ij84orp74mv6432_2026-12-09_17-22-02_8376.webp) documenta esa vista. Es un servidor temporal, no una URL estable ni una prueba de compra o persistencia comercial.
+
+### PR y bloqueos actuales
+
+En la comprobación del SHA de código, [PR #187][26] seguía abierta como Draft y `CLEAN`. No se fusionó ni se desplegó. El enlace Pages conocido [17] muestra contenido anterior y no debe presentarse como el preview de `737c637`.
+
+**PENDIENTE — enlace estable:** El workflow limita el deploy manual al entorno `sandbox-preview`, al proyecto Pages `sirevya-sandbox-preview` y a la rama `sandbox-preview`. Faltan `CLOUDFLARE_API_TOKEN` con permiso de despliegue limitado a ese proyecto y `CLOUDFLARE_ACCOUNT_ID` en ese entorno; después, el propietario debe autorizar el dispatch manual. La autorización disponible fue solo `page.read`. No se inició sesión ni se desplegó.
+
+**PENDIENTE — pruebas reales:** No se obtuvo una sesión autenticada para el administrador ni se comprobó persistencia real en Supabase/R2. PSE, Android/R2 y Telegram requieren respectivamente participación en Sandbox, dispositivo autenticado y destinatario/credenciales de prueba controlados. El catálogo Sandbox tampoco tiene productos comerciales aprobados; los SKU Wompi de prueba permanecen excluidos. Las pruebas realizadas son regresiones locales, builds, CI y una revisión DOM de la DEMO, no E2E de checkout ni persistencia real.
+
+No se modificaron Producción, DNS, secretos, pagos, pedidos, inventario ni datos remotos. `admin.html` raíz no se modificó; `dist/` y `PR177-private-sandbox-editor-review.md` permanecen locales y fuera de los commits.
+
+## Referencias de esta actualización
+
+[20]: https://github.com/Baunsel21/variedades-jm-catalogo/pull/205 "PR #205 revisada para conservar cambios visuales compatibles"
+[21]: https://github.com/Baunsel21/variedades-jm-catalogo/commit/8e09ac3 "Retiro de favoritos personales y preservación de la sección editorial"
+[22]: https://github.com/Baunsel21/variedades-jm-catalogo/commit/737c637 "Pulido visual y gate de preview Sandbox aislado"
+[23]: https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48360210634 "Regresiones CI para PR #187"
+[24]: https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48360196830 "Build de preview por push"
+[25]: https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48360210613 "Build de preview por PR"
+[26]: https://github.com/Baunsel21/variedades-jm-catalogo/pull/187 "PR #187 de Sirevya Sandbox"
