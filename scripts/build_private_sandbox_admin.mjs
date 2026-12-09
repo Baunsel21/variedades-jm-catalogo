@@ -182,8 +182,7 @@ if (!recoverySource.includes("const RECOVERY_FUNCTION = 'admin-wompi-exceptional
 await fs.rm(output, { recursive: true, force: true });
 await fs.mkdir(output, { recursive: true });
 const preparedAdmin = patchPrivateSandboxAdminVariants(preparePrivateAdmin(sourceAdmin, sandboxConfig));
-const homepageAwareAdmin = patchPrivateSandboxHomepageEmptyState(preparedAdmin);
-await writeText('admin.html', patchPrivateSandboxR2DeleteResponseGuard(patchPrivateSandboxProductCostConfirmation(patchPrivateSandboxProductEditConflictGuard(patchPrivateSandboxR2CleanupRetry(patchPrivateSandboxAdminWriteConfirmations(patchPrivateSandboxAdminSaveConfirmation(homepageAwareAdmin)))))));
+await writeText('admin.html', patchPrivateSandboxR2DeleteResponseGuard(patchPrivateSandboxProductCostConfirmation(patchPrivateSandboxProductEditConflictGuard(patchPrivateSandboxR2CleanupRetry(patchPrivateSandboxAdminWriteConfirmations(patchPrivateSandboxAdminSaveConfirmation(preparedAdmin)))))));
 await writeText('recovery/admin-wompi-recovery.html', prepareArchivedRecovery(recoverySource, sandboxConfig));
 
 for (const asset of [
@@ -191,11 +190,12 @@ for (const asset of [
   'admin/catalog-health-panel-integration.js',
   'admin/catalog-health-panel.js',
   'admin/catalog-health-panel.css',
-  'storefront-homepage-admin.js',
   'scripts/admin_csv_preview.mjs',
   'scripts/fase7_csv_preview.mjs',
   'scripts/csv_zip_images.mjs',
 ]) await copyFile(asset);
+const homepageAdminSource = await fs.readFile(path.join(root, 'storefront-homepage-admin.js'), 'utf8');
+await writeText('storefront-homepage-admin.js', patchPrivateSandboxHomepageEmptyState(homepageAdminSource));
 await copyFile('admin/private-sandbox-integration.js');
 
 await writeText('robots.txt', 'User-agent: *\nDisallow: /\n');
