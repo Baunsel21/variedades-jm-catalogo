@@ -99,4 +99,42 @@ assert.equal(vm.runInContext(`queuePendingR2ProductCleanup('${id}', 'Producto el
 assert.equal(vm.runInContext('readPendingR2ProductCleanups().length', blockedStorage), 0,
   'a blocked storage write is not mistaken for a durable retry');
 
+let removalStorageFail = false;
+const removalStorage = new Map();
+let confirmedCleanupCalls = 0;
+const removalContext = vm.createContext({
+  localStorage: {
+    getItem(key) { return removalStorage.has(key) ? removalStorage.get(key) : null; },
+    setItem(key, value) {
+      if (removalStorageFail) throw new Error('storage temporarily unavailable');
+      removalStorage.set(key, String(value));
+    }
+  },
+  Date: FakeDate,
+  adminSessionUserId: 'sandbox-admin',
+  adminAuthEpoch: 11,
+  deleteProductImagesFromR2: async () => {
+    confirmedCleanupCalls += 1;
+    return { ok: true, deleted: 1, pending: [] };
+  },
+  toast() {},
+  console: { warn() {}, info() {} }
+});
+vm.runInContext(helperCode, removalContext);
+const removalFailureId = '323e4567-e89b-42d3-a456-426614174000';
+assert.equal(vm.runInContext(`queuePendingR2ProductCleanup('${removalFailureId}', 'Cola local')`, removalContext), true);
+clock += 11 * 60 * 1000;
+removalStorageFail = true;
+assert.equal(await vm.runInContext('retryPendingR2ProductCleanups(() => true)', removalContext), false,
+  'a confirmed Worker cleanup is not reported complete while the local retry record cannot be removed');
+assert.equal(confirmedCleanupCalls, 1);
+assert.equal(vm.runInContext('readPendingR2ProductCleanups().length', removalContext), 1,
+  'the pending retry task remains stored after a failed local removal');
+removalStorageFail = false;
+vm.runInContext('adminAuthEpoch = 12', removalContext);
+assert.equal(await vm.runInContext('retryPendingR2ProductCleanups(() => true)', removalContext), true,
+  'a later authenticated session safely repeats the idempotent Worker cleanup and removes the local task');
+assert.equal(confirmedCleanupCalls, 2);
+assert.equal(vm.runInContext('readPendingR2ProductCleanups().length', removalContext), 0);
+
 console.log('PASS admin_r2_product_cleanup_retry_regression: durable local cleanup queue, UUID validation, cooldown, auth-session fencing, retry persistence on partial failure, and clearing after Worker confirmation.');
