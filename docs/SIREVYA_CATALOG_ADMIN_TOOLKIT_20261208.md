@@ -126,3 +126,84 @@ La validación cubre los módulos aislados. No sustituye la prueba E2E después 
 El módulo ya no está solo aislado: la rama final de PR #169 incorpora `sandbox/catalog-price-filter-integration.js` al builder del Preview. El adaptador monta el filtro dentro del panel existente del catálogo Sandbox, usa `productPublicUnitPrice` para respetar promociones, compone `productMatchesCommercialFilters` sin reescribir `render()` y solicita render tras cada cambio. La prueba `tests/catalog_price_filter_integration_regression.mjs` cubre montaje, promoción, rango válido/inválido y limpieza.
 
 El montaje queda limitado al Preview aislado con marcador explícito Sandbox. La página pública/Producción no carga este adaptador. Para integrar el control en la tienda comercial después, Manus deberá hacer una conexión deliberada y validada con el catálogo autorizado, no copiar automáticamente el script del Preview.
+
+
+## Revisión complementaria de salud del catálogo y filtro COP — 9 dic 2026
+
+Se agregaron correcciones de borde en una rama auxiliar apilada sobre PR #187, sin tocar el HTML ni los builders que Manus está utilizando:
+
+### Panel de salud
+- `aria-labelledby` ahora referencia un ID real del título.
+- Los títulos usan IDs únicos por instancia del panel.
+- La extracción de metadatos de imágenes revisa todos los alias soportados; un `url` vacío no oculta `image_path` o `src`.
+- JSON-like malformado o demasiado grande se clasifica como referencia inválida, no como una ruta relativa válida.
+- Las referencias cíclicas se cortan mediante `WeakSet`, evitando que una fila malformada interrumpa el análisis completo.
+
+### Filtro COP
+- El precio admite solo números o cadenas de dígitos enteros; booleanos, arrays y objetos ya no se convierten accidentalmente en un importe mediante `Number(...)`.
+- El método público `setRange()` sincroniza los campos de una instancia ya montada.
+- El método público `clear()` limpia ambos inputs, actualiza el estado accesible y notifica al renderizador.
+
+### Evidencia
+- GitHub Actions push run #48310274072 — SUCCESS para las pruebas del panel de salud.
+- GitHub Actions push run #48310654166 — SUCCESS para filtro COP, módulo de salud e integración Sandbox autenticada.
+- No se ejecutaron escrituras remotas, migraciones, pagos ni despliegues.
+
+
+### Lista de incidencias en catálogos grandes y filas defectuosas
+- La lista del panel muestra hasta 100 productos inicialmente y ofrece «Mostrar más productos» en bloques de hasta 100. No oculta silenciosamente las incidencias posteriores.
+- Los filtros de incidencias vuelven al límite inicial para que la navegación sea predecible.
+- La extracción de identidad de producto ahora aísla getters defectuosos: una fila con `id`/ `product_id` que arroje una excepción queda como identidad no disponible y no interrumpe toda la auditoría.
+
+**CI final:** GitHub Actions push run #48311184921 — SUCCESS. Los tres pasos (filtro COP, módulo de salud y integración autenticada Sandbox) pasaron.
+
+
+El API del filtro COP también trata un rango externo `null` como estado vacío válido, en vez de lanzar una excepción. La regresión automatizada incluye este caso. Validación más reciente: GitHub Actions run #48311415517 — SUCCESS.
+
+
+### Integridad de datos URI de imagen
+
+Las referencias `data:image/*;base64` ya no se aceptan solo por su forma textual. El auditor decodifica el prefijo Base64 localmente y comprueba la firma binaria correspondiente al MIME declarado (PNG, JPEG, WebP, GIF o AVIF). No descarga el recurso ni ejecuta contenido. Se agregaron regresiones para Base64 malformado y para un MIME JPEG que contiene bytes PNG.
+
+**CI:** GitHub Actions run #48311846547 — SUCCESS.
+
+
+### Reintento de carga del adaptador administrativo
+Si el archivo JS del panel de salud falla por una caída transitoria, el adaptador ahora elimina el elemento `script` fallido y restablece la promesa de recursos para permitir un nuevo intento en la siguiente actualización autenticada del inventario. La hoja de estilos no se duplica durante el reintento.
+
+Se añadió `tests/admin_catalog_health_resource_retry_regression.mjs`, que simula el primer fallo, dispara una segunda carga, evalúa el módulo real y confirma que el panel se monte.
+
+**CI:** GitHub Actions run #48312296551 — SUCCESS; sintaxis, filtro COP, módulo read-only, integración autenticada y reintento de recursos pasaron.
+
+
+El adaptador Sandbox del filtro COP valida ahora tanto `sale_price` como el precio público/promocional efectivo sin coerción de booleanos, arreglos u objetos a números. El workflow también hace `node --check` de `sandbox/catalog-price-filter-integration.js` y observa ese archivo en sus rutas de activación.
+
+
+### Optimización del panel y tolerancia a fallos del editor
+- El análisis del catálogo ahora se recalcula solo cuando se monta o se reciben productos nuevos mediante `refresh()`. Cambiar el filtro de incidencias o pulsar «Mostrar más» reutiliza el informe ya calculado; esto evita recorrer dos veces todo el catálogo al paginar una lista grande.
+- La regresión del catálogo de 105 incidencias verifica que filtros/paginación no incrementan el número de lecturas de precio y que `refresh()` sí procesa el nuevo conjunto de productos.
+- El botón «Revisar producto» encapsula la excepción que pueda lanzar el callback del editor anfitrión; una navegación fallida no interrumpe el panel ni el resto de la vista.
+
+**CI:** GitHub Actions run #48314612394 — SUCCESS (sintaxis, filtro COP, salud read-only, integración autenticada y recuperación de recursos).
+
+
+### Exportación local de incidencias a CSV
+El panel de salud incorpora el control **Exportar CSV**, que descarga las incidencias del filtro seleccionado para su revisión en hojas de cálculo. El archivo incluye nombre, referencia/SKU, descripción, código de incidencia y severidad; no exporta URLs de medios ni datos internos de sesión.
+
+La serialización aplica comillas CSV, duplicación de comillas internas, CRLF y BOM UTF-8. Los valores que podrían interpretarse como fórmulas de hoja de cálculo (incluidos prefijos precedidos por espacios o controles) se neutralizan con apóstrofo. La descarga usa Blob y una URL temporal del navegador, que se revoca después; no hace llamadas de red, no consulta Supabase y no escribe datos.
+
+Se añadió `tests/admin_catalog_health_csv_export_regression.mjs` para comprobar BOM, encabezados incluso con catálogo vacío, CRLF, comillas/saltos de línea, neutralización de fórmulas, filtrado y contrato read-only. El control tiene estilos accesibles de foco/estado deshabilitado y un mensaje `aria-live` que confirma la generación o explica por qué no pudo descargarse.
+
+
+### Validación estricta de precios y stock del catálogo
+La auditoría ya no convierte implícitamente booleanos, arrays u objetos a números. Los precios y las cantidades se aceptan solo como enteros seguros o cadenas compuestas por dígitos; valores mal tipados quedan como precio inválido o stock desconocido. Esto evita interpretar `true` como COP 1 o como una unidad de inventario.
+
+Se añadieron regresiones para precios booleanos/array/object, stock booleano de producto y variante, y cadenas numéricas válidas. La vista distingue stock desconocido del stock real; no inventa cantidades.
+
+
+### Revisión de colores y combinaciones de variantes
+La auditoría read-only ahora informa dos incidencias nuevas:
+- `invalid_variant_hex`: una variante tiene un HEX presente pero malformado (por ejemplo, `rgb(...)`, un color CSS o una longitud incorrecta). Un HEX vacío sigue siendo opcional.
+- `duplicate_variant`: dos variantes comparten la misma combinación normalizada de color/talla. La comparación ignora mayúsculas, acentos y espacios externos; el alias legado “Sin color” se normaliza al color vacío.
+
+Las regresiones incluyen un duplicado “Azul petróleo”/“AZUL PETROLEO” en la misma talla, un valor CSS inválido y variantes válidas del mismo color en tallas diferentes. La auditoría solo señala; no cambia variantes ni inventario.
