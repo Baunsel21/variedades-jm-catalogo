@@ -37,7 +37,7 @@ const cachesMock = {
   async open(name) { calls.opened.push(name); return cache; },
   async keys() { return ['sirevya-shell-v1', 'sirevya-shell-v2', 'unrelated-cache']; },
   async delete(name) { calls.deleted.push(name); return true; },
-  async match(request) { calls.matched.push(request.url); return new Response('cached shell'); },
+  async match(request) { calls.matched.push(typeof request === 'string' ? request : request.url); return new Response('cached shell'); },
 };
 const selfMock = {
   location: { origin: 'https://sirevya.com.co' },
