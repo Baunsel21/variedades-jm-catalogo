@@ -1,0 +1,1806 @@
+[
+  {
+    "id": "897243c9-80a0-4fdc-8264-9007658f48ec",
+    "code": "CBD-013",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 2,
+    "sale_price": 25000.0,
+    "image_url": "products/897243c9-80a0-4fdc-8264-9007658f48ec/4f09b3f4-afae-4329-8d90-7d24a92e1e37.jpg",
+    "colors": [
+      "Dorado"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Dorado",
+        "stock": 2,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "100d5914-baf6-4b1e-b374-1e73674289f8",
+    "code": "CBD-018",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 1,
+    "sale_price": 30000.0,
+    "image_url": "products/100d5914-baf6-4b1e-b374-1e73674289f8/e6cf137e-4d3d-48a6-9f26-668f4ae0ce6b.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Negro",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "827f32c7-fc44-4bc6-8e53-91e40bc740c9",
+    "code": "CBD-016",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 1,
+    "sale_price": 25000.0,
+    "image_url": "products/827f32c7-fc44-4bc6-8e53-91e40bc740c9/686858ad-d194-4458-a474-967209c90a73.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Negro",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "312b9fca-dfe4-4247-8f1a-b5a448202e1b",
+    "code": "CBD-008",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 1,
+    "sale_price": 30000.0,
+    "image_url": "products/312b9fca-dfe4-4247-8f1a-b5a448202e1b/b4ff616c-8d1f-4938-b5a0-1a3cba344893.jpg",
+    "colors": [
+      "Dorado"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Dorado",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "cd30553d-ab41-4f8b-ac21-e9e4a075b180",
+    "code": "CBD-004",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 1,
+    "sale_price": 30000.0,
+    "image_url": "products/cd30553d-ab41-4f8b-ac21-e9e4a075b180/d95cfafe-f47f-4f26-9ca6-b1ba2ed8b177.jpg",
+    "colors": [
+      "Dorado"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Dorado",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "e20c6689-02ff-45ea-9baf-d22ab59005a2",
+    "code": "CBD-011",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 1,
+    "sale_price": 30000.0,
+    "image_url": "products/e20c6689-02ff-45ea-9baf-d22ab59005a2/b36d7545-442c-4ca2-a289-d606566a517c.jpg",
+    "colors": [
+      "Dorado"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Dorado",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "f8fe0d81-9e13-46c9-81b5-1af8b21a5569",
+    "code": "CBD-015",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 1,
+    "sale_price": 30000.0,
+    "image_url": "products/f8fe0d81-9e13-46c9-81b5-1af8b21a5569/7420189e-4858-4701-9bfa-200778d8184c.jpg",
+    "colors": [
+      "Plata"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Plata",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "c833a428-1374-451d-be36-d8109649e05f",
+    "code": "CBD-007",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 1,
+    "sale_price": 30000.0,
+    "image_url": "products/c833a428-1374-451d-be36-d8109649e05f/b5c73577-9286-4a2f-b42a-827665e9b3c0.jpg",
+    "colors": [
+      "Dorado"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Dorado",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "f7b75724-1718-49ee-b6dc-1061ff8559cd",
+    "code": "CAD-001",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 1,
+    "sale_price": 30000.0,
+    "image_url": "products/f7b75724-1718-49ee-b6dc-1061ff8559cd/0e5be561-a607-4ad2-8674-3bb21ed4ba23.jpg",
+    "colors": [],
+    "sizes": [],
+    "variants": []
+  },
+  {
+    "id": "646578b8-95da-43e3-ad0c-ff40643ddf76",
+    "code": "CBD-017",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 2,
+    "sale_price": 25000.0,
+    "image_url": "products/646578b8-95da-43e3-ad0c-ff40643ddf76/295fae2f-70af-49e9-94d7-ef8c0563a39a.jpg",
+    "colors": [
+      "Negro",
+      "Dorado"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Negro",
+        "stock": 1,
+        "image_path": ""
+      },
+      {
+        "size": "Única",
+        "color": "Dorado",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "cb292ac9-860f-4222-af26-955a4260b1d4",
+    "code": "CBD-019",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 1,
+    "sale_price": 25000.0,
+    "image_url": "products/cb292ac9-860f-4222-af26-955a4260b1d4/2ed2ac71-e3f9-4212-b3fa-e9676b503dfe.jpg",
+    "colors": [
+      "Dorado"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Dorado",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "4b0ffed5-9807-4fe1-840c-931ffed3f832",
+    "code": "CBD-009",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 1,
+    "sale_price": 25000.0,
+    "image_url": "products/4b0ffed5-9807-4fe1-840c-931ffed3f832/46ba9571-6b4e-40cb-a1c1-8704971db18c.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Negro",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "b053c4b8-00eb-461a-a9a4-cf62559300c9",
+    "code": "CBD-006",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 1,
+    "sale_price": 30000.0,
+    "image_url": "products/b053c4b8-00eb-461a-a9a4-cf62559300c9/4ac21493-de61-4378-9ae0-ea83fca7d2cb.jpg",
+    "colors": [
+      "Plata"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Plata",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "bec5fa54-5f1f-407b-827b-7ab293c88174",
+    "code": "CBD-005",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 1,
+    "sale_price": 25000.0,
+    "image_url": "products/bec5fa54-5f1f-407b-827b-7ab293c88174/0921c8f1-306b-4780-b683-28149df919f7.jpg",
+    "colors": [
+      "Dorado"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Dorado",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "98cb5e74-52f8-40b3-b6a3-5fd47da5152c",
+    "code": "CBD-010",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 1,
+    "sale_price": 30000.0,
+    "image_url": "products/98cb5e74-52f8-40b3-b6a3-5fd47da5152c/d0fcc85f-4c8c-447d-8237-7c74e018118b.jpg",
+    "colors": [
+      "Dorado"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Dorado",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "525da014-9c11-4bbb-9dfe-97d85ffdee00",
+    "code": "CBD-014",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 2,
+    "sale_price": 30000.0,
+    "image_url": "products/525da014-9c11-4bbb-9dfe-97d85ffdee00/b9d189f2-746a-4fcf-b634-3f4518964fdc.jpg",
+    "colors": [
+      "Plata",
+      "Dorado"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Plata",
+        "stock": 1,
+        "image_path": ""
+      },
+      {
+        "size": "Única",
+        "color": "Dorado",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "5672d323-a4cd-47b5-abcb-e6de57ca92b5",
+    "code": "CBD-020",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 2,
+    "sale_price": 30000.0,
+    "image_url": "products/5672d323-a4cd-47b5-abcb-e6de57ca92b5/4696785b-b78b-4ec1-85aa-032ba4788893.jpg",
+    "colors": [
+      "Dorado"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Dorado",
+        "stock": 2,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "fd536acc-43f2-4ced-babb-132516bdfcfc",
+    "code": "CBD-012",
+    "name": "Body chain",
+    "category": "CADENA DE CUERPO",
+    "quantity": 1,
+    "sale_price": 25000.0,
+    "image_url": "products/fd536acc-43f2-4ced-babb-132516bdfcfc/4b520a92-d404-40dc-86a2-72dfd1046242.jpg",
+    "colors": [
+      "Plata"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Plata",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "01b5f40c-fd8b-4ab1-9f40-3f3d96de58b6",
+    "code": "CAD-002",
+    "name": "Body chain espalda",
+    "category": "CADENA DE CUERPO",
+    "quantity": 2,
+    "sale_price": 30000.0,
+    "image_url": "products/01b5f40c-fd8b-4ab1-9f40-3f3d96de58b6/2d3a16e8-1367-4990-ba24-0536686d0b0a.png",
+    "colors": [],
+    "sizes": [],
+    "variants": []
+  },
+  {
+    "id": "7058a241-0c98-43a2-a205-39dd294b205f",
+    "code": "CBD-001",
+    "name": "body pierna",
+    "category": "CADENA DE CUERPO",
+    "quantity": 1,
+    "sale_price": 30000.0,
+    "image_url": "products/7058a241-0c98-43a2-a205-39dd294b205f/3d019356-c15d-4a14-a2a2-82ee4da6e741.jpg",
+    "colors": [
+      "Dorado"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Dorado",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "1980f3ed-eca4-4c67-a846-9b0aa331c3fe",
+    "code": "CBD-002",
+    "name": "Cadena del pelo",
+    "category": "CADENA DE CUERPO",
+    "quantity": 1,
+    "sale_price": 30000.0,
+    "image_url": "products/1980f3ed-eca4-4c67-a846-9b0aa331c3fe/2e84cf35-42d8-4f77-aadd-9c75c0a6adf8.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Negro",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "8a3832a6-f5d9-4ba1-b58d-1c503d183dfe",
+    "code": "CBD-003",
+    "name": "Cadena para el cuerpo",
+    "category": "CADENA DE CUERPO",
+    "quantity": 2,
+    "sale_price": 30000.0,
+    "image_url": "products/8a3832a6-f5d9-4ba1-b58d-1c503d183dfe/7442146c-1ebe-4899-83ad-f743a93a3e65.jpg",
+    "colors": [
+      "Dorado"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Dorado",
+        "stock": 2,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "21fe2ae4-e80f-4772-8626-a38f278a69a5",
+    "code": "OTR-005",
+    "name": "CAMISONES",
+    "category": "CAMISONES",
+    "quantity": 2,
+    "sale_price": 60000.0,
+    "image_url": "products/21fe2ae4-e80f-4772-8626-a38f278a69a5/b9c2d778-6738-4edd-94f1-4abb553305f2.jpg",
+    "colors": [
+      "Blanco"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Blanco",
+        "stock": 2,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "77d95eb7-2dff-45cd-8303-53333209c61f",
+    "code": "OTR-006",
+    "name": "CAMISONES",
+    "category": "CAMISONES",
+    "quantity": 1,
+    "sale_price": 60000.0,
+    "image_url": "products/77d95eb7-2dff-45cd-8303-53333209c61f/48d66903-d157-4b9e-ab4f-0acd0514b955.jpg",
+    "colors": [
+      "Blanco"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Blanco",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "8e4d4a9d-1292-41f7-901e-c9d8275f87ce",
+    "code": "OTR-063",
+    "name": "cinturilla",
+    "category": "CINTURILLA",
+    "quantity": 2,
+    "sale_price": 55000.0,
+    "image_url": "products/8e4d4a9d-1292-41f7-901e-c9d8275f87ce/04ece26a-7c68-4fbf-be71-713f57a7492a.jpg",
+    "colors": [
+      "Blanco"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Blanco",
+        "stock": 2,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "4a53aa9b-d364-4545-9897-bcf0dbe92fd3",
+    "code": "COR-025",
+    "name": "CINTURILLA",
+    "category": "CINTURILLA",
+    "quantity": 1,
+    "sale_price": 55000.0,
+    "image_url": "products/4a53aa9b-d364-4545-9897-bcf0dbe92fd3/0485923d-3cd1-4ebe-8707-b8b06567860c.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "3e7e8c08-36a7-4754-95d5-e231d4037ae4",
+    "code": "COR-026",
+    "name": "CINTURILLA",
+    "category": "CINTURILLA",
+    "quantity": 7,
+    "sale_price": 55000.0,
+    "image_url": "products/3e7e8c08-36a7-4754-95d5-e231d4037ae4/0f51348c-41bc-4e49-bfcd-f7143eeb9bd9.png",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 7,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "1fa86d1e-5928-42a9-95ce-3374d891aed2",
+    "code": "COR-024",
+    "name": "CINTURILLA",
+    "category": "CINTURILLA",
+    "quantity": 5,
+    "sale_price": 55000.0,
+    "image_url": "products/1fa86d1e-5928-42a9-95ce-3374d891aed2/704adc28-6021-4829-bbfc-4906388bbb10.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 5,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "8e46f505-7ea6-4731-b5d2-633e5c17432e",
+    "code": "OTR-066",
+    "name": "CINTURILLA",
+    "category": "CINTURILLA",
+    "quantity": 2,
+    "sale_price": 45000.0,
+    "image_url": "products/8e46f505-7ea6-4731-b5d2-633e5c17432e/gallery/a71048b473acfae927484928b3363729.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 2,
+        "image_path": "products/8e46f505-7ea6-4731-b5d2-633e5c17432e/variants/negro__m-a71048b473acfae927484928b3363729.jpg"
+      }
+    ]
+  },
+  {
+    "id": "431009b8-cadb-4bc5-9202-97f506761305",
+    "code": "OTR-070",
+    "name": "CINTURILLA",
+    "category": "CINTURILLA",
+    "quantity": 4,
+    "sale_price": 55000.0,
+    "image_url": "products/431009b8-cadb-4bc5-9202-97f506761305/gallery/a453c0a0086e39c5a190dcfa43bce474.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 4,
+        "image_path": "products/431009b8-cadb-4bc5-9202-97f506761305/variants/negro__m-f3b8439df6e14235b895befc2ec62a1d.jpg"
+      }
+    ]
+  },
+  {
+    "id": "585e46f9-2c1b-4746-9835-967ffaeedc6b",
+    "code": "OTR-072",
+    "name": "CINTURILLA",
+    "category": "CINTURILLA",
+    "quantity": 3,
+    "sale_price": 55000.0,
+    "image_url": "products/585e46f9-2c1b-4746-9835-967ffaeedc6b/gallery/3e4cc86839e879a1684178d60804e983.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 3,
+        "image_path": "products/585e46f9-2c1b-4746-9835-967ffaeedc6b/variants/negro__m-ab022e19cb82921fd153232f1a1b1cb5.png"
+      }
+    ]
+  },
+  {
+    "id": "d7237c2d-e9ad-4d22-bc3d-5650d42497a7",
+    "code": "OTR-069",
+    "name": "CINTURILLA",
+    "category": "CINTURILLA",
+    "quantity": 0,
+    "sale_price": 45000.0,
+    "image_url": "products/d7237c2d-e9ad-4d22-bc3d-5650d42497a7/gallery/8f75f17695f43a264df39dfd8131d716.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 0,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "4b76f2da-fd35-4904-9501-4f67dd1201f6",
+    "code": "OTR-071",
+    "name": "CINTURILLA",
+    "category": "CINTURILLA",
+    "quantity": 3,
+    "sale_price": 55000.0,
+    "image_url": "products/4b76f2da-fd35-4904-9501-4f67dd1201f6/gallery/a8d5b4d862b8c30f05abfe0046a98e67.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 3,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "b9a8d52a-4115-428b-a6f7-c66a451ada35",
+    "code": "OTR-068",
+    "name": "CINTURILLA",
+    "category": "CINTURILLA",
+    "quantity": 13,
+    "sale_price": 40000.0,
+    "image_url": "products/b9a8d52a-4115-428b-a6f7-c66a451ada35/gallery/b539fc7508775bcaa7cc9b55dd2c638c.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 13,
+        "image_path": "products/b9a8d52a-4115-428b-a6f7-c66a451ada35/variants/negro__m-b539fc7508775bcaa7cc9b55dd2c638c.jpg"
+      }
+    ]
+  },
+  {
+    "id": "fad67c8d-afe9-40f8-8127-baf80189663c",
+    "code": "OTR-064",
+    "name": "CORSET",
+    "category": "CINTURILLA",
+    "quantity": 4,
+    "sale_price": 60000.0,
+    "image_url": "products/fad67c8d-afe9-40f8-8127-baf80189663c/c8285dbe-9a73-444c-8872-341d194cbf4c.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 4,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "c1f1d97e-0852-4bc9-8766-f9a33bcd81dc",
+    "code": "OTR-065",
+    "name": "CORSET",
+    "category": "CINTURILLA",
+    "quantity": 0,
+    "sale_price": 55000.0,
+    "image_url": "products/c1f1d97e-0852-4bc9-8766-f9a33bcd81dc/6bb447f6-0b27-4487-8fc7-8fc09f30206a.jpg",
+    "colors": [
+      "Negro",
+      "blanco"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 0,
+        "image_path": "products/c1f1d97e-0852-4bc9-8766-f9a33bcd81dc/variants/de39c5c6-ceee-4fd2-b177-59320e66bcf7.jpg"
+      },
+      {
+        "size": "M",
+        "color": "blanco",
+        "stock": 0,
+        "image_path": "products/c1f1d97e-0852-4bc9-8766-f9a33bcd81dc/variants/75700728-48f3-486f-8fa2-2f9b8e7f2b0e.jpg"
+      }
+    ]
+  },
+  {
+    "id": "6caf479d-6618-468d-920c-2e0382e6ffe4",
+    "code": "OTR-057",
+    "name": "FAJA",
+    "category": "CINTURILLA",
+    "quantity": 2,
+    "sale_price": 55000.0,
+    "image_url": "products/6caf479d-6618-468d-920c-2e0382e6ffe4/d56de552-722a-439b-a3e2-c0fabd119dea.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "S",
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "S",
+        "color": "Negro",
+        "stock": 1,
+        "image_path": ""
+      },
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "893816df-5f62-4761-a273-23dd4e61e56e",
+    "code": "OTR-067",
+    "name": "CINTURILLA",
+    "category": "CORSET",
+    "quantity": 5,
+    "sale_price": 55000.0,
+    "image_url": null,
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 5,
+        "image_path": "products/893816df-5f62-4761-a273-23dd4e61e56e/variants/negro__m-fdf7d09ed450f6a69c4e3678d74e308c.jpg"
+      }
+    ]
+  },
+  {
+    "id": "97330a92-b001-4917-ad19-0e6c28b0783b",
+    "code": "OTR-049",
+    "name": "Corset",
+    "category": "CORSET",
+    "quantity": 1,
+    "sale_price": 60000.0,
+    "image_url": "products/97330a92-b001-4917-ad19-0e6c28b0783b/d5aac9b0-22c9-445c-b279-02c547f8dffb.jpg",
+    "colors": [],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Sin color",
+        "stock": 1,
+        "image_path": "products/97330a92-b001-4917-ad19-0e6c28b0783b/variants/350c1908-18d5-4fc8-9998-afc0826c06de.jpg"
+      }
+    ]
+  },
+  {
+    "id": "780db472-a9ee-47cd-8e20-ea0c8f219817",
+    "code": "OTR-034",
+    "name": "Corset",
+    "category": "CORSET",
+    "quantity": 1,
+    "sale_price": 60000.0,
+    "image_url": "products/780db472-a9ee-47cd-8e20-ea0c8f219817/2f565b4b-f2db-4a57-82f3-beb2ee61993e.jpg",
+    "colors": [
+      "Marfil",
+      "Amarillo"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Marfil",
+        "stock": 1,
+        "image_path": ""
+      },
+      {
+        "size": "M",
+        "color": "Amarillo",
+        "stock": 0,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "d9c091cb-32b7-40c0-a75a-b700aa169e26",
+    "code": "OTR-040",
+    "name": "Corset",
+    "category": "CORSET",
+    "quantity": 2,
+    "sale_price": 60000.0,
+    "image_url": "products/d9c091cb-32b7-40c0-a75a-b700aa169e26/b5f28d45-bb60-4ebe-b303-8b8385a8b072.jpg",
+    "colors": [],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "",
+        "stock": 2,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "a4ab0f59-493b-4937-a34d-9242fbc6f8c4",
+    "code": "COR-038",
+    "name": "Corset",
+    "category": "CORSET",
+    "quantity": 0,
+    "sale_price": 2000.0,
+    "image_url": "products/a4ab0f59-493b-4937-a34d-9242fbc6f8c4/290d0270-498c-4aed-98bf-f1b0e86bdb81.jpg",
+    "colors": [],
+    "sizes": [],
+    "variants": []
+  },
+  {
+    "id": "402b1fbd-1b06-4e6c-a408-1fc7790c9a90",
+    "code": "OTR-032",
+    "name": "Corset",
+    "category": "CORSET",
+    "quantity": 2,
+    "sale_price": 55000.0,
+    "image_url": "products/402b1fbd-1b06-4e6c-a408-1fc7790c9a90/80871dca-3756-43c8-8f2e-48307f06ee58.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 2,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "9cf5f047-dbfe-4446-bfc6-53f3c3410e04",
+    "code": "OTR-031",
+    "name": "Corset",
+    "category": "CORSET",
+    "quantity": 1,
+    "sale_price": 55000.0,
+    "image_url": "products/9cf5f047-dbfe-4446-bfc6-53f3c3410e04/4cf84f75-f16b-449e-a93b-81536410732a.jpg",
+    "colors": [
+      "Blanco"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Blanco",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "6a4cb867-b93c-4f10-b422-c943b7be65d4",
+    "code": "OTR-039",
+    "name": "Corset",
+    "category": "CORSET",
+    "quantity": 1,
+    "sale_price": 60000.0,
+    "image_url": "products/6a4cb867-b93c-4f10-b422-c943b7be65d4/7b9d875f-2023-4e15-bf0e-341c3b4cc60e.jpg",
+    "colors": [
+      "Blanco"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Blanco",
+        "stock": 1,
+        "image_path": "products/6a4cb867-b93c-4f10-b422-c943b7be65d4/variants/e09b0091-e13f-41cd-81ab-99a570976c99.jpg"
+      }
+    ]
+  },
+  {
+    "id": "4da8104f-d187-4f29-916d-85aad261d201",
+    "code": "OTR-042",
+    "name": "Corset",
+    "category": "CORSET",
+    "quantity": 3,
+    "sale_price": 60000.0,
+    "image_url": "products/4da8104f-d187-4f29-916d-85aad261d201/e2824eec-4033-4703-8f53-1501ead3d9fe.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 3,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "2e0afddf-6835-47d3-9f10-bc5484931177",
+    "code": "OTR-036",
+    "name": "Corset",
+    "category": "CORSET",
+    "quantity": 1,
+    "sale_price": 60000.0,
+    "image_url": "products/2e0afddf-6835-47d3-9f10-bc5484931177/2a77ca23-5010-4294-bd38-6f2c0111eeaa.jpg",
+    "colors": [],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Sin color",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "95a4cc2c-87d9-45fc-a9b5-f8d21285e8dd",
+    "code": "OTR-037",
+    "name": "Corset",
+    "category": "CORSET",
+    "quantity": 1,
+    "sale_price": 60000.0,
+    "image_url": "products/95a4cc2c-87d9-45fc-a9b5-f8d21285e8dd/c83372f1-755f-4c3e-875d-ac0069de30cc.jpg",
+    "colors": [],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Sin color",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "da54987b-f024-424d-898d-d15ee84133a0",
+    "code": "OTR-035",
+    "name": "Corset",
+    "category": "CORSET",
+    "quantity": 2,
+    "sale_price": 60000.0,
+    "image_url": "products/da54987b-f024-424d-898d-d15ee84133a0/e382e4fb-acd5-4e8c-987f-2b42cc2dc1db.jpg",
+    "colors": [],
+    "sizes": [
+      "S",
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "S",
+        "color": "Sin color",
+        "stock": 0,
+        "image_path": ""
+      },
+      {
+        "size": "M",
+        "color": "Sin color",
+        "stock": 2,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "30f0af7f-52fc-4e09-b021-88f58e2a25cf",
+    "code": "COR-044",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 1,
+    "sale_price": 60000.0,
+    "image_url": "products/30f0af7f-52fc-4e09-b021-88f58e2a25cf/gallery/f55666a7640a3656ae993a0fb3cf31d3.webp",
+    "colors": [
+      "Blanco"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Blanco",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "330244cb-9613-494c-b647-8a4cbe52370c",
+    "code": "COR-052",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 3,
+    "sale_price": 60000.0,
+    "image_url": "products/330244cb-9613-494c-b647-8a4cbe52370c/gallery/2ba7cb0a943e54fc0a461eaca5fe353d.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 3,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "537134b7-fc38-43b8-8dfe-1fa15db6db8d",
+    "code": "COR-050",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 2,
+    "sale_price": 55000.0,
+    "image_url": "products/537134b7-fc38-43b8-8dfe-1fa15db6db8d/gallery/d4c5a769f88976856c4f3ca337e23057.jpg",
+    "colors": [
+      "Rojo"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Rojo",
+        "stock": 2,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "f084fb4b-e28b-4be2-9667-784706dbc563",
+    "code": "COR-054",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 2,
+    "sale_price": 60000.0,
+    "image_url": "products/f084fb4b-e28b-4be2-9667-784706dbc563/gallery/3864a6aa21aec85079617a9673e911f2.jpg",
+    "colors": [
+      "Morado"
+    ],
+    "sizes": [],
+    "variants": [
+      {
+        "size": "Única",
+        "color": "Morado",
+        "stock": 2,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "d454ec3a-b380-4c87-816d-4b8349df523c",
+    "code": "COR-042",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 1,
+    "sale_price": 60000.0,
+    "image_url": "products/d454ec3a-b380-4c87-816d-4b8349df523c/gallery/17f358e129c72034404cfe0f06ed7e8c.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "e36db5d8-6529-4b3b-8139-4fd0df900a90",
+    "code": "COR-035",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 2,
+    "sale_price": 60000.0,
+    "image_url": "products/e36db5d8-6529-4b3b-8139-4fd0df900a90/gallery/5318d5d4869016d8a3f88f03aae04113.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 2,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "2d6c48b6-d367-4b99-80d2-a2847345f134",
+    "code": "OTR-051",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 6,
+    "sale_price": 60000.0,
+    "image_url": "products/2d6c48b6-d367-4b99-80d2-a2847345f134/e9d98b26-4616-435b-8f29-3819e4d5e1aa.jpg",
+    "colors": [
+      "Blanco"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Blanco",
+        "stock": 6,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "984e4a5a-86c2-4713-ba08-583ec2ea207d",
+    "code": "OTR-058",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 0,
+    "sale_price": 55000.0,
+    "image_url": "products/984e4a5a-86c2-4713-ba08-583ec2ea207d/96d3ccb6-4131-4ad8-ad89-5074063bdccb.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 0,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "70d6700d-b8cb-44fa-9b09-ad7713b8035f",
+    "code": "OTR-054",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 3,
+    "sale_price": 60000.0,
+    "image_url": "products/70d6700d-b8cb-44fa-9b09-ad7713b8035f/7ce2bb77-7c88-47e6-bbf7-c8a956c0b47a.jpg",
+    "colors": [
+      "Rojo"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Rojo",
+        "stock": 3,
+        "image_path": "products/70d6700d-b8cb-44fa-9b09-ad7713b8035f/variants/38aae444-c2d6-43f4-8f82-3b7b3670cf57.jpg"
+      }
+    ]
+  },
+  {
+    "id": "0333ece7-5544-497f-8fe1-29292dfeb03a",
+    "code": "COR-037",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 1,
+    "sale_price": 60000.0,
+    "image_url": "products/0333ece7-5544-497f-8fe1-29292dfeb03a/gallery/eeb1d612684dcc42db722e94fe3e950d.jpg",
+    "colors": [
+      "Rojo"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Rojo",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "de723749-c400-44b0-ab38-99c80cd72291",
+    "code": "COR-030",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 4,
+    "sale_price": 60000.0,
+    "image_url": "products/de723749-c400-44b0-ab38-99c80cd72291/e88b0253-b73d-4bf8-80ac-c82eb4b389a5.jpg",
+    "colors": [
+      "Rojo"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Rojo",
+        "stock": 4,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "8b98f2ac-9a20-45c2-8bf5-020e451d7f19",
+    "code": "COR-046",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 4,
+    "sale_price": 60000.0,
+    "image_url": "products/8b98f2ac-9a20-45c2-8bf5-020e451d7f19/gallery/67a90bdf5ee03b581a05ccf0643ffd7b.jpg",
+    "colors": [
+      "Blanco"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Blanco",
+        "stock": 4,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "e8d6157f-8c5c-43c3-a023-36a1a6fd8065",
+    "code": "COR-041",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 1,
+    "sale_price": 60000.0,
+    "image_url": "products/e8d6157f-8c5c-43c3-a023-36a1a6fd8065/gallery/80c8a1d6b248ccdd7f64326df2a3247f.jpg",
+    "colors": [
+      "Azul"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Azul",
+        "stock": 1,
+        "image_path": "products/e8d6157f-8c5c-43c3-a023-36a1a6fd8065/variants/azul__m-80c8a1d6b248ccdd7f64326df2a3247f.jpg"
+      }
+    ]
+  },
+  {
+    "id": "6a096e4c-4b63-48eb-8493-8463f563cdd4",
+    "code": "COR-048",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 0,
+    "sale_price": 55000.0,
+    "image_url": "products/6a096e4c-4b63-48eb-8493-8463f563cdd4/gallery/7f005636737476b00459f269ab9a4d50.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 0,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "b9ae8c46-2c04-4730-b7bf-0056d8d73227",
+    "code": "COR-028",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 3,
+    "sale_price": 60000.0,
+    "image_url": "products/b9ae8c46-2c04-4730-b7bf-0056d8d73227/99fb32d6-9953-400b-99a8-28b98f58b40a.jpg",
+    "colors": [
+      "Café"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Café",
+        "stock": 3,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "8b5b63cb-6727-48f3-aded-da9c40c200a0",
+    "code": "COR-029",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 1,
+    "sale_price": 60000.0,
+    "image_url": "products/8b5b63cb-6727-48f3-aded-da9c40c200a0/880bceb8-7aca-4cf3-9cad-04f00bc34aae.jpg",
+    "colors": [
+      "Rojo"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Rojo",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "f510dd7c-08f8-4d08-be59-7abe89139b5b",
+    "code": "COR-043",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 1,
+    "sale_price": 55000.0,
+    "image_url": "products/f510dd7c-08f8-4d08-be59-7abe89139b5b/gallery/194f0d7dfeb91d662f3d74f40f4aa633.webp",
+    "colors": [
+      "Gris"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Gris",
+        "stock": 1,
+        "image_path": "products/f510dd7c-08f8-4d08-be59-7abe89139b5b/variants/gris__m-194f0d7dfeb91d662f3d74f40f4aa633.webp"
+      }
+    ]
+  },
+  {
+    "id": "13cdec7c-d74a-4a12-b201-515fc82da793",
+    "code": "COR-045",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 2,
+    "sale_price": 60000.0,
+    "image_url": "products/13cdec7c-d74a-4a12-b201-515fc82da793/gallery/38baf6e8478900a0090d5226aca5374b.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 2,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "5229630a-0571-4a61-8072-9a80cba2ccb8",
+    "code": "COR-051",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 2,
+    "sale_price": 60000.0,
+    "image_url": "products/5229630a-0571-4a61-8072-9a80cba2ccb8/gallery/45fd4acd6a795605e77d17363a441e08.jpg",
+    "colors": [
+      "Blanco"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Blanco",
+        "stock": 2,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "c0fe3a66-b980-4ee3-894e-03e8321b1d4f",
+    "code": "COR-053",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 2,
+    "sale_price": 60000.0,
+    "image_url": "products/c0fe3a66-b980-4ee3-894e-03e8321b1d4f/gallery/f34fc7698e2226d3ac971d662795971c.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 2,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "dcd94f84-c278-4847-bac7-585fe3ee714b",
+    "code": "COR-027",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 3,
+    "sale_price": 60000.0,
+    "image_url": "products/dcd94f84-c278-4847-bac7-585fe3ee714b/b003e37b-66bb-4ef5-a5f7-1c635ec0a646.jpg",
+    "colors": [
+      "Negro",
+      "Rojo"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 1,
+        "image_path": ""
+      },
+      {
+        "size": "M",
+        "color": "Rojo",
+        "stock": 2,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9",
+    "code": "COR-039",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 2,
+    "sale_price": 60000.0,
+    "image_url": "products/bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9/gallery/ccf64d008b3244c926ea9325f9437400.jpg",
+    "colors": [
+      "Rojo"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Rojo",
+        "stock": 2,
+        "image_path": "products/bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9/variants/rojo__m-ec98c6827a6f01d24346da7153fb737a.jpg"
+      }
+    ]
+  },
+  {
+    "id": "fdd8424c-10b4-44c4-802e-5f866118d890",
+    "code": "OTR-055",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 0,
+    "sale_price": 60000.0,
+    "image_url": "products/fdd8424c-10b4-44c4-802e-5f866118d890/9bf36218-5277-4621-bb8a-c6f607596963.jpg",
+    "colors": [
+      "Cafe"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Cafe",
+        "stock": 0,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "8e7e5650-b916-47fc-bb7b-e2ec1a2b41b1",
+    "code": "OTR-061",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 6,
+    "sale_price": 60000.0,
+    "image_url": "products/8e7e5650-b916-47fc-bb7b-e2ec1a2b41b1/cb156d6b-906e-47e5-82ba-070a43ac9ca6.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 6,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "3588ddba-e077-4ebd-bde3-a0048668700b",
+    "code": "OTR-053",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 1,
+    "sale_price": 60000.0,
+    "image_url": "products/3588ddba-e077-4ebd-bde3-a0048668700b/700d7ca0-c527-4f95-a887-ef481b2f91c9.jpg",
+    "colors": [
+      "Azul"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Azul",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "1f932a40-f728-4a7e-bad1-493d5da208ec",
+    "code": "OTR-056",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 0,
+    "sale_price": 60000.0,
+    "image_url": "products/1f932a40-f728-4a7e-bad1-493d5da208ec/a2f28899-4a3c-4c27-af65-121b6bc4817f.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 0,
+        "image_path": "products/1f932a40-f728-4a7e-bad1-493d5da208ec/variants/d33fa06d-d8f1-4404-b0dd-12315c290147.jpg"
+      }
+    ]
+  },
+  {
+    "id": "e0686640-153d-4fa4-99b7-60b68830c76c",
+    "code": "OTR-060",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 1,
+    "sale_price": 60000.0,
+    "image_url": "products/e0686640-153d-4fa4-99b7-60b68830c76c/825c164b-a5a2-4f18-99a5-80470b813498.jpg",
+    "colors": [
+      "Blanco"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Blanco",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "f08c8e1a-4620-4a5c-884e-b3102d5f03e0",
+    "code": "COR-055",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 1,
+    "sale_price": 60000.0,
+    "image_url": "products/f08c8e1a-4620-4a5c-884e-b3102d5f03e0/gallery/04408706c9a6ffeb0e85b0d2d3459f70.jpg",
+    "colors": [
+      "Blanco"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Blanco",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  },
+  {
+    "id": "32bfc30f-7467-4cc0-866f-c11ca604daf3",
+    "code": "COR-033",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 1,
+    "sale_price": 60000.0,
+    "image_url": "products/32bfc30f-7467-4cc0-866f-c11ca604daf3/73ae66a8-6dc2-4971-ab9b-5c42f039f642.jpg",
+    "colors": [
+      "Rojo"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Rojo",
+        "stock": 1,
+        "image_path": "products/32bfc30f-7467-4cc0-866f-c11ca604daf3/variants/b7497365-a2bb-4222-a9ac-fc8419f7a055.jpg"
+      }
+    ]
+  },
+  {
+    "id": "53f3c3f4-a802-4ccd-af93-7ade1b1dfd9c",
+    "code": "OTR-062",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 4,
+    "sale_price": 60000.0,
+    "image_url": "products/53f3c3f4-a802-4ccd-af93-7ade1b1dfd9c/f962afba-4ecb-4361-b230-7737b3c2c726.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 4,
+        "image_path": "products/53f3c3f4-a802-4ccd-af93-7ade1b1dfd9c/variants/d844d129-a07f-489e-bef8-043c2a383270.jpg"
+      }
+    ]
+  },
+  {
+    "id": "a267381a-0484-4ac2-ab28-e318beff3510",
+    "code": "COR-032",
+    "name": "CORSET",
+    "category": "CORSET",
+    "quantity": 1,
+    "sale_price": 55000.0,
+    "image_url": "products/a267381a-0484-4ac2-ab28-e318beff3510/dfb91ca5-2dac-4be2-80df-d919e9f8246c.jpg",
+    "colors": [
+      "Negro"
+    ],
+    "sizes": [
+      "M"
+    ],
+    "variants": [
+      {
+        "size": "M",
+        "color": "Negro",
+        "stock": 1,
+        "image_path": ""
+      }
+    ]
+  }
+]

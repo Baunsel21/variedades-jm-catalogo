@@ -1733,6 +1733,9 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 #checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions .checkoutCancel{display:none!important}
 #checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions #checkoutConfirmBtn{display:block!important;width:100%!important}
 </style>
+<link rel="stylesheet" href="/sirevya-official-finish.css?v=20261209-2">
+<link rel="stylesheet" href="/sandbox/storefront-homepage.css">
+<script src="/sirevya-official-homepage.js?v=20261209-1" defer></script>
 </head>
 <body>
 <header class="top">
@@ -1823,12 +1826,24 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
   </div>
 </div>
 <main id="inicio" class="wrap">
+<section id="sirevyaLiveHomepageHero" hidden aria-label="Portada Sirevya"></section>
+<section id="sirevyaCategoryShowcase" class="sirevya-category-showcase" hidden aria-label="Explora categorías"></section>
 <section class="benefits"><div class="benefit"><div class="benefitIcon">📍</div><div><b>Cali</b><small>Consulta la tarifa al elegir tu ciudad</small></div></div><div class="benefit"><div class="benefitIcon">🎁</div><div><b>Otras ciudades</b><small>La tarifa se calcula según ciudad o zona</small></div></div><div class="benefit"><div class="benefitIcon">🛡️</div><div><b>Compra segura</b><small>Contra entrega o pago online</small></div></div></section>
 <div id="error" class="error"></div>
 
 
 
 
+<section id="storefrontHomepage" class="storefrontHomepage" aria-label="Portada editorial" hidden>
+  <section id="homepageBannerRegion" aria-label="Promociones destacadas" hidden>
+    <div id="homepageSlider" class="homepage-slider" tabindex="0" aria-roledescription="carrusel"></div>
+  </section>
+  <section id="homepageFeaturedCategories" aria-label="Categorías destacadas" hidden>
+    <div id="homepageCategoryTiles"></div>
+  </section>
+  <div id="homepageEditorialSections" hidden></div>
+</section>
+<div id="homepageSectionFilterStatus" class="homepage-section-filter-status" role="status" hidden><span id="homepageSectionFilterLabel"></span><button type="button" id="homepageClearSectionFilter">Ver catálogo completo</button></div>
 <section class="categoryPanel" id="catalogo" tabindex="-1"><h2 class="categoryTitle">Categorías</h2><p class="categoryHint">Selecciona una categoría para ver sus productos.</p><div id="categoryButtons" class="categoryButtons"></div><select id="category" onchange="selectCategory(this.value)" style="display:none"><option value="">Todas las categorías</option></select></section>
 <div class="catalogSearchRow" id="catalogSearchRow">
   <input id="search" class="search" placeholder="Buscar productos..." oninput="handleSearchInput()" aria-label="Buscar productos">
@@ -4723,6 +4738,10 @@ function sortCatalogProducts(products,sort){
  else if(sort==='stock_desc')arr.sort((a,b)=>(catalogPublicStockTotal(b)??-1)-(catalogPublicStockTotal(a)??-1));
  return arr;
 }
+function homepageSectionProductFilterAllows(productId){
+ const ids=window.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER;
+ return !Array.isArray(ids)||ids.includes(String(productId??''));
+}
 function render(){
  if(catalogSearchDebounceTimer){clearTimeout(catalogSearchDebounceTimer);catalogSearchDebounceTimer=null;}
  syncCatalogCommercialControls();
@@ -4738,6 +4757,7 @@ function render(){
  if(title) title.textContent=cat?cat:'Todos los productos';
  let arr=productos.filter(p=>{
  const text=normalizeText((p.code||'')+' '+(p.name||'')+' '+(p.category||''));
+ if(!homepageSectionProductFilterAllows(p.id))return false;
  // El stock por variante prevalece sobre quantity cuando hay combinaciones configuradas.
  if(!catalogProductMatchesAvailability(p,catalogAvailabilityFilter))return false;
  if(!productMatchesCommercialFilters(p))return false;
@@ -4756,14 +4776,22 @@ function render(){
    const blocked=!ok && !hasOwnActiveReservationForProduct(p.id);
    const key='photo_'+p.id;
 return `<article class="card ${blocked?'inventoryUnavailable':''}" data-product-id="${esc(p.id)}" aria-disabled="${blocked?'true':'false'}" onclick="openProductDetail('${esc(p.id)}',event)">${blocked?'<div class="inventoryLock">🔒 RESERVADO / AGOTADO</div>':''}<div class="photo photoSwipe" data-photo="${esc(key)}" data-index="0" onpointerdown="photoTouchStart(event)" onpointermove="photoTouchMove(event)" onpointerup="photoTouchEnd(event)" onpointercancel="photoTouchEnd(event)" onclick="photoClickGuard(event)" onpointerenter="photoHover(event)" onpointerleave="photoHoverLeave(event)">${imgs.length?`<img data-src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="showCardImageFallback(this)" onload="clearCardImageFallback(this)">${imgs.length>1?``:''}`:'<div class="noimg">📦</div>'}</div><div class="body"><div class="catalogCardTitle"><div class="name">${esc(elegantProductTitle(p.name))}</div><button class="productFavoriteButton" type="button" data-favorite-id="${esc(p.id)}" aria-pressed="${isCatalogFavorite(p.id)}" aria-label="${isCatalogFavorite(p.id)?'Quitar':'Añadir'} ${esc(p.name)} ${isCatalogFavorite(p.id)?'de':'a'} favoritos" onclick="toggleCatalogFavorite(event,this)"><span aria-hidden="true">${isCatalogFavorite(p.id)?'♥':'♡'}</span></button></div>${catalogProductReferenceMarkup(p)}${productCommercialBadgeMarkup(p)}<div class="price">${productPublicPriceMarkup(p)}</div>${renderVariantOptions(p)}</div></article>`
- }).join(''):'<div class="empty">No encontramos productos con esos filtros.</div>';
+ }).join(''):(productos.length?'<div class="empty">No encontramos productos con esos filtros.</div>':'<div class="empty">La tienda Sandbox aún no tiene productos comerciales disponibles.</div>');
  activateFirstCatalogImage();
  restoreSelectedCatalogCardImage();
  document.querySelectorAll('#grid .card').forEach(card=>{const p=productos.find(x=>String(x.id)===String(card.dataset.productId));if(p)updateVariantAvailability(card,p)});
  activateCatalogLazyImages();
  renderStorefrontComboCatalog();
  renderCart();
+ const liveHomepageProducts=productos.filter(p=>{
+  const code=String(p?.code||'').trim().toUpperCase(),name=String(p?.name||'').trim();
+  const stock=productStockTotal(p);
+  return !['SBX-WOMPI-001','SBX-WOMPI-002'].includes(code)&&!/^producto sandbox [ab]$/i.test(name)&&Number.isSafeInteger(stock)&&stock>0;
+ }).map(p=>({id:String(p.id||''),name:elegantProductTitle(p.name),category:String(p.category||'').trim(),price:money(p.sale_price),image:productImages(p)[0]||''})).filter(p=>p.id&&p.name);
+ if(typeof window.renderSirevyaOfficialHomepage==='function')window.renderSirevyaOfficialHomepage(liveHomepageProducts);
+ else window.__sirevyaHomepagePendingProducts=liveHomepageProducts;
  scheduleWaHelpCollisionCheck();
+ if(typeof window.refreshStorefrontHomepage==='function')window.refreshStorefrontHomepage();
 }
 
 const SIREVYA_CATALOG_FAVORITES_KEY='sirevya_catalog_favorites_v1';
@@ -7229,6 +7257,7 @@ function startPublicCatalogRealtime(){
 startPublicCatalogRealtime();
 // Sandbox: no registra un service worker con alcance sobre la raíz de Producción.
 </script>
+<script src="/sandbox/storefront-homepage.js"></script>
 <script>
 function evaluateTickerPhysicalProbe(input){
  const positions=(Array.isArray(input.positions)?input.positions:[]).filter(Number.isFinite);
