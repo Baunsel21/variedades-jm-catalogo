@@ -7,7 +7,8 @@ on:
       - assist/sirevya-catalog-admin-toolkit-20261208
       - assist/sirevya-admin-health-hardening-20261209
       - assist/sirevya-admin-health-hardening-20261209-rebased
-    paths:
+    paths:      - 'docs/SIREVYA_CATALOG_ADMIN_TOOLKIT_20261208.md'
+
       - 'sandbox/catalog-price-filter.js'
       - 'sandbox/catalog-price-filter-integration.js'
       - 'admin/catalog-health-panel.js'
@@ -24,7 +25,8 @@ on:
       - assist/sirevya-visual-catalog-admin-bundle-20261208
       - assist/sirevya-homepage-admin-layout-preview-20261206
       - sandbox/sirevya-issue179-closeout-20261209
-    paths:
+    paths:      - 'docs/SIREVYA_CATALOG_ADMIN_TOOLKIT_20261208.md'
+
       - 'sandbox/catalog-price-filter.js'
       - 'sandbox/catalog-price-filter-integration.js'
       - 'admin/catalog-health-panel.js'
