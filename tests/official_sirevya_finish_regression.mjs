@@ -93,4 +93,12 @@ for (const token of ['--primary: #7b1730', '.navbtn.active', '.primary {', '.log
 
 assert.match(storefrontCss, /--gold:\s*var\(--sirevya-ruby\)\s*!important/, 'Legacy gold token must stay locked to ruby despite older inline theme declarations');
 
+
+assert.match(storefrontCss, /body:not\\(\\.sirevya-category-view\\) \\.jmTicker,[\\s\\S]*?body:not\\(\\.sirevya-category-view\\) \\.benefits[\\s\\S]*?display:none!important/,
+  'Home must not show the old ticker or service-benefits strip competing with the hero and category cards');
+assert.match(storefrontCss, /\\.sirevya-home-product--main,[\\s\\S]*?transform:none!important/,
+  'Homepage hero imagery must be aligned and free of the previous tilted collage effect');
+assert.match(storefrontCss, /\\.sirevya-category-showcase \\{[\\s\\S]*?width:min\\(1240px,calc\\(100% - 44px\\)\\)/,
+  'Homepage category cards must align to the same centered content width as the hero');
+
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
