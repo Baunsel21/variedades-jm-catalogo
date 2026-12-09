@@ -64,8 +64,15 @@ assert.match(privateAdmin, /privateSandboxProductSaveInFlight/,
 assert.doesNotMatch(originalAdmin, /privateSandboxProductSaveInFlight/,
   'the root/Production admin must remain unchanged by the private-only guard');
 
-assert.equal(homepageModule, readRoot('storefront-homepage-admin.js'),
-  'the existing homepage module must be copied unchanged, not rewritten in source or bundle');
+const rootHomepageModule = readRoot('storefront-homepage-admin.js');
+assert.ok(rootHomepageModule.includes("shell.editors.append(settings, banners, categories, sections);"),
+  'the tracked homepage editor source must remain unchanged');
+assert.ok(homepageModule.includes('La portada aún no está configurada'),
+  'only the private generated copy must receive the unconfigured homepage guidance');
+assert.notEqual(homepageModule, rootHomepageModule,
+  'the private generated copy may include the isolated empty-state enhancement');
+assert.ok(!rootHomepageModule.includes('La portada aún no está configurada'),
+  'the public/root homepage editor must not receive the private-only message');
 assert.equal(createHash('sha256').update(privateAdmin).digest('hex'), privateHashSidecar.split(/\s+/)[0],
   'the generated private HTML SHA-256 sidecar must match the actual output');
 assert.match(privateHashSidecar, /^[a-f0-9]{64}\s+admin\.html$/);
