@@ -11,6 +11,7 @@ import {
   fetchPublicCatalog,
   mergeSitemap,
   productPath,
+  PUBLIC_CATALOG_RPC,
   readPublicSupabaseConfig,
   renderCategoryPage,
   renderProductPage,
@@ -25,6 +26,8 @@ const output = path.join(tempRoot, 'site');
 
 assert.equal(escapeHtml('<a & "b">'), '&lt;a &amp; &quot;b&quot;&gt;');
 assert.equal(productPath(fixture[0]), `/productos/${firstId}/`);
+assert.equal(PUBLIC_CATALOG_RPC, 'get_public_catalog_readonly',
+  'SEO generation must only read from an explicitly read-only database RPC');
 assert.throws(() => productPath({ id: '../admin.html' }), /ID de producto inválido/);
 
 assert.equal(categoryPath('Prueba sintética'), '/categorias/prueba-sintetica/');
@@ -88,7 +91,7 @@ const loadedRows = await fetchPublicCatalog({
   pageSize: 2,
   maxRows: 10,
   fetchImpl: async (url, options) => {
-    assert.equal(url, 'https://project.example.supabase.co/rest/v1/rpc/get_public_catalog');
+    assert.equal(url, 'https://project.example.supabase.co/rest/v1/rpc/get_public_catalog_readonly');
     assert.equal(options.method, 'POST');
     assert.equal(options.redirect, 'error');
     assert.equal(options.body, '{}');
