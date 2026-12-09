@@ -9,8 +9,8 @@ const adminCss = readFileSync(new URL('../admin-sirevya-official-finish.css', im
 
 assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
-assert.match(index, /font-size%3D\'58\'[\s\S]*?%3ES%3C/,
-  'The browser favicon must use the Sirevya monogram rather than the legacy JM mark');
+assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
+  'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
 assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209"/,
   'Official storefront must load the finishing stylesheet');
 assert.match(index, /src="\/sirevya-official-homepage\.js" defer/,
