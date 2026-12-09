@@ -27,6 +27,8 @@ on:
       - 'tests/admin_r2_product_cleanup_retry_regression.mjs'
       - 'scripts/private_sandbox_admin_product_edit_conflict_patch.mjs'
       - 'tests/admin_product_edit_conflict_regression.mjs'
+      - 'scripts/private_sandbox_admin_product_cost_confirmation_patch.mjs'
+      - 'tests/admin_product_cost_profile_confirmation_regression.mjs'
       - 'tests/private_sandbox_admin_integration_regression.mjs'
       - 'tests/private_sandbox_admin_variant_safety_regression.mjs'
       - 'tests/variant_hex_persistence_regression.mjs'
@@ -195,6 +197,7 @@ jobs:
           SIREVYA_VARIANT_ADMIN_PATH=dist/private-sandbox-admin/admin.html node tests/variant_hex_persistence_regression.mjs
           node tests/private_sandbox_admin_variant_safety_regression.mjs
           node tests/admin_product_edit_conflict_regression.mjs
+          node tests/admin_product_cost_profile_confirmation_regression.mjs
       - name: Build isolated Sandbox Preview assets for artifact-dependent regressions
         run: |
           node scripts/build_sandbox_preview.mjs
