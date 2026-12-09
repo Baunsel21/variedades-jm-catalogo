@@ -190,7 +190,14 @@ const largeProducts = Array.from({ length: 105 }, (_, index) => ({
   quantity: 1
 }));
 const largeRoot = new FakeElement('div', sandbox.document);
-const largeController = sandbox.window.SirevyaCatalogHealth.mount(largeRoot, { products: largeProducts });
+let analyzedPriceCount = 0;
+const largeController = sandbox.window.SirevyaCatalogHealth.mount(largeRoot, {
+  products: largeProducts,
+  getPrice(product) {
+    analyzedPriceCount += 1;
+    return product.sale_price;
+  }
+});
 function findByClass(node, className) {
   if (node?.className === className) return node;
   for (const child of node?.children || []) {
@@ -199,6 +206,8 @@ function findByClass(node, className) {
   }
   return null;
 }
+assert.equal(analyzedPriceCount, 105,
+  'initial mount analyzes each product once');
 let issueList = findByClass(largeRoot, 'sirevya-catalog-health-list');
 assert.equal(issueList.children.length, 100,
   'the first render must bound a large issue list to 100 product rows');
@@ -206,11 +215,23 @@ let showMore = findByClass(largeRoot, 'sirevya-catalog-health-more');
 assert.ok(showMore, 'the panel must expose a show-more control when more than 100 products need review');
 assert.match(showMore.textContent, /Mostrar más productos/);
 showMore.dispatch('click');
+assert.equal(analyzedPriceCount, 105,
+  'show-more UI rendering must reuse the current health report rather than analyze the same products again');
+const issueSelect = findByClass(largeRoot, 'sirevya-catalog-health-select');
+issueSelect.value = 'missing_name';
+issueSelect.dispatch('change');
+assert.equal(analyzedPriceCount, 105,
+  'changing the issue filter must reuse the current health report');
+
 issueList = findByClass(largeRoot, 'sirevya-catalog-health-list');
 assert.equal(issueList.children.length, 105,
   'the show-more action must reveal the remaining products without dropping existing rows');
 assert.equal(findByClass(largeRoot, 'sirevya-catalog-health-more'), null,
   'the show-more control disappears when every issue row is visible');
+largeController.refresh(largeProducts.slice(1));
+assert.equal(analyzedPriceCount, 209,
+  'refreshing with new catalog data invalidates the report and analyzes the updated rows');
+assert.equal(largeController.getReport().total, 104);
 largeController.destroy();
 
 assert.equal(sandbox.window.__sirevyaCatalogHealthAdapter !== undefined, true);
