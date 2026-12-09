@@ -6496,6 +6496,7 @@ function applyCatalogCategories(cats,initial=false,preserveSavedOrder=false){
  const previous=String($('category')?.value||'');
  const unique=[...new Set((cats||[]).map(c=>String(c||'').trim()).filter(Boolean))];
  const clean=applyDefaultSirevyaCategoryOrder(unique,!preserveSavedOrder);
+ window.__sirevyaHomepageCategoryOrder=clean.slice();
  const currentHtml='<option value="">Todas las categorías</option>'+clean.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
  const sel=$('category');
  const nextHtml=currentHtml;
