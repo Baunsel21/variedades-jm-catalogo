@@ -1,0 +1,73 @@
+/* Customer favorites: heart controls are added to live catalog cards after rendering. */
+.photo { position: relative; }
+.sirevya-customer-favorite {
+  position: absolute;
+  z-index: 5;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(123,23,48,.16);
+  border-radius: 50%;
+  background: rgba(255,255,255,.96);
+  color: #7b1730;
+  box-shadow: 0 4px 14px rgba(43,20,29,.13);
+  font: 700 25px/1 system-ui,sans-serif;
+  cursor: pointer;
+  transition: transform .16s ease, background .16s ease, color .16s ease, box-shadow .16s ease;
+}
+.sirevya-customer-favorite:hover,
+.sirevya-customer-favorite.is-selected {
+  background: #7b1730;
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(123,23,48,.22);
+}
+.sirevya-customer-favorite:hover { transform: scale(1.06); }
+.sirevya-customer-favorite:focus-visible,
+.sirevya-favorites-filter:focus-visible {
+  outline: 3px solid rgba(123,23,48,.35);
+  outline-offset: 3px;
+}
+.sirevya-favorites-filter {
+  margin-left: auto;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid #ead8df;
+  border-radius: 999px;
+  background: #fff;
+  color: #7b1730;
+  font: 700 13px/1.2 system-ui,sans-serif;
+  cursor: pointer;
+}
+.sirevya-favorites-filter[aria-pressed="true"] {
+  border-color: #7b1730;
+  background: #7b1730;
+  color: #fff;
+}
+.sirevya-favorites-status {
+  margin: 10px 0;
+  color: #7b1730;
+  font-size: 14px;
+  font-weight: 700;
+}
+.sirevya-favorites-empty {
+  margin: 18px 0;
+  padding: 22px;
+  border: 1px dashed #d9b7c1;
+  border-radius: 14px;
+  background: #fff8fa;
+  color: #716c73;
+  text-align: center;
+}
+.sirevya-favorites-empty[hidden] { display: none !important; }
+#grid .card[hidden] { display: none !important; }
+@media(max-width:760px) {
+  .sirevya-customer-favorite { top: 8px; right: 8px; width: 42px; height: 42px; }
+  .sirevya-favorites-filter { min-height: 40px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .sirevya-customer-favorite { transition: none; }
+}
