@@ -55,6 +55,10 @@ assert.match(navigationJs, /history\.pushState/,
   'Category navigation must create a separate browser-history entry');
 assert.match(navigationJs, /popstate/,
   'Category navigation must restore Home/category on browser Back and Forward');
+assert.match(navigationJs, /filterCategory/,
+  'The category filter entry point must use the dedicated category route');
+assert.match(index, /syncSirevyaNavigationFromUrl/,
+  'The brand logo must restore the Home route after closing product detail');
 assert.match(navigationJs, /sirevya-route-category/,
   'The category view must have an independent visibility state');
 assert.match(index, /sirevya-official-navigation\.js/,
