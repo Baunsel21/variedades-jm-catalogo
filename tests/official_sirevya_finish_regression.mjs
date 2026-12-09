@@ -57,6 +57,10 @@ assert.match(navigationJs, /popstate/,
   'Category navigation must restore Home/category on browser Back and Forward');
 assert.match(navigationJs, /filterCategory/,
   'The category filter entry point must use the dedicated category route');
+assert.match(navigationJs, /mobileMenu a\[href=\"#catalogo\"\]/,
+  'The mobile Catalog navigation must lead back to the category showcase');
+assert.match(navigationJs, /mainNav a\[href=\"#inicio\"\]/,
+  'The desktop Home navigation must restore the Home view');
 assert.match(index, /syncSirevyaNavigationFromUrl/,
   'The brand logo must restore the Home route after closing product detail');
 assert.match(index, /delete homeState\.sirevyaProductDetailOpen/,
