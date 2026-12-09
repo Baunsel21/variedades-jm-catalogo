@@ -163,7 +163,9 @@ async function simulateControllerChanges(initiallyControlled) {
   vm.runInContext(pwaRegistrationBlock, context, { filename: 'pwa-registration.js' });
   await Promise.resolve();
   assert.equal(typeof handlers.controllerchange, 'function');
-  assert.deepEqual(registrations, [['/sw.js', { scope: '/' }]], 'worker must register at the storefront root');
+  assert.equal(registrations.length, 1, 'worker must register exactly once');
+  assert.equal(registrations[0][0], '/sw.js', 'worker script must remain at the storefront root');
+  assert.equal(registrations[0][1].scope, '/', 'worker scope must remain the storefront root');
   handlers.controllerchange();
   if (!initiallyControlled) {
     assert.equal(reloadCount, 0, 'first-ever controller takeover must not cause an unnecessary reload');
