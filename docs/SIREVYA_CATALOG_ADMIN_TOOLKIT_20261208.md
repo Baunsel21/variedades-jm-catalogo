@@ -166,3 +166,11 @@ El API del filtro COP también trata un rango externo `null` como estado vacío 
 Las referencias `data:image/*;base64` ya no se aceptan solo por su forma textual. El auditor decodifica el prefijo Base64 localmente y comprueba la firma binaria correspondiente al MIME declarado (PNG, JPEG, WebP, GIF o AVIF). No descarga el recurso ni ejecuta contenido. Se agregaron regresiones para Base64 malformado y para un MIME JPEG que contiene bytes PNG.
 
 **CI:** GitHub Actions run #48311846547 — SUCCESS.
+
+
+### Reintento de carga del adaptador administrativo
+Si el archivo JS del panel de salud falla por una caída transitoria, el adaptador ahora elimina el elemento `script` fallido y restablece la promesa de recursos para permitir un nuevo intento en la siguiente actualización autenticada del inventario. La hoja de estilos no se duplica durante el reintento.
+
+Se añadió `tests/admin_catalog_health_resource_retry_regression.mjs`, que simula el primer fallo, dispara una segunda carga, evalúa el módulo real y confirma que el panel se monte.
+
+**CI:** GitHub Actions run #48312296551 — SUCCESS; sintaxis, filtro COP, módulo read-only, integración autenticada y reintento de recursos pasaron.
