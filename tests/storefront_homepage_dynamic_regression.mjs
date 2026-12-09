@@ -6,6 +6,7 @@ const root = new URL('../', import.meta.url);
 const html = fs.readFileSync(new URL('../sandbox/index.html', import.meta.url), 'utf8');
 const js = fs.readFileSync(new URL('../sandbox/storefront-homepage.js', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../sandbox/storefront-homepage.css', import.meta.url), 'utf8');
+const adminEditor = fs.readFileSync(new URL('../storefront-homepage-admin.js', import.meta.url), 'utf8');
 
 function extractFunction(source, name) {
   const start = source.indexOf(`function ${name}(`);
@@ -166,6 +167,10 @@ assert.match(js, /document\.addEventListener\('visibilitychange', \(\) => \{[\s\
 assert.match(js, /value\.banners\.filter\(\(row\) => row && typeof row === 'object' && row\.active === true/);
 assert.match(js, /value\.categories\.filter\(\(row\) => row && typeof row === 'object' && row\.active === true/);
 assert.match(js, /category\.active === true && category\.is_featured === true/);
+assert.match(js, /const SECTION_KEYS = new Set\(\['best_sellers', 'promotions', 'special_offers'\]\)/,
+  'the public catalog does not render the editorial Favorites section');
+assert.match(adminEditor, /const SECTION_KEYS = Object\.freeze\(\['best_sellers', 'promotions', 'favorites', 'special_offers'\]\)/,
+  'the authenticated private editor keeps its four-section configuration contract');
 assert.match(js, /value\.sections\.filter\(\(row\) => row && typeof row === 'object' && row\.active === true/);
 assert.match(js, /section\.active === true && SECTION_KEYS\.has\(section\.key\)/);
 assert.match(js, /String\(section\.title \?\? ''\)\.trim\(\)/);
@@ -246,7 +251,7 @@ const publicBannerAction = vm.runInNewContext(`(${extractFunction(js, 'bannerAct
   homepageConfig: { sections: [] },
   productById: id => homepageTestProducts.find(product => product.id === String(id)) || null,
   isCommercialHomepageProduct: publicCommercialProductGuard,
-  SECTION_KEYS: new Set(['best_sellers', 'promotions', 'favorites', 'special_offers'])
+  SECTION_KEYS: new Set(['best_sellers', 'promotions', 'special_offers'])
 });
 assert.equal(publicBannerAction({ link_type: 'product', link_product_id: homepageTestProducts[0].id }), null,
   'public banners must not expose a Wompi test SKU as a commercial destination');

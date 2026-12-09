@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const admin = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+const admin = fs.readFileSync(process.env.SIREVYA_VARIANT_ADMIN_PATH || new URL('../admin.html', import.meta.url), 'utf8');
 const storefront = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 function extractFunction(source, name) {
@@ -199,9 +199,12 @@ function runAdminUi(handler, initial) {
     document: { querySelectorAll(selector) { return selector === '#variantEditorRows .variantAdminStock' ? rows : []; } },
     variantDraft: JSON.parse(JSON.stringify(initial.variantDraft || [])),
     variantMemory: JSON.parse(JSON.stringify(initial.variantMemory || [])),
+    variantPhotoPreparedFiles: new Map(),
     variantEditorCollisionError: '',
     alert(message) { alerts.push(String(message)); },
     confirm(message) { confirmations.push(String(message)); return initial.confirmResult ?? true; },
+    clearPreparedVariantPhotosForColor() {},
+    renamePreparedVariantPhotos() { return true; },
   });
   context.$ = id => fields[id] || null;
   context.renderAdminColorPalette = () => renderCalls.push('palette');

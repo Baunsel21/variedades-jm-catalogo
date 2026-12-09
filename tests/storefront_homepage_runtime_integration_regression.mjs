@@ -49,15 +49,16 @@ assert.equal(manifest.scope, '/sandbox/');
 
 // The dynamic module must stay fail-closed, render all configured editorial sections,
 // use real catalog values, and never create a cart/purchase action inside editorial cards.
-for (const key of ['best_sellers', 'promotions', 'favorites', 'special_offers']) {
+for (const key of ['best_sellers', 'promotions', 'special_offers']) {
   assert.ok(homepageJs.includes(`'${key}'`), `Missing editorial section key: ${key}`);
 }
+assert.match(homepageJs, /data-favorite-id=/,
+  'the storefront homepage must retain favorite controls on product cards');
 assert.match(homepageJs, /get_public_homepage_config/);
 assert.match(homepageJs, /isSandboxStorefrontPage/);
 assert.match(homepageJs, /function safeHttpsUrl\(/);
 assert.match(homepageJs, /function safeVideoUrl\(/);
 assert.match(homepageJs, /function sectionCardMarkup\(/);
-assert.match(homepageJs, /data-favorite-id=/);
 assert.match(homepageJs, /productPublicPriceMarkup/);
 assert.doesNotMatch(homepageJs, /data-add-to-cart|data-buy-now|Agregar al carrito/i);
 assert.match(homepageJs, /prefers-reduced-motion/);

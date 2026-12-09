@@ -8,6 +8,7 @@ on:
       - assist/sirevya-final-image-quality-20261208
       - assist/sirevya-final-consolidated-20261208
       - sandbox/sirevya-preview-20261208
+      - sandbox/sirevya-phase-close-20261208
     paths:
       - 'sandbox/**'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
@@ -266,12 +267,24 @@ jobs:
         run: |
           node tests/admin_storefront_homepage_regression.mjs
           node tests/homepage_video_upload_regression.mjs
+          node tests/admin_mobile_image_upload_behavior_regression.mjs
       - name: Private Sandbox admin build and isolation
-        run: node tests/private_sandbox_admin_integration_regression.mjs
+        run: |
+          node tests/private_sandbox_admin_integration_regression.mjs
+          SIREVYA_VARIANT_ADMIN_PATH=dist/private-sandbox-admin/admin.html node tests/variant_hex_persistence_regression.mjs
+          node tests/private_sandbox_admin_variant_safety_regression.mjs
       - name: Build and verify the commercial Sandbox storefront
         env:
           SIREVYA_COMMERCE_PREVIEW_ORIGIN: https://4178-ci-sirevya.us5.manus.computer
-        run: node scripts/build_sandbox_commerce.mjs && node tests/sandbox_commerce_integration_regression.mjs
+        run: |
+          node scripts/build_sandbox_commerce.mjs
+          node tests/sandbox_commerce_integration_regression.mjs
+          node tests/catalog_favorites_regression.mjs
+          node tests/storefront_favorites_filter_visibility_regression.mjs
+          node tests/storefront_homepage_dynamic_regression.mjs
+          node tests/storefront_homepage_runtime_integration_regression.mjs
+          node tests/storefront_back_to_top_regression.mjs
+          node tests/storefront_noncommercial_test_product_filter_regression.mjs
       - name: Build and verify the isolated visual Preview
         run: node scripts/build_sandbox_preview.mjs && node tests/sandbox_preview_build_regression.mjs
 
