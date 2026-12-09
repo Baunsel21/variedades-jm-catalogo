@@ -90,3 +90,10 @@ Cuando Manus termine su bloque de portada y preview:
 
 
 Validación final del gate read-only y landing pages: GitHub Actions run #48246355953 terminó **SUCCESS**. Se aprobaron el build de fixture, las regresiones de SEO y el aislamiento de entorno Wompi. El paso de build basado en catálogo remoto quedó SKIPPED en PR y el deploy también quedó SKIPPED; no se ejecutó ninguna RPC de catálogo remota.
+
+
+## Datos estructurados enriquecidos en categorías
+
+Las páginas de categoría ahora incluyen SKU cuando el catálogo público lo proporciona y un objeto `Offer` con moneda COP, precio y vendedor únicamente cuando `sale_price` se normaliza como entero COP válido. Los productos sin precio no reciben un `Offer` inventado. Los enlaces canónicos de los objetos Product y Offer apuntan a la misma ficha pública. Se ampliará la regresión JSON-LD para comprobar estos casos.
+
+Commit: `7dbf08d5a3fc2910e6e1a2da52a499fadcac539e`.
