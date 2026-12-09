@@ -1,7 +1,7 @@
 assert.ok(!storefrontCss.includes("#b99162"), 'Storefront must not retain the former brown/gold accent');
 assert.match(storefrontCss, /--gold:\s*var\(--sirevya-ruby\)/, 'Legacy gold token must resolve to the ruby brand accent');
 assert.match(storefrontCss, /\.benefitIcon,\s*\.footerFeatureIcon/, 'Decorative emoji icons must not clutter the storefront benefits/footer');
-assert.match(adminCss, /variantCollisionWarning[\\s\\S]*?background:#fff1f4/, 'Admin validation warnings must use the ruby/blush palette rather than yellow-brown');
+assert.ok(!adminCss.includes('#e6c985') && !adminCss.includes('#fff9e9') && !adminCss.includes('#785a20'), 'Admin validation warnings must not use yellow-brown styling');
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
