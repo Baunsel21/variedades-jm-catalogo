@@ -45,6 +45,8 @@ assert.match(viewRouter, /history\.pushState/, 'Category and catalog views must 
 assert.match(viewRouter, /window\.addEventListener\('popstate', syncFromLocation\)/, 'Back/forward navigation must restore the current view');
 assert.match(viewRouter, /function goHome\(\)/, 'Category view must provide a route back to Home');
 assert.match(viewRouter, /sirevya-category-view/, 'The router must toggle the dedicated category view');
+assert.match(storefrontCss, /body:not\(\.sirevya-category-view\) #grid\.grid/, 'Home must not append the complete product catalog below its category tiles');
+assert.match(storefrontCss, /body\.sirevya-category-view #catalogo/, 'The legacy duplicate category list must be hidden in category view');
 assert.match(storefrontCss, /body\.sirevya-category-view #sirevyaLiveHomepageHero/, 'Category view must hide the homepage hero');
 assert.match(storefrontCss, /body\.sirevya-category-view #sirevyaCategoryShowcase/, 'Category view must hide repeated homepage categories');
 
