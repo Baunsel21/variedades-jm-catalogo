@@ -21,8 +21,9 @@
   function saveIds() {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...state.ids]));
+      return true;
     } catch (_) {
-      announce('No fue posible guardar tus favoritos en este dispositivo.');
+      return false;
     }
   }
 
@@ -52,9 +53,10 @@
     if (state.ids.has(id)) state.ids.delete(id);
     else state.ids.add(id);
     state.filtering = state.ids.size > 0;
-    saveIds();
+    const saved = saveIds();
     refresh();
-    announce(state.filtering ? 'Mostrando tus productos favoritos.' : 'Se quitó el último favorito. Mostrando todos los productos.');
+    if (!saved) announce('Tus favoritos se mantienen mientras esta página esté abierta, pero el navegador no permitió guardarlos.');
+    else announce(state.filtering ? 'Mostrando tus productos favoritos.' : 'Se quitó el último favorito. Mostrando todos los productos.');
   }
 
   function ensureHeart(card) {
