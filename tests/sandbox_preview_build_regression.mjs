@@ -153,7 +153,7 @@ assert.match(referenceJs, /addTopNavigation/,
   'the reference demo must render the top category and editorial navigation');
 
 assert.match(referenceJs, /addDemoHeader/,
-  'the reference demo must render the brand, search, favorites and cart header');
+  'the reference demo must render the brand, search and informational cart header');
 assert.match(referenceJs, /readPreviewDemoCatalog/);
 assert.match(referenceJs, /addPreviewDemoCatalog/);
 assert.match(referenceJs, /homepage-demo-product-price/);
@@ -206,11 +206,12 @@ assert.ok(referenceCss.includes('category-product-atlas.webp'), 'category and pr
 assert.match(referenceCss, /background-position:100% 100%/);
 assert.ok(referenceCss.includes('body.sirevya-homepage-demo-mode .top'), 'the original catalog header is hidden only in visual demo mode');
 assert.match(referenceJs, /addTrustStrip/, 'the reference demo must render the four store-service benefits');
-assert.ok(referenceJs.includes("root.dataset.demoFavoritesOnly === 'true'"), 'favorites-only mode is explicit demo state');
+assert.doesNotMatch(referenceJs, /demoFavoritesOnly|data-demo-favorite|demo-header-favorites|addDemoFavorites/,
+  'the offline Preview has no personal favorite state, control or action');
 assert.match(referenceJs, /homepageDemoNoResults/);
 assert.ok(referenceCss.includes('.homepage-demo-no-results'), 'empty filter results have a visible state');
 assert.match(referenceJs, /applyDemoFilters/,
-  'the visual demo must support category, query and favorites filtering together');
+  'the visual demo must support category and search filtering together');
 assert.ok(referenceJs.includes('dataset.demoProductCategory'), 'sample cards have stable demo category keys');
 assert.ok(referenceJs.includes('data-demo-view-product'), 'sample product cards expose a quick detail view');
 assert.ok(referenceJs.includes('homepageDemoProductDialog'), 'quick view uses an accessible dialog');
@@ -218,8 +219,8 @@ assert.ok(referenceJs.includes('showModal'), 'quick view opens as a native modal
 assert.match(referenceCss, /homepage-demo-product-dialog/);
 assert.match(referenceCss, /homepage-demo-view-details/);
 assert.match(referenceCss, /homepage-demo-search-clear/);
-assert.match(referenceJs, /addDemoFavorites/,
-  'demo product cards must provide working local wishlist controls');
+assert.match(referenceJs, /addDemoProductDetails/,
+  'demo product cards retain the existing local quick-detail interaction');
 assert.match(referenceJs, /addCatalogToolbar/,
   'the visual demo must retain the category, sort and clear controls recovered from #168');
 assert.match(referenceJs, /data-demo-toolbar-category/);
@@ -229,7 +230,8 @@ assert.match(referenceJs, /addBackToTop/);
 assert.match(referenceCss, /homepage-demo-catalog-toolbar/);
 assert.match(referenceCss, /homepage-demo-back-to-top/);
 assert.match(referenceJs, /aria-pressed/);
-assert.match(referenceCss, /homepage-demo-favorite/);
+assert.doesNotMatch(referenceCss, /homepage-demo-favorite/,
+  'the offline Preview contains no stale personal-heart styling');
 for (const label of ['Envíos', 'Pagos', 'Compra segura', 'Atención']) {
   assert.ok(referenceJs.includes(label), 'trust strip must include ' + label);
 }

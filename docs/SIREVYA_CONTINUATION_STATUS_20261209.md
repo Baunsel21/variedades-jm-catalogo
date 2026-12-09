@@ -132,3 +132,33 @@ Se corrigió una expectativa obsoleta en `sandbox_preview_build_regression.mjs`:
 Pruebas focalizadas aprobadas: `storefront_homepage_dynamic_regression.mjs`, `storefront_homepage_runtime_integration_regression.mjs`, `admin_storefront_homepage_regression.mjs`, `storefront_homepage_visual_demo_regression.mjs`, `sandbox_preview_build_regression.mjs`, `storefront_favorites_filter_visibility_regression.mjs` y `catalog_favorites_regression.mjs`. También pasaron `node --check` para los JavaScript modificados y `git diff --check`.
 
 El RPC público actual `get_public_catalog()` no expone `created_at`; por eso no se añadió una ordenación automática de «Novedades» que pudiera inventar antigüedad. La portada dinámica requiere configuración activa y catálogo comercial válido. No se guardó configuración con sesión autenticada ni se probó el dashboard privado. La PR #187 sigue en Draft; este bloque no cambia el estado de la PR, no fusiona y no despliega. `dist/` permanece local y fuera de Git.
+
+
+## URLs públicas y estado remoto observado — 9 de diciembre de 2026
+
+En navegación de solo lectura, `https://sirevya.com.co/sandbox/` cargó el storefront marcado `sandbox`. Mostró dos filas de prueba: `SBX-WOMPI-001` a COP 2.000 y `SBX-WOMPI-002` a COP 3.000, ambas con controles personales de corazón visibles antes del cambio local. La página referenció imágenes bajo `sirevya-images.variedadesjm99.workers.dev`; no se modificó ni se subió ningún archivo a ese host. El enlace es estable, pero su contenido desplegado no se actualiza desde esta rama Draft.
+
+También se abrió `https://sandbox-preview.sirevya-sandbox-preview.pages.dev/?visual-demo=1`. La navegación terminó en `/sandbox/` y mostró cero productos. No se ejecutó el workflow manual de Cloudflare Pages ni se desplegó una versión nueva.
+
+`supabase/list_projects` identificó `xfrxvpzmderenmudegqt` (`sirevya-wompi-sandbox`) activo y saludable, con PostgreSQL 17. `supabase/list_tables` confirmó dos filas en `public.products` y una fila en `public.store_settings`; no se ejecutó SQL de escritura ni migraciones. El valor predeterminado de `homepage_config` contiene la clave editorial `favorites` inactiva.
+
+## Verificación local de catálogo y Preview — 9 de diciembre de 2026
+
+El storefront modificado se abrió solo en `http://127.0.0.1:4174/sandbox/`. Chromium confirmó que `https://xfrxvpzmderenmudegqt.supabase.co/rest/v1/rpc/get_public_catalog` respondió HTTP 200 y entregó dos filas. Ambas son `SBX-WOMPI-001` y `SBX-WOMPI-002`; el filtro comercial vigente las excluye de forma intencional. `tests/storefront_noncommercial_test_product_filter_regression.mjs` pasó. No se cambió inventario ni se ejecutó una mutación remota. La tienda comercial local muestra cero tarjetas comprables porque el catálogo Sandbox actual solo tiene esos dos SKU de prueba.
+
+El Preview offline se compiló en `/tmp/sirevya-preview-validation-QDMJT0V0/dist/sandbox-preview` y produjo 36 archivos. `tests/sandbox_preview_build_regression.mjs` pasó. Su DOM mostró cuatro tarjetas DEMO y cero controles personales de favoritos. Este artefacto local no reemplaza la página publicada en Cloudflare Pages.
+
+Capturas locales generadas: escritorio 1440×1000 en `/home/ubuntu/screenshots/sirevya_sandbox_preview_local_desktop_1440x1000_20261209.png`; móvil 390×844 en `/home/ubuntu/screenshots/sirevya_sandbox_preview_local_mobile_390x844_20261209.png`. El storefront comercial se capturó por separado, pero el filtro no comercial deja el grid vacío; las capturas están en `/home/ubuntu/screenshots/sirevya_sandbox_commercial_local_desktop_1440x1000_20261209.png` y `/home/ubuntu/screenshots/sirevya_sandbox_commercial_local_mobile_390x844_20261209.png`.
+
+## Cierre local de variantes y galería — 9 de diciembre de 2026
+
+- `tests/private_sandbox_admin_variant_reassignment_mock_regression.mjs` — PASS. Ejecuta las funciones reales del parche privado junto con `collectVariantDraft()`: el alias «Sin color» pasa a `color: ""` con stock 4 y foto intactos en una sola entrada; al reasignar una variante oculta a Rojo/M, el stock pasa de 2+4 a 6 y la foto se conserva una sola vez.
+- `tests/private_sandbox_admin_gallery_order_mock_regression.mjs` — PASS. La carga nueva sigue al máximo guardado (4→5,6). Si falla la lectura de `sort_order`, no se suben archivos a R2 ni se insertan referencias.
+- `tests/private_sandbox_admin_gallery_delete_mock_regression.mjs` — PASS. Supabase debe confirmar una fila eliminada y la consulta paginada debe confirmar cero referencias antes del DELETE físico. Error, cero filas, referencias existentes o consulta de referencias incierta conservan el archivo. `tests/admin_product_image_removal_regression.mjs` también pasó.
+- `node --check` para las tres regresiones nuevas/actualizadas y `git diff --check` — PASS.
+
+El builder privado se ejecutó en el clon aislado `/tmp/sirevya-private-admin-validation-dIeSFq/repo/dist/private-sandbox-admin`, con 14 archivos y SHA-256 del `admin.html` generado `4c620caa7b7e77a359d6acc5a1e05e9614711d15742af4b9d4ad371028b3bd61`. `admin.html` raíz conserva el SHA-256 `620f762bc5c5ae4813cafa7f3d5ad52ed6c867a4567190e44d1b449ad53c081a`; `sandbox/admin.html` sigue ausente; el bundle preexistente de `dist/private-sandbox-admin/admin.html` conserva 640236 bytes. El build aislado no sobrescribió `dist/` del worktree.
+
+La prueba autenticada permanece pendiente. El staging correcto no pudo ocupar `127.0.0.1:4180`, porque el puerto ya estaba servido por otro staging previo ubicado en `/tmp/sirevya-preview-integration-20261208/dist/private-sandbox-admin`; su hash no coincide con el bundle actual. No abrí ni usé esa copia antigua para autenticar, no inicié sesión, y no escribí en Supabase o R2. La persistencia autenticada sigue sin verificarse.
+
+Antes del push, GitHub confirmó PR #187 abierta y Draft. Su cabeza remota `ba18fd7e9ebdb42d743188ea470c7684ef4135e0` coincide con el HEAD local de la rama `sandbox/sirevya-issue179-closeout-20261209`. En esta revisión todavía no se había creado commit ni hecho push.

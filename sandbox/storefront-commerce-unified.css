@@ -97,7 +97,6 @@ main#inicio { max-width: 1320px; }
 .catalogCountLine { margin: 16px 0 10px; }
 .catalogQuickActions { gap: 8px; }
 .catalogFilterToggle,
-.favoritesFilterButton,
 .filterClear {
   border-color: var(--commerce-line) !important;
   border-radius: 999px !important;
@@ -105,9 +104,7 @@ main#inicio { max-width: 1320px; }
   color: var(--commerce-ink) !important;
 }
 .catalogFilterToggle:hover,
-.favoritesFilterButton:hover,
 .filterClear:hover { border-color: #d8b9c2 !important; background: var(--commerce-blush) !important; }
-.favoritesFilterButton[aria-pressed="true"] { border-color: var(--commerce-ruby) !important; color: var(--commerce-ruby) !important; background: var(--commerce-blush) !important; }
 .count { color: var(--commerce-muted) !important; }
 .filterPanel {
   gap: 12px;
@@ -152,8 +149,6 @@ main#inicio { max-width: 1320px; }
 #grid .commercialPromoPrice { color: var(--commerce-ruby) !important; font-size: 18px; }
 .commercialBadges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .commercialBadge { border: 1px solid #efd9df !important; border-radius: 999px !important; background: var(--commerce-blush) !important; color: var(--commerce-ruby) !important; font-size: 10px; font-weight: 750; }
-.productFavoriteButton { border-color: var(--commerce-line) !important; background: rgba(255,255,255,.96) !important; color: var(--commerce-ruby) !important; }
-.productFavoriteButton[aria-pressed="true"] { border-color: var(--commerce-ruby) !important; background: var(--commerce-ruby) !important; color: #fff !important; }
 #grid .card .variantBox { border-color: var(--commerce-line) !important; background: #fff !important; }
 #grid .card .sizeOption { border-color: var(--commerce-line) !important; background: #fff !important; }
 #grid .card .sizeOption.active { border-color: var(--commerce-ruby) !important; background: var(--commerce-ruby) !important; color: #fff !important; }
@@ -290,7 +285,7 @@ main#inicio { max-width: 1320px; }
   .benefit small { font-size: 9px !important; line-height: 1.25; }
   .categoryTitle { font-size: 24px; }
   .catalogQuickActions { flex-wrap: wrap; }
-  .catalogFilterToggle, .favoritesFilterButton { min-height: 40px; }
+  .catalogFilterToggle { min-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

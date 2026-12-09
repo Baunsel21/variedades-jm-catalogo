@@ -52,8 +52,8 @@ assert.equal(manifest.scope, '/sandbox/');
 for (const key of ['best_sellers', 'promotions', 'favorites', 'special_offers']) {
   assert.ok(homepageJs.includes(`'${key}'`), `Missing editorial section key: ${key}`);
 }
-assert.match(homepageJs, /data-favorite-id=/,
-  'the storefront homepage must retain favorite controls on product cards');
+assert.doesNotMatch(homepageJs, /data-favorite-id|homepage-favorite-button|toggleCatalogFavorite/,
+  'the storefront homepage must not render personal favorite controls on product cards');
 assert.match(homepageJs, /get_public_homepage_config/);
 assert.match(homepageJs, /isSandboxStorefrontPage/);
 assert.match(homepageJs, /function safeHttpsUrl\(/);

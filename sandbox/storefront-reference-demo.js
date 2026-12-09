@@ -131,7 +131,6 @@
     const search = root?.querySelector('#homepageDemoSearch');
     const term = String(search?.value || '').trim().toLocaleLowerCase('es-CO');
     const activeCategory = root?.dataset.demoActiveCategory || '';
-    const favoritesOnly = root?.dataset.demoFavoritesOnly === 'true';
     let visibleCards = 0;
     let visibleCategories = 0;
     root.querySelectorAll('.homepage-demo-product-card').forEach(card => {
@@ -140,12 +139,11 @@
       const copy = (cardText + ' ' + categoryText).toLocaleLowerCase('es-CO');
       const categoryMatch = !activeCategory || card.dataset.demoProductCategory === activeCategory;
       const searchMatch = !term || copy.includes(term);
-      const favoriteMatch = !favoritesOnly || card.querySelector('[data-demo-favorite][aria-pressed="true"]');
       const section = card.closest('[data-home-section]');
       const allowedCategories = String(section?.dataset.demoProductCategories || '').split(',').filter(Boolean);
       const sectionMatch = !section || !section.hidden;
       const curatedMatch = !allowedCategories.length || allowedCategories.includes(card.dataset.demoProductCategory || '');
-      const visible = categoryMatch && searchMatch && !!favoriteMatch && sectionMatch && curatedMatch;
+      const visible = categoryMatch && searchMatch && sectionMatch && curatedMatch;
       card.hidden = !visible;
       if (visible) visibleCards += 1;
     });
@@ -159,8 +157,6 @@
     });
     const clear = root.querySelector('[data-demo-search-clear]');
     if (clear) clear.hidden = !term;
-    const favoritesButton = root.querySelector('[data-demo-header-favorites]');
-    if (favoritesButton) favoritesButton.setAttribute('aria-pressed', String(favoritesOnly));
     let empty = root.querySelector('#homepageDemoNoResults');
     if (!empty) {
       empty = document.createElement('p');
@@ -174,9 +170,9 @@
       else if (editorial) editorial.insertAdjacentElement('afterend', empty);
       else root.appendChild(empty);
     }
-    const hasActiveFilter = !!term || !!activeCategory || favoritesOnly;
+    const hasActiveFilter = !!term || !!activeCategory;
     empty.hidden = !hasActiveFilter || visibleCards > 0;
-    return { visibleCards, visibleCategories, term, activeCategory, favoritesOnly };
+    return { visibleCards, visibleCategories, term, activeCategory };
   }
 
   function addDemoHeader(root) {
@@ -189,7 +185,6 @@
       '<span class="homepage-demo-brand-bow" aria-hidden="true">∞</span><strong>SIREVYA</strong><small>Lencería &amp; Moda</small></a>',
       '<div class="homepage-demo-header-actions">',
       '<button type="button" class="homepage-demo-search-toggle" data-demo-search-focus aria-label="Buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button>',
-      '<button type="button" data-demo-header-favorites aria-label="Ver favoritos de demostración" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 11-8.8 11s-8.8-5.8-8.8-11A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.4Z"></path></svg><span id="demoFavoriteCount">0</span></button>',
       '<button type="button" data-demo-header-cart aria-label="Carrito de demostración"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 1.9-1.4L22 8H6"></path><circle cx="10" cy="20" r="1.2"></circle><circle cx="18" cy="20" r="1.2"></circle></svg><span>0</span></button>',
       '</div>',
       '<label class="homepage-demo-header-search"><span class="sr-only">Buscar tarjetas de muestra</span>',
@@ -207,9 +202,7 @@
         ? result.visibleCards + ' tarjetas y ' + result.visibleCategories + ' categorías ilustrativas coinciden con la búsqueda. No son productos de inventario.'
         : result.activeCategory
           ? 'Mostrando tarjetas ilustrativas de ' + result.activeCategory + '. El catálogo comercial se conectará desde el administrador.'
-          : result.favoritesOnly
-            ? 'Mostrando tus favoritos temporales de esta vista. No se guardan en tu cuenta.'
-            : 'Vista de diseño de referencia. El catálogo comercial se conectará desde el administrador.');
+          : 'Vista de diseño de referencia. El catálogo comercial se conectará desde el administrador.');
     });
     header.addEventListener('click', event => {
       const searchButton = event.target.closest('[data-demo-search-focus]');
@@ -232,30 +225,6 @@
           search.dispatchEvent(new Event('input', { bubbles: true }));
           root.classList.remove('is-search-open');
         }
-        return;
-      }
-      if (event.target.closest('[data-demo-header-favorites]')) {
-        const count = root.querySelectorAll('[data-demo-favorite][aria-pressed="true"]').length;
-        if (!count) {
-          root.dataset.demoFavoritesOnly = 'false';
-          applyDemoFilters(root);
-          setDemoStatus(root, 'Todavía no tienes favoritos en esta vista previa. Prueba los corazones de las tarjetas.');
-          return;
-        }
-        root.dataset.demoFavoritesOnly = root.dataset.demoFavoritesOnly === 'true' ? 'false' : 'true';
-        if (root.dataset.demoFavoritesOnly === 'true') {
-          const search = root.querySelector('#homepageDemoSearch');
-          if (search) search.value = '';
-          root.dataset.demoActiveCategory = '';
-          const categorySelect = root.querySelector('[data-demo-toolbar-category]');
-          if (categorySelect) categorySelect.value = '';
-        }
-        const result = applyDemoFilters(root);
-        const favoriteCard = root.querySelector('.homepage-demo-product-card [data-demo-favorite][aria-pressed="true"]')?.closest('.homepage-demo-product-card');
-        if (root.dataset.demoFavoritesOnly === 'true') favoriteCard?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-        setDemoStatus(root, root.dataset.demoFavoritesOnly === 'true'
-          ? result.visibleCards + ' favoritos temporales. No se guardan en tu cuenta.'
-          : 'Mostrando todas las tarjetas de demostración.');
         return;
       }
       if (event.target.closest('[data-demo-header-cart]')) {
@@ -375,23 +344,6 @@
     else editorial.appendChild(section);
   }
 
-  function addFavoritesSection(editorial) {
-    if (!editorial || document.getElementById('homepage-section-favorites')) return;
-    const section = document.createElement('section');
-    section.id = 'homepage-section-favorites';
-    section.className = 'homepage-editorial-section homepage-demo-editorial homepage-demo-favorites-showcase';
-    section.dataset.homeSection = 'favorites';
-    section.innerHTML = [
-      '<div class="homepage-section-heading"><div><span class="homepage-demo-eyebrow">SELECCIÓN DE LA CASA</span><h2>Favoritos</h2></div><span class="homepage-demo-pending-label">Contenido por vincular</span></div>',
-      '<p class="homepage-demo-section-description">Una selección ilustrativa; los productos reales se vincularán después.</p>',
-      '<div class="homepage-product-list homepage-product-list--rail homepage-demo-product-list">',
-      Array.from({ length: 3 }, (_, index) => '<article class="homepage-demo-product-card"><span class="homepage-demo-product-art homepage-demo-product-art--reference-' + index + '" role="img" aria-label="Imagen de referencia; producto por vincular"></span><span class="homepage-demo-product-copy"><strong>Favorito por vincular</strong><small>Imagen de referencia · sin inventario</small><span>Precio por configurar</span></span></article>').join(''),
-      '</div>'
-    ].join('');
-    const offers = document.getElementById('homepage-section-special_offers');
-    if (offers) editorial.insertBefore(section, offers);
-    else editorial.appendChild(section);
-  }
 
   function completeProductRails(root) {
     if (!root) return;
@@ -566,7 +518,6 @@
 
     categorySelect?.addEventListener('change', () => {
       root.dataset.demoActiveCategory = categorySelect.value;
-      root.dataset.demoFavoritesOnly = 'false';
       const search = root.querySelector('#homepageDemoSearch');
       if (search) search.value = '';
       applyDemoFilters(root);
@@ -586,7 +537,6 @@
       if (categorySelect) categorySelect.value = '';
       if (sortSelect) sortSelect.value = 'featured';
       root.dataset.demoActiveCategory = '';
-      root.dataset.demoFavoritesOnly = 'false';
       applyDemoFilters(root);
       sortCards();
       updateCount();
@@ -715,19 +665,9 @@
     root.dataset.homepageSettingsApplied = 'true';
   }
 
-  function addDemoFavorites(root) {
+  function addDemoProductDetails(root) {
     if (!root) return;
-    root.querySelectorAll('.homepage-demo-product-card').forEach((card, index) => {
-      if (!card.querySelector('[data-demo-favorite]')) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'homepage-demo-favorite';
-        button.dataset.demoFavorite = String(index + 1);
-        button.setAttribute('aria-label', 'Agregar a favoritos de demostración');
-        button.setAttribute('aria-pressed', 'false');
-        button.textContent = '♡';
-        card.appendChild(button);
-      }
+    root.querySelectorAll('.homepage-demo-product-card').forEach(card => {
       const copy = card.querySelector('.homepage-demo-product-copy');
       if (copy && !copy.querySelector('[data-demo-view-product]')) {
         const view = document.createElement('button');
@@ -789,40 +729,25 @@
       });
     }
 
-    if (root.dataset.demoFavoritesBound === 'true') return;
-    root.dataset.demoFavoritesBound = 'true';
+    if (root.dataset.demoProductDetailsBound === 'true') return;
+    root.dataset.demoProductDetailsBound = 'true';
     root.addEventListener('click', event => {
       const view = event.target.closest('[data-demo-view-product]');
-      if (view) {
-        const card = view.closest('.homepage-demo-product-card');
-        const title = card?.querySelector('.homepage-demo-product-copy strong')?.textContent || 'Producto de referencia';
-        const art = card?.querySelector('.homepage-demo-product-art');
-        const dialogImage = dialog.querySelector('.homepage-demo-dialog-image');
-        const dialogTitle = dialog.querySelector('#homepageDemoDialogTitle');
-        const dialogPrice = dialog.querySelector('#homepageDemoDialogPrice');
-        if (dialogImage && art) {
-          dialogImage.className = 'homepage-demo-dialog-image ' + [...art.classList].filter(name => name.startsWith('homepage-demo-product-art--reference-')).join(' ');
-        }
-        if (dialogTitle) dialogTitle.textContent = title;
-        if (dialogPrice) dialogPrice.textContent = card?.querySelector('.homepage-demo-product-price')?.textContent || 'DEMO · precio ilustrativo';
-        dialog._sirevyaOpener = view;
-        if (typeof dialog.showModal === 'function') dialog.showModal();
-        else dialog.setAttribute('open', '');
-        return;
+      if (!view) return;
+      const card = view.closest('.homepage-demo-product-card');
+      const title = card?.querySelector('.homepage-demo-product-copy strong')?.textContent || 'Producto de referencia';
+      const art = card?.querySelector('.homepage-demo-product-art');
+      const dialogImage = dialog.querySelector('.homepage-demo-dialog-image');
+      const dialogTitle = dialog.querySelector('#homepageDemoDialogTitle');
+      const dialogPrice = dialog.querySelector('#homepageDemoDialogPrice');
+      if (dialogImage && art) {
+        dialogImage.className = 'homepage-demo-dialog-image ' + [...art.classList].filter(name => name.startsWith('homepage-demo-product-art--reference-')).join(' ');
       }
-      const favorite = event.target.closest('[data-demo-favorite]');
-      if (!favorite) return;
-      const active = favorite.getAttribute('aria-pressed') !== 'true';
-      favorite.setAttribute('aria-pressed', String(active));
-      favorite.textContent = active ? '♥' : '♡';
-      favorite.setAttribute('aria-label', active ? 'Quitar de favoritos de demostración' : 'Agregar a favoritos de demostración');
-      const count = root.querySelectorAll('[data-demo-favorite][aria-pressed="true"]').length;
-      const countNode = root.querySelector('#demoFavoriteCount');
-      if (countNode) countNode.textContent = String(count);
-      applyDemoFilters(root);
-      setDemoStatus(root, active
-        ? 'Agregaste esta tarjeta a los favoritos temporales de la vista previa.'
-        : 'Quitaste esta tarjeta de los favoritos temporales de la vista previa.');
+      if (dialogTitle) dialogTitle.textContent = title;
+      if (dialogPrice) dialogPrice.textContent = card?.querySelector('.homepage-demo-product-price')?.textContent || 'DEMO · precio ilustrativo';
+      dialog._sirevyaOpener = view;
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
     });
   }
 
@@ -902,11 +827,10 @@
       root.dataset.demoFixtureLoaded = 'true';
       addPreviewDemoCatalog(root, demoCatalog);
     } else {
-      addFavoritesSection(editorial);
       addSectionNav(root, editorial);
       completeProductRails(root);
     }
-    addDemoFavorites(root);
+    addDemoProductDetails(root);
     addCatalogToolbar(root, editorial);
     placePreviewContact(root);
     if (!demoCatalog) addSectionMoreButtons(root);
@@ -927,7 +851,6 @@
         const search = root.querySelector('#homepageDemoSearch');
         if (search) search.value = '';
         root.dataset.demoActiveCategory = root.dataset.demoActiveCategory === category.dataset.homeDemoCategoryKey ? '' : category.dataset.homeDemoCategoryKey;
-        root.dataset.demoFavoritesOnly = 'false';
         const categorySelect = root.querySelector('[data-demo-toolbar-category]');
         if (categorySelect) categorySelect.value = root.dataset.demoActiveCategory;
         const result = applyDemoFilters(root);
