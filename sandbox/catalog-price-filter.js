@@ -66,7 +66,7 @@
       let price;
       if (typeof rawPrice === 'number') {
         price = rawPrice;
-      } else if (typeof rawPrice === 'string' && /^\\d+$/.test(rawPrice.trim())) {
+      } else if (typeof rawPrice === 'string' && /^\d+$/.test(rawPrice.trim())) {
         price = Number(rawPrice.trim());
       } else {
         return false;
