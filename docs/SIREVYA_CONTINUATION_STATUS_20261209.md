@@ -867,4 +867,6 @@ No se generaron capturas nuevas porque el cambio afecta la elegibilidad de ident
 
 **PASS CI previo:** El run [48339995681](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48339995681), sobre el commit documental `b9cff6d6e774097ebe284175a20ff73fe09e5857`, terminó SUCCESS en los tres jobs.
 
-**PENDIENTE CI:** El cambio de aliases aún está local; después del commit y push fast-forward, se comprobará el nuevo SHA. No se consultó ni modificó Supabase/R2 y no hubo despliegue, fusión o cambios en Producción.
+**PASS CI:** El run [48340857303](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48340857303), ejecutado sobre `3cf18726db492d0faf4d20b910f22eb0808689e5`, terminó SUCCESS. `regressions`, `wompi-scratch` y `telegram-scratch` pasaron.
+
+**PASS PR:** La consulta posterior confirma #187 OPEN, Draft y CLEAN, con `3cf1872` como head. No se consultó ni modificó Supabase/R2 y no hubo despliegue, fusión ni cambios en Producción.
