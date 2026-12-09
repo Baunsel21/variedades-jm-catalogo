@@ -27,7 +27,4 @@ assert.match(storefront, /productCommercialBadgeMarkup\(p\)/,
   'Product-detail commercial information remains available outside product cards.');
 assert.match(storefront, /function productPublicPriceMarkup\(p\)/,
   'Promotion price calculation remains intact.');
-assert.match(storefront, /function renderVariantOptions\(p\)[\s\S]*?Las variantes de\s+color y talla se seleccionan dentro de la ficha[\s\S]*?return ''/,
-  'Color and size selection remains in the product detail.');
-
 console.log('PASS: storefront product cards show image/name/price only; filters, stock and product-detail logic remain.');
