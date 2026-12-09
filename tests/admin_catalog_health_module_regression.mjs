@@ -85,7 +85,9 @@ const unsafeImageReferences = [
   'http://cdn.example.test/image.webp',
   'javascript:alert(1)',
   'data:image/webp;base64,',
-  'data:image/png;base64,%%%'
+  'data:image/png;base64,%%%',
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=',
+  'data:image/jpeg;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII='
 ];
 for (const imageUrl of unsafeImageReferences) {
   const result = api.analyze([{
