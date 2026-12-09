@@ -14,7 +14,8 @@
     missing_image: { label: 'Fotografía principal pendiente', severity: 'warning' },
     invalid_image: { label: 'URL de imagen inválida o insegura', severity: 'error' },
     invalid_variant_hex: { label: 'Color de variante con HEX inválido', severity: 'error' },
-    duplicate_variant: { label: 'Combinación de color y talla duplicada', severity: 'error' }
+    duplicate_variant: { label: 'Combinación de color y talla duplicada', severity: 'error' },
+    malformed_variant_metadata: { label: 'Metadatos de variante ilegibles', severity: 'error' }
   });
 
   function cleanText(value) {
@@ -152,36 +153,55 @@
   }
 
   function inspectVariantIntegrity(product) {
-    const variants = Array.isArray(product?.variants) ? product.variants : [];
     const seen = new Map();
     const duplicateDetails = [];
     const invalidHexDetails = [];
-    for (let index = 0; index < variants.length; index += 1) {
-      const variant = variants[index];
-      if (!variant || typeof variant !== 'object') continue;
-      const rawColor = cleanText(variant.color ?? variant.color_name);
-      const rawSize = cleanText(variant.size ?? variant.talla);
-      const color = normalizeVariantKeyPart(rawColor);
-      const size = normalizeVariantKeyPart(rawSize);
-      const key = color + '||' + size;
-      const label = (rawColor || 'Sin color') + ' / ' + (rawSize || 'Sin talla');
-      if (seen.has(key)) {
-        const firstIndex = seen.get(key);
-        duplicateDetails.push(label + ' (filas ' + (firstIndex + 1) + ' y ' + (index + 1) + ')');
+    const malformedDetails = [];
+    try {
+      const variants = product?.variants;
+      if (variants !== undefined && variants !== null && !Array.isArray(variants)) {
+        malformedDetails.push('La propiedad variants no es una lista.');
       } else {
-        seen.set(key, index);
+        const rows = Array.isArray(variants) ? variants : [];
+        for (let index = 0; index < rows.length; index += 1) {
+          try {
+            const variant = rows[index];
+            if (!variant || typeof variant !== 'object') {
+              malformedDetails.push('Fila ' + (index + 1) + ': registro de variante inválido.');
+              continue;
+            }
+            const rawColor = cleanText(variant.color ?? variant.color_name);
+            const rawSize = cleanText(variant.size ?? variant.talla);
+            const color = normalizeVariantKeyPart(rawColor);
+            const size = normalizeVariantKeyPart(rawSize);
+            const key = color + '||' + size;
+            const label = (rawColor || 'Sin color') + ' / ' + (rawSize || 'Sin talla');
+            if (seen.has(key)) {
+              const firstIndex = seen.get(key);
+              duplicateDetails.push(label + ' (filas ' + (firstIndex + 1) + ' y ' + (index + 1) + ')');
+            } else {
+              seen.set(key, index);
+            }
+            const rawHex = variant.color_hex ?? variant.hex_color ?? variant.colorHex;
+            if (rawHex !== undefined && rawHex !== null && cleanText(rawHex)
+                && !/^#[0-9a-f]{6}$/i.test(String(rawHex).trim())) {
+              invalidHexDetails.push(label + ' · HEX: ' + cleanText(rawHex));
+            }
+          } catch (_) {
+            malformedDetails.push('Fila ' + (index + 1) + ': no se pudieron leer color, talla o HEX.');
+          }
+        }
       }
-      const rawHex = variant.color_hex ?? variant.hex_color ?? variant.colorHex;
-      if (rawHex !== undefined && rawHex !== null && cleanText(rawHex)
-          && !/^#[0-9a-f]{6}$/i.test(String(rawHex).trim())) {
-        invalidHexDetails.push(label + ' · HEX: ' + cleanText(rawHex));
-      }
+    } catch (_) {
+      malformedDetails.push('No se pudo leer la lista de variantes del producto.');
     }
     return {
       duplicate: duplicateDetails.length > 0,
       invalidHex: invalidHexDetails.length > 0,
+      malformed: malformedDetails.length > 0,
       duplicateDetails,
-      invalidHexDetails
+      invalidHexDetails,
+      malformedDetails
     };
   }
 
@@ -295,6 +315,9 @@
       }
       if (variantIntegrity.duplicate) {
         addIssue(product, 'duplicate_variant', index, variantIntegrity.duplicateDetails.join(' · '));
+      }
+      if (variantIntegrity.malformed) {
+        addIssue(product, 'malformed_variant_metadata', index, variantIntegrity.malformedDetails.join(' · '));
       }
       if (category === null || category === undefined || cleanText(category) === '') {
         addIssue(product, 'missing_category', index);
