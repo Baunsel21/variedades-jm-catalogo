@@ -156,3 +156,6 @@ Se agregaron correcciones de borde en una rama auxiliar apilada sobre PR #187, s
 - La extracción de identidad de producto ahora aísla getters defectuosos: una fila con `id`/ `product_id` que arroje una excepción queda como identidad no disponible y no interrumpe toda la auditoría.
 
 **CI final:** GitHub Actions push run #48311184921 — SUCCESS. Los tres pasos (filtro COP, módulo de salud y integración autenticada Sandbox) pasaron.
+
+
+El API del filtro COP también trata un rango externo `null` como estado vacío válido, en vez de lanzar una excepción. La regresión automatizada incluye este caso. Validación más reciente: GitHub Actions run #48311415517 — SUCCESS.
