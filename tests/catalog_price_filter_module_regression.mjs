@@ -57,6 +57,10 @@ filter.setRange({ min: '1e5', max: '200000' });
 assert.equal(filter.getRange().valid, false, 'exponent notation is rejected for predictable COP input');
 filter.clear();
 assert.equal(filter.getRange().active, false, 'clear resets both bounds');
+filter.setRange(null);
+assert.equal(filter.getRange().active, false,
+  'a null external range resets the filter instead of throwing');
+assert.equal(filter.getRange().valid, true);
 
 assert.ok(api.formatCOP(50000).includes('50.000') || api.formatCOP(50000).includes('50,000'),
   'COP summary uses locale-aware whole-peso formatting');
