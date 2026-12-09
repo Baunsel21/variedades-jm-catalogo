@@ -14,6 +14,8 @@ assert.ok(menuStart >= 0 && menuEnd > menuStart, 'mobile drawer markup must exis
 const menu = html.slice(menuStart, menuEnd);
 
 assert.match(menu, /id="mobileMenuCategories"/);
+assert.doesNotMatch(menu, /mobileMenuCart|Mi carrito|>Inicio<|>Catálogo<|>Contáctanos</);
+
 assert.doesNotMatch(menu, /id="filterPanel"|mobileMenuFilterSection|Explora y filtra|Filtrar por color|Ordenar por/);
 assert.match(html, /mobileMenuCategories/);
 assert.doesNotMatch(html, /data-mobile-category=.{0,100}✦/s);
