@@ -5,6 +5,7 @@ const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 const storefrontCss = readFileSync(new URL('../sirevya-official-finish.css', import.meta.url), 'utf8');
 const homepageJs = readFileSync(new URL('../sirevya-official-homepage.js', import.meta.url), 'utf8');
+const navigationJs = readFileSync(new URL('../sirevya-official-navigation.js', import.meta.url), 'utf8');
 const adminCss = readFileSync(new URL('../admin-sirevya-official-finish.css', import.meta.url), 'utf8');
 const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
 
@@ -46,8 +47,18 @@ assert.match(homepageJs, /new Map\(\)/,
   'Category tiles must be derived from unique live catalog categories');
 assert.match(homepageJs, /window\.openProductDetail/,
   'Selecting a hero product must open the existing product-detail flow');
-assert.match(homepageJs, /window\.selectCategory/,
-  'Selecting a category tile must use the existing category filter');
+assert.match(homepageJs, /window\.openSirevyaCategoryView/,
+  'Selecting a category tile must open a dedicated category view');
+assert.doesNotMatch(homepageJs, /window\.selectCategory/,
+  'Homepage category tiles must not scroll to the legacy catalog filter');
+assert.match(navigationJs, /history\.pushState/,
+  'Category navigation must create a separate browser-history entry');
+assert.match(navigationJs, /popstate/,
+  'Category navigation must restore Home/category on browser Back and Forward');
+assert.match(navigationJs, /sirevya-route-category/,
+  'The category view must have an independent visibility state');
+assert.match(index, /sirevya-official-navigation\.js/,
+  'The official storefront must load the navigation controller');
 assert.match(homepageJs, /categoryOrder: configuredOrder[\s\S]*?renderCategories\(normalized, configuredOrder\)/,
   'Homepage category tiles must honor the administrator-configured category order');
 assert.match(homepageJs, /lastCatalogSignature[\s\S]*?if \(signature === lastCatalogSignature\) return/,
