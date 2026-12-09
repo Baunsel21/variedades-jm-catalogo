@@ -290,6 +290,49 @@
     };
   }
 
+  function csvField(value) {
+    let text = String(value ?? '');
+    // Spreadsheet programs may execute cells beginning with formula markers.
+    if (/^[\\s\\u0000-\\u001f]*[=+\\-@]/.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""') + '"';
+  }
+
+  function buildIssuesCsv(report, selectedIssue = 'all') {
+    const rows = Array.isArray(report?.issues) ? report.issues : [];
+    const filtered = rows.filter(issue => selectedIssue === 'all' || issue.code === selectedIssue);
+    const header = ['Producto', 'Referencia / SKU', 'Incidencia', 'Código', 'Severidad'];
+    const lines = [header, ...filtered.map(issue => [
+      issue.productName,
+      issue.productCode,
+      issue.label,
+      issue.code,
+      issue.severity
+    ])].map(row => row.map(csvField).join(','));
+    return '\\uFEFF' + lines.join('\\r\\n') + '\\r\\n';
+  }
+
+  function downloadIssuesCsv(report, selectedIssue, document, environment) {
+    if (!environment || typeof environment.Blob !== 'function' ||
+        !environment.URL || typeof environment.URL.createObjectURL !== 'function') return false;
+    const csv = buildIssuesCsv(report, selectedIssue);
+    const blob = new environment.Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = environment.URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'sirevya-auditoria-catalogo-' + new Date().toISOString().slice(0, 10) + '.csv';
+    anchor.hidden = true;
+    (document.body || document.documentElement).appendChild(anchor);
+    try {
+      anchor.click();
+    } finally {
+      anchor.remove();
+      const revoke = () => environment.URL.revokeObjectURL(url);
+      if (typeof environment.setTimeout === 'function') environment.setTimeout(revoke, 1000);
+      else revoke();
+    }
+    return true;
+  }
+
   function make(document, tag, className, text) {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -367,6 +410,24 @@
         render(false);
       });
       tools.appendChild(select);
+      const exportButton = make(document, 'button', 'sirevya-catalog-health-export', 'Exportar CSV');
+      exportButton.type = 'button';
+      exportButton.disabled = !report.issues.some(issue => selectedIssue === 'all' || issue.code === selectedIssue);
+      exportButton.setAttribute('aria-label', 'Exportar las incidencias filtradas a un archivo CSV');
+      exportButton.addEventListener('click', () => {
+        try {
+          if (!downloadIssuesCsv(report, selectedIssue, document, global)) {
+            if (global.console && typeof global.console.warn === 'function') {
+              global.console.warn('La exportación CSV no está disponible en este navegador.');
+            }
+          }
+        } catch (error) {
+          if (global.console && typeof global.console.error === 'function') {
+            global.console.error('Sirevya catalog-health CSV export failed', error);
+          }
+        }
+      });
+      tools.appendChild(exportButton);
       panel.appendChild(tools);
 
       const list = make(document, 'ul', 'sirevya-catalog-health-list');
@@ -443,5 +504,5 @@
     };
   }
 
-  global.SirevyaCatalogHealth = Object.freeze({ analyze, mount, issueMeta: ISSUE_META });
+  global.SirevyaCatalogHealth = Object.freeze({ analyze, mount, buildIssuesCsv, issueMeta: ISSUE_META });
 })(typeof window !== 'undefined' ? window : globalThis);
