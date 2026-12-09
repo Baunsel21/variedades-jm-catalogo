@@ -505,3 +505,17 @@
   .homepage-preview-notice::before { margin-top: 1px; }
   .homepage-section-filter-status { align-items: flex-start; flex-direction: column; }
 }
+
+/* Validated device-specific presentation from Sandbox configuration. */
+.homepage-slider{aspect-ratio:var(--home-desktop-ratio,21 / 9);min-height:0;max-height:none}
+.homepage-slide{min-height:0}
+.homepage-slide-image,.homepage-slide-video{object-fit:var(--home-desktop-fit,cover);object-position:var(--home-desktop-position,50% 50%)}
+.homepage-category-tile{position:relative;aspect-ratio:4 / 3;min-height:0;padding:0;gap:0;background:#f8e9ed}
+.homepage-category-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.homepage-category-tile>span:not(.homepage-image-fallback){position:relative;z-index:1;display:block;padding:30px 12px 12px;color:#fff;background:linear-gradient(transparent,rgba(83,18,40,.78));text-shadow:0 1px 6px rgba(0,0,0,.2)}
+.homepage-category-image-fallback{height:100%;min-height:100%;position:absolute;inset:0}
+body.sirevya-category-view #storefrontHomepage,body.sirevya-category-view #homepageConnectedDraftNotice{display:none!important}
+#homepageConnectedDraftNotice{display:block;margin:14px 0;padding:12px 16px;border:1px solid #e7c4d0;border-radius:12px;background:#fbf5f6;color:#7b1730;font:600 13px/1.5 system-ui,sans-serif}
+#homepageConnectedDraftNotice::before{content:"BORRADOR"}
+@media(max-width:760px){.homepage-slider{aspect-ratio:var(--home-mobile-ratio,4 / 5);min-height:0}.homepage-slide-image,.homepage-slide-video{object-fit:var(--home-mobile-fit,cover);object-position:var(--home-mobile-position,50% 50%)}.homepage-slide-copy{width:100%;padding:24px 18px 60px;box-sizing:border-box}.homepage-slide-copy h2{font-size:clamp(25px,8vw,42px)}.homepage-category-tile{min-height:0;aspect-ratio:4 / 3;padding:0;gap:0}.homepage-category-tile img{height:100%}.homepage-category-tile>span:not(.homepage-image-fallback){padding:25px 8px 10px}}
+.homepage-category-tile:only-child{grid-column:1 / -1;justify-self:center;width:min(100%,420px);aspect-ratio:4 / 3}

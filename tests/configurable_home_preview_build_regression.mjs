@@ -2,15 +2,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
 const root = process.cwd();
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const rows = JSON.parse(read('sandbox/_preview/catalog.json'));
-assert.ok(rows.length > 12 && rows.length <= 100, 'Preview uses a bounded public read-only snapshot, not empty placeholders');
+assert.ok(rows.length > 12 && rows.length <= 100, 'DEMO uses a bounded public read-only snapshot, not empty placeholders');
 const requests = [];
 const storage = new Map();
-const location = { origin: 'https://preview.example', href: 'https://preview.example/' };
+const location = { origin: 'https://preview.example', href: 'https://preview.example/demo/' };
 const window = {
   fetch: async (input) => {
     requests.push(String(input));
@@ -42,47 +43,82 @@ for (const rpc of ['create_contra_delivery_order_with_cedula_type', 'admin_save_
 }
 assert.equal((await client.storage.from('any').upload('any', new Uint8Array())).error.code, 'PREVIEW_WRITE_DISABLED');
 assert.equal((await client.functions.invoke('wompi-create-checkout')).error.code, 'PREVIEW_WRITE_DISABLED');
-await assert.rejects(window.fetch('https://hnlbbtnfmbnbnbkcgegufa.supabase.co/rest/v1/rpc/create_order'), /solicitudes externas deshabilitadas/);
-assert.equal(requests.length, 1, 'Only the local static catalog was fetched');
-console.log('PASS: preview-local RPC/Storage/Edge writes and cross-origin fetch are blocked; complete editorial config with nonduplicate products.');
+await assert.rejects(window.fetch('https://hnlbbtnfmbnbkcgegufa.supabase.co/rest/v1/rpc/create_order'), /solicitudes externas deshabilitadas/);
+assert.equal(requests.length, 1, 'Only the same-origin local static catalog was fetched');
+console.log('PASS: preview-local SDK blocks RPC/Storage/Edge writes and cross-origin fetch; DEMO fixture has a nonduplicate editorial config.');
 
 const built = path.join(root, 'dist', 'configurable-home-preview');
-assert.ok(fs.existsSync(path.join(built, 'index.html')), 'Run configurable preview build before this test');
-const html = fs.readFileSync(path.join(built, 'index.html'), 'utf8');
+const file = relative => path.join(built, relative);
+assert.ok(fs.existsSync(file('index.html')), 'Run configurable preview build before this test');
+const html = fs.readFileSync(file('demo/index.html'), 'utf8');
 assert.match(html, /sirevya-build-target" content="preview-local/);
+assert.match(html, /sirevya-preview-build" content="true/);
 assert.match(html, /id="storefrontHomepage"/);
 assert.match(html, /id="homepageEditorialSections"/);
 assert.match(html, /preview-sdk\.js/);
-assert.doesNotMatch(html, /pub_prod_|hnlbbtnfmbnbkcgegufa\.supabase\.co/);
-assert.match(html, /Vista previa local: no se inicia ningún pago/);
+assert.match(html, /src="\/sirevya-category-view-router\.js/);
+assert.doesNotMatch(html, /pub_prod_|hnlbbtnfmbnbkcgegufa\.supabase\.co|cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js/);
+assert.match(html, /<title>Sirevya · DEMO local<\/title>/);
+assert.match(html, /DEMO LOCAL · catálogo estático de muestra; no es el Sandbox real/);
 assert.match(html, /async function payWithWompi\([^)]*\)\{\s*if\(typeof showToast==="function"\)showToast\("Vista previa local: no se inicia ningún pago\."\);return false;/);
 assert.match(html, /async function saveContraEntregaOrder\([^)]*\)\{\s*if\(typeof showToast==="function"\)showToast\("Vista previa local: no se crea ningún pedido\."\);return false;/);
-assert.match(html, /Vista previa local: no se crea ningún pedido/);
 assert.match(html, /async function confirmCheckout\(\)\{\s*if\(typeof showToast==="function"\)showToast\("Vista previa local: no se crea ningún pedido\."\);return false;/);
-const review = fs.readFileSync(path.join(built, 'preview-review.js'), 'utf8');
+const review = fs.readFileSync(file('preview-review.js'), 'utf8');
 assert.match(review, /Compras deshabilitadas en esta revisión/);
 assert.match(review, /new MutationObserver\(protectCheckout\)/);
-assert.ok(!fs.existsSync(path.join(built, 'admin.html')));
-assert.ok(!fs.existsSync(path.join(built, 'sandbox', 'admin.html')));
-assert.match(html, /editorialIds\.includes\(String\(p\.id\?\?''\)\)/, 'Generated main renderer consumes editorial selection');
-assert.match(html, /href="\/sandbox\/">Sandbox conectado/);
-const sandboxHtml = fs.readFileSync(path.join(built, 'sandbox', 'index.html'), 'utf8');
-assert.match(sandboxHtml, /xfrxvpzmderenmudegqt\.supabase\.co/);
-assert.match(sandboxHtml, /sirevya-build-target" content="review-sandbox-readonly/);
-assert.match(sandboxHtml, /async function payWithWompi\([^)]*\)\{\s*if\(typeof showToast==="function"\)showToast\("Revisión Sandbox: compras y pedidos deshabilitados\."\);return false;/);
-assert.match(sandboxHtml, /async function confirmCheckout\(\)\{\s*if\(typeof showToast==="function"\)showToast\("Revisión Sandbox: compras y pedidos deshabilitados\."\);return false;/);
-assert.match(sandboxHtml, /async function saveContraEntregaOrder\([^)]*\)\{\s*if\(typeof showToast==="function"\)showToast\("Revisión Sandbox: compras y pedidos deshabilitados\."\);return false;/);
-assert.match(sandboxHtml, /src="\/preview-review\.js"/);
-assert.ok(fs.existsSync(path.join(built, 'sandbox', 'manifest.webmanifest')));
-assert.match(fs.readFileSync(path.join(built, 'live', 'index.html'), 'utf8'), /url=\/sandbox\//);
-assert.ok(JSON.parse(fs.readFileSync(path.join(built, 'manus-routes.json'), 'utf8')).routes.some(route => route.path === '/sandbox/'));
-const refs = [...html.matchAll(/(?:src|href)="(\/[^"#?]+)(?:\?[^"#]*)?"/g)].map(match => match[1]);
-for (const reference of refs.filter(value => /\.(?:js|css|webp|png|html)$/.test(value))) {
-  assert.ok(fs.existsSync(path.join(built, reference)), 'Missing local asset: ' + reference);
+assert.ok(!fs.existsSync(file('admin.html')));
+assert.ok(!fs.existsSync(file('sandbox/admin.html')));
+assert.match(html, /editorialIds\.includes\(String\(p\.id\?\?''\)\)/, 'Generated DEMO renderer consumes editorial selection');
+assert.match(html, /href="\/">Abrir Sandbox real/);
+assert.match(html, /href="\/sandbox\/_admin\.html\?preview=local">Editor · borrador local/);
+assert.match(html, /<link rel="canonical" href="https:\/\/sirevya\.com\.co\/demo\/">/);
+assert.doesNotMatch(html, /<link rel="canonical"[^>]*sirevya\.com\.co\/(?:"|sandbox\/)/);
+
+const routes = JSON.parse(fs.readFileSync(file('manus-routes.json'), 'utf8')).routes;
+assert.ok(routes.some(route => route.path === '/demo/'), 'DEMO has an explicit route-manifest entry');
+const editorJs = fs.readFileSync(file('sandbox/_assets/_storefront-homepage-admin.js'), 'utf8');
+assert.ok(editorJs.includes("previewFrame.src = '/demo/?preview=local'"), 'The built private editor local iframe points to DEMO, not connected root');
+assert.ok(editorJs.includes("previewFrame.src = '/sandbox/?editor-preview=1'"), 'Authenticated connected editor mode remains on the real Sandbox route');
+assert.ok(fs.existsSync(file('sandbox/storefront-homepage.js')));
+assert.ok(fs.existsSync(file('sandbox/storefront-homepage.css')));
+assert.ok(fs.existsSync(file('sandbox/storefront-experience.css')), 'Sandbox-only experience CSS is copied');
+assert.ok(fs.existsSync(file('sandbox/manifest.webmanifest')));
+assert.match(fs.readFileSync(file('live/index.html'), 'utf8'), /url=\/sandbox\//);
+
+function assertLocalAssetReferences(page, label) {
+  const refs = [...page.matchAll(/(?:src|href)="(\/(?!\/)[^"?#]+)(?:[?#][^\"]*)?"/g)]
+    .map(match => match[1])
+    .filter(reference => /\.(?:js|css|webp|png|json|html|webmanifest)$/i.test(reference));
+  for (const reference of refs) assert.ok(fs.existsSync(file(reference)), `${label}: missing local asset ${reference}`);
 }
-const receipt = JSON.parse(fs.readFileSync(path.join(built, 'build-receipt.json'), 'utf8'));
+assertLocalAssetReferences(html, '/demo/');
+const connectedRoot = fs.readFileSync(file('index.html'), 'utf8');
+assertLocalAssetReferences(connectedRoot, '/');
+const connectedStore = fs.readFileSync(file('sandbox/index.html'), 'utf8');
+assert.match(connectedStore, /sirevya-build-target" content="review-sandbox-readonly/);
+assert.match(connectedStore, /const WOMPI_PUBLIC_KEY="pub_test_preview_disabled"/);
+assert.match(connectedStore, /if\(!isWompiSandboxEnvironmentSafe\(\).*?review-sandbox-readonly/);
+assert.match(connectedStore, /async function confirmCheckout\(\)\{\s*if\(typeof showToast==="function"\)showToast\("Revisión Sandbox: compras y pedidos deshabilitados\."\);return false;/);
+assert.match(connectedStore, /async function payWithWompi\([^)]*\)\{\s*if\(typeof showToast==="function"\)showToast\("Revisión Sandbox: compras y pedidos deshabilitados\."\);return false;/);
+for (const [label, page] of [['DEMO', html], ['Sandbox', connectedStore]]) {
+  let inlineIndex = 0;
+  for (const match of page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (!match[2].trim() || /type=["']application\/ld\+json["']/i.test(match[1])) continue;
+    assert.doesNotThrow(() => new vm.Script(match[2]), `${label} inline script ${inlineIndex} must parse`);
+    inlineIndex += 1;
+  }
+}
+
+const receipt = JSON.parse(fs.readFileSync(file('build-receipt.json'), 'utf8'));
+const originMain = execFileSync('git', ['rev-parse', 'origin/main'], { cwd: root, encoding: 'utf8' }).trim();
 assert.equal(receipt.noProductionWrite, true);
-assert.equal(receipt.sourceMainSha, 'd53a27a679da1cff0dd041455e01ac954bb878c6');
+assert.equal(receipt.sourceMainSha, originMain, 'Receipt records the current origin/main ref dynamically');
+assert.equal(receipt.mode, 'connected-sandbox-review-with-local-demo');
 assert.equal(receipt.snapshotCount, rows.length);
-execFileSync('git', ['diff', '--exit-code', 'origin/main', '--', 'index.html', 'admin.html', 'sirevya-official-homepage.js', 'sirevya-official-finish.css', 'supabase', 'infra'], { cwd: root, stdio: 'pipe' });
-console.log('PASS: generated main visual shell has every local asset, no Production admin/payment key, and existing Production tracked sources are unchanged.');
+const baselineMainHtml = execFileSync('git', ['show', 'origin/main:index.html'], { cwd: root });
+assert.equal(receipt.mainHtmlSha256, createHash('sha256').update(baselineMainHtml).digest('hex'));
+const baselineRouter = execFileSync('git', ['show', 'origin/main:sirevya-category-view-router.js'], { cwd: root, encoding: 'utf8' });
+assert.equal(read('sirevya-category-view-router.js'), baselineRouter, 'The #227 category router source remains identical to origin/main');
+assert.equal(fs.readFileSync(file('sirevya-category-view-router.js'), 'utf8'), baselineRouter, 'The original category router ships intact in the DEMO');
+execFileSync('git', ['diff', '--exit-code', 'origin/main', '--', 'index.html', 'admin.html', 'sirevya-official-homepage.js', 'sirevya-official-finish.css', 'sirevya-category-view-router.js', 'supabase', 'infra'], { cwd: root, stdio: 'pipe' });
+console.log('PASS: isolated /demo/ retains preview-local static SDK and #227 router; main Production sources remain unchanged.');

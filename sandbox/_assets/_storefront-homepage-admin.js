@@ -7,6 +7,7 @@
   const LOCAL_STORAGE_KEY = 'sirevya-homepage-preview-v1';
   const SECTION_KEYS = ['best_sellers', 'promotions', 'favorites', 'special_offers'];
   const VISIBLE_SECTION_KEYS = ['best_sellers', 'promotions', 'special_offers'];
+  const CATEGORY_OPTIONS_RPC = 'admin_get_homepage_category_options';
   const SECTION_LABELS = Object.freeze({
     best_sellers: 'Más vendidos',
     promotions: 'Promociones',
@@ -38,6 +39,7 @@
   const previewFrame = $('store-preview');
   const previewCaption = $('preview-caption');
   const modeNote = $('mode-note');
+  const editorModeMarker = $('editor-mode-marker');
 
   const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content || '';
   const pageUrl = meta('sirevya-supabase-url');
@@ -57,6 +59,11 @@
     generation: 0,
     data: null,
     localProducts: [],
+    catalogCategories: [],
+    adminCategoryOptions: [],
+    productCatalogSource: '',
+    categoryCatalogSource: '',
+    catalogLoadWarning: '',
     localMode: localPreview,
     serverAuthorized: false,
     loaded: false,
@@ -72,6 +79,12 @@
     statusNode.textContent = String(message || '');
     if (tone) statusNode.dataset.tone = tone;
     else delete statusNode.dataset.tone;
+  }
+
+  function updateEditorModeMarker() {
+    if (!editorModeMarker) return;
+    editorModeMarker.dataset.mode = state.localMode ? 'local' : 'connected';
+    editorModeMarker.textContent = state.localMode ? 'PREVIEW LOCAL' : 'MODO CONECTADO';
   }
 
   function isSandboxTarget() {
@@ -140,8 +153,26 @@
     }
   }
 
+  function normalizePresentation(raw, banners) {
+    const defaults = Object.fromEntries(banners.map(b => [b.id, { desktop: { aspect_ratio: 'wide', object_fit: 'cover', object_position: '50% 50%' }, mobile: { aspect_ratio: 'portrait', object_fit: 'cover', object_position: '50% 50%' } }]));
+    if (raw == null) return defaults;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Presentación inválida.');
+    const allowedRatios = ['wide','landscape','square','portrait','tall'];
+    for (const [id, item] of Object.entries(raw)) {
+      if (!banners.some(b => b.id === id) || !item || typeof item !== 'object') throw new Error('Presentación referencia un banner inexistente.');
+      for (const device of ['desktop','mobile']) {
+        const cfg = item[device];
+        if (!cfg || !allowedRatios.includes(cfg.aspect_ratio) || !['cover','contain'].includes(cfg.object_fit) || !/^([0-9]{1,2}|100)% ([0-9]{1,2}|100)%$/.test(cfg.object_position)) throw new Error(`Presentación ${device} inválida para ${id}.`);
+        defaults[id][device] = { aspect_ratio: cfg.aspect_ratio, object_fit: cfg.object_fit, object_position: cfg.object_position };
+      }
+    }
+    return defaults;
+  }
+
   function normalizeRemoteConfig(raw) {
-    exactKeys(raw, ['version', 'slide_interval_ms', 'banners', 'categories', 'sections'], 'Configuración');
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Configuración: se esperaba un objeto.');
+    const rootKeys = Object.keys(raw);
+    if (rootKeys.some(key => !['version','slide_interval_ms','banners','categories','sections','presentation'].includes(key)) || ['version','slide_interval_ms','banners','categories','sections'].some(key => !Object.hasOwn(raw,key))) throw new Error('Configuración: forma distinta al contrato instalado.');
     if (raw.version !== 1 || !SECTION_OPTIONS.includes(Number(raw.slide_interval_ms))) throw new Error('La configuración no coincide con la versión o intervalo admitidos.');
     if (!Array.isArray(raw.banners) || raw.banners.length > 20 || !Array.isArray(raw.categories) || raw.categories.length > 100 || !Array.isArray(raw.sections) || raw.sections.length !== 4) {
       throw new Error('Supabase devolvió listas de portada con tamaños no admitidos.');
@@ -218,7 +249,8 @@
     }
     const sections = SECTION_KEYS.map(key => byKey.get(key)).sort((a, b) => a.sort_order - b.sort_order || SECTION_KEYS.indexOf(a.key) - SECTION_KEYS.indexOf(b.key));
     sections.filter(row => VISIBLE_SECTION_KEYS.includes(row.key)).forEach((row, index) => { row.sort_order = index; });
-    return { version: 1, slide_interval_ms: Number(raw.slide_interval_ms), banners, categories, sections };
+    const presentation = normalizePresentation(raw.presentation, banners);
+    return { version: 1, slide_interval_ms: Number(raw.slide_interval_ms), banners, categories, sections, presentation };
   }
 
   function buildRemotePayload() {
@@ -298,16 +330,57 @@
         layout: row.layout === 'grid' ? 'grid' : 'rail', product_ids: products
       };
     });
-    const payload = { version: 1, slide_interval_ms: slideInterval, banners, categories, sections };
-    exactKeys(payload, ['version', 'slide_interval_ms', 'banners', 'categories', 'sections'], 'Payload');
+    const presentation = normalizePresentation(state.data.presentation, banners);
+    const payload = { version: 1, slide_interval_ms: slideInterval, banners, categories, sections, presentation };
     return payload;
   }
 
   function markDirty() {
     state.dirty = true;
+    if (!state.localMode) sendConnectedPreview();
     state.revision += 1;
     updateButtons();
     if (state.localMode) updateLocalDirtyLabel();
+  }
+
+  function connectedPreviewCatalog() {
+    const categories = state.catalogCategories.map(category => ({
+      ...(category.category_id ? { category_id: category.category_id } : {}),
+      name: category.name,
+      category_name: category.name,
+      sort_order: category.sort_order
+    }));
+    const categoryIds = new Set(categories.map(category => category.category_id).filter(Boolean));
+    const categoryNamesWithoutIds = new Map(categories.filter(category => !category.category_id)
+      .map(category => [canonicalCategoryName(category.name), category]));
+    for (const row of state.data?.categories || []) {
+      const name = String(row.display_name || '').trim();
+      const categoryId = String(row.category_id || '').trim();
+      if (!name) continue;
+      if (categoryId && categoryIds.has(categoryId)) continue;
+      const unknownIdMatch = categoryNamesWithoutIds.get(canonicalCategoryName(name));
+      if (categoryId && unknownIdMatch) {
+        unknownIdMatch.category_id = categoryId;
+        categoryIds.add(categoryId);
+        continue;
+      }
+      if (categoryId) categoryIds.add(categoryId);
+      categories.push({ ...(categoryId ? { category_id: categoryId } : {}), name, category_name: name, sort_order: row.sort_order });
+    }
+    return {
+      categories
+    };
+  }
+
+  function sendConnectedPreview() {
+    try {
+      if (state.localMode || !state.loaded || !previewFrame.contentWindow || !state.data) return;
+      previewFrame.contentWindow.postMessage({
+        type: 'SIREVYA_HOME_PREVIEW_CONFIG',
+        config: JSON.parse(JSON.stringify(state.data)),
+        catalog: connectedPreviewCatalog()
+      }, window.location.origin);
+    } catch { /* preview renderer may not yet expose the optional draft receiver */ }
   }
 
   function updateLocalDirtyLabel() {
@@ -459,17 +532,30 @@
     fields.append(makeField('Texto alternativo', row.alt_text, { collection: 'banners', index, field: 'alt_text', maxLength: 200 }));
     fields.append(makeField('Imagen principal (HTTPS)', row.image_url, { collection: 'banners', index, field: 'image_url', maxLength: 2048, full: true, placeholder: 'https://…' }));
     fields.append(makeField('Imagen móvil (opcional)', row.mobile_image_url, { collection: 'banners', index, field: 'mobile_image_url', maxLength: 2048, full: true, placeholder: 'https://…' }));
+    const pres = state.data.presentation?.[row.id] || { desktop: { aspect_ratio: 'wide', object_fit: 'cover', object_position: '50% 50%' }, mobile: { aspect_ratio: 'portrait', object_fit: 'cover', object_position: '50% 50%' } };
+    for (const device of ['desktop','mobile']) {
+      const cfg = pres[device];
+      fields.append(makeSelect(`${device === 'desktop' ? 'Escritorio' : 'Móvil'} · proporción`, cfg.aspect_ratio, [{value:'wide',label:'Panorámica 16:9'},{value:'landscape',label:'Horizontal 4:3'},{value:'square',label:'Cuadrada 1:1'},{value:'portrait',label:'Vertical 4:5'},{value:'tall',label:'Vertical 9:16'}], {collection:'presentation', index, field:`${device}.aspect_ratio`}));
+      fields.append(makeSelect(`${device === 'desktop' ? 'Escritorio' : 'Móvil'} · ajuste`, cfg.object_fit, [{value:'cover',label:'Cubrir (recorta)'},{value:'contain',label:'Contener (sin recorte)'}], {collection:'presentation', index, field:`${device}.object_fit`}));
+      fields.append(makeSelect(`${device === 'desktop' ? 'Escritorio' : 'Móvil'} · foco`, cfg.object_position, ['0% 0%','50% 0%','100% 0%','0% 50%','50% 50%','100% 50%','0% 100%','50% 100%','100% 100%'].map(value=>({value,label:value})), {collection:'presentation', index, field:`${device}.object_position`}));
+    }
     if (Object.prototype.hasOwnProperty.call(row, 'media_type')) {
       fields.append(makeSelect('Tipo de medio existente', row.media_type, [{ value: 'image', label: 'Imagen WebP' }, { value: 'video', label: 'Video ya alojado' }], { collection: 'banners', index, field: 'media_type' }));
       if (row.media_type === 'video') fields.append(makeField('URL directa HTTPS del video (.mp4/.webm)', row.video_url, { collection: 'banners', index, field: 'video_url', maxLength: 2048, placeholder: 'https://…/video.mp4', help: 'Se conserva el video existente; este editor solo sube imágenes WebP.' }));
     }
     fields.append(makeSelect('Destino del CTA', row.link_type, [
       { value: 'none', label: 'Sin destino' }, { value: 'catalog', label: 'Catálogo' },
-      { value: 'product', label: 'Producto (UUID manual)' }, { value: 'category', label: 'Categoría (ID manual)' },
+      { value: 'product', label: 'Producto (UUID manual)' }, { value: 'category', label: 'Categoría' },
       { value: 'section', label: 'Bloque comercial' }, { value: 'url', label: 'URL HTTPS' }
     ], { collection: 'banners', index, field: 'link_type' }));
     if (row.link_type === 'product') fields.append(makeField('UUID de producto', row.link_product_id, { collection: 'banners', index, field: 'link_product_id', maxLength: 36, placeholder: 'UUID de un producto existente' }));
-    if (row.link_type === 'category') fields.append(makeField('ID numérico de categoría', row.link_category_id, { collection: 'banners', index, field: 'link_category_id', maxLength: 19 }));
+    if (row.link_type === 'category') {
+      if (state.catalogCategories.some(category => category.category_id)) {
+        fields.append(makeSelect('Categoría de destino', row.link_category_id, categoryIdOptions(row.link_category_id), { collection: 'banners', index, field: 'link_category_id' }));
+      } else {
+        fields.append(makeField('ID numérico de categoría', row.link_category_id, { collection: 'banners', index, field: 'link_category_id', maxLength: 19 }));
+      }
+    }
     if (row.link_type === 'section') fields.append(makeSelect('Bloque de destino', row.link_section_key, VISIBLE_SECTION_KEYS.map(key => ({ value: key, label: SECTION_LABELS[key] })), { collection: 'banners', index, field: 'link_section_key' }));
     if (row.link_type === 'url') fields.append(makeField('URL externa HTTPS', row.external_url, { collection: 'banners', index, field: 'external_url', maxLength: 2048, placeholder: 'https://…' }));
     root.append(fields, makeCheck('Mostrar este banner', row.active, { collection: 'banners', index, field: 'active' }));
@@ -485,7 +571,17 @@
     wrap.append(makeImagePreview(row.image_url, row.alt_text));
     const right = create('div');
     const fields = create('div', 'fields');
-    fields.append(makeField('ID de categoría existente', row.category_id, { collection: 'categories', index, field: 'category_id', maxLength: 19, placeholder: 'ID numérico de categories.id' }));
+    if (!state.localMode && state.catalogCategories.some(category => category.category_id)) {
+      fields.append(makeSelect('ID de categoría existente', row.category_id, categoryIdOptions(row.category_id), { collection: 'categories', index, field: 'category_id' }));
+    } else {
+      fields.append(makeField('ID de categoría existente', row.category_id, {
+        collection: 'categories', index, field: 'category_id', maxLength: 19,
+        placeholder: 'ID numérico de categories.id',
+        help: state.localMode
+          ? 'El snapshot local no expone el ID numérico; este borrador de muestra no consulta ni modifica servicios remotos.'
+          : 'No hay IDs de categoría disponibles en las RPC; el ID puede escribirse manualmente. No se leen tablas.'
+      }));
+    }
     fields.append(makeField('Nombre visible', row.display_name, { collection: 'categories', index, field: 'display_name', maxLength: 80 }));
     fields.append(makeField('Imagen HTTPS', row.image_url, { collection: 'categories', index, field: 'image_url', maxLength: 2048, full: true, placeholder: 'https://…' }));
     fields.append(makeField('Texto alternativo', row.alt_text, { collection: 'categories', index, field: 'alt_text', maxLength: 200 }));
@@ -498,10 +594,26 @@
     return root;
   }
 
+  function categoryIdOptions(value) {
+    const selected = String(value ?? '');
+    const options = [{ value: '', label: 'Selecciona una categoría…' }];
+    const seen = new Set();
+    for (const category of state.catalogCategories) {
+      const id = String(category.category_id ?? '');
+      if (!CATEGORY_ID_RE.test(id) || BigInt(id) > MAX_CATEGORY_ID || seen.has(id)) continue;
+      seen.add(id);
+      options.push({ value: id, label: `${category.name} · ID ${id}` });
+    }
+    if (selected && !seen.has(selected)) options.push({ value: selected, label: `ID conservado; no aparece en el catálogo cargado · ${selected}` });
+    return options;
+  }
+
   function productIdsControl(row, index) {
-    if (state.localMode && state.localProducts.length > 0) {
+    if (state.localProducts.length > 0) {
       const label = create('label', 'field full');
-      label.append(create('span', '', 'Productos de muestra (snapshot local de solo lectura)'));
+      label.append(create('span', '', state.localMode
+        ? 'Productos de muestra (snapshot local de solo lectura)'
+        : 'Productos reales del catálogo Sandbox (get_public_catalog)'));
       const select = create('select');
       select.multiple = true;
       select.size = Math.min(8, Math.max(4, state.localProducts.length));
@@ -511,26 +623,30 @@
       select.setAttribute('aria-label', `Productos para ${SECTION_LABELS[row.key]}`);
       const chosen = new Set(row.product_ids.map(String));
       for (const product of state.localProducts) {
-        const option = create('option', '', `${product.name}${product.code ? ` · ${product.code}` : ''}`);
+        const option = create('option', '', `${product.name}${product.code ? ` · ${product.code}` : ''}${product.category ? ` · ${product.category}` : ''}`);
         option.value = product.id;
         option.selected = chosen.has(product.id);
         select.append(option);
       }
       for (const id of chosen) {
         if (!state.localProducts.some(product => product.id === id)) {
-          const option = create('option', '', `ID conservado fuera del snapshot · ${id}`);
+          const option = create('option', '', `ID conservado; no aparece en el catálogo cargado · ${id}`);
           option.value = id;
           option.selected = true;
           select.append(option);
         }
       }
-      label.append(select, create('small', '', 'Solo ayuda al preview local; estos productos de muestra no se envían a Sandbox.'));
+      label.append(select, create('small', '', state.localMode
+        ? 'Muestra local de solo lectura: estos productos no se envían al modo conectado.'
+        : 'Selecciona productos reales recibidos por la RPC pública de Sandbox. Los UUID conservados fuera del catálogo siguen visibles y no se eliminan automáticamente.'));
       return label;
     }
     return makeField('UUID de productos (uno por línea)', row.product_ids, {
       collection: 'sections', index, field: 'product_ids', type: 'textarea', full: true,
       placeholder: 'UUID de un producto existente',
-      help: 'No se consulta el catálogo desde este editor. La RPC validará los UUID contra el catálogo Sandbox.'
+      help: state.localMode
+        ? 'No hay productos en el snapshot local; el borrador conserva los UUID introducidos manualmente.'
+        : `El catálogo Sandbox no está disponible${state.catalogLoadWarning ? ` (${state.catalogLoadWarning})` : ''}. Los UUID existentes se conservan; la RPC administrativa validará los que escribas.`
     });
   }
 
@@ -546,15 +662,44 @@
     return root;
   }
 
-  function renderGroup(title, help, rows, renderer, addText = '', addAction = '') {
+  function renderGroup(title, help, rows, renderer, addText = '', addAction = '', addOptions = null) {
     const group = create('fieldset', 'editor-group');
     const legend = create('legend', '', title);
-    if (addText) {
+    if (addText && Array.isArray(addOptions) && addOptions.length) {
+      const controls = create('div', 'category-add-controls');
+      controls.style.display = 'flex';
+      controls.style.alignItems = 'end';
+      controls.style.gap = '8px';
+      controls.style.flexWrap = 'wrap';
+      controls.style.margin = '0 0 12px';
+      const label = create('label', 'field');
+      label.style.minWidth = 'min(100%, 280px)';
+      label.append(create('span', '', state.localMode ? 'Categoría de muestra local' : 'Categoría existente del catálogo Sandbox'));
+      const select = create('select');
+      select.dataset.categoryAddSelect = 'true';
+      select.setAttribute('aria-label', state.localMode ? 'Seleccionar categoría de muestra local' : 'Seleccionar categoría existente del catálogo Sandbox');
+      select.append(create('option', '', 'Selecciona una categoría…'));
+      select.options[0].value = '';
+      const existingNames = new Set(state.data.categories.map(row => String(row.display_name || '').trim().toLocaleLowerCase()));
+      for (const [optionIndex, category] of addOptions.entries()) {
+        const option = create('option', '', `${category.name}${category.category_id ? ` · ID ${category.category_id}` : ''}`);
+        option.value = String(optionIndex);
+        option.disabled = existingNames.has(category.name.toLocaleLowerCase())
+          || (!!category.category_id && state.data.categories.some(row => String(row.category_id) === category.category_id));
+        select.append(option);
+      }
+      label.append(select);
+      const add = makeButton('＋ Usar seleccionada', 'add-category-selected', 'inline-button');
+      controls.append(label, add);
+      group.append(legend, create('p', 'group-help', help), controls);
+    } else {
+      if (addText) {
       const add = makeButton(addText, addAction, 'inline-button');
       add.classList.add('group-add');
       legend.append(' ', add);
+      }
+      group.append(legend, create('p', 'group-help', help));
     }
-    group.append(legend, create('p', 'group-help', help));
     const cards = create('div', 'cards');
     if (rows.length) rows.forEach((row, visibleIndex) => cards.append(renderer(row, visibleIndex, rows.length)));
     else cards.append(create('div', 'empty-state', 'Aún no hay elementos configurados. Agrega uno y completa los campos requeridos antes de guardar.'));
@@ -574,14 +719,21 @@
     content.append(renderGroup('Imagen principal y banners', 'Edita las imágenes principales, textos, CTA, destinos y visibilidad. Las rutas se suben como WebP al Storage Sandbox.', bannerRows, bannerCard, '＋ Agregar banner', 'add-banner'));
 
     const categoryRows = [...state.data.categories].sort((a, b) => a.sort_order - b.sort_order);
-    content.append(renderGroup('Categorías destacadas', 'Reordena y activa los mosaicos ya configurados. Puedes añadir una referencia por ID; la RPC verificará que exista, sin consultar tablas desde el navegador.', categoryRows, categoryCard, '＋ Agregar categoría existente', 'add-category'));
+    const categoryWarning = state.catalogLoadWarning ? ` Aviso: ${state.catalogLoadWarning}.` : '';
+    const categoryHelp = state.localMode
+      ? 'Preview-local: el selector usa nombres del snapshot local y no consulta servicios remotos. Si agregas un mosaico, completa su ID en el borrador de muestra.'
+      : state.catalogCategories.length
+        ? `Reordena y activa los mosaicos. Las opciones combinan nombres y orden públicos con IDs devueltos por la RPC administrativa; los IDs existentes que no aparezcan se conservan seleccionados.${categoryWarning}`
+        : `Reordena y activa los mosaicos. No hay nombres de categoría disponibles desde las RPC; puedes agregar una por ID numérico, que la RPC administrativa validará sin consultar tablas desde el navegador.${categoryWarning}`;
+    content.append(renderGroup('Categorías destacadas', categoryHelp, categoryRows, categoryCard, state.catalogCategories.length ? '＋ Agregar categoría existente' : '＋ Agregar categoría por ID manual', 'add-category', state.catalogCategories));
 
     const visible = state.data.sections.filter(row => VISIBLE_SECTION_KEYS.includes(row.key)).sort((a, b) => a.sort_order - b.sort_order);
     const sectionCards = visible.map((row, visibleIndex) => sectionCard(row, state.data.sections.findIndex(item => item.key === row.key), visibleIndex, visible.length));
     content.append(renderGroup('Bloques comerciales', 'Configura por separado “Más vendidos”, “Promociones” y “Ofertas especiales”.', sectionCards, (node) => node));
     editorContent.replaceChildren(content);
     updateButtons();
-    if (state.localMode) previewCaption.textContent = 'Modo preview-local: el iframe /?preview=local lee el mismo borrador localStorage. No se realizan autenticación, RPC ni escrituras remotas.';
+    if (state.localMode) previewCaption.textContent = 'Preview-local separado: muestra estática en el mismo origen; el borrador local solo se guarda con el botón explícito y localStorage.';
+    else sendConnectedPreview();
   }
 
   function makeDefaultLocalDraft(products = []) {
@@ -606,6 +758,7 @@
     const clone = JSON.parse(JSON.stringify(raw));
     clone.slide_interval_ms = SECTION_OPTIONS.includes(Number(clone.slide_interval_ms)) ? Number(clone.slide_interval_ms) : 7000;
     clone.banners = clone.banners.slice(0, 20).map((row, index) => ({ ...fallback.banners[0], ...row, id: UUID_RE.test(String(row?.id || '')) ? String(row.id) : fallback.banners[0].id, sort_order: index }));
+    clone.presentation = normalizePresentation(clone.presentation, clone.banners);
     clone.categories = clone.categories.slice(0, 100).map((row, index) => ({ ...fallback.categories[0], ...row, sort_order: index }));
     const byKey = new Map(clone.sections.filter(row => SECTION_KEYS.includes(row?.key)).map(row => [row.key, row]));
     clone.sections = SECTION_KEYS.map(key => ({
@@ -647,12 +800,139 @@
 
   function normalizePreviewProducts(data) {
     return (Array.isArray(data) ? data : []).filter(row => row && UUID_RE.test(String(row.id || '')) && typeof row.name === 'string')
-      .map(row => ({ id: String(row.id), code: String(row.code || ''), name: String(row.name), sale_price: Number(row.sale_price) || 0, image_url: String(row.image_url || '') }));
+      .map(row => ({
+        id: String(row.id), code: String(row.code || ''), name: String(row.name),
+        category: String(row.category || ''), quantity: Number(row.quantity) || 0,
+        sale_price: Number(row.sale_price) || 0, image_url: String(row.image_url || '')
+      }));
+  }
+
+  function normalizeCatalogCategories(data) {
+    const rows = Array.isArray(data) ? data : [];
+    const byName = new Map();
+    rows.forEach((row, index) => {
+      if (!row || typeof row !== 'object') return;
+      const name = String(row.name ?? row.category_name ?? row.category ?? '').trim();
+      if (!name) return;
+      const rawId = row.category_id ?? row.id;
+      const id = CATEGORY_ID_RE.test(String(rawId ?? '')) && BigInt(String(rawId)) <= MAX_CATEGORY_ID ? String(rawId) : '';
+      const rawOrder = Number(row.sort_order);
+      const sortOrder = Number.isInteger(rawOrder) && rawOrder >= 0 ? rawOrder : index + 1;
+      const key = canonicalCategoryName(name);
+      const prior = byName.get(key);
+      if (!prior || (id && !prior.category_id)) byName.set(key, { name, category_id: id, sort_order: sortOrder });
+    });
+    return [...byName.values()].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name, 'es'));
+  }
+
+  function canonicalCategoryName(value) {
+    return String(value ?? '').trim().normalize('NFC').toLocaleLowerCase();
+  }
+
+  function normalizeAdminCategoryOptions(data) {
+    if (!Array.isArray(data)) throw new Error('admin_get_homepage_category_options no devolvió una lista.');
+    return normalizeCatalogCategories(data).filter(category => !!category.category_id);
+  }
+
+  function mergeCatalogCategories(publicData, adminData) {
+    const publicCategories = normalizeCatalogCategories(publicData);
+    const adminCategories = normalizeAdminCategoryOptions(adminData);
+    const adminByName = new Map(adminCategories.map(category => [canonicalCategoryName(category.name), category]));
+    const usedNames = new Set();
+    const merged = publicCategories.map(category => {
+      const key = canonicalCategoryName(category.name);
+      const adminCategory = adminByName.get(key);
+      if (adminCategory) usedNames.add(key);
+      return {
+        name: category.name,
+        category_id: adminCategory?.category_id || category.category_id,
+        sort_order: category.sort_order
+      };
+    });
+    for (const category of adminCategories) {
+      const key = canonicalCategoryName(category.name);
+      if (usedNames.has(key)) continue;
+      merged.push({ ...category, sort_order: merged.length });
+    }
+    return merged.sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name, 'es'));
+  }
+
+  function categoriesFromProducts(products) {
+    return normalizeCatalogCategories([...new Set((Array.isArray(products) ? products : []).map(row => String(row?.category || '').trim()).filter(Boolean))]
+      .map((name, index) => ({ name, sort_order: index + 1 })));
+  }
+
+  async function callPublicCatalogRpc(name) {
+    if (!['get_public_catalog', 'get_public_category_order'].includes(name)) throw new Error('RPC pública no admitida por el editor.');
+    if (!state.serverAuthorized || !state.loaded || !activeRemoteContext()) throw new Error('El catálogo público solo se consulta después de autorizar admin_get_homepage_config.');
+    assertSandboxTarget();
+    const response = await state.client.rpc(name);
+    assertSandboxTarget();
+    if (response?.error) throw response.error;
+    return response?.data;
+  }
+
+  async function callAdminCategoryOptionsRpc() {
+    if (!state.serverAuthorized || !state.loaded || !activeRemoteContext()) throw new Error('Las opciones administrativas de categoría requieren autorización previa de admin_get_homepage_config.');
+    assertSandboxTarget();
+    const response = await state.client.rpc(CATEGORY_OPTIONS_RPC);
+    assertSandboxTarget();
+    if (response?.error) throw response.error;
+    return response?.data;
+  }
+
+  async function loadRemoteCatalogOptions(generation, expectedUser) {
+    state.localProducts = [];
+    state.catalogCategories = [];
+    state.adminCategoryOptions = [];
+    state.productCatalogSource = '';
+    state.categoryCatalogSource = '';
+    state.catalogLoadWarning = '';
+    const [productsResult, categoriesResult, adminCategoriesResult] = await Promise.allSettled([
+      callPublicCatalogRpc('get_public_catalog'),
+      callPublicCatalogRpc('get_public_category_order'),
+      callAdminCategoryOptionsRpc()
+    ]);
+    if (generation !== state.generation || expectedUser !== state.userId || !activeRemoteContext()) return false;
+
+    if (productsResult.status === 'fulfilled') {
+      state.localProducts = normalizePreviewProducts(productsResult.value);
+      state.productCatalogSource = 'sandbox-public-catalog';
+    } else {
+      state.catalogLoadWarning = 'No se pudo cargar get_public_catalog';
+    }
+    let publicCategories = [];
+    if (categoriesResult.status === 'fulfilled') {
+      publicCategories = normalizeCatalogCategories(categoriesResult.value);
+      if (publicCategories.length) state.categoryCatalogSource = 'get_public_category_order';
+    }
+    if (!publicCategories.length) {
+      publicCategories = categoriesFromProducts(state.localProducts);
+      if (publicCategories.length) state.categoryCatalogSource = 'get_public_catalog';
+      else if (categoriesResult.status === 'rejected') state.catalogLoadWarning = [state.catalogLoadWarning, 'get_public_category_order no disponible'].filter(Boolean).join('; ');
+    }
+    if (adminCategoriesResult.status === 'fulfilled') {
+      try {
+        state.adminCategoryOptions = normalizeAdminCategoryOptions(adminCategoriesResult.value);
+      } catch (error) {
+        state.catalogLoadWarning = [state.catalogLoadWarning, String(error?.message || error)].filter(Boolean).join('; ');
+      }
+    } else {
+      state.catalogLoadWarning = [state.catalogLoadWarning, 'admin_get_homepage_category_options no disponible; se conservan las opciones públicas y el ingreso manual'].filter(Boolean).join('; ');
+    }
+    state.catalogCategories = mergeCatalogCategories(publicCategories, state.adminCategoryOptions);
+    if (state.adminCategoryOptions.length) {
+      state.categoryCatalogSource = [state.categoryCatalogSource, 'admin_get_homepage_category_options'].filter(Boolean).join(' + ');
+    }
+    return true;
   }
 
   async function loadLocalProductSnapshot(sharedProducts) {
     if (Array.isArray(sharedProducts) && sharedProducts.length) {
       state.localProducts = normalizePreviewProducts(sharedProducts);
+      state.productCatalogSource = 'local-preview-snapshot';
+      state.catalogCategories = categoriesFromProducts(state.localProducts);
+      state.categoryCatalogSource = state.catalogCategories.length ? 'local-preview-snapshot' : '';
       return;
     }
     try {
@@ -663,8 +943,14 @@
       const data = await response.json();
       if (!Array.isArray(data)) throw new Error('El snapshot no es una lista.');
       state.localProducts = normalizePreviewProducts(data);
+      state.productCatalogSource = 'local-preview-snapshot';
+      state.catalogCategories = categoriesFromProducts(state.localProducts);
+      state.categoryCatalogSource = state.catalogCategories.length ? 'local-preview-snapshot' : '';
     } catch (error) {
       state.localProducts = [];
+      state.productCatalogSource = '';
+      state.catalogCategories = [];
+      state.categoryCatalogSource = '';
       setStatus(`Preview local: no se cargó el snapshot estático local (${String(error?.message || error)}). No se consultó ningún catálogo remoto.`, 'working');
     }
   }
@@ -710,6 +996,8 @@
 
   async function bootLocalPreview() {
     state.localMode = true;
+    state.adminCategoryOptions = [];
+    updateEditorModeMarker();
     state.serverAuthorized = false;
     state.session = null;
     authPanel.hidden = true;
@@ -736,6 +1024,12 @@
   function clearRemoteState() {
     state.generation += 1;
     state.data = null;
+    state.localProducts = [];
+    state.catalogCategories = [];
+    state.adminCategoryOptions = [];
+    state.productCatalogSource = '';
+    state.categoryCatalogSource = '';
+    state.catalogLoadWarning = '';
     state.userId = '';
     state.session = null;
     state.serverAuthorized = false;
@@ -779,8 +1073,10 @@
       state.loaded = true;
       state.serverAuthorized = true;
       state.dirty = false;
+      const catalogLoaded = await loadRemoteCatalogOptions(generation, expectedUser);
+      if (!catalogLoaded) return;
       renderEditors();
-      setStatus('Configuración cargada por la RPC administrativa. El servidor de Sandbox autorizó la sesión.', '');
+      setStatus(`Configuración autorizada por admin_get_homepage_config. Catálogo público Sandbox: ${state.localProducts.length} productos reales y ${state.catalogCategories.length} categorías disponibles.`, '');
     } catch (error) {
       if (generation !== state.generation) return;
       state.data = null;
@@ -815,6 +1111,7 @@
     catch (error) { setStatus(String(error?.message || error), 'error'); return; }
     const generation = state.generation;
     const user = state.userId;
+    const epoch = state.sessionEpoch;
     const revision = state.revision;
     state.saving = true;
     updateButtons();
@@ -823,13 +1120,13 @@
       assertSandboxTarget();
       const saved = await state.client.rpc('admin_save_homepage_config', { p_config: payload });
       assertSandboxTarget();
-      if (generation !== state.generation || user !== state.userId || !activeRemoteContext()) return;
+      if (generation !== state.generation || user !== state.userId || epoch !== state.sessionEpoch || !activeRemoteContext()) return;
       if (saved?.error) throw saved.error;
       const savedData = saved?.data;
       if (savedData && typeof savedData === 'object' && savedData.success === false) throw new Error(String(savedData.message || 'El servidor no confirmó el guardado.'));
       const verified = await state.client.rpc('admin_get_homepage_config');
       assertSandboxTarget();
-      if (generation !== state.generation || user !== state.userId || !activeRemoteContext()) return;
+      if (generation !== state.generation || user !== state.userId || epoch !== state.sessionEpoch || !activeRemoteContext()) return;
       if (verified?.error) throw verified.error;
       const persisted = normalizeRemoteConfig(verified?.data);
       const submitted = normalizeRemoteConfig(payload);
@@ -857,6 +1154,7 @@
     if (state.localMode) return;
     if (!session?.user?.id) {
       if (state.userId || state.session) clearRemoteState();
+      updateEditorModeMarker();
       authPanel.hidden = false;
       setStatus('Inicia sesión con la cuenta autorizada de Supabase Sandbox.', '');
       return;
@@ -866,9 +1164,14 @@
     state.session = session;
     state.userId = userId;
     state.sessionEpoch += 1;
+    updateEditorModeMarker();
     authPanel.hidden = true;
     editorPanel.hidden = false;
-    previewPanel.hidden = true;
+    previewPanel.hidden = false;
+    previewCaption.textContent = 'Vista previa conectada: borrador en memoria enviado al storefront del mismo origen; no se usa localStorage.';
+    previewFrame.title = 'Vista previa conectada Sandbox';
+    previewFrame.onload = sendConnectedPreview;
+    previewFrame.src = '/sandbox/?editor-preview=1';
     modeNote.hidden = false;
     modeNote.textContent = `Modo autenticado Sandbox · URL fijada a ${EXPECTED_SUPABASE_URL}. Solo RPC administrativas y Storage RLS; no hay lecturas directas de tablas.`;
     updateButtons();
@@ -913,6 +1216,7 @@
       context.drawImage(source, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('No se pudo convertir la imagen a WebP.')), 'image/webp', .86));
       if (blob.type !== 'image/webp' || blob.size <= 0 || blob.size > MAX_WEBP_BYTES) throw new Error('El WebP final debe pesar como máximo 5 MB.');
+      if (!(blob instanceof Blob) || blob.type !== 'image/webp' || blob.size <= 0) throw new Error('La conversión no produjo un Blob WebP válido.');
       const bytes = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
       const signature = String.fromCharCode(...bytes);
       if (!signature.startsWith('RIFF') || signature.slice(8, 12) !== 'WEBP') throw new Error('La imagen convertida no tiene una firma WebP válida.');
@@ -942,6 +1246,7 @@
     if (!row || !['image_url', 'mobile_image_url'].includes(field) || (collection === 'categories' && field !== 'image_url')) throw new Error('No se encontró el campo de imagen permitido.');
     const userId = state.userId;
     const sessionGeneration = state.generation;
+    const sessionEpoch = state.sessionEpoch;
     const initialValue = String(row[field] || '');
     state.uploading += 1;
     updateButtons();
@@ -949,14 +1254,14 @@
     try {
       assertSandboxTarget();
       const webp = await makeWebp(file);
-      if (sessionGeneration !== state.generation || userId !== state.userId || !activeRemoteContext()) throw new Error('La sesión cambió durante la conversión; se canceló la carga.');
+      if (sessionGeneration !== state.generation || userId !== state.userId || sessionEpoch !== state.sessionEpoch || !activeRemoteContext()) throw new Error('La sesión cambió durante la conversión; se canceló la carga.');
       assertSandboxTarget();
       const objectPath = `homepage/${userId}/${window.crypto.randomUUID()}.webp`;
       const storage = state.client.storage.from(STORAGE_BUCKET);
       const uploaded = await storage.upload(objectPath, webp, { upsert: false, contentType: 'image/webp', cacheControl: '3600' });
       assertSandboxTarget();
-      if (sessionGeneration !== state.generation || userId !== state.userId || !activeRemoteContext()) throw new Error('La sesión cambió durante la carga. El objeto ya recibido no se elimina automáticamente.');
-      if (uploaded?.error) throw uploaded.error;
+      if (sessionGeneration !== state.generation || userId !== state.userId || sessionEpoch !== state.sessionEpoch || !activeRemoteContext()) throw new Error('La sesión cambió durante la carga. El objeto ya recibido no se elimina automáticamente.');
+      if (!uploaded || uploaded.error) throw uploaded?.error || new Error('Storage no devolvió confirmación de la carga.');
       if (String(row[field] || '') !== initialValue) throw new Error('La URL se editó mientras se subía la imagen. El archivo quedó sin asociar; no se eliminará automáticamente.');
       const result = storage.getPublicUrl(objectPath);
       const publicUrl = httpsUrl(result?.data?.publicUrl);
@@ -992,14 +1297,24 @@
 
   function newBanner() {
     if (!window.crypto?.randomUUID || state.data.banners.length >= 20) return setStatus('No se pudo agregar el banner o ya hay 20.', 'error');
-    state.data.banners.push({ id: window.crypto.randomUUID(), title: '', subtitle: '', image_url: '', mobile_image_url: '', media_type: 'image', video_url: '', alt_text: '', button_label: '', link_type: 'none', link_product_id: null, link_category_id: null, link_section_key: null, external_url: '', sort_order: state.data.banners.length, active: false });
+    const id = window.crypto.randomUUID();
+    state.data.banners.push({ id, title: '', subtitle: '', image_url: '', mobile_image_url: '', media_type: 'image', video_url: '', alt_text: '', button_label: '', link_type: 'none', link_product_id: null, link_category_id: null, link_section_key: null, external_url: '', sort_order: state.data.banners.length, active: false });
+    state.data.presentation ||= {};
+    state.data.presentation[id] = normalizePresentation(null, [{id}])[id];
     markDirty();
     renderEditors();
   }
 
-  function newCategory() {
+  function newCategory(existingCategory = null) {
     if (state.data.categories.length >= 100) return setStatus('El contrato admite hasta 100 categorías de portada.', 'error');
-    state.data.categories.push({ category_id: '', display_name: '', image_url: '', alt_text: '', is_featured: false, sort_order: state.data.categories.length, active: false });
+    const possibleId = String(existingCategory?.category_id || '').trim();
+    const categoryId = CATEGORY_ID_RE.test(possibleId) && BigInt(possibleId) <= MAX_CATEGORY_ID ? possibleId : '';
+    if (possibleId && !categoryId) return setStatus('La categoría seleccionada no tiene un ID numérico válido; no se agregó.', 'error');
+    state.data.categories.push({
+      category_id: categoryId, display_name: String(existingCategory?.name || ''),
+      image_url: '', alt_text: '', is_featured: false,
+      sort_order: state.data.categories.length, active: false
+    });
     markDirty();
     renderEditors();
   }
@@ -1020,7 +1335,13 @@
     else if (input.type === 'number') value = input.value === '' ? '' : Number(input.value);
     else value = input.value;
     if (collection === 'root' && input.dataset.field === 'slide_interval_ms') state.data.slide_interval_ms = Number(value);
-    else {
+    else if (collection === 'presentation') {
+      const banner = state.data?.banners?.[index];
+      const [device, prop] = String(input.dataset.field || '').split('.');
+      if (!banner || !['desktop','mobile'].includes(device) || !['aspect_ratio','object_fit','object_position'].includes(prop)) return;
+      state.data.presentation ||= normalizePresentation(null, state.data.banners);
+      state.data.presentation[banner.id][device][prop] = value;
+    } else {
       const row = state.data?.[collection]?.[index];
       if (!row) return;
       if (collection === 'sections' && input.dataset.field === 'product_ids') row.product_ids = parseProductIds(value);
@@ -1045,11 +1366,18 @@
     const index = Number(button.dataset.index);
     if (action === 'add-banner') return newBanner();
     if (action === 'add-category') return newCategory();
+    if (action === 'add-category-selected') {
+      const selector = editorContent.querySelector('[data-category-add-select]');
+      const selected = selector && selector.value !== '' ? state.catalogCategories[Number(selector.value)] : null;
+      if (!selected) return setStatus(state.localMode ? 'Selecciona primero una categoría de muestra local.' : 'Selecciona primero una categoría real del catálogo Sandbox.', 'working');
+      return newCategory(selected);
+    }
     if (action === 'move-up') return moveRow(collection, index, -1);
     if (action === 'move-down') return moveRow(collection, index, 1);
     if (action === 'remove-row') {
       if (!['banners', 'categories'].includes(collection) || !state.data[collection]?.[index]) return;
-      state.data[collection].splice(index, 1);
+      const removed = state.data[collection].splice(index, 1)[0];
+      if (collection === 'banners' && state.data.presentation) delete state.data.presentation[removed.id];
       state.data[collection].forEach((row, order) => { row.sort_order = order; });
       markDirty();
       renderEditors();
@@ -1085,7 +1413,9 @@
         setStatus(`No se inició sesión en Sandbox: ${String(error?.message || error)}`, 'error');
       }
     });
-    editorContent.addEventListener('input', handleEditorInput);
+    editorContent.addEventListener('input', event => {
+      if (event.target.tagName !== 'SELECT') handleEditorInput(event);
+    });
     editorContent.addEventListener('change', event => {
       if (event.target.matches('input[type="file"][data-upload-collection]')) void handleUploadChange(event);
       else handleEditorInput(event);

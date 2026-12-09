@@ -15,9 +15,11 @@ const manifestPath = join(root, "tests", "fixtures", "sandbox_migration_history.
 const appliedMigrations = readFileSync(manifestPath, "utf8").split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
 const pendingManifestPath = join(root, "tests", "fixtures", "sandbox_pending_migrations.manifest");
 const pendingMigrations = readFileSync(pendingManifestPath, "utf8").split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
-assert.equal(appliedMigrations.length, 85, "Applied-history manifest must include the configurable homepage and applied section/media contract.");
+assert.equal(appliedMigrations.length, 87, "Applied-history manifest must include the configurable homepage, section/media contract, and confirmed presentation/category migrations.");
 assert.ok(appliedMigrations.includes("20261204210357_sandbox_configurable_storefront_homepage.sql"), "The configurable homepage migration is applied only to Sandbox.");
 assert.ok(appliedMigrations.includes("20261205033753_sandbox_homepage_video_section_order_20261204.sql"), "The applied Sandbox media/section-order contract must remain in its version history.");
+assert.ok(appliedMigrations.includes("20261209203000_sandbox_homepage_presentation.sql"), "The presentation migration was applied only to Sandbox.");
+assert.ok(appliedMigrations.includes("20261209210000_sandbox_homepage_category_options.sql"), "The category-options migration was applied only to Sandbox.");
 assert.equal(new Set(appliedMigrations).size, appliedMigrations.length, "Applied Sandbox history must not contain duplicate versions.");
 assert.equal(new Set([...appliedMigrations, ...pendingMigrations]).size, appliedMigrations.length + pendingMigrations.length,
   "Applied and pending Sandbox migration manifests must not overlap.");

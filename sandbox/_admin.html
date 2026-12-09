@@ -22,7 +22,10 @@
         <img src="./logo-sirevya-circular.webp" alt="" width="48" height="48">
         <span><strong>Sirevya</strong><small>Editor de portada · Sandbox</small></span>
       </a>
-      <span class="environment-tag">PREVIEW PRIVADO</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+        <span class="environment-tag">SANDBOX CONECTADO</span>
+        <span id="editor-mode-marker" class="environment-tag" data-mode="connected">MODO CONECTADO</span>
+      </div>
     </header>
 
     <section class="intro-card" aria-labelledby="page-title">
@@ -57,9 +60,9 @@
       <div id="mode-note" class="panel limits-note" hidden></div>
       <div id="editor-content" class="editor-content"></div>
       <section class="panel preview-panel" aria-labelledby="preview-title">
-        <div class="section-heading"><div><p class="eyebrow">Solo vista local</p><h2 id="preview-title">Vista previa de tienda</h2></div></div>
+        <div class="section-heading"><div><p class="eyebrow">Preview · modos separados</p><h2 id="preview-title">Vista previa de tienda</h2></div></div>
         <p id="preview-caption" class="preview-caption"></p>
-        <iframe id="store-preview" title="Vista previa local de la tienda" sandbox="allow-scripts allow-same-origin" loading="lazy"></iframe>
+        <iframe id="store-preview" title="Vista previa conectada o local de la tienda" sandbox="allow-scripts allow-same-origin" loading="lazy"></iframe>
       </section>
     </section>
 

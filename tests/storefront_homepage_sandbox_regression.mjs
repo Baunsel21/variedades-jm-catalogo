@@ -86,7 +86,8 @@ assert.match(html, /id="sirevyaCategoryShowcase"[^>]* hidden/);
 assert.ok(html.indexOf('/sandbox/storefront-homepage.js') > catalogAt, 'homepage runtime is loaded after catalog markup');
 assert.match(html, /window\.refreshStorefrontHomepage==='function'\)window\.refreshStorefrontHomepage\(\)/);
 assert.match(html, /renderSirevyaOfficialHomepage\(liveHomepageProducts\)/);
-assert.match(html, /La tienda Sandbox aún no tiene productos comerciales disponibles/);
+assert.match(html, /const liveHomepageProducts=productos\.filter\(p=>\{/);
+assert.doesNotMatch(html, /liveHomepageProducts[\s\S]{0,400}(?:NON_COMMERCIAL_PRODUCT_CODES|SBX-WOMPI-001|Producto Sandbox A)/, 'connected Sandbox forwards its actual catalog rows instead of filtering its real test catalog');
 assert.match(html, /function homepageSectionProductFilterAllows\(productId\)/);
 assert.match(html, /if\(!homepageSectionProductFilterAllows\(p\.id\)\)return false/);
 assert.match(html, /catalogProductMatchesAvailability\(p,catalogAvailabilityFilter\)/);
@@ -188,7 +189,7 @@ assert.deepEqual(Array.from(orderedConfig.categories, row => row.category_id), [
 assert.deepEqual(Array.from(orderedConfig.sections, row => row.key), ['best_sellers', 'promotions', 'special_offers']);
 assert.equal(orderedConfig.sections.some(row => row.key === 'favorites'), false);
 
-// Configured editorial IDs gate real commercial/in-stock catalog rows; sandbox payment SKUs stay excluded.
+// DEMO excludes synthetic sandbox payment SKUs; the connected Sandbox permits its real rows.
 const catalogRows = [
   ...previewRows,
   { id: 'test-a', code: 'SBX-WOMPI-001', name: 'Producto Sandbox A', quantity: 4 },
@@ -201,6 +202,8 @@ const sectionProducts = vm.runInNewContext(`(() => {
   ${extractFunction(js, 'sectionProducts')}
   return sectionProducts;
 })()`, {
+  isSandboxStorefrontPage() { return true; },
+  isLocalHomepagePreview() { return true; },
   productById: id => catalogRows.find(row => row.id === String(id)) || null,
   productStockTotal: product => stock.get(product.id),
   Number
@@ -208,6 +211,15 @@ const sectionProducts = vm.runInNewContext(`(() => {
 const selected = sectionProducts({ product_ids: ['sku-a', 'test-a', 'out-of-stock', 'sku-b'], product_limit: 5 });
 assert.deepEqual(Array.from(selected, row => row.id), ['sku-a', 'sku-b']);
 assert.equal(sectionProducts({ product_ids: [], product_limit: 5 }).length, 0);
+const connectedCommercial = vm.runInNewContext(`(() => {
+  const NON_COMMERCIAL_PRODUCT_CODES = new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']);
+  ${extractFunction(js, 'isCommercialHomepageProduct')}
+  return isCommercialHomepageProduct;
+})()`, {
+  isSandboxStorefrontPage() { return true; },
+  isLocalHomepagePreview() { return false; }
+});
+assert.equal(connectedCommercial(catalogRows[3]), true, 'a real connected Sandbox catalog row is not mistaken for demo filler');
 
 // Preview mode is opt-in and local-only: injected config/rows or the named localStorage key are read; no RPC/write occurs.
 const previewConfig = homepageConfig();
@@ -216,6 +228,7 @@ const previewLoad = await vm.runInNewContext(`(async () => {
   let homepageConfig = null;
   let configPromise = null;
   let homepagePreviewProducts = null;
+  let connectedDraftConfig = null;
   function numericSortOrder(row) { const value = Number(row?.sort_order); return Number.isFinite(value) ? value : 0; }
   function sortRows(rows) { return [...rows].sort((a, b) => numericSortOrder(a) - numericSortOrder(b)); }
   const SECTION_KEYS = new Set(['best_sellers', 'promotions', 'special_offers']);
@@ -268,6 +281,7 @@ const liveConfig = await vm.runInNewContext(`(async () => {
   let homepageConfig = null;
   let configPromise = null;
   let homepagePreviewProducts = null;
+  let connectedDraftConfig = null;
   function numericSortOrder(row) { const value = Number(row?.sort_order); return Number.isFinite(value) ? value : 0; }
   function sortRows(rows) { return [...rows].sort((a, b) => numericSortOrder(a) - numericSortOrder(b)); }
   const SECTION_KEYS = new Set(['best_sellers', 'promotions', 'special_offers']);
@@ -301,6 +315,7 @@ const missingPreview = await vm.runInNewContext(`(async () => {
   let homepageConfig = null;
   let configPromise = null;
   let homepagePreviewProducts = null;
+  let connectedDraftConfig = null;
   function numericSortOrder(row) { const value = Number(row?.sort_order); return Number.isFinite(value) ? value : 0; }
   function sortRows(rows) { return [...rows].sort((a, b) => numericSortOrder(a) - numericSortOrder(b)); }
   const SECTION_KEYS = new Set(['best_sellers', 'promotions', 'special_offers']);
@@ -422,6 +437,7 @@ const renderActiveHomepage = vm.runInNewContext(`(() => {
 })()`, {
   homepageConfig: previewConfig,
   renderBannerArea() {}, renderFeaturedCategories() {}, renderEditorialSections() {}, renderHomepagePreviewNotice() {},
+  document: { body: { classList: { toggle(name, value) { assert.equal(name, 'sirevya-editorial-home'); assert.equal(value, true); } } } },
   node(id) { return activeNodes.get(id) || null; },
   window: { setSirevyaOfficialHomepageVisibility(value) { Object.assign(visibility, value); } }
 });
