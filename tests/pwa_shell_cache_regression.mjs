@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const source = await fs.readFile(path.join(root, 'sw.js'), 'utf8');
+
+assert.match(source, /const CACHE_NAME = 'sirevya-shell-v2';/,
+  'The service worker must bump its shell cache after the Sirevya PWA manifest rebrand');
+assert.match(source, /const CACHE_PREFIX = 'sirevya-shell-';/);
+assert.match(source, /'\/manifest\.webmanifest'/,
+  'The refreshed PWA manifest must be part of the versioned shell cache');
+assert.doesNotMatch(source, /'\/index\.html'|'\//'(?=\s*,)/,
+  'Storefront HTML must not be pinned in the offline shell cache');
+
+const listeners = new Map();
+const calls = { opened: [], added: [], deleted: [], fetched: [], matched: [], skipWaiting: 0, claimed: 0 };
+const cache = {
+  async addAll(urls) { calls.added.push([...urls]); },
+};
+const cachesMock = {
+  async open(name) { calls.opened.push(name); return cache; },
+  async keys() { return ['sirevya-shell-v1', 'sirevya-shell-v2', 'unrelated-cache']; },
+  async delete(name) { calls.deleted.push(name); return true; },
+  async match(request) { calls.matched.push(request.url); return new Response('cached shell'); },
+};
+const selfMock = {
+  location: { origin: 'https://sirevya.com.co' },
+  clients: { async claim() { calls.claimed += 1; } },
+  async skipWaiting() { calls.skipWaiting += 1; },
+  addEventListener(type, handler) { listeners.set(type, handler); },
+};
+const fetchMock = async request => {
+  calls.fetched.push(request.url);
+  return new Response('fresh network page', { status: 200 });
+};
+
+vm.runInNewContext(source, {
+  self: selfMock,
+  caches: cachesMock,
+  fetch: fetchMock,
+  URL,
+  Response,
+  Promise,
+});
+
+const install = listeners.get('install');
+assert.equal(typeof install, 'function', 'Service worker install handler must exist');
+let installPromise;
+install({ waitUntil(promise) { installPromise = promise; } });
+await installPromise;
+assert.deepEqual(calls.opened, ['sirevya-shell-v2']);
+assert.ok(calls.added[0].includes('/manifest.webmanifest'));
+assert.equal(calls.skipWaiting, 1);
+
+const activate = listeners.get('activate');
+let activatePromise;
+activate({ waitUntil(promise) { activatePromise = promise; } });
+await activatePromise;
+assert.deepEqual(calls.deleted, ['sirevya-shell-v1']);
+assert.equal(calls.claimed, 1);
+
+const handleFetch = listeners.get('fetch');
+let navigationResponse;
+handleFetch({
+  request: { method: 'GET', mode: 'navigate', url: 'https://sirevya.com.co/' },
+  respondWith(promise) { navigationResponse = promise; },
+});
+assert.equal((await navigationResponse).status, 200);
+assert.deepEqual(calls.fetched, ['https://sirevya.com.co/'],
+  'Storefront navigation must use the network so published HTML is immediately visible');
+
+let manifestResponse;
+handleFetch({
+  request: { method: 'GET', mode: 'cors', url: 'https://sirevya.com.co/manifest.webmanifest' },
+  respondWith(promise) { manifestResponse = promise; },
+});
+assert.equal(await (await manifestResponse).text(), 'cached shell');
+assert.ok(calls.matched.includes('https://sirevya.com.co/manifest.webmanifest'),
+  'The manifest can use the newly versioned shell cache');
+
+let checkoutIntercepted = false;
+handleFetch({
+  request: { method: 'GET', mode: 'navigate', url: 'https://sirevya.com.co/checkout' },
+  respondWith() { checkoutIntercepted = true; },
+});
+assert.equal(checkoutIntercepted, false,
+  'Unknown or payment navigation routes must not be intercepted by the shell worker');
+
+console.log('pwa_shell_cache_regression: PASS (cache version refresh, new manifest shell, stale cache cleanup, network-first storefront navigation, no checkout interception).');
