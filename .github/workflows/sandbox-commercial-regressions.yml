@@ -7,6 +7,7 @@ on:
       - fix/sandbox-wompi-reference-read-20261202
       - fix/webp-gallery-upload-20261203
       - integrate/sirevya-unified-closure-20261203
+      - sandbox/chatgpt-pwa-update-refresh-20261209
     paths:
       - '.github/workflows/sandbox-commercial-regressions.yml'
       - 'index.html'
