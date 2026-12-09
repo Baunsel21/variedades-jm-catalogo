@@ -34,8 +34,10 @@ const selfMock = {
   async skipWaiting() { calls.skipWaiting += 1; },
   addEventListener(type, handler) { listeners.set(type, handler); },
 };
+let failNetwork = false;
 const fetchMock = async request => {
   calls.fetched.push(request.url);
+  if (failNetwork) throw new Error('simulated offline network');
   return new Response('fresh network page', { status: 200 });
 };
 
@@ -114,5 +116,16 @@ handleFetch({
 });
 assert.equal(queryManifestIntercepted, false,
   'Versioned manifest requests with query parameters must use the network rather than stale shell cache');
+
+failNetwork = true;
+let offlineFallback;
+handleFetch({
+  request: { method: 'GET', mode: 'navigate', url: 'https://sirevya.com.co/' },
+  respondWith(promise) { offlineFallback = promise; },
+});
+assert.equal(await (await offlineFallback).text(), 'cached shell',
+  'When the storefront network request fails, the worker must fall back to the cached offline page');
+assert.ok(calls.matched.includes('/offline.html'),
+  'Offline navigation fallback must request the offline shell document');
 
 console.log('pwa_shell_cache_regression: PASS (cache version refresh, new manifest shell, stale cache cleanup, network-first storefront navigation, no checkout interception).');
