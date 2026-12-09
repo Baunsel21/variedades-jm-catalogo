@@ -4585,12 +4585,12 @@ return `<article class="card ${blocked?'inventoryUnavailable':''}" data-product-
  activateCatalogLazyImages();
  renderStorefrontComboCatalog();
  renderCart();
- if(typeof window.renderSirevyaOfficialHomepage==='function'){
-  window.renderSirevyaOfficialHomepage(productos.map(p=>({
-   id:String(p.id||''),name:elegantProductTitle(p.name),category:String(p.category||'').trim(),
-   price:money(p.sale_price),image:productImages(p)[0]||''
-  })).filter(p=>p.id&&p.name));
- }
+ const liveHomepageProducts=productos.map(p=>({
+  id:String(p.id||''),name:elegantProductTitle(p.name),category:String(p.category||'').trim(),
+  price:money(p.sale_price),image:productImages(p)[0]||''
+ })).filter(p=>p.id&&p.name);
+ if(typeof window.renderSirevyaOfficialHomepage==='function')window.renderSirevyaOfficialHomepage(liveHomepageProducts);
+ else window.__sirevyaHomepagePendingProducts=liveHomepageProducts;
  scheduleWaHelpCollisionCheck();
 }
 
