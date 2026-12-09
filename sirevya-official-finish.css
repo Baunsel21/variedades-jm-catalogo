@@ -724,3 +724,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .buy:hover, .addOrder:hover, .checkoutConfirm:hover, .cartSend:hover,
   #grid .card:hover .photo img { transform: none !important; }
 }
+
+
+/* Compact product information: name and price stay visually connected. */
+#grid .card .catalogCardTitle { margin: 0 !important; padding: 0 !important; }
+#grid .card .price { margin-top: 2px !important; }
