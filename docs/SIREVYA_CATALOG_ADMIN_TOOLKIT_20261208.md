@@ -193,3 +193,9 @@ El panel de salud incorpora el control **Exportar CSV**, que descarga las incide
 La serialización aplica comillas CSV, duplicación de comillas internas, CRLF y BOM UTF-8. Los valores que podrían interpretarse como fórmulas de hoja de cálculo (incluidos prefijos precedidos por espacios o controles) se neutralizan con apóstrofo. La descarga usa Blob y una URL temporal del navegador, que se revoca después; no hace llamadas de red, no consulta Supabase y no escribe datos.
 
 Se añadió `tests/admin_catalog_health_csv_export_regression.mjs` para comprobar BOM, encabezados incluso con catálogo vacío, CRLF, comillas/saltos de línea, neutralización de fórmulas, filtrado y contrato read-only. El control tiene estilos accesibles de foco/estado deshabilitado y un mensaje `aria-live` que confirma la generación o explica por qué no pudo descargarse.
+
+
+### Validación estricta de precios y stock del catálogo
+La auditoría ya no convierte implícitamente booleanos, arrays u objetos a números. Los precios y las cantidades se aceptan solo como enteros seguros o cadenas compuestas por dígitos; valores mal tipados quedan como precio inválido o stock desconocido. Esto evita interpretar `true` como COP 1 o como una unidad de inventario.
+
+Se añadieron regresiones para precios booleanos/array/object, stock booleano de producto y variante, y cadenas numéricas válidas. La vista distingue stock desconocido del stock real; no inventa cantidades.
