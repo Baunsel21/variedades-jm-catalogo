@@ -170,9 +170,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .variantAdminRow input:focus,
 .variantAdminRow select:focus { border-color: #b56c81 !important; }
 .variantCollisionWarning {
-  border-color: #e6c985 !important;
-  background: #fff9e9 !important;
-  color: #785a20 !important;
+  border-color: #e7c2cd !important;
+  background: #fff1f4 !important;
+  color: #7b1730 !important;
 }
 #productModal .modal {
   width: min(900px,100%) !important;
