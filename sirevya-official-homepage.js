@@ -148,8 +148,14 @@
     root.appendChild(grid);
   }
 
+  let lastCatalogSignature = '';
   window.renderSirevyaOfficialHomepage = function (products) {
     const normalized = Array.isArray(products) ? products : [];
+    const signature = JSON.stringify(normalized.map(function (item) {
+      return [String(item?.id || ''), String(item?.name || ''), String(item?.category || ''), String(item?.price || ''), String(item?.image || '')];
+    }));
+    if (signature === lastCatalogSignature) return;
+    lastCatalogSignature = signature;
     renderHero(normalized);
     renderCategories(normalized);
   };
