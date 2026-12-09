@@ -7,27 +7,22 @@ const homepage = readFileSync('sandbox/storefront-homepage.js', 'utf8');
 const adminEditor = readFileSync('storefront-homepage-admin.js', 'utf8');
 const experienceCss = readFileSync('sandbox/storefront-experience-finish.css', 'utf8');
 
-assert.doesNotMatch(productionHtml, /favoritesOnlyToggle|favoritesFilterButton|productFavoriteButton|data-favorite-id|toggleCatalogFavorite|toggleFavoriteFilter|catalogFavoritesOnly|favoriteProductIds|SIREVYA_CATALOG_FAVORITES_KEY|sirevya_catalog_favorites_v1/,
-  'Production does not expose or store the Sandbox personal favorites feature');
-assert.match(html, /class="productFavoriteButton"[^>]*data-favorite-id=[\s\S]*?toggleCatalogFavorite\(event,this\)/,
-  'the Sandbox catalog connects its heart to the personal favorites handler');
-assert.match(html, /id="favoritesOnlyToggle"[^>]*onclick="toggleFavoriteFilter\(\)"/,
-  'the Sandbox catalog retains its favorites-only filter');
-assert.match(homepage, /class="homepage-favorite-button"[^>]*data-favorite-id=[\s\S]*?toggleCatalogFavorite\(event,this\)/,
-  'Sandbox editorial product cards connect a shopper heart without changing editorial selection');
-assert.match(homepage, /const SECTION_KEYS = new Set\(\['best_sellers', 'promotions', 'favorites', 'special_offers'\]\)/,
-  'the administrator-configurable editorial Favorites key remains supported');
-assert.match(homepage, /section\.active === true && SECTION_KEYS\.has\(section\.key\)/,
-  'the editorial Favorites section remains opt-in');
-assert.match(homepage, /for \(const id of section\.product_ids\)/,
-  'editorial membership still comes only from administrator-selected products');
-assert.match(adminEditor, /const SECTION_KEYS = Object\.freeze\(\['best_sellers', 'promotions', 'favorites', 'special_offers'\]\)/,
-  'the private editor retains the Favorites section configuration');
-assert.doesNotMatch(experienceCss, /#homepage-section-favorites[^{}]*\{[^}]*display:\s*none/i,
-  'the customer-side presentation does not hide an explicitly configured editorial Favorites section');
-assert.match(html, /productPublicPriceMarkup\(p\)/,
-  'clean catalog cards continue to use the real public price helper');
-assert.match(html, /renderVariantOptions\(p\)/,
-  'catalog cards retain their existing variant selection controls');
+for (const [label, source] of [['Production', productionHtml], ['Sandbox', html], ['portada', homepage]]) {
+  assert.doesNotMatch(source, /favoritesOnlyToggle|favoritesFilterButton|productFavoriteButton|data-favorite-id|toggleCatalogFavorite|toggleFavoriteFilter|catalogFavoritesOnly|favoriteProductIds|SIREVYA_CATALOG_FAVORITES_KEY|sirevya_catalog_favorites_v1|homepage-favorite-button/i,
+    `${label} no debe incluir controles personales de favoritos.`);
+}
+assert.match(homepage, /const SECTION_KEYS = new Set\(\['best_sellers', 'promotions', 'special_offers'\]\)/,
+  'La portada solo permite las secciones comerciales aprobadas.');
+assert.doesNotMatch(homepage, /favorite|favorit/i, 'La portada no conserva la sección editorial eliminada.');
+assert.match(adminEditor, /const VISIBLE_SECTION_KEYS = Object\.freeze\(\['best_sellers', 'promotions', 'special_offers'\]\)/,
+  'El administrador ofrece únicamente las tres secciones vigentes.');
+assert.match(adminEditor, /active: row\.key !== 'favorites' && row\.active === true/,
+  'La clave RPC heredada se fuerza a inactiva.');
+assert.match(adminEditor, /VISIBLE_SECTION_KEYS\.includes\(row\.key\)/,
+  'Los editores y las vistas previas filtran la clave deshabilitada.');
+assert.doesNotMatch(experienceCss, /productFavoriteButton|homepage-favorite-button/,
+  'Los estilos de la portada no conservan controles de favoritos.');
+assert.match(html, /productPublicPriceMarkup\(p\)/, 'El precio real del catálogo permanece.');
+assert.match(html, /renderVariantOptions\(p\)/, 'Las variantes permanecen disponibles.');
 
-console.log('PASS storefront_favorites_filter_visibility_regression: Sandbox personal favorites and administrator-configured editorial Favorites remain separate; Production has no personal-favorites controls.');
+console.log('PASS storefront_favorites_filter_visibility_regression: no hay corazones, filtros ni sección Favoritos en catálogo, portada o administrador.');
