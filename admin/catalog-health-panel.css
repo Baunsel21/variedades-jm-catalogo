@@ -159,6 +159,12 @@
   color: #2b2830;
   font-size: 12px;
 }
+.sirevya-catalog-health-row-detail {
+  color: #756a70 !important;
+  font-size: 10px !important;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
 .sirevya-catalog-health-row-copy small {
   color: #756a70;
   font-size: 10px;
