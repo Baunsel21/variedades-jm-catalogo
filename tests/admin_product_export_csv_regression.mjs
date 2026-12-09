@@ -26,6 +26,9 @@ function extractFunction(name) {
   assert.fail(`unclosed function ${name}`);
 }
 
+const safeCSVCellSource = html.match(/function safeCSVCell\(value\)\{[\s\S]*?\n\}/)?.[0];
+assert.ok(safeCSVCellSource, 'the real safeCSVCell implementation must be extractable');
+
 function makeExportContext({ missingGallery = false, authorized = true } = {}) {
   const downloads = [];
   const messages = [];
@@ -58,17 +61,12 @@ function makeExportContext({ missingGallery = false, authorized = true } = {}) {
     parseVariants(value) { return value; },
     publicWorkerImage(value) { return value ? (String(value).startsWith('https://') ? String(value) : `https://cdn.example/${value}`) : ''; },
     availableQuantity(value) { return Math.max(0, Number(value?.availableQuantity ?? value?.quantity) || 0); },
-    safeCSVCell(value) {
-      const numeric = typeof value === 'number' && Number.isFinite(value);
-      let text = String(value ?? '');
-      if (!numeric && /^[\s\uFEFF]*[=+\-@]/.test(text)) text = "'" + text;
-      return '"' + text.replace(/"/g, '""') + '"';
-    },
     downloadFile(...args) { downloads.push(args); },
     toast(message) { messages.push(message); },
     console: { error() {} },
   });
   vm.runInContext([
+    safeCSVCellSource,
     extractFunction('productPublicationStateForCSV'),
     extractFunction('loadProductGalleryImagesForCSV'),
     extractFunction('exportCSV'),
@@ -88,6 +86,10 @@ for (const field of ['Código / referencia (SKU)', 'Cantidad física', 'Disponib
 assert.ok(output.includes('"REF-001"'));
 assert.ok(output.includes('"Vestido; Ñandú"'), 'Conserva acentos y delimitadores dentro de celdas.');
 assert.ok(output.includes('"=1+1"') === false && output.includes("'=1+1"), 'Neutraliza fórmulas en descripciones.');
+assert.equal(success.context.safeCSVCell('=1+1'), '"\'=1+1"', 'the real helper must prefix formula-leading text with an apostrophe');
+assert.equal(success.context.safeCSVCell('\uFEFF@SUM(A1:A2)'), '"\'\uFEFF@SUM(A1:A2)"', 'the real helper must also neutralize BOM-prefixed formulas');
+assert.equal(success.context.safeCSVCell(-2), '"-2"', 'negative numeric values must remain numeric cells');
+assert.equal(success.context.safeCSVCell('Rosa "Clásica"'), '"Rosa ""Clásica"""', 'quotes must remain escaped inside CSV cells');
 for (const url of ['main.webp', 'local-extra.webp', 'gallery.webp', 'variant.webp']) assert.ok(output.includes(`https://cdn.example/${url}`), `Incluye ${url}`);
 assert.ok(output.includes('Publicado'));
 

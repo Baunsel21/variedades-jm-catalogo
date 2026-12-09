@@ -38,6 +38,7 @@ on:
       - 'sirevya-official-homepage.js'
       - 'tests/admin_product_gallery_webp_regression.mjs'
       - 'tests/admin_product_image_removal_regression.mjs'
+      - 'tests/admin_product_export_csv_regression.mjs'
       - 'tests/official_sirevya_finish_regression.mjs'
       - 'tests/storefront_no_product_favorites_regression.mjs'
       - 'tests/sandbox_browser_storage_namespace_regression.mjs'
@@ -152,6 +153,7 @@ on:
       - 'sirevya-official-homepage.js'
       - 'tests/admin_product_gallery_webp_regression.mjs'
       - 'tests/admin_product_image_removal_regression.mjs'
+      - 'tests/admin_product_export_csv_regression.mjs'
       - 'tests/official_sirevya_finish_regression.mjs'
       - 'tests/storefront_no_product_favorites_regression.mjs'
       - 'tests/sandbox_browser_storage_namespace_regression.mjs'
@@ -331,6 +333,7 @@ jobs:
           node tests/official_sirevya_finish_regression.mjs
           node tests/admin_product_gallery_webp_regression.mjs
           node tests/admin_product_image_removal_regression.mjs
+          node tests/admin_product_export_csv_regression.mjs
           node tests/sandbox_browser_storage_namespace_regression.mjs
       - name: Private Sandbox admin build and isolation
         run: |
