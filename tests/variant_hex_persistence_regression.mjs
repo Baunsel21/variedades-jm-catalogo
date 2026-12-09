@@ -325,8 +325,10 @@ const legacyAddCollision = runAdminUi('addAdminProductColor', {
 });
 assert.equal(legacyAddCollision.fields.pColores.value, '', 'El remapeo legacy que chocaría no agrega ni renombra colores.');
 assert.equal(legacyAddCollision.context.variantMemory.length, 2);
-assert.deepEqual(JSON.parse(JSON.stringify(legacyAddCollision.context.variantMemory.map(v => [v.color, v.size, v.stock, v.image_path]))), [
-  ['', 'M', 4, legacyPhoto], ['Azul petróleo', 'M', 3, 'products/synthetic/blue-m.jpg'],
+const legacyAddCollisionRows = JSON.parse(JSON.stringify(legacyAddCollision.context.variantMemory.map(v => [v.color, v.size, v.stock, v.image_path, v.color_hex || ''])));
+legacyAddCollisionRows.sort((left, right) => String(left[0]).localeCompare(String(right[0]), 'es') || String(left[1]).localeCompare(String(right[1]), 'es'));
+assert.deepEqual(legacyAddCollisionRows, [
+  ['', 'M', 4, legacyPhoto, ''], ['Azul petróleo', 'M', 3, 'products/synthetic/blue-m.jpg', '#778899'],
 ]);
 assert.ok(legacyAddCollision.alerts.some(message => message.includes('combinación color/talla duplicada')));
 
