@@ -93,6 +93,18 @@ def run(browser, base_url, width, height):
     assert "NaN" not in page.locator("#checkoutModal").inner_text()
     page.locator("#checkoutModal .checkoutClose").click()
     expect(page.locator("#checkoutModal")).not_to_have_class(re.compile(r"\bopen\b"))
+    page.locator("#productDetailModal .detailHeaderBrand").click()
+    page.get_by_role("button", name="Abrir menú", exact=True).click()
+    page.locator('[data-mobile-category="PRUEBA VARIANTES"]').click()
+    page.locator("#catalogFilterToggle").click()
+    expect(page.locator("#filterPanel")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#filterPanel")).to_be_hidden()
+    expect(page.locator("#catalogFilterToggle")).to_be_focused()
+    page.locator("#catalogFilterToggle").click()
+    page.locator("#count").click()
+    expect(page.locator("#filterPanel")).to_be_hidden()
+    expect(page.locator("#catalogFilterToggle")).to_have_attribute("aria-expanded", "false")
     assert not errors, errors
     assert not [x for x in blocked if x["method"] not in ("GET", "HEAD")], blocked
     context.close()
