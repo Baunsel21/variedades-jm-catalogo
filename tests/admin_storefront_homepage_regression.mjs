@@ -143,6 +143,7 @@ const saveSlideInterval = vm.runInNewContext(`(${extractFunction(editor, 'saveSl
 const sectionKeys = ['best_sellers', 'promotions', 'favorites', 'special_offers'];
 const normalizeContext = {
   SECTION_KEYS: sectionKeys,
+  VISIBLE_SECTION_KEYS: ['best_sellers', 'promotions', 'special_offers'],
   LINK_TYPES: ['none', 'catalog', 'product', 'category', 'section', 'url'],
   SLIDE_INTERVAL_OPTIONS: intervalOptions,
   unwrapRpcData: value => value,
@@ -178,9 +179,10 @@ const buildPayload = vm.runInNewContext(`(${extractFunction(editor, 'buildPayloa
   state: payloadState,
   LINK_TYPES: ['none', 'catalog', 'product', 'category', 'section', 'url'],
   SECTION_KEYS: sectionKeys,
+  VISIBLE_SECTION_KEYS: ['best_sellers', 'promotions', 'special_offers'],
   productos: homepageProducts,
   isNonCommercialHomepageProductId,
-  SECTION_LABELS: Object.fromEntries(sectionKeys.map(key => [key, key])),
+  SECTION_LABELS: { best_sellers: 'Más vendidos', promotions: 'Promociones', special_offers: 'Ofertas especiales' },
   isUuid: value => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(String(value || '')),
   isCategoryId,
   safeHttpsUrl,
@@ -337,7 +339,7 @@ const tiedOrderConfig = {
 };
 const normalizedOrder = normalizeConfig(tiedOrderConfig);
 assert.deepEqual(JSON.parse(JSON.stringify(normalizedOrder.sections.map(({ key, sort_order }) => [key, sort_order]))), [
-  ['favorites', 0], ['best_sellers', 1], ['promotions', 2], ['special_offers', 3]
+  ['promotions', 0], ['best_sellers', 1], ['special_offers', 2], ['favorites', 3]
 ], 'order must be loaded deterministically and normalized to unique contiguous slots');
 assert.equal(normalizedOrder.banners[0].media_type, 'video');
 assert.equal(normalizedOrder.banners[0].video_url, 'https://media.example.test/hero.mp4');
@@ -351,12 +353,12 @@ const reorder = vm.runInNewContext(`(${extractFunction(editor, 'reorder')})`, {
 });
 reorder('sections', 1, 1);
 assert.deepEqual(JSON.parse(JSON.stringify(moveState.data.sections.map(({ key, sort_order }) => [key, sort_order]))), [
-  ['favorites', 0], ['promotions', 1], ['best_sellers', 2], ['special_offers', 3]
+  ['promotions', 0], ['special_offers', 1], ['best_sellers', 2], ['favorites', 3]
 ], 'the arrow control must persist a contiguous order after moving a section');
 assert.equal(moveDirty, 1, 'moving a section must mark the editor dirty');
 const reorderedPayload = buildPayloadFor({ ...validHomepagePayload, sections: moveState.data.sections });
 assert.deepEqual(normalizeConfig(reorderedPayload).sections.map(({ key }) => key), [
-  'favorites', 'promotions', 'best_sellers', 'special_offers'
+  'promotions', 'special_offers', 'best_sellers', 'favorites'
 ], 'the saved payload must render the persisted order immediately instead of snapping back to canonical key order');
 assert.match(editor, /state\.data = persistedConfig/,
   'successful save must render the configuration read back from authenticated Supabase persistence');
@@ -441,10 +443,13 @@ assert.match(editor, /adminAuthOperationStillCurrent\(userId, authEpoch\)/);
 assert.doesNotMatch(editor, /cloudflare|\bR2\b|storage\.remove\s*\(|FOR\s+DELETE\s+TO\s+authenticated/i);
 assert.doesNotMatch(editor, /\b(?:sb_secret_[a-z0-9_]+|service_role["'=: ]+[a-z0-9._-]{8,})/i);
 
-// The four independent catalog sections and their manual product controls are present.
-for (const key of ['best_sellers', 'promotions', 'favorites', 'special_offers']) {
+// Three customer-visible sections remain editable; the legacy Favorites key is internal and disabled.
+for (const key of ['best_sellers', 'promotions', 'special_offers']) {
   assert.ok(editor.includes(`'${key}'`), `Missing independently editable section ${key}`);
 }
+assert.match(editor, /active: key !== 'favorites' && row\.active === true/);
+assert.match(editor, /VISIBLE_SECTION_KEYS\.includes\(row\.key\)/);
+assert.doesNotMatch(editor, /favorites:\s*['"]Favoritos['"]/);
 assert.match(editor, /section-add-product/);
 assert.match(editor, /move-product/);
 assert.match(editor, /remove-product/);
