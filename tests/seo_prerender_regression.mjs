@@ -32,6 +32,12 @@ assert.equal(categoryPath('Body & sets'), '/categorias/body-y-sets/');
 assert.throws(() => categoryPath('   '), /categoría vacía/);
 assert.throws(() => categoryPath('🔥'), /slug público válido/);
 
+const invalidCategoryProductPage = renderProductPage({ ...fixture[0], category: '🔥' });
+assert.match(invalidCategoryProductPage, /<p class="category">🔥<\/p>/,
+  'A product with a non-URL category label must still get a valid product page');
+assert.doesNotMatch(invalidCategoryProductPage, /href="\/categorias\//,
+  'An invalid category label must not create a broken category link');
+
 const categoryPage = renderCategoryPage('Prueba sintética', fixture);
 assert.match(categoryPage, /<title>Prueba sintética \| Moda femenina en Sirevya<\/title>/);
 assert.match(categoryPage, /rel="canonical" href="https:\/\/sirevya\.com\.co\/categorias\/prueba-sintetica\/"/);
@@ -186,6 +192,20 @@ assert.equal(built.sitemapUrlCount, 7);
 assert.equal(await fs.readFile(path.join(output, `productos/${firstId}/index.html`), 'utf8'), rendered);
 const builtCategoryPath = path.join(output, 'categorias', 'prueba-sintetica', 'index.html');
 assert.equal(await fs.readFile(builtCategoryPath, 'utf8'), categoryPage);
+
+const emojiOutput = path.join(tempRoot, 'emoji-category-output');
+const emojiBuilt = await buildSite({
+  root,
+  outDir: emojiOutput,
+  products: [{ ...fixture[0], category: '🔥' }],
+});
+assert.equal(emojiBuilt.productCount, 1);
+assert.equal(emojiBuilt.categoryCount, 0);
+assert.equal(emojiBuilt.skippedCategoryCount, 1);
+assert.ok(await fs.stat(path.join(emojiOutput, 'productos', firstId, 'index.html')));
+const emojiSitemap = await fs.readFile(path.join(emojiOutput, 'sitemap.xml'), 'utf8');
+assert.doesNotMatch(emojiSitemap, /\/categorias\//,
+  'A category label without a safe slug must not create a broken category route');
 assert.equal(await fs.readFile(path.join(output, 'robots.txt'), 'utf8'), await fs.readFile(path.join(root, 'robots.txt'), 'utf8'));
 assert.equal(await fs.readFile(path.join(output, 'CNAME'), 'utf8'), await fs.readFile(path.join(root, 'CNAME'), 'utf8'));
 assert.equal(await fs.readFile(path.join(output, 'sandbox/index.html'), 'utf8'), await fs.readFile(path.join(root, 'sandbox/index.html'), 'utf8'));
@@ -250,4 +270,4 @@ try {
   await fs.rm(tempRoot, { recursive: true, force: true });
 }
 
-console.log('seo_prerender_regression: PASS (HTML individual and category landing, canonical/meta/JSON-LD/robots/sitemap, RPC pagination, sanitized fields, stable legacy query and local HTTP navigation).');
+console.log('seo_prerender_regression: PASS (HTML individual and category landing, malformed category fallback, canonical/meta/JSON-LD/robots/sitemap, RPC pagination, sanitized fields, stable legacy query and local HTTP navigation).');
