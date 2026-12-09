@@ -729,8 +729,10 @@ La persistencia CRUD autenticada de Sandbox, las cargas R2 desde Android, PSE ba
 
 **PASS local:** `node tests/cart_restore_reconciliation_regression.mjs`, `node --check tests/cart_restore_reconciliation_regression.mjs`, `git diff --check` y parseo PyYAML de los dos workflows modificados. La regresión invoca las funciones reales extraídas del HTML mediante VM y usa stubs para DOM y persistencia; verifica `max=0`, conservación de referencias, retiro, estado disabled de `+` con `−` activo, tope positivo, incremento normal y ausencia de escritura/render/toast de éxito cuando no hay cambio. No es una prueba E2E de navegador.
 
-**PASS CI:** El workflow [48316015970](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48316015970) terminó SUCCESS sobre `ff9b74700727a478d350ac5797538123de9c3e54`. El log confirma que `Cart restore reconciliation and quantity controls` pasó; también pasaron `wompi-scratch` y `telegram-scratch`.
+**PASS CI:** El workflow [48316015970](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48316015970) terminó SUCCESS sobre el commit de código `ff9b74700727a478d350ac5797538123de9c3e54`. Después, [48316334660](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48316334660) terminó SUCCESS sobre `6bf601984bac94494556a0af71a7fa60d4c8d0b5`; su log confirma el paso de carrito y los jobs `wompi-scratch` y `telegram-scratch` en verde.
 
-**PASS PR:** El SHA `ff9b74700727a478d350ac5797538123de9c3e54` es el head remoto de #187, que sigue OPEN, Draft y mergeable, con tres checks exitosos. El test se añadió al workflow activo `sandbox-regressions.yml`; el workflow de portada no tenía un filtro de base que incluyera esta PR.
+**PASS PR:** En la consulta simultánea al run `48316334660`, #187 estaba OPEN, Draft y mergeable, con tres checks exitosos sobre el head `6bf601984bac94494556a0af71a7fa60d4c8d0b5`. El test se añadió al workflow activo `sandbox-regressions.yml`; el workflow de portada no tenía un filtro de base que incluyera esta PR.
+
+**COMMITS:** `3ce9f78`, `bd9f4ff`, `33304c7`, `478ecfe` y `ff9b747` registran código, regresiones y workflow como avances incrementales. `b3eda16` y `6bf6019` actualizan el informe; todos se enviaron como fast-forward a la misma rama.
 
 **PENDIENTE:** No se probó el carrito en navegador con catálogo comercial ni se ejecutó checkout/pago real. No se reconstruyó `dist/`, no se alteraron datos remotos o Producción, y no se desplegó. `dist/` y `PR177-private-sandbox-editor-review.md` siguen fuera de seguimiento y sin cambios.
