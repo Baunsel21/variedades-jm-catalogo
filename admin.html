@@ -2389,7 +2389,11 @@ function loadAdminBrandForUser(user){
  const cachedName=localStorage.getItem(adminBrandCacheKey(userId,'name'))||'';
  const cachedIcon=localStorage.getItem(adminBrandCacheKey(userId,'icon'))||'';
  const cachedIconPath=localStorage.getItem(adminBrandCacheKey(userId,'icon_path'))||'';
- brandName=owns('jm_brand_name')?(String(metadata.jm_brand_name||'').trim()||'Sirevya'):(String(cachedName).trim()||'Sirevya');
+ const normalizeAdminBrandName=value=>{
+  const normalized=String(value||'').trim();
+  return !normalized||normalized==='Variedades JM'?'Sirevya':normalized;
+ };
+ brandName=owns('jm_brand_name')?normalizeAdminBrandName(metadata.jm_brand_name):normalizeAdminBrandName(cachedName);
  if(owns('jm_brand_icon_path')){
   brandIconPath=String(metadata.jm_brand_icon_path||'').trim();
   brandIcon=brandIconPath?publicWorkerImage(brandIconPath):'';
