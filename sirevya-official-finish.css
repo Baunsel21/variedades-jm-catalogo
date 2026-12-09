@@ -1788,3 +1788,17 @@ html body .checkoutConfirm { min-height:48px!important; }
 }
 .waHelpFloat .waHelpIcon:before { display:none!important; content:none!important; }
 .waHelpFloat .waHelpLabel b { color:#168b52!important; }
+
+/* VARIANT SELECTION — replace inherited gold/brown selection halos with ruby/blush. */
+#grid .card .colorDot.active,
+html body #productDetailModal .detailVariants .colorDot.active {
+  outline:2px solid var(--sirevya-ruby)!important;
+  outline-offset:3px!important;
+  box-shadow:0 0 0 5px var(--sirevya-blush)!important;
+}
+html body #productDetailModal .detailVariants .sizeOption.active,
+html body #productDetailModal .detailVariants .sizeOption.selected {
+  outline:2px solid var(--sirevya-ruby)!important;
+  outline-offset:2px!important;
+  box-shadow:0 0 0 5px var(--sirevya-blush)!important;
+}
