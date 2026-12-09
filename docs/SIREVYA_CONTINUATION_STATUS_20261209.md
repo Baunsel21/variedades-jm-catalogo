@@ -893,8 +893,10 @@ No se generaron capturas nuevas porque el cambio afecta la elegibilidad de ident
 
 **PASS local:** Las 19 regresiones terminaron correctamente tras corregir el selector. También pasaron `node --check tests/storefront_support_card_copy_regression.mjs`, el parseo del YAML, la comprobación de ambos globs y de los 19 comandos del job, y `git diff --check`.
 
-**PASS CI previo:** El run [48341975864](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48341975864), sobre `51bf2c591d3e14f6b3e68a1d39f7d73a6156fad1`, pasó `regressions`, `wompi-scratch` y `telegram-scratch`; incluyó la guía de ciudad. La nueva suite de 19 pruebas requiere el siguiente SHA para CI.
+**PASS CI previo:** El run [48341975864](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48341975864), sobre `51bf2c591d3e14f6b3e68a1d39f7d73a6156fad1`, pasó `regressions`, `wompi-scratch` y `telegram-scratch`; incluyó la guía de ciudad. La suite nueva y la guía de ciudad quedaron verificadas en el run 48342843348, detallado abajo.
 
 **Límite de evidencia:** Son regresiones Node/VM y comprobaciones estáticas de contratos; no son Playwright/E2E. No verifican atención real, tarifas live, checkout o persistencia. No se enviaron mensajes ni se hicieron pagos o llamadas remotas.
 
-**PENDIENTE CI:** El ajuste de matcher y la suite agrupada están locales; se verificará el workflow después del push fast-forward.
+**PASS CI:** El run [48342843348](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48342843348), sobre `2d273d6cbc651a30970e0fe6dab91bbf5935365f`, terminó SUCCESS. Pasaron `regressions` con la guía de ciudad y las 19 regresiones, además de `wompi-scratch` y `telegram-scratch`.
+
+**PASS PR:** La consulta posterior confirma #187 OPEN, Draft y CLEAN con `2d273d6` como head. No hubo merge ni deploy.
