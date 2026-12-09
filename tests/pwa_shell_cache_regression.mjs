@@ -82,7 +82,7 @@ assert.equal(typeof install, 'function', 'Service worker install handler must ex
 let installPromise;
 install({ waitUntil(promise) { installPromise = promise; } });
 await installPromise;
-assert.deepEqual(calls.opened, ['sirevya-shell-v2']);
+assert.deepEqual(calls.opened, ['sirevya-shell-v3']);
 assert.ok(calls.added[0].includes('/manifest.webmanifest'));
 assert.ok(calls.added[0].includes('/assets/sirevya-home-hero.webp'));
 assert.equal(calls.skipWaiting, 1);
