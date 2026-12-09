@@ -12,6 +12,7 @@ on:
       - sandbox/chatgpt-r2-cleanup-retry-queue-20261209
       - sandbox/chatgpt-product-edit-conflict-guard-20261209
       - sandbox/chatgpt-public-catalog-unica-alias-20261209
+      - sandbox/chatgpt-pos-sale-idempotency-20261209
     paths:
       - '.github/workflows/sandbox-commercial-regressions.yml'
       - 'index.html'
@@ -31,6 +32,8 @@ on:
       - 'scripts/private_sandbox_admin_product_cost_confirmation_patch.mjs'
       - 'scripts/private_sandbox_admin_r2_delete_response_guard_patch.mjs'
       - 'tests/admin_r2_delete_response_guard_regression.mjs'
+      - 'scripts/private_sandbox_admin_pos_sale_idempotency_patch.mjs'
+      - 'tests/admin_pos_sale_idempotency_regression.mjs'
       - 'tests/admin_product_cost_profile_confirmation_regression.mjs'
       - 'tests/private_sandbox_admin_integration_regression.mjs'
       - 'tests/private_sandbox_admin_variant_safety_regression.mjs'
@@ -203,6 +206,7 @@ jobs:
           node tests/private_sandbox_admin_integration_regression.mjs
           SIREVYA_VARIANT_ADMIN_PATH=dist/private-sandbox-admin/admin.html node tests/variant_hex_persistence_regression.mjs
           node tests/private_sandbox_admin_variant_safety_regression.mjs
+          node tests/admin_pos_sale_idempotency_regression.mjs
           node tests/admin_product_edit_conflict_regression.mjs
           node tests/admin_product_cost_profile_confirmation_regression.mjs
       - name: Build isolated Sandbox Preview assets for artifact-dependent regressions
