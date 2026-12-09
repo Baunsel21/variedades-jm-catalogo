@@ -17,7 +17,7 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-9"/,
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-10"/,
   'Official storefront must load the finishing stylesheet');
 assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261209-1" defer/,
   'Official storefront must load the live homepage renderer');
@@ -169,5 +169,12 @@ assert.doesNotMatch(detailFinish, /#403b4a|#74658f|#9180b0|#8e6bb2|#d846a8|#302d
   'Final product, combo and cart actions must not reintroduce purple/lavender styling.');
 assert.doesNotMatch(detailFinish, /#fffaf3|#eadfd3|#f2eee9|#665a51|#94645f|#fffdf8|#f9f0e8/i,
   'Final product detail and combo surfaces must not reintroduce cream/beige/brown styling.');
+
+
+assert.ok(
+  storefrontCss.includes('html body:not(.sirevya-category-view) main#inicio>.benefits {') &&
+  storefrontCss.includes('display:none!important'),
+  'The Home benefits strip must stay hidden even against the legacy high-specificity main#inicio rule'
+);
 
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
