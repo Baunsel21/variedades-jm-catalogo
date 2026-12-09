@@ -37,6 +37,18 @@ const multilineCsv = api.buildIssuesCsv({
 assert.ok(multilineCsv.includes('"Body ""Noche""\nEdición"'),
   'raw multiline CSV values preserve newlines inside correctly quoted fields');
 assert.ok(allCsv.includes('"Precio por revisar"'), 'the export includes the issue label');
+const variantCsv = api.buildIssuesCsv({
+  issues: [{
+    productName: 'Corset con variantes',
+    productCode: 'VAR-01',
+    label: 'Color de variante con HEX inválido',
+    detail: 'Azul petróleo / M · HEX: rgb(20,30,40)',
+    code: 'invalid_variant_hex',
+    severity: 'error'
+  }]
+});
+assert.ok(variantCsv.includes('"Azul petróleo / M · HEX: rgb(20,30,40)"'),
+  'CSV export includes the actionable variant color, size and invalid HEX detail');
 assert.ok(!allCsv.includes('"Producto sin nombre"'), 'valid names are not replaced in the export');
 
 const filtered = api.buildIssuesCsv(report, 'invalid_price');
@@ -44,7 +56,7 @@ assert.ok(filtered.includes('"Precio por revisar"'), 'selected issue filter is r
 assert.ok(!filtered.includes('"Body ""Noche""'), 'rows outside the selected filter are excluded');
 const emptyCsv = api.buildIssuesCsv({ issues: [] });
 assert.equal(emptyCsv.charCodeAt(0), 0xfeff, 'an empty report keeps the UTF-8 BOM');
-assert.ok(emptyCsv.includes('"Producto","Referencia / SKU","Incidencia","Código","Severidad"'),
+assert.ok(emptyCsv.includes('"Producto","Referencia / SKU","Incidencia","Detalle","Código","Severidad"'),
   'an empty report still returns the CSV header');
 assert.ok(emptyCsv.endsWith('\r\n'), 'an empty report still ends with a CSV row separator');
 
