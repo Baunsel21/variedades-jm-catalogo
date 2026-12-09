@@ -53,7 +53,7 @@
     const candidates = products.filter(function (item) {
       return item && item.id && item.name && item.image;
     }).slice(0, 3);
-    if (!candidates.length) {
+    if (!candidates.length || suppressHero) {
       root.hidden = true;
       return;
     }
@@ -118,7 +118,7 @@
       const rightOrder = orderMap.has(rightKey) ? orderMap.get(rightKey) : Number.MAX_SAFE_INTEGER;
       return leftOrder - rightOrder || left.name.localeCompare(right.name, 'es-CO', { sensitivity: 'base' });
     }).slice(0, 8);
-    if (!entries.length) {
+    if (!entries.length || suppressCategories) {
       root.hidden = true;
       return;
     }
@@ -158,11 +158,17 @@
   }
 
   let lastCatalogSignature = '';
+  let lastProducts = [];
+  let lastCategoryOrder = [];
+  let suppressHero = false;
+  let suppressCategories = false;
   window.renderSirevyaOfficialHomepage = function (products) {
     const normalized = Array.isArray(products) ? products : [];
     const configuredOrder = Array.isArray(window.__sirevyaHomepageCategoryOrder)
       ? window.__sirevyaHomepageCategoryOrder.map(name => String(name || ''))
       : [];
+    lastProducts = normalized;
+    lastCategoryOrder = configuredOrder;
     const signature = JSON.stringify({
       products: normalized.map(function (item) {
         return [String(item?.id || ''), String(item?.name || ''), String(item?.category || ''), String(item?.price || ''), String(item?.image || '')];
@@ -173,6 +179,16 @@
     lastCatalogSignature = signature;
     renderHero(normalized);
     renderCategories(normalized, configuredOrder);
+  };
+
+  window.setSirevyaOfficialHomepageVisibility = function (visibility = {}) {
+    const nextHero = visibility.hero === true;
+    const nextCategories = visibility.categories === true;
+    if (nextHero === suppressHero && nextCategories === suppressCategories) return;
+    suppressHero = nextHero;
+    suppressCategories = nextCategories;
+    renderHero(lastProducts);
+    renderCategories(lastProducts, lastCategoryOrder);
   };
 
   if (Array.isArray(window.__sirevyaHomepagePendingProducts)) {

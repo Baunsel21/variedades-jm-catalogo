@@ -1426,7 +1426,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 .detailHeaderWordmark{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-width:0!important;text-align:center!important;color:#28231f!important;line-height:1!important}
 .detailHeaderWordmark strong{font-family:Georgia,'Times New Roman',serif!important;font-weight:500!important;font-size:clamp(28px,4vw,40px)!important;letter-spacing:-.03em!important}
 .detailHeaderWordmark small{font-size:8px!important;letter-spacing:1.15px!important;text-transform:uppercase!important;color:#756c62!important;white-space:nowrap!important}
-/* Favoritos de catálogo: estado local del navegador, separado del carrito y de la cuenta. */
+/* Barra de catálogo y controles comerciales. */
 .marketplaceToolbar{display:none!important}
 .catalogCountLine{display:flex!important;justify-content:space-between!important;align-items:center!important;min-height:32px!important;margin:0 12px 5px!important;padding:0 2px!important;background:transparent!important}
 .catalogCountLine .count{display:block!important;margin:0!important;padding:3px 0!important;color:#8b8178!important;font-size:11px!important;text-align:right!important}
@@ -3053,7 +3053,14 @@ function activateFirstCatalogImage(){
  img.setAttribute('loading','eager');img.setAttribute('fetchpriority','high');img.src=src;img.removeAttribute('data-src');return true;
 }
 
+let catalogLazyImageObserver=null;
 function activateCatalogLazyImages(){
+ // render() replaces #grid contents; release the previous observer so detached
+ // card images are not retained while repeated searches/filters create new cards.
+ if(catalogLazyImageObserver){
+   catalogLazyImageObserver.disconnect();
+   catalogLazyImageObserver=null;
+ }
  const imgs=document.querySelectorAll('#grid img[data-src]');
  if(!imgs.length)return;
  if(!('IntersectionObserver' in window)){
@@ -3061,14 +3068,22 @@ function activateCatalogLazyImages(){
    return;
  }
  const observer=new IntersectionObserver((entries,obs)=>{
+   if(catalogLazyImageObserver!==obs)return;
    entries.forEach(entry=>{
      if(!entry.isIntersecting)return;
      const img=entry.target;
      const src=img.dataset.src;
      if(src){img.src=src;img.removeAttribute('data-src')}
      obs.unobserve(img);
+     remainingCatalogLazyImages-=1;
    });
+   if(remainingCatalogLazyImages<=0){
+     obs.disconnect();
+     if(catalogLazyImageObserver===obs)catalogLazyImageObserver=null;
+   }
  },{rootMargin:'160px 0px',threshold:0.01});
+ let remainingCatalogLazyImages=imgs.length;
+ catalogLazyImageObserver=observer;
  imgs.forEach(img=>observer.observe(img));
 }
 
@@ -3689,11 +3704,18 @@ function setStorefrontComboAvailability(state){
  const message=storefrontComboAvailabilityMessage(storefrontProductCombosState);
  status.hidden=!message;status.textContent=message;
 }
+const SIREVYA_BROWSER_STORAGE_NAMESPACE = (() => {
+  const marker = document.querySelector('meta[name="sirevya-environment"]')?.content;
+  const pathname = String(window.location?.pathname || '');
+  return marker === 'sandbox' || /^\/sandbox(?:\/|$)/i.test(pathname) ? 'sandbox:' : '';
+})();
+const SIREVYA_MARKETING_SESSION_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_marketing_session_key`;
+
 function getStorefrontMarketingSessionKey(){
  if(storefrontMarketingSessionKey)return storefrontMarketingSessionKey;
  try{
-  let key=sessionStorage.getItem('sirevya_marketing_session_key');
-  if(!key){key=(crypto?.randomUUID?.()||([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^Math.random()*16>>c/4).toString(16)));sessionStorage.setItem('sirevya_marketing_session_key',key)}
+  let key=sessionStorage.getItem(SIREVYA_MARKETING_SESSION_KEY);
+  if(!key){key=(crypto?.randomUUID?.()||([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^Math.random()*16>>c/4).toString(16)));sessionStorage.setItem(SIREVYA_MARKETING_SESSION_KEY,key)}
   storefrontMarketingSessionKey=key;
  }catch{storefrontMarketingSessionKey='00000000-0000-4000-8000-'+Math.random().toString(16).slice(2).padEnd(12,'0').slice(0,12)}
  return storefrontMarketingSessionKey;
@@ -6695,13 +6717,13 @@ window.addEventListener('pageshow',()=>{if(catalogInitialLoadComplete&&document.
 
 
 // === Promoción de temporada configurable desde el administrador ===
-const SIREVYA_PROMO_SESSION_KEY='sirevya_seasonal_promo_shown_v2';
+const SIREVYA_PROMO_SESSION_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_seasonal_promo_shown_v2`;
 function seasonalPromoSessionKey(config){const version=String(config?.updated_at||'legacy');return `${SIREVYA_PROMO_SESSION_KEY}:${version}`}
 const SIREVYA_PROMO_PRESETS={
  halloween:{background_color:'#21132f',accent_color:'#ff914d',particles:['🕸️','🎃','🕷️','✦','🦇'],eyebrow:'TEMPORADA DE HALLOWEEN',title:'¡Halloween con estilo!',message:'Descubre la temporada y consulta las tarifas vigentes al elegir tu ciudad.',button_label:'Ver promoción'},
  elegant:{background_color:'#17131d',accent_color:'#d7b779',particles:['✦','✧','❋','✦','✧'],eyebrow:'DETALLES QUE ENAMORAN',title:'Un detalle para ti',message:'Descubre nuestras novedades y consulta las tarifas vigentes al elegir tu ciudad.',button_label:'Explorar catálogo'},
- romantic:{background_color:'#381426',accent_color:'#ff78a6',particles:['✦','✧','❋','✦','✧'],eyebrow:'UNA SORPRESA PARA TI',title:'Tu estilo merece brillar',message:'Descubre una prenda especial con una promoción especial.',button_label:'Quiero verlo'},
- festive:{background_color:'#101f36',accent_color:'#83dcff',particles:['❄','✧','❄','✦','❄'],eyebrow:'CELEBRA CON SIREVYA',title:'La temporada se viste de estilo',message:'Descubre tus favoritos y promociones especiales.',button_label:'Ver favoritos'}
+ romantic:{background_color:'#381426',accent_color:'#ff78a6',particles:['✦','✧','❋','✦','✧'],eyebrow:'UNA SORPRESA QUE ENAMORA',title:'Tu estilo merece brillar',message:'Descubre una prenda especial con una promoción especial.',button_label:'Quiero verlo'},
+ festive:{background_color:'#101f36',accent_color:'#83dcff',particles:['❄','✧','❄','✦','❄'],eyebrow:'CELEBRA CON SIREVYA',title:'La temporada se viste de estilo',message:'Descubre nuestras novedades y promociones especiales.',button_label:'Ver promociones'}
 };
 let sirevyaPromoConfig=null,sirevyaPromoTimer=null,sirevyaPromoStartTimer=null,sirevyaPromoAutoCloseTimer=null,sirevyaPromoPreviewMode=false,sirevyaPromoPreviousFocus=null,sirevyaPromoPreviousOverflow='';
 function safeSeasonalPromoUrl(value){
@@ -6983,6 +7005,50 @@ function startPublicCatalogRealtime(){
 }
 startPublicCatalogRealtime();
 if ('serviceWorker' in navigator) {
+  // A worker update can take control of an already-open tab while its HTML is still old.
+  // Skip the first-ever controller assignment; reload only when an existing controller changes.
+  // Never reload while checkout contains customer-entered data: defer until it closes and the
+  // tab is visible again. Checkout values are intentionally not persisted in browser storage.
+  let hasSeenInitialController = Boolean(navigator.serviceWorker.controller);
+  let reloadingForWorkerUpdate = false;
+  let pendingWorkerUpdateReload = false;
+  const purchaseFlowModalsForWorkerUpdate = ['checkoutModal', 'orderSuccess']
+    .map(id => document.getElementById(id)).filter(Boolean);
+  const purchaseFlowUpdateObservers = [];
+  const purchaseFlowModalIsOpen = () =>
+    purchaseFlowModalsForWorkerUpdate.some(modal => modal.classList.contains('open'));
+  const reloadAfterWorkerUpdateWhenSafe = () => {
+    if (!pendingWorkerUpdateReload || reloadingForWorkerUpdate) return;
+    if (document.visibilityState === 'hidden' || purchaseFlowModalIsOpen()) return;
+    pendingWorkerUpdateReload = false;
+    purchaseFlowUpdateObservers.forEach(observer => observer.disconnect());
+    purchaseFlowUpdateObservers.length = 0;
+    reloadingForWorkerUpdate = true;
+    window.location.reload();
+  };
+  const deferWorkerUpdateReloadUntilSafe = () => {
+    pendingWorkerUpdateReload = true;
+    if (typeof MutationObserver === 'function') {
+      purchaseFlowModalsForWorkerUpdate.forEach(modal => {
+        if (purchaseFlowUpdateObservers.some(observer => observer.target === modal)) return;
+        const observer = new MutationObserver(reloadAfterWorkerUpdateWhenSafe);
+        observer.target = modal;
+        observer.observe(modal, { attributes: true, attributeFilter: ['class'] });
+        purchaseFlowUpdateObservers.push(observer);
+      });
+    }
+    reloadAfterWorkerUpdateWhenSafe();
+  };
+  document.addEventListener('visibilitychange', reloadAfterWorkerUpdateWhenSafe);
+  window.addEventListener('focus', reloadAfterWorkerUpdateWhenSafe);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hasSeenInitialController) {
+      hasSeenInitialController = true;
+      return;
+    }
+    if (reloadingForWorkerUpdate || pendingWorkerUpdateReload) return;
+    deferWorkerUpdateReloadUntilSafe();
+  });
   navigator.serviceWorker.register('/sw.js', { scope: '/' })
     .catch(error => console.warn('[PWA] No se pudo activar el shell sin conexión.', error));
 }

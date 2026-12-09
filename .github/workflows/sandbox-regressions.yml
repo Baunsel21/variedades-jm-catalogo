@@ -11,6 +11,7 @@ on:
       - '.github/workflows/deploy-wompi-webhook-sandbox.yml'
       - 'tests/storefront_no_product_favorites_regression.mjs'
       - 'tests/catalog_product_reference_regression.mjs'
+      - 'tests/catalog_favorites_regression.mjs'
       - 'supabase/functions/admin-wompi-transaction-read-sandbox/**'
       - 'tests/wompi_sandbox_transaction_read_edge_regression.mjs'
       - 'tests/sandbox_checkout_deploy_workflow_guard_regression.mjs'
@@ -22,6 +23,14 @@ on:
       - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
       - 'index.html'
+      - 'offline.html'
+      - 'sw.js'
+      - 'sirevya-official-finish.css'
+      - 'sirevya-official-homepage.js'
+      - 'tests/official_sirevya_finish_regression.mjs'
+      - 'tests/pwa_shell_regression.mjs'
+      - 'tests/pwa_shell_cache_regression.mjs'
+      - 'tests/catalog_lazy_image_observer_lifecycle_regression.mjs'
       - 'admin.html'
       - 'tests/admin_product_editor_save_confirmation_regression.mjs'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
@@ -103,6 +112,15 @@ on:
       - '.github/workflows/deploy-admin-wompi-sandbox-recovery.yml'
       - '.github/workflows/deploy-telegram-dispatch-sandbox.yml'
       - '.github/workflows/sandbox-regressions.yml'
+      - 'index.html'
+      - 'offline.html'
+      - 'sw.js'
+      - 'sirevya-official-finish.css'
+      - 'sirevya-official-homepage.js'
+      - 'tests/catalog_favorites_regression.mjs'
+      - 'tests/pwa_shell_regression.mjs'
+      - 'tests/pwa_shell_cache_regression.mjs'
+      - 'tests/catalog_lazy_image_observer_lifecycle_regression.mjs'
       - 'admin.html'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
       - 'supabase/functions/telegram-dispatch/**'
@@ -181,6 +199,13 @@ jobs:
         run: node tests/storefront_no_product_favorites_regression.mjs
       - name: Public product reference removal regression
         run: node tests/catalog_product_reference_regression.mjs
+      - name: Catalog without personal Favorites regression
+        run: node tests/catalog_favorites_regression.mjs
+      - name: PWA shell, cache and lazy-image regressions
+        run: |
+          node tests/pwa_shell_regression.mjs
+          node tests/pwa_shell_cache_regression.mjs
+          node tests/catalog_lazy_image_observer_lifecycle_regression.mjs
       - name: Admin product editor save confirmation
         run: node tests/admin_product_editor_save_confirmation_regression.mjs
       - name: Catalog navigation history
