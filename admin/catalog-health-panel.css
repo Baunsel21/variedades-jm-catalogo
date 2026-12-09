@@ -91,6 +91,30 @@
   font: inherit;
   font-size: 13px;
 }
+.sirevya-catalog-health-export {
+  justify-self: start;
+  min-height: 38px;
+  border: 1px solid #7b1730;
+  border-radius: 999px;
+  padding: 7px 14px;
+  background: #fff;
+  color: #7b1730;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.sirevya-catalog-health-export:hover:not(:disabled) {
+  background: #fbf5f6;
+}
+.sirevya-catalog-health-export:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.sirevya-catalog-health-export:focus-visible {
+  outline: 3px solid #bd7890;
+  outline-offset: 3px;
+}
 .sirevya-catalog-health-select:focus-visible,
 .sirevya-catalog-health-open:focus-visible {
   outline: 2px solid #7b1730;
