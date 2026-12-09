@@ -7,6 +7,7 @@ on:
       - fix/sandbox-wompi-reference-read-20261202
       - fix/webp-gallery-upload-20261203
       - integrate/sirevya-unified-closure-20261203
+      - sandbox/chatgpt-finalizer-alias-normalization-20261209
     paths:
       - '.github/workflows/sandbox-commercial-regressions.yml'
       - 'index.html'
@@ -36,6 +37,7 @@ on:
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203175641_restore_storefront_rpcs_sandbox_20261203.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194910_sandbox_cod_customer_cedula_type_20261203.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194924_sandbox_finalizer_reject_ambiguous_variant_matches_20261203.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261209030000_sandbox_finalize_variant_alias_normalization.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194936_sandbox_storefront_quote_normalized_city_guard_20261203.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203202314_sandbox_admin_commercial_rpc_repair.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203210705_sandbox_revoke_internal_table_grants_20261203.sql'
@@ -170,6 +172,10 @@ jobs:
         run: bash tests/run_sandbox_inventory_finalizer_variant_ambiguity_scratch.sh
       - name: Run financial supplier ownership and RLS hardening (PostgreSQL 17)
         run: bash tests/run_financial_costs_supplier_scratch.sh
+      - name: Build isolated Sandbox Preview assets for artifact-dependent regressions
+        run: |
+          node scripts/build_sandbox_preview.mjs
+          node tests/sandbox_preview_build_regression.mjs
       - name: Run commercial UI and administration regressions (excluding Wompi and Telegram)
         shell: bash
         run: |
