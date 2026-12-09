@@ -198,17 +198,30 @@ export function renderCategoryPage(rawCategory, rawProducts) {
   const title = truncate(category + ' | Moda femenina en Sirevya', 60);
   const description = truncate('Explora ' + products.length + ' productos de ' + category + ' en Sirevya. Consulta fotografías, detalles y precios vigentes en nuestra tienda.', 160);
   const firstImage = products.find(product => product.image)?.image || '';
-  const itemList = products.slice(0, 60).map((product, index) => ({
-    '@type': 'ListItem',
-    position: index + 1,
-    url: new URL(productPath(product), SITE_ORIGIN).href,
-    item: {
-      '@type': 'Product',
-      name: product.name,
-      url: new URL(productPath(product), SITE_ORIGIN).href,
-      ...(product.image ? { image: product.image } : {}),
-    },
-  }));
+  const itemList = products.slice(0, 60).map((product, index) => {
+    const productUrl = new URL(productPath(product), SITE_ORIGIN).href;
+    return {
+      '@type': 'ListItem',
+      position: index + 1,
+      url: productUrl,
+      item: {
+        '@type': 'Product',
+        name: product.name,
+        url: productUrl,
+        ...(product.image ? { image: product.image } : {}),
+        ...(product.code ? { sku: product.code } : {}),
+        ...(product.price == null ? {} : {
+          offers: {
+            '@type': 'Offer',
+            url: productUrl,
+            priceCurrency: 'COP',
+            price: String(product.price),
+            seller: { '@type': 'Organization', name: 'Sirevya' },
+          },
+        }),
+      },
+    };
+  });
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
