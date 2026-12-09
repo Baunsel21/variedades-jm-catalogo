@@ -3,6 +3,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { patchPrivateSandboxAdminVariants } from './private_sandbox_admin_variant_patch.mjs';
+import { patchPrivateSandboxHomepageEmptyState } from './private_sandbox_homepage_empty_state_patch.mjs';
 import { patchPrivateSandboxAdminSaveConfirmation } from './private_sandbox_admin_save_confirmation_patch.mjs';
 import { patchPrivateSandboxAdminWriteConfirmations } from './private_sandbox_admin_write_confirmation_patch.mjs';
 import { patchPrivateSandboxR2CleanupRetry } from './private_sandbox_admin_r2_cleanup_retry_patch.mjs';
@@ -189,11 +190,12 @@ for (const asset of [
   'admin/catalog-health-panel-integration.js',
   'admin/catalog-health-panel.js',
   'admin/catalog-health-panel.css',
-  'storefront-homepage-admin.js',
   'scripts/admin_csv_preview.mjs',
   'scripts/fase7_csv_preview.mjs',
   'scripts/csv_zip_images.mjs',
 ]) await copyFile(asset);
+const homepageAdminSource = await fs.readFile(path.join(root, 'storefront-homepage-admin.js'), 'utf8');
+await writeText('storefront-homepage-admin.js', patchPrivateSandboxHomepageEmptyState(homepageAdminSource));
 await copyFile('admin/private-sandbox-integration.js');
 
 await writeText('robots.txt', 'User-agent: *\nDisallow: /\n');
