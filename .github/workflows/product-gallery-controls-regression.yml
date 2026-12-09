@@ -8,7 +8,7 @@ on:
       - 'admin.html'
       - 'index.html'
       - 'tests/admin_product_gallery_controls_regression.mjs'
-      - 'tests/catalog_price_filter_regression.mjs'
+      - 'tests/sirevya_no_favorites_regression.mjs'
       - '.github/workflows/product-gallery-controls-regression.yml'
   pull_request:
     branches:
@@ -33,5 +33,5 @@ jobs:
           node-version: '22'
       - name: Product gallery ordering, primary image and storefront regression
         run: node tests/admin_product_gallery_controls_regression.mjs
-      - name: Storefront catalog filter contract and favorites removal
-        run: node tests/catalog_price_filter_regression.mjs
+      - name: Storefront personal favorites controls remain removed
+        run: node tests/sirevya_no_favorites_regression.mjs
