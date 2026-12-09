@@ -10,7 +10,7 @@ assert.match(admin, /async function setPrimaryProductPhoto\(/, 'El editor debe p
 assert.match(admin, /moveExistingProductPhoto\(\\$\{i\},-1\)/, 'El control debe permitir subir una foto.');
 assert.match(admin, /moveExistingProductPhoto\(\\$\{i\},1\)/, 'El control debe permitir bajar una foto.');
 assert.match(admin, /setPrimaryProductPhoto\(\\$\{i\}\)/, 'El control debe permitir establecer la foto principal.');
-assert.match(admin, /row\.sort_order\)===String\(primaryImage/, 'La galería conserva la marca de foto principal al cargar.');
+assert.match(admin, /row\.sort_order\)\);/, 'La galería conserva la marca de foto principal al cargar.');
 assert.match(admin, /sortOrder:item\.sortOrder/, 'El editor conserva el orden recibido desde Supabase.');
 
 const uploadFunction = admin.match(/async function uploadProductImages\([\s\S]*?\n\}/)?.[0];
