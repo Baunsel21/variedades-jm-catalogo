@@ -4628,10 +4628,6 @@ function compareCatalogPrice(a,b,direction=1){
  if(aPrice===null||bPrice===null){if(aPrice===bPrice)return String(a?.name||'').localeCompare(String(b?.name||''),'es',{sensitivity:'base'});return aPrice===null?1:-1}
  return (aPrice-bPrice)*direction||String(a?.name||'').localeCompare(String(b?.name||''),'es',{sensitivity:'base'});
 }
-function catalogProductReferenceMarkup(product){
- const code=String(product?.code??'').replace(/[\u0000-\u001f\u007f]/g,'').trim();
- return code&&code.length<=64?`<div class="productReference">Ref. ${esc(code)}</div>`:'';
-}
 const CATALOG_SHARE_FILTER_VALUE_LIMIT=12;
 const CATALOG_SHARE_FILTER_LENGTH_LIMIT=48;
 function catalogShareVariantValues(params,key){
