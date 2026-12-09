@@ -41,6 +41,8 @@ assert.ok(emptyCsv.endsWith('\r\n'), 'an empty report still ends with a CSV row 
 
 assert.match(source, /Exportar CSV/);
 assert.match(source, /aria-label', 'Exportar las incidencias filtradas a un archivo CSV'/);
+assert.match(source, /aria-live', 'polite'/, 'export feedback is announced to assistive technology');
+assert.match(source, /CSV generado\. Revisa las descargas de tu navegador\./);
 assert.match(source, /sirevya-auditoria-catalogo-/);
 assert.match(source, /URL\.revokeObjectURL/);
 assert.doesNotMatch(source, /\bfetch\s*\(|\.rpc\s*\(|localStorage|sessionStorage|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM/i,
