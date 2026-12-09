@@ -126,3 +126,25 @@ La validación cubre los módulos aislados. No sustituye la prueba E2E después 
 El módulo ya no está solo aislado: la rama final de PR #169 incorpora `sandbox/catalog-price-filter-integration.js` al builder del Preview. El adaptador monta el filtro dentro del panel existente del catálogo Sandbox, usa `productPublicUnitPrice` para respetar promociones, compone `productMatchesCommercialFilters` sin reescribir `render()` y solicita render tras cada cambio. La prueba `tests/catalog_price_filter_integration_regression.mjs` cubre montaje, promoción, rango válido/inválido y limpieza.
 
 El montaje queda limitado al Preview aislado con marcador explícito Sandbox. La página pública/Producción no carga este adaptador. Para integrar el control en la tienda comercial después, Manus deberá hacer una conexión deliberada y validada con el catálogo autorizado, no copiar automáticamente el script del Preview.
+
+
+## Revisión complementaria de salud del catálogo y filtro COP — 9 dic 2026
+
+Se agregaron correcciones de borde en una rama auxiliar apilada sobre PR #187, sin tocar el HTML ni los builders que Manus está utilizando:
+
+### Panel de salud
+- `aria-labelledby` ahora referencia un ID real del título.
+- Los títulos usan IDs únicos por instancia del panel.
+- La extracción de metadatos de imágenes revisa todos los alias soportados; un `url` vacío no oculta `image_path` o `src`.
+- JSON-like malformado o demasiado grande se clasifica como referencia inválida, no como una ruta relativa válida.
+- Las referencias cíclicas se cortan mediante `WeakSet`, evitando que una fila malformada interrumpa el análisis completo.
+
+### Filtro COP
+- El precio admite solo números o cadenas de dígitos enteros; booleanos, arrays y objetos ya no se convierten accidentalmente en un importe mediante `Number(...)`.
+- El método público `setRange()` sincroniza los campos de una instancia ya montada.
+- El método público `clear()` limpia ambos inputs, actualiza el estado accesible y notifica al renderizador.
+
+### Evidencia
+- GitHub Actions push run #48310274072 — SUCCESS para las pruebas del panel de salud.
+- GitHub Actions push run #48310654166 — SUCCESS para filtro COP, módulo de salud e integración Sandbox autenticada.
+- No se ejecutaron escrituras remotas, migraciones, pagos ni despliegues.
