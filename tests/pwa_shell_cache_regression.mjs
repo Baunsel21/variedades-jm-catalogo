@@ -7,6 +7,14 @@ import path from 'node:path';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = await fs.readFile(path.join(root, 'sw.js'), 'utf8');
 const offlinePage = await fs.readFile(path.join(root, 'offline.html'), 'utf8');
+const storefrontPage = await fs.readFile(path.join(root, 'index.html'), 'utf8');
+const manifest = JSON.parse(await fs.readFile(path.join(root, 'manifest.webmanifest'), 'utf8'));
+
+const storefrontThemeColor = storefrontPage.match(/<meta name="theme-color" content="([^"]+)">/)?.[1];
+const offlineThemeColor = offlinePage.match(/<meta name="theme-color" content="([^"]+)">/)?.[1];
+assert.equal(manifest.theme_color, '#7b1730', 'PWA manifest must retain the Sirevya ruby brand color');
+assert.equal(storefrontThemeColor, manifest.theme_color, 'Storefront browser chrome color must match the installed PWA manifest');
+assert.equal(offlineThemeColor, manifest.theme_color, 'Offline page browser chrome color must match the installed PWA manifest');
 
 assert.match(offlinePage, /<html lang="es-CO">/);
 assert.match(offlinePage, /<meta name="theme-color" content="#7b1730">/);
