@@ -148,6 +148,26 @@
 .sirevya-catalog-health-open:hover {
   background: #fbf5f6;
 }
+.sirevya-catalog-health-more {
+  justify-self: start;
+  min-height: 40px;
+  border: 1px solid #7b1730;
+  border-radius: 999px;
+  padding: 8px 16px;
+  background: #7b1730;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.sirevya-catalog-health-more:hover {
+  background: #651228;
+}
+.sirevya-catalog-health-more:focus-visible {
+  outline: 3px solid #bd7890;
+  outline-offset: 3px;
+}
 .sirevya-catalog-health-empty {
   padding: 22px;
   border: 1px dashed #d9c4cb;
