@@ -8,6 +8,7 @@ on:
       - assist/sirevya-admin-health-hardening-20261209
     paths:
       - 'sandbox/catalog-price-filter.js'
+      - 'sandbox/catalog-price-filter-integration.js'
       - 'admin/catalog-health-panel.js'
       - 'admin/catalog-health-panel-integration.js'
       - 'admin/catalog-health-panel.css'
@@ -50,6 +51,7 @@ jobs:
       - name: Check standalone module syntax
         run: |
           node --check sandbox/catalog-price-filter.js
+          node --check sandbox/catalog-price-filter-integration.js
           node --check admin/catalog-health-panel.js
           node --check admin/catalog-health-panel-integration.js
       - name: Run COP price filter regression
