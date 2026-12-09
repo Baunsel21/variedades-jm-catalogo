@@ -3509,9 +3509,19 @@ function returnToCatalogHome(event){
  const tools=document.querySelector('.marketplaceToolbar');if(tools)tools.classList.remove('mobileToolsOpen');
  if(typeof showAllCatalog==='function')showAllCatalog();
  else window.scrollTo({top:0,behavior:'auto'});
- // Si veníamos de una ficha, elimina su entrada de historial sin salir del catálogo.
- if(shouldPopProductState)popProductDetailHistory();
- else {try{history.replaceState(null,'',window.location.pathname+window.location.search)}catch{}}
+ // El logo siempre devuelve a Inicio. Al salir desde una ficha, sustituye el
+ // estado actual por Home en vez de volver a la categoría anterior sin querer.
+ try{
+  const url=new URL(window.location.href);
+  url.searchParams.delete('categoria');
+  url.searchParams.delete('producto');
+  if(shouldPopProductState){
+   productDetailHistoryActive=false;
+   productDetailOpenedFromDirectLink=false;
+  }
+  history.replaceState({...(history.state||{}),sirevyaRoute:'home',sirevyaCategory:''},'',url.pathname+(url.search?url.search:'')+(url.hash||''));
+ }catch{}
+ if(typeof window.syncSirevyaNavigationFromUrl==='function')window.syncSirevyaNavigationFromUrl();
  window.scrollTo({top:0,behavior:'auto'});
  return false;
 }
