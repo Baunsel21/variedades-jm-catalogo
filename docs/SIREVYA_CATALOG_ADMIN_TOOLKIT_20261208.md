@@ -199,3 +199,11 @@ Se añadió `tests/admin_catalog_health_csv_export_regression.mjs` para comproba
 La auditoría ya no convierte implícitamente booleanos, arrays u objetos a números. Los precios y las cantidades se aceptan solo como enteros seguros o cadenas compuestas por dígitos; valores mal tipados quedan como precio inválido o stock desconocido. Esto evita interpretar `true` como COP 1 o como una unidad de inventario.
 
 Se añadieron regresiones para precios booleanos/array/object, stock booleano de producto y variante, y cadenas numéricas válidas. La vista distingue stock desconocido del stock real; no inventa cantidades.
+
+
+### Revisión de colores y combinaciones de variantes
+La auditoría read-only ahora informa dos incidencias nuevas:
+- `invalid_variant_hex`: una variante tiene un HEX presente pero malformado (por ejemplo, `rgb(...)`, un color CSS o una longitud incorrecta). Un HEX vacío sigue siendo opcional.
+- `duplicate_variant`: dos variantes comparten la misma combinación normalizada de color/talla. La comparación ignora mayúsculas, acentos y espacios externos; el alias legado “Sin color” se normaliza al color vacío.
+
+Las regresiones incluyen un duplicado “Azul petróleo”/“AZUL PETROLEO” en la misma talla, un valor CSS inválido y variantes válidas del mismo color en tallas diferentes. La auditoría solo señala; no cambia variantes ni inventario.
