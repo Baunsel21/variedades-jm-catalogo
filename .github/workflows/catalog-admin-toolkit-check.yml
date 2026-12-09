@@ -5,21 +5,40 @@ on:
     branches:
       - assist/sirevya-functional-hardening-20261208
       - assist/sirevya-catalog-admin-toolkit-20261208
+      - assist/sirevya-admin-health-hardening-20261209
+      - assist/sirevya-admin-health-hardening-20261209-rebased
+      - assist/sirevya-admin-health-hardening-20261209-latest
+      - assist/sirevya-admin-health-hardening-20261209-head217090
     paths:
+      - 'docs/SIREVYA_CATALOG_ADMIN_TOOLKIT_20261208.md'
       - 'sandbox/catalog-price-filter.js'
+      - 'sandbox/catalog-price-filter-integration.js'
       - 'admin/catalog-health-panel.js'
+      - 'admin/catalog-health-panel-integration.js'
+      - 'admin/catalog-health-panel.css'
       - 'tests/catalog_price_filter_module_regression.mjs'
       - 'tests/admin_catalog_health_module_regression.mjs'
+      - 'tests/admin_catalog_health_integration_regression.mjs'
+      - 'tests/admin_catalog_health_resource_retry_regression.mjs'
+      - 'tests/admin_catalog_health_csv_export_regression.mjs'
       - '.github/workflows/catalog-admin-toolkit-check.yml'
   pull_request:
     branches:
       - assist/sirevya-visual-catalog-admin-bundle-20261208
       - assist/sirevya-homepage-admin-layout-preview-20261206
+      - sandbox/sirevya-issue179-closeout-20261209
     paths:
+      - 'docs/SIREVYA_CATALOG_ADMIN_TOOLKIT_20261208.md'
       - 'sandbox/catalog-price-filter.js'
+      - 'sandbox/catalog-price-filter-integration.js'
       - 'admin/catalog-health-panel.js'
+      - 'admin/catalog-health-panel-integration.js'
       - 'tests/catalog_price_filter_module_regression.mjs'
       - 'tests/admin_catalog_health_module_regression.mjs'
+      - 'tests/admin_catalog_health_csv_export_regression.mjs'
+      - 'tests/admin_catalog_health_resource_retry_regression.mjs'
+      - 'tests/admin_catalog_health_integration_regression.mjs'
+      - 'admin/catalog-health-panel.css'
       - '.github/workflows/catalog-admin-toolkit-check.yml'
 
 permissions:
@@ -45,8 +64,16 @@ jobs:
       - name: Check standalone module syntax
         run: |
           node --check sandbox/catalog-price-filter.js
+          node --check sandbox/catalog-price-filter-integration.js
           node --check admin/catalog-health-panel.js
+          node --check admin/catalog-health-panel-integration.js
       - name: Run COP price filter regression
         run: node tests/catalog_price_filter_module_regression.mjs
       - name: Run read-only catalog health regression
         run: node tests/admin_catalog_health_module_regression.mjs
+      - name: Run authenticated Sandbox catalog health integration regression
+        run: node tests/admin_catalog_health_integration_regression.mjs
+      - name: Run catalog health resource retry regression
+        run: node tests/admin_catalog_health_resource_retry_regression.mjs
+      - name: Run safe catalog health CSV export regression
+        run: node tests/admin_catalog_health_csv_export_regression.mjs
