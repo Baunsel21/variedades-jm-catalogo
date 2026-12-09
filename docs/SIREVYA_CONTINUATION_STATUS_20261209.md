@@ -162,3 +162,12 @@ El builder privado se ejecutó en el clon aislado `/tmp/sirevya-private-admin-va
 La prueba autenticada permanece pendiente. El staging correcto no pudo ocupar `127.0.0.1:4180`, porque el puerto ya estaba servido por otro staging previo ubicado en `/tmp/sirevya-preview-integration-20261208/dist/private-sandbox-admin`; su hash no coincide con el bundle actual. No abrí ni usé esa copia antigua para autenticar, no inicié sesión, y no escribí en Supabase o R2. La persistencia autenticada sigue sin verificarse.
 
 Antes del push, GitHub confirmó PR #187 abierta y Draft. Su cabeza remota `ba18fd7e9ebdb42d743188ea470c7684ef4135e0` coincide con el HEAD local de la rama `sandbox/sirevya-issue179-closeout-20261209`. En esta revisión todavía no se había creado commit ni hecho push.
+
+## Estado posterior al push de la PR #187
+
+- **CORREGIDO:** Se retiraron el corazón, la acción y los filtros personales de Favoritos de las tarjetas Sandbox y Preview. Se conserva la sección editorial «Favoritos» configurable. Se ampliaron los mocks de reasignación de variantes y de orden/eliminación de imágenes.
+- **PASS:** Las regresiones nuevas de variantes, orden y eliminación de galería, la regresión estática de eliminación, `node --check`, `git diff --check` y el build privado en staging terminaron correctamente. El catálogo Sandbox local devolvió HTTP 200 y dos SKU Wompi de prueba que el filtro comercial excluye.
+- **FAIL:** Ninguna de las regresiones ejecutadas en este bloque falló. No hubo CI de GitHub para este push (`statusCheckRollup: []`, lista de ejecuciones vacía).
+- **PENDIENTE:** Falta una sesión autenticada para probar CRUD y persistencia real en Supabase/R2. El staging correcto no pudo usar `127.0.0.1:4180` porque lo ocupa un servidor previo con otra copia; no se usó esa copia. También faltan productos comerciales Sandbox aprobados para validar tarjetas reales y la participación autorizada para pruebas E2E de PSE, pagos de prueba y Telegram.
+
+GitHub confirma PR #187 abierta como Draft, con cabeza `342353aabf9af652450e1bc4a862270075e6f591`. El push fue fast-forward desde `ba18fd7e9ebdb42d743188ea470c7684ef4135e0`. No se fusionó ni desplegó. El workflow de Preview no admite esta rama como disparador de despliegue; su job de deploy exige ejecución manual y una rama distinta. `dist/` y `PR177-private-sandbox-editor-review.md` siguen sin seguimiento y fuera del commit.
