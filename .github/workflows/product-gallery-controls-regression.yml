@@ -9,6 +9,7 @@ on:
       - 'index.html'
       - 'tests/admin_product_gallery_controls_regression.mjs'
       - 'tests/sirevya_no_favorites_regression.mjs'
+      - 'tests/checkout_legal_links_footer_regression.mjs'
       - '.github/workflows/product-gallery-controls-regression.yml'
   pull_request:
     branches:
@@ -35,3 +36,5 @@ jobs:
         run: node tests/admin_product_gallery_controls_regression.mjs
       - name: Storefront personal favorites controls remain removed
         run: node tests/sirevya_no_favorites_regression.mjs
+      - name: Checkout policy and help links stay in footer
+        run: node tests/checkout_legal_links_footer_regression.mjs
