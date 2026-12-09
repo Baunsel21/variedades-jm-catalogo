@@ -6842,6 +6842,9 @@ async function loadSeasonalPromoFromSupabase({force=false}={}){
   if(error)throw error;
   const row=Array.isArray(data)?data[0]:data;
   sirevyaPromoConfig=normalizeSeasonalPromoRow(row);
+  if(typeof window.setSirevyaHomePromotion==='function'){
+    window.setSirevyaHomePromotion(sirevyaPromoConfig&&isSeasonalPromoInDateRange(sirevyaPromoConfig)?sirevyaPromoConfig:null);
+  }
   if(!sirevyaPromoConfig){if(!$('seasonalPromoOverlay')?.hidden)closeSeasonalPromo();return null}
   if(!isSeasonalPromoInDateRange(sirevyaPromoConfig)){
     if(sirevyaPromoTimer){clearTimeout(sirevyaPromoTimer);sirevyaPromoTimer=null}
@@ -6851,6 +6854,9 @@ async function loadSeasonalPromoFromSupabase({force=false}={}){
   maybeShowSeasonalPromo(sirevyaPromoConfig);return sirevyaPromoConfig;
  }catch(error){console.info('La promoción emergente no está configurada todavía; el catálogo continúa normalmente.',error?.message||error);return null}
 }
+window.openSirevyaCurrentPromotion=function(){
+ if(sirevyaPromoConfig&&isSeasonalPromoInDateRange(sirevyaPromoConfig))openSeasonalPromo(sirevyaPromoConfig);
+};
 const FLOATING_PROMO_DISMISSAL_KEY='sirevya_floating_promo_dismissed_v1';
 const FLOATING_PROMO_KEYS=['best_selling','trending','top_product'];
 let floatingPromoCampaign=null,floatingPromoStartTimer=null,floatingPromoAutoCloseTimer=null,floatingPromoCycleToken=0,floatingPromoDismissedSessionVersion='';
