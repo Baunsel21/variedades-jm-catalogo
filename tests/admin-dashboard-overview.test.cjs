@@ -30,7 +30,7 @@ assert.match(api.money(50000),/50\.000/);
 const source=fs.readFileSync(path.join(__dirname,'..','admin-dashboard-overview.js'),'utf8');
 const css=fs.readFileSync(path.join(__dirname,'..','admin-dashboard-overview.css'),'utf8');
 const admin=fs.readFileSync(path.join(__dirname,'..','admin.html'),'utf8');
-assert.match(source,/\.from\('web_orders'\)\.select\('id,status,created_at,total,unused_payment_field'\)/);
+assert.match(source,/\.from\('web_orders'\)\.select\('id,status,created_at,total'\)/);
 assert.doesNotMatch(source,/customer_phone|customer_address|payment_method|service_role|WOMPI_PRIVATE_KEY/i);
 assert.doesNotMatch(source,/\.insert\s*\(|\.update\s*\(|\.delete\s*\(/,'the dashboard module must remain read-only');
 assert.match(css,/#7b1730/i);
