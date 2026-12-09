@@ -34,6 +34,8 @@ assert.match(homepageJs, /window\.openProductDetail/,
   'Selecting a hero product must open the existing product-detail flow');
 assert.match(homepageJs, /window\.selectCategory/,
   'Selecting a category tile must use the existing category filter');
+assert.match(homepageJs, /lastCatalogSignature[\s\S]*?if \(signature === lastCatalogSignature\) return/,
+  'Homepage images and category tiles must not be rebuilt on every catalog filter render');
 assert.doesNotMatch(homepageJs, /fixture|fake product|demo product|synthetic product/i,
   'The live homepage renderer must not introduce fixture or fake catalog data');
 
@@ -51,6 +53,8 @@ assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261209"/,
   'Official administrator must load the Sirevya theme');
 assert.match(admin, /let brandName="Sirevya"/,
   'Administrator default brand must be Sirevya');
+assert.match(admin, /normalizeAdminBrandName[\s\S]*?normalized==='Variedades JM'[\s\S]*?'Sirevya'/,
+  'An old saved default brand is normalized while custom administrator brand names remain intact');
 assert.match(admin, /async function saveBrand\(/,
   'Existing brand-saving behavior must remain present');
 for (const token of ['--primary: #7b1730', '.navbtn.active', '.primary {', '.loginScreen']) {
