@@ -118,11 +118,6 @@ await assert.rejects(readFailure.call(), error => error.code === 'PRODUCT_EDIT_S
 const staleAuth = contextFor({ active: false });
 assert.equal(await staleAuth.call(), false, 'an expired admin operation cannot continue after the snapshot read');
 
-const incomplete = contextFor();
-await assert.rejects(
-  () => incomplete.call(),
-  error => error.code === 'PRODUCT_EDIT_CONFLICT'
-).catch(() => {});
 const missingSnapshot = vm.createContext({ sb: {} });
 vm.runInContext(helper, missingSnapshot);
 await assert.rejects(
