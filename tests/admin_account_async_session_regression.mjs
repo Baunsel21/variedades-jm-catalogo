@@ -205,10 +205,7 @@ const productSaver = run(saveProductSource, {
   productos: [{ id: 'A-product', image_url: 'a.jpg', size_guide_image: '' }], variantDraft: [], variantMemory: [], variantEditorCollisionError: '',
   sb: {
     auth: { getUser: async () => ({ data: { user: { id: 'account-A' } }, error: null }) },
-    from: () => ({ update: () => ({ eq: () => {
-      productUpdateStarted.resolve();
-      return { select: () => ({ maybeSingle: () => productUpdateA.promise }) };
-    } }) }),
+    from: () => ({ update: () => ({ eq: () => { productUpdateStarted.resolve(); return productUpdateA.promise; } }) }),
   },
   $: id => productFields[id] || (id === 'formTitle' ? { textContent: '' } : null),
   document: { querySelector: () => null }, collectVariantDraft: () => [], hiddenAdminVariantsWithData: () => [], selectedVariantFiles: () => ({}), totalVariantStock: () => 1,
