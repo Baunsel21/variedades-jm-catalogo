@@ -111,4 +111,75 @@ context.galleryImages=['only.webp'];
 context.galleryMove(1);
 assert.equal(context.galleryIndex,0,'single-image gallery does not move');
 
+
+const cartRuntime = {
+  cart: [],
+  toastMessages: [],
+  saveCalls: 0,
+  renderCalls: 0,
+  showToast(message) { this.toastMessages.push(String(message)); },
+  hasOwnActiveReservationForProduct() { return false; },
+  getPendingWompiReference() { return ''; },
+  saveWompiCart() { this.saveCalls += 1; },
+  renderCart() { this.renderCalls += 1; },
+};
+vm.runInNewContext("function normalizeText(v){\n return String(v||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().toLowerCase();\n}\n\nfunction parseVariantList(value){\n  if(Array.isArray(value)) return value.map(x=>String(x??'').trim()).filter(Boolean);\n  if(value==null || value==='') return [];\n  if(typeof value==='string'){\n    const t=value.trim();\n    if(!t) return [];\n    try{\n      const parsed=JSON.parse(t);\n      if(Array.isArray(parsed)) return parsed.map(x=>String(x??'').trim()).filter(Boolean);\n    }catch(e){}\n    return t.split(',').map(x=>x.trim()).filter(Boolean);\n  }\n  return [];\n}\n\nfunction normalizeVariants(value){\n  if(Array.isArray(value)){\n\t\treturn value.map(v=>{\n\t\t\tif(!v || typeof v!=='object') return null;\n\t\t\tconst item={\n\t\t\t\tcolor:String(v.color??'').trim(),\n\t\t\t\tsize:String(v.size??'').trim(),\n\t\t\t\tstock:Math.max(0,Number(v.stock)||0),\n\t\t\t\timage_path:String(v.image_path??'').trim()\n\t\t\t};\n\t\t\tconst colorHex=String(v.color_hex??'').trim();if(/^#[0-9a-fA-F]{6}$/.test(colorHex))item.color_hex=colorHex.toLowerCase();\n\t\t\treturn item;\n\t\t}).filter(v=>v && (v.color || v.size));\n  }\n  if(typeof value==='string'){\n    try{return normalizeVariants(JSON.parse(value));}catch(e){return []}\n  }\n  return [];\n}\n\nfunction variantList(p){\n  return normalizeVariants(p?.variants);\n}\n\nfunction normalizeVariantKeyText(value){return normalizeText(value).trim().replace(/\\s+/g,' ')}\n\nfunction productStockTotal(p){\n if(p?.stock_metadata_available===true)return p.stock_reliable===true&&Number.isSafeInteger(p.available_stock)&&p.available_stock>=0?p.available_stock:0;\n const variants=variantList(p);\n return variants.length?variants.reduce((sum,v)=>sum+Math.max(0,Number(v.stock)||0),0):Math.max(0,Number(p?.quantity)||0);\n}\n\nfunction catalogPublicStockTotal(p){\n if(p?.stock_metadata_available===true)return p.stock_reliable===true&&Number.isSafeInteger(p.available_stock)&&p.available_stock>=0?p.available_stock:null;\n return productStockTotal(p);\n}\n\nfunction variantStock(p,color,size){\n\t\t const vs=p?.stock_metadata_available===true?(p.stock_reliable===true?catalogAvailabilityVariants(p):[]):variantList(p); if(!vs.length)return p?.stock_metadata_available===true?(p.stock_reliable===true&&!variantList(p).length?Math.max(0,Number(p.available_stock)||0):0):Number(p.quantity)||0;\n\t\t const hasDeclaredColors=parseVariantList(p?.colors).length>0;\n\t\t const targetColor=normalizeVariantKeyText(color),targetSize=normalizeVariantKeyText(size);\n // Older administrator builds stored the placeholder \"Sin color\" as a real\n // variant color. For products without configured colors, treat it like empty.\n const sizeMatches=(rawSize)=>{\n\t   const currentSize=normalizeVariantKeyText(rawSize);\n   if(currentSize===targetSize)return true;\n   // En productos que solo tienen color, el administrador puede guardar\n   // la variante como \"Única\" aunque el catálogo no muestre selector de talla.\n\t   if(!targetSize && (currentSize==='unica'||currentSize==='unico'))return true;\n\t   return false;\n\t };\n\t\t const matches=vs.filter(x=>{\n\t\t   let currentColor=normalizeVariantKeyText(x.color);\n\t   if(!hasDeclaredColors && currentColor==='sin color')currentColor='';\n\t   return currentColor===targetColor && sizeMatches(x.size);\n\t });\n\t // Nunca inferimos stock de una sola fila cuando varias variantes alias comparten\n\t // la misma clave normalizada: inventario ambiguo queda temporalmente no vendible.\n\t if(matches.length>1)return 0;\n\t return matches.length===1?Number(matches[0].stock)||0:0;\n}\n\nfunction getCardVariants(event){\n const detail=event?.currentTarget?.closest?.('#productDetailModal');\n if(detail && detailProduct){\n   const box=detail.querySelector('.detailCard');\n   return {color:box?.querySelector('.colorDot.active')?.dataset.value||'',size:box?.querySelector('.sizeOption.active')?.dataset.value||''};\n }\n const root=event?.currentTarget?.closest('.detailCard, .card')||event?.target?.closest?.('.detailCard, .card');\n return {color:root?.querySelector('.colorDot.active')?.dataset.value||'',size:root?.querySelector('.sizeOption.active')?.dataset.value||''};\n}\n\nfunction validateVariants(p,event){\n const v=getCardVariants(event),colors=parseVariantList(p.colors),sizes=parseVariantList(p.sizes);\n if(colors.length&&!v.color){showToast('Selecciona un color.');return null}\n if(sizes.length&&!v.size){showToast('Selecciona una talla.');return null}\n if(variantList(p).length && variantStock(p,v.color||'',v.size||'')<1){showToast('Esa combinación está agotada.');return null}\n return v;\n}\n\nfunction productHasPublicStock(p){\n\t return !!p&&catalogPublicStockTotal(p)>0;\n}\n\nfunction productIsBlockedForThisDevice(p){\n return !!p && !productHasPublicStock(p) && !hasOwnActiveReservationForProduct(p.id);\n}\n\nfunction addToCart(p,event){\n if(event){event.preventDefault();event.stopPropagation()}\n if(productIsBlockedForThisDevice(p)){showInventoryBlockedMessage();return;}\n const variants=validateVariants(p,event);if(!variants)return;\n const found=cart.find(x=>String(x.id)===String(p.id)&&x.color===variants.color&&x.size===variants.size);\n const pending=!!getPendingWompiReference();\n const variantMax=variantList(p).length?variantStock(p,variants.color||'',variants.size||''):productStockTotal(p);\n const max=found ? found.max : variantMax;\n if(max<1 && !(pending && found))return;\n if(found){\n   if(found.qty<found.max)found.qty++;\n   else showToast('No hay más unidades disponibles.');\n }else{\n   cart.push({id:p.id,name:p.name,code:p.code,price:Number(p.sale_price)||0,qty:1,max:max,color:variants.color,size:variants.size});\n }\n saveWompiCart();\n renderCart();\n showToast('✅ Producto añadido al carrito.');\n}", cartRuntime, { timeout: 1000 });
+function variantClick(color,size) {
+  const card = {
+    querySelector(selector) {
+      if (selector === '.colorDot.active') return color ? { dataset: { value: color } } : null;
+      if (selector === '.sizeOption.active') return size ? { dataset: { value: size } } : null;
+      return null;
+    }
+  };
+  return {
+    currentTarget: { closest() { return card; } },
+    preventDefault() {},
+    stopPropagation() {},
+  };
+}
+const sellable = fixture.product;
+assert.equal(cartRuntime.addToCart(sellable, variantClick('Rubí','M')), true,
+  'a valid in-stock variant is added');
+assert.equal(cartRuntime.cart.length, 1);
+assert.equal(cartRuntime.cart[0].color, 'Rubí');
+assert.equal(cartRuntime.cart[0].size, 'M');
+assert.equal(cartRuntime.cart[0].max, 4);
+assert.equal(cartRuntime.cart[0].qty, 1);
+assert.equal(cartRuntime.addToCart(sellable, variantClick('Rubí','M')), true);
+assert.equal(cartRuntime.addToCart(sellable, variantClick('Rubí','M')), true);
+assert.equal(cartRuntime.addToCart(sellable, variantClick('Rubí','M')), true);
+assert.equal(cartRuntime.cart[0].qty, 4, 'repeated adds stop at the selected variant stock');
+const beforeFull = { saves: cartRuntime.saveCalls, renders: cartRuntime.renderCalls, qty: cartRuntime.cart[0].qty };
+assert.equal(cartRuntime.addToCart(sellable, variantClick('Rubí','M')), false,
+  'attempting to exceed stock returns false');
+assert.equal(cartRuntime.cart[0].qty, beforeFull.qty, 'a full variant is never increased beyond stock');
+assert.equal(cartRuntime.saveCalls, beforeFull.saves, 'a rejected add does not persist the cart');
+assert.equal(cartRuntime.renderCalls, beforeFull.renders, 'a rejected add does not render as a successful change');
+assert.match(cartRuntime.toastMessages.at(-1), /No hay más unidades disponibles/);
+assert.doesNotMatch(cartRuntime.toastMessages.at(-1), /Producto añadido/);
+
+const beforeMissingSelection = cartRuntime.cart.length;
+assert.equal(cartRuntime.addToCart(sellable, variantClick('', 'M')), false,
+  'a product with declared colors cannot be added without selecting one');
+assert.equal(cartRuntime.cart.length, beforeMissingSelection);
+
+assert.equal(cartRuntime.addToCart(sellable, variantClick('Negro','M')), false,
+  'a sold-out color/size combination cannot be added');
+assert.equal(cartRuntime.cart.length, beforeMissingSelection);
+
+const blackSmall = cartRuntime.addToCart(sellable, variantClick('Negro','S'));
+assert.equal(blackSmall, true, 'a separate in-stock combination remains independently sellable');
+assert.equal(cartRuntime.cart.length, 2);
+assert.equal(cartRuntime.cart[1].color, 'Negro');
+assert.equal(cartRuntime.cart[1].size, 'S');
+assert.equal(cartRuntime.cart[1].max, 2);
+
+const unreliable = { ...sellable, stock_metadata_available:true, stock_reliable:false, available_stock:null, available_variants:null };
+const beforeBlocked = { items: cartRuntime.cart.length, saves: cartRuntime.saveCalls };
+assert.equal(cartRuntime.addToCart(unreliable, variantClick('Rubí','M')), false,
+  'unreliable public inventory fails closed before adding to cart');
+assert.equal(cartRuntime.cart.length, beforeBlocked.items);
+assert.equal(cartRuntime.saveCalls, beforeBlocked.saves);
+
 console.log('PASS sandbox_variant_gallery_synthetic: exact Sandbox runtime helpers handle per-color/size stock, out-of-stock variants, legacy aliases, ambiguous duplicates, variant photos, ordered multi-image gallery, and wraparound gallery navigation. Fixture is synthetic only; no remote data or stock was changed.');
