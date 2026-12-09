@@ -4,6 +4,7 @@
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MIGRATION="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194924_sandbox_finalizer_reject_ambiguous_variant_matches_20261203.sql"
+ALIAS_MIGRATION="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261209030000_sandbox_finalize_variant_alias_normalization.sql"
 if ! command -v psql >/dev/null 2>&1; then
   echo "FAIL: se requiere psql." >&2
   exit 2
@@ -61,6 +62,7 @@ CREATE TABLE public.inventory_reservations (
 SQL
 
 db_psql -d "$DB" -f "$MIGRATION"
+db_psql -d "$DB" -f "$ALIAS_MIGRATION"
 db_psql -d "$DB" <<'SQL'
 DO $$
 DECLARE
@@ -162,8 +164,79 @@ BEGIN
     RAISE EXCEPTION 'idempotent retry changed inventory: stock %, product quantity %, status %',
       v_stock_first, v_product_quantity, v_status;
   END IF;
+  -- Alias compatibility: reserve_inventory accepts empty/Sin color and
+  -- empty/Unica/Única as equivalent keys. Finalization must do the same.
+  INSERT INTO public.products(id, code, variants, quantity)
+  VALUES (
+    '00000000-0000-4000-8000-000000000003',
+    'SYNTH-ALIASES',
+    '[{"color":"","size":"","stock":7}]'::jsonb,
+    7
+  );
+  INSERT INTO public.inventory_reservations(id, reference, product_id, quantity, color, size, expires_at, status)
+  VALUES (
+    '00000000-0000-4000-8000-000000000013',
+    'synthetic-alias-ref',
+    '00000000-0000-4000-8000-000000000003',
+    2,
+    'Sin color',
+    'Única',
+    now() + interval '5 minutes',
+    'active'
+  );
+
+  v_result := public.finalize_inventory_reservation('synthetic-alias-ref');
+  IF COALESCE((v_result->>'success')::boolean, false) IS DISTINCT FROM true
+     OR COALESCE((v_result->>'items_finalized')::integer, 0) <> 1 THEN
+    RAISE EXCEPTION 'empty variant aliases did not finalize: %', v_result;
+  END IF;
+  SELECT (variants->0->>'stock')::integer, quantity
+    INTO v_stock_first, v_product_quantity
+    FROM public.products
+   WHERE id = '00000000-0000-4000-8000-000000000003';
+  SELECT status INTO v_status
+    FROM public.inventory_reservations
+   WHERE reference = 'synthetic-alias-ref';
+  IF v_stock_first <> 5 OR v_product_quantity <> 5 OR v_status <> 'CONVERTED' THEN
+    RAISE EXCEPTION 'alias finalization did not decrement once: stock %, product quantity %, status %',
+      v_stock_first, v_product_quantity, v_status;
+  END IF;
+
+  -- Reverse direction: an explicit legacy label in the variant must match
+  -- an empty color/size stored by a normalized reservation payload.
+  INSERT INTO public.products(id, code, variants, quantity)
+  VALUES (
+    '00000000-0000-4000-8000-000000000004',
+    'SYNTH-ALIASES-REVERSE',
+    '[{"color":"Sin color","size":"Única","stock":9}]'::jsonb,
+    9
+  );
+  INSERT INTO public.inventory_reservations(id, reference, product_id, quantity, color, size, expires_at, status)
+  VALUES (
+    '00000000-0000-4000-8000-000000000014',
+    'synthetic-alias-reverse-ref',
+    '00000000-0000-4000-8000-000000000004',
+    3,
+    '',
+    '',
+    now() + interval '5 minutes',
+    'active'
+  );
+
+  v_result := public.finalize_inventory_reservation('synthetic-alias-reverse-ref');
+  IF COALESCE((v_result->>'success')::boolean, false) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'reverse aliases did not finalize: %', v_result;
+  END IF;
+  SELECT (variants->0->>'stock')::integer, quantity
+    INTO v_stock_first, v_product_quantity
+    FROM public.products
+   WHERE id = '00000000-0000-4000-8000-000000000004';
+  IF v_stock_first <> 6 OR v_product_quantity <> 6 THEN
+    RAISE EXCEPTION 'reverse alias finalization did not decrement once: stock %, product quantity %',
+      v_stock_first, v_product_quantity;
+  END IF;
 END;
 $$;
 SQL
 
-printf 'PASS: PostgreSQL 17 disposable local DB; ambiguous normalized variant match rejected with unchanged stock/reservation; unique variant decremented once; retry idempotent. DB dropped; no remote services used.\n'
+printf 'PASS: PostgreSQL 17 disposable local DB; ambiguous normalized variant match rejected with unchanged stock/reservation; unique variant decremented once; retry idempotent; empty/Sin color and empty/Unica/Única aliases finalize in both directions. DB dropped; no remote services used.\n'
