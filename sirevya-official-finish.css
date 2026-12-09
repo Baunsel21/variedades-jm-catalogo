@@ -934,3 +934,36 @@ body.sirevya-category-view #sirevyaHomePromotion { display:none!important; }
   .sirevya-home-promotion-action { grid-column:1; grid-row:auto; justify-self:start; }
   .sirevya-home-promotion-message { grid-column:1; }
 }
+
+
+/* Final Home declutter: the cover, category tiles and active campaign are the only landing sections. */
+body:not(.sirevya-category-view) .jmTicker,
+body:not(.sirevya-category-view) .benefits {
+  display:none!important;
+}
+.sirevya-home-hero,
+.sirevya-category-showcase,
+.sirevya-home-promotion {
+  box-sizing:border-box;
+  width:min(1240px,calc(100% - 44px));
+  margin-left:auto;
+  margin-right:auto;
+}
+.sirevya-home-hero { margin-top:22px; margin-bottom:26px; }
+.sirevya-category-showcase { margin-top:0; margin-bottom:26px; }
+.sirevya-home-promotion { margin-top:26px; margin-bottom:34px; }
+.sirevya-category-showcase-head {
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:10px 22px;
+}
+.sirevya-category-grid { align-items:stretch; }
+@media(max-width:760px) {
+  .sirevya-home-hero,
+  .sirevya-category-showcase,
+  .sirevya-home-promotion { width:calc(100% - 22px); }
+  .sirevya-home-hero { margin-top:14px; margin-bottom:18px; }
+  .sirevya-category-showcase { margin-bottom:18px; }
+  .sirevya-home-promotion { margin-top:18px; margin-bottom:26px; }
+  .sirevya-category-showcase-head { align-items:flex-start; }
+}
