@@ -749,3 +749,16 @@ La persistencia CRUD autenticada de Sandbox, las cargas R2 desde Android, PSE ba
 **PASS PR:** En ese SHA, #187 seguía OPEN, Draft y mergeable, con tres checks exitosos. `4078dcb` se envió como fast-forward a la misma rama.
 
 **PENDIENTE:** La prueba usa stubs y no sustituye una sesión autenticada ni valida persistencia real. CRUD real del administrador, cargas R2 y operaciones de dispositivo siguen pendientes por falta de sesión y acceso propietario.
+
+
+## Cobertura CI de reasignación de variantes del admin privado — 9 de diciembre de 2026
+
+**IMPLEMENTADA:** Se añadió `tests/private_sandbox_admin_variant_reassignment_mock_regression.mjs` al filtro y al job `Private Sandbox admin build and isolation` del workflow activo. La regresión comprueba el alias legado “Sin color”, el traspaso explícito de stock y foto, y que no se dupliquen datos de variante.
+
+**PASS local:** `node tests/private_sandbox_admin_variant_reassignment_mock_regression.mjs`, `node --check` del test, `git diff --check` y parseo YAML del workflow.
+
+**PASS CI:** El workflow [48317724268](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48317724268) terminó SUCCESS sobre `738368f32928ebed308a3a0fcd9722d510a1bc5b`. Pasaron el grupo de build/aislamiento del admin privado, la regresión de carreras de sesión y los jobs Wompi y Telegram.
+
+**PASS PR:** En ese SHA, #187 estaba OPEN, Draft y mergeable, con tres checks exitosos. `738368f` se envió como fast-forward.
+
+**PENDIENTE:** La regresión de variantes usa VM y mocks; no confirma persistencia real en Supabase ni la edición en una sesión autenticada. Esas validaciones siguen pendientes por falta de sesión del propietario.
