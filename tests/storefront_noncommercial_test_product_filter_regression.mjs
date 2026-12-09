@@ -29,6 +29,8 @@ function extractFunction(name) {
 const predicate = extractFunction('productMatchesCommercialFilters');
 const categoryFilter = extractFunction('catalogCommercialCategoryNames');
 const normalizeText = extractFunction('normalizeText');
+const normalizeFloatingPromo = extractFunction('normalizeFloatingPromoCampaign');
+const floatingPromoCategoriesExist = extractFunction('floatingPromoCampaignCategoriesExist');
 assert.match(html, /const NON_COMMERCIAL_CATALOG_PRODUCT_CODES=new Set\(\['SBX-WOMPI-001','SBX-WOMPI-002'\]\)/,
   'only the two existing non-commercial Wompi test SKUs are reserved');
 assert.equal((html.match(/catalogCommercialCategoryNames\(\[\.\.\.new Set\(/g) || []).length, 6,
@@ -89,6 +91,34 @@ vm.runInContext(categoryFilter, categoryContext);
 assert.deepEqual(Array.from(categoryContext.catalogCommercialCategoryNames(['Corsets', 'Sandbox', 'Lencería', 'Sin productos'])),
   ['Corsets', 'Lencería'],
   'a category supported only by test SKUs is hidden, while categories also supported by commercial products remain');
+const promoContext = vm.createContext({
+  NON_COMMERCIAL_CATALOG_PRODUCT_CODES: new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']),
+  FLOATING_PROMO_KEYS: ['best_selling', 'trending', 'top_product'],
+  catalogInitialLoadComplete: true,
+  productos: categoryContext.productos
+});
+vm.runInContext(normalizeText, promoContext);
+vm.runInContext(categoryFilter, promoContext);
+vm.runInContext(normalizeFloatingPromo, promoContext);
+vm.runInContext(floatingPromoCategoriesExist, promoContext);
+function promoPayload(targetCategory) {
+  return {
+    success: true,
+    campaign: {
+      enabled: true, interval_seconds: 60, visible_seconds: 5, campaign_version: '1',
+      buttons: ['best_selling', 'trending', 'top_product'].map((key, index) => ({
+        key, label: key, icon: '★', target_category: targetCategory, sort_order: index + 1,
+        appearance: 'gold', background_color: '#7b1730', text_color: '#ffffff', accent_color: '#d7b779'
+      }))
+    }
+  };
+}
+assert.equal(promoContext.normalizeFloatingPromoCampaign(promoPayload('Sandbox')), null,
+  'the actual campaign normalizer rejects a target supported only by non-commercial test SKUs');
+const validPromo = promoContext.normalizeFloatingPromoCampaign(promoPayload('Corsets'));
+assert.ok(validPromo, 'a category supported by a commercial product remains valid for a floating promotion');
+assert.equal(promoContext.floatingPromoCampaignCategoriesExist(validPromo), true,
+  'the post-normalization category check accepts a valid commercial category');
 
 context.productos = [];
 const noProductsMarkup = context.catalogEmptyStateMarkup();
@@ -150,4 +180,4 @@ assert.equal(resetContext.selectedCatalogSizeNames.size, 0);
 assert.equal(Object.keys(resetRange).length, 0);
 assert.equal(resetRenderCalls, 1);
 
-console.log('PASS storefront_noncommercial_test_product_filter_regression: commercial empty/filter states, reset action, Wompi SKU exclusions and connection-error separation.');
+console.log('PASS storefront_noncommercial_test_product_filter_regression: commercial empty/filter states, commercial categories and promo SKU exclusion, reset action, and connection-error separation.');
