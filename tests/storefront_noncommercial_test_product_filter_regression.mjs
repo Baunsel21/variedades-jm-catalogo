@@ -27,8 +27,16 @@ function extractFunction(name) {
   return html.slice(start, end);
 }
 const predicate = extractFunction('productMatchesCommercialFilters');
+const categoryFilter = extractFunction('catalogCommercialCategoryNames');
+const normalizeText = extractFunction('normalizeText');
 assert.match(html, /const NON_COMMERCIAL_CATALOG_PRODUCT_CODES=new Set\(\['SBX-WOMPI-001','SBX-WOMPI-002'\]\)/,
   'only the two existing non-commercial Wompi test SKUs are reserved');
+assert.equal((html.match(/catalogCommercialCategoryNames\(\[\.\.\.new Set\(/g) || []).length, 6,
+  'initial, refreshed and promotional category sets all pass through the commercial-category filter');
+assert.equal((html.match(/new Set\(productos\.map\(p=>String\(p\.category\|\|''\)\.trim\(\)\)\.filter\(Boolean\)\)/g) || []).length, 4,
+  'the build still recognizes all four catalog-derived category sets');
+assert.equal((html.match(/new Set\(\(Array\.isArray\(productos\)\?productos:\[\]\)\.map\(item=>String\(item\?\.category\|\|''\)\.trim\(\)\)\.filter\(Boolean\)\)/g) || []).length, 2,
+  'the build still recognizes both promotional category sets');
 assert.match(html, /if\(!productMatchesCommercialFilters\(p\)\)return false/,
   'the actual card renderer must apply the exclusion predicate');
 assert.match(html, /:catalogEmptyStateMarkup\(\);/,
@@ -65,6 +73,22 @@ assert.equal(context.productMatchesCommercialFilters({ code: 'SKU-REAL-001', is_
 context.catalogCommercialFilters.featured = true;
 assert.equal(context.productMatchesCommercialFilters({ code: 'SKU-REAL-001', is_featured: false }), false,
   'the existing featured filter still applies to ordinary products');
+
+const categoryContext = vm.createContext({
+  NON_COMMERCIAL_CATALOG_PRODUCT_CODES: new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']),
+  productos: [
+    { code: 'SKU-REAL-001', category: 'Corsets' },
+    { code: 'SBX-WOMPI-001', category: 'Sandbox' },
+    { code: ' sbx-wompi-002 ', category: 'Sandbox' },
+    { code: 'SKU-REAL-002', category: 'Lencería' },
+    { code: 'SBX-WOMPI-001', category: 'Corsets' }
+  ]
+});
+vm.runInContext(normalizeText, categoryContext);
+vm.runInContext(categoryFilter, categoryContext);
+assert.deepEqual(Array.from(categoryContext.catalogCommercialCategoryNames(['Corsets', 'Sandbox', 'Lencería', 'Sin productos'])),
+  ['Corsets', 'Lencería'],
+  'a category supported only by test SKUs is hidden, while categories also supported by commercial products remain');
 
 context.productos = [];
 const noProductsMarkup = context.catalogEmptyStateMarkup();

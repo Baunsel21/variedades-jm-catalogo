@@ -4673,6 +4673,10 @@ function syncCatalogCommercialControls(){
  const filterButton=$('catalogFilterToggle');if(filterButton)filterButton.classList.toggle('has-active-filters',labels.length>0);
 }
 const NON_COMMERCIAL_CATALOG_PRODUCT_CODES=new Set(['SBX-WOMPI-001','SBX-WOMPI-002']);
+function catalogCommercialCategoryNames(categories,rows=productos){
+ const supported=new Set((Array.isArray(rows)?rows:[]).filter(product=>product&&typeof product==='object'&&!Array.isArray(product)&&!NON_COMMERCIAL_CATALOG_PRODUCT_CODES.has(String(product.code||'').trim().toUpperCase())).map(product=>normalizeText(product.category||'')).filter(Boolean));
+ return (Array.isArray(categories)?categories:[]).filter(category=>supported.has(normalizeText(category)));
+}
 function productMatchesCommercialFilters(p){
  if(NON_COMMERCIAL_CATALOG_PRODUCT_CODES.has(String(p?.code||'').trim().toUpperCase()))return false;
  if(catalogCommercialFilters.featured&&p?.is_featured!==true)return false;
@@ -6610,7 +6614,7 @@ async function load(){
   },new Map()));
   reconcileRestoredCartWithCatalog();
   catalogInitialLoadComplete=true;
-  const initialCats=[...new Set(productos.map(p=>String(p.category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  const initialCats=catalogCommercialCategoryNames([...new Set(productos.map(p=>String(p.category||'').trim()).filter(Boolean))]).sort((a,b)=>a.localeCompare(b,'es'));
   applyCatalogCategories(initialCats,true);
 	$('error').style.display='none';
 	render();if(wompiReturnRecoveryPending)void recoverWompiCheckoutState({readOnly:wompiRecoveryState.readOnly===true});
@@ -6690,7 +6694,7 @@ async function load(){
     console.warn('Multifotos no disponibles; se conserva la foto principal.',multiSettled.value.error);
   }
 
-  const productCats=[...new Set(productos.map(p=>String(p.category||'').trim()).filter(Boolean))];
+  const productCats=catalogCommercialCategoryNames([...new Set(productos.map(p=>String(p.category||'').trim()).filter(Boolean))]);
   let cats=[...productCats].sort((a,b)=>a.localeCompare(b,'es'));
   let categoriesHaveSavedCustomOrder=false;
   if(categorySettled.status==='fulfilled'&&!categorySettled.value?.error){
@@ -6842,7 +6846,7 @@ async function refreshInventoryStatus(priority=false){
      // Drop cached details for deleted products so they do not linger in memory.
      publicProductDetails=new Map([...publicProductDetails.entries()].filter(([id])=>freshIds.has(id)));
      [...publicProductDetailsAuthoritative].forEach(id=>{if(!freshIds.has(id))publicProductDetailsAuthoritative.delete(id)});
-     const productCats=[...new Set(productos.map(p=>String(p.category||'').trim()).filter(Boolean))];
+     const productCats=catalogCommercialCategoryNames([...new Set(productos.map(p=>String(p.category||'').trim()).filter(Boolean))]);
      const existingCats=[...document.querySelectorAll('#category option')].map(option=>option.value).filter(Boolean);
      const syncedCats=existingCats.filter(category=>productCats.some(pc=>normalizeText(pc)===normalizeText(category)));
      productCats.forEach(category=>{if(!syncedCats.some(current=>normalizeText(current)===normalizeText(category)))syncedCats.push(category)});
@@ -6898,7 +6902,7 @@ async function refreshInventoryStatus(priority=false){
      }catch(multiError){console.warn('El catálogo se actualizó, pero no se pudo renovar la galería multifotos.',multiError)}
    }
    // Keep category filters in sync when the catalog changes, without making another request.
-   const productCats=[...new Set(productos.map(p=>String(p.category||'').trim()).filter(Boolean))];
+   const productCats=catalogCommercialCategoryNames([...new Set(productos.map(p=>String(p.category||'').trim()).filter(Boolean))]);
    const existingCats=[...document.querySelectorAll('#category option')].map(o=>o.value).filter(Boolean);
    const syncedCats=existingCats.filter(c=>productCats.some(pc=>normalizeText(pc)===normalizeText(c)));
    productCats.forEach(pc=>{if(!syncedCats.some(c=>normalizeText(c)===normalizeText(pc)))syncedCats.push(pc)});
@@ -7071,7 +7075,7 @@ function normalizeFloatingPromoCampaign(payload){
  if(payload?.success!==true||!payload.campaign||typeof payload.campaign!=='object')return null;
  const campaign=payload.campaign,buttons=campaign.buttons;
  if(!Array.isArray(buttons)||buttons.length!==3)return null;
- const categories=new Set((Array.isArray(productos)?productos:[]).map(item=>String(item?.category||'').trim()).filter(Boolean));
+ const categories=new Set(catalogCommercialCategoryNames([...new Set((Array.isArray(productos)?productos:[]).map(item=>String(item?.category||'').trim()).filter(Boolean))]));
  const keys=new Set(),orders=new Set(),normalized=[];
  for(const button of buttons){
   const key=String(button?.key||''),label=String(button?.label||'').trim(),icon=String(button?.icon||'').trim(),target=String(button?.target_category||'').trim(),order=Number(button?.sort_order),enabled=button?.enabled!==false;
@@ -7088,7 +7092,7 @@ function normalizeFloatingPromoCampaign(payload){
  return {enabled:campaign.enabled===true,interval_seconds:interval,visible_seconds:visible,campaign_version:version,buttons:normalized.sort((a,b)=>a.sort_order-b.sort_order)};
 }
 function floatingPromoCampaignCategoriesExist(campaign){
- const categories=new Set((Array.isArray(productos)?productos:[]).map(item=>String(item?.category||'').trim()).filter(Boolean));
+ const categories=new Set(catalogCommercialCategoryNames([...new Set((Array.isArray(productos)?productos:[]).map(item=>String(item?.category||'').trim()).filter(Boolean))]));
  const visibleButtons=(campaign?.buttons||[]).filter(button=>button.enabled!==false);
  return visibleButtons.length>0&&visibleButtons.every(button=>button.target_category&&categories.has(button.target_category));
 }

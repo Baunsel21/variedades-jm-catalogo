@@ -801,4 +801,30 @@ La persistencia CRUD autenticada de Sandbox, las cargas R2 desde Android, PSE ba
 
 **AVISO CI:** GitHub mostró una advertencia no bloqueante sobre la deprecación de Node.js 20 en `actions/checkout@v4`; el workflow completó con éxito.
 
-**PENDIENTE CI:** La CTA y sus capturas ya pasan pruebas locales; falta ejecutar GitHub Actions para el siguiente SHA antes de dar este incremento por verificado en remoto.
+**PASS CI:** El run [48335393583](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48335393583), sobre `b3e23ebc992ac7d33122a082712c820dea9065c7`, terminó SUCCESS en `regressions`, `wompi-scratch` y `telegram-scratch`. La CTA quedó verificada en remoto.
+
+## Filtro de categorías para el catálogo comercial — 9 de diciembre de 2026
+
+### Cambio implementado
+
+**CORREGIDO:** `sandbox/index.html` filtra las categorías de la carga inicial, del enriquecimiento y de ambos refrescos de inventario contra los productos comerciales reales. Una categoría respaldada únicamente por `SBX-WOMPI-001` o `SBX-WOMPI-002` ya no aparece en los filtros ni en las categorías sincronizadas. Se conservan categorías que también tienen al menos un producto comercial. El filtro usa todas las filas comerciales y no depende de la selección actual del comprador.
+
+**CORREGIDO:** La normalización de campañas promocionales flotantes usa las mismas categorías comerciales. Un destino que solo existe en los SKU de prueba ya no valida una campaña ni se considera categoría disponible.
+
+El builder comercial conserva sus cuatro patrones de categorías del catálogo y sus dos patrones promocionales. En el artefacto aislado, los seis se transforman a `SirevyaCommercialCatalog.categories(productos)`; la allowlist y los demás archivos del build permanecen sin cambios.
+
+### Pruebas locales
+
+**PASS:** `node tests/storefront_noncommercial_test_product_filter_regression.mjs` ejecuta `catalogCommercialCategoryNames()` con filas sintéticas. Confirma que `Sandbox` desaparece si solo la sostienen los dos SKU Wompi, mientras `Corsets` y `Lencería` conserven soporte comercial. También comprueba que las seis ubicaciones llaman al helper y que siguen existiendo cuatro patrones de catálogo y dos de promociones.
+
+**PASS:** `node tests/catalog_availability_filter_regression.mjs`, `node --check tests/storefront_noncommercial_test_product_filter_regression.mjs`, el parseo de los dos bloques JavaScript inline y `git diff --check`.
+
+**PASS:** El build comercial en una copia temporal produjo 26 archivos. `tests/sandbox_commerce_integration_regression.mjs` pasó y confirmó las seis transformaciones del helper común y la allowlist. La copia está en `/tmp/sirevya-category-validation-final.8XDpiw/repo`; no se tocó `dist/` del checkout.
+
+**CAPTURAS:** No se generaron nuevas capturas porque este incremento corrige la elegibilidad lógica de categorías y no cambia la presentación. Las cuatro capturas estáticas anteriores del estado vacío siguen en `docs/evidence/`; no representan una consulta live.
+
+### PR y límites
+
+**PASS CI previo:** El head publicado `b3e23ebc992ac7d33122a082712c820dea9065c7` tiene tres checks exitosos en el run [48335393583](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/48335393583). PR #187 continúa OPEN, Draft y CLEAN en ese SHA.
+
+**PENDIENTE CI:** El cambio de categorías aún está local y necesita su commit y push fast-forward a la misma rama para iniciar el siguiente run. No se consultó Supabase ni R2; no se modificó producto, inventario, promociones, Producción, `dist/`, secretos ni las ramas #197, #193 y #194. No hubo fusión ni despliegue.
