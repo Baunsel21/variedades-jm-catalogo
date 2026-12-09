@@ -393,13 +393,34 @@ async function updateWompiWebhookInbox(
   try {
     const url = new URL(`${supabaseUrl}/rest/v1/storefront_wompi_webhook_inbox`);
     url.searchParams.set("event_key", `eq.${eventKey}`);
+    url.searchParams.set("select", "event_key,processing_state");
     if (patch.processing_state !== "processed") url.searchParams.set("processing_state", "neq.processed");
     const response = await fetch(url.toString(), {
       method: "PATCH",
-      headers: { ...supabaseHeaders(serviceRoleKey), Prefer: "return=minimal" },
+      headers: { ...supabaseHeaders(serviceRoleKey), Prefer: "return=representation" },
       body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }),
     });
-    return response.ok;
+    if (!response.ok) return false;
+    const updatedRows = await responseJson(response);
+    if (Array.isArray(updatedRows) && updatedRows.length === 1 &&
+        updatedRows[0]?.event_key === eventKey &&
+        updatedRows[0]?.processing_state === patch.processing_state) return true;
+
+    // A duplicate delivery may encounter an already-processed row excluded by
+    // processing_state=neq.processed. Treat that only as a successful no-op after
+    // confirming the durable row and its terminal state with a read.
+    if (patch.processing_state !== "processed" && Array.isArray(updatedRows) && updatedRows.length === 0) {
+      const verifyUrl = new URL(`${supabaseUrl}/rest/v1/storefront_wompi_webhook_inbox`);
+      verifyUrl.searchParams.set("event_key", `eq.${eventKey}`);
+      verifyUrl.searchParams.set("select", "event_key,processing_state");
+      verifyUrl.searchParams.set("limit", "1");
+      const verifyResponse = await fetch(verifyUrl.toString(), { headers: supabaseHeaders(serviceRoleKey) });
+      if (!verifyResponse.ok) return false;
+      const verifiedRows = await responseJson(verifyResponse);
+      return Array.isArray(verifiedRows) && verifiedRows.length === 1 &&
+        verifiedRows[0]?.event_key === eventKey && verifiedRows[0]?.processing_state === "processed";
+    }
+    return false;
   } catch {
     return false;
   }
