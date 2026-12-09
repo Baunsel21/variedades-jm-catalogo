@@ -171,6 +171,14 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
 .photoPreview .photoItem .photoCaption{position:static;background:transparent;color:var(--muted);padding:0;font-size:11px;line-height:1.25}
 .removePhotoBtn{width:100%;border:1px solid #ffd0d2;background:#fff0f1;color:#a51d25;border-radius:9px;padding:7px 5px;font-size:11px;font-weight:900}
 .removePhotoBtn:hover{background:#ffe2e4}.removePhotoBtn:disabled{opacity:.55;cursor:not-allowed}
+.photoGalleryActions{display:flex;flex-direction:column;gap:5px;width:100%;margin-top:1px}
+.photoOrderButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.photoOrderBtn,.photoMakePrimaryBtn{min-width:0;border:1px solid #d9b7c2;background:#fff;color:#761a35;border-radius:8px;padding:6px 4px;font-size:11px;font-weight:850;line-height:1.2}
+.photoOrderBtn:hover,.photoMakePrimaryBtn:hover{background:#fff3f6}
+.photoOrderBtn:disabled,.photoMakePrimaryBtn:disabled{opacity:.45;cursor:not-allowed}
+.photoMakePrimaryBtn{background:#7b1730;color:#fff;border-color:#7b1730}
+.photoMakePrimaryBtn:hover{background:#641329;color:#fff}
+.photoGalleryActions button:focus-visible{outline:3px solid #a52d5055;outline-offset:2px}
 .paymentSwitch{position:relative;display:inline-flex;align-items:center;flex:none;cursor:pointer}
 .paymentSwitch input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 .paymentSwitchTrack{width:52px;height:30px;border-radius:999px;background:#b9bdc8;display:block;position:relative;transition:background .18s ease;box-shadow:inset 0 1px 3px #0002}
@@ -1046,6 +1054,7 @@ let categoryOrderSaving=false;
 let editingProductImages=[];
 let editingProductImageLoadToken=0;
 let editingProductImagesLoadError=null;
+let productPhotoOrderSaving=false;
 let productPhotoUploadStates=[];
 let productPhotoUploadFiles=[];
 let onlinePaymentSettingLoaded=false;
@@ -4149,6 +4158,11 @@ async function uploadProductImages(productId, files, userId,isCurrent=()=>true){
    return [{product_id:productId,user_id:userId,image_path:key,sort_order:0,primaryFallback:true}];
  }
  if(probe.error)throw new Error("No se pudo comprobar la tabla de fotos adicionales product_images; no se subió ninguna imagen: "+probe.error.message);
+ const latestOrder=await sb.from("product_images").select("sort_order").eq("product_id",productId).order("sort_order",{ascending:false}).limit(1).maybeSingle();
+ ensureAdminOperationCurrent(isCurrent);
+ if(latestOrder.error)throw new Error("No se pudo calcular el orden de la galería; no se subió ninguna imagen: "+latestOrder.error.message);
+ const lastSortOrder=latestOrder.data?.sort_order;
+ let nextSortOrder=lastSortOrder!==null&&lastSortOrder!==undefined&&Number.isInteger(Number(lastSortOrder))?Number(lastSortOrder)+1:0;
  const added=[];
  for(let i=0;i<files.length;i++){
    const file=files[i];
@@ -4158,30 +4172,44 @@ async function uploadProductImages(productId, files, userId,isCurrent=()=>true){
    const path=`products/${productId}/gallery/${fingerprint}.${ext}`;
    let uploaded;try{uploaded=await uploadImageToR2(path,file,isCurrent,{forceWebp:true})}catch(error){setProductPhotoState(i,'error');throw error}ensureAdminOperationCurrent(isCurrent);
    const imagePath=uploaded.key||path;
-   const existing=await sb.from("product_images").select("image_path").eq("product_id",productId).eq("image_path",imagePath).limit(1);
+   const existing=await sb.from("product_images").select("image_path,sort_order").eq("product_id",productId).eq("image_path",imagePath).limit(1);
    ensureAdminOperationCurrent(isCurrent);
    if(existing.error){setProductPhotoState(i,'error');throw new Error("La foto se subió, pero no se pudo comprobar si ya estaba asociada: "+existing.error.message)}
+   let savedSortOrder=existing.data?.length?Number(existing.data[0].sort_order):nextSortOrder;
    if(!existing.data?.length){
-    const ins=await sb.from("product_images").insert({product_id:productId,user_id:userId,image_path:imagePath,sort_order:i}).select("image_path").maybeSingle();
+    const ins=await sb.from("product_images").insert({product_id:productId,user_id:userId,image_path:imagePath,sort_order:savedSortOrder}).select("image_path").maybeSingle();
     ensureAdminOperationCurrent(isCurrent);
     if(ins.error){setProductPhotoState(i,'error');throw new Error("La foto se subió, pero no se pudo guardar su referencia: "+ins.error.message)}
     if(ins.data?.image_path!==imagePath){setProductPhotoState(i,'error');throw new Error("La foto se subió a R2, pero Supabase no confirmó que guardó su referencia en la galería.")}
+    nextSortOrder=savedSortOrder+1;
    }
    setProductPhotoState(i,'success');
-   added.push({product_id:productId,user_id:userId,image_path:imagePath,sort_order:i});
+   added.push({product_id:productId,user_id:userId,image_path:imagePath,sort_order:savedSortOrder});
  }
  return added;
 }
 let productPreviewObjectUrls=[];
 function renderExistingProductPhotoPreview(){
  const box=$("existingPhotoPreview"),status=$("existingPhotoStatus");if(!box)return;
- box.innerHTML=editingProductImages.map((photo,i)=>`<div class="photoItem"><img loading="lazy" decoding="async" src="${esc(photo.url)}" alt="Foto guardada ${i+1}" onerror="this.style.opacity='.35';this.title='No se pudo cargar la vista previa de esta foto'"><span class="photoCaption">${photo.isPrimary?'Foto principal':'Foto guardada '+(i+1)}</span><button type="button" class="removePhotoBtn" onclick="eliminarFotoProducto(${i})" ${editingProductImagesLoadError?'disabled title="No se puede borrar porque la galería no se pudo leer completa"':''}>🗑️ Eliminar foto</button></div>`).join('');
+ const galleryPhotos=editingProductImages.filter(photo=>photo.inGallery&&!photo.isPrimary);
+ box.innerHTML=editingProductImages.map((photo,i)=>{
+  const galleryIndex=galleryPhotos.indexOf(photo),canManageOrder=galleryIndex>=0;
+  const controlsDisabled=editingProductImagesLoadError||productPhotoOrderSaving;
+  const orderActions=canManageOrder?`<div class="photoGalleryActions" aria-label="Orden de la foto">
+    <div class="photoOrderButtons">
+      <button type="button" class="photoOrderBtn" onclick="moveExistingProductPhoto(${i},-1)" aria-label="Subir foto ${i+1}" ${controlsDisabled||galleryIndex<=0?'disabled':''}>↑ Subir</button>
+      <button type="button" class="photoOrderBtn" onclick="moveExistingProductPhoto(${i},1)" aria-label="Bajar foto ${i+1}" ${controlsDisabled||galleryIndex>=galleryPhotos.length-1?'disabled':''}>↓ Bajar</button>
+    </div>
+    <button type="button" class="photoMakePrimaryBtn" onclick="setPrimaryProductPhoto(${i})" ${controlsDisabled?'disabled':''}>Usar como principal</button>
+   </div>`:'';
+  return `<div class="photoItem"><img loading="lazy" decoding="async" src="${esc(photo.url)}" alt="Foto guardada ${i+1}" onerror="this.style.opacity='.35';this.title='No se pudo cargar la vista previa de esta foto'"><span class="photoCaption">${photo.isPrimary?'Foto principal':'Foto guardada '+(i+1)}</span>${orderActions}<button type="button" class="removePhotoBtn" onclick="eliminarFotoProducto(${i})" ${controlsDisabled?'disabled title="No se puede modificar mientras la galería no esté disponible o se esté guardando"':''}>🗑️ Eliminar foto</button></div>`;
+ }).join('');
  if(status){
   if(editingProductImagesLoadError){
-   status.textContent='No se pudo leer la galería completa. Por seguridad, no elimines fotos hasta que se restablezca la conexión con Supabase.';
+   status.textContent='No se pudo leer la galería completa. Por seguridad, no cambies ni elimines fotos hasta que se restablezca la conexión con Supabase.';
   }else{
    status.textContent=editingProductImages.length
-    ?`${editingProductImages.length} foto${editingProductImages.length===1?'':'s'} guardada${editingProductImages.length===1?'':'s'}. Puedes quitar cada foto individualmente; las fotos nuevas que selecciones se añadirán al guardar.`
+    ?`${editingProductImages.length} foto${editingProductImages.length===1?'':'s'} guardada${editingProductImages.length===1?'':'s'}. Puedes elegir la foto principal, cambiar el orden de la galería o quitar fotos. Las fotos nuevas que selecciones se añadirán al guardar.`
     :'Este producto no tiene imágenes guardadas disponibles para mostrar.';
   }
  }
@@ -4214,18 +4242,24 @@ async function loadExistingProductImages(productId,primaryImage){
  if(box)box.innerHTML='';
  if(status)status.textContent='Cargando las fotos guardadas…';
  const paths=[];
- const addPath=(value,isPrimary=false,inGallery=false)=>{
-  const path=String(value||'').trim();if(!path)return;
-  const existing=paths.find(item=>item.path===path);
-  if(existing){existing.isPrimary=existing.isPrimary||isPrimary;existing.inGallery=existing.inGallery||inGallery;return;}
-  paths.push({path,isPrimary,inGallery});
- };
+ const addPath=(value,isPrimary=false,inGallery=false,sortOrder=null)=>{
+   const path=String(value||'').trim();if(!path)return;
+   const numericSortOrder=Number(sortOrder),normalizedSortOrder=sortOrder!==null&&sortOrder!==undefined&&Number.isInteger(numericSortOrder)?numericSortOrder:null;
+   const existing=paths.find(item=>item.path===path);
+   if(existing){
+    existing.isPrimary=existing.isPrimary||isPrimary;
+    existing.inGallery=existing.inGallery||inGallery;
+    if(normalizedSortOrder!==null)existing.sortOrder=normalizedSortOrder;
+    return;
+   }
+   paths.push({path,isPrimary,inGallery,sortOrder:normalizedSortOrder});
+  };
  if(primaryImage)addPath(primaryImage,true,false);
  let tableError=null;
  try{
   const {data,error}=await sb.from('product_images').select('image_path,sort_order').eq('product_id',productId).order('sort_order',{ascending:true});
   if(error)tableError=error;
-  else (data||[]).forEach(row=>addPath(row.image_path,String(row.image_path||'')===String(primaryImage||''),true));
+  else (data||[]).forEach(row=>addPath(row.image_path,String(row.image_path||'')===String(primaryImage||''),true,row.sort_order));
  }catch(error){tableError=error;}
  if(!adminAuthOperationStillCurrent(userId,authEpoch)||token!==editingProductImageLoadToken||String(editingId)!==String(productId))return;
  const missingGalleryTable=!!tableError&&isMissingTableError(tableError,'product_images');
@@ -4235,7 +4269,7 @@ async function loadExistingProductImages(productId,primaryImage){
   const url=getImageUrl(item.path);
   if(!url)continue;
   if(seen.has(item.path))continue;
-  seen.add(item.path);normalized.push({path:item.path,url,isPrimary:!!item.isPrimary,inGallery:!!item.inGallery});
+  seen.add(item.path);normalized.push({path:item.path,url,isPrimary:!!item.isPrimary,inGallery:!!item.inGallery,sortOrder:item.sortOrder});
  }
  editingProductImages=normalized;
  renderExistingProductPhotoPreview();
@@ -4245,6 +4279,140 @@ async function loadExistingProductImages(productId,primaryImage){
    :`No se pudo consultar la galería completa (${tableError.message||'error de lectura'}). Las fotos no se podrán eliminar por seguridad hasta recuperar la conexión.`;
  }
 }
+async function moveExistingProductPhoto(index,direction){
+ const userId=adminSessionUserId,authEpoch=adminAuthEpoch,isCurrent=()=>adminAuthOperationStillCurrent(userId,authEpoch);
+ if(!sb||!isCurrent()||!editingId||editingProductImagesLoadError||productPhotoOrderSaving)return false;
+ const productId=editingId,imageToken=editingProductImageLoadToken;
+ const isEditorCurrent=()=>isCurrent()&&imageToken===editingProductImageLoadToken&&String(editingId)===String(productId);
+ const photo=editingProductImages[index];
+ if(!photo||!photo.inGallery||photo.isPrimary)return false;
+ const gallery=editingProductImages.filter(item=>item.inGallery&&!item.isPrimary);
+ const from=gallery.indexOf(photo),to=from+(direction<0?-1:direction>0?1:0);
+ if(from<0||to<0||to>=gallery.length||from===to)return false;
+ const ordered=[...gallery],previousOrders=new Map(gallery.map(item=>[item.path,item.sortOrder]));
+ const [moved]=ordered.splice(from,1);ordered.splice(to,0,moved);
+ const updated=[];
+ productPhotoOrderSaving=true;renderExistingProductPhotoPreview();
+ try{
+  for(let position=0;position<ordered.length;position++){
+   const item=ordered[position];
+   const result=await sb.from('product_images').update({sort_order:position})
+    .eq('product_id',productId).eq('image_path',item.path).select('image_path');
+   if(!isEditorCurrent())return false;
+   if(result.error||!Array.isArray(result.data)||result.data.length===0){
+    throw new Error(result.error?.message||'Supabase no confirmó el cambio de orden de una foto.');
+   }
+   updated.push(item);
+   item.sortOrder=position;
+  }
+  if(!isEditorCurrent())return false;
+  const pinned=editingProductImages.filter(item=>!item.inGallery||item.isPrimary);
+  editingProductImages=[...pinned.filter(item=>item.isPrimary),...ordered,...pinned.filter(item=>!item.isPrimary)];
+  notifyPublicCatalogChanged('product-images-changed',{productId,refreshImages:true});
+  toast('Orden de fotografías actualizado.');
+  return true;
+ }catch(error){
+  if(isEditorCurrent()){
+   let rollbackFailed=false;
+   for(const item of updated.reverse()){
+    const prior=previousOrders.get(item.path);
+    if(Number.isInteger(prior)){
+     try{
+      const rollback=await sb.from('product_images').update({sort_order:prior}).eq('product_id',productId).eq('image_path',item.path).select('image_path');
+      if(rollback.error||!rollback.data?.length)rollbackFailed=true;
+      item.sortOrder=prior;
+     }catch{rollbackFailed=true}
+    }
+   }
+   alert((rollbackFailed?'No se pudo confirmar la reversión completa del orden. ':'No se pudo guardar el nuevo orden; se restauraron los órdenes previos. ')+'Se volverá a cargar la galería.\\n\\n'+(error?.message||error));
+   await loadExistingProductImages(productId,productos.find(row=>String(row.id)===String(productId))?.image_url||'');
+  }
+  return false;
+ }finally{
+  productPhotoOrderSaving=false;
+  if(isEditorCurrent())renderExistingProductPhotoPreview();
+ }
+}
+async function setPrimaryProductPhoto(index){
+ const userId=adminSessionUserId,authEpoch=adminAuthEpoch,isCurrent=()=>adminAuthOperationStillCurrent(userId,authEpoch);
+ if(!sb||!isCurrent()||!editingId||editingProductImagesLoadError||productPhotoOrderSaving)return false;
+ const productId=editingId,imageToken=editingProductImageLoadToken;
+ const isEditorCurrent=()=>isCurrent()&&imageToken===editingProductImageLoadToken&&String(editingId)===String(productId);
+ const photo=editingProductImages[index];
+ if(!photo||!photo.inGallery||photo.isPrimary)return false;
+ const product=productos.find(row=>String(row.id)===String(productId));
+ const oldPrimary=String(product?.image_url||'').trim();
+ if(oldPrimary===photo.path)return false;
+ productPhotoOrderSaving=true;renderExistingProductPhotoPreview();
+ try{
+  const galleryResult=await sb.from('product_images').select('image_path,sort_order')
+   .eq('product_id',productId).order('sort_order',{ascending:true});
+  if(!isEditorCurrent())return false;
+  if(galleryResult.error)throw new Error('No se pudo leer la galería antes de cambiar la foto principal: '+galleryResult.error.message);
+  const rows=Array.isArray(galleryResult.data)?galleryResult.data:[];
+  if(oldPrimary){
+   const oldRow=rows.find(row=>String(row.image_path||'')===oldPrimary);
+   const minimumOrder=rows.reduce((minimum,row)=>{
+    const value=Number(row.sort_order);
+    return Number.isInteger(value)?Math.min(minimum,value):minimum;
+   },0);
+   const previousSortOrder=minimumOrder-1;
+   if(oldRow){
+    const movedOld=await sb.from('product_images').update({sort_order:previousSortOrder})
+     .eq('product_id',productId).eq('image_path',oldPrimary).select('image_path');
+    if(!isEditorCurrent())return false;
+    if(movedOld.error||!Array.isArray(movedOld.data)||movedOld.data.length===0){
+     throw new Error(movedOld.error?.message||'No se pudo conservar la foto principal anterior dentro de la galería.');
+    }
+   }else{
+    const retainedOld=await sb.from('product_images').insert({
+     product_id:productId,user_id:userId,image_path:oldPrimary,sort_order:previousSortOrder
+    }).select('image_path').maybeSingle();
+    if(!isEditorCurrent())return false;
+    if(retainedOld.error||retainedOld.data?.image_path!==oldPrimary){
+     throw new Error(retainedOld.error?.message||'No se pudo conservar la foto principal anterior como fotografía adicional.');
+    }
+   }
+  }
+  const updated=await sb.from('products').update({image_url:photo.path})
+   .eq('id',productId).select('id').maybeSingle();
+  if(!isEditorCurrent())return false;
+  if(updated.error||!updated.data?.id){
+   throw new Error(updated.error?.message||'Supabase no confirmó el cambio de foto principal.');
+  }
+  if(product)product.image_url=photo.path;
+  photo.isPrimary=true;
+  const oldPhoto=editingProductImages.find(item=>item.path===oldPrimary);
+  if(oldPhoto&&oldPhoto!==photo){
+   oldPhoto.isPrimary=false;
+   oldPhoto.inGallery=true;
+   oldPhoto.sortOrder=Number.isInteger(oldPhoto.sortOrder)?oldPhoto.sortOrder:-1;
+  }else if(oldPrimary&&oldPrimary!==photo.path){
+   const oldUrl=getImageUrl(oldPrimary);
+   if(oldUrl)editingProductImages.push({path:oldPrimary,url:oldUrl,isPrimary:false,inGallery:true,sortOrder:-1});
+  }
+  const rest=editingProductImages.filter(item=>item!==photo);
+  rest.sort((left,right)=>{
+   const a=Number.isInteger(left.sortOrder)?left.sortOrder:Number.MAX_SAFE_INTEGER;
+   const b=Number.isInteger(right.sortOrder)?right.sortOrder:Number.MAX_SAFE_INTEGER;
+   return a-b;
+  });
+  editingProductImages=[photo,...rest];
+  notifyPublicCatalogChanged('product-images-changed',{productId,refreshImages:true});
+  toast('Foto principal actualizada. La anterior se conservó en la galería.');
+  return true;
+ }catch(error){
+  if(isEditorCurrent()){
+   alert('No se pudo cambiar la foto principal. No se eliminó ningún archivo.\\n\\n'+(error?.message||error));
+   await loadExistingProductImages(productId,productos.find(row=>String(row.id)===String(productId))?.image_url||'');
+  }
+  return false;
+ }finally{
+  productPhotoOrderSaving=false;
+  if(isEditorCurrent())renderExistingProductPhotoPreview();
+ }
+}
+
 function renderSizeGuidePhotoPreview(){
  const box=$("sizeGuidePhotoPreview"),input=$("pGuiaTallasFoto"),clearBtn=$("clearSizeGuidePhoto");
  if(!box)return;
