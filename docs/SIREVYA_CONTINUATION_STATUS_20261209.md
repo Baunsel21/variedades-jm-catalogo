@@ -196,3 +196,10 @@ GitHub confirmó que PR #187 sigue `OPEN` y `Draft`, base `sandbox/chatgpt-admin
 ## PR #187 después del push — 9 de diciembre de 2026
 
 El commit `0f2047fe974a2d1fb5f970a036f1cd69cde6bd36` quedó publicado en `sandbox/sirevya-issue179-closeout-20261209`. GitHub confirmó que la PR #187 sigue abierta como Draft, basada en `sandbox/chatgpt-admin-save-confirmation-20261209`, con ese mismo SHA como head. `gh pr checks` no reporta checks configurados para esta rama. El árbol rastreado quedó limpio y alineado con `origin`; `dist/` y `PR177-private-sandbox-editor-review.md` siguen intactos y sin seguimiento. No hubo merge, despliegue ni cambio en Producción.
+
+## Reanudación PSE/Wompi cerca del vencimiento — 9 de diciembre de 2026
+
+- **CORREGIDO:** Se reforzó `tests/pse_sandbox_bank_selector_cancel_mock_regression.mjs` para iniciar con un hold sintético que tiene hasta 60 segundos restantes y verificar el mismo `startedAt`, el mismo vencimiento absoluto de 10 minutos después del retorno PSE y de la reentrada al checkout.
+- **PASS:** La prueba PSE/Wompi y `tests/wompi_return_reload_policy_regression.mjs` pasaron. Se confirmó la misma referencia, `requestId`, reserva y vencimiento; cero llamadas de red y cero envíos de formulario. `node --check` del test y `git diff --check` pasaron.
+- **FAIL:** La primera versión del límite rechazó el caso exacto de 60 segundos por usar `<`. Se cambió a `<=` y la prueba volvió a pasar. El fallo fue de la aserción temporal del mock, no del checkout.
+- **PENDIENTE:** Es evidencia sintética local; no se abrió PSE/Wompi, no se envió pago y no se creó ni extendió una reserva remota. Los dos SKU actuales siguen excluidos del storefront comercial.

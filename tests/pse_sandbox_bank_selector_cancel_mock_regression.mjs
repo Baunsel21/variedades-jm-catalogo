@@ -65,7 +65,13 @@ const pendingReferenceKey = `${storagePrefix}pending_reference`;
 const reference = `SBX-${'A'.repeat(32)}`;
 const requestId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const attemptReference = `SW-${'B'.repeat(32)}`;
-const startedAt = Date.now() - 45_000;
+const reservationTtlMs = 10 * 60 * 1000;
+// Begin one minute before expiry so return/re-entry cannot hide a fresh TTL.
+const startedAt = Date.now() - 9 * 60 * 1000;
+const originalReservationExpiresAt = startedAt + reservationTtlMs;
+const remainingHoldBeforeReturnMs = originalReservationExpiresAt - Date.now();
+assert.ok(remainingHoldBeforeReturnMs > 0 && remainingHoldBeforeReturnMs <= 60_000,
+  'The synthetic reservation begins near its original 10-minute expiry.');
 const items = [{ id: 'PSE-SYNTHETIC-ITEM', qty: 1, color: 'Azul', size: 'M' }];
 const requestRecord = {
   requestId,
@@ -158,6 +164,12 @@ assert.equal(historyWrites, 0, 'Un retorno sin transaction_id no se disfraza com
 assert.equal(unexpectedNetworkCalls, 0, 'No se llama a Wompi ni a servicios remotos desde el mock.');
 assert.equal(formSubmits, 0, 'Volver/cancelar no vuelve a enviar el formulario de pago.');
 assert.deepEqual([...values], [...storageBeforeReturn], 'La referencia, el request publicado y la reserva original quedan intactos.');
+const reservationAfterReturn = JSON.parse(values.get(reservationKey)).find(row => row.reference === reference);
+assert.equal(reservationAfterReturn.startedAt, startedAt, 'El retorno conserva el inicio original del hold.');
+assert.equal(reservationAfterReturn.startedAt + reservationTtlMs, originalReservationExpiresAt,
+  'El retorno conserva el mismo vencimiento absoluto de diez minutos.');
+assert.ok(originalReservationExpiresAt - Date.now() > 0 && originalReservationExpiresAt - Date.now() <= remainingHoldBeforeReturnMs,
+  'El tiempo restante puede disminuir, pero no vuelve a diez minutos.');
 
 const reentry = context.selectWompiCheckoutRequest(reference);
 assert.equal(reentry.requestId, requestId, 'Reabrir el checkout reutiliza el request id ya publicado.');
@@ -166,7 +178,9 @@ assert.equal(reentry.requiresNewReference, undefined, 'Un request publicado no f
 assert.equal(JSON.parse(values.get(requestKey)).length, 1, 'El retorno no duplica el registro local del checkout.');
 assert.equal(JSON.parse(values.get(reservationKey)).length, 1, 'El retorno no crea una segunda reserva local.');
 assert.equal(values.get(reservationReferenceKey), reference, 'El puntero de reserva conserva la referencia original.');
+assert.equal(JSON.parse(values.get(reservationKey))[0].startedAt + reservationTtlMs, originalReservationExpiresAt,
+  'La reentrada conserva el vencimiento original y no crea un hold nuevo.');
 assert.equal(unexpectedNetworkCalls, 0, 'La reentrada mock tampoco inicia una llamada al proveedor.');
 assert.equal(formSubmits, 0, 'La reentrada no realiza pago mientras no haya nueva confirmación explícita.');
 
-console.log('PASS pse_sandbox_bank_selector_cancel_mock_regression: return sin transaction_id usa recuperación local, conserva la misma referencia/request/reserva, y no envía pago ni accede a red.');
+console.log('PASS pse_sandbox_bank_selector_cancel_mock_regression: conserva referencia, request y vencimiento original del hold de 10 min; no paga ni accede a red.');
