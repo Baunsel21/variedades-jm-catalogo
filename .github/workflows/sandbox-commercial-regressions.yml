@@ -24,6 +24,11 @@ on:
       - 'scripts/private_sandbox_admin_write_confirmation_patch.mjs'
       - 'scripts/private_sandbox_admin_r2_cleanup_retry_patch.mjs'
       - 'tests/admin_r2_product_cleanup_retry_regression.mjs'
+      - 'tests/private_sandbox_admin_integration_regression.mjs'
+      - 'tests/private_sandbox_admin_variant_safety_regression.mjs'
+      - 'tests/variant_hex_persistence_regression.mjs'
+      - 'scripts/private_sandbox_admin_variant_patch.mjs'
+      - 'scripts/private_sandbox_admin_save_confirmation_patch.mjs'
       - 'scripts/build_private_sandbox_admin.mjs'
       - 'tests/storefront_homepage_dynamic_regression.mjs'
       - 'tests/homepage_video_upload_regression.mjs'
@@ -140,6 +145,8 @@ jobs:
       SCRATCH_PGPASSWORD: sirevya_scratch_only
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -179,6 +186,12 @@ jobs:
         run: bash tests/run_sandbox_inventory_finalizer_variant_ambiguity_scratch.sh
       - name: Run financial supplier ownership and RLS hardening (PostgreSQL 17)
         run: bash tests/run_financial_costs_supplier_scratch.sh
+      - name: Build and verify private Sandbox admin bundle and variant persistence
+        run: |
+          node scripts/build_private_sandbox_admin.mjs
+          node tests/private_sandbox_admin_integration_regression.mjs
+          SIREVYA_VARIANT_ADMIN_PATH=dist/private-sandbox-admin/admin.html node tests/variant_hex_persistence_regression.mjs
+          node tests/private_sandbox_admin_variant_safety_regression.mjs
       - name: Build isolated Sandbox Preview assets for artifact-dependent regressions
         run: |
           node scripts/build_sandbox_preview.mjs
