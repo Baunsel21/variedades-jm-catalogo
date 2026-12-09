@@ -241,7 +241,6 @@ button:disabled, input:disabled, select:disabled {
   overflow: hidden;
 }
 #grid .card .price { margin-top: auto; padding-top: 9px; }
-#grid .card .productFavoriteButton { width: 42px; height: 42px; display: grid; place-items: center; }
 #grid .card .commercialBadges { min-height: 0; }
 #grid .card .sizeOption { min-height: 36px; }
 #grid .card .variantBox { border-radius: 12px; }
