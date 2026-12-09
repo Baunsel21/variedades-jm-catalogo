@@ -1802,3 +1802,65 @@ html body #productDetailModal .detailVariants .sizeOption.selected {
   outline-offset:2px!important;
   box-shadow:0 0 0 5px var(--sirevya-blush)!important;
 }
+
+/* PRIVACY MODAL — match the standalone policy pages and the Sirevya ruby/blush system. */
+html body .privacyModal {
+  background:rgba(43,40,48,.64)!important;
+  backdrop-filter:blur(6px)!important;
+  -webkit-backdrop-filter:blur(6px)!important;
+}
+html body .privacyBox {
+  background:#fff!important;
+  color:var(--sirevya-ink)!important;
+  border:1px solid var(--sirevya-line)!important;
+  border-radius:22px!important;
+  box-shadow:0 24px 70px rgba(91,16,36,.18)!important;
+}
+html body .privacyHead {
+  background:#fff!important;
+  border-bottom:1px solid var(--sirevya-line)!important;
+}
+html body .privacyTitle {
+  color:var(--sirevya-ruby-deep)!important;
+  font-family:Georgia,"Times New Roman",serif!important;
+  font-weight:650!important;
+}
+html body .privacyClose {
+  border:1px solid var(--sirevya-ruby)!important;
+  border-radius:50%!important;
+  background:var(--sirevya-ruby)!important;
+  color:#fff!important;
+  box-shadow:0 4px 12px rgba(123,23,48,.16)!important;
+}
+html body .privacyClose:hover {
+  background:var(--sirevya-ruby-deep)!important;
+  border-color:var(--sirevya-ruby-deep)!important;
+}
+html body .privacyUpdated,
+html body .privacyPageLink {
+  color:var(--sirevya-muted)!important;
+}
+html body .privacyBox h3 {
+  color:var(--sirevya-ruby)!important;
+}
+html body .privacyBox p,
+html body .privacyBox li {
+  color:#4b4147!important;
+}
+html body .privacyPageLink a {
+  color:var(--sirevya-ruby)!important;
+  font-weight:750!important;
+}
+html body .privacyClose:focus-visible {
+  outline:3px solid #c88d9e!important;
+  outline-offset:3px!important;
+}
+@media(max-width:700px) {
+  html body .privacyBox {
+    width:min(96vw,760px)!important;
+    max-height:92dvh!important;
+    padding:18px!important;
+    border-radius:17px!important;
+  }
+  html body .privacyHead { top:-18px!important; }
+}
