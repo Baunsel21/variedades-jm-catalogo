@@ -72,3 +72,8 @@ La regresión PWA ahora inspecciona el contenido de `offline.html`, verifica la 
 **CI final:** run #48246333601 — SUCCESS. Build/artifact PASS; deploy SKIPPED.
 
 Commits de implementación y guardas: `1da691ad9ba838a2de5cdebcaee395cec0b5b20e`, `c5b9e0db83d3bc69db69ea34afe17bab578b8a57`, `8d19154655aa9c87e85a509b477213e1571c3531`.
+
+
+## Consistencia de color de tema PWA
+
+El test del shell comprobará que `theme_color` del manifiesto, el `meta[name=theme-color]` del documento principal y el color de tema de `offline.html` permanezcan alineados. Se agregó `manifest.webmanifest` a los filtros de paths del workflow para ejecutar esta validación cuando cambie el manifiesto.
