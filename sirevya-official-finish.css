@@ -934,3 +934,213 @@ body.sirevya-category-view #sirevyaHomePromotion { display:none!important; }
   .sirevya-home-promotion-action { grid-column:1; grid-row:auto; justify-self:start; }
   .sirevya-home-promotion-message { grid-column:1; }
 }
+
+
+/* SIREVYA PRODUCT + CHECKOUT SURFACES — remove the legacy cream/brown finish. */
+.productDetailModal {
+  background:rgba(35,12,21,.54)!important;
+  backdrop-filter:blur(6px);
+}
+.productDetailBox {
+  width:min(96vw,1080px)!important;
+  max-height:min(94dvh,960px)!important;
+  background:#fff!important;
+  border:1px solid #ead7de!important;
+  border-radius:22px!important;
+  color:#2b2830!important;
+  box-shadow:0 22px 70px rgba(48,14,28,.20)!important;
+}
+.productDetailMain {
+  gap:clamp(16px,2.5vw,26px)!important;
+}
+.detailImageWrap {
+  background:#fbf5f6!important;
+  border:1px solid #eee3e7!important;
+  border-radius:16px!important;
+}
+.detailInfo { color:#2b2830!important; }
+.detailName { color:#4f1025!important; }
+.detailPrice { color:#7b1730!important; }
+.detailStockNotice {
+  border-color:#ead7de!important;
+  background:#fff7f9!important;
+  color:#5b1024!important;
+}
+.detailVariants .variantBox,
+.detailVariants .variantOption,
+.detailVariants .sizeOption {
+  border-color:#ead7de!important;
+  background:#fff!important;
+}
+.detailVariants .variantOption.selected,
+.detailVariants .sizeOption.active,
+.detailVariants .sizeOption.selected {
+  border-color:#7b1730!important;
+  background:#fff1f4!important;
+  color:#5b1024!important;
+}
+.detailAdd, .detailBuyNow, .detailComboButton,
+#checkoutConfirmBtn, .checkoutConfirm {
+  border-color:#7b1730!important;
+  border-radius:12px!important;
+  background:#7b1730!important;
+  color:#fff!important;
+  box-shadow:0 7px 18px rgba(123,23,48,.14)!important;
+}
+.detailAdd:hover, .detailBuyNow:hover, .detailComboButton:hover,
+#checkoutConfirmBtn:hover, .checkoutConfirm:hover {
+  background:#5b1024!important;
+  border-color:#5b1024!important;
+}
+.detailShare, .detailHeaderBack, .detailClose {
+  border-color:#ead7de!important;
+  color:#7b1730!important;
+  background:#fff!important;
+}
+.detailAdditionalContent {
+  border-top-color:#eee3e7!important;
+  color:#4b3a41!important;
+}
+.detailAccordion {
+  border-color:#ead7de!important;
+  background:#fff!important;
+  box-shadow:0 3px 12px rgba(91,16,36,.035)!important;
+}
+.detailAccordion summary {
+  color:#5b1024!important;
+}
+.detailAccordion summary:focus-visible {
+  outline-color:#a33d59!important;
+}
+.detailAccordionChevron { color:#9b3954!important; }
+.detailAccordionBody { color:#62575d!important; }
+.detailSizeGuideImage { background:#fbf5f6!important; }
+.detailRelatedSection {
+  border-top-color:#eee3e7!important;
+}
+.detailRelatedCard {
+  border-color:#ead7de!important;
+  background:#fff!important;
+}
+.detailRelatedName { color:#4f1025!important; }
+.detailRelatedPrice { color:#7b1730!important; }
+
+/* Checkout remains the existing modal and handlers, with a calm light surface. */
+.checkoutModal {
+  background:rgba(35,12,21,.52)!important;
+  backdrop-filter:blur(6px);
+}
+.checkoutModal.open {
+  align-items:center!important;
+  justify-content:center!important;
+}
+.checkoutBox {
+  width:min(96vw,720px)!important;
+  max-height:min(93dvh,960px)!important;
+  padding:clamp(18px,3vw,28px)!important;
+  border:1px solid #ead7de!important;
+  border-radius:20px!important;
+  background:#fff!important;
+  color:#2b2830!important;
+  box-shadow:0 22px 70px rgba(48,14,28,.20)!important;
+}
+.checkoutHead {
+  border-bottom:1px solid #eee3e7!important;
+  padding-bottom:13px!important;
+  margin-bottom:15px!important;
+}
+.checkoutTitle { color:#5b1024!important; font-size:22px!important; font-weight:750!important; }
+.checkoutClose {
+  border:1px solid #ead7de!important;
+  background:#fff!important;
+  color:#7b1730!important;
+}
+.checkoutNote, .checkoutPrivacyNote {
+  color:#756a70!important;
+  line-height:1.55;
+}
+.checkoutGrid label { color:#4b3a41!important; }
+.checkoutGrid input,
+.checkoutGrid select,
+.checkoutGrid textarea {
+  border:1px solid #e6d5dc!important;
+  border-radius:11px!important;
+  background:#fff!important;
+  color:#2b2830!important;
+  min-height:44px;
+}
+.checkoutGrid input::placeholder,
+.checkoutGrid textarea::placeholder { color:#9a8b91!important; }
+.checkoutGrid input:focus,
+.checkoutGrid select:focus,
+.checkoutGrid textarea:focus {
+  border-color:#a33d59!important;
+  box-shadow:0 0 0 3px rgba(123,23,48,.09)!important;
+  outline:none!important;
+}
+.checkoutFieldError { color:#a51d3b!important; }
+.shippingBox {
+  border:1px solid #e7cbd4!important;
+  border-radius:13px!important;
+  background:#fff5f7!important;
+  color:#5b1024!important;
+}
+.shippingLine { color:#5b1024!important; }
+.shippingSmall { color:#756a70!important; }
+.paymentOptions { gap:9px!important; }
+.paymentOption {
+  border:1px solid #ead7de!important;
+  border-radius:12px!important;
+  background:#fff!important;
+  color:#3a3035!important;
+}
+.paymentOption:has(input:checked) {
+  border-color:#7b1730!important;
+  background:#fff5f7!important;
+  box-shadow:0 0 0 2px rgba(123,23,48,.06)!important;
+}
+.checkoutCancel {
+  border:1px solid #ead7de!important;
+  border-radius:11px!important;
+  background:#fff5f7!important;
+  color:#7b1730!important;
+}
+.checkoutTotalsBreakdown,
+.checkoutItemSummary {
+  border-color:#eee3e7!important;
+}
+.checkoutTotal, .checkoutSubtotal, #checkoutTotal {
+  color:#5b1024!important;
+}
+.checkoutValidationSummary {
+  border-color:#e7b8c4!important;
+  background:#fff1f4!important;
+  color:#812039!important;
+}
+@media(max-width:700px) {
+  .productDetailModal { background:#fff!important; padding:0!important; }
+  .productDetailBox {
+    width:100vw!important;
+    height:100dvh!important;
+    max-height:100dvh!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+  }
+  .checkoutModal {
+    background:#fff!important;
+    padding:0!important;
+    align-items:stretch!important;
+  }
+  .checkoutModal.open { display:block!important; }
+  .checkoutBox {
+    width:100%!important;
+    min-height:100dvh!important;
+    max-height:100dvh!important;
+    overflow-y:auto!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    padding:calc(16px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom))!important;
+  }
+}
