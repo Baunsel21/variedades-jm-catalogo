@@ -2837,7 +2837,15 @@ function publicImage(path){
  try{raw=raw.split('/').map(part=>decodeURIComponent(part)).join('/')}catch{}
  return IMAGE_WORKER_URL+'/'+raw.split('/').map(part=>encodeURIComponent(part)).join('/');
 }
-function productImages(p){const a=Array.isArray(p.image_paths)?p.image_paths.filter(Boolean):[];if(!a.length&&p.image_url)a.push(p.image_url);return a.map(publicImage).filter(Boolean)}
+function productImages(p){
+ const candidates=[p?.image_url,...(Array.isArray(p?.image_paths)?p.image_paths:[])].filter(Boolean);
+ const seen=new Set(),images=[];
+ for(const candidate of candidates){
+  const image=publicImage(candidate);
+  if(image&&!seen.has(image)){seen.add(image);images.push(image)}
+ }
+ return images;
+}
 
 function showImageFallback(image,fallbackId){if(image)image.hidden=true;const fallback=$(fallbackId);if(!fallback)return;fallback.hidden=false;const message=fallback.querySelector('[data-image-fallback-message]');if(message){const alt=String(image?.alt||'').trim();message.textContent=alt?`No se pudo cargar la imagen de ${alt}.`:'No se pudo cargar la imagen del producto.'}}
 function clearImageFallback(image,fallbackId){if(image)image.hidden=false;const fallback=$(fallbackId);if(fallback)fallback.hidden=true}
