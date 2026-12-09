@@ -159,6 +159,50 @@
     }
   }
 
+  function setHomePromotion(config) {
+    let section = byId('sirevyaHomePromotion');
+    if (!config || config.enabled !== true) {
+      if (section) section.remove();
+      return;
+    }
+
+    const categories = byId('sirevyaCategoryShowcase');
+    if (!categories || !categories.parentNode) return;
+    if (!section) {
+      section = document.createElement('section');
+      section.id = 'sirevyaHomePromotion';
+      section.className = 'sirevya-home-promotion';
+    }
+
+    const eyebrow = document.createElement('p');
+    eyebrow.className = 'sirevya-home-promotion-eyebrow';
+    eyebrow.textContent = 'SIREVYA  ·  PROMOCIÓN ACTIVA';
+
+    const title = document.createElement('h2');
+    title.textContent = String(config.title || 'Promociones y descuentos').slice(0, 90);
+
+    const message = document.createElement('p');
+    message.className = 'sirevya-home-promotion-message';
+    message.textContent = String(config.message || '').slice(0, 240);
+
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.className = 'sirevya-home-promotion-action';
+    action.textContent = String(config.button_label || 'Ver promoción').slice(0, 32);
+    action.addEventListener('click', () => {
+      if (typeof window.openSirevyaCurrentPromotion === 'function') {
+        window.openSirevyaCurrentPromotion();
+      }
+    });
+
+    const card = document.createElement('div');
+    card.className = 'sirevya-home-promotion-card';
+    card.append(eyebrow, title, message, action);
+    section.replaceChildren(card);
+    categories.insertAdjacentElement('afterend', section);
+  }
+
+  window.setSirevyaHomePromotion = setHomePromotion;
   window.openSirevyaCategoryView = openCategory;
   window.returnSirevyaHome = goHome;
   window.syncSirevyaNavigationFromUrl = function () {
