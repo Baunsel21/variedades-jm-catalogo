@@ -31,6 +31,12 @@ const triggers = [...onBlock.matchAll(/^  ([A-Za-z0-9_-]+):/gm)].map(match => ma
 assert.deepEqual(triggers, ['pull_request', 'push', 'schedule', 'workflow_dispatch'],
   'Keep the existing SEO PR, push, schedule, and manual workflow triggers.');
 
+const pushBlock = onBlock.match(/^  push:\n([\s\S]*?)(?=^  [A-Za-z0-9_-]+:|$(?![\s\S]))/m)?.[1] ?? '';
+assert.match(pushBlock, /- 'sw\.js'/,
+  'Pushing a Service Worker update to main must trigger the validation/build workflow.');
+assert.match(pushBlock, /- 'tests\/pwa_shell_cache_regression\.mjs'/,
+  'Changes to the PWA regression must trigger the workflow on main pushes.');
+
 const build = jobBlock('build');
 assert.match(build, /if: github\.event_name == 'pull_request' \|\| github\.event_name == 'workflow_dispatch' \|\| vars\.SIREVYA_PAGES_ACTIONS_ENABLED == 'true'/,
   'Keep the existing SEO build condition for current events.');
