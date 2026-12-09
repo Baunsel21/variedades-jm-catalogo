@@ -59,6 +59,10 @@ assert.ok(referenceCssIndex >= 0 && referenceCssIndex < editorScriptIndex
   && editorScriptIndex < healthScriptIndex && healthScriptIndex < privateScriptIndex,
   'the private CSS, real editor, health adapter and private integration must load in order');
 assert.match(privateAdmin, /data-private-sandbox-environment-banner/);
+assert.match(privateAdmin, /privateSandboxProductSaveInFlight/,
+  'only the private Sandbox build must include the product-save reentry guard');
+assert.doesNotMatch(originalAdmin, /privateSandboxProductSaveInFlight/,
+  'the root/Production admin must remain unchanged by the private-only guard');
 
 assert.equal(homepageModule, readRoot('storefront-homepage-admin.js'),
   'the existing homepage module must be copied unchanged, not rewritten in source or bundle');

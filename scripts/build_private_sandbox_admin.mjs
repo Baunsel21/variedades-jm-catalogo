@@ -7,6 +7,7 @@ import { patchPrivateSandboxAdminSaveConfirmation } from './private_sandbox_admi
 import { patchPrivateSandboxAdminVariantPhotoVerification } from './private_sandbox_admin_variant_photo_verification_patch.mjs';
 import { patchPrivateSandboxAdminInventoryIdempotency } from './private_sandbox_admin_inventory_idempotency_patch.mjs';
 import { patchPrivateSandboxAdminGalleryOrder } from './private_sandbox_admin_gallery_order_patch.mjs';
+import { patchPrivateSandboxAdminCreateGuard } from './private_sandbox_admin_create_guard_patch.mjs';
 
 const root = process.cwd();
 const output = path.join(root, 'dist', 'private-sandbox-admin');
@@ -179,7 +180,9 @@ if (!recoverySource.includes("const RECOVERY_FUNCTION = 'admin-wompi-exceptional
 await fs.rm(output, { recursive: true, force: true });
 await fs.mkdir(output, { recursive: true });
 const preparedAdmin = patchPrivateSandboxAdminVariants(preparePrivateAdmin(sourceAdmin, sandboxConfig));
-await writeText('admin.html', patchPrivateSandboxAdminGalleryOrder(patchPrivateSandboxAdminInventoryIdempotency(patchPrivateSandboxAdminVariantPhotoVerification(patchPrivateSandboxAdminSaveConfirmation(preparedAdmin)))));
+const saveConfirmedAdmin = patchPrivateSandboxAdminSaveConfirmation(preparedAdmin);
+const reentryGuardedAdmin = patchPrivateSandboxAdminCreateGuard(saveConfirmedAdmin);
+await writeText('admin.html', patchPrivateSandboxAdminGalleryOrder(patchPrivateSandboxAdminInventoryIdempotency(patchPrivateSandboxAdminVariantPhotoVerification(reentryGuardedAdmin))));
 await writeText('recovery/admin-wompi-recovery.html', prepareArchivedRecovery(recoverySource, sandboxConfig));
 
 for (const asset of [
@@ -214,6 +217,7 @@ for (const [label, condition] of [
   ['Sandbox environment marker', builtAdmin.includes('<meta name="sirevya-environment" content="sandbox">')],
   ['Sandbox project reference', builtAdmin.includes(sandboxProjectRef)],
   ['private homepage mount', builtAdmin.includes('id="storefrontHomepageAdmin"')],
+  ['private product-save reentry guard', builtAdmin.includes('privateSandboxProductSaveInFlight')],
   ['catalog-health integration', builtAdmin.includes('./admin/catalog-health-panel-integration.js')],
   ['private runtime integration', builtAdmin.includes('./admin/private-sandbox-integration.js')],
   ['no public sandbox admin route', !(await fs.access(path.join(root, 'sandbox', 'admin.html')).then(() => true).catch(() => false))],
