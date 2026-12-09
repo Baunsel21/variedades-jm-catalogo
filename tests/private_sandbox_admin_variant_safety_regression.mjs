@@ -1,9 +1,24 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { patchPrivateSandboxAdminSaveConfirmation } from '../scripts/private_sandbox_admin_save_confirmation_patch.mjs';
 
 const adminPath = process.env.SIREVYA_VARIANT_ADMIN_PATH || 'dist/private-sandbox-admin/admin.html';
 const admin = fs.readFileSync(adminPath, 'utf8');
+
+
+const rootAdminSource = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+const patchedAdmin = patchPrivateSandboxAdminSaveConfirmation(rootAdminSource);
+assert.ok(patchedAdmin.includes('.update(obj).eq("id",originalProductId).select("id").maybeSingle()'),
+  'editing a product must request the affected row from PostgREST');
+assert.ok(patchedAdmin.includes('if(!updatedProduct?.id)throw new Error("Supabase no confirmó'),
+  'an update with no returned row must stop before success and preserve the form');
+assert.equal((patchedAdmin.match(/update\\(\\{variants:updatedVariants,quantity:totalVariantStock\\(updatedVariants\\)\\}\\)[^;]*\\.select\\("id"\\)\\.maybeSingle\\(\\)/g)||[]).length, 2,
+  'both edit and create variant-photo persistence paths must confirm the affected product row');
+assert.ok(patchedAdmin.indexOf('if(!updatedProduct?.id)') < patchedAdmin.indexOf('toast("Producto actualizado correctamente")'),
+  'product edit success must be reachable only after the row confirmation');
+assert.ok(rootAdminSource.includes('const {error}=await sb.from("products").update(obj).eq("id",originalProductId);'),
+  'the public root admin source remains unchanged; only the private builder applies the patch');
 
 function extractFunction(source, name) {
   const marker = `function ${name}(`;
@@ -129,4 +144,4 @@ assert.equal(photoConflict.context.reassignHiddenAdminVariants(), false);
 assert.deepEqual(JSON.parse(JSON.stringify(photoConflict.context.variantMemory)), photoConflict.memory,
   'a distinct existing target photo is never overwritten or unlinked implicitly');
 
-console.log('PASS private_sandbox_admin_variant_safety_regression: Sandbox-only source guard, legacy alias normalization, explicit stock/photo transfer, cancellation and conflicting-photo protection.');
+console.log('PASS private_sandbox_admin_variant_safety_regression: Sandbox-only source guard, confirmed-row product/variant saves, legacy alias normalization, explicit stock/photo transfer, cancellation and conflicting-photo protection.');
