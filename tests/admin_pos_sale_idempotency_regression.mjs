@@ -34,7 +34,7 @@ function makeContext({ userId = 'admin-user', failStorage = false, uuidAvailable
       setItem(key, value) { if (failStorage) throw new Error('quota'); storage.set(key, String(value)); },
       removeItem(key) { if (failStorage) throw new Error('quota'); storage.delete(key); }
     },
-    crypto: uuidAvailable ? { randomUUID() { randomCounter += 1; return `123e4567-e89b-42d3-a456-${String(randomCounter).padStart(4,'0')}-426614174000`; } } : undefined,
+    crypto: uuidAvailable ? { randomUUID() { randomCounter += 1; return `123e4567-e89b-42d3-a456-${String(randomCounter).padStart(12,'0')}`; } } : undefined,
     console: { warn() {} }
   });
 }
