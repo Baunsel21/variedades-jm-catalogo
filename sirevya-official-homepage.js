@@ -195,4 +195,20 @@
     window.renderSirevyaOfficialHomepage(window.__sirevyaHomepagePendingProducts);
     delete window.__sirevyaHomepagePendingProducts;
   }
+
+  // Load personal favorites independently from the catalog renderer. The hearts are
+  // attached after each render, so the commerce card template and checkout stay untouched.
+  if (!document.querySelector('script[data-sirevya-customer-favorites]')) {
+    const favoritesCss = document.createElement('link');
+    favoritesCss.rel = 'stylesheet';
+    favoritesCss.href = '/sirevya-customer-favorites.css?v=20261209';
+    favoritesCss.dataset.sirevyaCustomerFavorites = 'styles';
+    document.head.appendChild(favoritesCss);
+
+    const favoritesScript = document.createElement('script');
+    favoritesScript.src = '/sirevya-customer-favorites.js?v=20261209';
+    favoritesScript.defer = true;
+    favoritesScript.dataset.sirevyaCustomerFavorites = 'script';
+    document.head.appendChild(favoritesScript);
+  }
 }());
