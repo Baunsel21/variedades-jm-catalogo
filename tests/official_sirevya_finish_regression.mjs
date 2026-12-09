@@ -59,6 +59,12 @@ assert.match(navigationJs, /filterCategory/,
   'The category filter entry point must use the dedicated category route');
 assert.match(index, /syncSirevyaNavigationFromUrl/,
   'The brand logo must restore the Home route after closing product detail');
+assert.match(index, /delete homeState\.sirevyaProductDetailOpen/,
+  'The brand Home action must clear the product-detail history marker');
+assert.match(storefrontCss, /--gold: #7b1730/,
+  'Legacy gold accents must resolve to the approved ruby brand color');
+assert.doesNotMatch(adminCss, /#9a6b34|#785a20|#e6c985/i,
+  'The official admin finish must not retain the disliked brown/gold accents');
 assert.match(navigationJs, /sirevya-route-category/,
   'The category view must have an independent visibility state');
 assert.match(index, /sirevya-official-navigation\.js/,
