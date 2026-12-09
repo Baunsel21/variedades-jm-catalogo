@@ -199,6 +199,18 @@
       openCategory(category);
     }, true);
 
+    // The category selector inside the filter drawer must not fall back to
+    // the legacy scroll-to-grid behavior either.
+    document.addEventListener('change', (event) => {
+      const select = event.target;
+      if (select?.id !== 'filterCategory') return;
+      event.stopImmediatePropagation();
+      const category = String(select.value || '').trim();
+      if (typeof window.closeMobileMenu === 'function') window.closeMobileMenu();
+      if (category) openCategory(category);
+      else goHome();
+    }, true);
+
     window.addEventListener('pageshow', () => syncFromLocation({ render: false, scroll: false }));
   }
 
