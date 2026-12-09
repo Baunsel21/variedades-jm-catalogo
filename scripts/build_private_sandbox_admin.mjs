@@ -8,6 +8,12 @@ import { patchPrivateSandboxAdminVariantPhotoVerification } from './private_sand
 import { patchPrivateSandboxAdminInventoryIdempotency } from './private_sandbox_admin_inventory_idempotency_patch.mjs';
 import { patchPrivateSandboxAdminGalleryOrder } from './private_sandbox_admin_gallery_order_patch.mjs';
 import { patchPrivateSandboxAdminCreateGuard } from './private_sandbox_admin_create_guard_patch.mjs';
+import { patchPrivateSandboxAdminWriteConfirmations } from './private_sandbox_admin_write_confirmation_patch.mjs';
+import { patchPrivateSandboxProductEditConflictGuard } from './private_sandbox_admin_product_edit_conflict_patch.mjs';
+import { patchPrivateSandboxProductCostConfirmation } from './private_sandbox_admin_product_cost_confirmation_patch.mjs';
+import { patchPrivateSandboxR2CleanupRetry } from './private_sandbox_admin_r2_cleanup_retry_patch.mjs';
+import { patchPrivateSandboxR2DeleteResponseGuard } from './private_sandbox_admin_r2_delete_response_guard_patch.mjs';
+import { patchPrivateSandboxHomepageEmptyState } from './private_sandbox_homepage_empty_state_patch.mjs';
 
 const root = process.cwd();
 const output = path.join(root, 'dist', 'private-sandbox-admin');
@@ -181,8 +187,13 @@ await fs.rm(output, { recursive: true, force: true });
 await fs.mkdir(output, { recursive: true });
 const preparedAdmin = patchPrivateSandboxAdminVariants(preparePrivateAdmin(sourceAdmin, sandboxConfig));
 const saveConfirmedAdmin = patchPrivateSandboxAdminSaveConfirmation(preparedAdmin);
-const reentryGuardedAdmin = patchPrivateSandboxAdminCreateGuard(saveConfirmedAdmin);
-await writeText('admin.html', patchPrivateSandboxAdminGalleryOrder(patchPrivateSandboxAdminInventoryIdempotency(patchPrivateSandboxAdminVariantPhotoVerification(reentryGuardedAdmin))));
+const writeConfirmedAdmin = patchPrivateSandboxAdminWriteConfirmations(saveConfirmedAdmin);
+const costConfirmedAdmin = patchPrivateSandboxProductCostConfirmation(writeConfirmedAdmin);
+const reentryGuardedAdmin = patchPrivateSandboxAdminCreateGuard(costConfirmedAdmin);
+const conflictGuardedAdmin = patchPrivateSandboxProductEditConflictGuard(reentryGuardedAdmin);
+const r2ResponseGuardedAdmin = patchPrivateSandboxR2DeleteResponseGuard(conflictGuardedAdmin);
+const r2CleanupGuardedAdmin = patchPrivateSandboxR2CleanupRetry(r2ResponseGuardedAdmin);
+await writeText('admin.html', patchPrivateSandboxAdminGalleryOrder(patchPrivateSandboxAdminInventoryIdempotency(patchPrivateSandboxAdminVariantPhotoVerification(r2CleanupGuardedAdmin))));
 await writeText('recovery/admin-wompi-recovery.html', prepareArchivedRecovery(recoverySource, sandboxConfig));
 
 for (const asset of [
@@ -190,11 +201,12 @@ for (const asset of [
   'admin/catalog-health-panel-integration.js',
   'admin/catalog-health-panel.js',
   'admin/catalog-health-panel.css',
-  'storefront-homepage-admin.js',
   'scripts/admin_csv_preview.mjs',
   'scripts/fase7_csv_preview.mjs',
   'scripts/csv_zip_images.mjs',
 ]) await copyFile(asset);
+const homepageAdminSource = await fs.readFile(path.join(root, 'storefront-homepage-admin.js'), 'utf8');
+await writeText('storefront-homepage-admin.js', patchPrivateSandboxHomepageEmptyState(homepageAdminSource));
 await copyFile('admin/private-sandbox-integration.js');
 
 await writeText('robots.txt', 'User-agent: *\nDisallow: /\n');
@@ -217,7 +229,13 @@ for (const [label, condition] of [
   ['Sandbox environment marker', builtAdmin.includes('<meta name="sirevya-environment" content="sandbox">')],
   ['Sandbox project reference', builtAdmin.includes(sandboxProjectRef)],
   ['private homepage mount', builtAdmin.includes('id="storefrontHomepageAdmin"')],
+  ['private unconfigured homepage guidance', (await fs.readFile(path.join(output, 'storefront-homepage-admin.js'), 'utf8')).includes('La portada aún no está configurada')],
   ['private product-save reentry guard', builtAdmin.includes('privateSandboxProductSaveInFlight')],
+  ['private client/supplier/expense write confirmations', builtAdmin.includes('Supabase no confirmó que el cliente se guardara')],
+  ['private stale product edit guard', builtAdmin.includes('assertAdminProductEditSnapshotUnchanged')],
+  ['private R2 cleanup retry queue', builtAdmin.includes('SIREVYA_PENDING_R2_PRODUCT_CLEANUP_KEY')],
+  ['strict Worker delete response validation', builtAdmin.includes('parseConfirmedAdminR2DeleteResponse')],
+  ['private product cost response validation', builtAdmin.includes('adminCostProfileResponseMatches')],
   ['catalog-health integration', builtAdmin.includes('./admin/catalog-health-panel-integration.js')],
   ['private runtime integration', builtAdmin.includes('./admin/private-sandbox-integration.js')],
   ['no public sandbox admin route', !(await fs.access(path.join(root, 'sandbox', 'admin.html')).then(() => true).catch(() => false))],
