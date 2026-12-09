@@ -721,3 +721,195 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible { outline:3px solid rgba(123,23,48,.24)!important; outline-offset:2px!important; }
 @media(max-width:760px) { .benefits,.categoryPanel,.catalogSearchRow,.catalogCountLine,#filterPanel { width:calc(100% - 22px); } .benefits { margin:12px auto 18px!important; } .benefit { padding:10px 8px!important; } #grid.grid { width:calc(100% - 18px); gap:0 9px!important; } #grid .card { border-radius:12px!important; } #grid .card .body { padding:8px 8px 13px!important; } #grid .card .name { min-height:2.6em; font-size:11px!important; } #grid .card .price { font-size:14px!important; } }
 @media(prefers-reduced-motion:reduce) { #grid .card,#grid .card .photo img,.categoryBtn { transition:none!important; } }
+
+/* SIREVYA PROFESSIONAL ROUTES + RUBY/BLUSH VISUAL SYSTEM */
+:root {
+  --sirevya-ruby: #7b1730;
+  --sirevya-ruby-deep: #5b1024;
+  --sirevya-rose: #a33d59;
+  --sirevya-blush: #fbf5f6;
+  --sirevya-line: #eee3e7;
+  --gold: #7b1730;
+}
+body { color: #2b2830 !important; background: #fff !important; }
+.benefit small { color: #7b1730 !important; }
+.categoryBtn, .sirevya-home-cta, .detailBuyNow, .checkoutConfirm, .cartSend {
+  background: #7b1730 !important;
+  border-color: #7b1730 !important;
+  color: #fff !important;
+}
+.categoryBtn:hover, .sirevya-home-cta:hover, .detailBuyNow:hover, .checkoutConfirm:hover, .cartSend:hover {
+  background: #5b1024 !important;
+  border-color: #5b1024 !important;
+}
+.categoryBtn.active, .marketplaceFilterButton[aria-expanded="true"] {
+  background: #7b1730 !important;
+  color: #fff !important;
+  border-color: #7b1730 !important;
+}
+.filterGlyph, .sortGlyph, .sortCaption { color: #7b1730 !important; }
+
+/* Home is a deliberate landing page, not the full catalog stacked underneath it. */
+body.sirevya-route-home #catalogo,
+body.sirevya-route-home #catalogSearchRow,
+body.sirevya-route-home .catalogCountLine,
+body.sirevya-route-home .marketplaceToolbar,
+body.sirevya-route-home #storefrontComboCatalogStatus,
+body.sirevya-route-home #storefrontComboCatalogSection,
+body.sirevya-route-home #grid {
+  display: none !important;
+}
+body.sirevya-route-home #sirevyaLiveHomepageHero,
+body.sirevya-route-home #sirevyaCategoryShowcase {
+  display: block;
+}
+body.sirevya-route-home .benefits {
+  margin: 24px 0 30px !important;
+  border: 1px solid #f0dfe4 !important;
+  border-radius: 16px !important;
+  background: #fbf5f6 !important;
+  color: #5b1024 !important;
+  overflow: hidden;
+}
+body.sirevya-route-home .benefit { border-color: #ead7de !important; }
+body.sirevya-route-home .benefit b { color: #5b1024 !important; }
+body.sirevya-route-home .benefit small { color: #7b1730 !important; }
+
+/* Single, large editorial visual: do not tile several product cards inside the hero. */
+.sirevya-home-hero {
+  border: 1px solid #ead7de !important;
+  border-radius: 22px !important;
+  background: linear-gradient(110deg, #fff8fa, #f7e8ed 58%, #fbf5f6) !important;
+  box-shadow: 0 12px 32px rgba(91,16,36,.08) !important;
+  overflow: hidden;
+}
+.sirevya-home-copy { color: #2b2830 !important; }
+.sirevya-home-kicker { color: #7b1730 !important; letter-spacing: .16em !important; }
+.sirevya-home-title { color: #5b1024 !important; }
+.sirevya-home-title em { color: #9d2947 !important; }
+.sirevya-home-description { color: #62575d !important; }
+.sirevya-home-visuals { display: flex !important; align-items: stretch !important; justify-content: center !important; min-width: 0; }
+.sirevya-home-cover-art { width: 100%; min-width: 0; min-height: 280px; overflow: hidden; border-radius: 18px; background: #f1dfe5; }
+.sirevya-home-cover-image { display: block; width: 100%; height: 100%; min-height: 280px; max-height: 430px; object-fit: cover; object-position: center 30%; }
+.sirevya-home-product--side { display: none !important; }
+.sirevya-home-actions { gap: 0 !important; }
+.sirevya-home-cta { border-radius: 999px !important; box-shadow: 0 5px 14px rgba(123,23,48,.16) !important; }
+
+/* One category showcase on Home. The old sticky category strip stays out of Home. */
+.sirevya-category-showcase { margin: 28px auto 12px !important; max-width: 1180px; }
+.sirevya-category-showcase-head h2 { color: #5b1024 !important; font-family: Georgia, 'Times New Roman', serif !important; }
+.sirevya-category-showcase-head p { color: #756a70 !important; }
+.sirevya-category-card {
+  border: 1px solid #ead7de !important;
+  border-radius: 16px !important;
+  background: #fbf5f6 !important;
+  color: #5b1024 !important;
+  box-shadow: 0 6px 18px rgba(91,16,36,.06) !important;
+  overflow: hidden;
+}
+.sirevya-category-card span {
+  color: #5b1024 !important;
+  background: rgba(255,255,255,.9) !important;
+}
+
+/* Category is its own route/view. Existing product, filter, cart and detail handlers remain. */
+body.sirevya-route-category #sirevyaLiveHomepageHero,
+body.sirevya-route-category #sirevyaCategoryShowcase,
+body.sirevya-route-category .benefits {
+  display: none !important;
+}
+body.sirevya-route-category #catalogo {
+  display: block !important;
+  position: relative !important;
+  top: auto !important;
+  z-index: 1 !important;
+  margin: 22px 0 10px !important;
+  padding: 0 0 12px !important;
+  text-align: left !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid #eee3e7 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+body.sirevya-route-category #categoryButtons { display: none !important; }
+body.sirevya-route-category #sirevyaCategoryPageHeader { display: flex !important; }
+body.sirevya-route-category #sirevyaCategoryPageTitle {
+  display: block !important;
+  margin: 0 !important;
+  color: #5b1024 !important;
+  font: 500 clamp(28px, 4vw, 38px)/1.1 Georgia, 'Times New Roman', serif !important;
+}
+body.sirevya-route-category #catalogSearchRow,
+body.sirevya-route-category .catalogCountLine,
+body.sirevya-route-category .marketplaceToolbar,
+body.sirevya-route-category #grid { display: block !important; }
+body.sirevya-route-category .catalogCountLine { margin: 5px 0 !important; }
+body.sirevya-route-category #grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  padding: 12px 0 36px;
+}
+body.sirevya-route-category .catalogSearchRow { margin: 12px 0 6px !important; }
+.sirevya-category-route-head { display: none; align-items: flex-start; gap: 16px; width: 100%; }
+.sirevya-category-back {
+  flex: 0 0 auto;
+  min-height: 42px;
+  padding: 8px 15px;
+  border: 1px solid #e5cbd4;
+  border-radius: 999px;
+  background: #fff;
+  color: #7b1730;
+  font-weight: 650;
+}
+.sirevya-category-back:hover { background: #fbf0f3; border-color: #c88d9e; }
+.sirevya-category-route-copy { min-width: 0; }
+.sirevya-category-breadcrumb { margin: 0 0 7px; color: #8c7d84; font-size: 12px; letter-spacing: .02em; }
+.sirevya-category-route-subtitle { margin: 7px 0 0; color: #756a70; font-size: 14px; }
+body.sirevya-route-category .marketplaceToolbar,
+body.sirevya-route-category .filterPanel {
+  border-color: #eee3e7 !important;
+  box-shadow: none !important;
+}
+body.sirevya-route-category .marketplaceSort,
+body.sirevya-route-category .marketplaceFilterButton { color: #5b1024 !important; background: #fff !important; }
+
+/* Detail, cart and checkout are distinct full-screen steps. */
+.productDetailModal, .checkoutModal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1200 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  overflow: auto !important;
+  padding: clamp(8px, 2vh, 22px) !important;
+  background: rgba(35, 12, 21, .48) !important;
+  backdrop-filter: blur(5px);
+}
+.productDetailBox, .checkoutBox {
+  border: 1px solid #ead7de !important;
+  border-radius: 20px !important;
+  background: #fff !important;
+  box-shadow: 0 18px 60px rgba(49,15,28,.18) !important;
+}
+.checkoutTitle, .detailName, #detailName { color: #5b1024 !important; }
+.checkoutConfirm, .detailBuyNow { min-height: 48px !important; border-radius: 12px !important; }
+#cartBar .cartSend { border-radius: 12px !important; }
+input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible { outline-color: #a33d59 !important; }
+@media (max-width: 760px) {
+  .sirevya-home-hero { display: flex !important; flex-direction: column !important; gap: 16px !important; padding: 18px !important; }
+  .sirevya-home-cover-art, .sirevya-home-cover-image { min-height: 230px; max-height: 340px; }
+  .sirevya-category-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; gap: 10px !important; }
+  body.sirevya-route-category #grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 11px; }
+  .sirevya-category-route-head { gap: 10px; }
+  .sirevya-category-back { min-height: 38px; padding: 7px 12px; }
+  .sirevya-category-route-subtitle { font-size: 12px; }
+  .productDetailModal, .checkoutModal { padding: 0 !important; }
+  .productDetailBox, .checkoutBox { width: 100% !important; min-height: 100% !important; max-height: none !important; margin: 0 !important; border-radius: 0 !important; border: 0 !important; }
+}
+@media (max-width: 390px) {
+  body.sirevya-route-category #grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+  .sirevya-home-copy { text-align: left !important; }
+}
