@@ -341,6 +341,16 @@ assert.ok(storefrontCss.includes('grid-template-columns: repeat(2,minmax(0,1fr))
 
 assert.match(admin, /href="\/admin-homepage\.html"/,
   'The official admin navigation must expose the homepage editor.');
+const homepageEditorLinkIndex = admin.indexOf('href="/admin-homepage.html"');
+const analysisNavIndex = admin.indexOf('<div class="navtitle">Análisis</div>');
+assert.ok(homepageEditorLinkIndex > 0 && homepageEditorLinkIndex < analysisNavIndex,
+  'The homepage editor must be visible near the top of the main admin navigation, not buried in Tools.');
+assert.match(admin, /class="navbtn homepageEditorNav"/,
+  'The homepage editor navigation entry must have its distinct visible treatment.');
+assert.match(homepageAdmin, /Administra el inicio completo de Sirevya[\s\S]*?Promociones[\s\S]*?Ofertas especiales/,
+  'The homepage editor must explain how to configure the hero, collections and commercial product blocks.');
+assert.match(homepageAdminJs, /Estos bloques aparecen debajo de Nuestras Colecciones[\s\S]*?no modifica los precios de los productos/,
+  'The commercial block editor must explain product vitrines and avoid implying that renaming a block changes prices.');
 assert.doesNotMatch(homepageAdmin, /product-gallery-panel|product-gallery-refresh/, 'The Production homepage editor must not expose the separate product-gallery tool without its own Production integration.');
 assert.match(homepageAdmin, /sirevya-environment" content="production"/,
   'The homepage editor must declare the Production environment explicitly.');

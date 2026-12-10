@@ -751,7 +751,7 @@
 
     const visible = state.data.sections.filter(row => VISIBLE_SECTION_KEYS.includes(row.key)).sort((a, b) => a.sort_order - b.sort_order);
     const sectionCards = visible.map((row, visibleIndex) => sectionCard(row, state.data.sections.findIndex(item => item.key === row.key), visibleIndex, visible.length));
-    content.append(renderGroup('Bloques comerciales', 'Configura por separado “Más vendidos”, “Promociones” y “Ofertas especiales”.', sectionCards, (node) => node));
+    content.append(renderGroup('Bloques comerciales', 'Estos bloques aparecen debajo de Nuestras Colecciones y son vitrinas de productos, no otra lista de categorías. Edita el título que verá el cliente, elige los productos reales del catálogo, cambia entre carrusel o cuadrícula, activa u oculta cada bloque y ajusta su orden. Puedes usar nombres como “Promociones” y “Ofertas especiales”; cambiar el título no modifica los precios de los productos.', sectionCards, (node) => node));
     editorContent.replaceChildren(content);
     updateButtons();
     if (state.localMode) previewCaption.textContent = 'Preview-local separado: muestra estática en el mismo origen; el borrador local solo se guarda con el botón explícito y localStorage.';
