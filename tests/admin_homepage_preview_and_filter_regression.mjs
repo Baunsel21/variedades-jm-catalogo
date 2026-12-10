@@ -31,7 +31,7 @@ assert.match(editor, /editorContent\.addEventListener\('change'/,
 const draftHandler = sliceBetween(renderer, 'function handleConnectedDraftMessage(event)', "document.addEventListener('DOMContentLoaded'");
 assert.doesNotMatch(draftHandler, /bannerSignature\s*=|categorySignature\s*=|sectionSignature\s*=/,
   'Connected preview messages must preserve content signatures to avoid rebuilding unchanged sections.');
-assert.match(draftHandler, /todavía no se han guardado en Producción/,
+assert.match(draftHandler, /aún no se han guardado en Producción/,
   'Preview status must accurately identify Production rather than Sandbox.');
 
 const categoryRenderer = renderer.slice(renderer.indexOf('function renderFeaturedCategories()'), renderer.indexOf('function sectionProducts('));
