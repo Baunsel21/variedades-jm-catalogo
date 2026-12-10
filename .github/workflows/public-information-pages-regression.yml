@@ -1,4 +1,5 @@
 name: Sirevya public information pages
+# Includes compact catalog filters and categories-only side navigation.
 
 on:
   pull_request:
@@ -9,6 +10,9 @@ on:
       - 'preguntas-frecuentes.html'
       - '404.html'
       - 'tests/public_information_pages_brand_regression.mjs'
+      - 'index.html'
+      - 'sirevya-catalog-filter.css'
+      - 'tests/catalog_filter_drawer_separation_regression.mjs'
       - '.github/workflows/public-information-pages-regression.yml'
   push:
     branches: [main]
@@ -18,6 +22,9 @@ on:
       - 'preguntas-frecuentes.html'
       - '404.html'
       - 'tests/public_information_pages_brand_regression.mjs'
+      - 'index.html'
+      - 'sirevya-catalog-filter.css'
+      - 'tests/catalog_filter_drawer_separation_regression.mjs'
       - '.github/workflows/public-information-pages-regression.yml'
 
 permissions:
@@ -33,3 +40,5 @@ jobs:
           node-version: '22'
       - name: Validate public information pages brand and accessibility
         run: node tests/public_information_pages_brand_regression.mjs
+      - name: Validate compact catalog filter and category drawer
+        run: node tests/catalog_filter_drawer_separation_regression.mjs
