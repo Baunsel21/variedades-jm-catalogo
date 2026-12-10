@@ -76,7 +76,7 @@ def verify(browser, base_url, width, height):
             assert first["width"] >= 140 and abs(first["width"] - second["width"]) < 2
             assert section["imageHeight"] >= 180 and section["priceSize"] >= 15
     else:
-        assert metrics["hero"]["height"] >= 560, metrics["hero"]
+        assert 330 <= metrics["hero"]["height"] <= 450, metrics["hero"]
     for name in ["CORSETS", "LENCERÍA", "BODYS"]:
         page.locator(f'[data-home-category="{name}"]').click()
         expect(page.locator("#grid .card")).to_have_count(2)
