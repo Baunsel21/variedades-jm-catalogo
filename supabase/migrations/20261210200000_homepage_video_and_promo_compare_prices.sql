@@ -2,6 +2,23 @@
 -- Current catalog prices remain authoritative for storefront and checkout.
 BEGIN;
 
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('homepage-media', 'homepage-media', true, 104857600, ARRAY['video/mp4','video/webm']::text[])
+ON CONFLICT (id) DO UPDATE
+SET public = true,
+    file_size_limit = 104857600,
+    allowed_mime_types = ARRAY['video/mp4','video/webm']::text[];
+
+DROP POLICY IF EXISTS "homepage media public read" ON storage.objects;
+CREATE POLICY "homepage media public read"
+ON storage.objects FOR SELECT TO public
+USING (bucket_id = 'homepage-media');
+
+DROP POLICY IF EXISTS "homepage media upload" ON storage.objects;
+CREATE POLICY "homepage media upload"
+ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (bucket_id = 'homepage-media' AND (SELECT public.is_store_admin()));
+
 UPDATE public.store_settings
 SET homepage_config = jsonb_set(
   homepage_config,
