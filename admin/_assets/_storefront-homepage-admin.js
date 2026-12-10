@@ -709,7 +709,7 @@
       }
       label.append(select, create('small', '', state.localMode
         ? 'Muestra local de solo lectura: estos productos no se envían al modo conectado.'
-        : 'Selecciona productos reales recibidos por la RPC pública de Producción. Los UUID conservados fuera del catálogo siguen visibles y no se eliminan automáticamente.'));
+        : 'Marca los productos que quieres incluir en este bloque. El límite define cuántos se ven en la portada; “Ver más” abre el resto de los seleccionados. Los UUID conservados fuera del catálogo siguen visibles.'));
       return label;
     }
     return makeField('UUID de productos (uno por línea)', row.product_ids, {
@@ -765,7 +765,7 @@
     const fields = create('div', 'fields');
     fields.append(makeField('Título visible', row.title, { collection: 'sections', index, field: 'title', maxLength: 80 }));
     fields.append(makeField('Texto si el bloque está vacío', row.empty_message || '', { collection: 'sections', index, field: 'empty_message', maxLength: 160, full: true, placeholder: 'Opcional. Ej. Pronto encontrarás nuevas opciones aquí.' }));
-    fields.append(makeField('Límite de productos', row.product_limit, { collection: 'sections', index, field: 'product_limit', type: 'number', min: 1, max: 12 }));
+    fields.append(makeField('Cantidad visible en la portada', row.product_limit, { collection: 'sections', index, field: 'product_limit', type: 'number', min: 1, max: 12, help: 'Elige cuántos productos aparecen antes de “Ver más”. Puedes seleccionar más productos abajo para que el cliente los vea al abrir el bloque.' }));
     fields.append(makeSelect('Diseño', row.layout, [{ value: 'rail', label: 'Carrusel' }, { value: 'grid', label: 'Cuadrícula' }], { collection: 'sections', index, field: 'layout' }));
     fields.append(productIdsControl(row, index));
     const compareControl = comparePricesControl(row, index);
