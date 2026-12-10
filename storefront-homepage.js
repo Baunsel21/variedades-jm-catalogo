@@ -572,7 +572,7 @@
       if (!product || !isCommercialHomepageProduct(product) || typeof productStockTotal !== 'function') continue;
       const stock = productStockTotal(product);
       if (!Number.isSafeInteger(stock) || stock <= 0) continue;
-      if (['promotions', 'discounts'].includes(section.key) && section.compare_prices && Object.keys(section.compare_prices).length) {
+      if (section.key === 'discounts' || (section.key === 'promotions' && Object.prototype.hasOwnProperty.call(section.compare_prices || {}, key))) {
         const previousPrice = Number(section.compare_prices?.[key]);
         const currentPrice = Number(product.sale_price);
         if (!Number.isSafeInteger(previousPrice) || !Number.isFinite(currentPrice) || currentPrice <= 0 || previousPrice <= currentPrice) continue;
