@@ -244,6 +244,7 @@
       if (typeof row.title !== 'string' || typeof row.active !== 'boolean' || typeof row.show_view_more !== 'boolean' || !['rail', 'grid'].includes(row.layout) || !Array.isArray(row.product_ids) || row.product_ids.some(id => typeof id !== 'string' || !UUID_RE.test(id))) throw new Error(`El bloque ${key} no cumple el contrato.`);
       const ids = row.product_ids.map(String);
       if (new Set(ids).size !== ids.length) throw new Error(`El bloque ${key} contiene productos repetidos.`);
+      if (Object.hasOwn(row || {}, 'empty_message') && (typeof row.empty_message !== 'string' || row.empty_message.length > 160)) throw new Error(`El mensaje vacío de ${key} no cumple el contrato.`);
       const rawComparePrices = row.compare_prices ?? {};
       if (!rawComparePrices || typeof rawComparePrices !== 'object' || Array.isArray(rawComparePrices)) throw new Error(`Los precios anteriores de ${key} no cumplen el contrato.`);
       const comparePrices = {};
@@ -255,6 +256,7 @@
       byKey.set(key, {
         key, title: row.key === 'favorites' ? 'Descuentos' : row.title,
         active: row.key === 'favorites' ? true : row.active,
+        empty_message: typeof row.empty_message === 'string' ? row.empty_message : (key === 'discounts' ? 'Pronto encontrarás aquí descuentos especiales.' : ''),
         product_limit: integer(row.product_limit, 1, 12, `Límite de ${key}`),
         show_view_more: row.key === 'favorites' ? true : row.show_view_more,
         sort_order: row.key === 'favorites' ? 1 : integer(row.sort_order, 0, 3, `Orden de ${key}`),
@@ -365,11 +367,16 @@
         show_view_more: row.show_view_more === true,
         sort_order: integer(row.sort_order, 0, 3, `Orden de ${SECTION_LABELS[key] || key}`),
         layout: row.layout === 'grid' ? 'grid' : 'rail', product_ids: products,
-        compare_prices: comparePrices
+        compare_prices: comparePrices,
+        empty_message: String(row.empty_message || '').trim()
       };
     });
     const presentation = normalizePresentation(state.data.presentation, banners);
-    const payload = { version: 1, slide_interval_ms: slideInterval, banners, categories, sections, presentation };
+    const labels = { ...LABEL_DEFAULTS, ...(state.data.labels || {}) };
+    for (const [key, max] of [['collections_title', 80], ['view_more_label', 40], ['product_image_placeholder', 40]]) {
+      if (typeof labels[key] !== 'string' || !labels[key].trim() || labels[key].length > max) throw new Error(`El texto ${key} debe tener entre 1 y ${max} caracteres.`);
+    }
+    const payload = { version: 1, slide_interval_ms: slideInterval, banners, categories, sections, presentation, labels };
     return payload;
   }
 
