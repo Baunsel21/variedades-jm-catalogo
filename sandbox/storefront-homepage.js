@@ -52,13 +52,13 @@
       || event.data?.type !== 'SIREVYA_HOME_PREVIEW_CONFIG') return;
     const config = event.data.config;
     if (!config || config.version !== 1 || !Array.isArray(config.banners) || config.banners.length > 20
-      || !Array.isArray(config.categories) || config.categories.length > 100
+      || !Array.isArray(config.categories) || config.categories.length > 1000
       || !Array.isArray(config.sections) || config.sections.length > 4) return;
     connectedDraftConfig = config;
     const normalizedDraft = normalizeConfig(config);
     if (!normalizedDraft) return;
     homepageConfig = normalizedDraft;
-    const categoryOptions = Array.isArray(event.data.catalog?.categories) ? event.data.catalog.categories.slice(0, 100) : [];
+    const categoryOptions = Array.isArray(event.data.catalog?.categories) ? event.data.catalog.categories.slice(0, 1000) : [];
     homepageConfig.categories = homepageConfig.categories.map(category => {
       const option = categoryOptions.find(item => item && String(item.category_id ?? '') === String(category.category_id ?? ''));
       return option ? { ...category, category_name: String(option.category_name ?? option.name ?? '').trim().slice(0, 200) } : category;

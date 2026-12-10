@@ -178,7 +178,7 @@
     const rootKeys = Object.keys(raw);
     if (rootKeys.some(key => !['version','slide_interval_ms','banners','categories','sections','presentation'].includes(key)) || ['version','slide_interval_ms','banners','categories','sections'].some(key => !Object.hasOwn(raw,key))) throw new Error('Configuración: forma distinta al contrato instalado.');
     if (raw.version !== 1 || !SECTION_OPTIONS.includes(Number(raw.slide_interval_ms))) throw new Error('La configuración no coincide con la versión o intervalo admitidos.');
-    if (!Array.isArray(raw.banners) || raw.banners.length > 20 || !Array.isArray(raw.categories) || raw.categories.length > 100 || !Array.isArray(raw.sections) || raw.sections.length !== 4) {
+    if (!Array.isArray(raw.banners) || raw.banners.length > 20 || !Array.isArray(raw.categories) || raw.categories.length > 1000 || !Array.isArray(raw.sections) || raw.sections.length !== 4) {
       throw new Error('Supabase devolvió listas de portada con tamaños no admitidos.');
     }
 
@@ -261,7 +261,7 @@
     if (!state.data) throw new Error('No hay configuración cargada desde la RPC administrativa.');
     const slideInterval = integer(state.data.slide_interval_ms, 5000, 10000, 'Duración de diapositiva');
     if (!SECTION_OPTIONS.includes(slideInterval)) throw new Error('El intervalo debe ser 5, 7 o 10 segundos.');
-    if (state.data.banners.length > 20 || state.data.categories.length > 100) throw new Error('Se superó el máximo admitido de banners o categorías.');
+    if (state.data.banners.length > 20 || state.data.categories.length > 1000) throw new Error('El editor admite hasta 1000 categorías destacadas.');
 
     const banners = state.data.banners.map((row, index) => {
       const label = `Banner ${index + 1}`;
@@ -829,7 +829,7 @@
     clone.slide_interval_ms = SECTION_OPTIONS.includes(Number(clone.slide_interval_ms)) ? Number(clone.slide_interval_ms) : 7000;
     clone.banners = clone.banners.slice(0, 20).map((row, index) => ({ ...fallback.banners[0], ...row, id: UUID_RE.test(String(row?.id || '')) ? String(row.id) : fallback.banners[0].id, sort_order: index }));
     clone.presentation = normalizePresentation(clone.presentation, clone.banners);
-    clone.categories = clone.categories.slice(0, 100).map((row, index) => ({ ...fallback.categories[0], ...row, sort_order: index }));
+    clone.categories = clone.categories.slice(0, 1000).map((row, index) => ({ ...fallback.categories[0], ...row, sort_order: index }));
     const byKey = new Map(clone.sections.filter(row => SECTION_KEYS.includes(row?.key)).map(row => [row.key, row]));
     clone.sections = SECTION_KEYS.map(key => ({
       ...fallback.sections.find(row => row.key === key),
@@ -1383,7 +1383,7 @@
   }
 
   function newCategory(existingCategory = null) {
-    if (state.data.categories.length >= 100) return setStatus('El contrato admite hasta 100 categorías de portada.', 'error');
+    if (state.data.categories.length >= 1000) return setStatus('El editor admite hasta 1000 categorías destacadas.', 'error');
     const possibleId = String(existingCategory?.category_id || '').trim();
     const categoryId = CATEGORY_ID_RE.test(possibleId) && BigInt(possibleId) <= MAX_CATEGORY_ID ? possibleId : '';
     if (possibleId && !categoryId) return setStatus('La categoría seleccionada no tiene un ID numérico válido; no se agregó.', 'error');
