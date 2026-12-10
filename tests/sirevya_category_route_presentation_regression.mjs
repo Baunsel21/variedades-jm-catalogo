@@ -16,7 +16,10 @@ assert.match(router, /function goHome\(\)/);
 assert.match(router, /\.brandWordmark\[href="#inicio"\]/, 'The Sirevya wordmark must return to the homepage from category routes.');
 assert.match(router, /window\.addEventListener\('popstate', syncFromLocation\)/);
 assert.match(homepage, /data-home-category=/);
-assert.match(homepage, /selectCategory\(button\.dataset\.homeCategory\)/);
+assert.match(homepage, /function navigateToCategory\(category\)/);
+assert.match(homepage, /navigateToCategory\(button\.dataset\.homeCategory\)/);
+assert.match(homepage, /window\.navigateSirevyaCategory/);
+
 assert.match(css, /body\.sirevya-category-view #storefrontHomepage/);
 assert.match(css, /body\.sirevya-category-view #legacyBenefits/);
 assert.match(css, /body\.sirevya-category-view #catalogo/);
