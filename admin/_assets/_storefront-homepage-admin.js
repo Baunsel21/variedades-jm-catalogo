@@ -709,7 +709,7 @@
     wrap.append(create('p', 'group-help', 'Precio anterior (tachado) por producto. El precio vigente se toma de sale_price y es el que se cobra. El precio anterior debe ser mayor; el precio promocional solo aparece cuando ambos valores son válidos.'));
     const selected = Array.isArray(row.product_ids) ? row.product_ids : [];
     if (!selected.length) {
-      wrap.append(create('p', 'empty-state', 'Selecciona primero los productos que quieres mostrar en ${SECTION_LABELS[row.key]}.'));
+      wrap.append(create('p', 'empty-state', `Selecciona primero los productos que quieres mostrar en ${SECTION_LABELS[row.key]}.`));
       return wrap;
     }
     for (const productId of selected) {
