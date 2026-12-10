@@ -213,6 +213,7 @@ on:
       - 'tests/wompi_sandbox_checkout_diagnostics_regression.mjs'
       - 'tests/admin_account_uncovered_races_regression.mjs'
       - 'tests/catalog_navigation_history_regression.mjs'
+      - 'tests/admin_homepage_preview_and_filter_regression.mjs'
       - 'tests/catalog_filter_drawer_separation_regression.mjs'
       - 'tests/production_editorial_homepage_regression.mjs'
       - 'tests/sirevya_category_route_presentation_regression.mjs'
