@@ -24,8 +24,12 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-02"/,
-  'Official storefront must load the finishing stylesheet');
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-03"/,
+  'Official storefront must request the refreshed ruby/blush finishing stylesheet.');
+assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-ruby3"/,
+  'The main administrator must request the current ruby visual theme.');
+assert.match(homepageAdmin, /storefront-homepage-admin\.css\?v=20261210-homepage-copy5-ruby1/,
+  'The homepage administrator must request the current ruby editor theme.');
 if (usesEditorialHomepageRenderer) {
   assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy3/,
     'Official storefront must load Manus’s original editorial homepage renderer');
@@ -151,6 +155,13 @@ for (const token of [
 assert.doesNotMatch(storefrontCss.slice(storefrontCss.lastIndexOf('/* SIREVYA PRODUCT + CHECKOUT SURFACES')),
   /#fffaf3|#eadfd3|#f2eee9|#665a51|#94645f/,
   'The final product-detail/checkout presentation must not reintroduce the legacy cream/brown palette.');
+
+assert.match(storefrontCss, /@media\(max-width:700px\)\s*\{[\s\S]*?\.checkoutBox\s*\{[\s\S]*?width:100%!important;[\s\S]*?min-height:100dvh!important;[\s\S]*?max-height:100dvh!important;[\s\S]*?border-radius:0!important;/,
+  'On phones, checkout must occupy the full viewport rather than appear as a centered partial card.');
+assert.match(storefrontCss, /html body #productDetailModal \.detailPurchaseActions \.detailAdd\s*\{[\s\S]*?background:linear-gradient\(135deg,#7b1730,#9b3954\)!important;/,
+  'The product Add to cart button must retain the ruby gradient, not the legacy dark style.');
+assert.match(storefrontCss, /html body #productDetailModal \.detailPurchaseActions \.detailBuyNow\s*\{[\s\S]*?background:#fff1f4!important;[\s\S]*?color:#7b1730!important;/,
+  'The Buy now button must retain the soft ruby/blush treatment.');
 
 
 assert.ok(
