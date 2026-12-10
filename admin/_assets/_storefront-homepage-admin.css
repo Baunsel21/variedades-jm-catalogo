@@ -110,3 +110,20 @@ footer { text-align: center; color: #81747a; font-size: 12px; padding: 12px 4px 
 
 /* Presentation controls remain grouped with each banner and adapt to narrow screens. */
 .banner-presentation { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+
+.discount-prices-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 13px;
+  padding: 14px;
+  border: 1px solid #ead7de;
+  border-radius: 13px;
+  background: #fff9fb;
+}
+.discount-prices-editor .group-help { grid-column: 1 / -1; margin: 0; }
+.discount-price-field { min-width: 0; }
+.discount-price-field input { font-variant-numeric: tabular-nums; }
+@media(max-width:720px) {
+  .discount-prices-editor { grid-template-columns: 1fr; padding: 11px; }
+}

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const SECTION_KEYS = new Set(['best_sellers', 'promotions', 'special_offers']);
+  const SECTION_KEYS = new Set(['best_sellers', 'promotions', 'discounts', 'special_offers']);
   const NON_COMMERCIAL_PRODUCT_CODES = new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']);
   const LINK_TYPES = new Set(['none', 'catalog', 'product', 'category', 'section', 'url']);
   let configPromise = null;
@@ -572,22 +572,37 @@
       if (!product || !isCommercialHomepageProduct(product) || typeof productStockTotal !== 'function') continue;
       const stock = productStockTotal(product);
       if (!Number.isSafeInteger(stock) || stock <= 0) continue;
+      if (section.key === 'discounts') {
+        const previousPrice = Number(section.compare_prices?.[key]);
+        const currentPrice = Number(product.sale_price);
+        if (!Number.isSafeInteger(previousPrice) || !Number.isFinite(currentPrice) || currentPrice <= 0 || previousPrice <= currentPrice) continue;
+      }
       selected.push(product);
       if (selected.length >= limit) break;
     }
     return selected;
   }
 
-  function productCardData(product) {
+  function productCardData(product, section) {
     const images = typeof productImages === 'function' ? productImages(product) : [];
     const image = Array.isArray(images) ? images.map(safeHttpsUrl).find(Boolean) || '' : '';
     const name = String(product?.name ?? '').trim();
-    const price = editorialProductPriceMarkup(product);
+    const price = editorialProductPriceMarkup(product, section);
     const stock = typeof productStockTotal === 'function' ? productStockTotal(product) : 0;
     return { id: String(product?.id ?? ''), name, image, price, stock };
   }
 
-  function editorialProductPriceMarkup(product) {
+  function editorialProductPriceMarkup(product, section) {
+    if (section?.key === 'discounts') {
+      const currentPrice = Number(product?.sale_price);
+      const previousPrice = Number(section.compare_prices?.[String(product?.id ?? '')]);
+      if (!Number.isSafeInteger(previousPrice) || !Number.isFinite(currentPrice) || currentPrice <= 0 || previousPrice <= currentPrice) return '';
+      const format = (amount) => html(typeof money === 'function'
+        ? money(amount)
+        : new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount));
+      const percentage = Math.round(((previousPrice - currentPrice) / previousPrice) * 100);
+      return `<del class="commercialOldPrice">${format(previousPrice)}</del><strong class="commercialPromoPrice">${format(currentPrice)}</strong><span class="commercialDiscountPercent">${percentage}% DTO.</span>`;
+    }
     if (typeof productPublicPriceMarkup === 'function') return productPublicPriceMarkup(product);
     const raw = product?.sale_price;
     if ((typeof raw !== 'number' && typeof raw !== 'string') || (typeof raw === 'string' && !raw.trim())) return '';
@@ -603,8 +618,8 @@
     }
   }
 
-  function sectionCardMarkup(product) {
-    const data = productCardData(product);
+  function sectionCardMarkup(product, section) {
+    const data = productCardData(product, section);
     const media = data.image
       ? `<img src="${html(data.image)}" alt="${html(data.name)}" data-homepage-fallback="product" loading="lazy" decoding="async">`
       : `<span class="homepage-product-no-image" role="img" aria-label="Fotografía pendiente: ${html(data.name)}">Imagen pendiente</span>`;
@@ -672,14 +687,14 @@
       .filter((entry) => entry.products.length > 0);
     const signature = JSON.stringify(sections.map(({ section, products }) => [
       section.key, section.title, section.show_view_more === true, section.product_limit, section.layout, section.sort_order,
-      section.product_ids,
-      products.map(productCardData)
+      section.product_ids, section.compare_prices,
+      products.map(product => productCardData(product, section))
     ]));
     if (signature === sectionSignature) return;
     sectionSignature = signature;
     region.innerHTML = sections.map(({ section, products }) => {
       const viewMore = section.show_view_more === true ? `<button type="button" class="homepage-view-more" data-home-view-more="${html(section.key)}">Ver más</button>` : '';
-      return `<section id="homepage-section-${html(section.key)}" class="homepage-editorial-section" data-home-section="${html(section.key)}"><div class="homepage-section-heading"><h2>${html(section.title)}</h2>${viewMore}</div><div class="homepage-product-list homepage-product-list--${section.layout}">${products.map(sectionCardMarkup).join('')}</div></section>`;
+      return `<section id="homepage-section-${html(section.key)}" class="homepage-editorial-section" data-home-section="${html(section.key)}"><div class="homepage-section-heading"><h2>${html(section.title)}</h2>${viewMore}</div><div class="homepage-product-list homepage-product-list--${section.layout}">${products.map(product => sectionCardMarkup(product, section)).join('')}</div></section>`;
     }).join('');
     region.hidden = sections.length === 0;
     bindHomepageImageFallbacks(region);

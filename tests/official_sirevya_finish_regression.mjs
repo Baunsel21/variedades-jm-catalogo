@@ -349,8 +349,9 @@ assert.match(admin, /class="navbtn homepageEditorNav"/,
   'The homepage editor navigation entry must have its distinct visible treatment.');
 assert.match(homepageAdmin, /Administra el inicio completo de Sirevya[\s\S]*?Promociones[\s\S]*?Ofertas especiales/,
   'The homepage editor must explain how to configure the hero, collections and commercial product blocks.');
-assert.match(homepageAdminJs, /Estos bloques aparecen debajo de Nuestras Colecciones[\s\S]*?no modifica los precios de los productos/,
-  'The commercial block editor must explain product vitrines and avoid implying that renaming a block changes prices.');
+assert.ok(homepageAdminJs.includes('Configura en orden independiente Promociones, Descuentos')
+  && homepageAdminJs.includes('precio vigente siempre viene del catálogo y es el que utiliza el checkout'),
+  'The commercial block editor must explain the editable crossed-out price and current catalog price used by checkout.');
 assert.doesNotMatch(homepageAdmin, /product-gallery-panel|product-gallery-refresh/, 'The Production homepage editor must not expose the separate product-gallery tool without its own Production integration.');
 assert.match(homepageAdmin, /sirevya-environment" content="production"/,
   'The homepage editor must declare the Production environment explicitly.');

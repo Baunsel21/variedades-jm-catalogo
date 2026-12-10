@@ -33,6 +33,12 @@ on:
       - 'tests/variant_hex_persistence_roundtrip_mock_regression.mjs'
       - 'tests/variant_hex_persistence_roundtrip_postgres_regression.mjs'
       - 'tests/storefront_homepage_runtime_regression.mjs'
+      - 'tests/storefront_homepage_discounts_regression.mjs'
+      - 'storefront-homepage.js'
+      - 'storefront-homepage.css'
+      - 'admin/_assets/_storefront-homepage-admin.js'
+      - 'admin/_assets/_storefront-homepage-admin.css'
+      - 'supabase/migrations/20261210190000_homepage_discounts_block.sql'
       - 'tests/fixtures/storefront_synthetic_qa_catalog.json'
       - 'scripts/build_configurable_home_preview.mjs'
       - 'sirevya-catalog-filter.css'
@@ -295,6 +301,7 @@ jobs:
           node tests/storefront_homepage_connected_editor_regression.mjs
           node tests/storefront_homepage_presentation_admin_regression.mjs
           node tests/storefront_homepage_runtime_regression.mjs
+          node tests/storefront_homepage_discounts_regression.mjs
           node tests/storefront_homepage_category_mosaic_regression.mjs
           node tests/sandbox_detail_variants_gallery_regression.mjs
           node tests/sandbox_catalog_filter_drawer_separation_regression.mjs

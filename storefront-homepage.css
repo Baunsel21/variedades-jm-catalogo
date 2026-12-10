@@ -357,6 +357,44 @@
 .homepage-product-price .commercialOldPrice { font-size: .78em; }
 .homepage-product-price .commercialPromoPrice { color: #7b1730; }
 
+#homepage-section-discounts .homepage-product-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 9px;
+  padding-top: 9px;
+}
+#homepage-section-discounts .commercialOldPrice {
+  color: #817b83;
+  font-size: .78em;
+  font-weight: 550;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+#homepage-section-discounts .commercialPromoPrice {
+  color: #7b1730;
+  font-size: 1.12em;
+  font-weight: 900;
+}
+#homepage-section-discounts .commercialDiscountPercent {
+  display: inline-flex;
+  align-items: center;
+  min-height: 21px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #f7e8ed;
+  color: #7b1730;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .02em;
+}
+@media (max-width: 760px) {
+  #homepage-section-discounts .commercialOldPrice { font-size: 11px; }
+  #homepage-section-discounts .commercialPromoPrice { font-size: 16px; }
+  #homepage-section-discounts .commercialDiscountPercent { min-height: 18px; padding: 2px 5px; font-size: 9px; }
+}
+
+
 @media (max-width: 900px) {
   .homepage-product-list:not(.homepage-product-list--rail) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #homepageCategoryTiles { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
