@@ -153,12 +153,12 @@ assert.match(styles, /#grid \.card\.catalog-reveal-visible \.photo img/,
   'Product photography receives a gentle reveal after its card enters the viewport.');
 assert.doesNotMatch(styles, /#grid \.card \{\s*animation: sirevyaCatalogSelectionReveal/,
   'The previous load-time animation is not used.');
-assert.match(index, /opacity:\\.94,transform:'translateY\\(7px\\) scale\\(\\.992\\)'/,
+assert.ok(index.includes("opacity:.94,transform:'translateY(7px) scale(.992)'"),
   'Product detail entry uses a restrained fade and a very short movement.');
-assert.match(index, /duration:820,easing:'cubic-bezier\\(\\.16,1,\\.3,1\\)'/,
+assert.ok(index.includes("duration:820,easing:'cubic-bezier(.16,1,.3,1)'"),
   'Product detail entry eases slowly instead of snapping open.');
-assert.match(styles, /opacity: \\.90;\s*transform: translateY\(6px\) scale\(\.998\)/,
+assert.ok(styles.includes("opacity: .90;\n  transform: translateY(6px) scale(.998);"),
   'Product cards enter with only a tiny opacity and position change.');
-assert.match(styles, /sirevyaCatalogPhotoReveal 1\.08s/,
+assert.ok(styles.includes("sirevyaCatalogPhotoReveal 1.08s"),
   'The product image reveal is slow and barely zooms.');
 console.log('PASS: full Manus editorial homepage, legible hero subtitle, tall mobile hero, 1+2 collections, two-column product cards, real Production catalog references, active-section protection, and payment/order isolation.');
