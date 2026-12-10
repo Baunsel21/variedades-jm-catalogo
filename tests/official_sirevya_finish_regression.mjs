@@ -61,7 +61,7 @@ assert.match(index, /function confirmCheckout\(/,
 assert.match(index, /function openProductDetail\(/,
   'Existing product detail implementation must remain present');
 
-assert.match(index, /sirevya-category-view-router\.js\?v=20261210-6/, 'Official storefront must load the corrected category view router');
+assert.match(index, /sirevya-category-view-router\.js\?v=20261210-7/, 'Official storefront must load the corrected category view router');
 assert.match(index, /<section class="categoryPanel" id="catalogo" tabindex="-1" hidden>/,
   'The legacy category panel must start hidden in HTML to prevent a flash beneath the editorial homepage.');
 assert.match(viewRouter, /function navigateCategory\(category\)/, 'Category cards must navigate to an independent category view');
