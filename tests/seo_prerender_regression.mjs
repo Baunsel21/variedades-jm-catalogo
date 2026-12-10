@@ -249,6 +249,18 @@ assert.doesNotMatch(emojiSitemap, /\/categorias\//,
   'A category label without a safe slug must not create a broken category route');
 assert.equal(await fs.readFile(path.join(output, 'robots.txt'), 'utf8'), await fs.readFile(path.join(root, 'robots.txt'), 'utf8'));
 assert.equal(await fs.readFile(path.join(output, 'CNAME'), 'utf8'), await fs.readFile(path.join(root, 'CNAME'), 'utf8'));
+
+for (const filename of ['storefront-homepage.js', 'storefront-homepage.css']) {
+  assert.equal(await fs.readFile(path.join(output, filename), 'utf8'), await fs.readFile(path.join(root, filename), 'utf8'),
+    `The official editorial renderer asset must be included: ${filename}`);
+}
+for (const filename of ['sirevya-hero-editorial.webp', 'sirevya-collection-corsets.webp', 'sirevya-collection-lingerie.webp', 'sirevya-collection-bodys.webp']) {
+  const relative = path.join('assets', 'editorial', filename);
+  assert.equal(await fs.readFile(path.join(output, relative)).then(buffer => buffer.length),
+    await fs.readFile(path.join(root, relative)).then(buffer => buffer.length),
+    `The approved editorial image must be included in Pages: ${filename}`);
+}
+
 assert.equal(await fs.readFile(path.join(output, 'admin-homepage.html'), 'utf8'), await fs.readFile(path.join(root, 'admin-homepage.html'), 'utf8'),
   'The private Production homepage editor must be included in the Pages artifact.');
 for (const filename of ['_storefront-homepage-admin.css', '_storefront-homepage-admin.js']) {
