@@ -1,0 +1,31 @@
+name: Sirevya Sandbox category drawer and compact filters
+
+on:
+  push:
+    branches: [main, assist/sirevya-sandbox-category-drawer-filter-20261209]
+    paths:
+      - 'sandbox/index.html'
+      - 'sandbox/storefront-compact-filter.css'
+      - 'tests/sandbox_category_drawer_compact_filter_regression.mjs'
+      - '.github/workflows/sandbox-category-drawer-compact-filter.yml'
+  pull_request:
+    branches: [main, assist/sirevya-sandbox-experience-finish-20261209, work/sirevya-connected-storefront-20261209]
+    paths:
+      - 'sandbox/index.html'
+      - 'sandbox/storefront-compact-filter.css'
+      - 'tests/sandbox_category_drawer_compact_filter_regression.mjs'
+      - '.github/workflows/sandbox-category-drawer-compact-filter.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  drawer-filter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate category-only drawer and compact filter popover
+        run: node tests/sandbox_category_drawer_compact_filter_regression.mjs
