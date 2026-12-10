@@ -77,6 +77,7 @@ if (sandboxUrl !== 'https://xfrxvpzmderenmudegqt.supabase.co' || !sandboxKey) th
 await fs.rm(output, { recursive: true, force: true });
 await fs.mkdir(output, { recursive: true });
 const sharedFiles = [
+  'storefront-homepage.js', 'storefront-homepage.css',
   'sirevya-official-homepage.js', 'sirevya-official-finish.css', 'sirevya-category-view-router.js',
   'sirevya-catalog-filter.css',
   'sandbox/storefront-homepage.js', 'sandbox/storefront-homepage.css', 'sandbox/storefront-experience.css',
