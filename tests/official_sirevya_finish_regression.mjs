@@ -328,6 +328,7 @@ assert.ok(storefrontCss.includes('grid-template-columns: repeat(2,minmax(0,1fr))
 
 assert.match(admin, /href="\/admin-homepage\.html"/,
   'The official admin navigation must expose the homepage editor.');
+assert.doesNotMatch(homepageAdmin, /product-gallery-panel|product-gallery-refresh/, 'The Production homepage editor must not expose the separate product-gallery tool without its own Production integration.');
 assert.match(homepageAdmin, /sirevya-environment" content="production"/,
   'The homepage editor must declare the Production environment explicitly.');
 assert.match(homepageAdmin, /https:\/\/hnlbbtnfmbnbkcgegufa\.supabase\.co/,
