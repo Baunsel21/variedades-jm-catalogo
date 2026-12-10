@@ -1,0 +1,32 @@
+name: Sirevya synthetic variant and gallery regression
+
+on:
+  pull_request:
+    branches: [work/sirevya-connected-storefront-20261209]
+    paths:
+      - 'sandbox/index.html'
+      - 'tests/fixtures/sandbox_variant_gallery_synthetic.json'
+      - 'tests/storefront_variant_gallery_synthetic_regression.mjs'
+      - '.github/workflows/sandbox-variant-gallery-synthetic.yml'
+
+  push:
+    branches: [assist/sirevya-variant-gallery-regression-20261209]
+    paths:
+      - 'sandbox/index.html'
+      - 'tests/fixtures/sandbox_variant_gallery_synthetic.json'
+      - 'tests/storefront_variant_gallery_synthetic_regression.mjs'
+      - '.github/workflows/sandbox-variant-gallery-synthetic.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-variant-gallery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run synthetic variant and gallery regression
+        run: node tests/storefront_variant_gallery_synthetic_regression.mjs
