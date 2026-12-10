@@ -572,7 +572,7 @@
       if (!product || !isCommercialHomepageProduct(product) || typeof productStockTotal !== 'function') continue;
       const stock = productStockTotal(product);
       if (!Number.isSafeInteger(stock) || stock <= 0) continue;
-      if (section.key === 'discounts') {
+      if (section.key === 'discounts' || (section.key === 'promotions' && Object.prototype.hasOwnProperty.call(section.compare_prices || {}, key))) {
         const previousPrice = Number(section.compare_prices?.[key]);
         const currentPrice = Number(product.sale_price);
         if (!Number.isSafeInteger(previousPrice) || !Number.isFinite(currentPrice) || currentPrice <= 0 || previousPrice <= currentPrice) continue;
@@ -593,9 +593,10 @@
   }
 
   function editorialProductPriceMarkup(product, section) {
-    if (section?.key === 'discounts') {
+    const productId = String(product?.id ?? '');
+    if (['promotions', 'discounts'].includes(section?.key) && Object.prototype.hasOwnProperty.call(section.compare_prices || {}, productId)) {
       const currentPrice = Number(product?.sale_price);
-      const previousPrice = Number(section.compare_prices?.[String(product?.id ?? '')]);
+      const previousPrice = Number(section.compare_prices?.[productId]);
       if (!Number.isSafeInteger(previousPrice) || !Number.isFinite(currentPrice) || currentPrice <= 0 || previousPrice <= currentPrice) return '';
       const format = (amount) => html(typeof money === 'function'
         ? money(amount)

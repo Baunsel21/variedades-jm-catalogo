@@ -5,14 +5,16 @@ const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 const homepageAdmin = readFileSync(new URL('../admin-homepage.html', import.meta.url), 'utf8');
 const homepageAdminJs = readFileSync(new URL('../admin/_assets/_storefront-homepage-admin.js', import.meta.url), 'utf8');
+const storefrontHomepage = readFileSync(new URL('../storefront-homepage.js', import.meta.url), 'utf8');
 const homepageMigration = readFileSync(new URL('../supabase/migrations/20261210120000_production_configurable_storefront_homepage.sql', import.meta.url), 'utf8');
+const homepageMediaMigration = readFileSync(new URL('../supabase/migrations/20261210200000_homepage_video_and_promo_compare_prices.sql', import.meta.url), 'utf8');
 const storefrontCss = readFileSync(new URL('../sirevya-official-finish.css', import.meta.url), 'utf8');
 const homepageJs = readFileSync(new URL('../sirevya-official-homepage.js', import.meta.url), 'utf8');
 const router = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
 const viewRouter = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
 const adminCss = readFileSync(new URL('../admin-sirevya-official-finish.css', import.meta.url), 'utf8');
 const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-const usesEditorialHomepageRenderer = /src="\/storefront-homepage\.js\?v=20261210-discounts1"/.test(index);
+const usesEditorialHomepageRenderer = /src="\/storefront-homepage\.js\?v=20261210-homepage-media2"/.test(index);
 
 assert.equal(manifest.theme_color, '#7b1730', 'Installed PWA theme color must match the Sirevya ruby brand');
 assert.equal(manifest.background_color, '#fbf7f8', 'Installed PWA background must match the light storefront theme');
@@ -24,7 +26,7 @@ assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'")
 assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-02"/,
   'Official storefront must load the finishing stylesheet');
 if (usesEditorialHomepageRenderer) {
-  assert.match(index, /storefront-homepage\.js\?v=20261210-discounts1/,
+  assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-media2/,
     'Official storefront must load Manus’s original editorial homepage renderer');
   for (const id of ['storefrontHomepage', 'homepageBannerRegion', 'homepageSlider', 'homepageFeaturedCategories', 'homepageCategoryTiles', 'homepageEditorialSections']) {
     assert.match(index, new RegExp('id="' + id + '"'), 'Editorial homepage mount must exist: ' + id);
@@ -406,6 +408,18 @@ assert.match(homepageMigration, /PRODUCTION_HOMEPAGE_PREFLIGHT_ADMIN_PRODUCT_IMA
 
 assert.match(homepageJs, /sirevya-home-cover-video/,
   'Configured MP4/WebM hero banners must render as muted inline video with a poster fallback.');
+assert.match(homepageAdminJs, /makeVideoUpload\(index, 'video_url'/,
+  'The Production homepage editor must upload MP4/WebM videos directly to authenticated Storage.');
+assert.match(homepageAdminJs, /MAX_VIDEO_BYTES = 100 \* 1024 \* 1024/,
+  'Hero video uploads must enforce a 100 MB client-side limit.');
+assert.match(homepageMediaMigration, /file_size_limit, allowed_mime_types[\s\S]*?104857600[\s\S]*?video\/mp4[\s\S]*?video\/webm/,
+  'Hero videos must use a dedicated Storage bucket with a server-enforced 100 MB limit and video MIME allowlist.');
+assert.match(homepageMediaMigration, /homepage media upload[\s\S]*?public\.is_store_admin\(\)/,
+  'Only authenticated store administrators may upload homepage videos.');
+assert.match(homepageAdminJs, /\['promotions', 'discounts'\]\.includes\(row\.key\)/,
+  'Both Promotions and Discounts must expose editable crossed-out previous prices.');
+assert.match(storefrontHomepage, /\['promotions', 'discounts'\]\.includes\(section\?\.key\)/,
+  'The storefront must render the crossed-out previous price in either promotional block.');
 assert.match(homepageJs, /mobile_image_url/,
   'Configured hero banners must support a separate mobile image.');
 assert.match(homepageJs, /presentation\.desktop/);
