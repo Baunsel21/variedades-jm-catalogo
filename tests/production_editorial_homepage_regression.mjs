@@ -42,6 +42,8 @@ assert.match(renderer, /productStockTotal\(product\)/,
   'Commercial homepage cards must filter products without available stock.');
 assert.match(renderer, /data-home-product-id/,
   'Homepage cards must route to the existing product-detail interaction.');
+assert.match(styles, /\.homepage-slide-copy p\s*\{[^}]*background:\s*rgba\(255, 255, 255, \.94\)[^}]*color:\s*#5b1024/,
+  'The hero subtitle must remain legible over both the image and pale mobile background.');
 assert.match(styles, /#catalogo\[hidden\][^}]*display:\s*none\s*!important/,
   'The legacy category panel hidden attribute must not be overridden by category styles.');
 assert.match(styles, /#legacyBenefits\[hidden\][^}]*display:\s*none\s*!important/,
@@ -115,4 +117,4 @@ assert.match(modeladoraMigration, /HOMEPAGE_MODELADORAS_LABEL_SKIPPED_ADMIN_CUST
 assert.doesNotMatch(modeladoraMigration, /UPDATE public\.(products|categories|orders|web_orders)|online_payments_enabled|wompi|telegram/i,
   'The collection refinement must not alter products, stock, category records, orders, payments, or notifications.');
 
-console.log('PASS: full Manus editorial homepage, tall mobile hero, 1+2 collections, two-column product cards, real Production catalog references, active-section protection, and payment/order isolation.');
+console.log('PASS: full Manus editorial homepage, legible hero subtitle, tall mobile hero, 1+2 collections, two-column product cards, real Production catalog references, active-section protection, and payment/order isolation.');
