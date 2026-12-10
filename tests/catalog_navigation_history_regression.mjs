@@ -147,7 +147,7 @@ console.log('PASS catalog_navigation_history_regression: categoría y producto s
   });
 
   assert.equal(officialCategory.value, 'Corset', 'a direct category URL restores the selected category');
-  assert.equal(officialCatalogPanel.hidden, false, 'a direct category URL reveals the category panel');
+  assert.equal(officialCatalogPanel.hidden, true, 'a direct category URL keeps the obsolete category panel hidden');
   assert.equal(officialUrl.searchParams.get('campaign'), 'instagram', 'campaign parameters survive category routing');
   assert.equal(JSON.stringify(officialHistory.state), JSON.stringify({ keepExistingHistoryState: true }),
     'initial route synchronization keeps pre-existing history state');
