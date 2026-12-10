@@ -81,5 +81,6 @@ assert.equal(receipt.mode, 'connected-sandbox-review-with-local-demo');
 const baselineRouter = execFileSync('git', ['show', 'origin/main:sirevya-category-view-router.js'], { cwd: root, encoding: 'utf8' });
 assert.equal(read('sirevya-category-view-router.js'), baselineRouter, 'The #227 router in the working tree remains identical to origin/main');
 assert.equal(fs.readFileSync(artifact('sirevya-category-view-router.js'), 'utf8'), baselineRouter, 'The #227 router is shipped intact for /demo/');
-execFileSync('git', ['diff', '--exit-code', 'origin/main', '--', 'index.html', 'admin.html', 'sirevya-official-homepage.js', 'sirevya-official-finish.css', 'sirevya-category-view-router.js', 'supabase', 'infra'], { cwd: root, stdio: 'pipe' });
+const productionBaseline = execFileSync('git', ['merge-base', 'origin/main', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+execFileSync('git', ['diff', '--exit-code', productionBaseline, 'HEAD', '--', 'index.html', 'admin.html', 'sirevya-official-homepage.js', 'sirevya-official-finish.css', 'sirevya-category-view-router.js', 'supabase', 'infra'], { cwd: root, stdio: 'pipe' });
 console.log('PASS: / opens the isolated design; real Sandbox stays connected at /sandbox/; /demo/ remains separate; no Production source/admin mutation.');
