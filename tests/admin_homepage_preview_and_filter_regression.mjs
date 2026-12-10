@@ -41,7 +41,7 @@ const sectionRenderer = renderer.slice(renderer.indexOf('function renderEditoria
 assert.match(sectionRenderer, /homepageConfig\.labels\?\.product_image_placeholder/,
   'A changed missing-image label must invalidate the product-block rendering signature.');
 
-assert.match(adminHtml, /_storefront-homepage-admin\.js\?v=20261210-homepage-copy5-previewdebounce1/,
+assert.match(adminHtml, /_storefront-homepage-admin\.js\?v=20261210-homepage-copy6-stable1/,
   'The Production admin must request the debounced preview script rather than a cached earlier build.');
 assert.match(adminHtml, /id="store-preview"[^>]*loading="eager"/,
   'The connected preview should start loading before the user scrolls to its panel.');
@@ -58,7 +58,7 @@ const cartStart = index.indexOf('<section id="cartBar"', countStart);
 assert.ok(countStart >= 0 && cartStart > countStart);
 assert.doesNotMatch(index.slice(countStart, cartStart), /<svg\b/i,
   'The official filter button must not contain the large SVG at all.');
-assert.match(editor, /const PREVIEW_UPDATE_DELAY_MS = 180/);
+assert.match(editor, /const PREVIEW_UPDATE_DELAY_MS = 420/);
 assert.match(editor, /function scheduleConnectedPreview\(\)/);
 assert.match(editor, /if \(previewSendTimer\) window\.clearTimeout\(previewSendTimer\)/);
 
