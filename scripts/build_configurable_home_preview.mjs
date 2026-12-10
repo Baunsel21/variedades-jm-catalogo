@@ -77,6 +77,7 @@ if (sandboxUrl !== 'https://xfrxvpzmderenmudegqt.supabase.co' || !sandboxKey) th
 await fs.rm(output, { recursive: true, force: true });
 await fs.mkdir(output, { recursive: true });
 const sharedFiles = [
+  'storefront-homepage.js', 'storefront-homepage.css',
   'sirevya-official-homepage.js', 'sirevya-official-finish.css', 'sirevya-category-view-router.js',
   'sirevya-catalog-filter.css',
   'sandbox/storefront-homepage.js', 'sandbox/storefront-homepage.css', 'sandbox/storefront-experience.css',
@@ -123,9 +124,17 @@ if (!demo.includes('src="/sirevya-category-view-router.js')) throw new Error('Th
 const renderFilter = 'let arr=productos.filter(p=>{';
 if (demo.split(renderFilter).length !== 2) throw new Error('Expected exactly one main catalog renderer');
 const mounts = '<section id="storefrontHomepage" class="storefrontHomepage" aria-label="Portada editorial configurable" hidden><section id="homepageBannerRegion" aria-label="Portada destacada" hidden><div id="homepageSlider" class="homepage-slider" tabindex="0" aria-roledescription="carrusel"></div></section><section id="homepageFeaturedCategories" aria-label="Categorías destacadas" hidden><h2 class="homepage-collections-title">Nuestras Colecciones</h2><div id="homepageCategoryTiles"></div></section><div id="homepageEditorialSections" hidden></div></section>';
-const showcase = /(<section id="sirevyaCategoryShowcase"[^>]*><\/section>)/;
-if (!showcase.test(demo)) throw new Error('Expected one main category showcase for the local editorial mounts');
-demo = demo.replace(showcase, `$1${mounts}`);
+// Production may already carry the connected editorial homepage. Reuse its
+// existing mounts in the isolated DEMO instead of injecting duplicate IDs.
+if (demo.includes('id="storefrontHomepage"')) {
+  for (const id of ['storefrontHomepage', 'homepageBannerRegion', 'homepageFeaturedCategories', 'homepageCategoryTiles', 'homepageEditorialSections']) {
+    if (!demo.includes(`id="${id}"`)) throw new Error(`The existing editorial homepage is missing ${id}`);
+  }
+} else {
+  const showcase = /(<section id="sirevyaCategoryShowcase"[^>]*><\/section>)/;
+  if (!showcase.test(demo)) throw new Error('Expected one main category showcase for the local editorial mounts');
+  demo = demo.replace(showcase, `$1${mounts}`);
+}
 demo = demo.replace(renderFilter, `${renderFilter}\n const editorialIds=window.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER;\n if(Array.isArray(editorialIds)&&!editorialIds.includes(String(p.id??'')))return false;`);
 if (/pub_prod_|hnlbbtnfmbnbkcgegufa\.supabase\.co|https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@/.test(demo)) {
   throw new Error('A Production payment/database target or remote Supabase SDK remains in DEMO');

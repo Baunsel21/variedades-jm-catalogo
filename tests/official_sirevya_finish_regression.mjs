@@ -12,6 +12,7 @@ const router = readFileSync(new URL('../sirevya-category-view-router.js', import
 const viewRouter = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
 const adminCss = readFileSync(new URL('../admin-sirevya-official-finish.css', import.meta.url), 'utf8');
 const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
+const usesEditorialHomepageRenderer = /src="\/storefront-homepage\.js\?v=20261210-editorial1"/.test(index);
 
 assert.equal(manifest.theme_color, '#7b1730', 'Installed PWA theme color must match the Sirevya ruby brand');
 assert.equal(manifest.background_color, '#fbf7f8', 'Installed PWA background must match the light storefront theme');
@@ -22,20 +23,30 @@ assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'")
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
 assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-02"/,
   'Official storefront must load the finishing stylesheet');
-assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261210-02" defer/,
-  'Official storefront must load the live homepage renderer');
-assert.match(index, /id="sirevyaLiveHomepageHero"[^>]*hidden/,
-  'Hero slot must start hidden until live catalog rows are available');
-assert.match(index, /id="sirevyaCategoryShowcase"[^>]*hidden/,
-  'Category showcase must start hidden until categories come from the catalog');
-assert.match(index, /const liveHomepageProducts=productos\.map/,
-  'The existing storefront renderer must adapt complete live catalog rows for the homepage layer');
-assert.match(index, /window\.renderSirevyaOfficialHomepage\(liveHomepageProducts\)/,
-  'The official homepage renderer must receive the adapted live catalog rows when already loaded');
-assert.match(index, /window\.__sirevyaHomepagePendingProducts=liveHomepageProducts/,
-  'Catalog results must be queued if the deferred homepage script has not loaded yet');
-assert.match(index, /window\.__sirevyaHomepageCategoryOrder=clean\.slice\(\)/,
-  'Configured category order must be exposed to the homepage renderer');
+if (usesEditorialHomepageRenderer) {
+  assert.match(index, /storefront-homepage\.js\?v=20261210-editorial1/,
+    'Official storefront must load Manus’s original editorial homepage renderer');
+  for (const id of ['storefrontHomepage', 'homepageBannerRegion', 'homepageSlider', 'homepageFeaturedCategories', 'homepageCategoryTiles', 'homepageEditorialSections']) {
+    assert.match(index, new RegExp('id="' + id + '"'), 'Editorial homepage mount must exist: ' + id);
+  }
+  assert.match(index, /catalogInitialLoadComplete=true;[\s\S]{0,120}window\.refreshStorefrontHomepage\?\.\(\);/,
+    'The editorial renderer must refresh after the real catalog load completes');
+} else {
+  assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261210-02" defer/,
+    'The legacy storefront must load its live homepage renderer when the editorial renderer is not enabled');
+  assert.match(index, /id="sirevyaLiveHomepageHero"[^>]*hidden/,
+    'The legacy hero slot must start hidden until live catalog rows are available');
+  assert.match(index, /id="sirevyaCategoryShowcase"[^>]*hidden/,
+    'The legacy category showcase must start hidden until categories come from the catalog');
+  assert.match(index, /const liveHomepageProducts=productos\.map/,
+    'The legacy storefront renderer must adapt complete live catalog rows for the homepage layer');
+  assert.match(index, /window\.renderSirevyaOfficialHomepage\(liveHomepageProducts\)/,
+    'The legacy homepage renderer must receive adapted live catalog rows when already loaded');
+  assert.match(index, /window\.__sirevyaHomepagePendingProducts=liveHomepageProducts/,
+    'Legacy catalog results must be queued if the deferred homepage script has not loaded yet');
+  assert.match(index, /window\.__sirevyaHomepageCategoryOrder=clean\.slice\(\)/,
+    'Legacy configured category order must be exposed to its homepage renderer');
+}
 assert.match(index, /function render\(\)/,
   'Existing storefront render lifecycle must remain present');
 assert.match(index, /function confirmCheckout\(/,
@@ -359,14 +370,16 @@ assert.match(homepageJs, /configuredBanner\?\.image_url/,
 assert.match(homepageJs, /configuredCategories/,
   'The configured category mosaic must use saved category cards.');
 
-assert.match(index, /id="sirevyaHomepageSections"[^>]*hidden/,
-  'The official homepage must include a hidden slot for configured product collections.');
-assert.match(homepageJs, /function renderConfiguredSections\(products\)/,
-  'The official homepage must render configured active product sections.');
-assert.match(homepageJs, /row\.key !== 'favorites'/,
-  'The public homepage must never turn Favorites into a commercial section.');
-assert.match(homepageJs, /openProductDetail\(String\(product\.id\), event\)/,
-  'Configured homepage product cards must open the existing product detail flow.');
+if (!usesEditorialHomepageRenderer) {
+  assert.match(index, /id="sirevyaHomepageSections"[^>]*hidden/,
+    'The legacy homepage must include a hidden slot for configured product collections.');
+  assert.match(homepageJs, /function renderConfiguredSections\(products\)/,
+    'The legacy homepage must render configured active product sections.');
+  assert.match(homepageJs, /row\.key !== 'favorites'/,
+    'The legacy public homepage must never turn Favorites into a commercial section.');
+  assert.match(homepageJs, /openProductDetail\(String\(product\.id\), event\)/,
+    'Legacy configured homepage product cards must open the existing product detail flow.');
+}
 
 assert.match(homepageJs, /SIREVYA_HOME_PREVIEW_CONFIG/,
   'The editor preview must accept draft updates only from its same-origin parent window.');
