@@ -276,7 +276,7 @@ assert.doesNotMatch(privacyModalFinish, /#fffaf3|#332d28|#21171a|#8b7a6c|#8f1630
   'The final privacy modal finish must not reintroduce cream, dark brown or the legacy red shade');
 
 
-assert.match(homepageJs, /\\}\\)\\.slice\\(0, 3\\)/,
+assert.ok(homepageJs.includes("}).slice(0, 3)"),
   'The official home must show exactly three live categories in the approved editorial mosaic');
 assert.match(storefrontCss, /grid-template-columns: minmax\\(0, 1\\.08fr\\) minmax\\(0, \\.92fr\\)/,
   'The official category mosaic must use one large column and one compact column');
