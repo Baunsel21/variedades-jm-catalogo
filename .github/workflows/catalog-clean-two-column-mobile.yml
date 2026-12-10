@@ -6,6 +6,7 @@ on:
     paths:
       - 'index.html'
       - 'tests/catalog_clean_two_column_mobile_regression.mjs'
+      - 'tests/catalog_price_filter_regression.mjs'
       - '.github/workflows/catalog-clean-two-column-mobile.yml'
   pull_request:
     branches:
@@ -13,6 +14,7 @@ on:
     paths:
       - 'index.html'
       - 'tests/catalog_clean_two_column_mobile_regression.mjs'
+      - 'tests/catalog_price_filter_regression.mjs'
       - '.github/workflows/catalog-clean-two-column-mobile.yml'
 permissions:
   contents: read
@@ -27,3 +29,5 @@ jobs:
           node-version: '22'
       - name: Verify two-column narrow mobile catalog and clean cards
         run: node tests/catalog_clean_two_column_mobile_regression.mjs
+      - name: Verify removed personal favorites and retained catalog filters
+        run: node tests/catalog_price_filter_regression.mjs
