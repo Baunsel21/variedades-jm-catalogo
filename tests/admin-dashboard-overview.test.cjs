@@ -33,7 +33,7 @@ const admin=fs.readFileSync(path.join(__dirname,'..','admin.html'),'utf8');
 assert.match(source,/\.from\('web_orders'\)\.select\('id,status,created_at,total'\)/);
 assert.doesNotMatch(source,/customer_phone|customer_address|payment_method|service_role|WOMPI_PRIVATE_KEY/i);
 assert.doesNotMatch(source,/\.insert\s*\(|\.update\s*\(|\.delete\s*\(/,'the dashboard module must remain read-only');
-assert.match(css,/#7b1730/i);
+assert.match(css,/#a64f2b/i);
 assert.match(css,/@media\(max-width:640px\)/);
 assert.match(css,/prefers-reduced-motion/);
 assert.match(admin,/admin-dashboard-overview\.css/);

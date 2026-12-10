@@ -2,87 +2,87 @@
 :root {
   --bg: #fbf7f8;
   --surface: #ffffff;
-  --surface2: #fff1f4;
+  --surface2: #fff3eb;
   --text: #2b2830;
   --muted: #756a70;
-  --primary: #7b1730;
-  --primary2: #a33d59;
-  --border: #eee3e7;
+  --primary: #a64f2b;
+  --primary2: #c87545;
+  --border: #ecd8cc;
   --danger: #c53f50;
   --success: #198754;
-  --shadow: 0 9px 26px rgba(54,24,36,.065);
+  --shadow: 0 9px 26px rgba(74,39,24,.065);
   --radius: 17px;
 }
 body { background: #fbf7f8 !important; color: #2b2830 !important; }
-.sidebar { background: #351521 !important; }
+.sidebar { background: #71351f !important; }
 .sidebar .brand b { color: #fff; font-family: Georgia, "Times New Roman", serif; font-size: 22px; font-weight: 500; }
 .sidebar .brand small { color: #dfc8d0 !important; }
-.sidebar .logo { background: #fff !important; border: 1px solid rgba(255,255,255,.4) !important; color: #7b1730; }
+.sidebar .logo { background: #fff !important; border: 1px solid rgba(255,255,255,.4) !important; color: #a64f2b; }
 .sidebar .navtitle { color: #c7aab5 !important; }
-.navbtn { color: #eadce1 !important; }
+.navbtn { color: #ecd8cc !important; }
 .navbtn:hover, .navbtn.active {
-  background: linear-gradient(135deg,#7b1730,#9b3954) !important;
+  background: linear-gradient(135deg,#a64f2b,#c87545) !important;
   color: #fff !important;
 }
 .sidebarClose { background: #512133 !important; color: #fff !important; }
 .topbar {
   background: rgba(255,255,255,.94) !important;
-  border-bottom-color: #eee3e7 !important;
-  box-shadow: 0 3px 15px rgba(54,24,36,.045);
+  border-bottom-color: #ecd8cc !important;
+  box-shadow: 0 3px 15px rgba(74,39,24,.045);
 }
 .topTitle h1 { color: #2b2830; font-family: Georgia, "Times New Roman", serif; font-weight: 600; }
 .topTitle p { color: #756a70 !important; }
 .iconbtn, .softbtn {
-  background: #fff1f4 !important;
-  color: #7b1730 !important;
+  background: #fff3eb !important;
+  color: #a64f2b !important;
   border: 1px solid #ecd8df !important;
 }
 .primary {
-  background: linear-gradient(135deg,#7b1730,#9b3954) !important;
+  background: linear-gradient(135deg,#a64f2b,#c87545) !important;
   color: #fff !important;
-  box-shadow: 0 6px 16px rgba(123,23,48,.17) !important;
+  box-shadow: 0 6px 16px rgba(166,79,43,.17) !important;
 }
 .dangerbtn { background: #c53f50 !important; }
 .hero {
-  background: radial-gradient(circle at 90% 10%,rgba(255,255,255,.13),transparent 30%),linear-gradient(120deg,#401827,#7b1730 62%,#a3425c) !important;
+  background: radial-gradient(circle at 90% 10%,rgba(255,255,255,.13),transparent 30%),linear-gradient(120deg,#401827,#a64f2b 62%,#a3425c) !important;
   color: #fff !important;
   box-shadow: 0 15px 32px rgba(75,23,43,.15) !important;
 }
 .card, .box, .adminSettingsAccordion {
-  border-color: #eee3e7 !important;
-  box-shadow: 0 8px 22px rgba(54,24,36,.05) !important;
+  border-color: #ecd8cc !important;
+  box-shadow: 0 8px 22px rgba(74,39,24,.05) !important;
 }
-.stat .bubble { background: #fff1f4 !important; color: #7b1730 !important; }
+.stat .bubble { background: #fff3eb !important; color: #a64f2b !important; }
 input:focus, select:focus, textarea:focus {
-  border-color: #b56c81 !important;
-  box-shadow: 0 0 0 3px rgba(123,23,48,.10) !important;
+  border-color: #c87545 !important;
+  box-shadow: 0 0 0 3px rgba(166,79,43,.10) !important;
 }
 label { color: #62575d !important; }
-th { background: #fff1f4 !important; color: #71515d !important; }
-.action { background: #fff1f4 !important; color: #6e273d !important; }
+th { background: #fff3eb !important; color: #71515d !important; }
+.action { background: #fff3eb !important; color: #6e273d !important; }
 .action:hover { background: #f7e4e9 !important; }
 .saleProductCard:hover { border-color: #c88d9e !important; }
 .saleProductCard.selected {
-  border-color: #7b1730 !important;
+  border-color: #a64f2b !important;
   outline-color: #e8cbd4 !important;
-  box-shadow: 0 0 0 4px rgba(123,23,48,.09) !important;
+  box-shadow: 0 0 0 4px rgba(166,79,43,.09) !important;
   background: #fff9fa !important;
 }
-.saleSelected { background: #7b1730 !important; }
-.productCode, .saleProductCode { color: #7b1730 !important; }
-.saleVariantPreview { border-color: #7b1730 !important; background: #fff6f8 !important; }
-.salesHint { background: #fff6f8 !important; border-color: #ead3dc !important; color: #6e273d !important; }
-.progress span { background: linear-gradient(90deg,#7b1730,#b56c81) !important; }
+.saleSelected { background: #a64f2b !important; }
+.productCode, .saleProductCode { color: #a64f2b !important; }
+.saleVariantPreview { border-color: #a64f2b !important; background: #fff3eb !important; }
+.salesHint { background: #fff3eb !important; border-color: #ead3dc !important; color: #6e273d !important; }
+.progress span { background: linear-gradient(90deg,#a64f2b,#c87545) !important; }
 .loginScreen {
   background: radial-gradient(circle at top,#f3e3e8 0%,#fbf7f8 54%,#fff 100%) !important;
 }
-.loginCard { border-color: #eee3e7 !important; box-shadow: 0 22px 60px rgba(54,24,36,.09) !important; }
-.loginCard .logo { background: #351521 !important; color: #fff !important; border-color: #e9d5dc !important; }
-.loginBrand h2 { color: #7b1730; font-family: Georgia, "Times New Roman", serif; font-weight: 600; }
-.modal { border: 1px solid #eee3e7; }
-.toast { background: #351521 !important; }
+.loginCard { border-color: #ecd8cc !important; box-shadow: 0 22px 60px rgba(74,39,24,.09) !important; }
+.loginCard .logo { background: #71351f !important; color: #fff !important; border-color: #e9d5dc !important; }
+.loginBrand h2 { color: #a64f2b; font-family: Georgia, "Times New Roman", serif; font-weight: 600; }
+.modal { border: 1px solid #ecd8cc; }
+.toast { background: #71351f !important; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline-color: #b56c81;
+  outline-color: #c87545;
 }
 @media (max-width: 780px) {
   .topbar { background: rgba(255,255,255,.97) !important; }
@@ -99,7 +99,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .variantAdminStock,
 .variantCollisionWarning,
 .adminColorField {
-  border-color: #eee3e7 !important;
+  border-color: #ecd8cc !important;
   background: #fff !important;
 }
 .variantAdminHead { color: #8a6a75 !important; }
@@ -108,20 +108,20 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .variantPhotoPreview img,
 .photoPreview img,
 .multiGallery img {
-  border-color: #ead7de !important;
-  background: #fff6f8 !important;
-  box-shadow: 0 3px 10px rgba(54,24,36,.06);
+  border-color: #ecd8cc !important;
+  background: #fff3eb !important;
+  box-shadow: 0 3px 10px rgba(74,39,24,.06);
 }
 .photoPreview .photoItem span {
   background: rgba(53,21,33,.88) !important;
 }
-.photoUploadState[data-state="uploading"] { color: #7b1730 !important; }
+.photoUploadState[data-state="uploading"] { color: #a64f2b !important; }
 .photoUploadState[data-state="success"] { color: #198754 !important; }
 .photoUploadState[data-state="error"] { color: #b4232a !important; }
 .photoRetryBtn {
-  border-color: #d9b3bf !important;
+  border-color: #dcae96 !important;
   background: #fff7f9 !important;
-  color: #7b1730 !important;
+  color: #a64f2b !important;
 }
 .removePhotoBtn {
   border-color: #f0cbd2 !important;
@@ -133,7 +133,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .adminColorField { background: linear-gradient(145deg,#fff,#fff8fa) !important; }
 .adminColorTitle { color: #4b303b !important; }
 .adminColorSwatch {
-  border-color: #eadce1 !important;
+  border-color: #ecd8cc !important;
   background: #fff !important;
   color: #554850 !important;
 }
@@ -142,41 +142,41 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   background: #fff7f9 !important;
 }
 .adminColorSwatch[aria-pressed="true"] {
-  border-color: #7b1730 !important;
-  background: #fff1f4 !important;
-  box-shadow: 0 0 0 1px rgba(123,23,48,.18) !important;
-  color: #7b1730 !important;
+  border-color: #a64f2b !important;
+  background: #fff3eb !important;
+  box-shadow: 0 0 0 1px rgba(166,79,43,.18) !important;
+  color: #a64f2b !important;
 }
 .adminColorSwatch[aria-pressed="true"] .adminColorCircle:after {
   color: #fff !important;
 }
 .adminColorDisclosure {
-  border-color: #eadce1 !important;
+  border-color: #ecd8cc !important;
   background: #fff7f9 !important;
   color: #4b303b !important;
 }
 .adminColorDisclosureIcon,
 .adminColorDisclosureChevron,
-.adminColorCount { color: #7b1730 !important; }
+.adminColorCount { color: #a64f2b !important; }
 .adminColorCustomAdd {
-  border-color: #eadce1 !important;
+  border-color: #ecd8cc !important;
   background: #fff !important;
 }
 .selectedColorSummary {
-  background: #fff1f4 !important;
+  background: #fff3eb !important;
   color: #756a70 !important;
 }
-.selectedColorSummary strong { color: #7b1730 !important; }
+.selectedColorSummary strong { color: #a64f2b !important; }
 .variantAdminRow input:focus,
-.variantAdminRow select:focus { border-color: #b56c81 !important; }
+.variantAdminRow select:focus { border-color: #c87545 !important; }
 .variantCollisionWarning {
   border-color: #e7c2cd !important;
-  background: #fff1f4 !important;
-  color: #7b1730 !important;
+  background: #fff3eb !important;
+  color: #a64f2b !important;
 }
 #productModal .modal {
   width: min(900px,100%) !important;
-  border: 1px solid #eee3e7 !important;
+  border: 1px solid #ecd8cc !important;
   border-radius: 20px !important;
   background: #fff !important;
 }
@@ -189,18 +189,18 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   border-bottom: 1px solid #f0e6e9;
 }
 #productModal .modalHead h2 {
-  color: #351521;
+  color: #71351f;
   font-family: Georgia,"Times New Roman",serif;
   font-weight: 600;
 }
 #productModal #modalBody .box {
-  border-color: #eee3e7;
+  border-color: #ecd8cc;
   box-shadow: none;
 }
 #productModal .photoPreview { gap: 10px; }
 #productModal .photoPreview .photoItem {
   padding: 7px;
-  border: 1px solid #eee3e7;
+  border: 1px solid #ecd8cc;
   border-radius: 12px;
   background: #fff;
 }
@@ -225,7 +225,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 
 .paymentSwitch input:focus-visible+.paymentSwitchTrack {
-  outline: 3px solid rgba(123,23,48,.32) !important;
+  outline: 3px solid rgba(166,79,43,.32) !important;
   outline-offset: 3px;
 }
 .paymentSwitch input:checked+.paymentSwitchTrack { background: #198754 !important; }
@@ -239,17 +239,17 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   --border: #ecd8cc;
 }
 .topbar, .card, .box, .adminSettingsAccordion, .modal {
-  border-color:#eee3e7!important;
+  border-color:#ecd8cc!important;
 }
 input:focus, select:focus, textarea:focus,
 .variantAdminRow input:focus, .variantAdminRow select:focus {
-  border-color:#b56c81!important;
-  box-shadow:0 0 0 3px rgba(123,23,48,.09)!important;
+  border-color:#c87545!important;
+  box-shadow:0 0 0 3px rgba(166,79,43,.09)!important;
 }
 .variantCollisionWarning {
   border-color:#e7c2cd!important;
-  background:#fff1f4!important;
-  color:#7b1730!important;
+  background:#fff3eb!important;
+  color:#a64f2b!important;
 }
 .action, .iconbtn, .softbtn { border-radius:10px!important; }
 .primary { border-radius:11px!important; }
@@ -257,17 +257,17 @@ input:focus, select:focus, textarea:focus,
 
 /* SIREVYA PROMOTION ADMIN CONTROLS — remove the legacy gold/brown editor finish. */
 .floatingCampaignAdminBox {
-  border:1px solid #ead7de!important;
+  border:1px solid #ecd8cc!important;
   border-radius:18px!important;
   background:linear-gradient(145deg,#fff8fa,#fff)!important;
-  box-shadow:0 8px 24px rgba(91,16,36,.055)!important;
+  box-shadow:0 8px 24px rgba(113,53,31,.055)!important;
 }
 .floatingCampaignAdminBox h3,
-.floatingPromoAdminButton legend { color:#5b1024!important; }
+.floatingPromoAdminButton legend { color:#71351f!important; }
 .floatingCampaignAdminBox .muted,
 .floatingPromoAdminBox .promoAdminHelp { color:#756a70!important; }
 .floatingPromoAdminButton {
-  border:1px solid #ead7de!important;
+  border:1px solid #ecd8cc!important;
   border-radius:14px!important;
   background:#fff!important;
 }
@@ -275,23 +275,23 @@ input:focus, select:focus, textarea:focus,
 .floatingPromoAdminButton .promoAdminToggle {
   color:#62575d!important;
 }
-.floatingPromoAdminButton .promoAdminToggle { color:#7b1730!important; }
+.floatingPromoAdminButton .promoAdminToggle { color:#a64f2b!important; }
 .floatingPromoAdminButton input:not([type=color]),
 .floatingPromoAdminButton select {
-  border:1px solid #ead7de!important;
+  border:1px solid #ecd8cc!important;
   border-radius:9px!important;
   background:#fff!important;
   color:#2b2830!important;
 }
 .floatingPromoAdminButton input[type=color] {
-  border:1px solid #ead7de!important;
+  border:1px solid #ecd8cc!important;
   border-radius:8px!important;
   background:#fff!important;
 }
 .floatingPromoAdminButton input:focus,
 .floatingPromoAdminButton select:focus {
-  border-color:#b56c81!important;
-  box-shadow:0 0 0 3px rgba(123,23,48,.09)!important;
+  border-color:#c87545!important;
+  box-shadow:0 0 0 3px rgba(166,79,43,.09)!important;
 }
 
 

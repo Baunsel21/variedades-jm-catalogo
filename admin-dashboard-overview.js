@@ -113,7 +113,7 @@
     svg.setAttribute('aria-label', 'Ventas POS en los últimos siete días: ' + money(sum));
     const make = (tag, attrs) => { const el = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.keys(attrs).forEach(k => el.setAttribute(k, attrs[k])); return el; };
     const defs = make('defs', {}), grad = make('linearGradient', { id: 'sirevyaSalesFill', x1: '0', y1: '0', x2: '0', y2: '1' });
-    grad.append(make('stop', { offset: '0%', 'stop-color': '#7b1730', 'stop-opacity': '.2' }), make('stop', { offset: '100%', 'stop-color': '#7b1730', 'stop-opacity': '0' }));
+    grad.append(make('stop', { offset: '0%', 'stop-color': '#a64f2b', 'stop-opacity': '.2' }), make('stop', { offset: '100%', 'stop-color': '#a64f2b', 'stop-opacity': '0' }));
     defs.append(grad); svg.append(defs);
     for (let i=0;i<3;i++) { const y=t+ph*i/2; svg.append(make('line',{x1:l,y1:y,x2:w-r,y2:y,class:'sirevya-chart-gridline'})); }
     const line = points.map((p,i)=>(i?'L':'M')+' '+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
