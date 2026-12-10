@@ -302,7 +302,8 @@
       && window.matchMedia('(max-width: 760px)').matches;
     const poster = isMobileViewport ? mobileImage || desktopImage : desktopImage || mobileImage;
     const imageFallback = desktopImage || mobileImage;
-    const videoType = String(videoUrl || '').toLowerCase().endsWith('.webm') ? 'video/webm' : 'video/mp4';
+    const videoPath = new URL(videoUrl || 'https://invalid.example/video.mp4').pathname.toLowerCase();
+    const videoType = videoPath.endsWith('.webm') ? 'video/webm' : 'video/mp4';
     const picture = videoUrl
       ? `<video class="homepage-slide-video" data-homepage-video="true" muted loop playsinline preload="none"${poster ? ` poster="${html(poster)}"` : ''} aria-hidden="true"><source src="${html(videoUrl)}" type="${videoType}"></video>`
       : imageFallback
