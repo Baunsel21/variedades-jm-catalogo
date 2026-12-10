@@ -27,7 +27,7 @@ assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'")
 assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-04"/,
   'Official storefront must request the refreshed ruby/blush finishing stylesheet.');
 assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-zapote1"/,
-  'The main administrator must request the current ruby visual theme.');
+  'The main administrator must request the restored zapote visual theme.');
 assert.match(homepageAdmin, /storefront-homepage-admin\.css\?v=20261210-homepage-copy5-ruby1/,
   'The homepage administrator must request the current ruby editor theme.');
 if (usesEditorialHomepageRenderer) {
