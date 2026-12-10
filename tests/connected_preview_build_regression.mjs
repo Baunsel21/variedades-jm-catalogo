@@ -101,9 +101,9 @@ if (indexDiff.length === 5) {
     'The only stylesheet change in index.html must be the official finishing CSS cache version');
   assert.equal(indexDiff.filter(line => /^[-+]<script src="\/sirevya-official-homepage\.js\?v=/.test(line)).length, 2,
     'The only script change in index.html must be the official homepage renderer cache version');
-  assert.equal(indexDiff.filter(line => /^\\+<section id="sirevyaHomepageSections"/.test(line)).length, 1,
+  assert.equal(indexDiff.filter(line => /^\+<section id="sirevyaHomepageSections"/.test(line)).length, 1,
     'The only additional homepage markup must be the configured product-section slot');
 }
-assert.match(read('index.html'), /sirevya-official-finish\.css\?v=20261210-01/);
-assert.match(read('index.html'), /sirevya-official-homepage\.js\?v=20261210-01/);
+assert.match(read('index.html'), /sirevya-official-finish\\.css\\?v=20261210-02/);
+assert.match(read('index.html'), /sirevya-official-homepage\\.js\\?v=20261210-02/);
 console.log('PASS: / opens the isolated design; real Sandbox stays connected at /sandbox/; /demo/ remains separate; no Production source/admin mutation.');
