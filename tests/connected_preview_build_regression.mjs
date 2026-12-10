@@ -88,11 +88,14 @@ execFileSync('git', ['diff', '--exit-code', 'origin/main', '--', 'admin.html', '
 const indexDiff = execFileSync('git', ['diff', '--unified=0', 'origin/main', '--', 'index.html'], { cwd: root, encoding: 'utf8' })
   .split('\n')
   .filter(line => (line.startsWith('+') && !line.startsWith('+++')) || (line.startsWith('-') && !line.startsWith('---')));
-assert.equal(indexDiff.length, 4, 'The official homepage may only refresh the two approved asset URLs in index.html');
-assert.equal(indexDiff.filter(line => /^[-+]<link rel="stylesheet" href="\/sirevya-official-finish\.css\?v=/.test(line)).length, 2,
-  'The only stylesheet change in index.html must be the official finishing CSS cache version');
-assert.equal(indexDiff.filter(line => /^[-+]<script src="\/sirevya-official-homepage\.js\?v=/.test(line)).length, 2,
-  'The only script change in index.html must be the official homepage renderer cache version');
+assert.ok(indexDiff.length === 0 || indexDiff.length === 4,
+  'Before merge, only the two approved asset URL replacements may differ; after merge, main must match itself');
+if (indexDiff.length === 4) {
+  assert.equal(indexDiff.filter(line => /^[-+]<link rel="stylesheet" href="\/sirevya-official-finish\.css\?v=/.test(line)).length, 2,
+    'The only stylesheet change in index.html must be the official finishing CSS cache version');
+  assert.equal(indexDiff.filter(line => /^[-+]<script src="\/sirevya-official-homepage\.js\?v=/.test(line)).length, 2,
+    'The only script change in index.html must be the official homepage renderer cache version');
+}
 assert.match(read('index.html'), /sirevya-official-finish\.css\?v=20261210-01/);
 assert.match(read('index.html'), /sirevya-official-homepage\.js\?v=20261210-01/);
 console.log('PASS: / opens the isolated design; real Sandbox stays connected at /sandbox/; /demo/ remains separate; no Production source/admin mutation.');
