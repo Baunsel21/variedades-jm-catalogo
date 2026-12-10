@@ -150,8 +150,15 @@
     const slideInterval = Number.isSafeInteger(rawInterval) && rawInterval > 0
       ? Math.min(rawInterval, 2147483647)
       : 5000;
+    const rawLabels = value.labels && typeof value.labels === 'object' && !Array.isArray(value.labels) ? value.labels : {};
+    const labels = {
+      collections_title: String(rawLabels.collections_title || 'Nuestras Colecciones').trim() || 'Nuestras Colecciones',
+      view_more_label: String(rawLabels.view_more_label || 'Ver más').trim() || 'Ver más',
+      product_image_placeholder: String(rawLabels.product_image_placeholder || 'Imagen pendiente').trim() || 'Imagen pendiente'
+    };
     return {
       slide_interval_ms: slideInterval,
+      labels,
       presentation: value.presentation && typeof value.presentation === 'object' && !Array.isArray(value.presentation) ? value.presentation : {},
       banners: sortRows(value.banners.filter((row) => row && typeof row === 'object' && row.active === true && LINK_TYPES.has(row.link_type))),
       categories: sortRows(value.categories.filter((row) => row && typeof row === 'object' && row.active === true)),
@@ -537,7 +544,10 @@
     // A configured collection is navigation, not a claim about inventory. Keep it
     // visible even when its catalog is empty; the administrator controls order.
     const categories = homepageConfig.categories.filter((category) => category.active === true && category.is_featured === true && String(category.category_name ?? '').trim() && String(category.display_name ?? '').trim());
-    const signature = JSON.stringify(categories.map((category) => [category.category_id, category.category_name, category.display_name, category.image_url, category.alt_text, category.sort_order]));
+    const collectionsHeading = String(homepageConfig.labels?.collections_title || 'Nuestras Colecciones').trim() || 'Nuestras Colecciones';
+    const heading = region.querySelector('.homepage-collections-title');
+    if (heading) heading.textContent = collectionsHeading;
+    const signature = JSON.stringify([collectionsHeading, categories.map((category) => [category.category_id, category.category_name, category.display_name, category.image_url, category.alt_text, category.sort_order])]);
     if (signature === categorySignature) return;
     categorySignature = signature;
     grid.innerHTML = categories.map((category) => {
@@ -546,7 +556,7 @@
       const alt = String(category.alt_text ?? '').trim() || name;
       const imageMarkup = image
         ? `<img src="${html(image)}" alt="${html(alt)}" data-homepage-fallback="category" loading="lazy" decoding="async">`
-        : `<span class="homepage-category-image-fallback" role="img" aria-label="Fotografía pendiente: ${html(name)}">Imagen pendiente</span>`;
+        : `<span class="homepage-category-image-fallback" role="img" aria-label="Fotografía pendiente: ${html(name)}">${html(homepageConfig.labels?.product_image_placeholder || 'Imagen pendiente')}</span>`;
       return `<button type="button" class="homepage-category-tile" data-home-category="${html(String(category.category_name).trim())}">${imageMarkup}<span>${html(name)}</span></button>`;
     }).join('');
     region.hidden = categories.length === 0;
@@ -623,7 +633,7 @@
     const data = productCardData(product, section);
     const media = data.image
       ? `<img src="${html(data.image)}" alt="${html(data.name)}" data-homepage-fallback="product" loading="lazy" decoding="async">`
-      : `<span class="homepage-product-no-image" role="img" aria-label="Fotografía pendiente: ${html(data.name)}">Imagen pendiente</span>`;
+      : `<span class="homepage-product-no-image" role="img" aria-label="Fotografía pendiente: ${html(data.name)}">${html(homepageConfig.labels?.product_image_placeholder || 'Imagen pendiente')}</span>`;
     return `<article class="homepage-product-card"><button type="button" class="homepage-product-open" data-home-product-id="${html(data.id)}" aria-label="Ver detalles de ${html(data.name)}"><span class="homepage-product-media">${media}</span><span class="homepage-product-name">${html(data.name)}</span><span class="homepage-product-price">${data.price}</span></button></article>`;
   }
 
@@ -685,17 +695,20 @@
     const sections = homepageConfig.sections
       .filter((section) => section.active === true && SECTION_KEYS.has(section.key) && String(section.title ?? '').trim() && ['rail', 'grid'].includes(section.layout))
       .map((section) => ({ section, products: sectionProducts(section) }))
-      .filter((entry) => entry.products.length > 0);
+      .filter((entry) => entry.products.length > 0 || String(entry.section.empty_message || '').trim().length > 0);
     const signature = JSON.stringify(sections.map(({ section, products }) => [
-      section.key, section.title, section.show_view_more === true, section.product_limit, section.layout, section.sort_order,
-      section.product_ids, section.compare_prices,
+      section.key, section.title, section.empty_message, section.show_view_more === true, section.product_limit, section.layout, section.sort_order,
+      section.product_ids, section.compare_prices, homepageConfig.labels?.view_more_label,
       products.map(product => productCardData(product, section))
     ]));
     if (signature === sectionSignature) return;
     sectionSignature = signature;
     region.innerHTML = sections.map(({ section, products }) => {
-      const viewMore = section.show_view_more === true ? `<button type="button" class="homepage-view-more" data-home-view-more="${html(section.key)}">Ver más</button>` : '';
-      return `<section id="homepage-section-${html(section.key)}" class="homepage-editorial-section" data-home-section="${html(section.key)}"><div class="homepage-section-heading"><h2>${html(section.title)}</h2>${viewMore}</div><div class="homepage-product-list homepage-product-list--${section.layout}">${products.map(product => sectionCardMarkup(product, section)).join('')}</div></section>`;
+      const viewMore = products.length > 0 && section.show_view_more === true ? `<button type="button" class="homepage-view-more" data-home-view-more="${html(section.key)}">${html(homepageConfig.labels?.view_more_label || 'Ver más')}</button>` : '';
+      const content = products.length > 0
+        ? `<div class="homepage-product-list homepage-product-list--${section.layout}">${products.map(product => sectionCardMarkup(product, section)).join('')}</div>`
+        : `<p class="homepage-empty-section-message">${html(section.empty_message)}</p>`;
+      return `<section id="homepage-section-${html(section.key)}" class="homepage-editorial-section" data-home-section="${html(section.key)}"><div class="homepage-section-heading"><h2>${html(section.title)}</h2>${viewMore}</div>${content}</section>`;
     }).join('');
     region.hidden = sections.length === 0;
     bindHomepageImageFallbacks(region);
