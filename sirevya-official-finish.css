@@ -2030,3 +2030,73 @@ html body .privacyClose:focus-visible {
 .sirevya-home-carousel-indicators { display:flex; align-items:center; gap:7px; }
 .sirevya-home-carousel-indicators button { width:7px; height:7px; border:0; border-radius:50%; padding:0; background:#d8c2ca; }
 .sirevya-home-carousel-indicators button.is-active { width:20px; border-radius:8px; background:#7b1730; }
+
+
+/* Mobile checkout is a real full-screen page, not a floating card over the storefront. */
+@media (max-width: 700px) {
+  html body #checkoutModal.checkoutModal {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+    padding: 0 !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    overflow: hidden !important;
+    background: #fff !important;
+    backdrop-filter: none !important;
+  }
+  html body #checkoutModal.checkoutModal.open {
+    display: flex !important;
+  }
+  html body #checkoutModal.checkoutModal .checkoutBox {
+    box-sizing: border-box !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 100% !important;
+    min-height: 100% !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: calc(18px + env(safe-area-inset-top, 0px)) 18px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  html body #checkoutModal .checkoutHead {
+    position: sticky;
+    top: calc(-18px - env(safe-area-inset-top, 0px));
+    z-index: 4;
+    padding-top: 2px !important;
+    background: #fff !important;
+  }
+}
+
+/* The primary product action always follows Sirevya's ruby/wine identity. */
+html body #productDetailModal .detailPurchaseActions #detailAdd,
+html body .detailPurchaseActions #detailAdd,
+html body .detailPurchaseActions .detailAdd {
+  border: 1px solid #7b1730 !important;
+  background: linear-gradient(135deg, #5b1024 0%, #7b1730 58%, #9b3954 100%) !important;
+  background-image: linear-gradient(135deg, #5b1024 0%, #7b1730 58%, #9b3954 100%) !important;
+  color: #fff !important;
+  box-shadow: 0 8px 20px rgba(123, 23, 48, .2) !important;
+}
+html body #productDetailModal .detailPurchaseActions #detailAdd:hover,
+html body .detailPurchaseActions #detailAdd:hover,
+html body .detailPurchaseActions .detailAdd:hover {
+  background: linear-gradient(135deg, #4d0c1e 0%, #6e142b 100%) !important;
+  background-image: linear-gradient(135deg, #4d0c1e 0%, #6e142b 100%) !important;
+}
+.checkoutTitle {
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-weight: 600 !important;
+}
