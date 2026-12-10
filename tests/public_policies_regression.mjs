@@ -21,7 +21,9 @@ assert.equal((indexHtml.match(/href="\/politica-privacidad\.html"/g) || []).leng
 assert.equal((indexHtml.match(/href="\/preguntas-frecuentes\.html"/g) || []).length, 2, 'El footer y el modal de privacidad enlazan FAQ.');
 assert.equal((indexHtml.match(/href="\/cambios-devoluciones\.html"/g) || []).length, 1, 'El footer enlaza la política de cambios y devoluciones sin añadir un bloque redundante al checkout.');
 assert.ok(footerPolicyLinks.includes('href="/cambios-devoluciones.html"'), 'El pie conserva el enlace de cambios y devoluciones.');
-assert.equal((faqHtml.match(/href="\/cambios-devoluciones\.html"/g) || []).length, 1, 'La FAQ enlaza la política de cambios y devoluciones.');
+assert.equal((faqHtml.match(/href="\/cambios-devoluciones\.html"/g) || []).length, 2, 'La FAQ enlaza la política de cambios y devoluciones en el aviso contextual y en su pie.');
+assert.match(faqHtml, /class="policyNote"[\s\S]*?href="\/cambios-devoluciones\.html"/);
+assert.match(faqHtml, /class="footerLinks"[\s\S]*?href="\/cambios-devoluciones\.html"/);
 assert.match(robotsTxt, /^User-agent: \*$/m);
 assert.match(robotsTxt, /^Allow: \/$/m);
 assert.match(robotsTxt, /^Disallow: \/admin\.html$/m);
