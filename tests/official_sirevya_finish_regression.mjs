@@ -56,7 +56,7 @@ assert.match(storefrontCss, /body\.sirevya-category-view #catalogo/, 'The legacy
 assert.match(storefrontCss, /body\.sirevya-category-view #sirevyaLiveHomepageHero/, 'Category view must hide the homepage hero');
 assert.match(storefrontCss, /body\.sirevya-category-view #sirevyaCategoryShowcase/, 'Category view must hide repeated homepage categories');
 
-assert.match(homepageJs, /coverImage\.src = '\/assets\/editorial\/sirevya-hero-editorial\.webp'/,
+assert.match(homepageJs, /coverImage\.src = configuredBanner\?\.image_url \|\| '\/assets\/editorial\/sirevya-hero-editorial\.webp'/,
   'Homepage must load the original panoramic Sirevya hero image');
 assert.match(homepageJs, /function renderHero\(\)/,
   'Homepage hero must be rendered from the supplied live products');
