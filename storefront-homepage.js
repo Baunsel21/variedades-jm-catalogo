@@ -548,7 +548,7 @@
     const collectionsHeading = String(homepageConfig.labels?.collections_title || 'Nuestras Colecciones').trim() || 'Nuestras Colecciones';
     const heading = region.querySelector('.homepage-collections-title');
     if (heading) heading.textContent = collectionsHeading;
-    const signature = JSON.stringify([collectionsHeading, categories.map((category) => [category.category_id, category.category_name, category.display_name, category.image_url, category.alt_text, category.sort_order])]);
+    const signature = JSON.stringify([collectionsHeading, homepageConfig.labels?.product_image_placeholder, categories.map((category) => [category.category_id, category.category_name, category.display_name, category.image_url, category.alt_text, category.sort_order])]);
     if (signature === categorySignature) return;
     categorySignature = signature;
     grid.innerHTML = categories.map((category) => {
@@ -699,7 +699,7 @@
       .filter((entry) => entry.products.length > 0 || String(entry.section.empty_message || '').trim().length > 0);
     const signature = JSON.stringify(sections.map(({ section, products }) => [
       section.key, section.title, section.empty_message, section.show_view_more === true, section.product_limit, section.layout, section.sort_order,
-      section.product_ids, section.compare_prices, homepageConfig.labels?.view_more_label,
+      section.product_ids, section.compare_prices, homepageConfig.labels?.view_more_label, homepageConfig.labels?.product_image_placeholder,
       products.map(product => productCardData(product, section))
     ]));
     if (signature === sectionSignature) return;
