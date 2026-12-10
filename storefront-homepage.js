@@ -412,6 +412,232 @@
     bannerCatalogSignature = catalogSignature;
   }
 
+  function bindSlider(slider) {
+    if (slider.dataset.homepageWired === 'true') return;
+    slider.dataset.homepageWired = 'true';
+    slider.addEventListener('click', (event) => {
+      const toggle = event.target.closest('[data-slider-toggle]');
+      if (toggle) {
+        toggleAutoplay();
+        return;
+      }
+      const step = event.target.closest('[data-slide-step]');
+      if (step) {
+        changeSlide(Number(step.dataset.slideStep) || 0);
+        return;
+      }
+      const dot = event.target.closest('[data-slide-index]');
+      if (dot) {
+        showSlide(Number(dot.dataset.slideIndex) || 0);
+        return;
+      }
+      const action = event.target.closest('[data-home-action]');
+      if (action) handleBannerAction(action, event);
+    });
+    slider.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        changeSlide(-1);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        changeSlide(1);
+      }
+    });
+    slider.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'touch' || event.pointerType === 'pen') pointerStart = { x: event.clientX, y: event.clientY };
+    }, { passive: true });
+    slider.addEventListener('pointerup', (event) => {
+      if (!pointerStart) return;
+      const dx = event.clientX - pointerStart.x;
+      const dy = event.clientY - pointerStart.y;
+      pointerStart = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) changeSlide(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    slider.addEventListener('pointercancel', () => { pointerStart = null; });
+    slider.addEventListener('mouseenter', () => { sliderHovered = true; syncAutoplay(); });
+    slider.addEventListener('mouseleave', () => { sliderHovered = false; syncAutoplay(); });
+    slider.addEventListener('focusin', () => { sliderFocused = true; syncAutoplay(); });
+    slider.addEventListener('focusout', (event) => {
+      if (!slider.contains(event.relatedTarget)) {
+        sliderFocused = false;
+        syncAutoplay();
+      }
+    });
+  }
+
+  function updateSlideState() {
+    const slider = node('homepageSlider');
+    if (!slider) return;
+    const slides = [...slider.querySelectorAll('[data-home-slide]')];
+    const dots = [...slider.querySelectorAll('[data-slide-index]')];
+    if (!slides.length) return;
+    activeSlideIndex = ((activeSlideIndex % slides.length) + slides.length) % slides.length;
+    activeBannerId = String(homepageConfig?.banners?.[activeSlideIndex]?.id ?? slides[activeSlideIndex]?.dataset?.homeBannerId ?? '');
+    slides.forEach((slide, index) => {
+      const active = index === activeSlideIndex;
+      slide.hidden = !active;
+      slide.classList.toggle('is-active', active);
+      slide.setAttribute('aria-hidden', String(!active));
+    });
+    dots.forEach((dot, index) => {
+      const active = index === activeSlideIndex;
+      dot.classList.toggle('is-active', active);
+      dot.setAttribute('aria-pressed', String(active));
+    });
+    applyBannerPresentation();
+    syncVideoPlayback();
+  }
+
+  function syncVideoPlayback() {
+    const slider = node('homepageSlider');
+    if (!slider) return;
+    const canPlay = !document.hidden && sliderInViewport && !reducedMotionEnabled() && !autoplayPausedByUser;
+    slider.querySelectorAll('video[data-homepage-video]').forEach((video) => {
+      const active = video.closest('[data-home-slide]')?.classList.contains('is-active') === true;
+      if (active && canPlay) {
+        if (video.dataset.homepageLoadRequested !== 'true') {
+          video.dataset.homepageLoadRequested = 'true';
+          video.preload = 'metadata';
+          try {
+            if (typeof video.load === 'function') video.load();
+          } catch (_) {
+            video.dataset.homepageLoadRequested = 'false';
+          }
+        }
+        const playback = video.play();
+        if (playback && typeof playback.catch === 'function') playback.catch(() => {});
+      } else {
+        video.pause();
+      }
+    });
+  }
+
+  function showSlide(index) {
+    const slides = node('homepageSlider')?.querySelectorAll('[data-home-slide]') || [];
+    if (!slides.length) return;
+    activeSlideIndex = ((index % slides.length) + slides.length) % slides.length;
+    updateSlideState();
+    syncAutoplay();
+  }
+
+  function changeSlide(step) {
+    showSlide(activeSlideIndex + step);
+  }
+
+  function reducedMotionEnabled() {
+    try {
+      return !!reducedMotionQuery?.matches;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function syncSliderFocusState(slider) {
+    sliderFocused = !!slider && !!document.activeElement && slider.contains(document.activeElement);
+  }
+
+  function observeSliderVisibility(slider) {
+    if (!slider || slider.dataset.homepageVisibilityObserved === 'true') return;
+    if (typeof IntersectionObserver !== 'function') {
+      sliderInViewport = true;
+      return;
+    }
+    try {
+      sliderInViewport = false;
+      const observer = new IntersectionObserver((entries) => {
+        const entry = entries.find((item) => item.target === slider);
+        if (!entry) return;
+        sliderInViewport = entry.isIntersecting === true && entry.intersectionRatio >= 0.1;
+        syncAutoplay();
+      }, { threshold: [0, 0.1] });
+      observer.observe(slider);
+      slider.dataset.homepageVisibilityObserved = 'true';
+    } catch (_) {
+      sliderInViewport = true;
+    }
+  }
+
+  function syncAutoplayToggle() {
+    const button = node('homepageSliderToggle');
+    if (!button) return;
+    const reducedMotion = reducedMotionEnabled();
+    button.hidden = reducedMotion || isConnectedEditorPreview();
+    const paused = autoplayPausedByUser || reducedMotion;
+    button.textContent = paused ? 'Reanudar' : 'Pausar';
+    button.setAttribute('aria-label', paused ? 'Reanudar rotación automática' : 'Pausar rotación automática');
+    button.setAttribute('aria-pressed', String(paused));
+  }
+
+  function toggleAutoplay() {
+    if (reducedMotionEnabled()) return;
+    autoplayPausedByUser = !autoplayPausedByUser;
+    syncAutoplay();
+  }
+
+  function syncAutoplay() {
+    clearTimeout(autoplayTimer);
+    autoplayTimer = 0;
+    const slider = node('homepageSlider');
+    syncVideoPlayback();
+    syncAutoplayToggle();
+    if (!slider || slider.hidden || document.hidden || !sliderInViewport || sliderHovered || sliderFocused || reducedMotionEnabled() || autoplayPausedByUser || isConnectedEditorPreview()) return;
+    if (slider.querySelectorAll('[data-home-slide]').length < 2) return;
+    const delay = homepageConfig?.slide_interval_ms;
+    if (!Number.isSafeInteger(delay) || delay <= 0) return;
+    autoplayTimer = window.setTimeout(() => {
+      autoplayTimer = 0;
+      changeSlide(1);
+    }, delay);
+  }
+
+  function scrollToElementWithStickyOffset(target) {
+    if (!target || typeof target.getBoundingClientRect !== 'function') return;
+    const header = document.querySelector('header.top');
+    const categoryPanel = document.querySelector('.categoryPanel');
+    const headerHeight = header && !header.hidden
+      ? Math.max(0, Number(header.getBoundingClientRect()?.height) || 0)
+      : 0;
+    const categoryHeight = categoryPanel && !categoryPanel.hidden
+      ? Math.max(0, Number(categoryPanel.getBoundingClientRect()?.height) || 0)
+      : 0;
+    const targetTop = Number(target.getBoundingClientRect()?.top);
+    if (!Number.isFinite(targetTop)) return;
+    const pageOffset = Number(window.pageYOffset) || 0;
+    const top = Math.max(0, targetTop + pageOffset - headerHeight - categoryHeight - 10);
+    window.scrollTo({ top, behavior: reducedMotionEnabled() ? 'auto' : 'smooth' });
+  }
+
+  function scrollToCatalog() {
+    const catalog = node('catalogo');
+    if (!catalog) return;
+    scrollToElementWithStickyOffset(catalog);
+  }
+
+  function openCatalogView() {
+    if (typeof showAllCatalog !== 'function') return false;
+    showAllCatalog();
+    return true;
+  }
+
+  function handleBannerAction(button, event) {
+    const action = button.dataset.homeAction;
+    if (action === 'catalog') {
+      event.preventDefault();
+      if (!openCatalogView()) scrollToCatalog();
+    } else if (action === 'product') {
+      if (button.dataset.productId && typeof openProductDetail === 'function') openProductDetail(button.dataset.productId, event);
+    } else if (action === 'category') {
+      if (button.dataset.categoryName && typeof selectCategory === 'function') {
+        event.preventDefault();
+        selectCategory(button.dataset.categoryName);
+      }
+    } else if (action === 'section') {
+      event.preventDefault();
+      const section = node(`homepage-section-${button.dataset.sectionKey}`);
+      if (section) scrollToElementWithStickyOffset(section);
+    }
+  }
+
   function renderFeaturedCategories() {
     const region = node('homepageFeaturedCategories');
     const grid = node('homepageCategoryTiles');
