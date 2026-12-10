@@ -96,7 +96,7 @@ const indexDiff = execFileSync('git', ['diff', '--unified=0', 'origin/main', '--
   .filter(line => (line.startsWith('+') && !line.startsWith('+++')) || (line.startsWith('-') && !line.startsWith('---')));
 assert.ok(indexDiff.length === 0 || indexDiff.length === 5,
   'Before merge, only approved asset URL changes and the homepage section slot may differ; after merge, main must match itself');
-if (indexDiff.length === 4) {
+if (indexDiff.length === 5) {
   assert.equal(indexDiff.filter(line => /^[-+]<link rel="stylesheet" href="\/sirevya-official-finish\.css\?v=/.test(line)).length, 2,
     'The only stylesheet change in index.html must be the official finishing CSS cache version');
   assert.equal(indexDiff.filter(line => /^[-+]<script src="\/sirevya-official-homepage\.js\?v=/.test(line)).length, 2,
