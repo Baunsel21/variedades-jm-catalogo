@@ -123,7 +123,7 @@ assert.match(storefrontCss, /html body #productDetailModal \.detailPurchaseActio
 assert.match(storefrontCss, /html body #checkoutModal\.checkoutModal[\s\S]*?width: 100vw[\s\S]*?height: 100dvh/,
   'Mobile checkout must fill the viewport edge to edge');
 
-assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-ruby5"/,
+assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-zapote1"/,
   'Official administrator must load the Sirevya theme');
 assert.match(admin, /--primary:#7b1730/,
   'Admin fallback colors must stay on Sirevya ruby rather than purple');
