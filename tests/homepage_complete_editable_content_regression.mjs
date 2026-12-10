@@ -22,6 +22,18 @@ assert.match(editor, /Cantidad visible en la portada/);
 assert.match(editor, /“Ver más” abre el resto de los seleccionados/);
 assert.match(editor, /originalPrice <= currentPrice/, 'The old price must remain greater than the real current price.');
 assert.match(editor, /makeVideoUpload\(index, 'video_url'/, 'Hero video upload must remain available.');
+assert.match(editor, /function productIdOptions\(value\)/,
+  'Banner product destinations must be selectable from the loaded real catalog.');
+assert.match(editor, /makeSelect\('Producto de destino', row\.link_product_id, productIdOptions\(row\.link_product_id\)/,
+  'The product CTA should use a catalog-backed selector rather than requiring a UUID to be pasted.');
+assert.match(editor, /El botón de la portada abrirá directamente la ficha del producto seleccionado/,
+  'The editor must explain what the product destination does.');
+assert.match(editor, /if \(!window\.confirm\(.*Quitar .* de la portada/,
+  'Removing a banner or collection must require confirmation before changing the draft.');
+assert.match(editor, /Cada mosaico abre su propia vista de catálogo con URL independiente/,
+  'The editor must explain that homepage collections open independent URL-backed catalog views.');
+assert.match(editor, /_storefront-homepage-admin\.js\?v=20261210-homepage-editor-options1/,
+  'Production must request the updated homepage editor controls, not a cached old script.');
 assert.doesNotMatch(editor, /SECTION_KEYS = \[[^\]]*'favorites'/, 'No Favorites block may be exposed in the homepage editor.');
 
 assert.match(renderer, /collections_title: String\(rawLabels\.collections_title/);
