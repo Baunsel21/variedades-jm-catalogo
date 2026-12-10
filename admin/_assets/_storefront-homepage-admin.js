@@ -49,7 +49,7 @@
   const requestedLocalPreview = false;
   const previewBuildMarked = meta('sirevya-build-target') === 'production-admin'
     && meta('sirevya-preview-build') === 'true'
-    && meta('sirevya-environment') === 'sandbox';
+    && meta('sirevya-environment') === 'production';
   const localPreview = false;
 
   const state = {
@@ -89,7 +89,7 @@
   }
 
   function isProductionTarget() {
-    if (!previewBuildMarked || pageUrl !== EXPECTED_SUPABASE_URL || !publicAnonKey || meta('sirevya-environment') !== 'sandbox') return false;
+    if (!previewBuildMarked || pageUrl !== EXPECTED_SUPABASE_URL || !publicAnonKey || meta('sirevya-environment') !== 'production') return false;
     try {
       const parsed = new URL(pageUrl);
       return parsed.protocol === 'https:'
@@ -1503,7 +1503,7 @@
   if (requestedLocalPreview && !previewBuildMarked) {
     authPanel.hidden = true;
     editorPanel.hidden = true;
-    setStatus('Vista local bloqueada: el build debe declarar sirevya-build-target=preview-local y entorno Producción. No se creó cliente ni sesión.', 'error');
+    setStatus('Vista local deshabilitada en Producción. No se creó cliente ni sesión local.', 'error');
     return;
   }
   if (localPreview) {
