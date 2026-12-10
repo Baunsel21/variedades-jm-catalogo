@@ -76,7 +76,7 @@ assert.match(homepageJs, /window\.selectCategory\(entry\.categoryName\)/,
   'Selecting a category tile must use the existing category filter');
 assert.match(homepageJs, /categoryOrder: configuredOrder[\s\S]*?renderCategories\(normalized, configuredOrder\)/,
   'Homepage category tiles must honor the administrator-configured category order');
-assert.match(homepageJs, /lastCatalogSignature[\s\S]*?if \(signature === lastCatalogSignature\) return/,
+assert.match(homepageJs, /lastCatalogSignature[\s\S]*?if \(signature === lastCatalogSignature\) \{ if \(!homepageConfigLoaded\) void loadPublicHomepageConfig\(normalized\); return; \}/,
   'Homepage images and category tiles must not be rebuilt on every catalog filter render');
 assert.match(homepageJs, /window\.__sirevyaHomepagePendingProducts[\s\S]*?window\.renderSirevyaOfficialHomepage\(window\.__sirevyaHomepagePendingProducts\)/,
   'The deferred homepage renderer must consume product data queued by a faster catalog response');
