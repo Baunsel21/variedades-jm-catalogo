@@ -44,6 +44,10 @@ DECLARE
 BEGIN
   v_definition := pg_get_functiondef('public.admin_save_homepage_config(jsonb)'::regprocedure);
 
+  v_old := 'NOT IN (5,6)';
+  IF position(v_old in v_definition) = 0 THEN RAISE EXCEPTION 'Could not locate admin homepage root key count.'; END IF;
+  v_definition := replace(v_definition, v_old, 'NOT IN (6,7)');
+
   -- Add backwards-compatible defaults before applying the existing strict contract.
   v_old := '  IF p_config IS NULL OR jsonb_typeof(p_config) IS DISTINCT FROM ''object''';
   IF position(v_old in v_definition) = 0 THEN
