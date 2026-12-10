@@ -194,7 +194,6 @@ const adminRuntime = vm.runInNewContext(`(() => {
   ${extractFunction(adminSource, 'markDirty')}
   ${extractFunction(adminSource, 'parseProductIds')}
   ${extractFunction(adminSource, 'refreshDependentBannerCard')}
-  ${extractFunction(adminSource, 'refreshSectionComparePrices')}
   ${extractFunction(adminSource, 'handleEditorInput')}
   ${extractFunction(adminSource, 'moveRow')}
   return { sendConnectedPreview, handleEditorInput, moveRow };
