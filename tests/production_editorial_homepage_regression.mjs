@@ -15,9 +15,9 @@ const carouselMigration = read('supabase/migrations/20261210180000_enable_editor
 
 assert.match(index, /<meta name="sirevya-environment" content="production">/,
   'The official root storefront must explicitly identify itself as Production.');
-assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy6-stable1/,
+assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy6-stable2/,
   'The official storefront must load the Manus editorial homepage renderer.');
-assert.match(index, /storefront-homepage\.css\?v=20261210-category-route-view1/,
+assert.match(index, /storefront-homepage\.css\?v=20261210-category-route-view2/,
   'The official storefront must load the Manus editorial homepage styles.');
 for (const id of ['storefrontHomepage', 'homepageBannerRegion', 'homepageSlider', 'homepageFeaturedCategories', 'homepageCategoryTiles', 'homepageEditorialSections']) {
   assert.match(index, new RegExp('id="' + id + '"'), 'Missing Manus homepage mount point: ' + id);

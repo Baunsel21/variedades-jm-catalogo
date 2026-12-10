@@ -19,7 +19,7 @@ assert.doesNotMatch(menu, /mobileMenuCart|Mi carrito|>Inicio<|>Catálogo<|>Cont�
 
 assert.doesNotMatch(menu, /id="filterPanel"|mobileMenuFilterSection|Explora y filtra|Filtrar por color|Ordenar por/);
 assert.match(html, /mobileMenuCategories/);
-assert.match(html, /sirevya-catalog-filter\.css\?v=20261210-4/, 'Production must request the current text-only filter stylesheet.');
+assert.match(html, /sirevya-catalog-filter\.css\?v=20261210-5/, 'Production must request the current text-only filter stylesheet.');
 assert.doesNotMatch(html, /data-mobile-category=.{0,100}✦/s);
 
 const countStart = html.indexOf('<div class="catalogCountLine">');
