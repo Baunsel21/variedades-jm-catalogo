@@ -254,6 +254,10 @@
     const copy = slide?.querySelector('.homepage-slide-copy');
     if (!copy) return;
 
+    const image = slide.querySelector('.homepage-slide-image');
+    const imageAlt = String(banner.alt_text ?? '').trim() || String(banner.title ?? '').trim();
+    if (image && image.alt !== imageAlt) image.alt = imageAlt;
+
     const titleText = String(banner.title ?? '').trim();
     let title = copy.querySelector('h2');
     if (titleText) {
@@ -307,7 +311,7 @@
       && window.matchMedia('(max-width: 760px)').matches;
     const poster = isMobileViewport ? mobileImage || desktopImage : desktopImage || mobileImage;
     const imageFallback = desktopImage || mobileImage;
-    const videoType = /\\.webm$/i.test(new URL(videoUrl || 'https://invalid.example/video.mp4').pathname) ? 'video/webm' : 'video/mp4';
+    const videoType = String(videoUrl || '').toLowerCase().endsWith('.webm') ? 'video/webm' : 'video/mp4';
     const picture = videoUrl
       ? `<video class="homepage-slide-video" data-homepage-video="true" muted loop playsinline preload="none"${poster ? ` poster="${html(poster)}"` : ''} aria-hidden="true"><source src="${html(videoUrl)}" type="${videoType}"></video>`
       : imageFallback
@@ -341,10 +345,10 @@
     const banners = homepageConfig.banners;
     const mediaSignature = JSON.stringify(banners.map((banner) => [
       banner.id, banner.image_url, banner.mobile_image_url, banner.media_type,
-      banner.video_url, banner.alt_text, banner.sort_order
+      banner.video_url, banner.sort_order
     ]));
     const copySignature = JSON.stringify(banners.map((banner) => [
-      banner.id, banner.title, banner.subtitle, banner.button_label, banner.link_type,
+      banner.id, banner.title, banner.subtitle, banner.alt_text, banner.button_label, banner.link_type,
       banner.link_product_id, banner.link_category_id, banner.link_category_name,
       banner.link_section_key, banner.external_url
     ]));
@@ -692,7 +696,12 @@
     if (!isLocalHomepagePreview()) return;
     homepageConfig = null;
     configPromise = null;
-    bannerSignature = null;
+    bannerMediaSignature = null;
+    bannerCopySignature = null;
+    bannerPresentationSignature = null;
+    bannerIntervalSignature = null;
+    bannerCatalogSignature = null;
+    activeBannerId = '';
     categorySignature = null;
     sectionSignature = null;
     refreshStorefrontHomepage();
