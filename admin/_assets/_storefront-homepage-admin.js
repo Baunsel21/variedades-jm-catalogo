@@ -33,7 +33,7 @@
   const MAX_WEBP_BYTES = 5 * 1024 * 1024;
   const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
   const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
-  const PREVIEW_UPDATE_DELAY_MS = 180;
+  const PREVIEW_UPDATE_DELAY_MS = 420;
   const OBJECT_POSITION_RE = /^([0-9]{1,2}|100)% ([0-9]{1,2}|100)%$/;
 
   const $ = (id) => document.getElementById(id);
@@ -85,6 +85,7 @@
     revision: 0
   };
   let previewSendTimer = 0;
+  let lastConnectedPreviewSignature = '';
 
   function setStatus(message, tone = '') {
     statusNode.textContent = String(message || '');
@@ -436,11 +437,16 @@
   function sendConnectedPreview() {
     try {
       if (state.localMode || !state.loaded || !previewFrame.contentWindow || !state.data) return;
+      const config = JSON.parse(JSON.stringify(state.data));
+      const catalog = connectedPreviewCatalog();
+      const signature = JSON.stringify([config, catalog]);
+      if (signature === lastConnectedPreviewSignature) return;
       previewFrame.contentWindow.postMessage({
         type: 'SIREVYA_HOME_PREVIEW_CONFIG',
-        config: JSON.parse(JSON.stringify(state.data)),
-        catalog: connectedPreviewCatalog()
+        config,
+        catalog
       }, window.location.origin);
+      lastConnectedPreviewSignature = signature;
     } catch { /* preview renderer may not yet expose the optional draft receiver */ }
   }
 
@@ -591,6 +597,8 @@
 
   function card(title, collection, index, total, removable = true) {
     const root = create('article', 'editor-card');
+    root.dataset.editorCardCollection = collection;
+    root.dataset.editorCardIndex = String(index);
     const head = create('div', 'card-heading');
     const heading = create('h3', '', title);
     const actions = create('div', 'row-actions');
@@ -1176,6 +1184,7 @@
   }
 
   function clearRemoteState() {
+    lastConnectedPreviewSignature = '';
     if (previewSendTimer) {
       window.clearTimeout(previewSendTimer);
       previewSendTimer = 0;
@@ -1328,7 +1337,10 @@
     previewPanel.hidden = false;
     previewCaption.textContent = 'Vista previa de la tienda oficial. Los cambios se publican únicamente al guardar la configuración.';
     previewFrame.title = 'Vista previa conectada Producción';
-    previewFrame.onload = sendConnectedPreview;
+    previewFrame.onload = () => {
+      lastConnectedPreviewSignature = '';
+      sendConnectedPreview();
+    };
     const previewUrl = '/?editor-preview=1';
     if (previewFrame.getAttribute('src') !== previewUrl) previewFrame.src = previewUrl;
     else if (state.loaded) sendConnectedPreview();
@@ -1502,6 +1514,38 @@
     return Array.isArray(value) ? value.map(String) : String(value || '').split(/[\s,;]+/).map(item => item.trim()).filter(Boolean);
   }
 
+  function refreshEditorCardForDependentField(input, collection, index) {
+    let replacement = null;
+    const field = String(input?.dataset?.field || '');
+
+    if (collection === 'banners' && ['media_type', 'link_type'].includes(field)) {
+      const row = state.data?.banners?.[index];
+      if (!row) return false;
+      replacement = bannerCard(row, index, state.data.banners.length);
+    } else if (collection === 'sections' && field === 'product_ids') {
+      const row = state.data?.sections?.[index];
+      if (!row) return false;
+      const visible = state.data.sections
+        .filter(item => VISIBLE_SECTION_KEYS.includes(item.key))
+        .sort((a, b) => a.sort_order - b.sort_order);
+      const visibleIndex = visible.findIndex(item => item.key === row.key);
+      if (visibleIndex < 0) return false;
+      replacement = sectionCard(row, index, visibleIndex, visible.length);
+    } else {
+      return false;
+    }
+
+    const currentCard = input.closest('.editor-card');
+    if (!currentCard || !replacement) return false;
+    currentCard.replaceWith(replacement);
+    const focusTarget = [...replacement.querySelectorAll('[data-field]')].find(candidate =>
+      candidate.dataset.collection === collection
+      && Number(candidate.dataset.index) === index
+      && candidate.dataset.field === field);
+    focusTarget?.focus({ preventScroll: true });
+    return true;
+  }
+
   function handleEditorInput(event) {
     const input = event.target.closest('[data-field]');
     if (!input) return;
@@ -1546,7 +1590,7 @@
       }
     }
     markDirty();
-    if (input.tagName === 'SELECT' || input.type === 'checkbox') renderEditors();
+    refreshEditorCardForDependentField(input, collection, index);
   }
 
   function handleEditorClick(event) {
