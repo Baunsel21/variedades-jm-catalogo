@@ -7,6 +7,7 @@ on:
       - 'index.html'
       - 'tests/catalog_clean_two_column_mobile_regression.mjs'
       - 'tests/catalog_price_filter_regression.mjs'
+      - 'tests/storefront_footer_line_icons_regression.mjs'
       - '.github/workflows/catalog-clean-two-column-mobile.yml'
   pull_request:
     branches:
@@ -15,6 +16,7 @@ on:
       - 'index.html'
       - 'tests/catalog_clean_two_column_mobile_regression.mjs'
       - 'tests/catalog_price_filter_regression.mjs'
+      - 'tests/storefront_footer_line_icons_regression.mjs'
       - '.github/workflows/catalog-clean-two-column-mobile.yml'
 permissions:
   contents: read
@@ -31,3 +33,5 @@ jobs:
         run: node tests/catalog_clean_two_column_mobile_regression.mjs
       - name: Verify removed personal favorites and retained catalog filters
         run: node tests/catalog_price_filter_regression.mjs
+      - name: Verify ruby line icons in the storefront footer
+        run: node tests/storefront_footer_line_icons_regression.mjs
