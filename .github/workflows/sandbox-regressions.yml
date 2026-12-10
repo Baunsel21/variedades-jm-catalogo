@@ -1,6 +1,8 @@
 name: Sirevya Sandbox regressions
 
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main, assist/sirevya-sandbox-experience-finish-20261209, assist/sirevya-sandbox-category-drawer-filter-20261209]
     paths:
