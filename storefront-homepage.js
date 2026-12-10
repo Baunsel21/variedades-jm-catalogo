@@ -58,7 +58,8 @@
       const option = categoryOptions.find(item => item && String(item.category_id ?? '') === String(category.category_id ?? ''));
       return option ? { ...category, category_name: String(option.category_name ?? option.name ?? '').trim().slice(0, 200) } : category;
     });
-    bannerSignature = categorySignature = sectionSignature = null;
+    // The renderers already compare content signatures. Keep them so an edit to
+    // one section does not rebuild unrelated media and trigger visible flicker.
     renderHomepage();
     let notice = node('homepageConnectedDraftNotice');
     if (!notice) {
@@ -68,7 +69,7 @@
       notice.setAttribute('role', 'status');
       node('inicio')?.prepend(notice);
     }
-    notice.textContent = 'Borrador del editor: todavía no está guardado en Sandbox.';
+    notice.textContent = 'Vista previa del editor: los cambios aún no se han guardado en Producción.';
   }
   document.addEventListener('DOMContentLoaded', () => {
     if (typeof catalogInitialLoadComplete !== 'undefined' && catalogInitialLoadComplete) refreshStorefrontHomepage();
