@@ -8,7 +8,12 @@
   let homepageConfig = null;
   let homepagePreviewProducts = null;
   let connectedDraftConfig = null;
-  let bannerSignature = null;
+  let bannerMediaSignature = null;
+  let bannerCopySignature = null;
+  let bannerPresentationSignature = null;
+  let bannerIntervalSignature = null;
+  let bannerCatalogSignature = null;
+  let activeBannerId = '';
   let categorySignature = null;
   let sectionSignature = null;
   let activeSlideIndex = 0;
@@ -238,13 +243,66 @@
     return `<button type="button" class="homepage-cta" data-home-action="${html(action.type)}"${target}>${html(label)}</button>`;
   }
 
-  function bannerMarkup(banner, index, count) {
-    count = homepageConfig.banners.length;
+  function bannerCopyMarkup(banner) {
     const title = String(banner.title ?? '').trim();
     const subtitle = String(banner.subtitle ?? '').trim();
+    const action = bannerActionMarkup(banner);
+    return `${title ? `<h2>${html(title)}</h2>` : ''}${subtitle ? `<p>${html(subtitle)}</p>` : ''}${action}`;
+  }
+
+  function patchBannerCopy(slide, banner) {
+    const copy = slide?.querySelector('.homepage-slide-copy');
+    if (!copy) return;
+
+    const image = slide.querySelector('.homepage-slide-image');
+    const imageAlt = String(banner.alt_text ?? '').trim() || String(banner.title ?? '').trim();
+    if (image && image.alt !== imageAlt) image.alt = imageAlt;
+
+    const titleText = String(banner.title ?? '').trim();
+    let title = copy.querySelector('h2');
+    if (titleText) {
+      if (!title) {
+        title = document.createElement('h2');
+        const subtitle = copy.querySelector('p');
+        const action = copy.querySelector('.homepage-cta');
+        copy.insertBefore(title, subtitle || action || null);
+      }
+      if (title.textContent !== titleText) title.textContent = titleText;
+    } else {
+      title?.remove();
+    }
+
+    const subtitleText = String(banner.subtitle ?? '').trim();
+    let subtitle = copy.querySelector('p');
+    if (subtitleText) {
+      if (!subtitle) {
+        subtitle = document.createElement('p');
+        const action = copy.querySelector('.homepage-cta');
+        copy.insertBefore(subtitle, action || null);
+      }
+      if (subtitle.textContent !== subtitleText) subtitle.textContent = subtitleText;
+    } else {
+      subtitle?.remove();
+    }
+
+    const actionMarkup = bannerActionMarkup(banner);
+    const currentAction = copy.querySelector('.homepage-cta');
+    if (actionMarkup) {
+      const template = document.createElement('template');
+      template.innerHTML = actionMarkup;
+      const nextAction = template.content.firstElementChild;
+      if (currentAction) currentAction.replaceWith(nextAction);
+      else copy.append(nextAction);
+    } else {
+      currentAction?.remove();
+    }
+  }
+
+  function bannerMarkup(banner, index, count) {
+    count = homepageConfig.banners.length;
     const desktopImage = safeHttpsUrl(banner.image_url);
     const mobileImage = safeHttpsUrl(banner.mobile_image_url);
-    const alt = String(banner.alt_text ?? '').trim() || title;
+    const alt = String(banner.alt_text ?? '').trim() || String(banner.title ?? '').trim();
     const loading = index === 0 ? 'eager' : 'lazy';
     const priority = index === 0 ? ' fetchpriority="high"' : '';
     const videoUrl = banner.media_type === 'video' ? safeVideoUrl(banner.video_url) : '';
@@ -253,14 +311,14 @@
       && window.matchMedia('(max-width: 760px)').matches;
     const poster = isMobileViewport ? mobileImage || desktopImage : desktopImage || mobileImage;
     const imageFallback = desktopImage || mobileImage;
-    const videoType = /\.webm$/i.test(new URL(videoUrl || 'https://invalid.example/video.mp4').pathname) ? 'video/webm' : 'video/mp4';
+    const videoPath = new URL(videoUrl || 'https://invalid.example/video.mp4').pathname.toLowerCase();
+    const videoType = videoPath.endsWith('.webm') ? 'video/webm' : 'video/mp4';
     const picture = videoUrl
       ? `<video class="homepage-slide-video" data-homepage-video="true" muted loop playsinline preload="none"${poster ? ` poster="${html(poster)}"` : ''} aria-hidden="true"><source src="${html(videoUrl)}" type="${videoType}"></video>`
       : imageFallback
       ? `<picture>${desktopImage && mobileImage && mobileImage !== desktopImage ? `<source media="(max-width: 760px)" srcset="${html(mobileImage)}">` : ''}<img class="homepage-slide-image" data-homepage-fallback="hero" src="${html(imageFallback)}" alt="${html(alt)}" loading="${loading}" decoding="async"${priority}></picture>`
       : '';
-    const action = bannerActionMarkup(banner);
-    return `<article class="homepage-slide${index === 0 ? ' is-active' : ''}" data-home-slide="${index}" role="group" aria-roledescription="slide" aria-label="${index + 1} de ${count}" aria-hidden="${index === 0 ? 'false' : 'true'}"${index === 0 ? '' : ' hidden'}>${picture}<div class="homepage-slide-shade" aria-hidden="true"></div><div class="homepage-slide-copy">${title ? `<h2>${html(title)}</h2>` : ''}${subtitle ? `<p>${html(subtitle)}</p>` : ''}${action}</div></article>`;
+    return `<article class="homepage-slide${index === 0 ? ' is-active' : ''}" data-home-slide="${index}" data-home-banner-id="${html(String(banner.id ?? ''))}" role="group" aria-roledescription="slide" aria-label="${index + 1} de ${count}" aria-hidden="${index === 0 ? 'false' : 'true'}"${index === 0 ? '' : ' hidden'}>${picture}<div class="homepage-slide-shade" aria-hidden="true"></div><div class="homepage-slide-copy">${bannerCopyMarkup(banner)}</div></article>`;
   }
 
   function applyBannerPresentation() {
@@ -284,33 +342,74 @@
     const region = node('homepageBannerRegion');
     const slider = node('homepageSlider');
     if (!region || !slider) return;
+
     const banners = homepageConfig.banners;
-    const signature = JSON.stringify([
-      banners.map((banner) => [banner.id, banner.title, banner.subtitle, banner.image_url, banner.mobile_image_url, banner.media_type, banner.video_url, banner.alt_text, banner.button_label, banner.link_type, banner.link_product_id, banner.link_category_id, banner.link_category_name, banner.link_section_key, banner.external_url, banner.sort_order]),
-      homepageConfig.presentation,
-      homepageCatalogProducts().map((product) => String(product?.id ?? '')).sort()
-    ]);
-    if (signature === bannerSignature) return;
-    bannerSignature = signature;
-    clearTimeout(autoplayTimer);
-    autoplayTimer = 0;
-    activeSlideIndex = 0;
-    const slidesMarkup = banners.map((banner, index) => bannerMarkup(banner, index, banners.length)).join('');
-    const dotsMarkup = banners.map((_, index) => `<button type="button" class="homepage-slider-dot${index === 0 ? ' is-active' : ''}" data-slide-index="${index}" aria-label="Mostrar diapositiva ${index + 1}" aria-pressed="${index === 0 ? 'true' : 'false'}"></button>`).join('');
-    const controlsMarkup = banners.length > 1
-      ? `<div class="homepage-slider-controls"><button type="button" id="homepageSliderToggle" class="homepage-slider-toggle" data-slider-toggle aria-label="Pausar rotación automática">Pausar</button><button type="button" class="homepage-slider-arrow" data-slide-step="-1" aria-label="Diapositiva anterior">‹</button><div class="homepage-slider-dots" role="group" aria-label="Diapositivas">${dotsMarkup}</div><button type="button" class="homepage-slider-arrow" data-slide-step="1" aria-label="Diapositiva siguiente">›</button></div>`
-      : '';
-    slider.innerHTML = slidesMarkup + controlsMarkup;
-    applyBannerPresentation();
-    region.hidden = banners.length === 0;
-    syncSliderFocusState(slider);
-    if (!banners.length) sliderHovered = false;
-    if (banners.length) {
-      bindHomepageImageFallbacks(slider);
-      observeSliderVisibility(slider);
-      bindSlider(slider);
-      syncAutoplay();
+    const mediaSignature = JSON.stringify(banners.map((banner) => [
+      banner.id, banner.image_url, banner.mobile_image_url, banner.media_type,
+      banner.video_url, banner.sort_order
+    ]));
+    const copySignature = JSON.stringify(banners.map((banner) => [
+      banner.id, banner.title, banner.subtitle, banner.alt_text, banner.button_label, banner.link_type,
+      banner.link_product_id, banner.link_category_id, banner.link_category_name,
+      banner.link_section_key, banner.external_url
+    ]));
+    const presentationSignature = JSON.stringify(homepageConfig.presentation || {});
+    const intervalSignature = String(homepageConfig.slide_interval_ms ?? '');
+    const catalogSignature = JSON.stringify(homepageCatalogProducts().map((product) => String(product?.id ?? '')).sort());
+
+    const mediaChanged = mediaSignature !== bannerMediaSignature
+      || slider.querySelectorAll('[data-home-slide]').length !== banners.length;
+    const copyChanged = copySignature !== bannerCopySignature || catalogSignature !== bannerCatalogSignature;
+    const presentationChanged = presentationSignature !== bannerPresentationSignature;
+    const intervalChanged = intervalSignature !== bannerIntervalSignature;
+    const previousBannerId = activeBannerId
+      || slider.querySelector('.homepage-slide.is-active')?.dataset?.homeBannerId
+      || '';
+
+    if (mediaChanged) {
+      const previousIndex = banners.findIndex((banner) => String(banner.id ?? '') === String(previousBannerId));
+      activeSlideIndex = previousIndex >= 0
+        ? previousIndex
+        : Math.min(activeSlideIndex, Math.max(0, banners.length - 1));
+      clearTimeout(autoplayTimer);
+      autoplayTimer = 0;
+      const slidesMarkup = banners.map((banner, index) => bannerMarkup(banner, index, banners.length)).join('');
+      const dotsMarkup = banners.map((_, index) => `<button type="button" class="homepage-slider-dot${index === activeSlideIndex ? ' is-active' : ''}" data-slide-index="${index}" aria-label="Mostrar diapositiva ${index + 1}" aria-pressed="${index === activeSlideIndex ? 'true' : 'false'}"></button>`).join('');
+      const controlsMarkup = banners.length > 1
+        ? `<div class="homepage-slider-controls"><button type="button" id="homepageSliderToggle" class="homepage-slider-toggle" data-slider-toggle aria-label="Pausar rotación automática">Pausar</button><button type="button" class="homepage-slider-arrow" data-slide-step="-1" aria-label="Diapositiva anterior">‹</button><div class="homepage-slider-dots" role="group" aria-label="Diapositivas">${dotsMarkup}</div><button type="button" class="homepage-slider-arrow" data-slide-step="1" aria-label="Diapositiva siguiente">›</button></div>`
+        : '';
+      slider.innerHTML = slidesMarkup + controlsMarkup;
+      activeBannerId = String(banners[activeSlideIndex]?.id ?? '');
+      region.hidden = banners.length === 0;
+      syncSliderFocusState(slider);
+      if (!banners.length) sliderHovered = false;
+      if (banners.length) {
+        bindHomepageImageFallbacks(slider);
+        observeSliderVisibility(slider);
+        bindSlider(slider);
+        updateSlideState();
+        syncAutoplay();
+      }
+    } else {
+      if (copyChanged) {
+        const slides = [...slider.querySelectorAll('[data-home-slide]')];
+        slides.forEach((slide, index) => {
+          const banner = banners[index];
+          if (!banner) return;
+          patchBannerCopy(slide, banner);
+          slide.setAttribute('aria-label', `${index + 1} de ${banners.length}`);
+        });
+      }
+      if (presentationChanged && banners.length) applyBannerPresentation();
+      if (intervalChanged && banners.length) syncAutoplay();
+      region.hidden = banners.length === 0;
     }
+
+    bannerMediaSignature = mediaSignature;
+    bannerCopySignature = copySignature;
+    bannerPresentationSignature = presentationSignature;
+    bannerIntervalSignature = intervalSignature;
+    bannerCatalogSignature = catalogSignature;
   }
 
   function bindSlider(slider) {
@@ -373,6 +472,7 @@
     const dots = [...slider.querySelectorAll('[data-slide-index]')];
     if (!slides.length) return;
     activeSlideIndex = ((activeSlideIndex % slides.length) + slides.length) % slides.length;
+    activeBannerId = String(homepageConfig?.banners?.[activeSlideIndex]?.id ?? slides[activeSlideIndex]?.dataset?.homeBannerId ?? '');
     slides.forEach((slide, index) => {
       const active = index === activeSlideIndex;
       slide.hidden = !active;
@@ -461,7 +561,7 @@
     const button = node('homepageSliderToggle');
     if (!button) return;
     const reducedMotion = reducedMotionEnabled();
-    button.hidden = reducedMotion;
+    button.hidden = reducedMotion || isConnectedEditorPreview();
     const paused = autoplayPausedByUser || reducedMotion;
     button.textContent = paused ? 'Reanudar' : 'Pausar';
     button.setAttribute('aria-label', paused ? 'Reanudar rotación automática' : 'Pausar rotación automática');
@@ -480,7 +580,7 @@
     const slider = node('homepageSlider');
     syncVideoPlayback();
     syncAutoplayToggle();
-    if (!slider || slider.hidden || document.hidden || !sliderInViewport || sliderHovered || sliderFocused || reducedMotionEnabled() || autoplayPausedByUser) return;
+    if (!slider || slider.hidden || document.hidden || !sliderInViewport || sliderHovered || sliderFocused || reducedMotionEnabled() || autoplayPausedByUser || isConnectedEditorPreview()) return;
     if (slider.querySelectorAll('[data-home-slide]').length < 2) return;
     const delay = homepageConfig?.slide_interval_ms;
     if (!Number.isSafeInteger(delay) || delay <= 0) return;
@@ -765,6 +865,11 @@
     window.setSirevyaOfficialHomepageVisibility?.({ hero: false, categories: false });
   }
 
+  function isConnectedEditorPreview() {
+    return window.parent !== window
+      && new URLSearchParams(window.location.search).get('editor-preview') === '1';
+  }
+
   function isSandboxStorefrontPage() {
     const marker = document.querySelector('meta[name="sirevya-environment"]');
     return ['sandbox', 'production'].includes(marker?.getAttribute('content'));
@@ -818,7 +923,12 @@
     if (!isLocalHomepagePreview()) return;
     homepageConfig = null;
     configPromise = null;
-    bannerSignature = null;
+    bannerMediaSignature = null;
+    bannerCopySignature = null;
+    bannerPresentationSignature = null;
+    bannerIntervalSignature = null;
+    bannerCatalogSignature = null;
+    activeBannerId = '';
     categorySignature = null;
     sectionSignature = null;
     refreshStorefrontHomepage();

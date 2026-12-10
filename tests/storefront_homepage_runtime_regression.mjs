@@ -64,6 +64,7 @@ function createRenderer() {
     hidden: false, innerHTML: '', dataset: {},
     style: { setProperty() {} },
     querySelectorAll() { return []; },
+    querySelector() { return null; },
     contains() { return false; }
   };
   const nodes = new Map([
@@ -96,7 +97,12 @@ function createRenderer() {
     let homepageConfig = null;
     let homepagePreviewProducts = null;
     let connectedDraftConfig = null;
-    let bannerSignature = null;
+    let bannerMediaSignature = null;
+    let bannerCopySignature = null;
+    let bannerPresentationSignature = null;
+    let bannerIntervalSignature = null;
+    let bannerCatalogSignature = null;
+    let activeBannerId = '';
     let categorySignature = null;
     let sectionSignature = null;
     let activeSlideIndex = 0;
@@ -104,6 +110,8 @@ function createRenderer() {
     function html(value) { return esc(value); }
     ${extractFunction(rendererSource, 'safeHttpsUrl')}
     ${extractFunction(rendererSource, 'safeVideoUrl')}
+    ${extractFunction(rendererSource, 'bannerCopyMarkup')}
+    function patchBannerCopy() {}
     ${extractFunction(rendererSource, 'bannerMarkup')}
     ${extractFunction(rendererSource, 'renderBannerArea')}
     ${extractFunction(rendererSource, 'numericSortOrder')}
@@ -129,6 +137,7 @@ function createRenderer() {
     function productCommercialBadgeMarkup() { return ''; }
     function bannerActionMarkup() { return ''; }
     function applyBannerPresentation() {}
+    function updateSlideState() {}
     function syncSliderFocusState() {}
     function observeSliderVisibility() {}
     function bindSlider() {}
@@ -187,9 +196,12 @@ const previewFrame = {
 };
 const adminRuntime = vm.runInNewContext(`(() => {
   const VISIBLE_SECTION_KEYS = ['best_sellers', 'promotions', 'special_offers'];
+  let lastConnectedPreviewSignature = '';
   ${extractFunction(adminSource, 'canonicalCategoryName')}
   ${extractFunction(adminSource, 'connectedPreviewCatalog')}
   ${extractFunction(adminSource, 'sendConnectedPreview')}
+  function scheduleConnectedPreview() { sendConnectedPreview(); }
+  function refreshEditorCardForDependentField() {}
   ${extractFunction(adminSource, 'markDirty')}
   ${extractFunction(adminSource, 'parseProductIds')}
   ${extractFunction(adminSource, 'handleEditorInput')}
@@ -295,6 +307,7 @@ const heroMarkup = vm.runInNewContext(`(() => {
   function html(value) { return esc(value); }
   ${extractFunction(rendererSource, 'safeHttpsUrl')}
   ${extractFunction(rendererSource, 'safeVideoUrl')}
+  ${extractFunction(rendererSource, 'bannerCopyMarkup')}
   ${extractFunction(rendererSource, 'bannerMarkup')}
   function isLocalHomepagePreview() { return false; }
   function bannerActionMarkup() { return ''; }

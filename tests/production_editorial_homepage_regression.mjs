@@ -10,12 +10,13 @@ const renderer = read('storefront-homepage.js');
 const styles = read('storefront-homepage.css');
 const seed = read('supabase/migrations/20261210160000_production_editorial_homepage_defaults.sql');
 const homepageAdmin = read('admin-homepage.html');
+const homepageAdminJs = read('admin/_assets/_storefront-homepage-admin.js');
 const modeladoraMigration = read('supabase/migrations/20261210170000_refine_homepage_modeladoras_label.sql');
 const carouselMigration = read('supabase/migrations/20261210180000_enable_editorial_homepage_carousel.sql');
 
 assert.match(index, /<meta name="sirevya-environment" content="production">/,
   'The official root storefront must explicitly identify itself as Production.');
-assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy3/,
+assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy4-stable1/,
   'The official storefront must load the Manus editorial homepage renderer.');
 assert.match(index, /storefront-homepage\.css\?v=20261210-homepage-copy3/,
   'The official storefront must load the Manus editorial homepage styles.');
@@ -39,6 +40,21 @@ assert.match(renderer, /sb\.rpc\('get_public_homepage_config'\)/,
   'Production must load the saved homepage configuration from the active public RPC.');
 assert.match(renderer, /function renderFeaturedCategories\(/);
 assert.match(renderer, /function renderEditorialSections\(/);
+
+assert.ok(homepageAdmin.includes('_storefront-homepage-admin.js?v=20261210-homepage-copy6-stable1'),
+  'The Production homepage editor must load the stable, targeted-rerender build.');
+const bannerRenderer = renderer.slice(renderer.indexOf('function renderBannerArea()'), renderer.indexOf('function renderFeaturedCategories()'));
+assert.match(bannerRenderer, /mediaSignature/);
+assert.match(bannerRenderer, /copySignature/);
+assert.match(bannerRenderer, /patchBannerCopy\(slide, banner\)/);
+assert.doesNotMatch(bannerRenderer, /activeSlideIndex\s*=\s*0/,
+  'Changing hero copy must preserve the selected slide and its loaded media.');
+assert.match(renderer, /function patchBannerCopy\(slide, banner\)/);
+const autoplayHandler = renderer.slice(renderer.indexOf('function syncAutoplay()'), renderer.indexOf('function scrollToElementWithStickyOffset('));
+assert.match(autoplayHandler, /isConnectedEditorPreview\(\)/,
+  'The connected editing iframe must stay still until the editor previews another slide manually.');
+assert.match(renderer, /function isConnectedEditorPreview\(\)/);
+
 assert.match(renderer, /productStockTotal\(product\)/,
   'Commercial homepage cards must filter products without available stock.');
 assert.match(renderer, /data-home-product-id/,
