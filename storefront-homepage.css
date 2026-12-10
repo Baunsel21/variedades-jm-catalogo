@@ -1,4 +1,4 @@
-#storefrontHomepage[hidden], #homepageBannerRegion[hidden], #homepageFeaturedCategories[hidden], #homepageEditorialSections[hidden], .homepage-slide[hidden] {
+#storefrontHomepage[hidden], #homepageBannerRegion[hidden], #homepageFeaturedCategories[hidden], #homepageEditorialSections[hidden], #legacyBenefits[hidden], .homepage-slide[hidden] {
   display: none !important;
 }
 
