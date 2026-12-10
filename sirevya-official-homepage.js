@@ -1,6 +1,5 @@
 /* Official Sirevya editorial homepage.
-   Uses only the public catalog for category navigation; no demo products or
-   Sandbox-only RPCs are read from the official storefront. */
+   The public collection links are resolved from the live catalog only. */
 (function () {
   'use strict';
 
