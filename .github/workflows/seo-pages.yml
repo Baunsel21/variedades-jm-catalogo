@@ -1,4 +1,4 @@
-name: Build product SEO pages
+name: Build product SEO pages # Homepage renderer cache regression refresh
 
 on:
   pull_request:
