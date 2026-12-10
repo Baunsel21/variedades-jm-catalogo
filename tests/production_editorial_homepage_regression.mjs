@@ -23,6 +23,10 @@ assert.doesNotMatch(index, /sirevya-official-homepage\.js\?v=/,
   'The older compact hero-only renderer must no longer own the Production homepage.');
 assert.doesNotMatch(index, /id="sirevyaLiveHomepageHero"|id="sirevyaCategoryShowcase"|id="sirevyaHomepageSections"/,
   'The old placeholder-only hero/category/product slots must be removed.');
+assert.match(index, /<section id="legacyBenefits" class="benefits" hidden>/,
+  'Legacy benefits must start hidden so they cannot flash before the editorial homepage loads.');
+assert.match(renderer, /legacyBenefits\.hidden = !!root && !root\.hidden/,
+  'Legacy benefits must remain hidden while the editorial homepage is active.');
 assert.match(index, /catalogInitialLoadComplete=true;[\s\S]{0,120}window\.refreshStorefrontHomepage\?\.\(\);/,
   'The imported homepage must initialize after the real Production catalog is loaded.');
 
