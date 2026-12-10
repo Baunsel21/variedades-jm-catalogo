@@ -9,12 +9,18 @@ const sitemapXml = await readFile(new URL('../sitemap.xml', import.meta.url), 'u
 const robotsTxt = await readFile(new URL('../robots.txt', import.meta.url), 'utf8');
 
 const footerPolicyLinks = indexHtml.match(/<div class="footerPolicyLinks">([\s\S]*?)<\/div>/)?.[1] ?? '';
-const checkoutPrivacyNote = indexHtml.match(/<p class="checkoutPrivacyNote">([\s\S]*?)<\/p>/)?.[1] ?? '';
+const checkoutStart = indexHtml.indexOf('<div id="checkoutModal"');
+const orderSuccessStart = indexHtml.indexOf('<div id="orderSuccess"', checkoutStart);
+assert.ok(checkoutStart >= 0 && orderSuccessStart > checkoutStart, 'El modal de checkout debe existir.');
+const checkoutMarkup = indexHtml.slice(checkoutStart, orderSuccessStart);
+for (const route of ['/politica-privacidad.html', '/preguntas-frecuentes.html', '/cambios-devoluciones.html']) {
+  assert.equal(checkoutMarkup.includes(route), false, 'El checkout no debe repetir enlaces legales encima de los campos.');
+}
+assert.doesNotMatch(checkoutMarkup, /checkoutPrivacyNote/, 'El aviso legal redundante permanece retirado del checkout.');
 assert.equal((indexHtml.match(/href="\/politica-privacidad\.html"/g) || []).length, 1, 'El modal enlaza la política como página independiente; el acceso principal abre el modal desde el footer.');
 assert.equal((indexHtml.match(/href="\/preguntas-frecuentes\.html"/g) || []).length, 2, 'El footer y el modal de privacidad enlazan FAQ.');
 assert.equal((indexHtml.match(/href="\/cambios-devoluciones\.html"/g) || []).length, 1, 'El footer enlaza la política de cambios y devoluciones sin añadir un bloque redundante al checkout.');
 assert.ok(footerPolicyLinks.includes('href="/cambios-devoluciones.html"'), 'El pie conserva el enlace de cambios y devoluciones.');
-assert.ok(checkoutPrivacyNote.includes('href="/cambios-devoluciones.html"'), 'El checkout permite consultar la política antes de continuar.');
 assert.equal((faqHtml.match(/href="\/cambios-devoluciones\.html"/g) || []).length, 1, 'La FAQ enlaza la política de cambios y devoluciones.');
 assert.match(robotsTxt, /^User-agent: \*$/m);
 assert.match(robotsTxt, /^Allow: \/$/m);
