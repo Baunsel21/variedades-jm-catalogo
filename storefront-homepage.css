@@ -900,3 +900,16 @@ body.sirevya-category-view #storefrontHomepage,body.sirevya-category-view #homep
 /* Production editorial storefront: the benefit strip yields to the full editorial composition. */
 body.sirevya-editorial-home main#inicio > .benefits { display:none !important; }
 body.sirevya-editorial-home .jmTicker { display:none !important; }
+
+/* Keep the hero subtitle readable even when the image crop leaves it over a pale area. */
+.homepage-slide-copy p {
+  display: table;
+  max-width: 38ch;
+  padding: 9px 12px;
+  border: 1px solid rgba(123, 23, 48, .12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .94);
+  color: #5b1024;
+  text-shadow: none;
+  box-shadow: 0 4px 16px rgba(43, 40, 48, .08);
+}

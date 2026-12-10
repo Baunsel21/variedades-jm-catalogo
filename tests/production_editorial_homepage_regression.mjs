@@ -9,12 +9,15 @@ const index = read('index.html');
 const renderer = read('storefront-homepage.js');
 const styles = read('storefront-homepage.css');
 const seed = read('supabase/migrations/20261210160000_production_editorial_homepage_defaults.sql');
+const homepageAdmin = read('admin-homepage.html');
+const modeladoraMigration = read('supabase/migrations/20261210170000_refine_homepage_modeladoras_label.sql');
+const carouselMigration = read('supabase/migrations/20261210180000_enable_editorial_homepage_carousel.sql');
 
 assert.match(index, /<meta name="sirevya-environment" content="production">/,
   'The official root storefront must explicitly identify itself as Production.');
-assert.match(index, /storefront-homepage\.js\?v=20261210-editorial2/,
+assert.match(index, /storefront-homepage\.js\?v=20261210-editorial3/,
   'The official storefront must load the Manus editorial homepage renderer.');
-assert.match(index, /storefront-homepage\.css\?v=20261210-editorial2/,
+assert.match(index, /storefront-homepage\.css\?v=20261210-editorial3/,
   'The official storefront must load the Manus editorial homepage styles.');
 for (const id of ['storefrontHomepage', 'homepageBannerRegion', 'homepageSlider', 'homepageFeaturedCategories', 'homepageCategoryTiles', 'homepageEditorialSections']) {
   assert.match(index, new RegExp('id="' + id + '"'), 'Missing Manus homepage mount point: ' + id);
@@ -40,6 +43,8 @@ assert.match(renderer, /productStockTotal\(product\)/,
   'Commercial homepage cards must filter products without available stock.');
 assert.match(renderer, /data-home-product-id/,
   'Homepage cards must route to the existing product-detail interaction.');
+assert.match(styles, /\.homepage-slide-copy p\s*\{[^}]*background:\s*rgba\(255, 255, 255, \.94\)[^}]*color:\s*#5b1024/,
+  'The hero subtitle must remain legible over both the image and pale mobile background.');
 assert.match(styles, /#catalogo\[hidden\][^}]*display:\s*none\s*!important/,
   'The legacy category panel hidden attribute must not be overridden by category styles.');
 assert.match(styles, /#legacyBenefits\[hidden\][^}]*display:\s*none\s*!important/,
@@ -91,4 +96,39 @@ assert.doesNotMatch(seed, /section\.value->>'key'\s*<>\s*'favorites'/,
 assert.doesNotMatch(seed, /UPDATE public\.(orders|web_orders|products)|online_payments_enabled|wompi|telegram/i,
   'The homepage seed must not touch sales, stock, payments, or notifications.');
 
-console.log('PASS: full Manus editorial homepage, tall mobile hero, 1+2 collections, two-column product cards, real Production catalog references, active-section protection, and payment/order isolation.');
+assert.match(homepageAdmin, /hnlbbtnfmbnbkcgegufa/,
+  'The private homepage editor must identify the actual Production Supabase project.');
+assert.match(homepageAdmin, /editor se conecta únicamente al proyecto de Producción/,
+  'The editor isolation notice must describe its real Production target.');
+assert.doesNotMatch(homepageAdmin, /xfrxvpzmderenmudegqt/,
+  'The Production homepage editor must not advertise the Sandbox project.');
+
+assert.match(modeladoraMigration, /category_id' = '40'/,
+  'The collection refinement must target only the real CINTURILLA category id.');
+assert.match(modeladoraMigration, /c\.id = 40 AND c\.name = 'CINTURILLA'/,
+  'The collection refinement must verify the actual Production category before changing its label.');
+assert.match(modeladoraMigration, /display_name' = 'Cinturillas'/,
+  'The refinement must only update the exact original seeded display name.');
+assert.match(modeladoraMigration, /sirevya-collection-bodys\.webp/,
+  'The refinement must require the exact approved editorial artwork before changing the label.');
+assert.match(modeladoraMigration, /'Modeladoras'/,
+  'The third collection label must describe the modeladora artwork.');
+assert.match(modeladoraMigration, /HOMEPAGE_MODELADORAS_LABEL_SKIPPED_ADMIN_CUSTOMIZATION/,
+  'An administrator-customized collection must be preserved.');
+assert.doesNotMatch(modeladoraMigration, /UPDATE public\.(products|categories|orders|web_orders)|online_payments_enabled|wompi|telegram/i,
+  'The collection refinement must not alter products, stock, category records, orders, payments, or notifications.');
+
+assert.match(carouselMigration, /jsonb_array_length\(v_config->'banners'\) <> 1/,
+  'The carousel migration must leave any administrator-created multi-slide banner configuration untouched.');
+assert.match(carouselMigration, /d3b1c2a4-6e8f-4a10-9c33-202612101800/,
+  'The carousel must add a stable, distinct second banner id.');
+assert.match(carouselMigration, /sirevya-collection-corsets\.webp/,
+  'The second carousel slide must use the approved Corsets editorial asset.');
+assert.match(carouselMigration, /'link_category_id', '7'/,
+  'The second carousel slide must navigate to the real CORSET category.');
+assert.match(carouselMigration, /HOMEPAGE_CAROUSEL_SKIPPED_ADMIN_CUSTOMIZED_HERO/,
+  'A customized hero must never be overwritten by the default carousel migration.');
+assert.doesNotMatch(carouselMigration, /UPDATE public\.(products|categories|orders|web_orders)|online_payments_enabled|wompi|telegram/i,
+  'The carousel migration must not alter catalog records, inventory, orders, payments, or notifications.');
+
+console.log('PASS: full Manus editorial homepage, legible hero subtitle, tall mobile hero, 1+2 collections, two-column product cards, real Production catalog references, active-section protection, and payment/order isolation.');
