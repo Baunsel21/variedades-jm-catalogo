@@ -321,7 +321,7 @@ $function$
   IF (SELECT count(DISTINCT e.value->>'sort_order')
       FROM jsonb_array_elements(p_config->'sections') e(value)
       WHERE e.value->>'sort_order' ~ '^(0|1|2|3)$')=4 THEN
-    -- Exact legacy four-row order contract; retain its existing favorites-row state.
+    
     NULL;
   ELSIF (SELECT count(DISTINCT e.value->>'sort_order')
          FROM jsonb_array_elements(p_config->'sections') e(value)
@@ -334,7 +334,7 @@ $function$
                  OR e.value->'show_view_more' IS DISTINCT FROM 'false'::jsonb
                  OR e.value->>'sort_order' IS DISTINCT FROM '99')
         ) THEN
-    -- Favorites compatibility contract: hidden legacy row at 99, commercial rows at 0..2.
+    
     NULL;
   ELSE
     RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_ORDER_OR_FAVORITES_ROW_INVALID' USING ERRCODE='22023';
@@ -376,7 +376,7 @@ $function$
   IF (SELECT count(DISTINCT e.value->>'sort_order')
       FROM jsonb_array_elements(p_config->'sections') e(value)
       WHERE e.value->>'sort_order' ~ '^(0|1|2|3)$')=4 THEN
-    -- Exact legacy four-row order contract; retain its existing favorites-row state.
+    
     NULL;
   ELSIF (SELECT count(DISTINCT e.value->>'sort_order')
          FROM jsonb_array_elements(p_config->'sections') e(value)
@@ -389,7 +389,7 @@ $function$
                  OR e.value->'show_view_more' IS DISTINCT FROM 'false'::jsonb
                  OR e.value->>'sort_order' IS DISTINCT FROM '99')
         ) THEN
-    -- Favorites compatibility contract: hidden legacy row at 99, commercial rows at 0..2.
+    
     NULL;
   ELSE
     RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_ORDER_OR_FAVORITES_ROW_INVALID' USING ERRCODE='22023';
@@ -442,7 +442,7 @@ $function$
   IF (SELECT count(DISTINCT e.value->>'sort_order')
       FROM jsonb_array_elements(p_config->'sections') e(value)
       WHERE e.value->>'sort_order' ~ '^(0|1|2|3)$')=4 THEN
-    -- Exact legacy four-row order contract; retain its existing favorites-row state.
+    
     NULL;
   ELSIF (SELECT count(DISTINCT e.value->>'sort_order')
          FROM jsonb_array_elements(p_config->'sections') e(value)
@@ -455,7 +455,7 @@ $function$
                  OR e.value->'show_view_more' IS DISTINCT FROM 'false'::jsonb
                  OR e.value->>'sort_order' IS DISTINCT FROM '99')
         ) THEN
-    -- Favorites compatibility contract: hidden legacy row at 99, commercial rows at 0..2.
+    
     NULL;
   ELSE
     RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_ORDER_OR_FAVORITES_ROW_INVALID' USING ERRCODE='22023';
@@ -485,7 +485,7 @@ $function$
   IF (SELECT count(DISTINCT e.value->>'sort_order')
       FROM jsonb_array_elements(p_config->'sections') e(value)
       WHERE e.value->>'sort_order' ~ '^(0|1|2|3)$')=4 THEN
-    -- Exact legacy four-row order contract; retain its existing favorites-row state.
+    
     NULL;
   ELSIF (SELECT count(DISTINCT e.value->>'sort_order')
          FROM jsonb_array_elements(p_config->'sections') e(value)
@@ -498,7 +498,7 @@ $function$
                  OR e.value->'show_view_more' IS DISTINCT FROM 'false'::jsonb
                  OR e.value->>'sort_order' IS DISTINCT FROM '99')
         ) THEN
-    -- Favorites compatibility contract: hidden legacy row at 99, commercial rows at 0..2.
+    
     NULL;
   ELSE
     RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_ORDER_OR_FAVORITES_ROW_INVALID' USING ERRCODE='22023';
@@ -540,7 +540,7 @@ $function$
   IF (SELECT count(DISTINCT e.value->>'sort_order')
       FROM jsonb_array_elements(p_config->'sections') e(value)
       WHERE e.value->>'sort_order' ~ '^(0|1|2|3)$')=4 THEN
-    -- Exact legacy four-row order contract; retain its existing favorites-row state.
+    
     NULL;
   ELSIF (SELECT count(DISTINCT e.value->>'sort_order')
          FROM jsonb_array_elements(p_config->'sections') e(value)
@@ -553,7 +553,7 @@ $function$
                  OR e.value->'show_view_more' IS DISTINCT FROM 'false'::jsonb
                  OR e.value->>'sort_order' IS DISTINCT FROM '99')
         ) THEN
-    -- Favorites compatibility contract: hidden legacy row at 99, commercial rows at 0..2.
+    
     NULL;
   ELSE
     RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_ORDER_OR_FAVORITES_ROW_INVALID' USING ERRCODE='22023';
