@@ -10,9 +10,9 @@ const robotsTxt = await readFile(new URL('../robots.txt', import.meta.url), 'utf
 
 const footerPolicyLinks = indexHtml.match(/<div class="footerPolicyLinks">([\s\S]*?)<\/div>/)?.[1] ?? '';
 const checkoutPrivacyNote = indexHtml.match(/<p class="checkoutPrivacyNote">([\s\S]*?)<\/p>/)?.[1] ?? '';
-assert.equal((indexHtml.match(/href="\/politica-privacidad\.html"/g) || []).length, 2, 'Catálogo/modal y checkout enlazan privacidad.');
-assert.equal((indexHtml.match(/href="\/preguntas-frecuentes\.html"/g) || []).length, 3, 'Catálogo, modal y checkout enlazan FAQ.');
-assert.equal((indexHtml.match(/href="\/cambios-devoluciones\.html"/g) || []).length, 2, 'El catálogo y el checkout enlazan la política de cambios y devoluciones.');
+assert.equal((indexHtml.match(/href="\/politica-privacidad\.html"/g) || []).length, 1, 'El modal enlaza la política como página independiente; el acceso principal abre el modal desde el footer.');
+assert.equal((indexHtml.match(/href="\/preguntas-frecuentes\.html"/g) || []).length, 2, 'El footer y el modal de privacidad enlazan FAQ.');
+assert.equal((indexHtml.match(/href="\/cambios-devoluciones\.html"/g) || []).length, 1, 'El footer enlaza la política de cambios y devoluciones sin añadir un bloque redundante al checkout.');
 assert.ok(footerPolicyLinks.includes('href="/cambios-devoluciones.html"'), 'El pie conserva el enlace de cambios y devoluciones.');
 assert.ok(checkoutPrivacyNote.includes('href="/cambios-devoluciones.html"'), 'El checkout permite consultar la política antes de continuar.');
 assert.equal((faqHtml.match(/href="\/cambios-devoluciones\.html"/g) || []).length, 1, 'La FAQ enlaza la política de cambios y devoluciones.');
