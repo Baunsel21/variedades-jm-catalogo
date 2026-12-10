@@ -337,6 +337,7 @@ assert.match(homepageAdmin, /sb_publishable_p2XJjsFd4Hp7LZ1IgfyVAg_hpXnFSSc/,
   'The editor may only use the public publishable key already used by the official storefront.');
 assert.match(homepageAdminJs, /const PROJECT_REF = 'hnlbbtnfmbnbkcgegufa'/);
 assert.match(homepageAdminJs, /const STORAGE_BUCKET = 'product-images'/);
+assert.match(homepageAdminJs, /storageKey: 'sb-hnlbbtnfmbnbkcgegufa-auth-token'/, 'The homepage editor must reuse the existing official administrator Supabase session instead of creating a second login.');
 assert.match(homepageAdminJs, /function isProductionTarget\(\)/);
 assert.match(homepageAdminJs, /admin_save_homepage_config/);
 assert.doesNotMatch(homepageAdminJs, /xfrxvpzmderenmudegqt|sirevya-sandbox-admin|sandbox/i,
