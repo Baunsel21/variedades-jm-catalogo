@@ -32,7 +32,7 @@ assert.match(homepage, /id="homepageCollectionsTitle"/);
 assert.match(migration, /'collections_title', 'Nuestras Colecciones'/);
 assert.match(migration, /'empty_message'/);
 assert.match(migration, /STOREFRONT_HOMEPAGE_LABELS_INVALID/);
-assert.match(migration, /cleanup_inventory_reservations/i, 'The homepage copy migration must not alter inventory cleanup.');
+assert.doesNotMatch(migration, /cleanup_inventory_reservations/i, 'The homepage copy migration must not reference inventory cleanup.');
 assert.doesNotMatch(migration, /UPDATE\s+public\.(?:products|orders)\b/i, 'The migration must not change products or orders.');
 assert.doesNotMatch(migration, /online_payments_enabled|wompi|pse|telegram/i, 'The migration must not touch payments or notifications.');
 
