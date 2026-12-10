@@ -78,7 +78,7 @@ const routes = JSON.parse(fs.readFileSync(file('manus-routes.json'), 'utf8')).ro
 assert.ok(routes.some(route => route.path === '/demo/'), 'DEMO has an explicit route-manifest entry');
 const editorJs = fs.readFileSync(file('sandbox/_assets/_storefront-homepage-admin.js'), 'utf8');
 assert.ok(editorJs.includes("previewFrame.src = '/demo/?preview=local'"), 'The built private editor local iframe points to DEMO, not connected root');
-assert.ok(editorJs.includes("previewFrame.src = '/sandbox/?editor-preview=1'"), 'Authenticated connected editor mode remains on the real Sandbox route');
+assert.ok(editorJs.includes("const previewUrl = '/sandbox/?editor-preview=1'") && editorJs.includes('previewFrame.src = previewUrl'), 'Authenticated connected editor mode remains on the real Sandbox route');
 assert.ok(fs.existsSync(file('sandbox/storefront-homepage.js')));
 assert.ok(fs.existsSync(file('sandbox/storefront-homepage.css')));
 assert.ok(fs.existsSync(file('sandbox/storefront-experience.css')), 'Sandbox-only experience CSS is copied');
