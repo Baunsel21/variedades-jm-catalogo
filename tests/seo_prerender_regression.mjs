@@ -57,7 +57,8 @@ const directPurchaseUrl = `/?producto=${encodeURIComponent(firstId)}&categoria=$
 const directPurchaseAttributeUrl = directPurchaseUrl.replaceAll('&', '&amp;');
 assert.ok(productPage.includes(`http-equiv="refresh" content="0;url=${directPurchaseAttributeUrl}"`),
   'Legacy indexed product pages must immediately redirect to the existing product purchase panel.');
-assert.ok(productPage.includes(`window.location.replace("${directPurchaseUrl}")`),
+const directPurchaseScriptUrl = directPurchaseUrl.replaceAll('&', '\\u0026');
+assert.ok(productPage.includes(`window.location.replace("${directPurchaseScriptUrl}")`),
   'Product SEO pages must not render a second purchase step before the store modal.');
 assert.doesNotMatch(productPage, /Ver producto y comprar|Seguir comprando/,
   'The redundant two-button intermediate page must be removed.');
