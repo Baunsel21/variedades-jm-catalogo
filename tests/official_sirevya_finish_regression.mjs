@@ -278,8 +278,6 @@ assert.doesNotMatch(privacyModalFinish, /#fffaf3|#332d28|#21171a|#8b7a6c|#8f1630
 
 assert.ok(homepageJs.includes("}).slice(0, 3)"),
   'The official home must show exactly three live categories in the approved editorial mosaic');
-assert.match(storefrontCss, /grid-template-columns: minmax\\(0, 1\\.08fr\\) minmax\\(0, \\.92fr\\)/,
-  'The official category mosaic must use one large column and one compact column');
 assert.ok(storefrontCss.includes("grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr)"),
   'The official category mosaic must use one large column and one compact column');
 assert.ok(storefrontCss.includes(".sirevya-category-card:first-child") && storefrontCss.includes("grid-row: 1 / span 2"),
