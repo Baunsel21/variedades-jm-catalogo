@@ -17,7 +17,7 @@ assert.match(index, /<meta name="sirevya-environment" content="production">/,
   'The official root storefront must explicitly identify itself as Production.');
 assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy6-stable2/,
   'The official storefront must load the Manus editorial homepage renderer.');
-assert.match(index, /storefront-homepage\.css\?v=20261210-category-route-view5/,
+assert.match(index, /storefront-homepage\.css\?v=20261210-category-route-view6/,
   'The official storefront must load the Manus editorial homepage styles.');
 for (const id of ['storefrontHomepage', 'homepageBannerRegion', 'homepageSlider', 'homepageFeaturedCategories', 'homepageCategoryTiles', 'homepageEditorialSections']) {
   assert.match(index, new RegExp('id="' + id + '"'), 'Missing Manus homepage mount point: ' + id);
@@ -153,12 +153,12 @@ assert.match(styles, /#grid \.card\.catalog-reveal-visible \.photo img/,
   'Product photography receives a gentle reveal after its card enters the viewport.');
 assert.doesNotMatch(styles, /#grid \.card \{\s*animation: sirevyaCatalogSelectionReveal/,
   'The previous load-time animation is not used.');
-assert.ok(index.includes("opacity:.94,transform:'translateY(7px) scale(.992)'"),
-  'Product detail entry uses a restrained fade and a very short movement.');
-assert.ok(index.includes("duration:820,easing:'cubic-bezier(.16,1,.3,1)'"),
-  'Product detail entry eases slowly instead of snapping open.');
-assert.ok(styles.includes("opacity: .90;\n  transform: translateY(6px) scale(.998);"),
-  'Product cards enter with only a tiny opacity and position change.');
-assert.ok(styles.includes("sirevyaCatalogPhotoReveal 1.08s"),
-  'The product image reveal is slow and barely zooms.');
+assert.ok(index.includes("opacity:.985,transform:'translateY(3px) scale(.999)'"),
+  'Product detail entry uses an almost imperceptible fade and movement.');
+assert.ok(index.includes("duration:1250,easing:'cubic-bezier(.22,.61,.36,1)'"),
+  'Product detail entry uses a slower, smooth easing curve.');
+assert.ok(styles.includes("opacity: .975;\n  transform: translateY(2px) scale(1);"),
+  'Product cards enter almost fully visible and nearly stationary.');
+assert.ok(styles.includes("sirevyaCatalogPhotoReveal 1.6s"),
+  'The product image reveal takes longer and uses a near-zero zoom.');
 console.log('PASS: full Manus editorial homepage, legible hero subtitle, tall mobile hero, 1+2 collections, two-column product cards, real Production catalog references, active-section protection, and payment/order isolation.');
