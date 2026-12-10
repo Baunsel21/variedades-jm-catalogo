@@ -43,10 +43,21 @@ assert.match(sectionRenderer, /homepageConfig\.labels\?\.product_image_placehold
 
 assert.match(adminHtml, /id="store-preview"[^>]*loading="eager"/,
   'The connected preview should start loading before the user scrolls to its panel.');
-assert.match(index, /sirevya-catalog-filter\.css\?v=20261210-2/);
+assert.match(index, /sirevya-catalog-filter\.css\?v=20261210-3/);
 assert.match(index, /id="catalogFilterToggle" class="catalogFilterTrigger"/);
 assert.match(filterCss, /#catalogFilterToggle\.catalogFilterTrigger\s*\{/);
-assert.match(filterCss, /width:\s*16px\s*!important/);
-assert.match(filterCss, /max-height:\s*34px\s*!important/);
+assert.match(filterCss, /width:\s*auto\s*!important/,
+  'The filter control should be text-only rather than a fixed oversized icon button.');
+assert.match(filterCss, /height:\s*32px\s*!important/);
+assert.match(filterCss, /catalogFilterTrigger > svg\s*\{\s*display:\s*none\s*!important;/,
+  'The filter symbol must be removed even when a cached legacy markup is present.');
+const countStart = index.indexOf('<div class="catalogCountLine">');
+const cartStart = index.indexOf('<section id="cartBar"', countStart);
+assert.ok(countStart >= 0 && cartStart > countStart);
+assert.doesNotMatch(index.slice(countStart, cartStart), /<svg\b/i,
+  'The official filter button must not contain the large SVG at all.');
+assert.match(editor, /const PREVIEW_UPDATE_DELAY_MS = 180/);
+assert.match(editor, /function scheduleConnectedPreview\(\)/);
+assert.match(editor, /if \(previewSendTimer\) window\.clearTimeout\(previewSendTimer\)/);
 
 console.log('admin_homepage_preview_and_filter_regression: PASS (stable preview, committed field updates, eager iframe, compact mobile filter)');
