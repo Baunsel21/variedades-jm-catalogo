@@ -46,9 +46,17 @@ assert.equal((workflow.match(/'tests\/seo_pages_deploy_workflow_regression\.mjs'
 const deploy = jobBlock('deploy');
 const deployCondition = deploy.match(/^\s*if:\s*(.+)$/m)?.[1];
 assert.equal(deployCondition,
-  "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.SIREVYA_PAGES_ACTIONS_ENABLED == 'true'",
-  'Pages deployment requires manual dispatch from main and the existing explicit enable variable; push and schedule cannot deploy.');
+  "(github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/main' && vars.SIREVYA_PAGES_ACTIONS_ENABLED == 'true'",
+  'Pages may deploy on main pushes or manual dispatch only when the existing explicit enable variable is true.');
 assert.match(deploy, /needs: build/, 'Deployment must remain dependent on the SEO build.');
-assert.match(deploy, /uses: actions\/deploy-pages@v4/, 'Keep the existing Pages deployment action behind the stricter gate.');
+assert.match(deploy, /id: pages_source[\s\S]*?gh api .*\/pages[\s\S]*?source_type=.*build_type/s,
+  'The deployment must detect the configured GitHub Pages publishing source at runtime.');
+assert.match(deploy, /source_type = "workflow"[\s\S]*?deploy=true/s,
+  'When Pages uses Actions, a main push may publish the generated site.');
+assert.match(deploy, /source_type = "legacy"[\s\S]*?GITHUB_EVENT_NAME.*push[\s\S]*?deploy=false/s,
+  'When Pages still uses main/(root), a main push must leave that established publisher in control.');
+assert.match(deploy, /if: steps\.pages_source\.outputs\.deploy == 'true'/,
+  'The Pages deploy action must run only when the source check explicitly permits it.');
+assert.match(deploy, /uses: actions\/deploy-pages@v4/, 'Keep the existing official Pages deployment action.');
 
-console.log('seo_pages_deploy_workflow_regression: PASS (dispatch-only from main; SEO build preserved)');
+console.log('seo_pages_deploy_workflow_regression: PASS (source-aware main push/manual deployment; SEO build preserved)');
