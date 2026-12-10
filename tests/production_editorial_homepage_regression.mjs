@@ -36,6 +36,7 @@ assert.match(renderer, /productStockTotal\(product\)/,
   'Commercial homepage cards must filter products without available stock.');
 assert.match(renderer, /data-home-product-id/,
   'Homepage cards must route to the existing product-detail interaction.');
+assert.match(styles, /body\\.sirevya-category-view #storefrontHomepage \\{ display:none!important; \\}/, 'The category router must hide the full editorial home while a category page is open.');
 assert.match(renderer, /sirevya-editorial-home/,
   'The full editorial mode must control the old benefit strip only while the homepage is visible.');
 assert.doesNotMatch(renderer, /xfrxvpzmderenmudegqt|fake product|sample product/i,
