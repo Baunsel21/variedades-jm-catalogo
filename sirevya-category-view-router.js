@@ -14,13 +14,64 @@
     return { category, catalog, active: !!category || catalog };
   }
 
+  function ensureCategoryRouteHeader() {
+    let header = document.getElementById('sirevyaCategoryRouteHeader');
+    if (header) return header;
+
+    const searchRow = document.getElementById('catalogSearchRow');
+    if (!searchRow || !searchRow.parentNode || typeof document.createElement !== 'function') return null;
+
+    header = document.createElement('section');
+    header.id = 'sirevyaCategoryRouteHeader';
+    header.className = 'sirevya-category-route-header';
+    header.setAttribute('aria-label', 'Colección seleccionada');
+    header.hidden = true;
+
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'sirevya-category-route-back';
+    back.setAttribute('aria-label', 'Volver a la portada');
+    back.textContent = '← Volver al inicio';
+    back.addEventListener('click', function () {
+      if (typeof window.closeProductDetail === 'function') window.closeProductDetail();
+      goHome();
+    });
+
+    const copy = document.createElement('div');
+    copy.className = 'sirevya-category-route-copy';
+
+    const eyebrow = document.createElement('p');
+    eyebrow.className = 'sirevya-category-route-eyebrow';
+    eyebrow.id = 'sirevyaCategoryRouteEyebrow';
+
+    const title = document.createElement('h1');
+    title.className = 'sirevya-category-route-title';
+    title.id = 'sirevyaCategoryRouteTitle';
+
+    copy.append(eyebrow, title);
+    header.append(back, copy);
+    searchRow.parentNode.insertBefore(header, searchRow);
+    return header;
+  }
+
+  function renderCategoryRouteHeader(route) {
+    const header = ensureCategoryRouteHeader();
+    if (!header) return;
+    header.hidden = !route.active;
+    if (!route.active) return;
+
+    const eyebrow = document.getElementById('sirevyaCategoryRouteEyebrow');
+    const title = document.getElementById('sirevyaCategoryRouteTitle');
+    if (eyebrow) eyebrow.textContent = route.category ? 'COLECCIÓN' : 'CATÁLOGO';
+    if (title) title.textContent = route.category || 'Todos los productos';
+  }
+
   function setRoute(route) {
     document.body.classList.toggle(ROUTE_CLASS, !!route.active);
-    // This legacy category panel is superseded by the editorial category tiles
-    // and catalog filter drawer. Keep it hidden on every route to prevent a
-    // first-paint flash and avoid a duplicate category list in the catalog.
+    // The old category panel is intentionally hidden on every view.
     const catalogPanel = document.getElementById('catalogo');
     if (catalogPanel) catalogPanel.hidden = true;
+    renderCategoryRouteHeader(route);
   }
 
   // The legacy selector calls history.replaceState(null, ...) while applying a
@@ -28,8 +79,17 @@
   // without undoing the URL change made by that selector.
   function applyOriginalSelectCategory(category) {
     if (typeof originalSelectCategory !== 'function') return;
+
+    // Apply the legacy selector's data updates without running its old
+    // scroll-to-grid animation. The route owns the page transition and scroll.
     const state = history.state ?? null;
-    originalSelectCategory(category);
+    const select = document.getElementById('category');
+    if (select) select.value = category;
+
+    if (typeof window.updateCategoryUrl === 'function') window.updateCategoryUrl(category);
+    if (typeof window.updateCategoryButtons === 'function') window.updateCategoryButtons();
+    if (typeof window.render === 'function') window.render();
+
     const currentUrl = window.location.pathname + window.location.search + window.location.hash;
     history.replaceState(state, '', currentUrl);
   }
@@ -53,7 +113,7 @@
 
   function navigateCategory(category) {
     const clean = String(category || '').trim();
-    if (!clean) return goHome();
+    if (!clean) return navigateCatalog();
     const next = makeUrl(clean, false);
     if (window.location.pathname + window.location.search !== next) {
       history.pushState({ sirevyaView: 'category', category: clean }, '', next);
