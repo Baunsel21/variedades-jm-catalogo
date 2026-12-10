@@ -40,7 +40,7 @@ function extractFunction(source, name) {
 
 assert.match(html, /<meta name="sirevya-build-target" content="preview-local">/,
   'the preview-local build marker must remain compatible with existing sandbox guards');
-assert.match(html, /_storefront-homepage-admin\.js\?v=20261210-preview-stable2/,
+assert.match(html, /_storefront-homepage-admin\.js\?v=20261210-preview-stable3/,
   'The Sandbox admin must request the refreshed debounced preview script.');
 assert.match(html, /id="editor-mode-marker"[^>]*data-mode="connected"/);
 assert.match(html, /SANDBOX CONECTADO/);
