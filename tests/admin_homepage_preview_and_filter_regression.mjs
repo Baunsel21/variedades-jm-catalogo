@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const editor = read('../admin/_assets/_storefront-homepage-admin.js');
+const sandboxEditor = read('../sandbox/_assets/_storefront-homepage-admin.js');
+const officialHomepage = read('../sirevya-official-homepage.js');
 const renderer = read('../storefront-homepage.js');
 const adminHtml = read('../admin-homepage.html');
 const index = read('../index.html');
@@ -58,6 +60,30 @@ const cartStart = index.indexOf('<section id="cartBar"', countStart);
 assert.ok(countStart >= 0 && cartStart > countStart);
 assert.doesNotMatch(index.slice(countStart, cartStart), /<svg\b/i,
   'The official filter button must not contain the large SVG at all.');
+
+const editorInputHandler = sliceBetween(editor, 'function handleEditorInput(event)', 'function handleEditorClick(event)');
+assert.doesNotMatch(editorInputHandler, /renderEditors\\(\\)/,
+  'Checkboxes and ordinary selectors must not rebuild the entire homepage editor.');
+assert.match(editorInputHandler, /refreshDependentBannerCard\\(input\\)/,
+  'Only banner selectors with dependent fields may refresh their own card.');
+const dependentCardRenderer = sliceBetween(editor, 'function refreshDependentBannerCard(input)', 'function handleEditorInput(event)');
+assert.match(dependentCardRenderer, /currentCard\\.replaceWith\\(replacement\\)/);
+assert.doesNotMatch(dependentCardRenderer, /editorContent\\.replaceChildren/);
+const sandboxInputHandler = sliceBetween(sandboxEditor, 'function handleEditorInput(event)', 'function handleEditorClick(event)');
+assert.doesNotMatch(sandboxInputHandler, /renderEditors\\(\\)/,
+  'Sandbox toggles must not rebuild the full editor either.');
+assert.match(editor, /lastConnectedPreviewSignature/);
+assert.match(editor, /signature === lastConnectedPreviewSignature/);
+assert.match(editor, /previewFrame\\.onload = \\(\\) => \\{ lastConnectedPreviewSignature = '';/);
+
+const officialPreviewHandler = sliceBetween(officialHomepage, "window.addEventListener('message', function (event)", 'window.setSirevyaOfficialHomepageVisibility');
+assert.doesNotMatch(officialPreviewHandler, /lastCatalogSignature\\s*=\\s*''/,
+  'Preview drafts must not invalidate the public catalog signature on every edit.');
+assert.match(officialPreviewHandler, /previewBannerSignature/);
+assert.match(officialPreviewHandler, /previewCategorySignature/);
+assert.match(officialPreviewHandler, /previewSectionSignature/);
+assert.match(officialHomepage, /if \\(!isConnectedEditorPreview && !window\\.matchMedia/);
+
 assert.match(editor, /const PREVIEW_UPDATE_DELAY_MS = 180/);
 assert.match(editor, /function scheduleConnectedPreview\(\)/);
 assert.match(editor, /if \(previewSendTimer\) window\.clearTimeout\(previewSendTimer\)/);
