@@ -249,6 +249,17 @@ assert.doesNotMatch(emojiSitemap, /\/categorias\//,
   'A category label without a safe slug must not create a broken category route');
 assert.equal(await fs.readFile(path.join(output, 'robots.txt'), 'utf8'), await fs.readFile(path.join(root, 'robots.txt'), 'utf8'));
 assert.equal(await fs.readFile(path.join(output, 'CNAME'), 'utf8'), await fs.readFile(path.join(root, 'CNAME'), 'utf8'));
+for (const filename of [
+  'admin-dashboard-overview.css',
+  'admin-dashboard-overview.js',
+  'admin-sirevya-official-finish.css',
+  'sirevya-catalog-filter.css',
+  'sirevya-category-view-router.js',
+  'sirevya-official-finish.css',
+]) {
+  assert.equal(await fs.readFile(path.join(output, filename), 'utf8'), await fs.readFile(path.join(root, filename), 'utf8'),
+    `The live storefront/admin asset must be included in the Pages artifact: ${filename}`);
+}
 assert.equal(await fs.readFile(path.join(output, 'admin-homepage.html'), 'utf8'), await fs.readFile(path.join(root, 'admin-homepage.html'), 'utf8'),
   'The private Production homepage editor must be included in the Pages artifact.');
 for (const filename of ['_storefront-homepage-admin.css', '_storefront-homepage-admin.js']) {
