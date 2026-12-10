@@ -127,7 +127,12 @@
     const clean = String(category || '').trim();
     if (!clean) return navigateCatalog();
     const categoryPath = categoryPagePath(clean);
-    if (categoryPath && typeof window.location.assign === 'function') {
+    // The synthetic QA and editorial-design previews have no static category
+    // pages by design. Keep their in-page filter behavior isolated to those
+    // test-only modes; the official storefront always opens /categorias/<slug>/.
+    const isolatedPreview = window.__SIREVYA_SYNTHETIC_QA === true
+      || window.__SIREVYA_EDITORIAL_DESIGN === true;
+    if (!isolatedPreview && categoryPath && typeof window.location.assign === 'function') {
       window.location.assign(categoryPath);
       return true;
     }

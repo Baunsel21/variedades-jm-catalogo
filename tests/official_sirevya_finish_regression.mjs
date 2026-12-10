@@ -67,6 +67,8 @@ assert.match(index, /<section class="categoryPanel" id="catalogo" tabindex="-1" 
 assert.match(viewRouter, /function navigateCategory\(category\)/, 'Category cards must navigate to an independent category view');
 assert.match(viewRouter, /function categoryPagePath\(category\)/, 'Each category must have a standalone /categorias/<slug>/ URL');
 assert.match(viewRouter, /window\.location\.assign\(categoryPath\)/, 'Category tiles must open the independent category page instead of scrolling the homepage');
+assert.match(viewRouter, /window\.__SIREVYA_SYNTHETIC_QA === true/, 'Only the isolated synthetic QA route may retain the old in-page category filter');
+assert.match(viewRouter, /!isolatedPreview && categoryPath/, 'The official storefront must use independent static category URLs');
 assert.match(viewRouter, /history\.pushState/, 'Category and catalog views must participate in browser history');
 assert.match(viewRouter, /window\.addEventListener\('popstate', syncFromLocation\)/, 'Back/forward navigation must restore the current view');
 assert.match(viewRouter, /function goHome\(\)/, 'Category view must provide a route back to Home');
