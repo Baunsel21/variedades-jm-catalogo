@@ -64,8 +64,7 @@ BEGIN
            ELSE '[]'::jsonb
          END
        ) AS section(value)
-       WHERE section.value->>'key' <> 'favorites'
-         AND section.value->'active' = 'true'::jsonb
+       WHERE section.value->'active' = 'true'::jsonb
      ) THEN
     RAISE NOTICE 'PRODUCTION_EDITORIAL_HOMEPAGE_SEED_SKIPPED_EXISTING_ADMIN_CONFIGURATION';
     RETURN;
