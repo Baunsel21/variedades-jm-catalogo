@@ -43,7 +43,10 @@
   background: #fff !important;
   color: #66565d !important;
   box-shadow: none !important;
-  font: 650 12px/1.1 inherit !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  line-height: 1.1 !important;
   letter-spacing: .01em !important;
   white-space: nowrap !important;
   text-transform: none !important;
