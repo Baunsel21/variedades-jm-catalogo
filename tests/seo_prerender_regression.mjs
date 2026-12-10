@@ -199,7 +199,8 @@ assert.match(rendered, /<meta property="product:price:amount" content="69900">/)
 assert.match(rendered, /<img class="product-image"[^>]+loading="eager"/);
 const r2Page = renderProductPage({ ...fixture[0], image_url: 'https://public-assets.r2.dev/product-images/look/coat%20one.webp?cache=1' });
 assert.match(r2Page, /src="https:\/\/sirevya-images\.variedadesjm99\.workers\.dev\/product-images\/look\/coat%20one\.webp"/);
-assert.match(rendered, new RegExp(`href="/\\?producto=${firstId}"`), 'la compra vuelve a la ruta de ficha ya soportada por la tienda');
+assert.ok(rendered.includes(`href="/?producto=${firstId}&amp;categoria=Prueba%20sint%C3%A9tica"`),
+  'la ficha SEO conserva un enlace de respaldo a la compra directa y mantiene la categoría');
 assert.doesNotMatch(rendered, /NO_PUBLICAR_CAMPOS_AJENOS/);
 assert.doesNotMatch(rendered, /<b>/);
 const jsonLdText = rendered.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
