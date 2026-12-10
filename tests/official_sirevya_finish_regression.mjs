@@ -282,10 +282,10 @@ assert.doesNotMatch(index, /id="detailShare"|Compartir producto|shareCurrentProd
   'The obsolete product-share action must not appear in the product detail or leave a dead handler behind');
 assert.match(storefrontCss, /\.sirevya-category-card span \{[\s\S]*?background:transparent!important;[\s\S]*?text-shadow:0 2px 12px/,
   'Category image labels must use elegant transparent typography rather than opaque white rectangles');
-assert.match(index, /sirevya-official-finish\.css\?v=20261209-15/,
+assert.match(index, /sirevya-official-finish\.css\?v=20261210-01/,
   'The revised category-label stylesheet must bypass stale browser cache');
 
-assert.match(index, /sirevya-official-finish\.css\?v=20261209-15/,
+assert.match(index, /sirevya-official-finish\.css\?v=20261210-01/,
   'The selected variant ruby/blush styling must bypass stale browser cache');
 assert.match(storefrontCss, /#grid \.card \.colorDot\.active,[\s\S]*?outline:2px solid var\(--sirevya-ruby\)!important;[\s\S]*?box-shadow:0 0 0 5px var\(--sirevya-blush\)!important;/,
   'Selected catalog color swatches must use ruby outlines and blush halos instead of inherited gold');
