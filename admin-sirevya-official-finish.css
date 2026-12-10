@@ -293,3 +293,35 @@ input:focus, select:focus, textarea:focus,
   border-color:#b56c81!important;
   box-shadow:0 0 0 3px rgba(123,23,48,.09)!important;
 }
+
+
+/* ADMIN ZAPOTE RESTORE — preserve the warm burnt-orange identity requested for the dashboard. */
+:root {
+  --primary: #a64f2b;
+  --primary2: #c87545;
+  --surface2: #fff3eb;
+  --border: #ecd8cc;
+}
+.hero {
+  background: radial-gradient(circle at 90% 10%,rgba(255,255,255,.15),transparent 30%),linear-gradient(120deg,#71351f,#a64f2b 62%,#c87545) !important;
+  color: #fff !important;
+  box-shadow: 0 15px 32px rgba(113,53,31,.16) !important;
+}
+.navbtn:hover, .navbtn.active {
+  background: linear-gradient(135deg,#a64f2b,#c87545) !important;
+  color: #fff !important;
+}
+.primary, .action.primary, .iconbtn.primary {
+  border-color: #a64f2b !important;
+  background: linear-gradient(135deg,#a64f2b,#c87545) !important;
+  color: #fff !important;
+}
+.action:not(.dangerbtn) {
+  border-color: #ecd8cc !important;
+  background: #fff3eb !important;
+  color: #71351f !important;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: #c87545 !important;
+  box-shadow: 0 0 0 3px rgba(166,79,43,.12) !important;
+}
