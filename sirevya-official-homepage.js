@@ -1,7 +1,17 @@
-/* Live homepage composition from the official public catalog.
-   No sample products, prices, images, or categories are created here. */
+/* Official Sirevya editorial homepage.
+   Uses only the public catalog for category navigation; no demo products or
+   Sandbox-only RPCs are read from the official storefront. */
 (function () {
   'use strict';
+
+  const CATEGORY_DEFINITIONS = [
+    { key: 'corsets', label: 'Corsets', aliases: ['corset', 'corsets', 'corseteria'],
+      image: '/assets/editorial/sirevya-collection-corsets.webp', alt: 'Colección de corsets Sirevya' },
+    { key: 'lingerie', label: 'Lencería', aliases: ['lenceria', 'lingerie', 'ropa interior', 'brasier', 'brassier'],
+      image: '/assets/editorial/sirevya-collection-lingerie.webp', alt: 'Colección de lencería Sirevya' },
+    { key: 'bodys', label: 'Bodys', aliases: ['body', 'bodys', 'bodysuit', 'body cadenas'],
+      image: '/assets/editorial/sirevya-collection-bodys.webp', alt: 'Colección de bodys Sirevya' }
+  ];
 
   function make(tag, className, text) {
     const element = document.createElement(tag);
@@ -10,154 +20,130 @@
     return element;
   }
 
+  function normalize(value) {
+    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .trim().toLocaleLowerCase('es-CO');
+  }
+
   function scrollToCatalog() {
     const target = document.getElementById('catalogo');
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  function openProduct(productId, event) {
-    if (typeof window.openProductDetail === 'function') {
-      window.openProductDetail(productId, event);
-      return;
-    }
-    scrollToCatalog();
-  }
-
-  function addProductTile(parent, product, modifier) {
-    const button = make('button', 'sirevya-home-product ' + modifier);
-    button.type = 'button';
-    button.setAttribute('aria-label', 'Ver producto ' + product.name);
-    button.addEventListener('click', function (event) {
-      openProduct(product.id, event);
+  function findCatalogCategory(products, definition) {
+    const found = new Map();
+    (Array.isArray(products) ? products : []).forEach(function (product) {
+      const name = String(product && product.category || '').trim();
+      const key = normalize(name);
+      if (!key || found.has(key)) return;
+      if (definition.aliases.some(function (alias) {
+        const candidate = normalize(alias);
+        return key === candidate || key.includes(candidate);
+      })) found.set(key, name);
     });
-
-    const image = make('img');
-    image.src = product.image;
-    image.alt = product.name;
-    image.loading = modifier.includes('--main') ? 'eager' : 'lazy';
-    image.decoding = 'async';
-    image.addEventListener('error', function () { button.remove(); });
-    button.appendChild(image);
-
-    const caption = make('span', 'sirevya-home-product-caption');
-    caption.appendChild(make('strong', '', product.name));
-    const supporting = [product.category, product.price].filter(Boolean).join(' · ');
-    if (supporting) caption.appendChild(make('small', '', supporting));
-    button.appendChild(caption);
-    parent.appendChild(button);
+    return [...found.values()].sort(function (a, b) {
+      return a.localeCompare(b, 'es-CO', { sensitivity: 'base' });
+    })[0] || '';
   }
 
-  function renderHero(products) {
+  function renderHero() {
     const root = document.getElementById('sirevyaLiveHomepageHero');
     if (!root) return;
-    const candidates = products.filter(function (item) {
-      return item && item.id && item.name && item.image;
-    }).slice(0, 3);
-    if (suppressHero) {
-      root.hidden = true;
-      return;
-    }
-
-    root.hidden = false;
     root.replaceChildren();
     const hero = make('div', 'sirevya-home-hero');
-
-    const copy = make('div', 'sirevya-home-copy');
-    copy.appendChild(make('p', 'sirevya-home-kicker', 'SIREVYA · LENCERÍA Y MODA'));
-    const heading = make('h2', 'sirevya-home-title');
-    heading.appendChild(document.createTextNode('Siéntete '));
-    heading.appendChild(make('em', '', 'increíble.'));
-    copy.appendChild(heading);
-    copy.appendChild(make('p', 'sirevya-home-description',
-      'Corsets, bodys, conjuntos y lencería para realzar tu estilo.'));
-    const actions = make('div', 'sirevya-home-actions');
-    const primary = make('a', 'sirevya-home-cta', 'Explora categorías');
-    primary.href = '#sirevyaCategoryShowcase';
-    primary.addEventListener('click', function (event) {
-      event.preventDefault();
-      document.getElementById('sirevyaCategoryShowcase')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-    actions.appendChild(primary);
-    copy.appendChild(actions);
-    hero.appendChild(copy);
-
     const visuals = make('div', 'sirevya-home-visuals');
     const cover = make('div', 'sirevya-home-cover-art');
-    const coverImage = make('img');
-    coverImage.className = 'sirevya-home-cover-image';
-    coverImage.src = '/assets/sirevya-home-hero.webp';
-    coverImage.alt = 'Colección Sirevya en corset vino sobre fondo rosa';
+    const coverImage = make('img', 'sirevya-home-cover-image');
+    coverImage.src = '/assets/editorial/sirevya-hero-editorial.webp';
+    coverImage.alt = 'Modelo con corset vino de la colección editorial Sirevya';
     coverImage.loading = 'eager';
     coverImage.decoding = 'async';
     coverImage.fetchPriority = 'high';
     coverImage.addEventListener('error', function () {
-      if (coverImage.dataset.catalogFallbackApplied !== 'true' && candidates[0]?.image) {
-        coverImage.dataset.catalogFallbackApplied = 'true';
-        coverImage.src = candidates[0].image;
+      if (coverImage.dataset.fallbackApplied !== 'true') {
+        coverImage.dataset.fallbackApplied = 'true';
+        coverImage.src = '/assets/sirevya-home-hero.webp';
         return;
       }
-      cover.hidden = true;
+      cover.classList.add('is-unavailable');
+      coverImage.remove();
     });
     cover.appendChild(coverImage);
     visuals.appendChild(cover);
     hero.appendChild(visuals);
+
+    const copy = make('div', 'sirevya-home-copy');
+    copy.appendChild(make('p', 'sirevya-home-kicker', 'SIREVYA · LENCERÍA Y CORSETS'));
+    copy.appendChild(make('h2', 'sirevya-home-title', 'Tu estilo, a tu manera'));
+    copy.appendChild(make('p', 'sirevya-home-description',
+      'Corsets, lencería y bodys para realzar tu estilo.'));
+    const actions = make('div', 'sirevya-home-actions');
+    const primary = make('a', 'sirevya-home-cta', 'Explorar catálogo');
+    primary.href = '#catalogo';
+    primary.addEventListener('click', function (event) {
+      event.preventDefault();
+      scrollToCatalog();
+    });
+    actions.appendChild(primary);
+    copy.appendChild(actions);
+    hero.appendChild(copy);
+    root.hidden = false;
     root.appendChild(hero);
   }
 
-  function renderCategories(products, configuredOrder = []) {
+  function renderCategories(products, configuredOrder) {
     const root = document.getElementById('sirevyaCategoryShowcase');
     if (!root) return;
-    const categories = new Map();
-    products.forEach(function (item) {
-      const name = String(item?.category || '').trim();
-      if (!name) return;
-      const key = name.normalize('NFC').toLocaleLowerCase('es-CO');
-      if (!categories.has(key)) categories.set(key, { name, image: item.image || '' });
-      else if (!categories.get(key).image && item.image) categories.get(key).image = item.image;
+    const entries = CATEGORY_DEFINITIONS.map(function (definition, defaultOrder) {
+      const categoryName = findCatalogCategory(products, definition);
+      return categoryName ? { definition, categoryName, defaultOrder } : null;
+    }).filter(Boolean);
+
+    const order = new Map((Array.isArray(configuredOrder) ? configuredOrder : [])
+      .map(function (name, index) { return [normalize(name), index]; }));
+    entries.sort(function (left, right) {
+      const leftConfigured = order.has(normalize(left.categoryName));
+      const rightConfigured = order.has(normalize(right.categoryName));
+      if (leftConfigured && rightConfigured) return order.get(normalize(left.categoryName)) - order.get(normalize(right.categoryName));
+      if (leftConfigured !== rightConfigured) return leftConfigured ? -1 : 1;
+      return left.defaultOrder - right.defaultOrder;
     });
-    const orderMap = new Map((Array.isArray(configuredOrder) ? configuredOrder : []).map(function (name, index) {
-      return [String(name || '').normalize('NFC').toLocaleLowerCase('es-CO'), index];
-    }));
-    const entries = [...categories.values()].sort(function (left, right) {
-      const leftKey = left.name.normalize('NFC').toLocaleLowerCase('es-CO');
-      const rightKey = right.name.normalize('NFC').toLocaleLowerCase('es-CO');
-      const leftOrder = orderMap.has(leftKey) ? orderMap.get(leftKey) : Number.MAX_SAFE_INTEGER;
-      const rightOrder = orderMap.has(rightKey) ? orderMap.get(rightKey) : Number.MAX_SAFE_INTEGER;
-      return leftOrder - rightOrder || left.name.localeCompare(right.name, 'es-CO', { sensitivity: 'base' });
-    }).slice(0, 8);
-    if (!entries.length || suppressCategories) {
+
+    if (!entries.length) {
       root.hidden = true;
+      root.replaceChildren();
       return;
     }
-
     root.hidden = false;
     root.replaceChildren();
     const heading = make('div', 'sirevya-category-showcase-head');
-    heading.appendChild(make('h2', '', 'Explora por categoría'));
-    heading.appendChild(make('p', '', 'Categorías disponibles en el catálogo actual'));
+    heading.appendChild(make('h2', '', 'Nuestras colecciones'));
+    heading.appendChild(make('p', '', 'Encuentra tu estilo en cada colección'));
     root.appendChild(heading);
 
     const grid = make('div', 'sirevya-category-grid');
-    entries.forEach(function (entry) {
-      const button = make('button', 'sirevya-category-card' + (entry.image ? '' : ' sirevya-category-card--text-only'));
+    entries.forEach(function (entry, index) {
+      const definition = entry.definition;
+      const button = make('button', 'sirevya-category-card' + (index === 0 ? ' sirevya-category-card--large' : ''));
       button.type = 'button';
-      button.setAttribute('aria-label', 'Ver categoría ' + entry.name);
-      if (entry.image) {
-        const image = make('img');
-        image.src = entry.image;
-        image.alt = '';
-        image.loading = 'lazy';
-        image.decoding = 'async';
-        image.addEventListener('error', function () {
-          image.remove();
-          button.classList.add('sirevya-category-card--text-only');
-        });
-        button.appendChild(image);
-      }
-      button.appendChild(make('span', '', entry.name));
+      button.setAttribute('aria-label', 'Ver categoría ' + entry.categoryName);
+      button.dataset.category = entry.categoryName;
+      const image = make('img');
+      image.src = definition.image;
+      image.alt = definition.alt;
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      image.addEventListener('error', function () {
+        image.remove();
+        button.classList.add('sirevya-category-card--text-only');
+      });
+      button.appendChild(image);
+      button.appendChild(make('span', '', definition.label));
       button.addEventListener('click', function () {
-        if (typeof window.selectCategory === 'function') window.selectCategory(entry.name);
-        else scrollToCatalog();
+        if (typeof window.selectCategory === 'function') {
+          window.selectCategory(entry.categoryName);
+          scrollToCatalog();
+        } else scrollToCatalog();
       });
       grid.appendChild(button);
     });
@@ -169,33 +155,50 @@
   let lastCategoryOrder = [];
   let suppressHero = false;
   let suppressCategories = false;
+
   window.renderSirevyaOfficialHomepage = function (products) {
     const normalized = Array.isArray(products) ? products : [];
     const configuredOrder = Array.isArray(window.__sirevyaHomepageCategoryOrder)
-      ? window.__sirevyaHomepageCategoryOrder.map(name => String(name || ''))
+      ? window.__sirevyaHomepageCategoryOrder.map(function (name) { return String(name || ''); })
       : [];
     lastProducts = normalized;
     lastCategoryOrder = configuredOrder;
     const signature = JSON.stringify({
       products: normalized.map(function (item) {
-        return [String(item?.id || ''), String(item?.name || ''), String(item?.category || ''), String(item?.price || ''), String(item?.image || '')];
+        return [String(item && item.id || ''), String(item && item.category || '')];
       }),
       categoryOrder: configuredOrder
     });
     if (signature === lastCatalogSignature) return;
     lastCatalogSignature = signature;
-    renderHero(normalized);
-    renderCategories(normalized, configuredOrder);
+
+    if (!suppressHero) renderHero();
+    else {
+      const hero = document.getElementById('sirevyaLiveHomepageHero');
+      if (hero) hero.hidden = true;
+    }
+    if (!suppressCategories) renderCategories(normalized, configuredOrder);
+    else {
+      const categories = document.getElementById('sirevyaCategoryShowcase');
+      if (categories) categories.hidden = true;
+    }
   };
 
-  window.setSirevyaOfficialHomepageVisibility = function (visibility = {}) {
-    const nextHero = visibility.hero === true;
-    const nextCategories = visibility.categories === true;
+  window.setSirevyaOfficialHomepageVisibility = function (visibility) {
+    const next = visibility || {};
+    const nextHero = next.hero === true;
+    const nextCategories = next.categories === true;
     if (nextHero === suppressHero && nextCategories === suppressCategories) return;
     suppressHero = nextHero;
     suppressCategories = nextCategories;
-    renderHero(lastProducts);
-    renderCategories(lastProducts, lastCategoryOrder);
+    if (suppressHero) {
+      const hero = document.getElementById('sirevyaLiveHomepageHero');
+      if (hero) hero.hidden = true;
+    } else renderHero();
+    if (suppressCategories) {
+      const categories = document.getElementById('sirevyaCategoryShowcase');
+      if (categories) categories.hidden = true;
+    } else renderCategories(lastProducts, lastCategoryOrder);
   };
 
   if (Array.isArray(window.__sirevyaHomepagePendingProducts)) {
