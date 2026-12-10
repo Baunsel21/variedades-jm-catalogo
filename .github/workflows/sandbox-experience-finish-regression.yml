@@ -2,7 +2,7 @@ name: Sirevya Sandbox experience finish regression
 
 on:
   push:
-    branches: [assist/sirevya-sandbox-experience-finish-20261209]
+    branches: [main, assist/sirevya-sandbox-experience-finish-20261209]
     paths:
       - 'sandbox/index.html'
       - 'sandbox/storefront-experience.css'
@@ -11,7 +11,7 @@ on:
       - 'tests/sandbox_experience_finish_regression.mjs'
       - '.github/workflows/sandbox-experience-finish-regression.yml'
   pull_request:
-    branches: [work/sirevya-connected-storefront-20261209]
+    branches: [main, work/sirevya-connected-storefront-20261209]
     paths:
       - 'sandbox/index.html'
       - 'sandbox/storefront-experience.css'

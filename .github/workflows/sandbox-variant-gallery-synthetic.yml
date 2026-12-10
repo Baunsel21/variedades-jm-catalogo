@@ -2,7 +2,7 @@ name: Sirevya synthetic variant and gallery regression
 
 on:
   pull_request:
-    branches: [work/sirevya-connected-storefront-20261209]
+    branches: [main, work/sirevya-connected-storefront-20261209]
     paths:
       - 'sandbox/index.html'
       - 'tests/fixtures/sandbox_variant_gallery_synthetic.json'
@@ -10,7 +10,7 @@ on:
       - '.github/workflows/sandbox-variant-gallery-synthetic.yml'
 
   push:
-    branches: [assist/sirevya-variant-gallery-regression-20261209]
+    branches: [main, assist/sirevya-variant-gallery-regression-20261209]
     paths:
       - 'sandbox/index.html'
       - 'tests/fixtures/sandbox_variant_gallery_synthetic.json'
