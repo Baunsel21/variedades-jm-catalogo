@@ -919,7 +919,7 @@
 
     if (productsResult.status === 'fulfilled') {
       state.localProducts = normalizePreviewProducts(productsResult.value);
-      state.productCatalogSource = 'sandbox-public-catalog';
+      state.productCatalogSource = 'production-public-catalog';
     } else {
       state.catalogLoadWarning = 'No se pudo cargar get_public_catalog';
     }
