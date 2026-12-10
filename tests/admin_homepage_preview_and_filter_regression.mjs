@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const editor = read('../admin/_assets/_storefront-homepage-admin.js');
+const sandboxEditor = read('../sandbox/_assets/_storefront-homepage-admin.js');
+const sandboxAdminHtml = read('../sandbox/_admin.html');
 const renderer = read('../storefront-homepage.js');
 const adminHtml = read('../admin-homepage.html');
 const index = read('../index.html');
@@ -41,7 +43,7 @@ const sectionRenderer = renderer.slice(renderer.indexOf('function renderEditoria
 assert.match(sectionRenderer, /homepageConfig\.labels\?\.product_image_placeholder/,
   'A changed missing-image label must invalidate the product-block rendering signature.');
 
-assert.match(adminHtml, /_storefront-homepage-admin\.js\?v=20261210-homepage-editor-options1/,
+assert.match(adminHtml, /_storefront-homepage-admin\.js\?v=20261210-homepage-editor-stable3/,
   'The Production admin must request the debounced preview script rather than a cached earlier build.');
 assert.match(adminHtml, /id="store-preview"[^>]*loading="eager"/,
   'The connected preview should start loading before the user scrolls to its panel.');
@@ -61,5 +63,27 @@ assert.doesNotMatch(index.slice(countStart, cartStart), /<svg\b/i,
 assert.match(editor, /const PREVIEW_UPDATE_DELAY_MS = 180/);
 assert.match(editor, /function scheduleConnectedPreview\(\)/);
 assert.match(editor, /if \(previewSendTimer\) window\.clearTimeout\(previewSendTimer\)/);
+
+const productionInputHandler = sliceBetween(editor, 'function handleEditorInput(event)', 'function handleEditorClick(event)');
+assert.doesNotMatch(productionInputHandler, /renderEditors\(\)/,
+  'Ordinary checkboxes and selectors must not rebuild the complete production editor.');
+assert.match(productionInputHandler, /refreshDependentBannerCard\(input\)/);
+assert.match(productionInputHandler, /refreshSectionComparePrices\(input\)/);
+const bannerRefresh = sliceBetween(editor, 'function refreshDependentBannerCard(input)', 'function refreshSectionComparePrices(input)');
+assert.match(bannerRefresh, /currentCard\.replaceWith\(replacement\)/);
+const priceRefresh = sliceBetween(editor, 'function refreshSectionComparePrices(input)', 'function handleEditorInput(event)');
+assert.match(priceRefresh, /currentPanel\.replaceWith\(nextPanel\)/);
+assert.doesNotMatch(priceRefresh, /currentCard\.replaceWith/);
+assert.match(editor, /signature === lastConnectedPreviewSignature/);
+assert.match(editor, /previewFrame\.onload = \(\) => \{ lastConnectedPreviewSignature = '';/);
+
+assert.match(sandboxAdminHtml, /_storefront-homepage-admin\.js\?v=20261210-preview-stable3/);
+const sandboxInputHandler = sliceBetween(sandboxEditor, 'function handleEditorInput(event)', 'function handleEditorClick(event)');
+assert.doesNotMatch(sandboxInputHandler, /renderEditors\(\)/,
+  'Sandbox selectors must not rebuild the full editor either.');
+assert.match(sandboxInputHandler, /refreshDependentBannerCard\(input\)/);
+assert.match(sandboxEditor, /signature === lastConnectedPreviewSignature/);
+assert.match(sandboxEditor, /const previewUrl = '\/sandbox\/\?editor-preview=1'/);
+assert.match(sandboxEditor, /previewFrame\.getAttribute\('src'\) !== previewUrl/);
 
 console.log('admin_homepage_preview_and_filter_regression: PASS (stable preview, committed field updates, eager iframe, compact mobile filter)');
