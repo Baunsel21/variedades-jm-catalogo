@@ -1171,20 +1171,47 @@ function uploadBaseName(file){return String(file?.name||"foto").replace(/\.[^.]*
 const adminUploadFileSnapshots=new WeakMap();
 const adminProductWebpConversions=new WeakMap();
 async function readAdminUploadFileBytes(file){
- try{return await file.arrayBuffer()}catch(arrayBufferError){
-  if(typeof FileReader!=='function')throw arrayBufferError;
-  return await new Promise((resolve,reject)=>{
-   const reader=new FileReader();
-   reader.onload=()=>reader.result instanceof ArrayBuffer?resolve(reader.result):reject(new Error('El lector no devolvió los bytes de la imagen.'));
-   reader.onerror=()=>reject(reader.error||arrayBufferError);
-   reader.onabort=()=>reject(new Error('La lectura de la imagen fue cancelada.'));
-   try{reader.readAsArrayBuffer(file)}catch(error){reject(error)}
-  });
+ const expectedSize=Number(file?.size)||0;
+ const failures=[];
+ const validateBytes=(value,source)=>{
+  if(!(value instanceof ArrayBuffer)||!value.byteLength)throw new Error(source+' no devolvió bytes válidos para la imagen.');
+  if(expectedSize>0&&value.byteLength!==expectedSize)throw new Error('La lectura de la imagen quedó incompleta.');
+  return value;
+ };
+ if(typeof file?.arrayBuffer==='function'){
+  try{return validateBytes(await file.arrayBuffer(),'File.arrayBuffer()')}catch(error){failures.push(error)}
  }
+ // Some Android document providers expose a broken File.arrayBuffer() while the
+ // Blob slice remains readable. Try that independent Blob entry point before FileReader.
+ if(typeof file?.slice==='function'){
+  try{
+   const part=file.slice(0,expectedSize||undefined);
+   if(typeof part?.arrayBuffer==='function')return validateBytes(await part.arrayBuffer(),'Blob.slice().arrayBuffer()');
+  }catch(error){failures.push(error)}
+ }
+ // Stream readers are another fallback for browsers whose direct Blob reader fails.
+ if(typeof file?.stream==='function'&&typeof Response==='function'){
+  try{return validateBytes(await new Response(file.stream()).arrayBuffer(),'Blob.stream()')}catch(error){failures.push(error)}
+ }
+ if(typeof FileReader==='function'){
+  try{
+   const result=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>reader.result instanceof ArrayBuffer?resolve(reader.result):reject(new Error('El lector no devolvió los bytes de la imagen.'));
+    reader.onerror=()=>reject(reader.error||new Error('No se pudo leer el archivo seleccionado.'));
+    reader.onabort=()=>reject(new Error('La lectura de la imagen fue cancelada.'));
+    try{reader.readAsArrayBuffer(file)}catch(error){reject(error)}
+   });
+   return validateBytes(result,'FileReader');
+  }catch(error){failures.push(error)}
+ }
+ if(failures.length)throw failures[failures.length-1];
+ throw new Error('Este navegador no ofrece un método compatible para leer el archivo seleccionado.');
 }
 async function snapshotAdminUploadFile(file){
  if(!file)return file;
- if((typeof file!=='object'&&typeof file!=='function')||(typeof file.arrayBuffer!=='function'&&typeof FileReader!=='function'))throw new Error('El archivo seleccionado no está disponible. Vuelve a elegir la imagen desde el teléfono.');
+ const canReadFile=typeof file?.arrayBuffer==='function'||typeof file?.slice==='function'||(typeof file?.stream==='function'&&typeof Response==='function')||typeof FileReader==='function';
+ if((typeof file!=='object'&&typeof file!=='function')||!canReadFile)throw new Error('El archivo seleccionado no está disponible. Vuelve a elegir la imagen desde el teléfono.');
  let pending=adminUploadFileSnapshots.get(file);
  if(!pending){
   pending=(async()=>{
