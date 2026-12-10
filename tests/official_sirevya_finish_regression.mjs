@@ -113,7 +113,7 @@ assert.match(storefrontCss, /@media \(max-width: 760px\)/,
 assert.match(storefrontCss, /prefers-reduced-motion/,
   'Storefront finishing layer must respect reduced motion');
 
-assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261209-ruby2"/,
+assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-ruby3"/,
   'Official administrator must load the Sirevya theme');
 assert.match(admin, /let brandName="Sirevya"/,
   'Administrator default brand must be Sirevya');
