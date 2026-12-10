@@ -26,8 +26,8 @@ assert.doesNotMatch(sessionHandler, /previewFrame\.src = '\/\?editor-preview=1'/
   'Session refreshes must not reload an already-loaded iframe.');
 
 const sandboxSessionHandler = sliceBetween(sandboxEditor, 'async function syncSession(session)', 'async function makeWebp(');
-assert.match(sandboxSessionHandler, /previewFrame\\.getAttribute\\('src'\\) !== previewUrl/);
-assert.doesNotMatch(sandboxSessionHandler, /previewFrame\\.src = '\\/sandbox\\/\\?editor-preview=1'/,
+assert.match(sandboxSessionHandler, /previewFrame\.getAttribute\('src'\) !== previewUrl/);
+assert.doesNotMatch(sandboxSessionHandler, /previewFrame\.src = '\/sandbox\/\?editor-preview=1'/,
   'Sandbox auth refreshes must not reload an already-loaded preview iframe.');
 
 assert.doesNotMatch(editor, /editorContent\.addEventListener\('input'/,
