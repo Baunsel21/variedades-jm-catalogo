@@ -472,3 +472,13 @@ assert.match(homepageJs, /prefers-reduced-motion: reduce/,
   'Automatic banner rotation must respect reduced-motion preferences.');
 assert.match(homepageJs, /clearInterval\(heroSlideTimer\)/,
   'The banner carousel timer must stop when the hero is hidden.');
+
+
+assert.match(storefrontCss, /#checkoutModal\\.checkoutModal[\\s\\S]*?height: 100dvh/);
+assert.match(storefrontCss, /#productDetailModal[\\s\\S]*?#detailAdd[\\s\\S]*?background: linear-gradient\\(135deg, #5b1024/);
+assert.match(viewRouter, /window\\.navigateSirevyaCategory = navigateCategory/);
+assert.match(viewRouter, /history\\.pushState\\(\\{ sirevyaView: 'category', category: clean \\}/);
+assert.match(adminCss, /--primary: #a64f2b/);
+assert.match(adminCss, /linear-gradient\\(120deg,#71351f,#a64f2b 62%,#c87545\\)/);
+assert.match(admin, /admin-sirevya-official-finish\\.css\\?v=20261210-zapote1/);
+assert.match(index, /sirevya-official-finish\\.css\\?v=20261210-05/);
