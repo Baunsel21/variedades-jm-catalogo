@@ -76,6 +76,7 @@ def verify(browser, base_url, width, height):
             assert first["width"] >= 140 and abs(first["width"] - second["width"]) < 2
             assert section["imageHeight"] >= 180 and section["priceSize"] >= 15
     else:
+        # Desktop uses the contained editorial banner; mobile keeps the tall portrait hero above.
         assert 330 <= metrics["hero"]["height"] <= 450, metrics["hero"]
     for name in ["CORSETS", "LENCERÍA", "BODYS"]:
         page.locator(f'[data-home-category="{name}"]').click()
