@@ -33,7 +33,7 @@ assert.match(editor, /if \(!window\.confirm\(.*Quitar .* de la portada/,
   'Removing a banner or collection must require confirmation before changing the draft.');
 assert.match(editor, /Cada mosaico abre su propia vista de catálogo con URL independiente/,
   'The editor must explain that homepage collections open independent URL-backed catalog views.');
-assert.match(adminHomepage, /_storefront-homepage-admin\.js\?v=20261210-homepage-editor-stable4/,
+assert.match(adminHomepage, /_storefront-homepage-admin\.js\?v=20261210-homepage-editor-stable5/,
   'Production must request the updated homepage editor controls, not a cached old script.');
 assert.doesNotMatch(editor, /SECTION_KEYS = \[[^\]]*'favorites'/, 'No Favorites block may be exposed in the homepage editor.');
 

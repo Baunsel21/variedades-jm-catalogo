@@ -45,7 +45,7 @@ function fixture({ sandbox = true, local = false, framed = true, search = '?edit
 for (const args of [{ sandbox: false }, { local: true }, { framed: false }, { search: '' }, { search: '?editor-preview=0' }]) {
   const f = fixture(args); f.handle(f.event); assert.equal(f.get().connectedDraftConfig, null); assert.equal(f.writes.length, 0);
 }
-for (const change of [e => { e.origin = 'https://evil.example'; }, e => { e.source = {}; }, e => { e.data.type = 'OTHER'; }, e => { e.data.config.version = 2; }, e => { e.data.config.banners = Array(21).fill({}); }, e => { e.data.config.categories = Array(101).fill({}); }, e => { e.data.config.sections = Array(5).fill({}); }]) {
+for (const change of [e => { e.origin = 'https://evil.example'; }, e => { e.source = {}; }, e => { e.data.type = 'OTHER'; }, e => { e.data.config.version = 2; }, e => { e.data.config.banners = Array(21).fill({}); }, e => { e.data.config.categories = Array(1001).fill({}); }, e => { e.data.config.sections = Array(5).fill({}); }]) {
   const f = fixture(); change(f.event); f.handle(f.event); assert.equal(f.get().connectedDraftConfig, null); assert.equal(f.writes.length, 0);
 }
 const valid = fixture(); valid.handle(valid.event);
@@ -107,4 +107,6 @@ const normalize = vm.runInNewContext(`(() => { ${normalizeFunction}; return norm
 });
 assert.equal(normalize({ version: 1, slide_interval_ms: 7000, banners: [], categories: [], sections: [], presentation: config.presentation }).presentation, config.presentation);
 assert.equal(normalize({ version: 999, banners: [], categories: [], sections: [] }), null);
+assert.match(source, /const duration = 1900/,
+  'The Sandbox hero crossfades slowly between slides.');
 console.log('PASS storefront_homepage_connected_renderer_regression: parent/same-origin/iframe/query guards, bounded memory-only draft, unsaved notice, independent desktop/mobile ratios/fit/focus, and CSS sanitization.');

@@ -50,7 +50,7 @@ assert.match(adminHtml, /_storefront-homepage-admin\.css\?v=20261210-homepage-co
 assert.match(adminCss, /--ruby: #a64f2b/);
 assert.match(adminCss, /--ruby-dark: #71351f/);
 assert.match(adminCss, /--gold: #c87545/);
-assert.match(adminHtml, /_storefront-homepage-admin\.js\?v=20261210-homepage-editor-stable4/,
+assert.match(adminHtml, /_storefront-homepage-admin\.js\?v=20261210-homepage-editor-stable5/,
   'The Production admin must request the debounced preview script rather than a cached earlier build.');
 assert.match(adminHtml, /id="store-preview"[^>]*loading="eager"/,
   'The connected preview should start loading before the user scrolls to its panel.');
@@ -101,7 +101,7 @@ assert.match(sandboxRenderer, /function isConnectedEditorPreview\(\)/);
 assert.match(sandboxEditor, /const PREVIEW_UPDATE_DELAY_MS = 420/);
 
 
-assert.match(sandboxAdminHtml, /_storefront-homepage-admin\.js\?v=20261210-preview-stable5/);
+assert.match(sandboxAdminHtml, /_storefront-homepage-admin\.js\?v=20261210-preview-stable6/);
 const sandboxInputHandler = sliceBetween(sandboxEditor, 'function handleEditorInput(event)', 'function handleEditorClick(event)');
 assert.doesNotMatch(sandboxInputHandler, /renderEditors\(\)/,
   'Sandbox selectors must not rebuild the full editor either.');

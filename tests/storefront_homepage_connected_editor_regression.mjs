@@ -40,7 +40,7 @@ function extractFunction(source, name) {
 
 assert.match(html, /<meta name="sirevya-build-target" content="preview-local">/,
   'the preview-local build marker must remain compatible with existing sandbox guards');
-assert.match(html, /_storefront-homepage-admin\.js\?v=20261210-preview-stable5/,
+assert.match(html, /_storefront-homepage-admin\.js\?v=20261210-preview-stable6/,
   'The Sandbox admin must request the refreshed debounced preview script.');
 assert.match(html, /id="editor-mode-marker"[^>]*data-mode="connected"/);
 assert.match(html, /SANDBOX CONECTADO/);
@@ -432,4 +432,8 @@ assert.deepEqual(sectionOrderResult.restoredOrder, ['best_sellers', 'promotions'
 assert.equal(sectionOrderResult.dirty, true);
 assert.equal(sectionOrderResult.renderCount, 2, 'each direction of the move should refresh the editor');
 
+assert.match(runtime, /state\.data\.categories\.length >= 1000/,
+  'The connected homepage editor can add many featured categories.');
+assert.match(runtime, /clone\.categories\.slice\(0, 1000\)/,
+  'The local draft preview retains the expanded category list.');
 console.log('PASS storefront_homepage_connected_editor_regression: authorized category-options RPC and fallback, merged IDs/public order, retained IDs, connected preview enrichment, multi-banner presentation payload, section move-control round-trip, and existing preview/save safeguards.');
