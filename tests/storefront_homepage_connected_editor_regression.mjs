@@ -40,12 +40,14 @@ function extractFunction(source, name) {
 
 assert.match(html, /<meta name="sirevya-build-target" content="preview-local">/,
   'the preview-local build marker must remain compatible with existing sandbox guards');
-assert.match(html, /_storefront-homepage-admin\.js\?v=20261210-preview-debounce1/,
+assert.match(html, /_storefront-homepage-admin\.js\?v=20261210-preview-stable3/,
   'The Sandbox admin must request the refreshed debounced preview script.');
 assert.match(html, /id="editor-mode-marker"[^>]*data-mode="connected"/);
 assert.match(html, /SANDBOX CONECTADO/);
-assert.ok(runtime.includes("previewFrame.src = '/sandbox/?editor-preview=1'"));
-assert.match(runtime, /previewFrame\.onload = sendConnectedPreview/);
+assert.ok(runtime.includes("const previewUrl = '/sandbox/?editor-preview=1'"));
+assert.ok(runtime.includes("previewFrame.getAttribute('src') !== previewUrl"));
+assert.ok(runtime.includes('previewFrame.src = previewUrl'));
+assert.match(runtime, /previewFrame\.onload = \(\) => \{ lastConnectedPreviewSignature = '';/);
 
 const remoteLoadStart = runtime.indexOf('async function loadRemoteConfig(');
 const remoteLoadEnd = runtime.indexOf('async function saveRemoteConfig(', remoteLoadStart);
@@ -298,7 +300,7 @@ const editedPresentation = JSON.parse(JSON.stringify(presentationEditorHarness))
 assert.equal(editedPresentation.state.data.presentation['11111111-1111-4111-8111-111111111111'].desktop.object_fit, 'contain');
 assert.equal(editedPresentation.state.data.presentation['22222222-2222-4222-8222-222222222222'].mobile.aspect_ratio, 'square',
   'editing one banner presentation must retain the other banner presentation entry');
-assert.equal(editedPresentation.renderCount, 1);
+assert.equal(editedPresentation.renderCount, 0, 'changing a presentation select must not rebuild the complete editor');
 
 const multiBannerPayloadHarness = vm.runInNewContext(`(() => {
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
