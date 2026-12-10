@@ -65,12 +65,13 @@ assert.match(index, /function confirmCheckout\(/,
 assert.match(index, /function openProductDetail\(/,
   'Existing product detail implementation must remain present');
 
-assert.match(index, /sirevya-category-view-router\.js\?v=20261210-11/, 'Official storefront must load the corrected category view router');
+assert.match(index, /sirevya-category-view-router\.js\?v=20261210-12/, 'Official storefront must load the corrected category view router');
 assert.match(index, /<section class="categoryPanel" id="catalogo" tabindex="-1" hidden>/,
   'The legacy category panel must start hidden in HTML to prevent a flash beneath the editorial homepage.');
 assert.match(viewRouter, /function navigateCategory\(category\)/, 'Category cards must navigate to an independent category view');
 assert.match(viewRouter, /function categoryPagePath\(category\)/, 'Each category must have a standalone /categorias/<slug>/ URL');
-assert.match(viewRouter, /window\.location\.assign\(categoryPath\)/, 'Category tiles must open the independent category page instead of scrolling the homepage');
+assert.match(viewRouter, /history\.pushState\(\{ sirevyaView: 'category', category: clean \}, '', next\)/, 'Storefront category tiles must open the canonical category URL without a full page reload');
+assert.doesNotMatch(viewRouter, /window\.location\.assign\(categoryPath\)/, 'In-store category navigation must not reload the whole storefront');
 assert.match(viewRouter, /window\.__SIREVYA_SYNTHETIC_QA === true/, 'Only the isolated synthetic QA route may retain the old in-page category filter');
 assert.match(viewRouter, /!isolatedPreview && categoryPath/, 'The official storefront must use independent static category URLs');
 assert.match(viewRouter, /history\.pushState/, 'Category and catalog views must participate in browser history');

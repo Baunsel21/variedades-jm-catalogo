@@ -43,6 +43,8 @@ assert.doesNotMatch(invalidCategoryProductPage, /href="\/categorias\//,
 
 const categoryPage = renderCategoryPage('Prueba sintética', fixture);
 assert.match(categoryPage, /<title>Prueba sintética \| Moda femenina en Sirevya<\/title>/);
+assert.match(categoryPage, /<link rel="prefetch" href="\/">/,
+  'Standalone category pages should prefetch the storefront root for a faster one-tap return to Sirevya.');
 assert.match(categoryPage, /rel="canonical" href="https:\/\/sirevya\.com\.co\/categorias\/prueba-sintetica\/"/);
 assert.match(categoryPage, /2 productos en esta categoría/);
 assert.match(categoryPage, /\.card a:focus-visible/,

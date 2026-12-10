@@ -154,15 +154,20 @@ console.log('PASS catalog_navigation_history_regression: categoría y producto s
 
   officialWindow.selectCategory('Cinturilla');
   assert.equal(officialHistory.length, 2, 'a category selection creates exactly one history entry');
-  assert.equal(officialUrl.searchParams.get('categoria'), 'Cinturilla');
+  assert.equal(officialUrl.pathname, '/categorias/cinturilla/',
+    'Storefront category clicks keep the canonical category path without reloading the document');
+  assert.equal(officialUrl.searchParams.has('categoria'), false,
+    'the category name is represented by its canonical path rather than a duplicate query parameter');
+  assert.equal(officialUrl.searchParams.get('campaign'), 'instagram');
   assert.deepEqual(officialHistory.state, { sirevyaView: 'category', category: 'Cinturilla' },
     'the route state survives the legacy selector history.replaceState(null, ...)');
 
   officialHistory.back();
+  assert.equal(officialUrl.pathname, '/');
   assert.equal(officialUrl.searchParams.get('categoria'), 'Corset');
   assert.equal(officialCategory.value, 'Corset', 'Back restores the prior selected category');
   officialHistory.forward();
-  assert.equal(officialUrl.searchParams.get('categoria'), 'Cinturilla');
+  assert.equal(officialUrl.pathname, '/categorias/cinturilla/');
   assert.equal(officialCategory.value, 'Cinturilla', 'Forward restores the next selected category');
 
   officialCategory.value = '';
@@ -170,6 +175,7 @@ console.log('PASS catalog_navigation_history_regression: categoría y producto s
   assert.equal(officialCategory.value, 'Cinturilla', 'BFCache restoration reapplies the URL-backed category');
 
   officialWindow.returnSirevyaHome();
+  assert.equal(officialUrl.pathname, '/', 'one home action returns from the category path to the storefront root');
   assert.equal(officialCatalogPanel.hidden, true, 'Home hides the category panel so it cannot flash beneath the editorial cover');
   assert.equal(officialUrl.searchParams.has('categoria'), false, 'Home removes only the category route parameter');
   assert.equal(officialUrl.searchParams.get('campaign'), 'instagram', 'Home preserves campaign attribution');

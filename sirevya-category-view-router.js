@@ -9,9 +9,12 @@
 
   function currentRoute() {
     const params = new URLSearchParams(window.location.search);
-    const category = String(params.get('categoria') || '').trim();
-    const catalog = params.get('catalogo') === '1';
-    return { category, catalog, active: !!category || catalog };
+    const state = history.state && typeof history.state === 'object' ? history.state : null;
+    const pathCategory = /^\/categorias\/[^/]+\/?$/.test(window.location.pathname)
+      && state?.sirevyaView === 'category';
+    const category = String(pathCategory ? state.category || '' : params.get('categoria') || '').trim();
+    const catalog = !pathCategory && params.get('catalogo') === '1';
+    return { category, catalog, pathCategory, active: !!category || catalog };
   }
 
   function ensureCategoryRouteHeader() {
@@ -77,16 +80,18 @@
   // The legacy selector calls history.replaceState(null, ...) while applying a
   // category. Keep the route entry created above (and any product-detail state)
   // without undoing the URL change made by that selector.
-  function applyOriginalSelectCategory(category) {
+  function applyOriginalSelectCategory(category, preserveRouteUrl = false) {
     if (typeof originalSelectCategory !== 'function') return;
 
-    // Apply the legacy selector's data updates without running its old
-    // scroll-to-grid animation. The route owns the page transition and scroll.
+    // Update the legacy selector and product grid without triggering its old
+    // scroll animation. Canonical /categorias/<slug>/ routes keep their path.
     const state = history.state ?? null;
     const select = document.getElementById('category');
     if (select) select.value = category;
 
-    if (typeof window.updateCategoryUrl === 'function') window.updateCategoryUrl(category);
+    if (!preserveRouteUrl && typeof window.updateCategoryUrl === 'function') {
+      window.updateCategoryUrl(category);
+    }
     if (typeof window.updateCategoryButtons === 'function') window.updateCategoryButtons();
     if (typeof window.render === 'function') window.render();
 
@@ -94,8 +99,9 @@
     history.replaceState(state, '', currentUrl);
   }
 
-  function makeUrl(category, catalog) {
+  function makeUrl(category, catalog, forceRootPath = false) {
     const url = new URL(window.location.href);
+    if (forceRootPath) url.pathname = '/';
     url.searchParams.delete('categoria');
     url.searchParams.delete('catalogo');
     url.searchParams.delete('producto');
@@ -123,21 +129,38 @@
     return slug ? '/categorias/' + slug + '/' : '';
   }
 
+  function makeCategoryRouteUrl(category) {
+    const url = new URL(categoryPagePath(category), window.location.href);
+    url.searchParams.delete('categoria');
+    url.searchParams.delete('catalogo');
+    url.searchParams.delete('producto');
+    url.hash = '';
+    return url.pathname + (url.search ? url.search : '');
+  }
+
   function navigateCategory(category) {
     const clean = String(category || '').trim();
     if (!clean) return navigateCatalog();
     const categoryPath = categoryPagePath(clean);
-    // The synthetic QA and editorial-design previews have no static category
-    // pages by design. Keep their in-page filter behavior isolated to those
-    // test-only modes; the official storefront always opens /categorias/<slug>/.
     const isolatedPreview = window.__SIREVYA_SYNTHETIC_QA === true
       || window.__SIREVYA_EDITORIAL_DESIGN === true;
-    if (!isolatedPreview && categoryPath && typeof window.location.assign === 'function') {
-      window.location.assign(categoryPath);
+
+    // Keep the public SEO URL, but switch views inside the already-loaded store.
+    // This avoids a full document reload when shoppers move between collections.
+    if (!isolatedPreview && categoryPath) {
+      const next = makeCategoryRouteUrl(clean);
+      const current = window.location.pathname + window.location.search;
+      if (current !== next) {
+        history.pushState({ sirevyaView: 'category', category: clean }, '', next);
+      }
+      setRoute({ active: true, category: clean, catalog: false });
+      applyOriginalSelectCategory(clean, true);
+      scrollToViewTop();
       return true;
     }
-    // Fallback for labels that cannot form a public category slug.
-    const next = makeUrl(clean, false);
+
+    // Isolated previews and labels without a public slug keep their query route.
+    const next = makeUrl(clean, false, !isolatedPreview);
     if (window.location.pathname + window.location.search !== next) {
       history.pushState({ sirevyaView: 'category', category: clean }, '', next);
     }
@@ -148,7 +171,9 @@
   }
 
   function navigateCatalog() {
-    const next = makeUrl('', true);
+    const isolatedPreview = window.__SIREVYA_SYNTHETIC_QA === true
+      || window.__SIREVYA_EDITORIAL_DESIGN === true;
+    const next = makeUrl('', true, !isolatedPreview);
     if (window.location.pathname + window.location.search !== next) {
       history.pushState({ sirevyaView: 'catalog' }, '', next);
     }
@@ -158,7 +183,9 @@
   }
 
   function goHome() {
-    const next = makeUrl('', false);
+    const isolatedPreview = window.__SIREVYA_SYNTHETIC_QA === true
+      || window.__SIREVYA_EDITORIAL_DESIGN === true;
+    const next = makeUrl('', false, !isolatedPreview);
     if (window.location.pathname + window.location.search !== next) {
       history.pushState({ sirevyaView: 'home' }, '', next);
     }
@@ -173,7 +200,7 @@
     if (typeof originalSelectCategory === 'function') {
       const select = document.getElementById('category');
       const selected = String(select?.value || '').trim();
-      if (selected !== route.category) applyOriginalSelectCategory(route.category);
+      if (selected !== route.category) applyOriginalSelectCategory(route.category, route.pathCategory);
       else if (!route.active && selected) applyOriginalSelectCategory('');
     }
     scrollToViewTop();
