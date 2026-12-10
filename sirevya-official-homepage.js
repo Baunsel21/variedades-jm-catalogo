@@ -284,6 +284,19 @@
     }
   };
 
+
+  window.addEventListener('message', function (event) {
+    if (event.origin !== window.location.origin || event.source !== window.parent) return;
+    const message = event.data;
+    if (!message || message.type !== 'SIREVYA_HOME_PREVIEW_CONFIG'
+        || !message.config || typeof message.config !== 'object'
+        || !Array.isArray(message.catalog)) return;
+    activeHomepageConfig = message.config;
+    homepageConfigLoaded = true;
+    lastCatalogSignature = '';
+    window.renderSirevyaOfficialHomepage(message.catalog);
+  });
+
   window.setSirevyaOfficialHomepageVisibility = function (visibility) {
     const next = visibility || {};
     const nextHero = next.hero === true;
