@@ -34,6 +34,13 @@ assert.doesNotMatch(draftHandler, /bannerSignature\s*=|categorySignature\s*=|sec
 assert.match(draftHandler, /todavía no se han guardado en Producción/,
   'Preview status must accurately identify Production rather than Sandbox.');
 
+const categoryRenderer = renderer.slice(renderer.indexOf('function renderFeaturedCategories()'), renderer.indexOf('function sectionProducts('));
+assert.match(categoryRenderer, /homepageConfig\.labels\?\.product_image_placeholder/,
+  'A changed missing-image label must invalidate the collection rendering signature.');
+const sectionRenderer = renderer.slice(renderer.indexOf('function renderEditorialSections()'), renderer.indexOf('function renderHomepage()'));
+assert.match(sectionRenderer, /homepageConfig\.labels\?\.product_image_placeholder/,
+  'A changed missing-image label must invalidate the product-block rendering signature.');
+
 assert.match(adminHtml, /id="store-preview"[^>]*loading="eager"/,
   'The connected preview should start loading before the user scrolls to its panel.');
 assert.match(index, /sirevya-catalog-filter\.css\?v=20261210-2/);
