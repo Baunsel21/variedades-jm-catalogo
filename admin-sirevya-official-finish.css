@@ -233,10 +233,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
 /* SIREVYA RUBY CLEAN FINISH — admin controls share the storefront's restrained palette. */
 :root {
-  --primary: #7b1730;
-  --primary2: #9b3954;
-  --surface2: #fff1f4;
-  --border: #eee3e7;
+  --primary: #a64f2b;
+  --primary2: #c87545;
+  --surface2: #fff3eb;
+  --border: #ecd8cc;
 }
 .topbar, .card, .box, .adminSettingsAccordion, .modal {
   border-color:#eee3e7!important;
