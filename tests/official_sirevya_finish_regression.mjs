@@ -9,6 +9,7 @@ const storefrontHomepage = readFileSync(new URL('../storefront-homepage.js', imp
 const homepageMigration = readFileSync(new URL('../supabase/migrations/20261210120000_production_configurable_storefront_homepage.sql', import.meta.url), 'utf8');
 const homepageMediaMigration = readFileSync(new URL('../supabase/migrations/20261210200000_homepage_video_and_promo_compare_prices.sql', import.meta.url), 'utf8');
 const storefrontCss = readFileSync(new URL('../sirevya-official-finish.css', import.meta.url), 'utf8');
+const catalogFilterCss = readFileSync(new URL('../sirevya-catalog-filter.css', import.meta.url), 'utf8');
 const homepageJs = readFileSync(new URL('../sirevya-official-homepage.js', import.meta.url), 'utf8');
 const router = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
 const viewRouter = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
@@ -56,7 +57,7 @@ assert.match(index, /function confirmCheckout\(/,
 assert.match(index, /function openProductDetail\(/,
   'Existing product detail implementation must remain present');
 
-assert.match(index, /sirevya-category-view-router\.js\?v=20261210-5/, 'Official storefront must load the category view router');
+assert.match(index, /sirevya-category-view-router\.js\?v=20261210-6/, 'Official storefront must load the corrected category view router');
 assert.match(index, /<section class="categoryPanel" id="catalogo" tabindex="-1" hidden>/,
   'The legacy category panel must start hidden in HTML to prevent a flash beneath the editorial homepage.');
 assert.match(viewRouter, /function navigateCategory\(category\)/, 'Category cards must navigate to an independent category view');
@@ -216,10 +217,16 @@ assert.match(storefrontCss, /env\(safe-area-inset-bottom, 0px\)/,
 
 
 
-assert.doesNotMatch(viewRouter, /sirevyaCategoryRouteHeader|sirevya-route-back|sirevyaCategoryRouteTitle|ensureHeader/,
-  'Category navigation must not inject the large title/back banner; the main header remains the return path');
-assert.doesNotMatch(storefrontCss, /sirevyaCategoryRouteHeader|sirevya-route-back|sirevya-route-copy/,
-  'Unused category title/back banner styles must be removed from the official stylesheet');
+assert.match(viewRouter, /function ensureCategoryRouteHeader\(\)/,
+  'A category view must have its own small heading and explicit return control');
+assert.match(viewRouter, /function renderCategoryRouteHeader\(route\)/,
+  'The category heading must track the current URL-backed view');
+assert.doesNotMatch(viewRouter, /originalSelectCategory\(category\)/,
+  'The legacy automatic scroll-to-products handler must not run during category navigation');
+assert.match(catalogFilterCss, /body\.sirevya-category-view #sirevyaCategoryRouteHeader/,
+  'The category heading styles must be scoped to the internal category view');
+assert.match(catalogFilterCss, /catalogFilterToggle\.catalogFilterTrigger > svg/,
+  'The oversized filter graphic must be suppressed in the official storefront');
 assert.match(storefrontCss, /html body \.checkoutConfirm \{ min-height:48px!important; \}/,
   'The existing Manus checkout confirmation button sizing must be integrated into the official storefront');
 assert.match(viewRouter, /window\.returnSirevyaHome = goHome/,
