@@ -37,6 +37,7 @@ button{cursor:pointer;border:0}
   padding:12px;border-radius:12px;margin:2px 0;font-weight:700
 }
 .navbtn:hover,.navbtn.active{background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff}
+.navbtn.homepageEditorNav{background:rgba(123,23,48,.28);border:1px solid rgba(255,255,255,.22);color:#fff;margin:7px 0 12px}.navbtn.homepageEditorNav:hover{background:#7b1730;border-color:#7b1730}
 .sidebarBottom{margin-top:auto;flex:0 0 auto}
 .main{margin-left:245px;min-height:100vh}
 .topbar{
@@ -377,6 +378,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
     <nav class="sidebarNav" aria-label="Navegación del administrador">
     <div class="navtitle">Principal</div>
     <button class="navbtn active" data-view="inicio" onclick="show('inicio',this)">🏠 <span>Inicio</span></button>
+    <a class="navbtn homepageEditorNav" href="/admin-homepage.html" style="display:flex;align-items:center;text-decoration:none" aria-label="Abrir el editor de la portada y los bloques comerciales de la tienda"><span aria-hidden="true" style="font-size:18px">▤</span> <span>Editar inicio de tienda</span></a>
     <button class="navbtn" data-view="inventario" onclick="show('inventario',this)">📦 <span>Inventario</span></button>
     <button class="navbtn" data-view="ventas" onclick="show('ventas',this)">🛒 <span>Ventas</span></button>
     <button class="navbtn" data-view="pedidos" onclick="show('pedidos',this)">📋 <span>Pedidos</span></button>
@@ -390,7 +392,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
     <button class="navbtn" data-view="producto" onclick="show('producto',this)">➕ <span>Nuevo producto</span></button>
     <button class="navbtn" data-view="csvPreview" onclick="show('csvPreview',this)">🧾 <span>Importación CSV · vista previa</span></button>
     <button class="navbtn" data-view="config" onclick="show('config',this)">⚙️ <span>Configuración</span></button>
-    <a class="navbtn" href="/admin-homepage.html" style="display:flex;align-items:center;text-decoration:none"><span aria-hidden="true" style="font-size:18px">▤</span> <span>Editor de portada</span></a>
+    
     </nav>
     <div class="sidebarBottom"><button class="navbtn" onclick="logout()">🚪 <span>Cerrar sesión</span></button></div>
   </aside>
