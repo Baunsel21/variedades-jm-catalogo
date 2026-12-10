@@ -6,6 +6,7 @@ const editor = read('../admin/_assets/_storefront-homepage-admin.js');
 const renderer = read('../storefront-homepage.js');
 const storefrontCss = read('../storefront-homepage.css');
 const homepage = read('../index.html');
+const adminHomepage = read('../admin-homepage.html');
 const migration = read('../supabase/migrations/20261210210000_homepage_editable_copy_and_empty_states.sql');
 const compactHomepageMigration = read('../supabase/migrations/20261210173000_homepage_selection_two_products.sql');
 
@@ -32,7 +33,7 @@ assert.match(editor, /if \(!window\.confirm\(.*Quitar .* de la portada/,
   'Removing a banner or collection must require confirmation before changing the draft.');
 assert.match(editor, /Cada mosaico abre su propia vista de catálogo con URL independiente/,
   'The editor must explain that homepage collections open independent URL-backed catalog views.');
-assert.match(editor, /_storefront-homepage-admin\.js\?v=20261210-homepage-editor-options1/,
+assert.match(adminHomepage, /_storefront-homepage-admin\.js\?v=20261210-homepage-editor-options1/,
   'Production must request the updated homepage editor controls, not a cached old script.');
 assert.doesNotMatch(editor, /SECTION_KEYS = \[[^\]]*'favorites'/, 'No Favorites block may be exposed in the homepage editor.');
 
