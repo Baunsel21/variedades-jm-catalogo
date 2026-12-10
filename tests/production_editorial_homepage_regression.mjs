@@ -9,6 +9,8 @@ const index = read('index.html');
 const renderer = read('storefront-homepage.js');
 const styles = read('storefront-homepage.css');
 const seed = read('supabase/migrations/20261210160000_production_editorial_homepage_defaults.sql');
+const homepageAdmin = read('admin-homepage.html');
+const modeladoraMigration = read('supabase/migrations/20261210170000_refine_homepage_modeladoras_label.sql');
 
 assert.match(index, /<meta name="sirevya-environment" content="production">/,
   'The official root storefront must explicitly identify itself as Production.');
@@ -90,5 +92,27 @@ assert.doesNotMatch(seed, /section\.value->>'key'\s*<>\s*'favorites'/,
   'Favorites must receive the same protection as every other active editorial section.');
 assert.doesNotMatch(seed, /UPDATE public\.(orders|web_orders|products)|online_payments_enabled|wompi|telegram/i,
   'The homepage seed must not touch sales, stock, payments, or notifications.');
+
+assert.match(homepageAdmin, /hnlbbtnfmbnbkcgegufa/,
+  'The private homepage editor must identify the actual Production Supabase project.');
+assert.match(homepageAdmin, /editor se conecta únicamente al proyecto de Producción/,
+  'The editor isolation notice must describe its real Production target.');
+assert.doesNotMatch(homepageAdmin, /xfrxvpzmderenmudegqt/,
+  'The Production homepage editor must not advertise the Sandbox project.');
+
+assert.match(modeladoraMigration, /category_id' = '40'/,
+  'The collection refinement must target only the real CINTURILLA category id.');
+assert.match(modeladoraMigration, /c\.id = 40 AND c\.name = 'CINTURILLA'/,
+  'The collection refinement must verify the actual Production category before changing its label.');
+assert.match(modeladoraMigration, /display_name' = 'Cinturillas'/,
+  'The refinement must only update the exact original seeded display name.');
+assert.match(modeladoraMigration, /sirevya-collection-bodys\.webp/,
+  'The refinement must require the exact approved editorial artwork before changing the label.');
+assert.match(modeladoraMigration, /'Modeladoras'/,
+  'The third collection label must describe the modeladora artwork.');
+assert.match(modeladoraMigration, /HOMEPAGE_MODELADORAS_LABEL_SKIPPED_ADMIN_CUSTOMIZATION/,
+  'An administrator-customized collection must be preserved.');
+assert.doesNotMatch(modeladoraMigration, /UPDATE public\.(products|categories|orders|web_orders)|online_payments_enabled|wompi|telegram/i,
+  'The collection refinement must not alter products, stock, category records, orders, payments, or notifications.');
 
 console.log('PASS: full Manus editorial homepage, tall mobile hero, 1+2 collections, two-column product cards, real Production catalog references, active-section protection, and payment/order isolation.');
