@@ -46,14 +46,14 @@ assert.ok(homepageAdmin.includes('_storefront-homepage-admin.js?v=20261210-homep
 const bannerRenderer = renderer.slice(renderer.indexOf('function renderBannerArea()'), renderer.indexOf('function renderFeaturedCategories()'));
 assert.match(bannerRenderer, /mediaSignature/);
 assert.match(bannerRenderer, /copySignature/);
-assert.match(bannerRenderer, /patchBannerCopy\\(slide, banner\\)/);
-assert.doesNotMatch(bannerRenderer, /activeSlideIndex\\s*=\\s*0/,
+assert.match(bannerRenderer, /patchBannerCopy\(slide, banner\)/);
+assert.doesNotMatch(bannerRenderer, /activeSlideIndex\s*=\s*0/,
   'Changing hero copy must preserve the selected slide and its loaded media.');
-assert.match(renderer, /function patchBannerCopy\\(slide, banner\\)/);
+assert.match(renderer, /function patchBannerCopy\(slide, banner\)/);
 const autoplayHandler = renderer.slice(renderer.indexOf('function syncAutoplay()'), renderer.indexOf('function scrollToElementWithStickyOffset('));
-assert.match(autoplayHandler, /isConnectedEditorPreview\\(\\)/,
+assert.match(autoplayHandler, /isConnectedEditorPreview\(\)/,
   'The connected editing iframe must stay still until the editor previews another slide manually.');
-assert.match(renderer, /function isConnectedEditorPreview\\(\\)/);
+assert.match(renderer, /function isConnectedEditorPreview\(\)/);
 
 assert.match(renderer, /productStockTotal\(product\)/,
   'Commercial homepage cards must filter products without available stock.');
