@@ -14,6 +14,9 @@ on:
       - 'tests/seo_prerender_regression.mjs'
       - 'tests/storefront_no_product_favorites_regression.mjs'
       - 'admin.html'
+      - 'admin/_assets/_storefront-homepage-admin.css'
+      - 'admin/_assets/_storefront-homepage-admin.js'
+      - 'admin-homepage.html'
       - 'admin-dashboard-overview.js'
       - 'admin-dashboard-overview.css'
       - 'tests/admin-dashboard-overview.test.cjs'
@@ -27,6 +30,10 @@ on:
   push:
     branches: [main]
     paths:
+      - 'admin.html'
+      - 'admin-homepage.html'
+      - 'admin/_assets/_storefront-homepage-admin.css'
+      - 'admin/_assets/_storefront-homepage-admin.js'
       - 'index.html'
       - 'sandbox/index.html'
       - 'sandbox/**'
