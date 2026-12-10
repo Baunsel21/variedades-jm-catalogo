@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'supabase/migrations/20261210180000_public_catalog_readonly_seo_rpc.sql'
+      - 'tests/public_catalog_readonly_rpc_regression.mjs'
       - 'tests/storefront_homepage_discounts_regression.mjs'
       - 'supabase/migrations/20261210190000_homepage_discounts_block.sql'
       - 'tests/production_editorial_homepage_regression.mjs'
@@ -86,6 +88,8 @@ jobs:
           node-version: '22'
       - name: Verify Pages deployment is manual and main-only
         run: node tests/seo_pages_deploy_workflow_regression.mjs
+      - name: Verify the public SEO catalog RPC is read-only
+        run: node tests/public_catalog_readonly_rpc_regression.mjs
       - name: Verify official product cards have no favorites controls
         run: node tests/storefront_no_product_favorites_regression.mjs
       - name: Run the Production editorial homepage regression
