@@ -466,18 +466,55 @@ function bannerCopyMarkup(banner) {
     const dots = [...slider.querySelectorAll('[data-slide-index]')];
     if (!slides.length) return;
     activeSlideIndex = ((activeSlideIndex % slides.length) + slides.length) % slides.length;
-    activeBannerId = String(homepageConfig?.banners?.[activeSlideIndex]?.id ?? slides[activeSlideIndex]?.dataset?.homeBannerId ?? '');
-    slides.forEach((slide, index) => {
-      const active = index === activeSlideIndex;
-      slide.hidden = !active;
+    const nextSlide = slides[activeSlideIndex];
+    const previousSlide = slides.find((slide) => slide !== nextSlide && slide.classList.contains('is-active') && !slide.hidden) || null;
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+    const canCrossfade = !!(previousSlide && nextSlide && typeof previousSlide.animate === 'function' && typeof nextSlide.animate === 'function' && !reducedMotion);
+    const token = (slider.__sirevyaTransitionToken || 0) + 1;
+    slider.__sirevyaTransitionToken = token;
+    const clearAnimation = (slide) => {
+      if (!slide) return;
+      const animation = slide.__sirevyaSlideAnimation;
+      if (animation && typeof animation.cancel === 'function') { animation.onfinish = null; try { animation.cancel(); } catch {} }
+      slide.__sirevyaSlideAnimation = null;
+      slide.style.removeProperty('opacity');
+      slide.style.removeProperty('transform');
+      slide.style.removeProperty('pointer-events');
+    };
+    const oldOutgoing = slider.__sirevyaOutgoingSlide;
+    if (oldOutgoing && oldOutgoing !== previousSlide && oldOutgoing !== nextSlide) { clearAnimation(oldOutgoing); oldOutgoing.hidden = true; }
+    if (canCrossfade) { clearAnimation(previousSlide); clearAnimation(nextSlide); }
+    activeBannerId = String(homepageConfig?.banners?.[activeSlideIndex]?.id ?? nextSlide?.dataset?.homeBannerId ?? '');
+    slides.forEach((slide) => {
+      const active = slide === nextSlide;
+      const outgoing = canCrossfade && slide === previousSlide;
+      slide.hidden = !active && !outgoing;
       slide.classList.toggle('is-active', active);
       slide.setAttribute('aria-hidden', String(!active));
+      if (!outgoing) slide.style.removeProperty('pointer-events');
     });
-    dots.forEach((dot, index) => {
-      const active = index === activeSlideIndex;
-      dot.classList.toggle('is-active', active);
-      dot.setAttribute('aria-pressed', String(active));
-    });
+    if (canCrossfade) {
+      previousSlide.style.pointerEvents = 'none';
+      slider.__sirevyaOutgoingSlide = previousSlide;
+      const duration = 1900;
+      const easing = 'cubic-bezier(.22,.61,.36,1)';
+      const outgoing = previousSlide.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(1.001)'}],{duration,easing,fill:'both'});
+      const incoming = nextSlide.animate([{opacity:0,transform:'scale(1.002)'},{opacity:1,transform:'scale(1)'}],{duration,easing,fill:'both'});
+      previousSlide.__sirevyaSlideAnimation = outgoing;
+      nextSlide.__sirevyaSlideAnimation = incoming;
+      const finish = () => {
+        if (slider.__sirevyaTransitionToken !== token) return;
+        previousSlide.hidden = true;
+        clearAnimation(previousSlide); clearAnimation(nextSlide);
+        slider.__sirevyaOutgoingSlide = null;
+      };
+      outgoing.onfinish = finish; incoming.onfinish = finish;
+    } else {
+      slides.forEach(clearAnimation);
+      slider.__sirevyaOutgoingSlide = null;
+      slides.forEach((slide) => { slide.hidden = slide !== nextSlide; });
+    }
+    dots.forEach((dot,index)=>{const active=index===activeSlideIndex;dot.classList.toggle('is-active',active);dot.setAttribute('aria-pressed',String(active));});
     applyBannerPresentation();
     syncVideoPlayback();
   }

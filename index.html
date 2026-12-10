@@ -1841,7 +1841,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
       <button class="filterClear" type="button" onclick="clearCatalogFilters()">Limpiar filtros</button>
     </div>
 </div>
-<section id="cartBar" class="cartBar" aria-hidden="true" onclick="if(event.target===this)hideCart()"><div class="cartPanel" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle"><div class="cartDrawerBody"><div class="cartHead"><div><div id="cartDrawerTitle" class="cartTitle">Tu carrito</div><div id="cartSummary" class="cartSummary">0 productos</div></div><button class="cartClose" type="button" onclick="hideCart()" aria-label="Cerrar carrito">×</button></div><div class="cartShippingBox" aria-live="polite"><div id="cartShippingMessage" class="cartShippingMessage">Consultando la tarifa vigente de envío…</div><div class="cartShippingTrack" style="display:none" hidden aria-hidden="true" role="progressbar" aria-label="Progreso para envío gratis fuera de Cali" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="cartShippingFill" class="cartShippingFill"></div><span id="cartShippingTruck" class="cartShippingTruck" aria-hidden="true">🚚</span></div><div class="cartShippingFoot"><span>La tarifa se confirma al seleccionar una ciudad</span><span id="cartShippingPercent">—</span></div><div class="cartShippingLocalNote" hidden>🚚 Envío gratis a Cali también</div></div><div id="cartItems" class="cartItems"></div><div class="cartFooter"><div class="cartFooterTotal"><span>Total estimado</span><strong id="cartDrawerTotal">$0</strong></div><div id="cartDiscountLine" class="cartDiscountSummary" hidden></div><p class="cartFooterNote">El envío se confirma según tu ciudad en el siguiente paso.</p><button id="cartSend" class="cartSend" type="button" onclick="sendCart()">Pagar pedido</button></div></div></div></section>
+<section id="cartBar" class="cartBar" aria-hidden="true" onclick="if(event.target===this)hideCart()"><div class="cartPanel" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle"><div class="cartDrawerBody"><div class="cartHead"><div><div id="cartDrawerTitle" class="cartTitle">Tu carrito</div><div id="cartSummary" class="cartSummary">0 productos</div></div><button class="cartDrawerBrand" type="button" onclick="returnToCatalogHome(event)" aria-label="Sirevya, volver al inicio"><strong>Sirevya</strong><small>Tu estilo, nuestra pasión</small></button><button class="cartClose" type="button" onclick="hideCart()" aria-label="Cerrar carrito">×</button></div><div class="cartShippingBox" aria-live="polite"><div id="cartShippingMessage" class="cartShippingMessage">Consultando la tarifa vigente de envío…</div><div class="cartShippingTrack" style="display:none" hidden aria-hidden="true" role="progressbar" aria-label="Progreso para envío gratis fuera de Cali" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="cartShippingFill" class="cartShippingFill"></div><span id="cartShippingTruck" class="cartShippingTruck" aria-hidden="true">🚚</span></div><div class="cartShippingFoot"><span>La tarifa se confirma al seleccionar una ciudad</span><span id="cartShippingPercent">—</span></div><div class="cartShippingLocalNote" hidden>🚚 Envío gratis a Cali también</div></div><div id="cartItems" class="cartItems"></div><div class="cartFooter"><div class="cartFooterTotal"><span>Total estimado</span><strong id="cartDrawerTotal">$0</strong></div><div id="cartDiscountLine" class="cartDiscountSummary" hidden></div><p class="cartFooterNote">El envío se confirma según tu ciudad en el siguiente paso.</p><button id="cartSend" class="cartSend" type="button" onclick="sendCart()">Pagar pedido</button></div></div></div></section>
 <div id="storefrontComboCatalogStatus" class="storefrontComboCatalogStatus" role="status" aria-live="polite" hidden></div>
 <section id="storefrontComboCatalogSection" class="storefrontComboCatalogSection" hidden aria-labelledby="storefrontComboCatalogTitle">
   <div id="storefrontComboCatalogIntro" class="storefrontComboCatalogIntro">
@@ -1877,7 +1877,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 </div>
 <div id="checkoutModal" class="checkoutModal" onclick="closeCheckout(event)">
   <div class="checkoutBox">
-    <div class="checkoutHead"><div class="checkoutTitle">📦 Finalizar pedido</div><button class="checkoutClose" type="button" onclick="closeCheckout()">×</button></div>
+    <div class="checkoutHead"><div class="checkoutTitle">📦 Finalizar pedido</div><button class="checkoutBrand" type="button" onclick="returnToCatalogHome(event)" aria-label="Sirevya, volver al inicio"><strong>Sirevya</strong><small>Tu estilo, nuestra pasión</small></button><button class="checkoutClose" type="button" onclick="closeCheckout()">×</button></div>
     <p id="checkoutPaymentNote" class="checkoutNote">La tarifa se confirma al verificar la configuración vigente y seleccionar tu ciudad. Los pagos en línea se procesan de forma segura con Wompi. Puedes elegir PSE, tarjeta, Nequi o Bancolombia.</p>
     
     <div id="checkoutValidationSummary" class="checkoutValidationSummary" role="alert" aria-live="assertive" hidden></div>
@@ -3490,7 +3490,7 @@ function animateProductDetailImageEntrance(image,productId,src){
    const reduceMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
    if(reduceMotion||typeof image.animate!=='function')return;
    try{
-    const animation=image.animate([{opacity:.12,transform:'scale(.997)'},{opacity:1,transform:'scale(1)'}],{duration:900,easing:'cubic-bezier(.22,.61,.36,1)'});
+    const animation=image.animate([{opacity:.97,transform:'scale(1.001)'},{opacity:1,transform:'scale(1)'}],{duration:1700,easing:'cubic-bezier(.22,.61,.36,1)'});
     if(animation&&typeof animation.cancel==='function'){
      image.__productDetailEntranceAnimation=animation;
      animation.onfinish=()=>{if(image.__productDetailEntranceAnimation===animation)image.__productDetailEntranceAnimation=null};
@@ -3548,6 +3548,9 @@ function openProductDetail(id,event,options={}){
 }
 function returnToCatalogHome(event){
  if(event){event.preventDefault();event.stopPropagation()}
+ if($('checkoutModal')?.classList.contains('open'))closeCheckout();
+ if(cartOpen||$('cartBar')?.classList.contains('cartOpen'))hideCart(false);
+ if($('galleryModal')?.classList.contains('open'))closeGallery();
  const detailWasOpen=$('productDetailModal')?.classList.contains('open');
  if(detailWasOpen)closeProductDetail(null,{skipHistory:true});
  else closeProductDetail();
@@ -4072,7 +4075,7 @@ function renderDetailGallery(p,activeUrl){
 function animateGalleryImage(image){
  try{
   if(!image||typeof image.animate!=='function'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  image.animate([{opacity:.84},{opacity:1}],{duration:130,easing:'ease-out'});
+  image.animate([{opacity:.97,transform:'scale(1.001)'},{opacity:1,transform:'scale(1)'}],{duration:1450,easing:'cubic-bezier(.22,.61,.36,1)'});
  }catch{}
 }
 function selectDetailImage(url,event){
@@ -4667,9 +4670,9 @@ function animateProductDetailPanel(modal){
  if(previous&&typeof previous.cancel==='function')try{previous.cancel()}catch{}
  try{
   const animation=box.animate([
-   {opacity:.985,transform:'translateY(3px) scale(.999)'},
+   {opacity:.995,transform:'translateY(2px) scale(.999)'},
    {opacity:1,transform:'translateY(0) scale(1)'}
-  ],{duration:1250,easing:'cubic-bezier(.22,.61,.36,1)'});
+  ],{duration:1700,easing:'cubic-bezier(.22,.61,.36,1)'});
   if(animation&&typeof animation.cancel==='function'){
    box.__sirevyaDetailEntryAnimation=animation;
    animation.onfinish=()=>{if(box.__sirevyaDetailEntryAnimation===animation)box.__sirevyaDetailEntryAnimation=null};
@@ -7222,4 +7225,16 @@ function runTickerPhysicalDiagnostic(){
 }
 runTickerPhysicalDiagnostic();
 </script>
+<style id="sirevya-navigation-overlays">
+.cartHead,.checkoutHead{position:relative}
+.cartDrawerBrand,.checkoutBrand{position:absolute;left:50%;top:50%;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;max-width:104px;padding:2px 5px;transform:translate(-50%,-50%);border:0;background:transparent;color:#302b27;cursor:pointer;line-height:1}
+.cartDrawerBrand strong,.checkoutBrand strong{font:500 25px/.98 Georgia,'Times New Roman',serif;letter-spacing:-.04em}
+.cartDrawerBrand small,.checkoutBrand small{font:500 7px/1.3 Inter,system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#756c62;white-space:nowrap}
+.cartDrawerBrand:hover,.checkoutBrand:hover{opacity:.72}
+.galleryNav{display:grid!important;width:34px!important;height:48px!important;place-items:center!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:rgba(255,255,255,.94)!important;font-size:40px!important;font-weight:300!important;line-height:1!important;text-shadow:0 1px 8px rgba(0,0,0,.42)!important;opacity:.76;transition:opacity .7s ease,transform .7s ease!important}
+.galleryPrev{left:14px!important}.galleryNext{right:14px!important}
+.galleryNav:hover{background:transparent!important;opacity:1;transform:translateY(-50%) scale(1.06)!important}
+.galleryNav:focus-visible{outline:2px solid rgba(255,255,255,.8)!important;outline-offset:2px}
+@media(max-width:700px){.galleryNav{width:28px!important;height:42px!important;font-size:34px!important}.galleryPrev{left:8px!important}.galleryNext{right:8px!important}}
+</style>
 </body></html>

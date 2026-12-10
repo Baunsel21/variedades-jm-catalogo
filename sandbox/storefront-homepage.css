@@ -895,3 +895,10 @@ body.sirevya-category-view #storefrontHomepage,body.sirevya-category-view #homep
     transition: none;
   }
 }
+
+@media(min-width:761px){#homepageBannerRegion .homepage-slider{height:clamp(330px,33vw,450px);min-height:0!important;max-height:450px;aspect-ratio:auto;border-radius:18px}#homepageBannerRegion .homepage-slide{min-height:0}}
+.homepage-slider-controls{position:absolute;inset:50% 0 auto;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:0;width:100%;padding:0 clamp(10px,1.7vw,22px);box-sizing:border-box;transform:translateY(-50%);border:0;border-radius:0;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;pointer-events:none}
+.homepage-slider-arrow{display:grid;width:34px;height:46px;min-width:0;place-items:center;padding:0;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:rgba(255,255,255,.93);font-size:38px;font-weight:400;line-height:1;text-shadow:0 1px 8px rgba(35,15,24,.36);opacity:.72;pointer-events:auto;transition:opacity .7s ease,transform .7s ease,color .7s ease}
+.homepage-slider-arrow:hover{background:transparent!important;color:#fff;opacity:1;transform:scale(1.06)}
+.homepage-slider-arrow:focus-visible{outline:2px solid rgba(255,255,255,.8);outline-offset:2px;border-radius:3px!important}
+@media(max-width:760px){#homepageBannerRegion .homepage-slider{height:auto;min-height:clamp(510px,145vw,660px);max-height:none;aspect-ratio:var(--home-mobile-ratio,4 / 5);border-radius:0}.homepage-slider-controls{padding:0 8px}.homepage-slider-arrow{width:28px;height:40px;font-size:32px}}
