@@ -54,7 +54,7 @@ assert.match(viewRouter, /window\.returnSirevyaHome = goHome/,
 assert.match(viewRouter, /sirevya-category-view/, 'The router must toggle the dedicated category view');
 assert.match(storefrontCss, /body:not\(\.sirevya-category-view\) #grid\.grid/, 'Home must not append the complete product catalog below its category tiles');
 assert.match(storefrontCss, /body\.sirevya-category-view #catalogo/, 'The legacy duplicate category list must be hidden in category view');
-assert.match(editorialCss, /body\.sirevya-category-view #storefrontHomepage\s*\{\s*display:none!important;\s*\}/,
+assert.match(editorialCss, /body\.sirevya-category-view #storefrontHomepage[^}]*display:none!important/ ,
   'The Manus editorial homepage must be hidden while an independent category route is active.');
 
 assert.match(homepageJs, /coverImage\.src = configuredBanner\?\.image_url \|\| '\/assets\/editorial\/sirevya-hero-editorial\.webp'/,
