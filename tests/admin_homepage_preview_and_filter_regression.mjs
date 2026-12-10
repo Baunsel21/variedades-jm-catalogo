@@ -77,13 +77,15 @@ assert.doesNotMatch(priceRefresh, /currentCard\.replaceWith/);
 assert.match(editor, /signature === lastConnectedPreviewSignature/);
 assert.match(editor, /previewFrame\.onload = \(\) => \{ lastConnectedPreviewSignature = '';/);
 
-assert.match(sandboxAdminHtml, /_storefront-homepage-admin\.js\?v=20261210-preview-stable3/);
+assert.match(sandboxAdminHtml, /_storefront-homepage-admin\.js\?v=20261210-preview-stable4/);
 const sandboxInputHandler = sliceBetween(sandboxEditor, 'function handleEditorInput(event)', 'function handleEditorClick(event)');
 assert.doesNotMatch(sandboxInputHandler, /renderEditors\(\)/,
   'Sandbox selectors must not rebuild the full editor either.');
 assert.match(sandboxInputHandler, /refreshDependentBannerCard\(input\)/);
 assert.match(sandboxEditor, /signature === lastConnectedPreviewSignature/);
 assert.match(sandboxEditor, /const previewUrl = '\/sandbox\/\?editor-preview=1'/);
+assert.match(sandboxEditor, /function productIdOptions\(value\)/);
+assert.match(sandboxEditor, /makeSelect\('Producto de destino', row\.link_product_id, productIdOptions\(row\.link_product_id\)/);
 assert.match(sandboxEditor, /previewFrame\.getAttribute\('src'\) !== previewUrl/);
 
 console.log('admin_homepage_preview_and_filter_regression: PASS (stable preview, committed field updates, eager iframe, compact mobile filter)');
