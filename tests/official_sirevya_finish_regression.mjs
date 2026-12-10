@@ -314,12 +314,12 @@ const editorialAssets = [
 assert.ok(editorialAssets.every(asset => asset.length > 10000),
   'The official editorial hero and three independent collection images must be versioned.');
 assert.match(homepageJs, /CATEGORY_DEFINITIONS/);
-assert.match(homepageJs, /sirevya-collection-corsets\\.webp/);
-assert.match(homepageJs, /sirevya-collection-lingerie\\.webp/);
-assert.match(homepageJs, /sirevya-collection-bodys\\.webp/);
-assert.match(homepageJs, /findCatalogCategory\\(products, definition\\)/,
+assert.ok(homepageJs.includes('sirevya-collection-corsets.webp'));
+assert.ok(homepageJs.includes('sirevya-collection-lingerie.webp'));
+assert.ok(homepageJs.includes('sirevya-collection-bodys.webp'));
+assert.ok(homepageJs.includes('findCatalogCategory(products, definition)'), 'Collection links must resolve against real catalog categories.');
   'Collection tiles must link to categories that really exist in the public catalog.');
-assert.match(homepageJs, /window\\.selectCategory\\(entry\\.categoryName\\)/,
+assert.ok(homepageJs.includes('window.selectCategory(entry.categoryName)'), 'Collection clicks must use the existing category selector.');
   'Selecting a collection must use the existing catalog category handler.');
 assert.ok(storefrontCss.includes('grid-column: 1 / -1'), 'The first collection card must span both columns.');
 assert.ok(storefrontCss.includes('aspect-ratio: .74 / 1'), 'The official mobile hero must retain the approved tall portrait ratio.');
