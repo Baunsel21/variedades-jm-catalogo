@@ -205,6 +205,9 @@
         return navigateCategory(category);
       };
     }
+    // Public entry point for homepage tiles and banners. This avoids the legacy
+    // selector's automatic scroll-to-grid behavior and keeps a stable category URL.
+    window.navigateSirevyaCategory = navigateCategory;
 
     if (typeof window.showAllCatalog === 'function') {
       window.showAllCatalog = navigateCatalog;
