@@ -29,6 +29,10 @@ on:
       - 'tests/seo_prerender_regression.mjs'
       - 'tests/storefront_no_product_favorites_regression.mjs'
       - 'admin.html'
+      - 'admin-sirevya-official-finish.css'
+      - 'sirevya-official-finish.css'
+      - 'sirevya-category-view-router.js'
+      - 'tests/official_sirevya_finish_regression.mjs'
       - 'admin/_assets/_storefront-homepage-admin.css'
       - 'admin/_assets/_storefront-homepage-admin.js'
       - 'admin-homepage.html'
@@ -46,6 +50,10 @@ on:
     branches: [main]
     paths:
       - 'admin.html'
+      - 'admin-sirevya-official-finish.css'
+      - 'sirevya-official-finish.css'
+      - 'sirevya-category-view-router.js'
+      - 'tests/official_sirevya_finish_regression.mjs'
       - 'admin-homepage.html'
       - 'admin/_assets/_storefront-homepage-admin.css'
       - 'admin/_assets/_storefront-homepage-admin.js'
