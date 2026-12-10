@@ -329,8 +329,15 @@ assert.deepEqual(Object.keys(multiBannerPayload.presentation).sort(), [
 assert.equal(multiBannerPayload.presentation['11111111-1111-4111-8111-111111111111'].mobile.object_position, '0% 100%');
 assert.equal(multiBannerPayload.presentation['22222222-2222-4222-8222-222222222222'].mobile.aspect_ratio, 'square');
 
-assert.match(extractFunction(runtime, 'renderEditors'), /else sendConnectedPreview\(\);/,
-  're-rendering editor controls should refresh the connected iframe before saving');
+assert.match(extractFunction(runtime, 'renderEditors'), /else scheduleConnectedPreview\(\);/,
+  're-rendering editor controls should schedule one stable connected preview update');
+assert.match(extractFunction(runtime, 'markDirty'), /scheduleConnectedPreview\(\)/,
+  'individual edits should refresh the connected preview without rebuilding it for every intermediate event');
+assert.match(runtime, /const PREVIEW_UPDATE_DELAY_MS = 180/);
+assert.match(runtime, /function scheduleConnectedPreview\(\)/);
+assert.match(runtime, /if \(previewSendTimer\) window\.clearTimeout\(previewSendTimer\)/,
+  'rapid changes must coalesce into one preview update');
+assert.match(runtime, /previewSendTimer = window\.setTimeout\(\(\) => \{[\s\S]*?sendConnectedPreview\(\);[\s\S]*?\}, PREVIEW_UPDATE_DELAY_MS\)/);
 assert.match(runtime, /verified = await state\.client\.rpc\('admin_get_homepage_config'\)/,
   'post-save readback must remain in place');
 assert.match(runtime, /blob\.type !== 'image\/webp'/,
