@@ -632,7 +632,18 @@
       { value: 'product', label: 'Producto (UUID manual)' }, { value: 'category', label: 'Categoría' },
       { value: 'section', label: 'Bloque comercial' }, { value: 'url', label: 'URL HTTPS' }
     ], { collection: 'banners', index, field: 'link_type' }));
-    if (row.link_type === 'product') fields.append(makeField('UUID de producto', row.link_product_id, { collection: 'banners', index, field: 'link_product_id', maxLength: 36, placeholder: 'UUID de un producto existente' }));
+    if (row.link_type === 'product') {
+      if (state.localProducts.length) {
+        fields.append(makeSelect('Producto de destino', row.link_product_id, productIdOptions(row.link_product_id), { collection: 'banners', index, field: 'link_product_id', full: true }));
+        fields.append(create('small', 'group-help', 'El botón de la portada abrirá directamente la ficha del producto seleccionado.'));
+      } else {
+        fields.append(makeField('UUID de producto', row.link_product_id, {
+          collection: 'banners', index, field: 'link_product_id', maxLength: 36,
+          placeholder: 'UUID de un producto existente',
+          help: 'El catálogo no está disponible ahora. Puedes pegar el UUID válido y se verificará al guardar.'
+        }));
+      }
+    }
     if (row.link_type === 'category') {
       if (state.catalogCategories.some(category => category.category_id)) {
         fields.append(makeSelect('Categoría de destino', row.link_category_id, categoryIdOptions(row.link_category_id), { collection: 'banners', index, field: 'link_category_id' }));
@@ -679,6 +690,25 @@
     return root;
   }
 
+  function productIdOptions(value) {
+    const selected = String(value ?? '');
+    const options = [{ value: '', label: 'Selecciona un producto…' }];
+    const seen = new Set();
+    for (const product of state.localProducts) {
+      const id = String(product?.id ?? '');
+      if (!UUID_RE.test(id) || seen.has(id)) continue;
+      seen.add(id);
+      const name = String(product.name || 'Producto sin nombre').trim().slice(0, 120);
+      const code = String(product.code || '').trim().slice(0, 40);
+      const category = String(product.category || '').trim().slice(0, 50);
+      const details = [code, category].filter(Boolean).join(' · ');
+      options.push({ value: id, label: details ? `${name} · ${details}` : name });
+    }
+    if (selected && !seen.has(selected)) {
+      options.push({ value: selected, label: `Producto conservado; no aparece en el catálogo cargado · ${selected}` });
+    }
+    return options;
+  }
   function categoryIdOptions(value) {
     const selected = String(value ?? '');
     const options = [{ value: '', label: 'Selecciona una categoría…' }];
@@ -873,7 +903,7 @@
       : state.catalogCategories.length
         ? `Reordena y activa los mosaicos. Las opciones combinan nombres y orden públicos con IDs devueltos por la RPC administrativa; los IDs existentes que no aparezcan se conservan seleccionados.${categoryWarning}`
         : `Reordena y activa los mosaicos. No hay nombres de categoría disponibles desde las RPC; puedes agregar una por ID numérico, que la RPC administrativa validará sin consultar tablas desde el navegador.${categoryWarning}`;
-    const mosaicHelp = ' La primera categoría visible y destacada ocupa todo el ancho; las siguientes se colocan de dos en dos. Para la composición editorial, ordena Corsets, Lencería y Bodys. Cada una conserva su propia fotografía, nombre y categoría de destino, aunque no tenga productos. Solo se incluyen categorías existentes; esta pantalla no crea inventario.';
+    const mosaicHelp = ' La primera categoría visible y destacada ocupa todo el ancho; las siguientes se colocan de dos en dos. Para la composición editorial, ordena Corsets, Lencería y Bodys. Cada mosaico abre su propia vista de catálogo con URL independiente; Atrás/Volver al inicio devuelve a la portada. Cada una conserva su fotografía, nombre y categoría de destino, aunque no tenga productos. Solo se incluyen categorías existentes; esta pantalla no crea inventario.';
     content.append(renderGroup('Nuestras Colecciones', categoryHelp + mosaicHelp, categoryRows, categoryCard, state.catalogCategories.length ? '＋ Agregar categoría existente' : '＋ Agregar categoría por ID manual', 'add-category', state.catalogCategories));
 
     const visible = state.data.sections.filter(row => VISIBLE_SECTION_KEYS.includes(row.key)).sort((a, b) => a.sort_order - b.sort_order);
@@ -1567,6 +1597,11 @@
     if (action === 'move-down') return moveRow(collection, index, 1);
     if (action === 'remove-row') {
       if (!['banners', 'categories'].includes(collection) || !state.data[collection]?.[index]) return;
+      const target = state.data[collection][index];
+      const kind = collection === 'banners' ? 'banner' : 'colección';
+      const label = String(collection === 'banners' ? target.title : target.display_name || target.category_name || '').trim();
+      const description = label ? `“${label}”` : `esta ${kind}`;
+      if (!window.confirm(`¿Quitar ${description} de la portada? El cambio solo se aplicará cuando pulses Guardar.`)) return;
       const removed = state.data[collection].splice(index, 1)[0];
       if (collection === 'banners' && state.data.presentation) delete state.data.presentation[removed.id];
       state.data[collection].forEach((row, order) => { row.sort_order = order; });
