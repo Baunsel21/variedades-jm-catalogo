@@ -406,6 +406,14 @@ assert.match(homepageMigration, /PRODUCTION_HOMEPAGE_PREFLIGHT_ADMIN_PRODUCT_IMA
 
 assert.match(homepageJs, /sirevya-home-cover-video/,
   'Configured MP4/WebM hero banners must render as muted inline video with a poster fallback.');
+assert.match(homepageAdminJs, /makeVideoUpload\(index, 'video_url'/,
+  'The Production homepage editor must upload MP4/WebM videos directly to authenticated Storage.');
+assert.match(homepageAdminJs, /MAX_VIDEO_BYTES = 100 \* 1024 \* 1024/,
+  'Hero video uploads must enforce a 100 MB client-side limit.');
+assert.match(homepageAdminJs, /\['promotions', 'discounts'\]\.includes\(row\.key\)/,
+  'Both Promotions and Discounts must expose editable crossed-out previous prices.');
+assert.match(homepageJs, /\['promotions', 'discounts'\]\.includes\(section\?\.key\)/,
+  'The storefront must render the crossed-out previous price in either promotional block.');
 assert.match(homepageJs, /mobile_image_url/,
   'Configured hero banners must support a separate mobile image.');
 assert.match(homepageJs, /presentation\.desktop/);
