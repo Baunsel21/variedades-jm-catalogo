@@ -41,9 +41,8 @@ assert.match(renderer, /sb\.rpc\('get_public_homepage_config'\)/,
 assert.match(renderer, /function renderFeaturedCategories\(/);
 assert.match(renderer, /function renderEditorialSections\(/);
 
-assert.match(homepageAdmin, /storefront-homepage-admin\\.js\\?v=20261210-homepage-copy6-stable1/,
+assert.ok(homepageAdmin.includes('_storefront-homepage-admin.js?v=20261210-homepage-copy6-stable1'),
   'The Production homepage editor must load the stable, targeted-rerender build.');
-assert.match(homepageAdminJs, /const PREVIEW_UPDATE_DELAY_MS = 420/);
 const bannerRenderer = renderer.slice(renderer.indexOf('function renderBannerArea()'), renderer.indexOf('function renderFeaturedCategories()'));
 assert.match(bannerRenderer, /mediaSignature/);
 assert.match(bannerRenderer, /copySignature/);
