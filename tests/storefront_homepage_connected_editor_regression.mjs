@@ -346,21 +346,21 @@ assert.match(extractFunction(runtime, 'renderEditors'), /else scheduleConnectedP
 assert.match(extractFunction(runtime, 'markDirty'), /scheduleConnectedPreview\(\)/,
   'individual edits should refresh the connected preview without rebuilding it for every intermediate event');
 assert.match(runtime, /const PREVIEW_UPDATE_DELAY_MS = 420/);
-assert.doesNotMatch(extractFunction(runtime, 'handleEditorInput'), /renderEditors\\(\\)/,
+assert.doesNotMatch(extractFunction(runtime, 'handleEditorInput'), /renderEditors\(\)/,
   'A select or checkbox change must not replace the entire Sandbox editor.');
-assert.match(extractFunction(runtime, 'handleEditorInput'), /refreshEditorCardForDependentField\\(input, collection, index\\)/);
+assert.match(extractFunction(runtime, 'handleEditorInput'), /refreshEditorCardForDependentField\(input, collection, index\)/);
 assert.match(runtime, /lastConnectedPreviewSignature/);
 assert.match(runtime, /signature === lastConnectedPreviewSignature/);
-assert.match(extractFunction(productionRuntime, 'handleEditorInput'), /refreshEditorCardForDependentField\\(input, collection, index\\)/);
-assert.doesNotMatch(extractFunction(productionRuntime, 'handleEditorInput'), /renderEditors\\(\\)/,
+assert.match(extractFunction(productionRuntime, 'handleEditorInput'), /refreshEditorCardForDependentField\(input, collection, index\)/);
+assert.doesNotMatch(extractFunction(productionRuntime, 'handleEditorInput'), /renderEditors\(\)/,
   'Production and Sandbox editors must both avoid full-form redraws on every select or checkbox.');
-assert.match(productionHtml, /storefront-homepage-admin\\.js\\?v=20261210-homepage-copy6-stable1/);
+assert.match(productionHtml, /storefront-homepage-admin\.js\?v=20261210-homepage-copy6-stable1/);
 assert.match(productionRuntime, /const PREVIEW_UPDATE_DELAY_MS = 420/);
-assert.match(productionRenderer, /function patchBannerCopy\\(slide, banner\\)/);
-assert.match(productionRenderer, /function isConnectedEditorPreview\\(\\)/);
+assert.match(productionRenderer, /function patchBannerCopy\(slide, banner\)/);
+assert.match(productionRenderer, /function isConnectedEditorPreview\(\)/);
 assert.match(productionRenderer, /copySignature/);
 assert.match(productionRenderer, /mediaSignature/);
-assert.doesNotMatch(productionRenderer.slice(productionRenderer.indexOf('function handleConnectedDraftMessage(event)'), productionRenderer.indexOf('function renderBannerArea()')), /bannerMediaSignature\\s*=|bannerCopySignature\\s*=|categorySignature\\s*=|sectionSignature\\s*=/,
+assert.doesNotMatch(productionRenderer.slice(productionRenderer.indexOf('function handleConnectedDraftMessage(event)'), productionRenderer.indexOf('function renderBannerArea()')), /bannerMediaSignature\s*=|bannerCopySignature\s*=|categorySignature\s*=|sectionSignature\s*=/,
   'Connected draft messages must preserve signatures and not force a full homepage rebuild.');
 
 assert.match(runtime, /function scheduleConnectedPreview\(\)/);
