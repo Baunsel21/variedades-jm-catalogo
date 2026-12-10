@@ -37,7 +37,8 @@ for (const forbidden of [
   assert.equal(source.includes(forbidden), false, `Los favoritos deben permanecer eliminados del catálogo: ${forbidden}.`);
 }
 assert.doesNotMatch(source, /[♥♡]/, 'No deben aparecer corazones en las tarjetas públicas.');
-assert.match(source, /id="detailShare"/, 'El enlace compartible de producto se conserva.');
+assert.doesNotMatch(source, /id="detailShare"|function shareProduct\(/,
+  'No se reintroduce la acción de compartir producto que fue retirada del diseño.');
 assert.match(source, /function clearCatalogFilters\(\)/, 'La acción general de limpiar filtros se conserva.');
 assert.match(source, /function restoreCatalogPublicFiltersFromUrl\(\)/);
 assert.match(source, /function syncCatalogPublicFilterUrlState\(\)/);
@@ -46,4 +47,4 @@ assert.match(source, /url\.searchParams\.delete\('min_price'\);url\.searchParams
 assert.doesNotMatch(source, /searchParams\.(?:get|set)\('(min_price|max_price)'/,
   'El navegador no restaura ni genera un filtro de rango oculto.');
 
-console.log('catalog_price_filter_regression: OK (rango y favoritos retirados; orden por precio, categorías y compartir producto conservados)');
+console.log('catalog_price_filter_regression: OK (rango y favoritos retirados; orden por precio y categorías conservados; compartir producto retirado)');
