@@ -5,18 +5,19 @@
   const EXPECTED_SUPABASE_URL = `https://${PROJECT_REF}.supabase.co`;
   const STORAGE_BUCKET = 'product-images';
   const LOCAL_STORAGE_KEY = 'sirevya-homepage-preview-v1';
-  const SECTION_KEYS = ['best_sellers', 'promotions', 'favorites', 'special_offers'];
-  const VISIBLE_SECTION_KEYS = ['best_sellers', 'promotions', 'special_offers'];
+  const SECTION_KEYS = ['best_sellers', 'promotions', 'discounts', 'special_offers'];
+  const VISIBLE_SECTION_KEYS = ['best_sellers', 'promotions', 'discounts', 'special_offers'];
   const CATEGORY_OPTIONS_RPC = 'admin_get_homepage_category_options';
   const SECTION_LABELS = Object.freeze({
-    best_sellers: 'Más vendidos',
+    best_sellers: 'Nuestra selección',
     promotions: 'Promociones',
+    discounts: 'Descuentos',
     special_offers: 'Ofertas especiales'
   });
   const SECTION_DEFAULTS = Object.freeze({
-    best_sellers: 'Más vendidos',
+    best_sellers: 'Nuestra selección',
     promotions: 'Promociones',
-    favorites: 'Legacy row',
+    discounts: 'Descuentos',
     special_offers: 'Ofertas especiales'
   });
   const SECTION_OPTIONS = [5000, 7000, 10000];
@@ -225,31 +226,36 @@
     }).sort((a, b) => a.sort_order - b.sort_order || a.category_id.localeCompare(b.category_id));
     categories.forEach((row, index) => { row.sort_order = index; });
 
-    const sectionKeys = ['key', 'title', 'active', 'product_limit', 'show_view_more', 'sort_order', 'layout', 'product_ids'];
+    const sectionKeys = ['key', 'title', 'active', 'product_limit', 'show_view_more', 'sort_order', 'layout', 'product_ids', 'compare_prices'];
+    const legacySectionKeys = sectionKeys.slice(0, -1);
     const byKey = new Map();
     for (const [index, row] of raw.sections.entries()) {
-      exactKeys(row, sectionKeys, `Bloque ${index + 1}`);
-      if (!SECTION_KEYS.includes(row.key) || byKey.has(row.key)) throw new Error('Supabase devolvió bloques desconocidos o repetidos.');
-      if (typeof row.title !== 'string' || typeof row.active !== 'boolean' || typeof row.show_view_more !== 'boolean' || !['rail', 'grid'].includes(row.layout) || !Array.isArray(row.product_ids) || row.product_ids.some(id => typeof id !== 'string' || !UUID_RE.test(id))) throw new Error(`El bloque ${row.key} no cumple el contrato.`);
+      exactKeys(row, Object.hasOwn(row || {}, 'compare_prices') ? sectionKeys : legacySectionKeys, `Bloque ${index + 1}`);
+      const key = row.key === 'favorites' ? 'discounts' : row.key;
+      if (!SECTION_KEYS.includes(key) || byKey.has(key)) throw new Error('Supabase devolvió bloques desconocidos o repetidos.');
+      if (typeof row.title !== 'string' || typeof row.active !== 'boolean' || typeof row.show_view_more !== 'boolean' || !['rail', 'grid'].includes(row.layout) || !Array.isArray(row.product_ids) || row.product_ids.some(id => typeof id !== 'string' || !UUID_RE.test(id))) throw new Error(`El bloque ${key} no cumple el contrato.`);
       const ids = row.product_ids.map(String);
-      if (new Set(ids).size !== ids.length) throw new Error(`El bloque ${row.key} contiene productos repetidos.`);
-      byKey.set(row.key, {
-        key: row.key, title: row.title, active: row.active,
-        product_limit: integer(row.product_limit, 1, 12, `Límite de ${row.key}`),
-        show_view_more: row.show_view_more,
-        sort_order: integer(row.sort_order, 0, 99, `Orden de ${row.key}`),
-        layout: row.layout, product_ids: ids
+      if (new Set(ids).size !== ids.length) throw new Error(`El bloque ${key} contiene productos repetidos.`);
+      const rawComparePrices = row.compare_prices ?? {};
+      if (!rawComparePrices || typeof rawComparePrices !== 'object' || Array.isArray(rawComparePrices)) throw new Error(`Los precios anteriores de ${key} no cumplen el contrato.`);
+      const comparePrices = {};
+      for (const [productId, amount] of Object.entries(rawComparePrices)) {
+        const parsed = Number(amount);
+        if (!UUID_RE.test(productId) || !ids.includes(productId) || !Number.isSafeInteger(parsed) || parsed <= 0 || key !== 'discounts') throw new Error(`El precio anterior de ${key} no corresponde a un producto seleccionado.`);
+        comparePrices[productId] = parsed;
+      }
+      byKey.set(key, {
+        key, title: row.key === 'favorites' ? 'Descuentos' : row.title,
+        active: row.key === 'favorites' ? true : row.active,
+        product_limit: integer(row.product_limit, 1, 12, `Límite de ${key}`),
+        show_view_more: row.key === 'favorites' ? true : row.show_view_more,
+        sort_order: row.key === 'favorites' ? 1 : integer(row.sort_order, 0, 3, `Orden de ${key}`),
+        layout: row.layout, product_ids: ids, compare_prices: comparePrices
       });
     }
-    if (SECTION_KEYS.some(key => !byKey.has(key))) throw new Error('La configuración debe contener los cuatro bloques que exige el contrato legado.');
-    if (byKey.get('favorites')) {
-      const legacy = byKey.get('favorites');
-      legacy.active = false;
-      legacy.show_view_more = false;
-      legacy.sort_order = 99;
-    }
+    if (SECTION_KEYS.some(key => !byKey.has(key))) throw new Error('La configuración debe contener los cuatro bloques comerciales.');
     const sections = SECTION_KEYS.map(key => byKey.get(key)).sort((a, b) => a.sort_order - b.sort_order || SECTION_KEYS.indexOf(a.key) - SECTION_KEYS.indexOf(b.key));
-    sections.filter(row => VISIBLE_SECTION_KEYS.includes(row.key)).forEach((row, index) => { row.sort_order = index; });
+    sections.forEach((row, index) => { row.sort_order = index; });
     const presentation = normalizePresentation(raw.presentation, banners);
     return { version: 1, slide_interval_ms: Number(raw.slide_interval_ms), banners, categories, sections, presentation };
   }
@@ -316,19 +322,37 @@
     if (new Set(categories.map(row => row.category_id)).size !== categories.length) throw new Error('No repitas el ID de una categoría.');
 
     const byKey = new Map(state.data.sections.map(row => [row.key, row]));
-    if (SECTION_KEYS.some(key => !byKey.has(key))) throw new Error('El contrato requiere los cuatro bloques internos de portada.');
+    if (SECTION_KEYS.some(key => !byKey.has(key))) throw new Error('El contrato requiere los cuatro bloques comerciales de portada.');
     const sections = SECTION_KEYS.map((key) => {
       const row = byKey.get(key);
       const title = String(row.title || '').trim();
       const products = Array.isArray(row.product_ids) ? row.product_ids.map(value => String(value).trim()).filter(Boolean) : [];
-      if ((key !== 'favorites' && title.length < 1) || title.length > 80) throw new Error(`${SECTION_LABELS[key] || 'Bloque interno'}: el título debe tener como máximo 80 caracteres y los tres bloques visibles deben tener texto.`);
-      if (products.some(id => !UUID_RE.test(id)) || new Set(products).size !== products.length) throw new Error(`${SECTION_LABELS[key] || 'Bloque interno'}: usa UUID de producto válidos y sin duplicados.`);
+      if (title.length < 1 || title.length > 80) throw new Error(`${SECTION_LABELS[key] || 'Bloque comercial'}: el título debe tener entre 1 y 80 caracteres.`);
+      if (products.some(id => !UUID_RE.test(id)) || new Set(products).size !== products.length) throw new Error(`${SECTION_LABELS[key] || 'Bloque comercial'}: usa UUID de producto válidos y sin duplicados.`);
+      const comparePrices = {};
+      if (key === 'discounts') {
+        for (const [productId, rawAmount] of Object.entries(row.compare_prices || {})) {
+          if (!products.includes(productId) || rawAmount === '' || rawAmount == null) continue;
+          const originalPrice = integer(rawAmount, 1, 9999999999, `Precio anterior de ${productId}`);
+          const product = state.localProducts.find(item => item.id === productId);
+          if (product) {
+            const currentPrice = Number(product.sale_price);
+            if (!Number.isFinite(currentPrice) || currentPrice <= 0 || originalPrice <= currentPrice) {
+              throw new Error(`${product.name}: el precio anterior debe ser mayor al precio vigente ${moneyForEditor(currentPrice)}.`);
+            }
+          } else if (state.localProducts.length) {
+            throw new Error('Recarga el catálogo antes de configurar los precios anteriores de Descuentos.');
+          }
+          comparePrices[productId] = originalPrice;
+        }
+      }
       return {
-        key, title, active: key === 'favorites' ? false : row.active === true,
+        key, title, active: row.active === true,
         product_limit: integer(row.product_limit, 1, 12, `Límite de ${SECTION_LABELS[key] || key}`),
-        show_view_more: key === 'favorites' ? false : row.show_view_more === true,
-        sort_order: key === 'favorites' ? 99 : integer(row.sort_order, 0, 99, `Orden de ${SECTION_LABELS[key] || key}`),
-        layout: row.layout === 'grid' ? 'grid' : 'rail', product_ids: products
+        show_view_more: row.show_view_more === true,
+        sort_order: integer(row.sort_order, 0, 3, `Orden de ${SECTION_LABELS[key] || key}`),
+        layout: row.layout === 'grid' ? 'grid' : 'rail', product_ids: products,
+        compare_prices: comparePrices
       };
     });
     const presentation = normalizePresentation(state.data.presentation, banners);
@@ -659,6 +683,44 @@
     });
   }
 
+  function moneyForEditor(value) {
+    const amount = Number(value);
+    if (!Number.isFinite(amount) || amount < 0) return 'precio no disponible';
+    return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount);
+  }
+
+  function comparePricesControl(row, index) {
+    if (row.key !== 'discounts') return null;
+    const wrap = create('section', 'discount-prices-editor');
+    wrap.append(create('p', 'group-help', 'Precio anterior (tachado) por producto. El precio vigente se toma de sale_price y es el que se cobra. El precio anterior debe ser mayor; no se publica ningún descuento hasta completar este valor.'));
+    const selected = Array.isArray(row.product_ids) ? row.product_ids : [];
+    if (!selected.length) {
+      wrap.append(create('p', 'empty-state', 'Selecciona primero los productos que quieres mostrar en Descuentos.'));
+      return wrap;
+    }
+    for (const productId of selected) {
+      const product = state.localProducts.find(item => item.id === productId);
+      const currentPrice = Number(product?.sale_price);
+      const label = create('label', 'field discount-price-field');
+      label.append(create('span', '', `${product?.name || productId} · precio vigente: ${moneyForEditor(currentPrice)}`));
+      const input = create('input');
+      input.type = 'number';
+      input.min = String(Number.isFinite(currentPrice) ? Math.floor(currentPrice) + 1 : 1);
+      input.max = '9999999999';
+      input.step = '1';
+      input.inputMode = 'numeric';
+      input.placeholder = 'Ej. 90000';
+      input.value = row.compare_prices?.[productId] == null ? '' : String(row.compare_prices[productId]);
+      input.dataset.collection = 'sections';
+      input.dataset.index = String(index);
+      input.dataset.field = `compare_prices:${productId}`;
+      input.setAttribute('aria-label', `Precio anterior tachado para ${product?.name || productId}`);
+      label.append(input);
+      wrap.append(label);
+    }
+    return wrap;
+  }
+
   function sectionCard(row, index, visibleIndex, total) {
     const root = card(SECTION_LABELS[row.key], 'sections', index, total, false);
     for (const button of root.querySelectorAll('[data-action]')) button.dataset.index = String(visibleIndex);
@@ -667,7 +729,10 @@
     fields.append(makeField('Límite de productos', row.product_limit, { collection: 'sections', index, field: 'product_limit', type: 'number', min: 1, max: 12 }));
     fields.append(makeSelect('Diseño', row.layout, [{ value: 'rail', label: 'Carrusel' }, { value: 'grid', label: 'Cuadrícula' }], { collection: 'sections', index, field: 'layout' }));
     fields.append(productIdsControl(row, index));
-    root.append(fields, makeCheck('Visible en portada', row.active, { collection: 'sections', index, field: 'active' }), makeCheck('Mostrar enlace “Ver más”', row.show_view_more, { collection: 'sections', index, field: 'show_view_more' }));
+    const compareControl = comparePricesControl(row, index);
+    root.append(fields);
+    if (compareControl) root.append(compareControl);
+    root.append(makeCheck('Visible en portada', row.active, { collection: 'sections', index, field: 'active' }), makeCheck('Mostrar enlace “Ver más”', row.show_view_more, { collection: 'sections', index, field: 'show_view_more' }));
     return root;
   }
 
@@ -751,7 +816,7 @@
 
     const visible = state.data.sections.filter(row => VISIBLE_SECTION_KEYS.includes(row.key)).sort((a, b) => a.sort_order - b.sort_order);
     const sectionCards = visible.map((row, visibleIndex) => sectionCard(row, state.data.sections.findIndex(item => item.key === row.key), visibleIndex, visible.length));
-    content.append(renderGroup('Bloques comerciales', 'Estos bloques aparecen debajo de Nuestras Colecciones y son vitrinas de productos, no otra lista de categorías. Edita el título que verá el cliente, elige los productos reales del catálogo, cambia entre carrusel o cuadrícula, activa u oculta cada bloque y ajusta su orden. Puedes usar nombres como “Promociones” y “Ofertas especiales”; cambiar el título no modifica los precios de los productos.', sectionCards, (node) => node));
+    content.append(renderGroup('Vitrinas de la portada', 'Configura en orden independiente Promociones, Descuentos, Ofertas especiales y Nuestra selección. Cada bloque admite título, productos, formato, orden y visibilidad. En Descuentos también defines el precio anterior que aparecerá tachado; el precio vigente siempre viene del catálogo y es el que utiliza el checkout.', sectionCards, (node) => node));
     editorContent.replaceChildren(content);
     updateButtons();
     if (state.localMode) previewCaption.textContent = 'Preview-local separado: muestra estática en el mismo origen; el borrador local solo se guarda con el botón explícito y localStorage.';
@@ -768,7 +833,7 @@
       sections: [
         { key: 'best_sellers', title: 'Más vendidos', active: true, product_limit: 8, show_view_more: true, sort_order: 0, layout: 'rail', product_ids: ids.slice(0, 4) },
         { key: 'promotions', title: 'Promociones', active: true, product_limit: 8, show_view_more: true, sort_order: 1, layout: 'grid', product_ids: ids.slice(4, 8) },
-        { key: 'favorites', title: 'Legacy row', active: false, product_limit: 8, show_view_more: false, sort_order: 99, layout: 'rail', product_ids: [] },
+        { key: 'discounts', title: 'Descuentos', active: true, product_limit: 8, show_view_more: true, sort_order: 2, layout: 'grid', product_ids: [], compare_prices: {} },
         { key: 'special_offers', title: 'Ofertas especiales', active: true, product_limit: 8, show_view_more: true, sort_order: 2, layout: 'rail', product_ids: ids.slice(8, 12) }
       ]
     };
@@ -782,16 +847,18 @@
     clone.banners = clone.banners.slice(0, 20).map((row, index) => ({ ...fallback.banners[0], ...row, id: UUID_RE.test(String(row?.id || '')) ? String(row.id) : fallback.banners[0].id, sort_order: index }));
     clone.presentation = normalizePresentation(clone.presentation, clone.banners);
     clone.categories = clone.categories.slice(0, 100).map((row, index) => ({ ...fallback.categories[0], ...row, sort_order: index }));
-    const byKey = new Map(clone.sections.filter(row => SECTION_KEYS.includes(row?.key)).map(row => [row.key, row]));
+    const legacySections = clone.sections.map(row => row?.key === 'favorites' ? { ...row, key: 'discounts', title: 'Descuentos', active: true, sort_order: 1, compare_prices: {} } : row);
+    const byKey = new Map(legacySections.filter(row => SECTION_KEYS.includes(row?.key)).map(row => [row.key, row]));
     clone.sections = SECTION_KEYS.map(key => ({
       ...fallback.sections.find(row => row.key === key),
       ...(byKey.get(key) || {}), key,
       product_ids: Array.isArray(byKey.get(key)?.product_ids) ? byKey.get(key).product_ids.map(String) : [],
-      sort_order: key === 'favorites' ? 99 : Number(byKey.get(key)?.sort_order ?? VISIBLE_SECTION_KEYS.indexOf(key)),
-      active: key === 'favorites' ? false : byKey.get(key)?.active === true,
-      show_view_more: key === 'favorites' ? false : byKey.get(key)?.show_view_more === true
+      compare_prices: key === 'discounts' && byKey.get(key)?.compare_prices && typeof byKey.get(key).compare_prices === 'object' && !Array.isArray(byKey.get(key).compare_prices) ? { ...byKey.get(key).compare_prices } : {},
+      sort_order: Number(byKey.get(key)?.sort_order ?? VISIBLE_SECTION_KEYS.indexOf(key)),
+      active: byKey.get(key)?.active === true,
+      show_view_more: byKey.get(key)?.show_view_more === true
     }));
-    clone.sections.filter(row => VISIBLE_SECTION_KEYS.includes(row.key)).sort((a, b) => a.sort_order - b.sort_order).forEach((row, index) => { row.sort_order = index; });
+    clone.sections.sort((a, b) => a.sort_order - b.sort_order).forEach((row, index) => { row.sort_order = index; });
     return clone;
   }
 
@@ -1366,8 +1433,17 @@
     } else {
       const row = state.data?.[collection]?.[index];
       if (!row) return;
-      if (collection === 'sections' && input.dataset.field === 'product_ids') row.product_ids = parseProductIds(value);
-      else row[input.dataset.field] = value;
+      if (collection === 'sections' && input.dataset.field === 'product_ids') {
+        row.product_ids = parseProductIds(value);
+        row.compare_prices ||= {};
+        for (const productId of Object.keys(row.compare_prices)) if (!row.product_ids.includes(productId)) delete row.compare_prices[productId];
+      } else if (collection === 'sections' && String(input.dataset.field || '').startsWith('compare_prices:')) {
+        const productId = String(input.dataset.field).slice('compare_prices:'.length);
+        if (!UUID_RE.test(productId)) return;
+        row.compare_prices ||= {};
+        if (value === '') delete row.compare_prices[productId];
+        else row.compare_prices[productId] = value;
+      } else row[input.dataset.field] = value;
       if (collection === 'banners' && input.dataset.field === 'media_type' && value === 'image') row.video_url = '';
       if (collection === 'banners' && input.dataset.field === 'link_type') {
         if (value !== 'product') row.link_product_id = null;
