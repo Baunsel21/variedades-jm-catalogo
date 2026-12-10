@@ -30,6 +30,10 @@ on:
   push:
     branches: [main]
     paths:
+      - 'admin.html'
+      - 'admin-homepage.html'
+      - 'admin/_assets/_storefront-homepage-admin.css'
+      - 'admin/_assets/_storefront-homepage-admin.js'
       - 'index.html'
       - 'sandbox/index.html'
       - 'sandbox/**'
