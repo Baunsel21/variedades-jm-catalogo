@@ -153,7 +153,10 @@ body.sirevya-category-view #sirevyaCategoryRouteHeader {
   border-radius: 999px;
   background: #fff;
   color: #7b1730;
-  font: 650 12px/1.1 inherit;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  line-height: 1.1 !important;
   cursor: pointer;
 }
 .sirevya-category-route-back:hover,
