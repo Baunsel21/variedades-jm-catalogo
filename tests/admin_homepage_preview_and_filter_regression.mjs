@@ -86,7 +86,6 @@ const sandboxInputHandler = sliceBetween(sandboxEditor, 'function handleEditorIn
 assert.match(sandboxInputHandler, /refreshSectionComparePrices\(input\)/);
 const sandboxSectionPricesRenderer = sliceBetween(sandboxEditor, 'function refreshSectionComparePrices(input)', 'function handleEditorInput(event)');
 assert.match(sandboxSectionPricesRenderer, /currentPanel\.replaceWith\(nextPanel\)/);
-const sandboxInputHandler = sliceBetween(sandboxEditor, 'function handleEditorInput(event)', 'function handleEditorClick(event)');
 assert.doesNotMatch(sandboxInputHandler, /renderEditors\(\)/,
   'Sandbox toggles must not rebuild the full editor either.');
 assert.match(editor, /lastConnectedPreviewSignature/);
