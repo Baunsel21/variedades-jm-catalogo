@@ -307,6 +307,7 @@ const heroMarkup = vm.runInNewContext(`(() => {
   function html(value) { return esc(value); }
   ${extractFunction(rendererSource, 'safeHttpsUrl')}
   ${extractFunction(rendererSource, 'safeVideoUrl')}
+  ${extractFunction(rendererSource, 'bannerCopyMarkup')}
   ${extractFunction(rendererSource, 'bannerMarkup')}
   function isLocalHomepagePreview() { return false; }
   function bannerActionMarkup() { return ''; }
