@@ -15,9 +15,9 @@ const carouselMigration = read('supabase/migrations/20261210180000_enable_editor
 
 assert.match(index, /<meta name="sirevya-environment" content="production">/,
   'The official root storefront must explicitly identify itself as Production.');
-assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy6-stable2/,
+assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy6-stable3/,
   'The official storefront must load the Manus editorial homepage renderer.');
-assert.match(index, /storefront-homepage\.css\?v=20261210-category-route-view6/,
+assert.match(index, /storefront-homepage\.css\?v=20261210-category-route-view7/,
   'The official storefront must load the Manus editorial homepage styles.');
 for (const id of ['storefrontHomepage', 'homepageBannerRegion', 'homepageSlider', 'homepageFeaturedCategories', 'homepageCategoryTiles', 'homepageEditorialSections']) {
   assert.match(index, new RegExp('id="' + id + '"'), 'Missing Manus homepage mount point: ' + id);
@@ -153,12 +153,28 @@ assert.match(styles, /#grid \.card\.catalog-reveal-visible \.photo img/,
   'Product photography receives a gentle reveal after its card enters the viewport.');
 assert.doesNotMatch(styles, /#grid \.card \{\s*animation: sirevyaCatalogSelectionReveal/,
   'The previous load-time animation is not used.');
-assert.ok(index.includes("opacity:.985,transform:'translateY(3px) scale(.999)'"),
+assert.ok(index.includes("opacity:.995,transform:'translateY(2px) scale(.999)'"),
   'Product detail entry uses an almost imperceptible fade and movement.');
-assert.ok(index.includes("duration:1250,easing:'cubic-bezier(.22,.61,.36,1)'"),
+assert.ok(index.includes("duration:1700,easing:'cubic-bezier(.22,.61,.36,1)'"),
   'Product detail entry uses a slower, smooth easing curve.');
-assert.ok(styles.includes("opacity: .975;\n  transform: translateY(2px) scale(1);"),
+assert.ok(styles.includes("#grid .card.catalog-reveal-pending{opacity:.99;transform:translateY(1px) scale(1)}"),
   'Product cards enter almost fully visible and nearly stationary.');
-assert.ok(styles.includes("sirevyaCatalogPhotoReveal 1.6s"),
+assert.ok(styles.includes("sirevyaCatalogPhotoReveal 1.9s"),
   'The product image reveal takes longer and uses a near-zero zoom.');
+assert.match(renderer, /const duration = 1900/,
+  'Hero banners crossfade slowly rather than replacing the outgoing image instantly.');
+assert.match(styles, /height:clamp\(330px,33vw,450px\)/,
+  'Desktop homepage hero has a restrained landscape height.');
+assert.match(styles, /\.homepage-slider-arrow\{[\s\S]*?border-radius:0!important;[\s\S]*?background:transparent!important;/,
+  'Hero arrows are subtle chevrons without circular white backgrounds.');
+assert.match(index, /class="cartDrawerBrand" type="button" onclick="returnToCatalogHome\(event\)"/,
+  'The cart panel provides a centered return-to-home wordmark.');
+assert.match(index, /class="checkoutBrand" type="button" onclick="returnToCatalogHome\(event\)"/,
+  'The checkout panel provides a centered return-to-home wordmark.');
+assert.match(index, /function returnToCatalogHome\(event\)[\s\S]*?closeCheckout\(\)[\s\S]*?hideCart\(false\)/,
+  'Returning home closes the cart and checkout overlays.');
+assert.match(index, /function animateGalleryImage\(image\)[\s\S]*?duration:1450/,
+  'Product gallery images use a deliberate, gentle fade.');
+assert.match(read('admin/_assets/_storefront-homepage-admin.js'), /state\.data\.categories\.length >= 1000/,
+  'The Production homepage editor supports many featured categories.');
 console.log('PASS: full Manus editorial homepage, legible hero subtitle, tall mobile hero, 1+2 collections, two-column product cards, real Production catalog references, active-section protection, and payment/order isolation.');

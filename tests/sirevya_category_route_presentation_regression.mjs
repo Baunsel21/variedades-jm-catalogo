@@ -11,7 +11,7 @@ const homepage = read('storefront-homepage.js');
 const catalogFilterCss = read('sirevya-catalog-filter.css');
 
 assert.match(html, /sirevya-category-view-router\.js/);
-assert.match(html, /storefront-homepage\.css\?v=20261210-category-route-view6/);
+assert.match(html, /storefront-homepage\.css\?v=20261210-category-route-view7/);
 assert.match(router, /history\.pushState\(\{ sirevyaView: 'category', category: clean \}/);
 assert.match(router, /window\.selectCategory = function \(category\)/);
 assert.match(router, /setRoute\(\{ active: true, category: clean, catalog: false \}\)/);
