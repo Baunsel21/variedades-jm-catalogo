@@ -139,4 +139,18 @@ assert.match(styles, /@keyframes sirevyaCatalogSelectionReveal/,
   'Product/category selection uses a soft entrance motion.');
 assert.match(styles, /\.productDetailModal\.open \.productDetailBox/,
   'Opening a product has a subtle detail-panel transition.');
+assert.match(index, /function animateCatalogCardsOnScroll\(\)/,
+  'The live catalog uses viewport-based product card reveal animations.');
+assert.match(index, /animateCatalogCardsOnScroll\(\);/,
+  'Every catalog render reattaches card reveal animations after category and filter changes.');
+assert.match(index, /function animateProductDetailPanel\(modal\)/,
+  'The product detail panel has an explicit entrance animation when a product is selected.');
+assert.match(index, /animateProductDetailPanel\(modal\);/,
+  'Selecting a product starts the detail panel entrance animation.');
+assert.match(styles, /#grid \.card\.catalog-reveal-pending/,
+  'Catalog cards begin hidden only until they enter the viewport.');
+assert.match(styles, /#grid \.card\.catalog-reveal-visible \.photo img/,
+  'Product photography receives a gentle reveal after its card enters the viewport.');
+assert.doesNotMatch(styles, /#grid \.card \{\s*animation: sirevyaCatalogSelectionReveal/,
+  'The previous load-time animation is not used.');
 console.log('PASS: full Manus editorial homepage, legible hero subtitle, tall mobile hero, 1+2 collections, two-column product cards, real Production catalog references, active-section protection, and payment/order isolation.');

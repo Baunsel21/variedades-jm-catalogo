@@ -3541,6 +3541,7 @@ function openProductDetail(id,event,options={}){
  updateDetailVariantAvailability();
  updateDetailStockNotice(p);
  modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+ animateProductDetailPanel(modal);
  resetProductDetailScroll(modal,p.id);
  focusProductDetailDialog();
  animateProductDetailImageEntrance(detailMainImage,p.id,image);
@@ -4630,6 +4631,51 @@ function clearCatalogFilters(){
   toggleSizeFilterOptions(false);
 }
 
+let catalogCardRevealObserver=null;
+function animateCatalogCardsOnScroll(){
+ const grid=$('grid');
+ if(catalogCardRevealObserver){try{catalogCardRevealObserver.disconnect()}catch{}catalogCardRevealObserver=null;}
+ if(!grid)return;
+ const cards=[...grid.querySelectorAll('.card')];
+ if(!cards.length)return;
+ if(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true)return;
+ cards.forEach((card,index)=>{
+  card.style.setProperty('--catalog-reveal-delay',Math.min((index%2)*70+Math.floor((index%6)/2)*32,150)+'ms');
+  card.classList.remove('catalog-reveal-visible');
+  card.classList.add('catalog-reveal-pending');
+ });
+ const reveal=card=>{
+  if(!card?.isConnected)return;
+  card.classList.remove('catalog-reveal-pending');
+  card.classList.add('catalog-reveal-visible');
+  catalogCardRevealObserver?.unobserve(card);
+ };
+ if(typeof IntersectionObserver!=='function'){cards.forEach(reveal);return;}
+ const observer=new IntersectionObserver(entries=>{
+  entries.forEach(entry=>{if(entry.isIntersecting)reveal(entry.target)});
+  if(!cards.some(card=>card.isConnected&&card.classList.contains('catalog-reveal-pending'))){
+   observer.disconnect();if(catalogCardRevealObserver===observer)catalogCardRevealObserver=null;
+  }
+ },{threshold:.12,rootMargin:'0px 0px -36px 0px'});
+ catalogCardRevealObserver=observer;
+ cards.forEach(card=>observer.observe(card));
+}
+function animateProductDetailPanel(modal){
+ const box=modal?.querySelector('.productDetailBox');if(!box)return;
+ if(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true||typeof box.animate!=='function')return;
+ const previous=box.__sirevyaDetailEntryAnimation;
+ if(previous&&typeof previous.cancel==='function')try{previous.cancel()}catch{}
+ try{
+  const animation=box.animate([
+   {opacity:0,transform:'translateY(30px) scale(.955)',filter:'blur(5px)'},
+   {opacity:1,transform:'translateY(0) scale(1)',filter:'blur(0)'}
+  ],{duration:560,easing:'cubic-bezier(.22,.61,.36,1)'});
+  if(animation&&typeof animation.cancel==='function'){
+   box.__sirevyaDetailEntryAnimation=animation;
+   animation.onfinish=()=>{if(box.__sirevyaDetailEntryAnimation===animation)box.__sirevyaDetailEntryAnimation=null};
+  }
+ }catch{}
+}
 function render(){
  if(catalogSearchDebounceTimer){clearTimeout(catalogSearchDebounceTimer);catalogSearchDebounceTimer=null;}
  const colorIndex=buildCatalogColorIndex();
@@ -4670,6 +4716,7 @@ return `<article class="card ${blocked?'inventoryUnavailable':''}" data-product-
  restoreSelectedCatalogCardImage();
  document.querySelectorAll('#grid .card').forEach(card=>{const p=productos.find(x=>String(x.id)===String(card.dataset.productId));if(p)updateVariantAvailability(card,p)});
  activateCatalogLazyImages();
+ animateCatalogCardsOnScroll();
  renderStorefrontComboCatalog();
  renderCart();
  const liveHomepageProducts=productos.map(p=>({
