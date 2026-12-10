@@ -58,6 +58,16 @@
       .sort((a,b) => Number(a.sort_order || 0) - Number(b.sort_order || 0))[0] || null;
     coverImage.src = configuredBanner?.image_url || '/assets/editorial/sirevya-hero-editorial.webp';
     coverImage.alt = configuredBanner?.alt_text || 'Modelo con corset vino de la colección editorial Sirevya';
+    const presentation = activeHomepageConfig?.presentation?.[configuredBanner?.id] || {};
+    const desktopPresentation = presentation.desktop || {};
+    const mobilePresentation = presentation.mobile || {};
+    const ratioValue = value => ({ wide: '16 / 9', landscape: '4 / 3', square: '1 / 1', portrait: '3 / 4', tall: '2 / 3' }[value] || '16 / 9');
+    cover.style.aspectRatio = ratioValue(desktopPresentation.aspect_ratio || 'wide');
+    cover.style.setProperty('--sirevya-mobile-aspect-ratio', ratioValue(mobilePresentation.aspect_ratio || 'portrait'));
+    cover.style.setProperty('--sirevya-mobile-object-fit', mobilePresentation.object_fit || 'cover');
+    cover.style.setProperty('--sirevya-mobile-object-position', mobilePresentation.object_position || '50% 50%');
+    coverImage.style.objectFit = desktopPresentation.object_fit || 'cover';
+    coverImage.style.objectPosition = desktopPresentation.object_position || '50% 50%';
     coverImage.loading = 'eager';
     coverImage.decoding = 'async';
     coverImage.fetchPriority = 'high';
@@ -70,7 +80,31 @@
       cover.classList.add('is-unavailable');
       coverImage.remove();
     });
-    cover.appendChild(coverImage);
+    const videoUrl = String(configuredBanner?.video_url || '');
+    if (configuredBanner?.media_type === 'video' && /^https:\/\/[^?\s#]+\.(mp4|webm)$/i.test(videoUrl)) {
+      const video = make('video', 'sirevya-home-cover-video');
+      video.src = videoUrl;
+      video.poster = coverImage.src;
+      video.autoplay = true;
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.preload = 'metadata';
+      video.setAttribute('aria-label', coverImage.alt);
+      video.addEventListener('error', function () { video.remove(); coverImage.hidden = false; });
+      coverImage.hidden = true;
+      cover.appendChild(video);
+    } else if (configuredBanner?.mobile_image_url) {
+      const picture = make('picture', 'sirevya-home-cover-picture');
+      const source = make('source');
+      source.media = '(max-width: 700px)';
+      source.srcset = String(configuredBanner.mobile_image_url);
+      picture.appendChild(source);
+      picture.appendChild(coverImage);
+      cover.appendChild(picture);
+    } else {
+      cover.appendChild(coverImage);
+    }
     visuals.appendChild(cover);
     hero.appendChild(visuals);
 
