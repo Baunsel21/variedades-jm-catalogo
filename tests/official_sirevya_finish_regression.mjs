@@ -356,3 +356,12 @@ assert.match(homepageJs, /configuredBanner\?\.image_url/,
   'The configured hero banner must override the editorial fallback when active.');
 assert.match(homepageJs, /configuredCategories/,
   'The configured category mosaic must use saved category cards.');
+
+assert.match(index, /id="sirevyaHomepageSections"[^>]*hidden/,
+  'The official homepage must include a hidden slot for configured product collections.');
+assert.match(homepageJs, /function renderConfiguredSections\(products\)/,
+  'The official homepage must render configured active product sections.');
+assert.match(homepageJs, /row\.key !== 'favorites'/,
+  'The public homepage must never turn Favorites into a commercial section.');
+assert.match(homepageJs, /openProductDetail\(String\(product\.id\), event\)/,
+  'Configured homepage product cards must open the existing product detail flow.');
