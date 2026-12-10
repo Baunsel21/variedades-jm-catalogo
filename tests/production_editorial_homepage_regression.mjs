@@ -165,7 +165,7 @@ assert.match(renderer, /const duration = 1900/,
   'Hero banners crossfade slowly rather than replacing the outgoing image instantly.');
 assert.match(styles, /height:clamp\(330px,33vw,450px\)/,
   'Desktop homepage hero has a restrained landscape height.');
-assert.match(styles, /\.homepage-slider-arrow\s*\{[\s\S]*?border-radius:\s*0 !important;[\s\S]*?background:\s*transparent !important;/,
+assert.match(styles, /\.homepage-slider-arrow\s*\{[\s\S]*?border-radius:\s*0\s*!important;[\s\S]*?background:\s*transparent\s*!important;/,
   'Hero arrows are subtle chevrons without circular white backgrounds.');
 assert.match(index, /class="cartDrawerBrand" type="button" onclick="returnToCatalogHome\(event\)"/,
   'The cart panel provides a centered return-to-home wordmark.');
