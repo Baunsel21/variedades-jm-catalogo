@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'supabase/migrations/20261210210000_homepage_editable_copy_and_empty_states.sql'
+      - 'tests/homepage_complete_editable_content_regression.mjs'
       - 'supabase/migrations/20261210180000_public_catalog_readonly_seo_rpc.sql'
       - 'tests/public_catalog_readonly_rpc_regression.mjs'
       - 'tests/storefront_homepage_discounts_regression.mjs'
@@ -46,6 +48,8 @@ on:
       - 'admin/_assets/_storefront-homepage-admin.css'
       - 'admin/_assets/_storefront-homepage-admin.js'
       - 'index.html'
+      - 'supabase/migrations/20261210210000_homepage_editable_copy_and_empty_states.sql'
+      - 'tests/homepage_complete_editable_content_regression.mjs'
       - 'tests/production_editorial_homepage_regression.mjs'
       - 'supabase/migrations/20261210160000_production_editorial_homepage_defaults.sql'
       - 'assets/editorial/**'
@@ -96,6 +100,8 @@ jobs:
         run: node tests/production_editorial_homepage_regression.mjs
       - name: Verify editable homepage discounts and previous prices
         run: node tests/storefront_homepage_discounts_regression.mjs
+      - name: Verify complete editable homepage copy and empty blocks
+        run: node tests/homepage_complete_editable_content_regression.mjs
       - name: Verify the administrator dashboard overview
         run: node tests/admin-dashboard-overview.test.cjs
       - name: Verify PWA shell cache, offline page and checkout navigation isolation
