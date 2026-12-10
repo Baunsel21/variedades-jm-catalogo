@@ -23,7 +23,7 @@ for (const [route, html] of routePairs) {
   assert.match(html, /src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@/);
   assert.match(html, /href="\/sandbox\/storefront-homepage\.css"/);
   assert.match(html, /href="\/sandbox\/storefront-experience\.css"/, 'Sandbox-only experience styling is used');
-  assert.match(html, /src="\/sandbox\/storefront-homepage\.js"/);
+assert.match(html, /src="\\/sandbox\\/storefront-homepage\\.js(?:\\?[^"]*)?"/);
   assert.match(html, /sirevya-build-target" content="review-sandbox-readonly/);
   assert.match(html, /REVISIÓN · Sandbox real conectado · 2 productos actuales/);
   assert.match(html, /Contenido en revisión; no se declara una versión terminada/);
