@@ -40,6 +40,8 @@ assert.match(renderer, /productStockTotal\(product\)/,
   'Commercial homepage cards must filter products without available stock.');
 assert.match(renderer, /data-home-product-id/,
   'Homepage cards must route to the existing product-detail interaction.');
+assert.match(styles, /#catalogo\[hidden\][^}]*display:none!important/,
+  'The legacy category panel hidden attribute must not be overridden by category styles.');
 assert.match(styles, /#legacyBenefits\[hidden\][^}]*display:none!important/,
   'The legacy benefits strip hidden attribute must override its older display:grid styling.');
 assert.match(styles, /body\.sirevya-category-view #storefrontHomepage[^}]*display:none!important/, 'The category router must hide the full editorial home while a category page is open.');
