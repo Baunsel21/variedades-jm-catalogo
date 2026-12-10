@@ -383,3 +383,8 @@ assert.match(homepageJs, /mobile_image_url/,
   'Configured hero banners must support a separate mobile image.');
 assert.match(homepageJs, /presentation\.desktop/);
 assert.match(homepageJs, /presentation\.mobile/);
+
+assert.match(homepageAdmin, /sandbox="allow-scripts allow-same-origin"/,
+  'The homepage preview iframe must remain sandboxed while accepting the same-origin draft message.');
+assert.doesNotMatch(homepageAdmin, /proyecto de pruebas|Sandbox/i,
+  'The Production homepage editor must not show Sandbox copy.');
