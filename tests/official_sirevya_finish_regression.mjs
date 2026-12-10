@@ -5,6 +5,7 @@ const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 const homepageAdmin = readFileSync(new URL('../admin-homepage.html', import.meta.url), 'utf8');
 const homepageAdminJs = readFileSync(new URL('../admin/_assets/_storefront-homepage-admin.js', import.meta.url), 'utf8');
+const storefrontHomepage = readFileSync(new URL('../storefront-homepage.js', import.meta.url), 'utf8');
 const homepageMigration = readFileSync(new URL('../supabase/migrations/20261210120000_production_configurable_storefront_homepage.sql', import.meta.url), 'utf8');
 const storefrontCss = readFileSync(new URL('../sirevya-official-finish.css', import.meta.url), 'utf8');
 const homepageJs = readFileSync(new URL('../sirevya-official-homepage.js', import.meta.url), 'utf8');
@@ -412,7 +413,7 @@ assert.match(homepageAdminJs, /MAX_VIDEO_BYTES = 100 \* 1024 \* 1024/,
   'Hero video uploads must enforce a 100 MB client-side limit.');
 assert.match(homepageAdminJs, /\['promotions', 'discounts'\]\.includes\(row\.key\)/,
   'Both Promotions and Discounts must expose editable crossed-out previous prices.');
-assert.match(homepageJs, /\['promotions', 'discounts'\]\.includes\(section\?\.key\)/,
+assert.match(storefrontHomepage, /\['promotions', 'discounts'\]\.includes\(section\?\.key\)/,
   'The storefront must render the crossed-out previous price in either promotional block.');
 assert.match(homepageJs, /mobile_image_url/,
   'Configured hero banners must support a separate mobile image.');
