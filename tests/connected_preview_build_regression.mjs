@@ -96,17 +96,17 @@ const allowedChanges = new Set([
   'tests/production_editorial_homepage_regression.mjs',
 ]);
 const changedFiles = execFileSync('git', ['diff', '--name-only', 'origin/main'], { cwd: root, encoding: 'utf8' })
-  .trim().split('\\n').filter(Boolean);
+  .trim().split('\n').filter(Boolean);
 assert.deepEqual(changedFiles.filter(file => !allowedChanges.has(file)), [],
   'The editorial promotion may change only the approved homepage, assets, conditional seed and tests.');
 execFileSync('git', ['diff', '--exit-code', 'origin/main', '--', 'admin.html', 'admin-homepage.html', 'admin/_assets', 'sirevya-category-view-router.js', 'infra'], { cwd: root, stdio: 'pipe' });
-const databaseChanges = execFileSync('git', ['diff', '--name-only', 'origin/main', '--', 'supabase', 'infra'], { cwd: root, encoding: 'utf8' }).trim().split('\\n').filter(Boolean);
+  .trim().split('\n').filter(Boolean);
 assert.deepEqual(databaseChanges, ['supabase/migrations/20261210160000_production_editorial_homepage_defaults.sql'],
   'Only the conditional editorial homepage data seed may change under supabase.');
 const officialIndex = read('index.html');
 assert.match(officialIndex, /<meta name="sirevya-environment" content="production">/);
-assert.match(officialIndex, /storefront-homepage\\.css\\?v=20261210-editorial1/);
-assert.match(officialIndex, /storefront-homepage\\.js\\?v=20261210-editorial1/);
+assert.match(officialIndex, /storefront-homepage\.css\?v=20261210-editorial1/);
+assert.match(officialIndex, /storefront-homepage\.js\?v=20261210-editorial1/);
 assert.match(officialIndex, /id="storefrontHomepage"/);
 assert.match(read('storefront-homepage.js'), /get_public_homepage_config/);
 console.log('PASS: isolated Sandbox preview remains read-only; only the approved Manus editorial homepage is integrated into Production.');
