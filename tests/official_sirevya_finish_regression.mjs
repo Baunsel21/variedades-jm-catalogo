@@ -26,7 +26,7 @@ assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'")
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
 assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-04"/,
   'Official storefront must request the refreshed ruby/blush finishing stylesheet.');
-assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-ruby4"/,
+assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-ruby5"/,
   'The main administrator must request the current ruby visual theme.');
 assert.match(homepageAdmin, /storefront-homepage-admin\.css\?v=20261210-homepage-copy5-ruby1/,
   'The homepage administrator must request the current ruby editor theme.');
@@ -123,12 +123,14 @@ assert.match(storefrontCss, /html body #productDetailModal \.detailPurchaseActio
 assert.match(storefrontCss, /html body #checkoutModal\.checkoutModal[\s\S]*?width: 100vw[\s\S]*?height: 100dvh/,
   'Mobile checkout must fill the viewport edge to edge');
 
-assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-ruby4"/,
+assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-ruby5"/,
   'Official administrator must load the Sirevya theme');
 assert.match(admin, /--primary:#7b1730/,
   'Admin fallback colors must stay on Sirevya ruby rather than purple');
 assert.match(admin, /linear-gradient\(120deg,#351521,#7b1730 62%,#9b3954\)/,
   'Admin dashboard welcome panel must use the original zapote/ruby identity');
+assert.doesNotMatch(admin, /#7c3aed|#d946ef|#2563eb|#3b82f6/,
+  'Admin must not retain violet or blue default accents');
 assert.match(admin, /let brandName="Sirevya"/,
   'Administrator default brand must be Sirevya');
 assert.match(admin, /normalizeAdminBrandName[\s\S]*?normalized==='Variedades JM'[\s\S]*?'Sirevya'/,
