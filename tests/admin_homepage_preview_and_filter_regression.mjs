@@ -74,6 +74,18 @@ assert.match(editorInputHandler, /refreshDependentBannerCard\(input\)/,
 const dependentCardRenderer = sliceBetween(editor, 'function refreshDependentBannerCard(input)', 'function handleEditorInput(event)');
 assert.match(dependentCardRenderer, /currentCard\.replaceWith\(replacement\)/);
 assert.doesNotMatch(dependentCardRenderer, /editorContent\\.replaceChildren/);
+assert.match(editorInputHandler, /refreshSectionComparePrices\(input\)/,
+  'Changing selected products must keep promotion previous-price fields synchronized.');
+const sectionPricesRenderer = sliceBetween(editor, 'function refreshSectionComparePrices(input)', 'function handleEditorInput(event)');
+assert.match(sectionPricesRenderer, /currentCard\.querySelector\('\.discount-prices-editor'\)/);
+assert.match(sectionPricesRenderer, /currentPanel\.replaceWith\(nextPanel\)/,
+  'Only the dependent price editor is replaced so the native multi-select remains mounted.');
+assert.doesNotMatch(sectionPricesRenderer, /currentCard\.replaceWith/);
+assert.match(sectionPricesRenderer, /comparePricesControl\(row, index\)/);
+const sandboxInputHandler = sliceBetween(sandboxEditor, 'function handleEditorInput(event)', 'function handleEditorClick(event)');
+assert.match(sandboxInputHandler, /refreshSectionComparePrices\(input\)/);
+const sandboxSectionPricesRenderer = sliceBetween(sandboxEditor, 'function refreshSectionComparePrices(input)', 'function handleEditorInput(event)');
+assert.match(sandboxSectionPricesRenderer, /currentPanel\.replaceWith\(nextPanel\)/);
 const sandboxInputHandler = sliceBetween(sandboxEditor, 'function handleEditorInput(event)', 'function handleEditorClick(event)');
 assert.doesNotMatch(sandboxInputHandler, /renderEditors\(\)/,
   'Sandbox toggles must not rebuild the full editor either.');
