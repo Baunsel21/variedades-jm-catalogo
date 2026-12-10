@@ -67,6 +67,18 @@ assert.match(html, /<div class="productDetailBox" role="dialog" aria-modal="true
 assert.match(html, /id="detailName" class="detailName" role="heading" aria-level="2" tabindex="-1"/);
 assert.match(html, /id="catalogo" tabindex="-1"/);
 assert.match(html, /document\.addEventListener\('keydown',handleProductDetailKeydown\)/);
+const directProductSource = extractFunction('openDirectProductFromLocation');
+const cleanDirectUrlSource = extractFunction('cleanDirectProductUrl');
+assert.match(directProductSource, /new URLSearchParams\(window\.location\.search\)\.get\('producto'\)/);
+assert.match(directProductSource, /openProductDetail\(p\.id,null,\{fromDirectLink:true\}\)/,
+  'A category product deep link must open the existing variant and purchase dialog directly.');
+assert.match(html, /requestAnimationFrame\(\(\)=>openDirectProductFromLocation\(\)\)/,
+  'The store opens the direct product only after the initial catalog render.');
+assert.match(cleanDirectUrlSource, /u\.searchParams\.delete\('producto'\)/);
+assert.doesNotMatch(cleanDirectUrlSource, /searchParams\.delete\('categoria'\)/,
+  'Closing the purchase panel preserves the category that the shopper came from.');
+assert.match(openSource, /updateDetailStockNotice\(p\)/);
+assert.match(openSource, /renderDetailVariants\(p,firstColor,firstSize\)/);
 assert.match(openSource, /captureProductDetailReturnFocus\(event\)/);
 assert.match(openSource, /focusProductDetailDialog\(\)/);
 assert.match(openSource, /animateProductDetailImageEntrance\(detailMainImage,p\.id,image\)/);

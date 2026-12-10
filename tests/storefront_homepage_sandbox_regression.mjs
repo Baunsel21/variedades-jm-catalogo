@@ -346,7 +346,12 @@ const refreshCalls = { loads: 0 };
 const refreshFixture = vm.runInNewContext(`(() => {
   let homepageConfig = { version: 1 };
   let configPromise = Promise.resolve('previous load');
-  let bannerSignature = 'old-banner';
+  let bannerMediaSignature = 'old-banner';
+  let bannerCopySignature = 'old-copy';
+  let bannerPresentationSignature = 'old-presentation';
+  let bannerIntervalSignature = 'old-interval';
+  let bannerCatalogSignature = 'old-catalog';
+  let activeBannerId = 'old-active';
   let categorySignature = 'old-category';
   let sectionSignature = 'old-section';
   ${extractFunction(js, 'handlePreviewConfigReady')}
@@ -355,7 +360,7 @@ const refreshFixture = vm.runInNewContext(`(() => {
   return {
     refresh: handlePreviewConfigReady,
     previousPromise,
-    state() { return { homepageConfig, configPromise, bannerSignature, categorySignature, sectionSignature }; }
+    state() { return { homepageConfig, configPromise, bannerMediaSignature, bannerCopySignature, bannerPresentationSignature, bannerIntervalSignature, bannerCatalogSignature, activeBannerId, categorySignature, sectionSignature }; }
   };
 })()`, {
   isLocalHomepagePreview() { return true; },
@@ -366,7 +371,12 @@ refreshFixture.refresh();
 assert.equal(refreshCalls.loads, 1, 'preview-ready starts a new load instead of reusing the prior promise');
 assert.notEqual(refreshFixture.state().configPromise, refreshFixture.previousPromise);
 assert.equal(refreshFixture.state().homepageConfig, null);
-assert.equal(refreshFixture.state().bannerSignature, null);
+assert.equal(refreshFixture.state().bannerMediaSignature, null);
+assert.equal(refreshFixture.state().bannerCopySignature, null);
+assert.equal(refreshFixture.state().bannerPresentationSignature, null);
+assert.equal(refreshFixture.state().bannerIntervalSignature, null);
+assert.equal(refreshFixture.state().bannerCatalogSignature, null);
+assert.equal(refreshFixture.state().activeBannerId, '');
 assert.equal(refreshFixture.state().categorySignature, null);
 assert.equal(refreshFixture.state().sectionSignature, null);
 

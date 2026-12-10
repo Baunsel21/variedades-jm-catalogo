@@ -25,7 +25,7 @@
   const MAX_CATEGORY_ID = 9223372036854775807n;
   const MAX_WEBP_BYTES = 5 * 1024 * 1024;
   const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
-  const PREVIEW_UPDATE_DELAY_MS = 180;
+  const PREVIEW_UPDATE_DELAY_MS = 420;
   const OBJECT_POSITION_RE = /^([0-9]{1,2}|100)% ([0-9]{1,2}|100)%$/;
 
   const $ = (id) => document.getElementById(id);

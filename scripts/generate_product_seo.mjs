@@ -250,13 +250,14 @@ export function renderCategoryPage(rawCategory, rawProducts) {
   };
   const cards = products.slice(0, 60).map((product, index) => {
     const route = productPath(product);
+    const purchaseUrl = '/?producto=' + encodeURIComponent(product.id) + '&categoria=' + encodeURIComponent(category);
     const image = product.image
       ? '<img src="' + escapeHtml(product.image) + '" alt="' + escapeHtml(product.name) + '" width="640" height="800" loading="' + (index < 4 ? 'eager' : 'lazy') + '" decoding="async">'
       : '<span class="placeholder" aria-hidden="true">Sirevya</span>';
     const price = product.price == null
       ? '<span class="price-note">Consulta el precio en la tienda</span>'
       : '<span class="price">' + escapeHtml(new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(product.price)) + '</span>';
-    return '<li class="card"><a href="' + escapeHtml(route) + '"><span class="visual">' + image + '</span><span class="card-body"><strong>' + escapeHtml(product.name) + '</strong>' + price + '</span></a></li>';
+    return '<li class="card"><a href="' + escapeHtml(purchaseUrl) + '"><span class="visual">' + image + '</span><span class="card-body"><strong>' + escapeHtml(product.name) + '</strong>' + price + '</span></a></li>';
   }).join('\n');
   const moreMarkup = products.length > 60
     ? '<p class="more">Mostrando 60 de ' + products.length + ' productos. <a href="/?categoria=' + encodeURIComponent(category) + '">Ver todos en la tienda</a></p>'
@@ -324,7 +325,7 @@ export function renderProductPage(rawProduct) {
   const canonical = new URL(productPath(product), SITE_ORIGIN).href;
   const title = truncate(`${product.name} | Sirevya`, 60);
   const description = metaDescription(product);
-  const detailUrl = `/?producto=${encodeURIComponent(product.id)}`;
+  const detailUrl = `/?producto=${encodeURIComponent(product.id)}${product.category ? `&categoria=${encodeURIComponent(product.category)}` : ''}`;
   const formattedPrice = product.price == null
     ? ''
     : new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(product.price);
@@ -377,6 +378,8 @@ export function renderProductPage(rawProduct) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="index,follow,max-image-preview:large">
+<meta http-equiv="refresh" content="0;url=${escapeHtml(detailUrl)}">
+<script>window.location.replace(${jsonForScript(detailUrl)});</script>
 <title>${escapeHtml(title)}</title>
 <meta name="description" content="${escapeHtml(description)}">
 <link rel="canonical" href="${escapeHtml(canonical)}">
@@ -407,8 +410,8 @@ ${categoryMarkup}
 ${descriptionMarkup}
 ${codeMarkup}
 ${priceMarkup}
-<div class="actions"><a class="button" href="${detailUrl}">Ver producto y comprar</a><a class="button secondary" href="/">Seguir comprando</a></div>
-<p class="note">La ficha de compra, selección de variantes y disponibilidad se consultan en la tienda.</p>
+<p class="note">Abriendo el producto para seleccionar color y talla y continuar con la compra…</p>
+<noscript><p><a href="${escapeHtml(detailUrl)}">Continuar a la compra del producto</a></p></noscript>
 </article>
 </main>
 <footer class="foot"><a href="/preguntas-frecuentes.html">Preguntas frecuentes</a> · <a href="/cambios-devoluciones.html">Cambios y devoluciones</a> · <a href="/politica-privacidad.html">Privacidad</a></footer>

@@ -6,6 +6,7 @@ const editor = read('../admin/_assets/_storefront-homepage-admin.js');
 const sandboxEditor = read('../sandbox/_assets/_storefront-homepage-admin.js');
 const sandboxAdminHtml = read('../sandbox/_admin.html');
 const renderer = read('../storefront-homepage.js');
+const sandboxRenderer = read('../sandbox/storefront-homepage.js');
 const adminHtml = read('../admin-homepage.html');
 const adminCss = read('../admin/_assets/_storefront-homepage-admin.css');
 const index = read('../index.html');
@@ -49,7 +50,7 @@ assert.match(adminHtml, /_storefront-homepage-admin\.css\?v=20261210-homepage-co
 assert.match(adminCss, /--ruby: #a64f2b/);
 assert.match(adminCss, /--ruby-dark: #71351f/);
 assert.match(adminCss, /--gold: #c87545/);
-assert.match(adminHtml, /_storefront-homepage-admin\.js\?v=20261210-homepage-editor-stable3/,
+assert.match(adminHtml, /_storefront-homepage-admin\.js\?v=20261210-homepage-editor-stable4/,
   'The Production admin must request the debounced preview script rather than a cached earlier build.');
 assert.match(adminHtml, /id="store-preview"[^>]*loading="eager"/,
   'The connected preview should start loading before the user scrolls to its panel.');
@@ -66,7 +67,7 @@ const cartStart = index.indexOf('<section id="cartBar"', countStart);
 assert.ok(countStart >= 0 && cartStart > countStart);
 assert.doesNotMatch(index.slice(countStart, cartStart), /<svg\b/i,
   'The official filter button must not contain the large SVG at all.');
-assert.match(editor, /const PREVIEW_UPDATE_DELAY_MS = 180/);
+assert.match(editor, /const PREVIEW_UPDATE_DELAY_MS = 420/);
 assert.match(editor, /function scheduleConnectedPreview\(\)/);
 assert.match(editor, /if \(previewSendTimer\) window\.clearTimeout\(previewSendTimer\)/);
 
@@ -82,8 +83,25 @@ assert.match(priceRefresh, /currentPanel\.replaceWith\(nextPanel\)/);
 assert.doesNotMatch(priceRefresh, /currentCard\.replaceWith/);
 assert.match(editor, /signature === lastConnectedPreviewSignature/);
 assert.match(editor, /previewFrame\.onload = \(\) => \{ lastConnectedPreviewSignature = '';/);
+const productionBannerRenderer = sliceBetween(renderer, 'function renderBannerArea()', 'function bindSlider(');
+assert.match(productionBannerRenderer, /mediaSignature/);
+assert.match(productionBannerRenderer, /copySignature/);
+assert.match(productionBannerRenderer, /patchBannerCopy\(slide, banner\)/);
+assert.doesNotMatch(productionBannerRenderer, /activeSlideIndex\s*=\s*0/,
+  'A headline-only edit must not rebuild hero media or reset the selected slide.');
+assert.match(renderer, /function patchBannerCopy\(slide, banner\)/);
+assert.match(renderer, /function isConnectedEditorPreview\(\)/);
+const productionAutoplay = sliceBetween(renderer, 'function syncAutoplay()', 'function scrollToElementWithStickyOffset(');
+assert.match(productionAutoplay, /isConnectedEditorPreview\(\)/);
+const sandboxBannerRenderer = sliceBetween(sandboxRenderer, 'function renderBannerArea()', 'function bindSlider(');
+assert.match(sandboxBannerRenderer, /mediaSignature/);
+assert.match(sandboxBannerRenderer, /patchBannerCopy\(slide, banner\)/);
+assert.doesNotMatch(sandboxBannerRenderer, /activeSlideIndex\s*=\s*0/);
+assert.match(sandboxRenderer, /function isConnectedEditorPreview\(\)/);
+assert.match(sandboxEditor, /const PREVIEW_UPDATE_DELAY_MS = 420/);
 
-assert.match(sandboxAdminHtml, /_storefront-homepage-admin\.js\?v=20261210-preview-stable4/);
+
+assert.match(sandboxAdminHtml, /_storefront-homepage-admin\.js\?v=20261210-preview-stable5/);
 const sandboxInputHandler = sliceBetween(sandboxEditor, 'function handleEditorInput(event)', 'function handleEditorClick(event)');
 assert.doesNotMatch(sandboxInputHandler, /renderEditors\(\)/,
   'Sandbox selectors must not rebuild the full editor either.');

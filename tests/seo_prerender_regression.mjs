@@ -47,10 +47,21 @@ assert.match(categoryPage, /rel="canonical" href="https:\/\/sirevya\.com\.co\/ca
 assert.match(categoryPage, /2 productos en esta categoría/);
 assert.match(categoryPage, /\.card a:focus-visible/,
   'Category landing links must expose a visible keyboard focus indicator');
-assert.match(categoryPage, /href="\/productos\/11111111-1111-4111-8111-111111111111\/"/);
-assert.match(categoryPage, /href="\/productos\/22222222-2222-4222-8222-222222222222\/"/);
+assert.match(categoryPage, /href="\/\?producto=11111111-1111-4111-8111-111111111111&amp;categoria=Prueba%20sint%C3%A9tica"/,
+  'Selecting a category product must open the store purchase panel directly while preserving its category context.');
+assert.match(categoryPage, /href="\/\?producto=22222222-2222-4222-8222-222222222222&amp;categoria=Prueba%20sint%C3%A9tica"/);
 assert.match(categoryPage, /Producto sin imagen/);
 assert.doesNotMatch(categoryPage, /NO_PUBLICAR_CAMPOS_AJENOS|javascript:alert/);
+const productPage = renderProductPage(fixture[0]);
+const directPurchaseUrl = `/?producto=${encodeURIComponent(firstId)}&categoria=${encodeURIComponent(fixture[0].category)}`;
+assert.ok(productPage.includes(`http-equiv="refresh" content="0;url=${directPurchaseUrl}"`),
+  'Legacy indexed product pages must immediately redirect to the existing product purchase panel.');
+assert.ok(productPage.includes(`window.location.replace("${directPurchaseUrl}")`),
+  'Product SEO pages must not render a second purchase step before the store modal.');
+assert.doesNotMatch(productPage, /Ver producto y comprar|Seguir comprando/,
+  'The redundant two-button intermediate page must be removed.');
+assert.ok(productPage.includes(`rel="canonical" href="https://sirevya.com.co/productos/${firstId}/"`),
+  'Keep the SEO canonical product URL while redirecting shoppers to the live purchase panel.');
 const categorySchemaText = categoryPage.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
 assert.ok(categorySchemaText, 'category page must expose JSON-LD');
 const categorySchema = JSON.parse(categorySchemaText);
