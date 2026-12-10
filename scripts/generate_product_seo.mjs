@@ -17,6 +17,9 @@ const STATIC_FILES = [
   'CNAME',
   'admin.html',
   'admin-homepage.html',
+  'admin-dashboard-overview.css',
+  'admin-dashboard-overview.js',
+  'admin-sirevya-official-finish.css',
   'admin/_assets/_storefront-homepage-admin.css',
   'admin/_assets/_storefront-homepage-admin.js',
   'cambios-devoluciones.html',
@@ -33,6 +36,9 @@ const STATIC_FILES = [
   'storefront-homepage.css',
   'storefront-homepage.js',
   'sitemap.xml',
+  'sirevya-catalog-filter.css',
+  'sirevya-category-view-router.js',
+  'sirevya-official-finish.css',
   'sw.js',
 ];
 const SANDBOX_STATIC_FILES = [
