@@ -572,7 +572,7 @@
       if (!product || !isCommercialHomepageProduct(product) || typeof productStockTotal !== 'function') continue;
       const stock = productStockTotal(product);
       if (!Number.isSafeInteger(stock) || stock <= 0) continue;
-      if (section.key === 'discounts') {
+      if (['promotions', 'discounts'].includes(section.key) && section.compare_prices && Object.keys(section.compare_prices).length) {
         const previousPrice = Number(section.compare_prices?.[key]);
         const currentPrice = Number(product.sale_price);
         if (!Number.isSafeInteger(previousPrice) || !Number.isFinite(currentPrice) || currentPrice <= 0 || previousPrice <= currentPrice) continue;
@@ -593,7 +593,7 @@
   }
 
   function editorialProductPriceMarkup(product, section) {
-    if (section?.key === 'discounts') {
+    if (['promotions', 'discounts'].includes(section?.key) && section.compare_prices && Object.keys(section.compare_prices).length) {
       const currentPrice = Number(product?.sale_price);
       const previousPrice = Number(section.compare_prices?.[String(product?.id ?? '')]);
       if (!Number.isSafeInteger(previousPrice) || !Number.isFinite(currentPrice) || currentPrice <= 0 || previousPrice <= currentPrice) return '';
