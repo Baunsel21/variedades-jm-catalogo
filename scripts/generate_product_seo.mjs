@@ -30,6 +30,8 @@ const STATIC_FILES = [
   'preguntas-frecuentes.html',
   'robots.txt',
   'share-sirevya.png',
+  'storefront-homepage.css',
+  'storefront-homepage.js',
   'sitemap.xml',
   'sw.js',
 ];
