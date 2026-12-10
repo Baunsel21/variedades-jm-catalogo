@@ -221,6 +221,7 @@ const previewHarness = vm.runInNewContext(`(() => {
     catalogCategories: [{ name: 'Accesorios', category_id: '', sort_order: 1 }]
   };
   const sent = [];
+  let lastConnectedPreviewSignature = '';
   const previewFrame = { contentWindow: { postMessage: (message, origin) => sent.push({ message, origin }) } };
   const window = { location: { origin: 'https://sandbox.example' } };
   ${extractFunction(runtime, 'canonicalCategoryName')}
@@ -229,6 +230,8 @@ const previewHarness = vm.runInNewContext(`(() => {
   return { state, sent, sendConnectedPreview };
 })()`, { JSON });
 previewHarness.sendConnectedPreview();
+previewHarness.sendConnectedPreview();
+assert.equal(previewHarness.sent.length, 1, 'identical preview drafts must not be posted repeatedly');
 const sentDraft = JSON.parse(JSON.stringify(previewHarness.sent[0].message));
 assert.equal(sentDraft.type, 'SIREVYA_HOME_PREVIEW_CONFIG');
 assert.equal(sentDraft.catalog.categories[0].category_name, 'Accesorios');
