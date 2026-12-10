@@ -129,7 +129,7 @@ jobs:
           include-hidden-files: true
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.SIREVYA_PAGES_ACTIONS_ENABLED == 'true'
+    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/main' && vars.SIREVYA_PAGES_ACTIONS_ENABLED == 'true'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -139,15 +139,23 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Confirm Pages is configured for Actions
+      - name: Detect the active GitHub Pages publishing source
+        id: pages_source
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           source_type="$(gh api "/repos/${GITHUB_REPOSITORY}/pages" --jq '.build_type')"
-          if [ "$source_type" != "workflow" ]; then
-            echo "Deployment refused: GitHub Pages must first be switched to GitHub Actions in repository Settings."
+          echo "Detected GitHub Pages source: $source_type"
+          if [ "$source_type" = "workflow" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          elif [ "$source_type" = "legacy" ] && [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "Pages still publishes main/(root); leaving that established branch deployment in control."
+          else
+            echo "Unsupported Pages source for this event: $source_type"
             exit 1
           fi
       - name: Deploy generated site
+        if: steps.pages_source.outputs.deploy == 'true'
         id: deployment
         uses: actions/deploy-pages@v4
