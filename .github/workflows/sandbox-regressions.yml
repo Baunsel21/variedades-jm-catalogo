@@ -88,6 +88,7 @@ on:
       - 'tests/wompi_sandbox_checkout_diagnostics_regression.mjs'
       - 'tests/admin_account_uncovered_races_regression.mjs'
       - 'tests/catalog_navigation_history_regression.mjs'
+      - 'tests/sirevya_category_route_presentation_regression.mjs'
       - 'tests/category_reorder_atomic_regression.mjs'
       - 'tests/category_reorder_scratch_regression.sql'
       - 'tests/category_reorder_scratch_setup.sql'
@@ -339,6 +340,8 @@ jobs:
         run: node tests/admin_product_editor_save_confirmation_regression.mjs
       - name: Catalog navigation history
         run: node tests/catalog_navigation_history_regression.mjs
+      - name: Sirevya standalone category route presentation
+        run: node tests/sirevya_category_route_presentation_regression.mjs
       - name: Wompi Sandbox durable webhook inbox acknowledgement
         run: node tests/wompi_sandbox_webhook_inbox_durable_ack_regression.mjs
       - name: Wompi expiration-time signature contract
