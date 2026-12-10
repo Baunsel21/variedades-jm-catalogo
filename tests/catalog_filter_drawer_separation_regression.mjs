@@ -7,6 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'sirevya-catalog-filter.css'), 'utf8');
+const categoryRouter = fs.readFileSync(path.join(root, 'sirevya-category-view-router.js'), 'utf8');
 
 const menuStart = html.indexOf('<div id="mobileMenu"');
 const menuEnd = html.indexOf('\n<main id="inicio"', menuStart);
@@ -26,6 +27,14 @@ assert.ok(countStart >= 0 && cartStart > countStart, 'catalog count line must ex
 const countLine = html.slice(countStart, cartStart);
 assert.match(countLine, /id="catalogFilterToggle"/);
 assert.match(countLine, />Filtrar<\/span>/);
+assert.doesNotMatch(countLine, /<svg\b/i, 'The official filter control must not render the oversized filter glyph.');
+assert.match(categoryRouter, /function ensureCategoryRouteHeader\(\)/, 'A category must open with its own in-page heading and return control.');
+assert.match(categoryRouter, /function renderCategoryRouteHeader\(route\)/, 'The selected collection title must follow the current route.');
+assert.match(categoryRouter, /window\.updateCategoryUrl/, 'Category selection still synchronizes the selected category.');
+assert.doesNotMatch(categoryRouter, /originalSelectCategory\(category\)/, 'The legacy scroll-to-grid handler must never run during category navigation.');
+assert.match(categoryRouter, /if \(!clean\) return navigateCatalog\(\)/, 'Choosing all categories must open the full catalog, not jump back to the home page.');
+assert.match(css, /catalogFilterToggle\.catalogFilterTrigger > svg\s*\{\s*display:\s*none\s*!important;/, 'Legacy filter SVGs are hidden as a cache-safe fallback.');
+assert.match(css, /body\.sirevya-category-view #sirevyaCategoryRouteHeader/, 'Category route header is visible only on the category/catalog view.');
 assert.match(countLine, /aria-controls="filterPanel"/);
 assert.match(countLine, /id="filterPanel"[^>]*hidden/);
 assert.match(countLine, /id="filterColorToggle"/);

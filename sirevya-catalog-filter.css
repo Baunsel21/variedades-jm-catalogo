@@ -76,3 +76,117 @@
   background: #fff6f8 !important;
   color: #7b1730 !important;
 }
+
+
+/* Official catalog filter: text-only, compact and immune to legacy oversized SVG rules. */
+.catalogCountLine button#catalogFilterToggle.catalogFilterTrigger {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: max-content !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  margin: 0 !important;
+  padding: 4px 12px !important;
+  border: 1px solid #ead8de !important;
+  border-radius: 999px !important;
+  background: #fff !important;
+  color: #66565d !important;
+  box-shadow: none !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  line-height: 1.1 !important;
+  letter-spacing: .01em !important;
+  text-transform: none !important;
+}
+.catalogCountLine button#catalogFilterToggle.catalogFilterTrigger > svg {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.catalogCountLine button#catalogFilterToggle.catalogFilterTrigger > span {
+  display: inline !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.1 !important;
+}
+.catalogCountLine button#catalogFilterToggle.catalogFilterTrigger:hover,
+.catalogCountLine button#catalogFilterToggle.catalogFilterTrigger:focus-visible,
+.catalogCountLine button#catalogFilterToggle.catalogFilterTrigger[aria-expanded="true"] {
+  border-color: #d6aeba !important;
+  background: #fff6f8 !important;
+  color: #7b1730 !important;
+}
+.catalogCountLine button#catalogFilterToggle.catalogFilterTrigger:focus-visible {
+  outline: 3px solid rgba(123,23,48,.14) !important;
+  outline-offset: 2px !important;
+}
+
+/* A category is presented as its own in-page view, never as a scroll target. */
+.sirevya-category-route-header[hidden] { display: none !important; }
+body.sirevya-category-view #sirevyaCategoryRouteHeader {
+  display: flex !important;
+  width: min(1240px, calc(100% - 32px));
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 18px auto 12px;
+  padding: 17px 19px;
+  border: 1px solid #eee2e7;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 7px 22px rgba(52,24,35,.045);
+}
+.sirevya-category-route-back {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid #ead8de;
+  border-radius: 999px;
+  background: #fff;
+  color: #7b1730;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  line-height: 1.1 !important;
+  cursor: pointer;
+}
+.sirevya-category-route-back:hover,
+.sirevya-category-route-back:focus-visible {
+  border-color: #d6aeba;
+  background: #fff6f8;
+}
+.sirevya-category-route-copy { min-width: 0; margin-left: auto; text-align: right; }
+.sirevya-category-route-eyebrow {
+  margin: 0 0 4px;
+  color: #9b6576;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  line-height: 1.2;
+}
+.sirevya-category-route-title {
+  margin: 0;
+  color: #741b36;
+  font: 600 clamp(24px, 4vw, 34px)/1.08 Georgia, "Times New Roman", serif;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  body.sirevya-category-view #sirevyaCategoryRouteHeader {
+    width: calc(100% - 24px);
+    margin: 12px auto 8px;
+    padding: 13px 12px;
+    gap: 10px;
+  }
+  .sirevya-category-route-back { min-height: 34px; padding: 7px 10px; font-size: 11px; }
+  .sirevya-category-route-title { font-size: clamp(22px, 6vw, 28px); }
+}

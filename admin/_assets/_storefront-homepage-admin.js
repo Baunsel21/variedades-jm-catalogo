@@ -33,6 +33,7 @@
   const MAX_WEBP_BYTES = 5 * 1024 * 1024;
   const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
   const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+  const PREVIEW_UPDATE_DELAY_MS = 180;
   const OBJECT_POSITION_RE = /^([0-9]{1,2}|100)% ([0-9]{1,2}|100)%$/;
 
   const $ = (id) => document.getElementById(id);
@@ -83,6 +84,7 @@
     localDraftPersisted: false,
     revision: 0
   };
+  let previewSendTimer = 0;
 
   function setStatus(message, tone = '') {
     statusNode.textContent = String(message || '');
@@ -384,7 +386,10 @@
 
   function markDirty() {
     state.dirty = true;
-    if (!state.localMode) sendConnectedPreview();
+    if (!state.localMode) {
+      if (typeof scheduleConnectedPreview === 'function') scheduleConnectedPreview();
+      else sendConnectedPreview();
+    }
     state.revision += 1;
     updateButtons();
     if (state.localMode) updateLocalDirtyLabel();
@@ -417,6 +422,15 @@
     return {
       categories
     };
+  }
+
+  function scheduleConnectedPreview() {
+    if (state.localMode || !state.loaded || !previewFrame.contentWindow || !state.data) return;
+    if (previewSendTimer) window.clearTimeout(previewSendTimer);
+    previewSendTimer = window.setTimeout(() => {
+      previewSendTimer = 0;
+      sendConnectedPreview();
+    }, PREVIEW_UPDATE_DELAY_MS);
   }
 
   function sendConnectedPreview() {
@@ -868,7 +882,7 @@
     editorContent.replaceChildren(content);
     updateButtons();
     if (state.localMode) previewCaption.textContent = 'Preview-local separado: muestra estática en el mismo origen; el borrador local solo se guarda con el botón explícito y localStorage.';
-    else sendConnectedPreview();
+    else scheduleConnectedPreview();
   }
 
   function makeDefaultLocalDraft(products = []) {
@@ -1162,6 +1176,10 @@
   }
 
   function clearRemoteState() {
+    if (previewSendTimer) {
+      window.clearTimeout(previewSendTimer);
+      previewSendTimer = 0;
+    }
     state.generation += 1;
     state.data = null;
     state.localProducts = [];

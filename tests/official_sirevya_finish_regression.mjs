@@ -9,6 +9,7 @@ const storefrontHomepage = readFileSync(new URL('../storefront-homepage.js', imp
 const homepageMigration = readFileSync(new URL('../supabase/migrations/20261210120000_production_configurable_storefront_homepage.sql', import.meta.url), 'utf8');
 const homepageMediaMigration = readFileSync(new URL('../supabase/migrations/20261210200000_homepage_video_and_promo_compare_prices.sql', import.meta.url), 'utf8');
 const storefrontCss = readFileSync(new URL('../sirevya-official-finish.css', import.meta.url), 'utf8');
+const catalogFilterCss = readFileSync(new URL('../sirevya-catalog-filter.css', import.meta.url), 'utf8');
 const homepageJs = readFileSync(new URL('../sirevya-official-homepage.js', import.meta.url), 'utf8');
 const router = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
 const viewRouter = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
@@ -23,8 +24,12 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-02"/,
-  'Official storefront must load the finishing stylesheet');
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-03"/,
+  'Official storefront must request the refreshed ruby/blush finishing stylesheet.');
+assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-ruby3"/,
+  'The main administrator must request the current ruby visual theme.');
+assert.match(homepageAdmin, /storefront-homepage-admin\.css\?v=20261210-homepage-copy5-ruby1/,
+  'The homepage administrator must request the current ruby editor theme.');
 if (usesEditorialHomepageRenderer) {
   assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy3/,
     'Official storefront must load Manus’s original editorial homepage renderer');
@@ -56,7 +61,7 @@ assert.match(index, /function confirmCheckout\(/,
 assert.match(index, /function openProductDetail\(/,
   'Existing product detail implementation must remain present');
 
-assert.match(index, /sirevya-category-view-router\.js\?v=20261210-5/, 'Official storefront must load the category view router');
+assert.match(index, /sirevya-category-view-router\.js\?v=20261210-6/, 'Official storefront must load the corrected category view router');
 assert.match(index, /<section class="categoryPanel" id="catalogo" tabindex="-1" hidden>/,
   'The legacy category panel must start hidden in HTML to prevent a flash beneath the editorial homepage.');
 assert.match(viewRouter, /function navigateCategory\(category\)/, 'Category cards must navigate to an independent category view');
@@ -108,7 +113,7 @@ assert.match(storefrontCss, /@media \(max-width: 760px\)/,
 assert.match(storefrontCss, /prefers-reduced-motion/,
   'Storefront finishing layer must respect reduced motion');
 
-assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261209-ruby2"/,
+assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-ruby3"/,
   'Official administrator must load the Sirevya theme');
 assert.match(admin, /let brandName="Sirevya"/,
   'Administrator default brand must be Sirevya');
@@ -150,6 +155,13 @@ for (const token of [
 assert.doesNotMatch(storefrontCss.slice(storefrontCss.lastIndexOf('/* SIREVYA PRODUCT + CHECKOUT SURFACES')),
   /#fffaf3|#eadfd3|#f2eee9|#665a51|#94645f/,
   'The final product-detail/checkout presentation must not reintroduce the legacy cream/brown palette.');
+
+assert.match(storefrontCss, /@media\(max-width:700px\)\s*\{[\s\S]*?\.checkoutBox\s*\{[\s\S]*?width:100%!important;[\s\S]*?min-height:100dvh!important;[\s\S]*?max-height:100dvh!important;[\s\S]*?border-radius:0!important;/,
+  'On phones, checkout must occupy the full viewport rather than appear as a centered partial card.');
+assert.match(storefrontCss, /html body #productDetailModal \.detailPurchaseActions \.detailAdd\s*\{[\s\S]*?background:linear-gradient\(135deg,#7b1730,#9b3954\)!important;/,
+  'The product Add to cart button must retain the ruby gradient, not the legacy dark style.');
+assert.match(storefrontCss, /html body #productDetailModal \.detailPurchaseActions \.detailBuyNow\s*\{[\s\S]*?background:#fff1f4!important;[\s\S]*?color:#7b1730!important;/,
+  'The Buy now button must retain the soft ruby/blush treatment.');
 
 
 assert.ok(
@@ -216,10 +228,16 @@ assert.match(storefrontCss, /env\(safe-area-inset-bottom, 0px\)/,
 
 
 
-assert.doesNotMatch(viewRouter, /sirevyaCategoryRouteHeader|sirevya-route-back|sirevyaCategoryRouteTitle|ensureHeader/,
-  'Category navigation must not inject the large title/back banner; the main header remains the return path');
-assert.doesNotMatch(storefrontCss, /sirevyaCategoryRouteHeader|sirevya-route-back|sirevya-route-copy/,
-  'Unused category title/back banner styles must be removed from the official stylesheet');
+assert.match(viewRouter, /function ensureCategoryRouteHeader\(\)/,
+  'A category view must have its own small heading and explicit return control');
+assert.match(viewRouter, /function renderCategoryRouteHeader\(route\)/,
+  'The category heading must track the current URL-backed view');
+assert.doesNotMatch(viewRouter, /originalSelectCategory\(category\)/,
+  'The legacy automatic scroll-to-products handler must not run during category navigation');
+assert.match(catalogFilterCss, /body\.sirevya-category-view #sirevyaCategoryRouteHeader/,
+  'The category heading styles must be scoped to the internal category view');
+assert.match(catalogFilterCss, /catalogFilterToggle\.catalogFilterTrigger > svg/,
+  'The oversized filter graphic must be suppressed in the official storefront');
 assert.match(storefrontCss, /html body \.checkoutConfirm \{ min-height:48px!important; \}/,
   'The existing Manus checkout confirmation button sizing must be integrated into the official storefront');
 assert.match(viewRouter, /window\.returnSirevyaHome = goHome/,
@@ -300,10 +318,10 @@ assert.doesNotMatch(index, /id="detailShare"|Compartir producto|shareCurrentProd
   'The obsolete product-share action must not appear in the product detail or leave a dead handler behind');
 assert.match(storefrontCss, /\.sirevya-category-card span \{[\s\S]*?background:transparent!important;[\s\S]*?text-shadow:0 2px 12px/,
   'Category image labels must use elegant transparent typography rather than opaque white rectangles');
-assert.match(index, /sirevya-official-finish\.css\?v=20261210-02/,
+assert.match(index, /sirevya-official-finish\.css\?v=20261210-03/,
   'The revised category-label stylesheet must bypass stale browser cache');
 
-assert.match(index, /sirevya-official-finish\.css\?v=20261210-02/,
+assert.match(index, /sirevya-official-finish\.css\?v=20261210-03/,
   'The selected variant ruby/blush styling must bypass stale browser cache');
 assert.match(storefrontCss, /#grid \.card \.colorDot\.active,[\s\S]*?outline:2px solid var\(--sirevya-ruby\)!important;[\s\S]*?box-shadow:0 0 0 5px var\(--sirevya-blush\)!important;/,
   'Selected catalog color swatches must use ruby outlines and blush halos instead of inherited gold');
