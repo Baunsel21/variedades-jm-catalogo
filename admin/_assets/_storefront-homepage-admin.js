@@ -26,6 +26,7 @@
   const MAX_CATEGORY_ID = 9223372036854775807n;
   const MAX_WEBP_BYTES = 5 * 1024 * 1024;
   const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
+  const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
   const OBJECT_POSITION_RE = /^([0-9]{1,2}|100)% ([0-9]{1,2}|100)%$/;
 
   const $ = (id) => document.getElementById(id);
@@ -209,7 +210,7 @@
         sort_order: integer(row.sort_order, 0, 999999, `Orden del banner ${index + 1}`),
         active: row.active
       };
-      if (hasMediaFields) Object.assign(normalized, { media_type: mediaType, video_url: videoUrl });
+      Object.assign(normalized, { media_type: mediaType, video_url: videoUrl });
       return normalized;
     }).sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id));
     banners.forEach((row, index) => { row.sort_order = index; });
@@ -300,14 +301,11 @@
         link_section_key: linkSection, external_url: externalUrl,
         sort_order: index, active: row.active === true
       };
-      const hasMediaFields = Object.prototype.hasOwnProperty.call(row, 'media_type') || Object.prototype.hasOwnProperty.call(row, 'video_url');
-      if (hasMediaFields) {
-        const mediaType = row.media_type === 'video' ? 'video' : row.media_type === 'image' ? 'image' : '';
-        const videoUrl = mediaType === 'video' ? safeVideoUrl(row.video_url) : '';
-        if (!mediaType || (mediaType === 'video' && !videoUrl) || (mediaType === 'image' && String(row.video_url || '').trim())) throw new Error(`${label}: conserva un tipo de medio válido; los videos requieren HTTPS directo .mp4/.webm. No se suben videos desde este editor.`);
-        payloadRow.media_type = mediaType;
-        payloadRow.video_url = videoUrl;
-      }
+      const mediaType = row.media_type === 'video' ? 'video' : row.media_type === 'image' ? 'image' : '';
+      const videoUrl = mediaType === 'video' ? safeVideoUrl(row.video_url) : '';
+      if (!mediaType || (mediaType === 'video' && !videoUrl) || (mediaType === 'image' && String(row.video_url || '').trim())) throw new Error(`${label}: selecciona imagen o video; el video debe ser HTTPS directo .mp4/.webm.`);
+      payloadRow.media_type = mediaType;
+      payloadRow.video_url = videoUrl;
       return payloadRow;
     });
 
@@ -536,6 +534,23 @@
     return label;
   }
 
+  function makeVideoUpload(index, field, labelText) {
+    const label = create('label');
+    label.append(create('span', '', labelText));
+    const input = create('input');
+    input.type = 'file';
+    input.accept = 'video/mp4,video/webm,.mp4,.webm';
+    input.disabled = state.localMode;
+    if (state.localMode) input.title = 'Carga deshabilitada en preview-local; requiere sesión administrativa Producción.';
+    input.dataset.uploadCollection = 'banners';
+    input.dataset.uploadIndex = String(index);
+    input.dataset.uploadField = field;
+    input.dataset.uploadVideo = 'true';
+    input.setAttribute('aria-label', labelText);
+    label.append(input);
+    return label;
+  }
+
   function card(title, collection, index, total, removable = true) {
     const root = create('article', 'editor-card');
     const head = create('div', 'card-heading');
@@ -572,10 +587,8 @@
       fields.append(makeSelect(`${device === 'desktop' ? 'Escritorio' : 'Móvil'} · ajuste`, cfg.object_fit, [{value:'cover',label:'Cubrir (recorta)'},{value:'contain',label:'Contener (sin recorte)'}], {collection:'presentation', index, field:`${device}.object_fit`}));
       fields.append(makeSelect(`${device === 'desktop' ? 'Escritorio' : 'Móvil'} · foco`, cfg.object_position, focusPositionOptions(cfg.object_position), {collection:'presentation', index, field:`${device}.object_position`}));
     }
-    if (Object.prototype.hasOwnProperty.call(row, 'media_type')) {
-      fields.append(makeSelect('Tipo de medio existente', row.media_type, [{ value: 'image', label: 'Imagen WebP' }, { value: 'video', label: 'Video ya alojado' }], { collection: 'banners', index, field: 'media_type' }));
-      if (row.media_type === 'video') fields.append(makeField('URL directa HTTPS del video (.mp4/.webm)', row.video_url, { collection: 'banners', index, field: 'video_url', maxLength: 2048, placeholder: 'https://…/video.mp4', help: 'Se conserva el video existente; este editor solo sube imágenes WebP.' }));
-    }
+    fields.append(makeSelect('Medio de portada', row.media_type || 'image', [{ value: 'image', label: 'Imagen WebP' }, { value: 'video', label: 'Video MP4/WebM' }], { collection: 'banners', index, field: 'media_type' }));
+    if (row.media_type === 'video') fields.append(makeField('URL directa HTTPS del video (.mp4/.webm)', row.video_url, { collection: 'banners', index, field: 'video_url', maxLength: 2048, placeholder: 'Se completa al subir el video', help: 'Puedes subir un MP4/WebM desde aquí o pegar una URL directa HTTPS.' }));
     fields.append(makeSelect('Destino del CTA', row.link_type, [
       { value: 'none', label: 'Sin destino' }, { value: 'catalog', label: 'Catálogo' },
       { value: 'product', label: 'Producto (UUID manual)' }, { value: 'category', label: 'Categoría' },
@@ -594,6 +607,7 @@
     root.append(fields, makeCheck('Mostrar este banner', row.active, { collection: 'banners', index, field: 'active' }));
     const media = create('div', 'image-tools');
     media.append(makeImagePreview(row.image_url, row.alt_text), makeImageUpload('banners', index, 'image_url', 'Subir imagen WebP principal'), makeImageUpload('banners', index, 'mobile_image_url', 'Subir WebP móvil'));
+    if (row.media_type === 'video') media.append(makeVideoUpload(index, 'video_url', 'Subir video MP4/WebM'));
     root.append(media);
     return root;
   }
@@ -1332,7 +1346,8 @@
     const index = Number(input.dataset.uploadIndex);
     const field = input.dataset.uploadField;
     const row = state.data?.[collection]?.[index];
-    if (!row || !['image_url', 'mobile_image_url'].includes(field) || (collection === 'categories' && field !== 'image_url')) throw new Error('No se encontró el campo de imagen permitido.');
+    const isVideo = input.dataset.uploadVideo === 'true';
+    if (!row || (isVideo ? collection !== 'banners' || field !== 'video_url' || row.media_type !== 'video' : !['image_url', 'mobile_image_url'].includes(field) || (collection === 'categories' && field !== 'image_url'))) throw new Error('No se encontró el campo de archivo permitido para este banner.');
     const userId = state.userId;
     const sessionGeneration = state.generation;
     const sessionEpoch = state.sessionEpoch;
