@@ -135,10 +135,10 @@ assert.match(styles, /#homepageBannerRegion \{\s*width: 100vw;/,
   'The mobile home banner expands to the full viewport width.');
 assert.match(styles, /#homepageBannerRegion \.homepage-slider \{\s*border-left: 0;\s*border-right: 0;\s*border-radius: 0;/,
   'The full-width mobile banner removes side gutters and inset corners.');
-assert.match(styles, /@keyframes sirevyaCatalogSelectionReveal/,
-  'Product/category selection uses a soft entrance motion.');
-assert.match(styles, /\.productDetailModal\.open \.productDetailBox/,
-  'Opening a product has a subtle detail-panel transition.');
+assert.match(styles, /@keyframes sirevyaCatalogPhotoReveal/,
+  'Catalog product photos have a refined reveal as the card enters the viewport.');
+assert.match(styles, /#grid \.card\.catalog-reveal-visible \.photo img/,
+  'The visible product card runs its photo reveal effect.');
 assert.match(index, /function animateCatalogCardsOnScroll\(\)/,
   'The live catalog uses viewport-based product card reveal animations.');
 assert.match(index, /animateCatalogCardsOnScroll\(\);/,
