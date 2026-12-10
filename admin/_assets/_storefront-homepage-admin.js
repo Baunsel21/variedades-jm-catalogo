@@ -328,7 +328,7 @@
       if (title.length < 1 || title.length > 80) throw new Error(`${SECTION_LABELS[key] || 'Bloque comercial'}: el título debe tener entre 1 y 80 caracteres.`);
       if (products.some(id => !UUID_RE.test(id)) || new Set(products).size !== products.length) throw new Error(`${SECTION_LABELS[key] || 'Bloque comercial'}: usa UUID de producto válidos y sin duplicados.`);
       const comparePrices = {};
-      if (key === 'discounts') {
+      if (['promotions', 'discounts'].includes(key)) {
         for (const [productId, rawAmount] of Object.entries(row.compare_prices || {})) {
           if (!products.includes(productId) || rawAmount === '' || rawAmount == null) continue;
           const originalPrice = integer(rawAmount, 1, 9999999999, `Precio anterior de ${productId}`);
