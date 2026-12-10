@@ -279,7 +279,7 @@ jobs:
         run: node tests/sandbox_category_drawer_compact_filter_regression.mjs
       - name: Sandbox checkout policy footer regression
         run: node tests/sandbox_checkout_policy_footer_regression.mjs
-      - name: Catalog without personal Favorites regression
+      - name: Personal product favorites and hidden editorial section regression
         run: node tests/catalog_favorites_regression.mjs
       - name: Sandbox product-card visual contract
         run: node tests/sandbox_catalog_card_visual_regression.mjs
