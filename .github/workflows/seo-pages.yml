@@ -1,4 +1,4 @@
-name: Build product SEO pages # Homepage renderer cache regression refresh
+name: Build product SEO pages # Homepage editable copy regression rerun
 
 on:
   pull_request:
