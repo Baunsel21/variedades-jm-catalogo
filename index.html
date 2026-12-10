@@ -1711,6 +1711,33 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 <link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261209-1">
 <script src="/storefront-homepage.js?v=20261210-editorial3" defer></script>
 <script src="/sirevya-category-view-router.js?v=20261210-5" defer></script>
+
+<style id="sirevya-clean-two-column-catalog-cards">
+/* El catálogo conserva dos productos por fila incluso en móviles estrechos.
+   Las acciones de compra siguen disponibles dentro de la ficha del producto. */
+#grid .card .buyRow,
+#grid .card .cardColorsOnly {
+  display: none !important;
+}
+@media (max-width: 390px) {
+  #grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  #grid .card .body {
+    padding: 8px 4px 14px !important;
+  }
+  #grid .card .name {
+    font-size: clamp(10px, 3.4vw, 12px) !important;
+    letter-spacing: .45px !important;
+  }
+  #grid .card .price {
+    font-size: clamp(13px, 4.2vw, 16px) !important;
+    letter-spacing: .3px !important;
+  }
+}
+</style>
+
 </head>
 <body>
 <header class="top">
