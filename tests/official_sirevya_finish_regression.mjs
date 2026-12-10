@@ -371,3 +371,7 @@ assert.match(homepageJs, /SIREVYA_HOME_PREVIEW_CONFIG/,
 
 assert.match(homepageMigration, /CREATE OR REPLACE FUNCTION public\.is_store_admin\(\)[\s\S]*?SET search_path = pg_catalog/,
   'The shared store-admin predicate must use a fixed pg_catalog-only search path.');
+
+assert.match(homepageMigration, /product-images/);
+assert.match(homepageMigration, /product images upload/);
+assert.match(homepageMigration, /PRODUCTION_HOMEPAGE_PREFLIGHT_ADMIN_PRODUCT_IMAGES_STORAGE_POLICY_REQUIRED/);
