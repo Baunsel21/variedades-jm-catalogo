@@ -54,7 +54,9 @@ for (const route of ['/', '/sandbox/', '/demo/', '/live/', '/sandbox/_admin.html
 assert.match(fs.readFileSync(artifact('live/index.html'), 'utf8'), /url=\/sandbox\//, '/live/ redirects to /sandbox/');
 const editorJs = fs.readFileSync(artifact('sandbox/_assets/_storefront-homepage-admin.js'), 'utf8');
 assert.ok(editorJs.includes("previewFrame.src = '/demo/?preview=local'"), 'Only the built private editor local iframe points at /demo/');
-assert.ok(editorJs.includes("previewFrame.src = '/sandbox/?editor-preview=1'"), 'Connected editor mode stays on the real Sandbox route');
+assert.ok(editorJs.includes("const previewUrl = '/sandbox/?editor-preview=1'"), 'Connected editor mode stays on the real Sandbox route');
+assert.ok(editorJs.includes('previewFrame.src = previewUrl'), 'The Sandbox preview iframe should load the canonical connected route only when needed');
+assert.ok(editorJs.includes("previewFrame.getAttribute('src') !== previewUrl"), 'Sandbox auth refreshes must not reload the connected preview iframe');
 assert.ok(fs.existsSync(artifact('sandbox/_admin.html')), 'The private Sandbox editor is available');
 assert.ok(!fs.existsSync(artifact('admin.html')), 'Production admin must never be copied');
 assert.ok(!fs.existsSync(artifact('sandbox/admin.html')), 'Production admin must never be copied under Sandbox');
