@@ -593,9 +593,10 @@
   }
 
   function editorialProductPriceMarkup(product, section) {
-    if (['promotions', 'discounts'].includes(section?.key) && section.compare_prices && Object.keys(section.compare_prices).length) {
+    const productId = String(product?.id ?? '');
+    if (['promotions', 'discounts'].includes(section?.key) && Object.prototype.hasOwnProperty.call(section.compare_prices || {}, productId)) {
       const currentPrice = Number(product?.sale_price);
-      const previousPrice = Number(section.compare_prices?.[String(product?.id ?? '')]);
+      const previousPrice = Number(section.compare_prices?.[productId]);
       if (!Number.isSafeInteger(previousPrice) || !Number.isFinite(currentPrice) || currentPrice <= 0 || previousPrice <= currentPrice) return '';
       const format = (amount) => html(typeof money === 'function'
         ? money(amount)
