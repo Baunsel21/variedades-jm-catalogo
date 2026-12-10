@@ -57,3 +57,13 @@
 @media(max-width:1050px) { .sirevya-dashboard-grid { grid-template-columns:minmax(0,1fr); } .sirevya-health-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); } .sirevya-quick-access-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:640px) { .sirevya-dashboard-panel { padding:15px; border-radius:15px; } .sirevya-dashboard-panel-head h3 { font-size:18px; } .sirevya-health-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .sirevya-health-metric { padding:11px; } .sirevya-health-metric strong { font-size:21px; } .sirevya-quick-access-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .sirevya-quick-action { padding:10px; gap:8px; } .sirevya-quick-action small { font-size:8px; } .sirevya-dashboard-panel-foot { align-items:flex-start; } }
 @media(prefers-reduced-motion:reduce) { .sirevya-quick-action { transition:none; } .sirevya-quick-action:hover { transform:none; } }
+
+
+/* Dashboard overview follows the restored zapote admin identity. */
+:root { --sirevya-dashboard-ruby:#a64f2b; --sirevya-dashboard-blush:#fff3eb; }
+.sirevya-dashboard-chart-line { stroke:#a64f2b; }
+.sirevya-dashboard-chart-point { stroke:#a64f2b; }
+.sirevya-dashboard-chart-foot strong,
+.sirevya-dashboard-text-action,
+.sirevya-dashboard-refresh { color:#a64f2b; }
+.sirevya-quick-icon { background:#fff3eb; color:#a64f2b; }
