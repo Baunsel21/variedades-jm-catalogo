@@ -4,6 +4,8 @@ BEGIN
   IF to_regclass('public.store_settings') IS NULL
      OR to_regclass('public.categories') IS NULL
      OR to_regclass('public.products') IS NULL
+     OR to_regclass('storage.buckets') IS NULL
+     OR to_regclass('storage.objects') IS NULL
      OR to_regprocedure('public.is_store_admin()') IS NULL
      OR to_regprocedure('auth.uid()') IS NULL THEN
     RAISE EXCEPTION 'PRODUCTION_HOMEPAGE_PREFLIGHT_DEPENDENCY_MISSING';
