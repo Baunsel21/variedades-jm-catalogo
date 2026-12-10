@@ -94,6 +94,7 @@ const allowedChanges = new Set([
   'tests/connected_preview_build_regression.mjs',
   'tests/seo_prerender_regression.mjs',
   'tests/production_editorial_homepage_regression.mjs',
+  'tests/official_sirevya_finish_regression.mjs',
 ]);
 const changedFiles = execFileSync('git', ['diff', '--name-only', 'origin/main'], { cwd: root, encoding: 'utf8' })
   .trim().split('\n').filter(Boolean);
