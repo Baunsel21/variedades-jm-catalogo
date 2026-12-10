@@ -16,6 +16,11 @@
 
   function setRoute(route) {
     document.body.classList.toggle(ROUTE_CLASS, !!route.active);
+    // This legacy category panel is superseded by the editorial category tiles
+    // and catalog filter drawer. Keep it hidden on every route to prevent a
+    // first-paint flash and avoid a duplicate category list in the catalog.
+    const catalogPanel = document.getElementById('catalogo');
+    if (catalogPanel) catalogPanel.hidden = true;
   }
 
   // The legacy selector calls history.replaceState(null, ...) while applying a

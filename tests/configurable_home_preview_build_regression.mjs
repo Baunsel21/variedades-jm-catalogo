@@ -119,8 +119,11 @@ const sourceMainHtml = read('index.html');
 assert.equal(receipt.mainHtmlSha256, createHash('sha256').update(sourceMainHtml).digest('hex'),
   'The build receipt must hash the current official storefront source, including approved homepage assets');
 const baselineRouter = execFileSync('git', ['show', 'origin/main:sirevya-category-view-router.js'], { cwd: root, encoding: 'utf8' });
-assert.equal(read('sirevya-category-view-router.js'), baselineRouter, 'The #227 category router source remains identical to origin/main');
-assert.equal(fs.readFileSync(file('sirevya-category-view-router.js'), 'utf8'), baselineRouter, 'The original category router ships intact in the DEMO');
+const productionRouter = read('sirevya-category-view-router.js');
+assert.match(productionRouter, /catalogPanel\.hidden = true/,
+  'Production router must prevent the obsolete category panel from flashing beneath the editorial homepage');
+assert.equal(fs.readFileSync(file('sirevya-category-view-router.js'), 'utf8'), baselineRouter,
+  'The isolated DEMO must retain the stable #227 category router from the current main baseline');
 // The preview builder writes only under dist; it must not mutate tracked source files.
 execFileSync('git', ['diff', '--exit-code', 'HEAD', '--', 'index.html', 'admin.html', 'sirevya-official-homepage.js', 'sirevya-official-finish.css', 'sirevya-category-view-router.js', 'supabase', 'infra'], { cwd: root, stdio: 'pipe' });
-console.log('PASS: isolated /demo/ retains preview-local static SDK and #227 router; main Production sources remain unchanged.');
+console.log('PASS: isolated /demo/ retains preview-local static SDK and stable #227 router; Production router fix remains isolated.');

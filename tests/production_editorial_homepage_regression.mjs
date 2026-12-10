@@ -12,9 +12,9 @@ const seed = read('supabase/migrations/20261210160000_production_editorial_homep
 
 assert.match(index, /<meta name="sirevya-environment" content="production">/,
   'The official root storefront must explicitly identify itself as Production.');
-assert.match(index, /storefront-homepage\.js\?v=20261210-editorial1/,
+assert.match(index, /storefront-homepage\.js\?v=20261210-editorial2/,
   'The official storefront must load the Manus editorial homepage renderer.');
-assert.match(index, /storefront-homepage\.css\?v=20261210-editorial1/,
+assert.match(index, /storefront-homepage\.css\?v=20261210-editorial2/,
   'The official storefront must load the Manus editorial homepage styles.');
 for (const id of ['storefrontHomepage', 'homepageBannerRegion', 'homepageSlider', 'homepageFeaturedCategories', 'homepageCategoryTiles', 'homepageEditorialSections']) {
   assert.match(index, new RegExp('id="' + id + '"'), 'Missing Manus homepage mount point: ' + id);
@@ -23,6 +23,10 @@ assert.doesNotMatch(index, /sirevya-official-homepage\.js\?v=/,
   'The older compact hero-only renderer must no longer own the Production homepage.');
 assert.doesNotMatch(index, /id="sirevyaLiveHomepageHero"|id="sirevyaCategoryShowcase"|id="sirevyaHomepageSections"/,
   'The old placeholder-only hero/category/product slots must be removed.');
+assert.match(index, /<section id="legacyBenefits" class="benefits" hidden>/,
+  'Legacy benefits must start hidden so they cannot flash before the editorial homepage loads.');
+assert.match(renderer, /legacyBenefits\.hidden = !!root && !root\.hidden/,
+  'Legacy benefits must remain hidden while the editorial homepage is active.');
 assert.match(index, /catalogInitialLoadComplete=true;[\s\S]{0,120}window\.refreshStorefrontHomepage\?\.\(\);/,
   'The imported homepage must initialize after the real Production catalog is loaded.');
 
@@ -36,6 +40,10 @@ assert.match(renderer, /productStockTotal\(product\)/,
   'Commercial homepage cards must filter products without available stock.');
 assert.match(renderer, /data-home-product-id/,
   'Homepage cards must route to the existing product-detail interaction.');
+assert.match(styles, /#catalogo\[hidden\][^}]*display:\s*none\s*!important/,
+  'The legacy category panel hidden attribute must not be overridden by category styles.');
+assert.match(styles, /#legacyBenefits\[hidden\][^}]*display:\s*none\s*!important/,
+  'The legacy benefits strip hidden attribute must override its older display:grid styling.');
 assert.match(styles, /body\.sirevya-category-view #storefrontHomepage[^}]*display:none!important/, 'The category router must hide the full editorial home while a category page is open.');
 assert.match(renderer, /sirevya-editorial-home/,
   'The full editorial mode must control the old benefit strip only while the homepage is visible.');

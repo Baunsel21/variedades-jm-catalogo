@@ -84,6 +84,7 @@ console.log('PASS catalog_navigation_history_regression: categoría y producto s
   const officialListeners = new Map();
   const officialActiveClasses = new Set();
   const officialCategory = { value: '' };
+  const officialCatalogPanel = { hidden: true };
   const officialHistory = {
     get state() { return officialEntries[officialCursor].state; },
     get length() { return officialEntries.length; },
@@ -134,7 +135,7 @@ console.log('PASS catalog_navigation_history_regression: categoría y producto s
       if (active) officialActiveClasses.add(name);
       else officialActiveClasses.delete(name);
     } } },
-    getElementById(id) { return id === 'category' ? officialCategory : null; },
+    getElementById(id) { return id === 'category' ? officialCategory : id === 'catalogo' ? officialCatalogPanel : null; },
     addEventListener() {},
   };
   vm.runInNewContext(officialRouterSource, {
@@ -146,6 +147,7 @@ console.log('PASS catalog_navigation_history_regression: categoría y producto s
   });
 
   assert.equal(officialCategory.value, 'Corset', 'a direct category URL restores the selected category');
+  assert.equal(officialCatalogPanel.hidden, true, 'a direct category URL keeps the obsolete category panel hidden');
   assert.equal(officialUrl.searchParams.get('campaign'), 'instagram', 'campaign parameters survive category routing');
   assert.equal(JSON.stringify(officialHistory.state), JSON.stringify({ keepExistingHistoryState: true }),
     'initial route synchronization keeps pre-existing history state');
@@ -168,6 +170,7 @@ console.log('PASS catalog_navigation_history_regression: categoría y producto s
   assert.equal(officialCategory.value, 'Cinturilla', 'BFCache restoration reapplies the URL-backed category');
 
   officialWindow.returnSirevyaHome();
+  assert.equal(officialCatalogPanel.hidden, true, 'Home hides the category panel so it cannot flash beneath the editorial cover');
   assert.equal(officialUrl.searchParams.has('categoria'), false, 'Home removes only the category route parameter');
   assert.equal(officialUrl.searchParams.get('campaign'), 'instagram', 'Home preserves campaign attribution');
   assert.equal(officialCategory.value, '');

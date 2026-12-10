@@ -78,8 +78,12 @@ const sourceMainSha = execFileSync('git', ['rev-parse', 'origin/main'], { cwd: r
 assert.equal(receipt.sourceMainSha, sourceMainSha, 'The source receipt follows current origin/main dynamically');
 assert.equal(receipt.noProductionWrite, true);
 assert.equal(receipt.mode, 'connected-sandbox-review-with-local-demo');
-const routerSource = read('sirevya-category-view-router.js');
-assert.equal(fs.readFileSync(artifact('sirevya-category-view-router.js'), 'utf8'), routerSource, 'The #227 router is shipped intact for /demo/');
+const productionRouterSource = read('sirevya-category-view-router.js');
+assert.match(productionRouterSource, /catalogPanel\.hidden = true/,
+  'Production router must prevent the obsolete category panel from flashing beneath the editorial homepage.');
+const routerSource = execFileSync('git', ['show', 'origin/main:sirevya-category-view-router.js'], { cwd: root, encoding: 'utf8' });
+assert.equal(fs.readFileSync(artifact('sirevya-category-view-router.js'), 'utf8'), routerSource,
+  'The isolated /demo/ retains the stable #227 router from the current main baseline.');
 // These Production assets are already integrated in main. Verify their live
 // contracts directly, and verify that the preview build itself does not mutate
 // Production/admin/database/infrastructure sources. Do not compare them to an
@@ -95,9 +99,9 @@ const protectedChanges = execFileSync('git', ['status', '--porcelain', '--untrac
 assert.equal(protectedChanges, '', 'The connected preview build must not mutate Production/admin/database/infrastructure sources');
 assert.match(read('index.html'), /sirevya-official-finish\.css\?v=20261210-02/);
 const productionIndex = read('index.html');
-assert.match(productionIndex, /storefront-homepage\.js\?v=20261210-editorial1/,
+assert.match(productionIndex, /storefront-homepage\.js\?v=20261210-editorial2/,
   'The official storefront loads the original Manus editorial renderer.');
-assert.match(productionIndex, /storefront-homepage\.css\?v=20261210-editorial1/,
+assert.match(productionIndex, /storefront-homepage\.css\?v=20261210-editorial2/,
   'The official storefront loads the editorial styles used by the renderer.');
 assert.doesNotMatch(productionIndex, /sirevya-official-homepage\.js\?v=/,
   'The superseded compact renderer must not own the official homepage.');

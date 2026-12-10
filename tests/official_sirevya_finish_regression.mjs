@@ -12,7 +12,7 @@ const router = readFileSync(new URL('../sirevya-category-view-router.js', import
 const viewRouter = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
 const adminCss = readFileSync(new URL('../admin-sirevya-official-finish.css', import.meta.url), 'utf8');
 const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-const usesEditorialHomepageRenderer = /src="\/storefront-homepage\.js\?v=20261210-editorial1"/.test(index);
+const usesEditorialHomepageRenderer = /src="\/storefront-homepage\.js\?v=20261210-editorial2"/.test(index);
 
 assert.equal(manifest.theme_color, '#7b1730', 'Installed PWA theme color must match the Sirevya ruby brand');
 assert.equal(manifest.background_color, '#fbf7f8', 'Installed PWA background must match the light storefront theme');
@@ -24,7 +24,7 @@ assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'")
 assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-02"/,
   'Official storefront must load the finishing stylesheet');
 if (usesEditorialHomepageRenderer) {
-  assert.match(index, /storefront-homepage\.js\?v=20261210-editorial1/,
+  assert.match(index, /storefront-homepage\.js\?v=20261210-editorial2/,
     'Official storefront must load Manus’s original editorial homepage renderer');
   for (const id of ['storefrontHomepage', 'homepageBannerRegion', 'homepageSlider', 'homepageFeaturedCategories', 'homepageCategoryTiles', 'homepageEditorialSections']) {
     assert.match(index, new RegExp('id="' + id + '"'), 'Editorial homepage mount must exist: ' + id);
@@ -54,7 +54,9 @@ assert.match(index, /function confirmCheckout\(/,
 assert.match(index, /function openProductDetail\(/,
   'Existing product detail implementation must remain present');
 
-assert.match(index, /sirevya-category-view-router\.js\?v=20261209-4/, 'Official storefront must load the category view router');
+assert.match(index, /sirevya-category-view-router\.js\?v=20261210-5/, 'Official storefront must load the category view router');
+assert.match(index, /<section class="categoryPanel" id="catalogo" tabindex="-1" hidden>/,
+  'The legacy category panel must start hidden in HTML to prevent a flash beneath the editorial homepage.');
 assert.match(viewRouter, /function navigateCategory\(category\)/, 'Category cards must navigate to an independent category view');
 assert.match(viewRouter, /history\.pushState/, 'Category and catalog views must participate in browser history');
 assert.match(viewRouter, /window\.addEventListener\('popstate', syncFromLocation\)/, 'Back/forward navigation must restore the current view');
