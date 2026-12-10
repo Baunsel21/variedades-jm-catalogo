@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'tests/production_editorial_homepage_regression.mjs'
+      - 'supabase/migrations/20261210160000_production_editorial_homepage_defaults.sql'
+      - 'assets/editorial/**'
+      - 'storefront-homepage.css'
+      - 'storefront-homepage.js'
       - 'sandbox/index.html'
       - 'sandbox/**'
       - 'tests/wompi_environment_storage_isolation_regression.mjs'
@@ -35,6 +40,11 @@ on:
       - 'admin/_assets/_storefront-homepage-admin.css'
       - 'admin/_assets/_storefront-homepage-admin.js'
       - 'index.html'
+      - 'tests/production_editorial_homepage_regression.mjs'
+      - 'supabase/migrations/20261210160000_production_editorial_homepage_defaults.sql'
+      - 'assets/editorial/**'
+      - 'storefront-homepage.css'
+      - 'storefront-homepage.js'
       - 'sandbox/index.html'
       - 'sandbox/**'
       - 'tests/wompi_environment_storage_isolation_regression.mjs'
@@ -74,6 +84,8 @@ jobs:
         run: node tests/seo_pages_deploy_workflow_regression.mjs
       - name: Verify official product cards have no favorites controls
         run: node tests/storefront_no_product_favorites_regression.mjs
+      - name: Run the Production editorial homepage regression
+        run: node tests/production_editorial_homepage_regression.mjs
       - name: Verify the administrator dashboard overview
         run: node tests/admin-dashboard-overview.test.cjs
       - name: Verify PWA shell cache, offline page and checkout navigation isolation
