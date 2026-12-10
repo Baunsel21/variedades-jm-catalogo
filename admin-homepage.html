@@ -13,23 +13,6 @@
   <title>Editor privado de portada · Producción Sirevya</title>
   <link rel="stylesheet" href="./admin/_assets/_storefront-homepage-admin.css">
   <style>
-    .product-gallery-admin{overflow:hidden}.product-gallery-intro{max-width:82ch;color:var(--muted);margin:0 0 14px}
-    .product-gallery-controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:12px 0}
-    .product-gallery-controls label{display:grid;gap:5px;flex:1 1 260px;color:#5f5056;font-size:12px;font-weight:850}
-    .product-gallery-controls select{width:100%;min-width:0;border:1px solid #ded1d6;border-radius:10px;background:#fff;color:var(--ink);padding:10px 11px}
-    .product-gallery-blocker{border:1px solid #efd1d8;border-radius:10px;background:#fff4f6;color:var(--bad);padding:10px 12px;margin:10px 0;font-size:13px;font-weight:700}
-    .product-gallery-blocker[hidden]{display:none!important}.product-gallery-list{min-width:0}
-    .product-gallery-selected-product{margin:12px 0;color:var(--ruby);font-weight:900}
-    .product-gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
-    .product-gallery-photo{min-width:0;border:1px solid var(--line);border-radius:14px;background:#fffafb;padding:11px;display:grid;align-content:start;gap:9px}
-    .product-gallery-photo img{display:block;width:100%;height:190px;object-fit:contain;border-radius:10px;background:#f5edef}
-    .product-gallery-photo img[hidden]{display:none}.product-gallery-photo-caption{display:grid;gap:4px;font-size:12px}
-    .product-gallery-photo-caption strong{color:var(--ruby)}.product-gallery-photo-caption code{overflow-wrap:anywhere;color:#75686d;font-size:10px}
-    .product-gallery-photo-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-    .product-gallery-photo-actions .button{min-width:0;padding:7px 8px;font-size:11px}
-    .product-gallery-photo-actions .button[data-gallery-action="primary"]{grid-column:1/-1}
-    .product-gallery-photo-actions small{grid-column:1/-1;color:var(--muted);font-size:11px}
-    @media(max-width:540px){.product-gallery-photo img{height:160px}.product-gallery-controls .button{flex:1 1 100%}}
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous" defer></script>
   <script src="./admin/_assets/_storefront-homepage-admin.js" defer></script>
@@ -79,19 +62,7 @@
       </div>
       <div id="mode-note" class="panel limits-note" hidden></div>
       <div id="editor-content" class="editor-content"></div>
-      <section id="product-gallery-panel" class="panel product-gallery-admin" aria-labelledby="product-gallery-title">
-        <div class="section-heading"><div><p class="eyebrow">Producción · fotos existentes</p><h2 id="product-gallery-title">Fotos de productos</h2></div></div>
-        <p class="product-gallery-intro">Consulta el catálogo RLS, revisa <code>products.image_url</code> y el orden de <code>product_images</code>. Solo puedes subir o bajar referencias existentes y elegir la foto principal; no se suben ni eliminan archivos.</p>
-        <p id="product-gallery-status" class="status" role="status" aria-live="polite">Esperando la sesión autorizada del editor Producción…</p>
-        <div id="product-gallery-blocker" class="product-gallery-blocker" role="status" aria-live="polite" hidden></div>
-        <div class="product-gallery-controls">
-          <label for="product-gallery-product">Producto del catálogo Producción
-            <select id="product-gallery-product" disabled><option value="">Esperando autorización administrativa…</option></select>
-          </label>
-          <button id="product-gallery-refresh" class="button secondary" type="button" disabled>Actualizar catálogo / fotos</button>
-        </div>
-        <div id="product-gallery-list" class="product-gallery-list" aria-live="polite"></div>
-      </section>
+
       <section class="panel preview-panel" aria-labelledby="preview-title">
         <div class="section-heading"><div><p class="eyebrow">Preview · modos separados</p><h2 id="preview-title">Vista previa de tienda</h2></div></div>
         <p id="preview-caption" class="preview-caption"></p>
