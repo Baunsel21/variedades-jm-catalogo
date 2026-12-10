@@ -406,6 +406,7 @@
     suppressHero = nextHero;
     suppressCategories = nextCategories;
     if (suppressHero) {
+      if (heroSlideTimer) { window.clearInterval(heroSlideTimer); heroSlideTimer = null; }
       const hero = document.getElementById('sirevyaLiveHomepageHero');
       if (hero) hero.hidden = true;
     } else renderHero();
