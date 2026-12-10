@@ -349,14 +349,16 @@ assert.doesNotMatch(categoryPage, /class="summary"/,
   'Category pages show the collection name and count without the explanatory paragraph.');
 assert.match(categoryPage, /h1\{[^}]*font:500 clamp\(27px,4\.4vw,38px\)/,
   'Category title uses the smaller editorial size.');
-assert.match(categoryPage, /\.card\.is-pending\{opacity:0;transform:translateY\(21px\) scale\(\.985\)/,
-  'Category cards start in a subtle reveal state only when scripting is available.');
+assert.match(categoryPage, /\.card\.is-pending\{opacity:\.90;transform:translateY\(6px\) scale\(\.998\)\}/,
+  'Category cards start only slightly faded and almost stationary.');
 assert.match(categoryPage, /\.card\.is-visible\{opacity:1;transform:translateY\(0\) scale\(1\)/,
   'Category cards reveal smoothly after entering the viewport.');
 assert.match(categoryPage, /new IntersectionObserver\(entries=>\{/,
   'Category products animate when they scroll into view, not before the shopper reaches them.');
-assert.match(categoryPage, /sirevyaCategoryImageReveal/,
-  'Product images receive a subtle zoom-and-fade as each card enters.');
+assert.match(categoryPage, /sirevyaCategoryImageReveal 1\.08s/,
+  'Product images use a slow, almost imperceptible zoom-and-fade as each card enters.');
+assert.doesNotMatch(categoryPage, /blur\(2\.5px\)|scale\(1\.04\)|translateY\(21px\)/,
+  'Category card entrance avoids strong blur, zoom, and travel.');
 assert.match(categoryPage, /prefers-reduced-motion:reduce/,
   'Category animations respect reduced-motion preferences.');
 console.log('seo_prerender_regression: PASS (HTML individual and category landing, malformed category fallback, category size caps, canonical/meta/JSON-LD/robots/sitemap, RPC pagination, sanitized fields, stable legacy query and local HTTP navigation).');

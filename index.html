@@ -4640,7 +4640,7 @@ function animateCatalogCardsOnScroll(){
  if(!cards.length)return;
  if(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true)return;
  cards.forEach((card,index)=>{
-  card.style.setProperty('--catalog-reveal-delay',Math.min((index%2)*70+Math.floor((index%6)/2)*32,150)+'ms');
+  card.style.setProperty('--catalog-reveal-delay',Math.min((index%2)*42+Math.floor((index%6)/2)*18,95)+'ms');
   card.classList.remove('catalog-reveal-visible');
   card.classList.add('catalog-reveal-pending');
  });
@@ -4667,9 +4667,9 @@ function animateProductDetailPanel(modal){
  if(previous&&typeof previous.cancel==='function')try{previous.cancel()}catch{}
  try{
   const animation=box.animate([
-   {opacity:0,transform:'translateY(30px) scale(.955)',filter:'blur(5px)'},
-   {opacity:1,transform:'translateY(0) scale(1)',filter:'blur(0)'}
-  ],{duration:560,easing:'cubic-bezier(.22,.61,.36,1)'});
+   {opacity:.94,transform:'translateY(7px) scale(.992)'},
+   {opacity:1,transform:'translateY(0) scale(1)'}
+  ],{duration:820,easing:'cubic-bezier(.16,1,.3,1)'});
   if(animation&&typeof animation.cancel==='function'){
    box.__sirevyaDetailEntryAnimation=animation;
    animation.onfinish=()=>{if(box.__sirevyaDetailEntryAnimation===animation)box.__sirevyaDetailEntryAnimation=null};
