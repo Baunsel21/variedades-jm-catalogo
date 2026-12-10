@@ -96,7 +96,12 @@ function createRenderer() {
     let homepageConfig = null;
     let homepagePreviewProducts = null;
     let connectedDraftConfig = null;
-    let bannerSignature = null;
+    let bannerMediaSignature = null;
+    let bannerCopySignature = null;
+    let bannerPresentationSignature = null;
+    let bannerIntervalSignature = null;
+    let bannerCatalogSignature = null;
+    let activeBannerId = '';
     let categorySignature = null;
     let sectionSignature = null;
     let activeSlideIndex = 0;
@@ -104,6 +109,8 @@ function createRenderer() {
     function html(value) { return esc(value); }
     ${extractFunction(rendererSource, 'safeHttpsUrl')}
     ${extractFunction(rendererSource, 'safeVideoUrl')}
+    ${extractFunction(rendererSource, 'bannerCopyMarkup')}
+    function patchBannerCopy() {}
     ${extractFunction(rendererSource, 'bannerMarkup')}
     ${extractFunction(rendererSource, 'renderBannerArea')}
     ${extractFunction(rendererSource, 'numericSortOrder')}
@@ -129,6 +136,7 @@ function createRenderer() {
     function productCommercialBadgeMarkup() { return ''; }
     function bannerActionMarkup() { return ''; }
     function applyBannerPresentation() {}
+    function updateSlideState() {}
     function syncSliderFocusState() {}
     function observeSliderVisibility() {}
     function bindSlider() {}
