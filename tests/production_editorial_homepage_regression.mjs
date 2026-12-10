@@ -69,8 +69,8 @@ for (const filename of ['sirevya-hero-editorial.webp', 'sirevya-collection-corse
   assert.ok(seed.includes(filename), 'Homepage seed must reference the imported Manus asset: ' + filename);
 }
 assert.match(seed, /'title', 'Nuestra selección'/);
-assert.match(seed, /'title', 'Promociones',[\s\S]{0,80}'active', false/);
-assert.match(seed, /'title', 'Ofertas especiales',[\s\S]{0,80}'active', false/);
+assert.match(seed, /'title', 'Lencería',[\\s\\S]{0,80}'active', true/);
+assert.match(seed, /'title', 'Cinturillas',[\\s\\S]{0,80}'active', true/);
 assert.match(seed, /PRODUCTION_EDITORIAL_HOMEPAGE_SEED_SKIPPED_EXISTING_ADMIN_CONFIGURATION/);
 assert.doesNotMatch(seed, /UPDATE public\.(orders|web_orders|products)|online_payments_enabled|wompi|telegram/i,
   'The homepage seed must not touch sales, stock, payments, or notifications.');
