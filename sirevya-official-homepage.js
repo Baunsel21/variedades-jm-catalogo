@@ -164,6 +164,55 @@
     root.appendChild(grid);
   }
 
+  function renderConfiguredSections(products) {
+    const root = document.getElementById('sirevyaHomepageSections');
+    if (!root) return;
+    root.replaceChildren();
+    const rows = (Array.isArray(activeHomepageConfig?.sections) ? activeHomepageConfig.sections : [])
+      .filter(row => row && row.active === true && row.key !== 'favorites')
+      .sort((a,b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
+    const byId = new Map((Array.isArray(products) ? products : []).map(product => [String(product.id || ''), product]));
+    rows.forEach(function (section) {
+      const selected = (Array.isArray(section.product_ids) ? section.product_ids : [])
+        .map(id => byId.get(String(id))).filter(Boolean)
+        .slice(0, Math.max(1, Math.min(12, Number(section.product_limit) || 8)));
+      if (!selected.length) return;
+      const block = make('section', 'sirevya-configured-section');
+      const head = make('div', 'sirevya-configured-section-head');
+      head.appendChild(make('h2', '', String(section.title || 'Colección')));
+      if (section.show_view_more === true) {
+        const more = make('a', 'sirevya-configured-section-more', 'Ver catálogo');
+        more.href = '#catalogo';
+        more.addEventListener('click', function (event) { event.preventDefault(); scrollToCatalog(); });
+        head.appendChild(more);
+      }
+      block.appendChild(head);
+      const grid = make('div', section.layout === 'grid' ? 'sirevya-configured-products is-grid' : 'sirevya-configured-products');
+      selected.forEach(function (product) {
+        const card = make('button', 'sirevya-configured-product');
+        card.type = 'button';
+        card.addEventListener('click', function (event) {
+          if (typeof window.openProductDetail === 'function') window.openProductDetail(String(product.id), event);
+          else scrollToCatalog();
+        });
+        if (product.image) {
+          const image = make('img');
+          image.src = String(product.image);
+          image.alt = String(product.name || 'Producto Sirevya');
+          image.loading = 'lazy';
+          image.decoding = 'async';
+          card.appendChild(image);
+        }
+        card.appendChild(make('span', 'sirevya-configured-product-name', String(product.name || 'Producto')));
+        card.appendChild(make('strong', 'sirevya-configured-product-price', String(product.price || '')));
+        grid.appendChild(card);
+      });
+      block.appendChild(grid);
+      root.appendChild(block);
+    });
+    root.hidden = !root.childElementCount;
+  }
+
   let lastCatalogSignature = '';
   let lastProducts = [];
   let lastCategoryOrder = [];
@@ -223,6 +272,11 @@
       if (hero) hero.hidden = true;
     }
     if (!suppressCategories) renderCategories(normalized, configuredOrder);
+    else {
+      const categories = document.getElementById('sirevyaCategoryShowcase');
+      if (categories) categories.hidden = true;
+    }
+    renderConfiguredSections(normalized);
     if (!homepageConfigLoaded) void loadPublicHomepageConfig(normalized);
     else {
       const categories = document.getElementById('sirevyaCategoryShowcase');
@@ -241,6 +295,7 @@
       const hero = document.getElementById('sirevyaLiveHomepageHero');
       if (hero) hero.hidden = true;
     } else renderHero();
+    renderConfiguredSections(lastProducts);
     if (suppressCategories) {
       const categories = document.getElementById('sirevyaCategoryShowcase');
       if (categories) categories.hidden = true;
