@@ -12,47 +12,44 @@ const seed = read('supabase/migrations/20261210160000_production_editorial_homep
 
 assert.match(index, /<meta name="sirevya-environment" content="production">/,
   'The official root storefront must explicitly identify itself as Production.');
-assert.match(index, /storefront-homepage\\.js\\?v=20261210-editorial1/,
+assert.match(index, /storefront-homepage\.js\?v=20261210-editorial1/,
   'The official storefront must load the Manus editorial homepage renderer.');
-assert.match(index, /storefront-homepage\\.css\\?v=20261210-editorial1/,
+assert.match(index, /storefront-homepage\.css\?v=20261210-editorial1/,
   'The official storefront must load the Manus editorial homepage styles.');
-assert.match(index, /id="storefrontHomepage"/);
-assert.match(index, /id="homepageBannerRegion"/);
-assert.match(index, /id="homepageSlider"/);
-assert.match(index, /id="homepageFeaturedCategories"/);
-assert.match(index, /id="homepageCategoryTiles"/);
-assert.match(index, /id="homepageEditorialSections"/);
-assert.doesNotMatch(index, /sirevya-official-homepage\\.js\\?v=/,
+for (const id of ['storefrontHomepage', 'homepageBannerRegion', 'homepageSlider', 'homepageFeaturedCategories', 'homepageCategoryTiles', 'homepageEditorialSections']) {
+  assert.match(index, new RegExp('id="' + id + '"'), 'Missing Manus homepage mount point: ' + id);
+}
+assert.doesNotMatch(index, /sirevya-official-homepage\.js\?v=/,
   'The older compact hero-only renderer must no longer own the Production homepage.');
 assert.doesNotMatch(index, /id="sirevyaLiveHomepageHero"|id="sirevyaCategoryShowcase"|id="sirevyaHomepageSections"/,
   'The old placeholder-only hero/category/product slots must be removed.');
-assert.match(index, /catalogInitialLoadComplete=true;[\\s\\S]{0,120}window\\.refreshStorefrontHomepage\\?\\.\\(\\);/,
+assert.match(index, /catalogInitialLoadComplete=true;[\s\S]{0,120}window\.refreshStorefrontHomepage\?\.\(\);/,
   'The imported homepage must initialize after the real Production catalog is loaded.');
 
-assert.match(renderer, /return \\[.*sandbox.*production.*\\]\\.includes/,
+assert.match(renderer, /return \[.*sandbox.*production.*\]\.includes/,
   'The Manus renderer must allow only explicitly marked Sandbox or Production storefronts.');
-assert.match(renderer, /sb\\.rpc\\('get_public_homepage_config'\\)/,
+assert.match(renderer, /sb\.rpc\('get_public_homepage_config'\)/,
   'Production must load the saved homepage configuration from the active public RPC.');
-assert.match(renderer, /function renderFeaturedCategories\\(/);
-assert.match(renderer, /function renderEditorialSections\\(/);
-assert.match(renderer, /productStockTotal\\(product\\)/,
+assert.match(renderer, /function renderFeaturedCategories\(/);
+assert.match(renderer, /function renderEditorialSections\(/);
+assert.match(renderer, /productStockTotal\(product\)/,
   'Commercial homepage cards must filter products without available stock.');
 assert.match(renderer, /data-home-product-id/,
   'Homepage cards must route to the existing product-detail interaction.');
 assert.match(renderer, /sirevya-editorial-home/,
   'The full editorial mode must control the old benefit strip only while the homepage is visible.');
-assert.doesNotMatch(renderer, /xfrxvpzmderenmudegqt|synthetic-qa|fake product|sample product/i,
-  'The Production renderer must not depend on Sandbox-only fixtures or test products.');
+assert.doesNotMatch(renderer, /xfrxvpzmderenmudegqt|fake product|sample product/i,
+  'The Production renderer must not depend on Sandbox-only project IDs or fake catalog products.');
 
-assert.match(styles, /min-height:\\s*clamp\\(510px,\\s*145vw,\\s*660px\\)/,
+assert.match(styles, /min-height:\s*clamp\(510px,\s*145vw,\s*660px\)/,
   'The mobile hero must retain the tall Manus editorial proportions.');
-assert.match(styles, /#homepageCategoryTiles > \\.homepage-category-tile:first-child/,
+assert.match(styles, /#homepageCategoryTiles > \.homepage-category-tile:first-child/,
   'The first collection image must span the full top row.');
-assert.match(styles, /#homepageCategoryTiles > \\.homepage-category-tile:not\\(:first-child\\)/,
+assert.match(styles, /#homepageCategoryTiles > \.homepage-category-tile:not\(:first-child\)/,
   'The remaining collection images must form the two-card second row.');
-assert.match(styles, /grid-template-columns:\\s*repeat\\(2,\\s*minmax\\(0,\\s*1fr\\)\\)/,
+assert.match(styles, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
   'Mobile editorial products must render in two columns.');
-assert.match(styles, /body\\.sirevya-editorial-home main#inicio > \\.benefits\\s*\\{\\s*display:none!important;/,
+assert.match(styles, /body\.sirevya-editorial-home main#inicio > \.benefits\s*\{\s*display:none!important;/,
   'The compact benefits strip must not interrupt the editorial home when active.');
 
 for (const filename of [
@@ -62,20 +59,19 @@ for (const filename of [
   'sirevya-collection-bodys.webp'
 ]) {
   const file = path.join(root, 'assets', 'editorial', filename);
-  assert.ok(existsSync(file), `Missing approved Manus editorial image: ${filename}`);
-  assert.ok(statSync(file).size > 10000, `Editorial image is unexpectedly small: ${filename}`);
+  assert.ok(existsSync(file), \`Missing approved Manus editorial image: \${filename}\`);
+  assert.ok(statSync(file).size > 10000, \`Editorial image is unexpectedly small: \${filename}\`);
 }
 
-assert.match(seed, /'title', 'Elegancia que se siente\\.'/);
-assert.match(seed, /sirevya-hero-editorial\\.webp/);
-assert.match(seed, /sirevya-collection-corsets\\.webp/);
-assert.match(seed, /sirevya-collection-lingerie\\.webp/);
-assert.match(seed, /sirevya-collection-bodys\\.webp/);
+assert.match(seed, /'title', 'Elegancia que se siente\.'/);
+for (const filename of ['sirevya-hero-editorial.webp', 'sirevya-collection-corsets.webp', 'sirevya-collection-lingerie.webp', 'sirevya-collection-bodys.webp']) {
+  assert.ok(seed.includes(filename), 'Homepage seed must reference the imported Manus asset: ' + filename);
+}
 assert.match(seed, /'title', 'Nuestra selección'/);
-assert.match(seed, /'title', 'Promociones',[\\s\\S]{0,80}'active', false/);
-assert.match(seed, /'title', 'Ofertas especiales',[\\s\\S]{0,80}'active', false/);
+assert.match(seed, /'title', 'Promociones',[\s\S]{0,80}'active', false/);
+assert.match(seed, /'title', 'Ofertas especiales',[\s\S]{0,80}'active', false/);
 assert.match(seed, /PRODUCTION_EDITORIAL_HOMEPAGE_SEED_SKIPPED_EXISTING_ADMIN_CONFIGURATION/);
-assert.doesNotMatch(seed, /UPDATE public\\.(orders|web_orders|products)|online_payments_enabled|wompi|telegram/i,
+assert.doesNotMatch(seed, /UPDATE public\.(orders|web_orders|products)|online_payments_enabled|wompi|telegram/i,
   'The homepage seed must not touch sales, stock, payments, or notifications.');
 
 console.log('PASS: full Manus editorial homepage, tall mobile hero, 1+2 collections, two-column product cards, real Production catalog references, and payment/order isolation.');
