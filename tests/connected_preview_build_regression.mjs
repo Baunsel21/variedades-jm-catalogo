@@ -99,7 +99,7 @@ const changedFiles = execFileSync('git', ['diff', '--name-only', 'origin/main'],
   .trim().split('\n').filter(Boolean);
 assert.deepEqual(changedFiles.filter(file => !allowedChanges.has(file)), [],
   'The editorial promotion may change only the approved homepage, assets, conditional seed and tests.');
-execFileSync('git', ['diff', '--exit-code', 'origin/main', '--', 'admin.html', 'admin-homepage.html', 'admin/_assets', 'sirevya-category-view-router.js', 'infra'], { cwd: root, stdio: 'pipe' });
+const databaseChanges = execFileSync('git', ['diff', '--name-only', 'origin/main', '--', 'supabase', 'infra'], { cwd: root, encoding: 'utf8' })
   .trim().split('\n').filter(Boolean);
 assert.deepEqual(databaseChanges, ['supabase/migrations/20261210160000_production_editorial_homepage_defaults.sql'],
   'Only the conditional editorial homepage data seed may change under supabase.');
