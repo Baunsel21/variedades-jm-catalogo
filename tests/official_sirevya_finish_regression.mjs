@@ -368,3 +368,6 @@ assert.match(homepageJs, /openProductDetail\(String\(product\.id\), event\)/,
 
 assert.match(homepageJs, /SIREVYA_HOME_PREVIEW_CONFIG/,
   'The editor preview must accept draft updates only from its same-origin parent window.');
+
+assert.match(homepageMigration, /CREATE OR REPLACE FUNCTION public\.is_store_admin\(\)[\s\S]*?SET search_path = pg_catalog/,
+  'The shared store-admin predicate must use a fixed pg_catalog-only search path.');
