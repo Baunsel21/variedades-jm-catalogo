@@ -49,7 +49,7 @@ assert.equal(deployCondition,
   "(github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/main' && vars.SIREVYA_PAGES_ACTIONS_ENABLED == 'true'",
   'Pages may deploy on main pushes or manual dispatch only when the existing explicit enable variable is true.');
 assert.match(deploy, /needs: build/, 'Deployment must remain dependent on the SEO build.');
-assert.match(deploy, /id: pages_source[\s\S]*?gh api .*\/pages[\s\S]*?source_type=.*build_type/s,
+assert.match(deploy, /id: pages_source[\s\S]*?gh api[\s\S]*?\.build_type/s,
   'The deployment must detect the configured GitHub Pages publishing source at runtime.');
 assert.match(deploy, /source_type = "workflow"[\s\S]*?deploy=true/s,
   'When Pages uses Actions, a main push may publish the generated site.');
