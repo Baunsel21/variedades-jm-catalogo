@@ -1706,8 +1706,9 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 @media(prefers-reduced-motion:reduce){.footerFeature,.floatingPromoWidget,.floatingPromoAction{animation:none!important;transition:none!important}.footerFeature:hover,.floatingPromoAction:hover{transform:none}}
 </style>
 <link rel="stylesheet" href="/sirevya-official-finish.css?v=20261210-02">
+<link rel="stylesheet" href="/storefront-homepage.css?v=20261210-editorial1">
 <link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261209-1">
-<script src="/sirevya-official-homepage.js?v=20261210-02" defer></script>
+<script src="/storefront-homepage.js?v=20261210-editorial1" defer></script>
 <script src="/sirevya-category-view-router.js?v=20261209-4" defer></script>
 </head>
 <body>
@@ -1736,9 +1737,16 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
   </div>
 </div>
 <main id="inicio" class="wrap">
-<section id="sirevyaLiveHomepageHero" hidden aria-label="Portada Sirevya"></section>
-<section id="sirevyaCategoryShowcase" class="sirevya-category-showcase" hidden aria-label="Explora categorías"></section>
-<section id="sirevyaHomepageSections" class="sirevya-homepage-sections" hidden aria-label="Selección de productos"></section>
+<section id="storefrontHomepage" class="storefrontHomepage" aria-label="Portada editorial" hidden>
+  <section id="homepageBannerRegion" aria-label="Promociones destacadas" hidden>
+    <div id="homepageSlider" class="homepage-slider" tabindex="0" aria-roledescription="carrusel"></div>
+  </section>
+  <section id="homepageFeaturedCategories" aria-label="Categorías destacadas" hidden>
+    <h2 class="homepage-collections-title">Nuestras Colecciones</h2>
+    <div id="homepageCategoryTiles"></div>
+  </section>
+  <div id="homepageEditorialSections" hidden></div>
+</section>
 <section class="benefits"><div class="benefit"><div class="benefitIcon">📍</div><div><b>Cali</b><small>Consulta la tarifa al elegir tu ciudad</small></div></div><div class="benefit"><div class="benefitIcon">🎁</div><div><b>Otras ciudades</b><small>La tarifa se calcula según ciudad o zona</small></div></div><div class="benefit"><div class="benefitIcon">🛡️</div><div><b>Compra segura</b><small>Contra entrega o pago online</small></div></div></section>
 <div id="error" class="error"></div>
 
@@ -6401,6 +6409,7 @@ async function load(){
   }));
   reconcileRestoredCartWithCatalog();
   catalogInitialLoadComplete=true;
+  window.refreshStorefrontHomepage?.();
   const initialCats=[...new Set(productos.map(p=>String(p.category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
   applyCatalogCategories(initialCats,true);
   $('error').style.display='none';
