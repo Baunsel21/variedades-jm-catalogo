@@ -375,3 +375,10 @@ assert.match(homepageMigration, /CREATE OR REPLACE FUNCTION public\.is_store_adm
 assert.match(homepageMigration, /product-images/);
 assert.match(homepageMigration, /product images upload/);
 assert.match(homepageMigration, /PRODUCTION_HOMEPAGE_PREFLIGHT_ADMIN_PRODUCT_IMAGES_STORAGE_POLICY_REQUIRED/);
+
+assert.match(homepageJs, /sirevya-home-cover-video/,
+  'Configured MP4/WebM hero banners must render as muted inline video with a poster fallback.');
+assert.match(homepageJs, /mobile_image_url/,
+  'Configured hero banners must support a separate mobile image.');
+assert.match(homepageJs, /presentation\.desktop/);
+assert.match(homepageJs, /presentation\.mobile/);
