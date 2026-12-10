@@ -54,7 +54,8 @@ assert.match(categoryPage, /Producto sin imagen/);
 assert.doesNotMatch(categoryPage, /NO_PUBLICAR_CAMPOS_AJENOS|javascript:alert/);
 const productPage = renderProductPage(fixture[0]);
 const directPurchaseUrl = `/?producto=${encodeURIComponent(firstId)}&categoria=${encodeURIComponent(fixture[0].category)}`;
-assert.ok(productPage.includes(`http-equiv="refresh" content="0;url=${directPurchaseUrl}"`),
+const directPurchaseAttributeUrl = directPurchaseUrl.replaceAll('&', '&amp;');
+assert.ok(productPage.includes(`http-equiv="refresh" content="0;url=${directPurchaseAttributeUrl}"`),
   'Legacy indexed product pages must immediately redirect to the existing product purchase panel.');
 assert.ok(productPage.includes(`window.location.replace("${directPurchaseUrl}")`),
   'Product SEO pages must not render a second purchase step before the store modal.');
