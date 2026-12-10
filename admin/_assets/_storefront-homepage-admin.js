@@ -1311,7 +1311,9 @@
     previewCaption.textContent = 'Vista previa de la tienda oficial. Los cambios se publican únicamente al guardar la configuración.';
     previewFrame.title = 'Vista previa conectada Producción';
     previewFrame.onload = sendConnectedPreview;
-    previewFrame.src = '/?editor-preview=1';
+    const previewUrl = '/?editor-preview=1';
+    if (previewFrame.getAttribute('src') !== previewUrl) previewFrame.src = previewUrl;
+    else if (state.loaded) sendConnectedPreview();
     modeNote.hidden = false;
     modeNote.textContent = `Modo Producción · URL fijada a ${EXPECTED_SUPABASE_URL}. Solo RPC administrativas y Storage RLS; no hay lecturas directas de tablas.`;
     updateButtons();
@@ -1584,9 +1586,8 @@
         setStatus(`No se inició sesión en Producción: ${String(error?.message || error)}`, 'error');
       }
     });
-    editorContent.addEventListener('input', event => {
-      if (event.target.tagName !== 'SELECT') handleEditorInput(event);
-    });
+    // Text fields update the preview once when the field is committed (change/blur),
+    // not on every keystroke. This prevents rebuilding hero media while typing.
     editorContent.addEventListener('change', event => {
       if (event.target.matches('input[type="file"][data-upload-collection]')) void handleUploadChange(event);
       else handleEditorInput(event);
