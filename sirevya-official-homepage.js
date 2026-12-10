@@ -53,8 +53,11 @@
     const visuals = make('div', 'sirevya-home-visuals');
     const cover = make('div', 'sirevya-home-cover-art');
     const coverImage = make('img', 'sirevya-home-cover-image');
-    coverImage.src = '/assets/editorial/sirevya-hero-editorial.webp';
-    coverImage.alt = 'Modelo con corset vino de la colección editorial Sirevya';
+    const configuredBanner = (Array.isArray(activeHomepageConfig?.banners) ? activeHomepageConfig.banners : [])
+      .filter(row => row && row.active === true)
+      .sort((a,b) => Number(a.sort_order || 0) - Number(b.sort_order || 0))[0] || null;
+    coverImage.src = configuredBanner?.image_url || '/assets/editorial/sirevya-hero-editorial.webp';
+    coverImage.alt = configuredBanner?.alt_text || 'Modelo con corset vino de la colección editorial Sirevya';
     coverImage.loading = 'eager';
     coverImage.decoding = 'async';
     coverImage.fetchPriority = 'high';
@@ -73,15 +76,15 @@
 
     const copy = make('div', 'sirevya-home-copy');
     copy.appendChild(make('p', 'sirevya-home-kicker', 'SIREVYA · LENCERÍA Y CORSETS'));
-    copy.appendChild(make('h2', 'sirevya-home-title', 'Tu estilo, a tu manera'));
+    copy.appendChild(make('h2', 'sirevya-home-title', configuredBanner?.title || 'Tu estilo, a tu manera'));
     copy.appendChild(make('p', 'sirevya-home-description',
-      'Corsets, lencería y bodys para realzar tu estilo.'));
+      configuredBanner?.subtitle || 'Corsets, lencería y bodys para realzar tu estilo.'));
     const actions = make('div', 'sirevya-home-actions');
-    const primary = make('a', 'sirevya-home-cta', 'Explorar catálogo');
-    primary.href = '#catalogo';
+    const primary = make('a', 'sirevya-home-cta', configuredBanner?.button_label || 'Explorar catálogo');
+    primary.href = configuredBanner?.link_type === 'url' && /^https:\/\//i.test(configuredBanner.external_url || '')
+      ? configuredBanner.external_url : '#catalogo';
     primary.addEventListener('click', function (event) {
-      event.preventDefault();
-      scrollToCatalog();
+      if (primary.href.endsWith('#catalogo')) { event.preventDefault(); scrollToCatalog(); }
     });
     actions.appendChild(primary);
     copy.appendChild(actions);
@@ -93,7 +96,19 @@
   function renderCategories(products, configuredOrder) {
     const root = document.getElementById('sirevyaCategoryShowcase');
     if (!root) return;
-    const entries = CATEGORY_DEFINITIONS.map(function (definition, defaultOrder) {
+    const configuredCategories = (Array.isArray(activeHomepageConfig?.categories) ? activeHomepageConfig.categories : [])
+      .filter(row => row && row.active === true)
+      .sort((a,b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
+    const entries = configuredCategories.length
+      ? configuredCategories.map(function (row, defaultOrder) {
+          const categoryName = String(row.category_name || '').trim();
+          return categoryName ? {
+            definition: { key: String(row.category_id), label: String(row.display_name || categoryName),
+              image: String(row.image_url || ''), alt: String(row.alt_text || row.display_name || categoryName) },
+            categoryName, defaultOrder
+          } : null;
+        }).filter(Boolean)
+      : CATEGORY_DEFINITIONS.map(function (definition, defaultOrder) {
       const categoryName = findCatalogCategory(products, definition);
       return categoryName ? { definition, categoryName, defaultOrder } : null;
     }).filter(Boolean);
@@ -154,6 +169,37 @@
   let lastCategoryOrder = [];
   let suppressHero = false;
   let suppressCategories = false;
+  let homepageConfigLoaded = false;
+  let homepageConfigPromise = null;
+  let activeHomepageConfig = null;
+
+  async function loadPublicHomepageConfig(products) {
+    if (homepageConfigLoaded || homepageConfigPromise) return homepageConfigPromise;
+    homepageConfigPromise = (async function () {
+      try {
+        if (typeof sb === 'undefined' || !sb || typeof sb.rpc !== 'function') return;
+        const response = await sb.rpc('get_public_homepage_config');
+        if (response && response.error) throw response.error;
+        const config = response && response.data;
+        if (!config || typeof config !== 'object') return;
+        activeHomepageConfig = config;
+        homepageConfigLoaded = true;
+        const activeCategories = Array.isArray(config.categories) ? config.categories : [];
+        if (activeCategories.length) {
+          window.__sirevyaHomepageCategoryOrder = activeCategories
+            .slice().sort((a,b) => Number(a.sort_order || 0) - Number(b.sort_order || 0))
+            .map(row => String(row.category_name || '').trim()).filter(Boolean);
+        }
+        lastCatalogSignature = '';
+        window.renderSirevyaOfficialHomepage(Array.isArray(products) ? products : lastProducts);
+      } catch (error) {
+        console.warn('No se pudo cargar la configuración pública de portada; se conserva el diseño editorial integrado.', error);
+      } finally {
+        homepageConfigPromise = null;
+      }
+    })();
+    return homepageConfigPromise;
+  }
 
   window.renderSirevyaOfficialHomepage = function (products) {
     const normalized = Array.isArray(products) ? products : [];
@@ -168,7 +214,7 @@
       }),
       categoryOrder: configuredOrder
     });
-    if (signature === lastCatalogSignature) return;
+    if (signature === lastCatalogSignature) { if (!homepageConfigLoaded) void loadPublicHomepageConfig(normalized); return; }
     lastCatalogSignature = signature;
 
     if (!suppressHero) renderHero();
@@ -177,6 +223,7 @@
       if (hero) hero.hidden = true;
     }
     if (!suppressCategories) renderCategories(normalized, configuredOrder);
+    if (!homepageConfigLoaded) void loadPublicHomepageConfig(normalized);
     else {
       const categories = document.getElementById('sirevyaCategoryShowcase');
       if (categories) categories.hidden = true;
