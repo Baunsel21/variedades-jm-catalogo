@@ -2016,3 +2016,11 @@ html body .privacyClose:focus-visible {
 .sirevya-configured-product-name { font-size:13px; font-weight:700; line-height:1.35; }
 .sirevya-configured-product-price { color:#7b1730; font-size:14px; }
 @media(max-width:700px) { .sirevya-homepage-sections { width:calc(100% - 22px); gap:20px; } .sirevya-configured-products.is-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .sirevya-configured-products { grid-auto-columns:minmax(145px,44vw); } }
+
+.sirevya-home-cover-art video,.sirevya-home-cover-art picture { display:block; width:100%; height:100%; }
+.sirevya-home-cover-art video { object-fit:cover; object-position:50% 50%; }
+.sirevya-home-cover-art picture img { width:100%; height:100%; }
+@media(max-width:700px) {
+  .sirevya-home-cover-art { aspect-ratio:var(--sirevya-mobile-aspect-ratio,3 / 4)!important; }
+  .sirevya-home-cover-art img,.sirevya-home-cover-art video { object-fit:var(--sirevya-mobile-object-fit,cover); object-position:var(--sirevya-mobile-object-position,50% 50%); }
+}
