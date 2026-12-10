@@ -1388,6 +1388,22 @@
     nextControl?.focus({ preventScroll: true });
   }
 
+  function refreshSectionComparePrices(input) {
+    if (input.dataset.collection !== 'sections' || input.dataset.field !== 'product_ids') return;
+    const index = Number(input.dataset.index);
+    const row = state.data?.sections?.[index];
+    const currentCard = input.closest('article.editor-card');
+    if (!row || !currentCard || !['promotions', 'discounts'].includes(row.key)) return;
+
+    // Keep the native multiple select mounted so choosing several products
+    // does not close the picker. Only replace its dependent previous-price panel.
+    const currentPanel = currentCard.querySelector('.discount-prices-editor');
+    const nextPanel = comparePricesControl(row, index);
+    if (currentPanel && nextPanel) currentPanel.replaceWith(nextPanel);
+    else if (currentPanel) currentPanel.remove();
+    else if (nextPanel) currentCard.append(nextPanel);
+  }
+
   function handleEditorInput(event) {
     const input = event.target.closest('[data-field]');
     if (!input) return;
@@ -1421,6 +1437,7 @@
     }
     markDirty();
     refreshDependentBannerCard(input);
+    refreshSectionComparePrices(input);
   }
 
   function handleEditorClick(event) {
