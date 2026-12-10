@@ -258,7 +258,7 @@ BEGIN
        OR jsonb_typeof(v_item->'product_limit')<>'number'
        OR (v_item->>'product_limit') !~ '^(1|[2-9]|1[0-2])$'
        OR jsonb_typeof(v_item->'sort_order')<>'number'
-       OR (v_item->>'sort_order') !~ '^(0|1|2|3)
+       OR (v_item->>'sort_order') !~ '^(0|1|2|3)$'
        OR jsonb_typeof(v_item->'layout')<>'string'
        OR v_item->>'layout' NOT IN ('rail','grid')
        OR jsonb_typeof(v_item->'product_ids')<>'array'
@@ -283,7 +283,23 @@ BEGIN
       SELECT entry.key, entry.value
       FROM jsonb_each(v_item->'compare_prices') AS entry(key, value)
     LOOP
-      IF v_subitem.key !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+      IF v_subitem.key !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+         OR jsonb_typeof(v_subitem.value) <> 'number'
+         OR (v_subitem.value#>>'{}') !~ '^[1-9][0-9]{0,9}$'
+         OR NOT EXISTS (
+           SELECT 1 FROM jsonb_array_elements(v_item->'product_ids') AS selected(value)
+           WHERE selected.value = to_jsonb(v_subitem.key)
+         )
+         OR NOT EXISTS (
+           SELECT 1 FROM public.products AS p
+           WHERE p.id = v_subitem.key::uuid
+             AND p.sale_price > 0
+             AND p.sale_price < (v_subitem.value#>>'{}')::numeric
+         ) THEN
+        RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_DISCOUNT_COMPARE_PRICE_INVALID' USING ERRCODE='22023';
+      END IF;
+    END LOOP;
+  END LOOP;
   SELECT count(*),count(DISTINCT e.value->>'key') INTO v_count,v_distinct_count
   FROM jsonb_array_elements(p_config->'sections') e(value);
   IF v_count<>4 OR v_distinct_count<>4
@@ -295,268 +311,6 @@ BEGIN
   IF (SELECT count(DISTINCT e.value->>'sort_order')
       FROM jsonb_array_elements(p_config->'sections') e(value)) <> 4 THEN
     RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_SORT_ORDER_MUST_BE_UNIQUE_0_TO_3' USING ERRCODE='22023';
-  END IF;
-
-  UPDATE public.store_settings
-  SET homepage_config=p_config,updated_at=now(),updated_by=auth.uid()
-  WHERE id=1;
-  GET DIAGNOSTICS v_changed=ROW_COUNT;
-  IF v_changed<>1 THEN
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SINGLETON_ROW_MISSING' USING ERRCODE='23503';
-  END IF;
-  RETURN p_config;
-END
-$function$
-
-         OR jsonb_typeof(v_subitem.value) <> 'number'
-         OR (v_subitem.value#>>'{}') !~ '^[1-9][0-9]{0,9}
-  SELECT count(*),count(DISTINCT e.value->>'key') INTO v_count,v_distinct_count
-  FROM jsonb_array_elements(p_config->'sections') e(value);
-  IF v_count<>4 OR v_distinct_count<>4
-     OR EXISTS (SELECT 1 FROM (VALUES ('best_sellers'),('promotions'),('discounts'),('special_offers')) k(key)
-                WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p_config->'sections') e(value)
-                                  WHERE e.value->>'key'=k.key)) THEN
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_KEYS_MUST_BE_EXACTLY_FOUR_UNIQUE_KNOWN_KEYS' USING ERRCODE='22023';
-  END IF;
-  IF (SELECT count(DISTINCT e.value->>'sort_order')
-      FROM jsonb_array_elements(p_config->'sections') e(value)
-      WHERE e.value->>'sort_order' ~ '^(0|1|2|3)$')=4 THEN
-    
-    NULL;
-  ELSIF (SELECT count(DISTINCT e.value->>'sort_order')
-         FROM jsonb_array_elements(p_config->'sections') e(value)
-         WHERE e.value->>'key' IN ('best_sellers','promotions','special_offers')
-           AND e.value->>'sort_order' ~ '^(0|1|2)$')=3
-        AND NOT EXISTS (
-          SELECT 1 FROM jsonb_array_elements(p_config->'sections') e(value)
-          WHERE e.value->>'key'='discounts'
-            AND (e.value->'active' IS DISTINCT FROM 'false'::jsonb
-                 OR e.value->'show_view_more' IS DISTINCT FROM 'false'::jsonb
-                 OR e.value->>'sort_order' IS DISTINCT FROM '99')
-        ) THEN
-    
-    NULL;
-  ELSE
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_ORDER_OR_FAVORITES_ROW_INVALID' USING ERRCODE='22023';
-  END IF;
-
-  UPDATE public.store_settings
-  SET homepage_config=p_config,updated_at=now(),updated_by=auth.uid()
-  WHERE id=1;
-  GET DIAGNOSTICS v_changed=ROW_COUNT;
-  IF v_changed<>1 THEN
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SINGLETON_ROW_MISSING' USING ERRCODE='23503';
-  END IF;
-  RETURN p_config;
-END
-$function$
-
-         OR NOT EXISTS (
-           SELECT 1 FROM jsonb_array_elements(v_item->'product_ids') AS selected(value)
-           WHERE selected.value = to_jsonb(v_subitem.key)
-         )
-         OR NOT EXISTS (
-           SELECT 1 FROM public.products AS p
-           WHERE p.id = v_subitem.key::uuid
-             AND p.sale_price > 0
-             AND p.sale_price < (v_subitem.value#>>'{}')::numeric
-         ) THEN
-        RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_DISCOUNT_COMPARE_PRICE_INVALID' USING ERRCODE='22023';
-      END IF;
-    END LOOP;
-  END LOOP;
-  SELECT count(*),count(DISTINCT e.value->>'key') INTO v_count,v_distinct_count
-  FROM jsonb_array_elements(p_config->'sections') e(value);
-  IF v_count<>4 OR v_distinct_count<>4
-     OR EXISTS (SELECT 1 FROM (VALUES ('best_sellers'),('promotions'),('discounts'),('special_offers')) k(key)
-                WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p_config->'sections') e(value)
-                                  WHERE e.value->>'key'=k.key)) THEN
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_KEYS_MUST_BE_EXACTLY_FOUR_UNIQUE_KNOWN_KEYS' USING ERRCODE='22023';
-  END IF;
-  IF (SELECT count(DISTINCT e.value->>'sort_order')
-      FROM jsonb_array_elements(p_config->'sections') e(value)
-      WHERE e.value->>'sort_order' ~ '^(0|1|2|3)$')=4 THEN
-    
-    NULL;
-  ELSIF (SELECT count(DISTINCT e.value->>'sort_order')
-         FROM jsonb_array_elements(p_config->'sections') e(value)
-         WHERE e.value->>'key' IN ('best_sellers','promotions','special_offers')
-           AND e.value->>'sort_order' ~ '^(0|1|2)$')=3
-        AND NOT EXISTS (
-          SELECT 1 FROM jsonb_array_elements(p_config->'sections') e(value)
-          WHERE e.value->>'key'='discounts'
-            AND (e.value->'active' IS DISTINCT FROM 'false'::jsonb
-                 OR e.value->'show_view_more' IS DISTINCT FROM 'false'::jsonb
-                 OR e.value->>'sort_order' IS DISTINCT FROM '99')
-        ) THEN
-    
-    NULL;
-  ELSE
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_ORDER_OR_FAVORITES_ROW_INVALID' USING ERRCODE='22023';
-  END IF;
-
-  UPDATE public.store_settings
-  SET homepage_config=p_config,updated_at=now(),updated_by=auth.uid()
-  WHERE id=1;
-  GET DIAGNOSTICS v_changed=ROW_COUNT;
-  IF v_changed<>1 THEN
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SINGLETON_ROW_MISSING' USING ERRCODE='23503';
-  END IF;
-  RETURN p_config;
-END
-$function$
-
-       OR jsonb_typeof(v_item->'layout')<>'string'
-       OR v_item->>'layout' NOT IN ('rail','grid')
-       OR jsonb_typeof(v_item->'product_ids')<>'array'
-       OR jsonb_typeof(v_item->'compare_prices')<>'object' THEN
-      RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_FIELD_INVALID' USING ERRCODE='22023';
-    END IF;
-    FOR v_subitem IN SELECT p.value FROM jsonb_array_elements(v_item->'product_ids') p(value) LOOP
-      IF jsonb_typeof(v_subitem.value)<>'string'
-         OR (v_subitem.value#>>'{}') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-         OR NOT EXISTS (SELECT 1 FROM public.products p WHERE p.id=(v_subitem.value#>>'{}')::uuid) THEN
-        RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_PRODUCT_REFERENCE_INVALID' USING ERRCODE='22023';
-      END IF;
-    END LOOP;
-    IF (SELECT count(*) FROM jsonb_array_elements(v_item->'product_ids') p(value)) <>
-       (SELECT count(DISTINCT p.value) FROM jsonb_array_elements(v_item->'product_ids') p(value)) THEN
-      RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_PRODUCT_ID_DUPLICATE' USING ERRCODE='22023';
-    END IF;
-    IF v_item->>'key' <> 'discounts' AND v_item->'compare_prices' <> '{}'::jsonb THEN
-      RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_COMPARE_PRICES_ONLY_ALLOWED_IN_DISCOUNTS' USING ERRCODE='22023';
-    END IF;
-    FOR v_subitem IN
-      SELECT entry.key, entry.value
-      FROM jsonb_each(v_item->'compare_prices') AS entry(key, value)
-    LOOP
-      IF v_subitem.key !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
-  SELECT count(*),count(DISTINCT e.value->>'key') INTO v_count,v_distinct_count
-  FROM jsonb_array_elements(p_config->'sections') e(value);
-  IF v_count<>4 OR v_distinct_count<>4
-     OR EXISTS (SELECT 1 FROM (VALUES ('best_sellers'),('promotions'),('discounts'),('special_offers')) k(key)
-                WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p_config->'sections') e(value)
-                                  WHERE e.value->>'key'=k.key)) THEN
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_KEYS_MUST_BE_EXACTLY_FOUR_UNIQUE_KNOWN_KEYS' USING ERRCODE='22023';
-  END IF;
-  IF (SELECT count(DISTINCT e.value->>'sort_order')
-      FROM jsonb_array_elements(p_config->'sections') e(value)
-      WHERE e.value->>'sort_order' ~ '^(0|1|2|3)$')=4 THEN
-    
-    NULL;
-  ELSIF (SELECT count(DISTINCT e.value->>'sort_order')
-         FROM jsonb_array_elements(p_config->'sections') e(value)
-         WHERE e.value->>'key' IN ('best_sellers','promotions','special_offers')
-           AND e.value->>'sort_order' ~ '^(0|1|2)$')=3
-        AND NOT EXISTS (
-          SELECT 1 FROM jsonb_array_elements(p_config->'sections') e(value)
-          WHERE e.value->>'key'='discounts'
-            AND (e.value->'active' IS DISTINCT FROM 'false'::jsonb
-                 OR e.value->'show_view_more' IS DISTINCT FROM 'false'::jsonb
-                 OR e.value->>'sort_order' IS DISTINCT FROM '99')
-        ) THEN
-    
-    NULL;
-  ELSE
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_ORDER_OR_FAVORITES_ROW_INVALID' USING ERRCODE='22023';
-  END IF;
-
-  UPDATE public.store_settings
-  SET homepage_config=p_config,updated_at=now(),updated_by=auth.uid()
-  WHERE id=1;
-  GET DIAGNOSTICS v_changed=ROW_COUNT;
-  IF v_changed<>1 THEN
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SINGLETON_ROW_MISSING' USING ERRCODE='23503';
-  END IF;
-  RETURN p_config;
-END
-$function$
-
-         OR jsonb_typeof(v_subitem.value) <> 'number'
-         OR (v_subitem.value#>>'{}') !~ '^[1-9][0-9]{0,9}
-  SELECT count(*),count(DISTINCT e.value->>'key') INTO v_count,v_distinct_count
-  FROM jsonb_array_elements(p_config->'sections') e(value);
-  IF v_count<>4 OR v_distinct_count<>4
-     OR EXISTS (SELECT 1 FROM (VALUES ('best_sellers'),('promotions'),('discounts'),('special_offers')) k(key)
-                WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p_config->'sections') e(value)
-                                  WHERE e.value->>'key'=k.key)) THEN
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_KEYS_MUST_BE_EXACTLY_FOUR_UNIQUE_KNOWN_KEYS' USING ERRCODE='22023';
-  END IF;
-  IF (SELECT count(DISTINCT e.value->>'sort_order')
-      FROM jsonb_array_elements(p_config->'sections') e(value)
-      WHERE e.value->>'sort_order' ~ '^(0|1|2|3)$')=4 THEN
-    
-    NULL;
-  ELSIF (SELECT count(DISTINCT e.value->>'sort_order')
-         FROM jsonb_array_elements(p_config->'sections') e(value)
-         WHERE e.value->>'key' IN ('best_sellers','promotions','special_offers')
-           AND e.value->>'sort_order' ~ '^(0|1|2)$')=3
-        AND NOT EXISTS (
-          SELECT 1 FROM jsonb_array_elements(p_config->'sections') e(value)
-          WHERE e.value->>'key'='discounts'
-            AND (e.value->'active' IS DISTINCT FROM 'false'::jsonb
-                 OR e.value->'show_view_more' IS DISTINCT FROM 'false'::jsonb
-                 OR e.value->>'sort_order' IS DISTINCT FROM '99')
-        ) THEN
-    
-    NULL;
-  ELSE
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_ORDER_OR_FAVORITES_ROW_INVALID' USING ERRCODE='22023';
-  END IF;
-
-  UPDATE public.store_settings
-  SET homepage_config=p_config,updated_at=now(),updated_by=auth.uid()
-  WHERE id=1;
-  GET DIAGNOSTICS v_changed=ROW_COUNT;
-  IF v_changed<>1 THEN
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SINGLETON_ROW_MISSING' USING ERRCODE='23503';
-  END IF;
-  RETURN p_config;
-END
-$function$
-
-         OR NOT EXISTS (
-           SELECT 1 FROM jsonb_array_elements(v_item->'product_ids') AS selected(value)
-           WHERE selected.value = to_jsonb(v_subitem.key)
-         )
-         OR NOT EXISTS (
-           SELECT 1 FROM public.products AS p
-           WHERE p.id = v_subitem.key::uuid
-             AND p.sale_price > 0
-             AND p.sale_price < (v_subitem.value#>>'{}')::numeric
-         ) THEN
-        RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_DISCOUNT_COMPARE_PRICE_INVALID' USING ERRCODE='22023';
-      END IF;
-    END LOOP;
-  END LOOP;
-  SELECT count(*),count(DISTINCT e.value->>'key') INTO v_count,v_distinct_count
-  FROM jsonb_array_elements(p_config->'sections') e(value);
-  IF v_count<>4 OR v_distinct_count<>4
-     OR EXISTS (SELECT 1 FROM (VALUES ('best_sellers'),('promotions'),('discounts'),('special_offers')) k(key)
-                WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p_config->'sections') e(value)
-                                  WHERE e.value->>'key'=k.key)) THEN
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_KEYS_MUST_BE_EXACTLY_FOUR_UNIQUE_KNOWN_KEYS' USING ERRCODE='22023';
-  END IF;
-  IF (SELECT count(DISTINCT e.value->>'sort_order')
-      FROM jsonb_array_elements(p_config->'sections') e(value)
-      WHERE e.value->>'sort_order' ~ '^(0|1|2|3)$')=4 THEN
-    
-    NULL;
-  ELSIF (SELECT count(DISTINCT e.value->>'sort_order')
-         FROM jsonb_array_elements(p_config->'sections') e(value)
-         WHERE e.value->>'key' IN ('best_sellers','promotions','special_offers')
-           AND e.value->>'sort_order' ~ '^(0|1|2)$')=3
-        AND NOT EXISTS (
-          SELECT 1 FROM jsonb_array_elements(p_config->'sections') e(value)
-          WHERE e.value->>'key'='discounts'
-            AND (e.value->'active' IS DISTINCT FROM 'false'::jsonb
-                 OR e.value->'show_view_more' IS DISTINCT FROM 'false'::jsonb
-                 OR e.value->>'sort_order' IS DISTINCT FROM '99')
-        ) THEN
-    
-    NULL;
-  ELSE
-    RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_ORDER_OR_FAVORITES_ROW_INVALID' USING ERRCODE='22023';
   END IF;
 
   UPDATE public.store_settings
