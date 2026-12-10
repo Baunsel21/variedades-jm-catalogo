@@ -1864,3 +1864,74 @@ html body .privacyClose:focus-visible {
   }
   html body .privacyHead { top:-18px!important; }
 }
+
+
+/* Official homepage: approved three-category editorial mosaic (one large + two compact).
+   Images and destinations still come exclusively from the live public catalog. */
+.sirevya-category-grid {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+  grid-template-rows: repeat(2, minmax(150px, 1fr));
+  align-items: stretch;
+}
+.sirevya-category-card {
+  min-height: 0;
+  height: 100%;
+}
+.sirevya-category-card:first-child {
+  grid-row: 1 / span 2;
+  min-height: 312px;
+}
+.sirevya-category-card:nth-child(n+2) {
+  min-height: 150px;
+}
+.sirevya-home-hero {
+  min-height: 430px;
+}
+.sirevya-home-visuals {
+  min-height: 410px;
+}
+@media (max-width: 760px) {
+  .sirevya-home-hero {
+    min-height: 0;
+  }
+  .sirevya-home-visuals {
+    min-height: 340px;
+  }
+  .sirevya-category-showcase {
+    width: calc(100% - 28px);
+  }
+  .sirevya-category-grid {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+    grid-template-rows: repeat(2, minmax(112px, 1fr));
+    gap: 9px;
+  }
+  .sirevya-category-card:first-child {
+    grid-row: 1 / span 2;
+    min-height: 233px;
+  }
+  .sirevya-category-card:nth-child(n+2) {
+    min-height: 112px;
+  }
+  .sirevya-category-card {
+    padding: 11px;
+    border-radius: 13px;
+  }
+  .sirevya-category-card span {
+    font-size: clamp(14px, 4vw, 18px);
+  }
+}
+@media (max-width: 380px) {
+  .sirevya-home-visuals {
+    min-height: 285px;
+  }
+  .sirevya-category-grid {
+    grid-template-rows: repeat(2, minmax(98px, 1fr));
+    gap: 7px;
+  }
+  .sirevya-category-card:first-child {
+    min-height: 203px;
+  }
+  .sirevya-category-card:nth-child(n+2) {
+    min-height: 98px;
+  }
+}
