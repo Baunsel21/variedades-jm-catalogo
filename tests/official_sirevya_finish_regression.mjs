@@ -15,7 +15,7 @@ const router = readFileSync(new URL('../sirevya-category-view-router.js', import
 const viewRouter = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
 const adminCss = readFileSync(new URL('../admin-sirevya-official-finish.css', import.meta.url), 'utf8');
 const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-const usesEditorialHomepageRenderer = /src="\/storefront-homepage\.js\?v=20261210-homepage-copy4"/.test(index);
+const usesEditorialHomepageRenderer = /src="\/storefront-homepage\.js\?v=20261210-homepage-copy5"/.test(index);
 
 assert.equal(manifest.theme_color, '#7b1730', 'Installed PWA theme color must match the Sirevya ruby brand');
 assert.equal(manifest.background_color, '#fbf7f8', 'Installed PWA background must match the light storefront theme');
@@ -24,14 +24,14 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-03"/,
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-04"/,
   'Official storefront must request the refreshed ruby/blush finishing stylesheet.');
-assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-ruby3"/,
+assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-ruby4"/,
   'The main administrator must request the current ruby visual theme.');
 assert.match(homepageAdmin, /storefront-homepage-admin\.css\?v=20261210-homepage-copy5-ruby1/,
   'The homepage administrator must request the current ruby editor theme.');
 if (usesEditorialHomepageRenderer) {
-  assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy4/,
+  assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy5/,
     'Official storefront must load Manus’s original editorial homepage renderer');
   for (const id of ['storefrontHomepage', 'homepageBannerRegion', 'homepageSlider', 'homepageFeaturedCategories', 'homepageCategoryTiles', 'homepageEditorialSections']) {
     assert.match(index, new RegExp('id="' + id + '"'), 'Editorial homepage mount must exist: ' + id);
@@ -61,7 +61,7 @@ assert.match(index, /function confirmCheckout\(/,
 assert.match(index, /function openProductDetail\(/,
   'Existing product detail implementation must remain present');
 
-assert.match(index, /sirevya-category-view-router\.js\?v=20261210-8/, 'Official storefront must load the corrected category view router');
+assert.match(index, /sirevya-category-view-router\.js\?v=20261210-9/, 'Official storefront must load the corrected category view router');
 assert.match(index, /<section class="categoryPanel" id="catalogo" tabindex="-1" hidden>/,
   'The legacy category panel must start hidden in HTML to prevent a flash beneath the editorial homepage.');
 assert.match(viewRouter, /function navigateCategory\(category\)/, 'Category cards must navigate to an independent category view');
@@ -70,6 +70,12 @@ assert.match(viewRouter, /window\.addEventListener\('popstate', syncFromLocation
 assert.match(viewRouter, /function goHome\(\)/, 'Category view must provide a route back to Home');
 assert.match(viewRouter, /window\.returnSirevyaHome = goHome/,
   'The storefront logo must return to the Home view, not the full catalog');
+assert.match(router, /window\.navigateSirevyaCategory = navigateCategory/,
+  'Homepage category navigation must use the dedicated URL-backed route');
+assert.match(storefrontHomepage, /function navigateToCategory\(category\)/,
+  'The active homepage renderer must use the category router');
+assert.match(storefrontHomepage, /navigateToCategory\(button\.dataset\.homeCategory\)/,
+  'Category tiles must not call the old scroll-to-grid selector directly');
 assert.match(viewRouter, /sirevya-category-view/, 'The router must toggle the dedicated category view');
 assert.match(storefrontCss, /body:not\(\.sirevya-category-view\) #grid\.grid/, 'Home must not append the complete product catalog below its category tiles');
 assert.match(storefrontCss, /body\.sirevya-category-view #catalogo/, 'The legacy duplicate category list must be hidden in category view');
@@ -112,9 +118,17 @@ assert.match(storefrontCss, /@media \(max-width: 760px\)/,
   'Storefront finishing layer must include mobile layout');
 assert.match(storefrontCss, /prefers-reduced-motion/,
   'Storefront finishing layer must respect reduced motion');
+assert.match(storefrontCss, /html body #productDetailModal \.detailPurchaseActions #detailAdd[\s\S]*?background: linear-gradient\(135deg, #5b1024/,
+  'Product detail Add to Cart action must use the ruby/wine palette');
+assert.match(storefrontCss, /html body #checkoutModal\.checkoutModal[\s\S]*?width: 100vw[\s\S]*?height: 100dvh/,
+  'Mobile checkout must fill the viewport edge to edge');
 
-assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-ruby3"/,
+assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-ruby4"/,
   'Official administrator must load the Sirevya theme');
+assert.match(admin, /--primary:#7b1730/,
+  'Admin fallback colors must stay on Sirevya ruby rather than purple');
+assert.match(admin, /linear-gradient\(120deg,#351521,#7b1730 62%,#9b3954\)/,
+  'Admin dashboard welcome panel must use the original zapote/ruby identity');
 assert.match(admin, /let brandName="Sirevya"/,
   'Administrator default brand must be Sirevya');
 assert.match(admin, /normalizeAdminBrandName[\s\S]*?normalized==='Variedades JM'[\s\S]*?'Sirevya'/,
@@ -318,10 +332,10 @@ assert.doesNotMatch(index, /id="detailShare"|Compartir producto|shareCurrentProd
   'The obsolete product-share action must not appear in the product detail or leave a dead handler behind');
 assert.match(storefrontCss, /\.sirevya-category-card span \{[\s\S]*?background:transparent!important;[\s\S]*?text-shadow:0 2px 12px/,
   'Category image labels must use elegant transparent typography rather than opaque white rectangles');
-assert.match(index, /sirevya-official-finish\.css\?v=20261210-03/,
+assert.match(index, /sirevya-official-finish\.css\?v=20261210-04/,
   'The revised category-label stylesheet must bypass stale browser cache');
 
-assert.match(index, /sirevya-official-finish\.css\?v=20261210-03/,
+assert.match(index, /sirevya-official-finish\.css\?v=20261210-04/,
   'The selected variant ruby/blush styling must bypass stale browser cache');
 assert.match(storefrontCss, /#grid \.card \.colorDot\.active,[\s\S]*?outline:2px solid var\(--sirevya-ruby\)!important;[\s\S]*?box-shadow:0 0 0 5px var\(--sirevya-blush\)!important;/,
   'Selected catalog color swatches must use ruby outlines and blush halos instead of inherited gold');
