@@ -393,7 +393,7 @@ jobs:
           node tests/variant_hex_persistence_roundtrip_mock_regression.mjs
       - name: Build isolated Sandbox preview and run synthetic QA
         run: |
-          git fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
+          git fetch --no-tags --depth=1 origin +main:refs/remotes/origin/main
           node scripts/build_configurable_home_preview.mjs
           node tests/connected_preview_build_regression.mjs
           node tests/configurable_home_preview_build_regression.mjs
