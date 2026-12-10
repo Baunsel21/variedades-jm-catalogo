@@ -25,6 +25,11 @@ assert.match(sessionHandler, /else if \(state\.loaded\) sendConnectedPreview\(\)
 assert.doesNotMatch(sessionHandler, /previewFrame\.src = '\/\?editor-preview=1'/,
   'Session refreshes must not reload an already-loaded iframe.');
 
+const sandboxSessionHandler = sliceBetween(sandboxEditor, 'async function syncSession(session)', 'async function makeWebp(');
+assert.match(sandboxSessionHandler, /previewFrame\\.getAttribute\\('src'\\) !== previewUrl/);
+assert.doesNotMatch(sandboxSessionHandler, /previewFrame\\.src = '\\/sandbox\\/\\?editor-preview=1'/,
+  'Sandbox auth refreshes must not reload an already-loaded preview iframe.');
+
 assert.doesNotMatch(editor, /editorContent\.addEventListener\('input'/,
   'Text editing must not redraw the preview on every keystroke.');
 assert.match(editor, /editorContent\.addEventListener\('change'/,
