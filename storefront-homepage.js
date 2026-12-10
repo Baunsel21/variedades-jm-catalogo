@@ -519,6 +519,20 @@
     return true;
   }
 
+  function navigateToCategory(category) {
+    const clean = String(category ?? '').trim();
+    if (!clean) return false;
+    if (typeof window.navigateSirevyaCategory === 'function') {
+      window.navigateSirevyaCategory(clean);
+      return true;
+    }
+    if (typeof selectCategory === 'function') {
+      selectCategory(clean);
+      return true;
+    }
+    return false;
+  }
+
   function handleBannerAction(button, event) {
     const action = button.dataset.homeAction;
     if (action === 'catalog') {
@@ -527,9 +541,9 @@
     } else if (action === 'product') {
       if (button.dataset.productId && typeof openProductDetail === 'function') openProductDetail(button.dataset.productId, event);
     } else if (action === 'category') {
-      if (button.dataset.categoryName && typeof selectCategory === 'function') {
+      if (button.dataset.categoryName) {
         event.preventDefault();
-        selectCategory(button.dataset.categoryName);
+        navigateToCategory(button.dataset.categoryName);
       }
     } else if (action === 'section') {
       event.preventDefault();
@@ -564,7 +578,7 @@
     bindHomepageImageFallbacks(grid);
     grid.querySelectorAll('[data-home-category]').forEach((button) => {
       button.addEventListener('click', () => {
-        if (typeof selectCategory === 'function') selectCategory(button.dataset.homeCategory);
+        navigateToCategory(button.dataset.homeCategory);
       });
     });
   }
