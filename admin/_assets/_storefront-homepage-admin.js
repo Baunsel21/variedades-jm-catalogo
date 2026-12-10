@@ -85,6 +85,7 @@
     revision: 0
   };
   let previewSendTimer = 0;
+  let lastConnectedPreviewSignature = '';
 
   function setStatus(message, tone = '') {
     statusNode.textContent = String(message || '');
@@ -436,11 +437,16 @@
   function sendConnectedPreview() {
     try {
       if (state.localMode || !state.loaded || !previewFrame.contentWindow || !state.data) return;
+      const config = JSON.parse(JSON.stringify(state.data));
+      const catalog = connectedPreviewCatalog();
+      const signature = JSON.stringify([config, catalog]);
+      if (signature === lastConnectedPreviewSignature) return;
       previewFrame.contentWindow.postMessage({
         type: 'SIREVYA_HOME_PREVIEW_CONFIG',
-        config: JSON.parse(JSON.stringify(state.data)),
-        catalog: connectedPreviewCatalog()
+        config,
+        catalog
       }, window.location.origin);
+      lastConnectedPreviewSignature = signature;
     } catch { /* preview renderer may not yet expose the optional draft receiver */ }
   }
 
@@ -1206,6 +1212,7 @@
   }
 
   function clearRemoteState() {
+    lastConnectedPreviewSignature = '';
     if (previewSendTimer) {
       window.clearTimeout(previewSendTimer);
       previewSendTimer = 0;
@@ -1358,7 +1365,7 @@
     previewPanel.hidden = false;
     previewCaption.textContent = 'Vista previa de la tienda oficial. Los cambios se publican únicamente al guardar la configuración.';
     previewFrame.title = 'Vista previa conectada Producción';
-    previewFrame.onload = sendConnectedPreview;
+    previewFrame.onload = () => { lastConnectedPreviewSignature = ''; sendConnectedPreview(); };
     const previewUrl = '/?editor-preview=1';
     if (previewFrame.getAttribute('src') !== previewUrl) previewFrame.src = previewUrl;
     else if (state.loaded) sendConnectedPreview();
@@ -1532,6 +1539,39 @@
     return Array.isArray(value) ? value.map(String) : String(value || '').split(/[\s,;]+/).map(item => item.trim()).filter(Boolean);
   }
 
+  function refreshDependentBannerCard(input) {
+    const collection = input.dataset.collection;
+    const field = input.dataset.field;
+    if (collection !== 'banners' || !['media_type', 'link_type'].includes(field)) return;
+    const index = Number(input.dataset.index);
+    const row = state.data?.banners?.[index];
+    const currentCard = input.closest('article.editor-card');
+    if (!row || !currentCard) return;
+    const replacement = bannerCard(row, index, state.data.banners.length);
+    currentCard.replaceWith(replacement);
+    const nextControl = [...replacement.querySelectorAll('[data-field]')].find(control =>
+      control.dataset.collection === collection
+      && control.dataset.index === String(index)
+      && control.dataset.field === field
+    );
+    nextControl?.focus({ preventScroll: true });
+  }
+
+  function refreshSectionComparePrices(input) {
+    if (input.dataset.collection !== 'sections' || input.dataset.field !== 'product_ids') return;
+    const index = Number(input.dataset.index);
+    const row = state.data?.sections?.[index];
+    const currentCard = input.closest('article.editor-card');
+    if (!row || !currentCard || !['promotions', 'discounts'].includes(row.key)) return;
+
+    // Keep the native multiple select mounted; only refresh its dependent price fields.
+    const currentPanel = currentCard.querySelector('.discount-prices-editor');
+    const nextPanel = comparePricesControl(row, index);
+    if (currentPanel && nextPanel) currentPanel.replaceWith(nextPanel);
+    else if (currentPanel) currentPanel.remove();
+    else if (nextPanel) currentCard.append(nextPanel);
+  }
+
   function handleEditorInput(event) {
     const input = event.target.closest('[data-field]');
     if (!input) return;
@@ -1576,7 +1616,8 @@
       }
     }
     markDirty();
-    if (input.tagName === 'SELECT' || input.type === 'checkbox') renderEditors();
+    refreshDependentBannerCard(input);
+    refreshSectionComparePrices(input);
   }
 
   function handleEditorClick(event) {
