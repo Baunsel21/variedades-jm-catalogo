@@ -28,6 +28,31 @@ assert.doesNotMatch(editor, /editorContent\.addEventListener\('input'/,
 assert.match(editor, /editorContent\.addEventListener\('change'/,
   'Committed edits, selectors and checkboxes must still update the preview.');
 
+const inputHandler = sliceBetween(editor, 'function handleEditorInput(event)', 'function handleEditorClick(event)');
+assert.doesNotMatch(inputHandler, /renderEditors\(\)/,
+  'Changing a checkbox or select must not rebuild the entire homepage editor.');
+assert.match(inputHandler, /refreshEditorCardForDependentField\(input, collection, index\)/,
+  'Only the banner or section card with dependent fields should be refreshed.');
+const targetedRefresh = sliceBetween(editor, 'function refreshEditorCardForDependentField(input, collection, index)', 'function handleEditorInput(event)');
+assert.match(targetedRefresh, /replacement = bannerCard\(row, index, state\.data\.banners\.length\)/);
+assert.match(targetedRefresh, /replacement = sectionCard\(row, index, visibleIndex, visible\.length\)/);
+assert.match(editor, /lastConnectedPreviewSignature/);
+assert.match(editor, /signature === lastConnectedPreviewSignature/,
+  'Duplicate auth refreshes must not resend identical homepage drafts.');
+
+const bannerRenderer = sliceBetween(renderer, 'function renderBannerArea()', 'function renderFeaturedCategories()');
+assert.match(bannerRenderer, /mediaSignature/);
+assert.match(bannerRenderer, /copySignature/);
+assert.match(bannerRenderer, /patchBannerCopy\(slide, banner\)/);
+assert.doesNotMatch(bannerRenderer, /activeSlideIndex\s*=\s*0/,
+  'Text edits must not reset the carousel to the first slide.');
+assert.match(renderer, /function patchBannerCopy\(slide, banner\)/,
+  'Hero copy must be patched independently from its image and video nodes.');
+const autoplayHandler = sliceBetween(renderer, 'function syncAutoplay()', 'function scrollToElementWithStickyOffset(');
+assert.match(autoplayHandler, /isConnectedEditorPreview\(\)/,
+  'The connected editor preview must not auto-rotate while a user is editing.');
+assert.match(renderer, /function isConnectedEditorPreview\(\)/);
+
 const draftHandler = sliceBetween(renderer, 'function handleConnectedDraftMessage(event)', "document.addEventListener('DOMContentLoaded'");
 assert.doesNotMatch(draftHandler, /bannerSignature\s*=|categorySignature\s*=|sectionSignature\s*=/,
   'Connected preview messages must preserve content signatures to avoid rebuilding unchanged sections.');
