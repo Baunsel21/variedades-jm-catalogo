@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="sirevya-environment" content="">
+  <meta name="sirevya-preview-build" content="true">
+  <meta name="sirevya-build-target" content="preview-local">
+  <meta name="sirevya-supabase-url" content="https://xfrxvpzmderenmudegqt.supabase.co">
+  <meta name="sirevya-supabase-anon-key" content="sb_publishable_V3xJh5d7k--OEKorPvcyng_RFDc9k07">
+  <meta name="theme-color" content="#7b1730">
+  <title>Editor privado de portada · Producción Sirevya</title>
+  <link rel="stylesheet" href="./_assets/_storefront-homepage-admin.css">
+  <style>
+    .product-gallery-admin{overflow:hidden}.product-gallery-intro{max-width:82ch;color:var(--muted);margin:0 0 14px}
+    .product-gallery-controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:12px 0}
+    .product-gallery-controls label{display:grid;gap:5px;flex:1 1 260px;color:#5f5056;font-size:12px;font-weight:850}
+    .product-gallery-controls select{width:100%;min-width:0;border:1px solid #ded1d6;border-radius:10px;background:#fff;color:var(--ink);padding:10px 11px}
+    .product-gallery-blocker{border:1px solid #efd1d8;border-radius:10px;background:#fff4f6;color:var(--bad);padding:10px 12px;margin:10px 0;font-size:13px;font-weight:700}
+    .product-gallery-blocker[hidden]{display:none!important}.product-gallery-list{min-width:0}
+    .product-gallery-selected-product{margin:12px 0;color:var(--ruby);font-weight:900}
+    .product-gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+    .product-gallery-photo{min-width:0;border:1px solid var(--line);border-radius:14px;background:#fffafb;padding:11px;display:grid;align-content:start;gap:9px}
+    .product-gallery-photo img{display:block;width:100%;height:190px;object-fit:contain;border-radius:10px;background:#f5edef}
+    .product-gallery-photo img[hidden]{display:none}.product-gallery-photo-caption{display:grid;gap:4px;font-size:12px}
+    .product-gallery-photo-caption strong{color:var(--ruby)}.product-gallery-photo-caption code{overflow-wrap:anywhere;color:#75686d;font-size:10px}
+    .product-gallery-photo-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .product-gallery-photo-actions .button{min-width:0;padding:7px 8px;font-size:11px}
+    .product-gallery-photo-actions .button[data-gallery-action="primary"]{grid-column:1/-1}
+    .product-gallery-photo-actions small{grid-column:1/-1;color:var(--muted);font-size:11px}
+    @media(max-width:540px){.product-gallery-photo img{height:160px}.product-gallery-controls .button{flex:1 1 100%}}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous" defer></script>
+  <script src="./_assets/_storefront-homepage-admin.js" defer></script>
+  <!-- SANDBOX_BUILDER_COPY_BEGIN: /_assets/_product-gallery-admin.js -->
+  <script type="module" src="./_assets/_product-gallery-admin.js" data-sirevya-builder-copy-source="/_assets/_product-gallery-admin.js"></script>
+  <!-- SANDBOX_BUILDER_COPY_END: /_assets/_product-gallery-admin.js -->
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-header">
+      <a class="brand" href="/admin.html" aria-label="Volver al administrador">
+        <img src="./logo-sirevya-circular.webp" alt="" width="48" height="48">
+        <span><strong>Sirevya</strong><small>Editor de portada · Producción</small></span>
+      </a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+        <span class="environment-tag">PRODUCCIÓN</span>
+        <span id="editor-mode-marker" class="environment-tag" data-mode="connected">MODO CONECTADO</span>
+      </div>
+    </header>
+
+    <section class="intro-card" aria-labelledby="page-title">
+      <p class="eyebrow">Contenido de tienda</p>
+      <h1 id="page-title">Editor de portada</h1>
+      <p>Administra banners, categorías destacadas y los tres bloques comerciales del proyecto de pruebas. Los cambios se guardan únicamente con las RPC administrativas de Producción.</p>
+      <p class="security-note"><strong>Aislamiento:</strong> este editor solo se conecta a <code>xfrxvpzmderenmudegqt</code>. El servidor debe autorizar la cuenta mediante las RPC; el cliente no sustituye ese control.</p>
+    </section>
+
+    <p id="editor-status" class="status" role="status" aria-live="polite">Comprobando la configuración del editor…</p>
+
+    <section id="auth-panel" class="panel auth-panel" aria-labelledby="auth-title" hidden>
+      <h2 id="auth-title">Inicia sesión en Producción</h2>
+      <p>Usa la cuenta autorizada para administrar la tienda. La clave pública de esta página no concede permisos administrativos.</p>
+      <form id="login-form" autocomplete="on">
+        <label>Correo electrónico<input id="login-email" type="email" name="email" autocomplete="username" required></label>
+        <label>Contraseña<input id="login-password" type="password" name="password" autocomplete="current-password" required></label>
+        <button class="button primary" type="submit">Iniciar sesión</button>
+      </form>
+    </section>
+
+    <section id="editor-panel" hidden>
+      <div class="toolbar panel">
+        <div><strong id="session-label">Sesión Producción</strong><span id="dirty-label" class="dirty-label">Sin cambios</span></div>
+        <div class="toolbar-actions">
+          <button id="reload-button" class="button secondary" type="button">Recargar</button>
+          <button id="local-save-button" class="button secondary" type="button" hidden>Guardar borrador local</button>
+          <button id="save-button" class="button primary" type="button" disabled>Guardar Producción</button>
+          <button id="logout-button" class="button quiet" type="button">Cerrar sesión</button>
+        </div>
+      </div>
+      <div id="mode-note" class="panel limits-note" hidden></div>
+      <div id="editor-content" class="editor-content"></div>
+      <section id="product-gallery-panel" class="panel product-gallery-admin" aria-labelledby="product-gallery-title">
+        <div class="section-heading"><div><p class="eyebrow">Producción · fotos existentes</p><h2 id="product-gallery-title">Fotos de productos</h2></div></div>
+        <p class="product-gallery-intro">Consulta el catálogo RLS, revisa <code>products.image_url</code> y el orden de <code>product_images</code>. Solo puedes subir o bajar referencias existentes y elegir la foto principal; no se suben ni eliminan archivos.</p>
+        <p id="product-gallery-status" class="status" role="status" aria-live="polite">Esperando la sesión autorizada del editor Producción…</p>
+        <div id="product-gallery-blocker" class="product-gallery-blocker" role="status" aria-live="polite" hidden></div>
+        <div class="product-gallery-controls">
+          <label for="product-gallery-product">Producto del catálogo Producción
+            <select id="product-gallery-product" disabled><option value="">Esperando autorización administrativa…</option></select>
+          </label>
+          <button id="product-gallery-refresh" class="button secondary" type="button" disabled>Actualizar catálogo / fotos</button>
+        </div>
+        <div id="product-gallery-list" class="product-gallery-list" aria-live="polite"></div>
+      </section>
+      <section class="panel preview-panel" aria-labelledby="preview-title">
+        <div class="section-heading"><div><p class="eyebrow">Preview · modos separados</p><h2 id="preview-title">Vista previa de tienda</h2></div></div>
+        <p id="preview-caption" class="preview-caption"></p>
+        <iframe id="store-preview" title="Vista previa conectada o local de la tienda" ="allow-scripts allow-same-origin" loading="lazy"></iframe>
+      </section>
+    </section>
+
+    <footer>Herramienta administrativa privada. Requiere una cuenta autorizada de Sirevya.</footer>
+  </main>
+</body>
+</html>
