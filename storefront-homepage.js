@@ -374,9 +374,8 @@ function bannerCopyMarkup(banner) {
       clearTimeout(autoplayTimer);
       autoplayTimer = 0;
       const slidesMarkup = banners.map((banner, index) => bannerMarkup(banner, index, banners.length)).join('');
-      const dotsMarkup = banners.map((_, index) => `<button type="button" class="homepage-slider-dot${index === activeSlideIndex ? ' is-active' : ''}" data-slide-index="${index}" aria-label="Mostrar diapositiva ${index + 1}" aria-pressed="${index === activeSlideIndex ? 'true' : 'false'}"></button>`).join('');
       const controlsMarkup = banners.length > 1
-        ? `<div class="homepage-slider-controls"><button type="button" id="homepageSliderToggle" class="homepage-slider-toggle" data-slider-toggle aria-label="Pausar rotación automática">Pausar</button><button type="button" class="homepage-slider-arrow" data-slide-step="-1" aria-label="Diapositiva anterior">‹</button><div class="homepage-slider-dots" role="group" aria-label="Diapositivas">${dotsMarkup}</div><button type="button" class="homepage-slider-arrow" data-slide-step="1" aria-label="Diapositiva siguiente">›</button></div>`
+        ? `<div class="homepage-slider-controls" role="group" aria-label="Cambiar imagen"><button type="button" class="homepage-slider-arrow" data-slide-step="-1" aria-label="Imagen anterior">‹</button><button type="button" class="homepage-slider-arrow" data-slide-step="1" aria-label="Imagen siguiente">›</button></div>`
         : '';
       slider.innerHTML = slidesMarkup + controlsMarkup;
       activeBannerId = String(banners[activeSlideIndex]?.id ?? '');
@@ -416,19 +415,16 @@ function bannerCopyMarkup(banner) {
     if (slider.dataset.homepageWired === 'true') return;
     slider.dataset.homepageWired = 'true';
     slider.addEventListener('click', (event) => {
-      const toggle = event.target.closest('[data-slider-toggle]');
-      if (toggle) {
-        toggleAutoplay();
-        return;
-      }
       const step = event.target.closest('[data-slide-step]');
       if (step) {
+        event.preventDefault();
+        event.stopPropagation();
         changeSlide(Number(step.dataset.slideStep) || 0);
         return;
       }
-      const dot = event.target.closest('[data-slide-index]');
-      if (dot) {
-        showSlide(Number(dot.dataset.slideIndex) || 0);
+      const media = event.target.closest('.homepage-slide-image, .homepage-slide-video, .homepage-slide-image-fallback');
+      if (media) {
+        toggleAutoplay();
         return;
       }
       const action = event.target.closest('[data-home-action]');
@@ -469,7 +465,6 @@ function bannerCopyMarkup(banner) {
     const slider = node('homepageSlider');
     if (!slider) return;
     const slides = [...slider.querySelectorAll('[data-home-slide]')];
-    const dots = [...slider.querySelectorAll('[data-slide-index]')];
     if (!slides.length) return;
     activeSlideIndex = ((activeSlideIndex % slides.length) + slides.length) % slides.length;
     activeBannerId = String(homepageConfig?.banners?.[activeSlideIndex]?.id ?? slides[activeSlideIndex]?.dataset?.homeBannerId ?? '');
@@ -478,11 +473,6 @@ function bannerCopyMarkup(banner) {
       slide.hidden = !active;
       slide.classList.toggle('is-active', active);
       slide.setAttribute('aria-hidden', String(!active));
-    });
-    dots.forEach((dot, index) => {
-      const active = index === activeSlideIndex;
-      dot.classList.toggle('is-active', active);
-      dot.setAttribute('aria-pressed', String(active));
     });
     applyBannerPresentation();
     syncVideoPlayback();
@@ -557,17 +547,6 @@ function bannerCopyMarkup(banner) {
     }
   }
 
-  function syncAutoplayToggle() {
-    const button = node('homepageSliderToggle');
-    if (!button) return;
-    const reducedMotion = reducedMotionEnabled();
-    button.hidden = reducedMotion || isConnectedEditorPreview();
-    const paused = autoplayPausedByUser || reducedMotion;
-    button.textContent = paused ? 'Reanudar' : 'Pausar';
-    button.setAttribute('aria-label', paused ? 'Reanudar rotación automática' : 'Pausar rotación automática');
-    button.setAttribute('aria-pressed', String(paused));
-  }
-
   function toggleAutoplay() {
     if (reducedMotionEnabled()) return;
     autoplayPausedByUser = !autoplayPausedByUser;
@@ -579,7 +558,6 @@ function bannerCopyMarkup(banner) {
     autoplayTimer = 0;
     const slider = node('homepageSlider');
     syncVideoPlayback();
-    syncAutoplayToggle();
     if (!slider || slider.hidden || document.hidden || !sliderInViewport || sliderHovered || sliderFocused || reducedMotionEnabled() || autoplayPausedByUser || isConnectedEditorPreview()) return;
     if (slider.querySelectorAll('[data-home-slide]').length < 2) return;
     const delay = homepageConfig?.slide_interval_ms;

@@ -190,3 +190,8 @@ body.sirevya-category-view #sirevyaCategoryRouteHeader {
   .sirevya-category-route-back { min-height: 34px; padding: 7px 10px; font-size: 11px; }
   .sirevya-category-route-title { font-size: clamp(22px, 6vw, 28px); }
 }
+
+
+/* Colección compacta: conservar cantidad de productos y botón Filtrar. */
+body.sirevya-category-view #sirevyaCategoryRouteHeader,
+body.sirevya-category-view #catalogSearchRow { display: none !important; }

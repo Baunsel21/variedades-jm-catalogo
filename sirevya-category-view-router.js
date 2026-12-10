@@ -270,6 +270,13 @@
       if (!homeLink) return;
       event.preventDefault();
       event.stopImmediatePropagation();
+      if (typeof window.returnToCatalogHome === 'function') {
+        window.returnToCatalogHome(event);
+        return;
+      }
+      if (typeof window.closeProductDetail === 'function') {
+        window.closeProductDetail(null, { skipHistory: true, restoreFocus: false });
+      }
       if (typeof window.closeMobileMenu === 'function') window.closeMobileMenu();
       goHome();
     }, true);

@@ -1708,10 +1708,10 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 @media(prefers-reduced-motion:reduce){.footerFeature,.floatingPromoWidget,.floatingPromoAction{animation:none!important;transition:none!important}.footerFeature:hover,.floatingPromoAction:hover{transform:none}}
 </style>
 <link rel="stylesheet" href="/sirevya-official-finish.css?v=20261210-05">
-<link rel="stylesheet" href="/storefront-homepage.css?v=20261210-category-route-view1">
-<link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261210-4">
-<script src="/storefront-homepage.js?v=20261210-homepage-copy6-stable1" defer></script>
-<script src="/sirevya-category-view-router.js?v=20261210-12" defer></script>
+<link rel="stylesheet" href="/storefront-homepage.css?v=20261210-category-route-view2">
+<link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261210-5">
+<script src="/storefront-homepage.js?v=20261210-homepage-copy6-stable2" defer></script>
+<script src="/sirevya-category-view-router.js?v=20261210-13" defer></script>
 
 <style id="sirevya-clean-two-column-catalog-cards">
 /* El catálogo conserva dos productos por fila incluso en móviles estrechos.
@@ -4214,7 +4214,6 @@ function detailBuyNow(event){
  $('checkoutModal').classList.add('open');
  void refreshStorefrontCouponSettings(true);
  document.body.style.overflow='hidden';
- requestAnimationFrame(()=>{if($('checkoutModal')?.classList.contains('open'))$('customerName')?.focus({preventScroll:true})});
  // Cualquier ruta de compra directa debe refrescar también la lista de ciudades COD.
  // Antes solo se consultaban los pagos en línea y podía quedar la lista provisional [Cali].
   void Promise.all([

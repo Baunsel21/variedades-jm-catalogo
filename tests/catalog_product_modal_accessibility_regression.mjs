@@ -85,7 +85,7 @@ assert.match(openSource, /animateProductDetailImageEntrance\(detailMainImage,p\.
 assert.match(html, /#productDetailModal #detailName:focus-visible\s*\{[^}]*outline:none!important;[^}]*border:0!important;[^}]*box-shadow:none!important;/);
 assert.match(closeSource, /restoreProductDetailReturnFocus\(/);
 assert.match(buyNowSource, /closeProductDetail\(null,\{restoreFocus:false\}\)/);
-assert.match(buyNowSource, /customerName.*focus/);
+assert.doesNotMatch(buyNowSource, /customerName.{0,120}\\.focus/, 'Buy now must not autofocus the customer field or open the mobile keyboard.');
 assert.doesNotMatch(helpers, /\bfetch\s*\(|\bXMLHttpRequest\b|\bsendBeacon\s*\(|\bsb\.rpc\s*\(|\bsb\.from\s*\(/);
 
 const focused = [];

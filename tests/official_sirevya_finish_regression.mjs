@@ -6,6 +6,7 @@ const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 const homepageAdmin = readFileSync(new URL('../admin-homepage.html', import.meta.url), 'utf8');
 const homepageAdminJs = readFileSync(new URL('../admin/_assets/_storefront-homepage-admin.js', import.meta.url), 'utf8');
 const storefrontHomepage = readFileSync(new URL('../storefront-homepage.js', import.meta.url), 'utf8');
+const homepageRendererCss = readFileSync(new URL('../storefront-homepage.css', import.meta.url), 'utf8');
 const homepageMigration = readFileSync(new URL('../supabase/migrations/20261210120000_production_configurable_storefront_homepage.sql', import.meta.url), 'utf8');
 const homepageMediaMigration = readFileSync(new URL('../supabase/migrations/20261210200000_homepage_video_and_promo_compare_prices.sql', import.meta.url), 'utf8');
 const storefrontCss = readFileSync(new URL('../sirevya-official-finish.css', import.meta.url), 'utf8');
@@ -15,7 +16,7 @@ const router = readFileSync(new URL('../sirevya-category-view-router.js', import
 const viewRouter = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
 const adminCss = readFileSync(new URL('../admin-sirevya-official-finish.css', import.meta.url), 'utf8');
 const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-const usesEditorialHomepageRenderer = /src="\/storefront-homepage\.js\?v=20261210-homepage-copy6-stable1"/.test(index);
+const usesEditorialHomepageRenderer = /src="\/storefront-homepage\.js\?v=20261210-homepage-copy6-stable2"/.test(index);
 
 assert.equal(manifest.theme_color, '#7b1730', 'Installed PWA theme color must match the Sirevya ruby brand');
 assert.equal(manifest.background_color, '#fbf7f8', 'Installed PWA background must match the light storefront theme');
@@ -35,7 +36,7 @@ assert.match(homepageAdminCss, /--ruby: #a64f2b/);
 assert.match(homepageAdminCss, /--ruby-dark: #71351f/);
 assert.match(homepageAdminCss, /--gold: #c87545/);
 if (usesEditorialHomepageRenderer) {
-  assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy6-stable1/,
+  assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy6-stable2/,
     'Official storefront must load Manus’s original editorial homepage renderer');
   for (const id of ['storefrontHomepage', 'homepageBannerRegion', 'homepageSlider', 'homepageFeaturedCategories', 'homepageCategoryTiles', 'homepageEditorialSections']) {
     assert.match(index, new RegExp('id="' + id + '"'), 'Editorial homepage mount must exist: ' + id);
@@ -65,7 +66,7 @@ assert.match(index, /function confirmCheckout\(/,
 assert.match(index, /function openProductDetail\(/,
   'Existing product detail implementation must remain present');
 
-assert.match(index, /sirevya-category-view-router\.js\?v=20261210-12/, 'Official storefront must load the corrected category view router');
+assert.match(index, /sirevya-category-view-router\.js\?v=20261210-13/, 'Official storefront must load the corrected category view router');
 assert.match(index, /<section class="categoryPanel" id="catalogo" tabindex="-1" hidden>/,
   'The legacy category panel must start hidden in HTML to prevent a flash beneath the editorial homepage.');
 assert.match(viewRouter, /function navigateCategory\(category\)/, 'Category cards must navigate to an independent category view');
@@ -336,6 +337,10 @@ const privacyModalFinish = storefrontCss.slice(storefrontCss.lastIndexOf('/* PRI
 assert.doesNotMatch(privacyModalFinish, /#fffaf3|#332d28|#21171a|#8b7a6c|#8f1630/i,
   'The final privacy modal finish must not reintroduce cream, dark brown or the legacy red shade');
 
+assert.doesNotMatch(storefrontHomepage, /homepageSliderToggle|data-slider-toggle|Pausar|homepage-slider-dot|data-slide-index/, 'Hero has no pause control or dot indicators.');
+assert.match(storefrontHomepage, /const media = event\.target\.closest\('\.homepage-slide-image, \.homepage-slide-video, \.homepage-slide-image-fallback'\)/, 'Tapping hero media toggles autoplay.');
+assert.match(homepageRendererCss, /Sirevya: flechas discretas del carrusel[\s\S]*?\.homepage-slider-controls \{[\s\S]*?pointer-events: none;/, 'Carousel has no enclosing pill.');
+assert.match(homepageRendererCss, /Sirevya: flechas discretas del carrusel[\s\S]*?\.homepage-slider-arrow \{[\s\S]*?pointer-events: auto;/, 'Arrow controls remain interactive.');
 console.log('PASS official Sirevya finishing regression: live catalog hero/categories, existing storefront checkout/detail handlers preserved, mobile Ruby/Blush theme, admin identity theme.');
 
 
