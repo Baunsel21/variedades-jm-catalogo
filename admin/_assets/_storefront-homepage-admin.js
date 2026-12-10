@@ -341,8 +341,10 @@
     const sections = SECTION_KEYS.map((key) => {
       const row = byKey.get(key);
       const title = String(row.title || '').trim();
+      const emptyMessage = String(row.empty_message || '').trim();
       const products = Array.isArray(row.product_ids) ? row.product_ids.map(value => String(value).trim()).filter(Boolean) : [];
       if (title.length < 1 || title.length > 80) throw new Error(`${SECTION_LABELS[key] || 'Bloque comercial'}: el título debe tener entre 1 y 80 caracteres.`);
+      if (emptyMessage.length > 160) throw new Error(`${SECTION_LABELS[key] || 'Bloque comercial'}: el texto para un bloque vacío no puede superar 160 caracteres.`);
       if (products.some(id => !UUID_RE.test(id)) || new Set(products).size !== products.length) throw new Error(`${SECTION_LABELS[key] || 'Bloque comercial'}: usa UUID de producto válidos y sin duplicados.`);
       const comparePrices = {};
       if (['promotions', 'discounts'].includes(key)) {
@@ -368,7 +370,7 @@
         sort_order: integer(row.sort_order, 0, 3, `Orden de ${SECTION_LABELS[key] || key}`),
         layout: row.layout === 'grid' ? 'grid' : 'rail', product_ids: products,
         compare_prices: comparePrices,
-        empty_message: String(row.empty_message || '').trim()
+        empty_message: emptyMessage
       };
     });
     const presentation = normalizePresentation(state.data.presentation, banners);
