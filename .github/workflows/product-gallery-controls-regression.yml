@@ -34,7 +34,7 @@ jobs:
           node-version: '22'
       - name: Product gallery ordering, primary image and storefront regression
         run: node tests/admin_product_gallery_controls_regression.mjs
-      - name: Storefront personal favorites controls remain removed
+      - name: Storefront personal favorite hearts remain available
         run: node tests/sirevya_no_favorites_regression.mjs
       - name: Checkout policy and help links stay in footer
         run: node tests/checkout_legal_links_footer_regression.mjs
