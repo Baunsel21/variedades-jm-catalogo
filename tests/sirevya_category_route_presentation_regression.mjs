@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+
+// Regression contract: categories leave the homepage and open their own URL-backed collection view.
 import fs from 'node:fs';
 
 const read = (path) => fs.readFileSync(path, 'utf8');
