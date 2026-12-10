@@ -21,6 +21,18 @@ BEGIN
 END
 $production_homepage_preflight$;
 
+-- Harden the shared admin predicate without changing its authorization semantics.
+CREATE OR REPLACE FUNCTION public.is_store_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $function$
+  SELECT auth.uid() IS NOT NULL
+     AND auth.uid() = (SELECT s.admin_user_id FROM public.store_settings AS s WHERE s.id = 1);
+$function$;
+
 ALTER TABLE public.store_settings
   ADD COLUMN IF NOT EXISTS homepage_config jsonb NOT NULL DEFAULT
   '{"version":1,"slide_interval_ms":7000,"banners":[],"categories":[],"sections":[{"key":"best_sellers","title":"Más vendidos","active":false,"product_limit":8,"show_view_more":true,"sort_order":0,"layout":"rail","product_ids":[]},{"key":"promotions","title":"Promociones","active":false,"product_limit":8,"show_view_more":true,"sort_order":1,"layout":"rail","product_ids":[]},{"key":"favorites","title":"Favoritos","active":false,"product_limit":8,"show_view_more":true,"sort_order":2,"layout":"rail","product_ids":[]},{"key":"special_offers","title":"Ofertas especiales","active":false,"product_limit":8,"show_view_more":true,"sort_order":3,"layout":"rail","product_ids":[]}]}'::jsonb;
