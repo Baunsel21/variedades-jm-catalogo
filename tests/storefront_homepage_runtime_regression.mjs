@@ -187,11 +187,13 @@ const previewFrame = {
 };
 const adminRuntime = vm.runInNewContext(`(() => {
   const VISIBLE_SECTION_KEYS = ['best_sellers', 'promotions', 'special_offers'];
+  let lastConnectedPreviewSignature = '';
   ${extractFunction(adminSource, 'canonicalCategoryName')}
   ${extractFunction(adminSource, 'connectedPreviewCatalog')}
   ${extractFunction(adminSource, 'sendConnectedPreview')}
   ${extractFunction(adminSource, 'markDirty')}
   ${extractFunction(adminSource, 'parseProductIds')}
+  ${extractFunction(adminSource, 'refreshDependentBannerCard')}
   ${extractFunction(adminSource, 'handleEditorInput')}
   ${extractFunction(adminSource, 'moveRow')}
   return { sendConnectedPreview, handleEditorInput, moveRow };
