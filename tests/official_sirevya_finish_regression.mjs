@@ -24,9 +24,9 @@ assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-02"/,
   'Official storefront must load the finishing stylesheet');
 assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261210-02" defer/,
   'Official storefront must load the live homepage renderer');
-assert.match(index, /id="sirevyaLiveHomepageHero"[^>]*hidden/,
+assert.match(index, /id="homepageBannerRegion"[^>]*hidden/,
   'Hero slot must start hidden until live catalog rows are available');
-assert.match(index, /id="sirevyaCategoryShowcase"[^>]*hidden/,
+assert.match(index, /id="homepageFeaturedCategories"[^>]*hidden/,
   'Category showcase must start hidden until categories come from the catalog');
 assert.match(index, /const liveHomepageProducts=productos\.map/,
   'The existing storefront renderer must adapt complete live catalog rows for the homepage layer');
@@ -53,8 +53,8 @@ assert.match(viewRouter, /window\.returnSirevyaHome = goHome/,
 assert.match(viewRouter, /sirevya-category-view/, 'The router must toggle the dedicated category view');
 assert.match(storefrontCss, /body:not\(\.sirevya-category-view\) #grid\.grid/, 'Home must not append the complete product catalog below its category tiles');
 assert.match(storefrontCss, /body\.sirevya-category-view #catalogo/, 'The legacy duplicate category list must be hidden in category view');
-assert.match(storefrontCss, /body\.sirevya-category-view #sirevyaLiveHomepageHero/, 'Category view must hide the homepage hero');
-assert.match(storefrontCss, /body\.sirevya-category-view #sirevyaCategoryShowcase/, 'Category view must hide repeated homepage categories');
+assert.match(readFileSync(new URL('../storefront-homepage.css', import.meta.url), 'utf8'), /body\\.sirevya-category-view #storefrontHomepage/,
+assert.match(readFileSync(new URL('../storefront-homepage.css', import.meta.url), 'utf8'), /body\\.sirevya-category-view #storefrontHomepage/,
 
 assert.match(homepageJs, /coverImage\.src = configuredBanner\?\.image_url \|\| '\/assets\/editorial\/sirevya-hero-editorial\.webp'/,
   'Homepage must load the original panoramic Sirevya hero image');
@@ -359,7 +359,7 @@ assert.match(homepageJs, /configuredBanner\?\.image_url/,
 assert.match(homepageJs, /configuredCategories/,
   'The configured category mosaic must use saved category cards.');
 
-assert.match(index, /id="sirevyaHomepageSections"[^>]*hidden/,
+assert.match(index, /id="homepageEditorialSections"[^>]*hidden/,
   'The official homepage must include a hidden slot for configured product collections.');
 assert.match(homepageJs, /function renderConfiguredSections\(products\)/,
   'The official homepage must render configured active product sections.');
