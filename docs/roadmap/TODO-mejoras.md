@@ -34,11 +34,11 @@ Cada criterio se conserva hasta que exista evidencia en código, Supabase y prue
 - [ ] El administrador puede marcar producto como destacado, nuevo, oferta o últimas unidades; las etiquetas del catálogo solo aparecen según datos guardados y stock vigente.
 - [ ] El catálogo ofrece filtros accesibles por categoría, color, talla, disponibilidad y ofertas; ordena por precio, novedad y destacados; refleja filtros compartibles en URL cuando no exponga datos personales.
   - Avance parcial: categoría, color, talla, disponibilidad y orden se conservan en el URL; el rango de precio se retiró a solicitud del negocio. Ofertas y parte de las órdenes aún dependen de datos/backend.
-- [x] Se retiró el bloque de rango de precio y sus acciones Limpiar/Compartir; se conservan el orden por precio, categorías, favoritos y compartir producto.
+- [x] Se retiró el bloque de rango de precio y sus acciones Limpiar/Compartir; se conservan los filtros vigentes, el orden del catálogo y los enlaces para compartir productos. Los favoritos personales y corazones permanecen eliminados por decisión del negocio.
 - [ ] La ficha permite ver galería/zoom, variantes, guía de tallas, stock, relacionados, disponibilidad, código y tiempo estimado si está configurado. Fallos de imagen muestran un fallback útil.
   - Subcriterio verificado: las tarjetas de productos relacionados pasan su ID a la apertura de ficha correspondiente y evitan bubbling al catálogo; regresión sintética sin compras ni navegación comercial.
 - [ ] CTA “Comprar ahora” y WhatsApp contextual preservan la variante elegida, reutilizan la validación actual y nunca saltan la cotización, la reserva ni el checkout seguros.
-- [ ] La lista de deseos funciona para visitantes y persiste localmente con una clave nueva namespaced; no cambia, borra ni reutiliza ninguna clave de carrito/reserva Wompi/COD.
+- [x] Favoritos personales, lista de deseos y corazones eliminados de la tienda pública por instrucción del negocio; no reintroducirlos ni añadir persistencia de favoritos.
 - [ ] El carrito se recupera después de cerrar/recargar, informa cambios de precio/stock y no genera una segunda reserva para el mismo carrito ni extiende por sí solo la reserva de 10 minutos.
 
 ## Fase 4: Descuentos y campañas
