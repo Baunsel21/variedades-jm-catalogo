@@ -1483,7 +1483,7 @@
     try {
       assertProductionTarget();
       state.client = window.supabase.createClient(pageUrl, publicAnonKey, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'sirevya-production-homepage-editor-auth' }
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'sb-hnlbbtnfmbnbkcgegufa-auth-token' }
       });
       assertProductionTarget();
       state.client.auth.onAuthStateChange((_event, session) => {
