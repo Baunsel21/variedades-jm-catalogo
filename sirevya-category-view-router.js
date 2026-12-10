@@ -212,7 +212,7 @@
     window.returnSirevyaHome = goHome;
 
     document.addEventListener('click', function (event) {
-      const homeLink = event.target?.closest?.('.mainNav a[href="#inicio"], #mobileMenu a[href="#inicio"]');
+      const homeLink = event.target?.closest?.('.brandWordmark[href="#inicio"], .mainNav a[href="#inicio"], #mobileMenu a[href="#inicio"]');
       if (!homeLink) return;
       event.preventDefault();
       event.stopImmediatePropagation();
