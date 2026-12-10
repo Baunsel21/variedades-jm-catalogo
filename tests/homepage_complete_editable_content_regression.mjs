@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+const editor = read('../admin/_assets/_storefront-homepage-admin.js');
+const renderer = read('../storefront-homepage.js');
+const storefrontCss = read('../storefront-homepage.css');
+const homepage = read('../index.html');
+const migration = read('../supabase/migrations/20261210210000_homepage_editable_copy_and_empty_states.sql');
+
+assert.match(editor, /LABEL_DEFAULTS = Object\.freeze/);
+for (const field of ['collections_title', 'view_more_label', 'product_image_placeholder']) {
+  assert.match(editor, new RegExp(field), 'The editor must support the homepage copy field ' + field + '.');
+}
+assert.match(editor, /collection: 'labels'/, 'Homepage labels must be editable in the admin.');
+assert.match(editor, /Texto si el bloque está vacío/, 'Each homepage block must have an editable empty-state message.');
+assert.match(editor, /const emptyMessage = String\(row\.empty_message \|\| ''\)\.trim\(\)/);\nassert.match(editor, /empty_message: emptyMessage/);
+assert.match(editor, /comparePricesControl\(row, index\)/);
+assert.match(editor, /originalPrice <= currentPrice/, 'The old price must remain greater than the real current price.');
+assert.match(editor, /makeVideoUpload\(index, 'video_url'/, 'Hero video upload must remain available.');
+assert.doesNotMatch(editor, /SECTION_KEYS = \[[^\]]*'favorites'/, 'No Favorites block may be exposed in the homepage editor.');
+
+assert.match(renderer, /collections_title: String\(rawLabels\.collections_title/);
+assert.match(renderer, /homepageConfig\.labels\?\.view_more_label/);
+assert.match(renderer, /entry\.section\.empty_message/);
+assert.match(renderer, /homepage-empty-section-message/);
+assert.match(renderer, /<del class="commercialOldPrice">/);
+assert.match(renderer, /<strong class="commercialPromoPrice">/);
+assert.match(storefrontCss, /\.homepage-empty-section-message/);
+assert.match(homepage, /id="homepageCollectionsTitle"/);
+
+assert.match(migration, /'collections_title', 'Nuestras Colecciones'/);
+assert.match(migration, /'empty_message'/);
+assert.match(migration, /STOREFRONT_HOMEPAGE_LABELS_INVALID/);
+assert.doesNotMatch(migration, /cleanup_inventory_reservations/i, 'The homepage copy migration must not reference inventory cleanup.');
+assert.doesNotMatch(migration, /UPDATE\s+public\.(?:products|orders)\b/i, 'The migration must not change products or orders.');
+assert.doesNotMatch(migration, /online_payments_enabled|wompi|pse|telegram/i, 'The migration must not touch payments or notifications.');
+
+console.log('homepage_complete_editable_content_regression: PASS (editable copy, empty blocks, hero media, previous prices, no Favorites)');
