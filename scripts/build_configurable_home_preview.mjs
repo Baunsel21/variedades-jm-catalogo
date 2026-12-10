@@ -78,7 +78,7 @@ await fs.rm(output, { recursive: true, force: true });
 await fs.mkdir(output, { recursive: true });
 const sharedFiles = [
   'storefront-homepage.js', 'storefront-homepage.css',
-  'sirevya-official-homepage.js', 'sirevya-official-finish.css', 'sirevya-category-view-router.js',
+  'sirevya-official-homepage.js', 'sirevya-official-finish.css',
   'sirevya-catalog-filter.css',
   'sandbox/storefront-homepage.js', 'sandbox/storefront-homepage.css', 'sandbox/storefront-experience.css',
   'assets/sirevya-home-hero.webp', 'logo-sirevya.webp', 'logo-sirevya-circular.webp',
@@ -88,6 +88,11 @@ const sharedFiles = [
   'preguntas-frecuentes.html', 'politica-privacidad.html', 'cambios-devoluciones.html'
 ];
 for (const file of sharedFiles) await copy(file);
+// The isolated DEMO intentionally retains the stable #227 route implementation
+// from the current main baseline. Production can fix first-paint routing without
+// silently changing the independent review/demo route contract.
+const demoCategoryRouter = execFileSync('git', ['show', `${sourceMainSha}:sirevya-category-view-router.js`], { cwd: root, encoding: 'utf8' });
+await ensure('sirevya-category-view-router.js', demoCategoryRouter);
 await copy('sandbox/_preview/catalog.json', 'preview-catalog.json');
 await copy('sandbox/_preview/preview-sdk.js', 'preview-sdk.js');
 await copy('sandbox/_preview/preview-review.js', 'preview-review.js');
