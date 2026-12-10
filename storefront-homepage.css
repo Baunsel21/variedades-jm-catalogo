@@ -270,6 +270,18 @@
 }
 .homepage-view-more:hover { background: var(--home-blush); border-color: #c996a1; }
 
+.homepage-empty-section-message {
+  margin: 0;
+  padding: 18px 20px;
+  border: 1px dashed #dec5cd;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fffafb, #fbf3f5);
+  color: var(--home-muted);
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: center;
+}
+
 .homepage-product-list {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
