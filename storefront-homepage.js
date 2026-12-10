@@ -712,6 +712,8 @@
     renderEditorialSections();
     const root = node('storefrontHomepage');
     if (root) root.hidden = !!node('homepageBannerRegion')?.hidden && !!node('homepageFeaturedCategories')?.hidden && !!node('homepageEditorialSections')?.hidden;
+    const legacyBenefits = node('legacyBenefits');
+    if (legacyBenefits) legacyBenefits.hidden = !!root && !root.hidden;
     document.body.classList.toggle('sirevya-editorial-home', !!root && !root.hidden);
     window.setSirevyaOfficialHomepageVisibility?.({
       hero: !node('homepageBannerRegion')?.hidden,
@@ -728,6 +730,8 @@
       const item = node(id);
       if (item) item.hidden = true;
     });
+    const legacyBenefits = node('legacyBenefits');
+    if (legacyBenefits) legacyBenefits.hidden = false;
     window.setSirevyaOfficialHomepageVisibility?.({ hero: false, categories: false });
   }
 
