@@ -9,7 +9,13 @@ DECLARE
     'c42fab6d-6579-4963-9602-f378eb99f347'::uuid,
     'f08c8e1a-4620-4a5c-884e-b3102d5f03e0'::uuid,
     'f084fb4b-e28b-4be2-9667-784706dbc563'::uuid,
-    'c0fe3a66-b980-4ee3-894e-03e8321b1d4f'::uuid
+    'c0fe3a66-b980-4ee3-894e-03e8321b1d4f'::uuid,
+    '77d95eb7-2dff-45cd-8303-53333209c61f'::uuid,
+    '21fe2ae4-e80f-4772-8626-a38f278a69a5'::uuid,
+    '585e46f9-2c1b-4746-9835-967ffaeedc6b'::uuid,
+    '4b76f2da-fd35-4904-9501-4f67dd1201f6'::uuid,
+    '431009b8-cadb-4bc5-9202-97f506761305'::uuid,
+    'b9a8d52a-4115-428b-a6f7-c66a451ada35'::uuid
   ];
   v_count integer;
 BEGIN
@@ -135,17 +141,25 @@ BEGIN
         'show_view_more', true,
         'sort_order', 0,
         'layout', 'grid',
-        'product_ids', to_jsonb(v_product_ids)
+        'product_ids', jsonb_build_array(
+          'c42fab6d-6579-4963-9602-f378eb99f347',
+          'f08c8e1a-4620-4a5c-884e-b3102d5f03e0',
+          'f084fb4b-e28b-4be2-9667-784706dbc563',
+          'c0fe3a66-b980-4ee3-894e-03e8321b1d4f'
+        )
       ),
       jsonb_build_object(
         'key', 'promotions',
-        'title', 'Promociones',
-        'active', false,
-        'product_limit', 8,
+        'title', 'Lencería',
+        'active', true,
+        'product_limit', 2,
         'show_view_more', true,
         'sort_order', 1,
         'layout', 'grid',
-        'product_ids', '[]'::jsonb
+        'product_ids', jsonb_build_array(
+          '77d95eb7-2dff-45cd-8303-53333209c61f',
+          '21fe2ae4-e80f-4772-8626-a38f278a69a5'
+        )
       ),
       jsonb_build_object(
         'key', 'favorites',
@@ -159,13 +173,18 @@ BEGIN
       ),
       jsonb_build_object(
         'key', 'special_offers',
-        'title', 'Ofertas especiales',
-        'active', false,
-        'product_limit', 8,
+        'title', 'Cinturillas',
+        'active', true,
+        'product_limit', 4,
         'show_view_more', true,
         'sort_order', 2,
         'layout', 'grid',
-        'product_ids', '[]'::jsonb
+        'product_ids', jsonb_build_array(
+          '585e46f9-2c1b-4746-9835-967ffaeedc6b',
+          '4b76f2da-fd35-4904-9501-4f67dd1201f6',
+          '431009b8-cadb-4bc5-9202-97f506761305',
+          'b9a8d52a-4115-428b-a6f7-c66a451ada35'
+        )
       )
     )
   ),
