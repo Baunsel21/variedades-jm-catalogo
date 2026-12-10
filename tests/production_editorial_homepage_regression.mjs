@@ -50,7 +50,7 @@ assert.match(styles, /#homepageCategoryTiles > \.homepage-category-tile:not\(:fi
   'The remaining collection images must form the two-card second row.');
 assert.match(styles, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
   'Mobile editorial products must render in two columns.');
-assert.match(styles, /body\.sirevya-editorial-home main#inicio > \.benefits\s*\{\s*display:\s*none\s*!important;/,
+assert.match(styles, /body\.sirevya-editorial-home main#inicio > \.benefits\s*\{\s*display:\s*none\s*!important;\s*\}/,
   'The compact benefits strip must not interrupt the editorial home when active.');
 
 for (const filename of [
