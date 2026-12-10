@@ -15,9 +15,9 @@ assert.match(editor, /discounts: 'Descuentos'/,
 assert.match(editor, /function comparePricesControl\(row, index\)/,
   'The administrator must have a per-product previous-price control.');
 assert.match(editor, /Precio anterior \(tachado\) por producto/);
-assert.match(editor, /precio vigente: \\$\{moneyForEditor\(currentPrice\)\}/,
+assert.ok(editor.includes('precio vigente: ${moneyForEditor(currentPrice)}'),
   'The editor must show the real current catalog price beside the editable comparison price.');
-assert.match(editor, /compare_prices:\\$\{productId\}/,
+assert.ok(editor.includes('compare_prices:${productId}'),
   'Each comparison price must be attached to its product id.');
 assert.match(editor, /originalPrice <= currentPrice/,
   'The administrator must reject a previous price that is not above the current product price.');
