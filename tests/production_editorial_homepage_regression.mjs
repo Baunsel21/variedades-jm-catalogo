@@ -11,6 +11,7 @@ const styles = read('storefront-homepage.css');
 const seed = read('supabase/migrations/20261210160000_production_editorial_homepage_defaults.sql');
 const homepageAdmin = read('admin-homepage.html');
 const modeladoraMigration = read('supabase/migrations/20261210170000_refine_homepage_modeladoras_label.sql');
+const carouselMigration = read('supabase/migrations/20261210180000_enable_editorial_homepage_carousel.sql');
 
 assert.match(index, /<meta name="sirevya-environment" content="production">/,
   'The official root storefront must explicitly identify itself as Production.');
@@ -116,5 +117,18 @@ assert.match(modeladoraMigration, /HOMEPAGE_MODELADORAS_LABEL_SKIPPED_ADMIN_CUST
   'An administrator-customized collection must be preserved.');
 assert.doesNotMatch(modeladoraMigration, /UPDATE public\.(products|categories|orders|web_orders)|online_payments_enabled|wompi|telegram/i,
   'The collection refinement must not alter products, stock, category records, orders, payments, or notifications.');
+
+assert.match(carouselMigration, /jsonb_array_length\(v_config->'banners'\) <> 1/,
+  'The carousel migration must leave any administrator-created multi-slide banner configuration untouched.');
+assert.match(carouselMigration, /d3b1c2a4-6e8f-4a10-9c33-202612101800/,
+  'The carousel must add a stable, distinct second banner id.');
+assert.match(carouselMigration, /sirevya-collection-corsets\.webp/,
+  'The second carousel slide must use the approved Corsets editorial asset.');
+assert.match(carouselMigration, /'link_category_id', '7'/,
+  'The second carousel slide must navigate to the real CORSET category.');
+assert.match(carouselMigration, /HOMEPAGE_CAROUSEL_SKIPPED_ADMIN_CUSTOMIZED_HERO/,
+  'A customized hero must never be overwritten by the default carousel migration.');
+assert.doesNotMatch(carouselMigration, /UPDATE public\.(products|categories|orders|web_orders)|online_payments_enabled|wompi|telegram/i,
+  'The carousel migration must not alter catalog records, inventory, orders, payments, or notifications.');
 
 console.log('PASS: full Manus editorial homepage, legible hero subtitle, tall mobile hero, 1+2 collections, two-column product cards, real Production catalog references, active-section protection, and payment/order isolation.');
