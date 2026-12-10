@@ -816,7 +816,7 @@
     content.append(editorialPhotos);
 
     const bannerRows = [...state.data.banners].sort((a, b) => a.sort_order - b.sort_order);
-    content.append(renderGroup('Imagen principal y banners', 'Edita las imágenes principales, textos, CTA, destinos y visibilidad. Las rutas se suben como WebP al Storage Producción.', bannerRows, bannerCard, '＋ Agregar banner', 'add-banner'));
+    content.append(renderGroup('Imagen principal y banners', 'Edita imágenes o videos principales, textos, CTA, destinos y visibilidad. Las imágenes se convierten a WebP; los videos MP4/WebM se suben directamente al Storage Producción (máximo 100 MB).', bannerRows, bannerCard, '＋ Agregar banner', 'add-banner'));
 
     const categoryRows = [...state.data.categories].sort((a, b) => a.sort_order - b.sort_order);
     const categoryWarning = state.catalogLoadWarning ? ` Aviso: ${state.catalogLoadWarning}.` : '';
