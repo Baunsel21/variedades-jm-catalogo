@@ -10,6 +10,20 @@ BEGIN
      OR to_regprocedure('auth.uid()') IS NULL THEN
     RAISE EXCEPTION 'PRODUCTION_HOMEPAGE_PREFLIGHT_DEPENDENCY_MISSING';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id='product-images' AND public IS TRUE)
+     OR NOT has_table_privilege('authenticated','storage.objects','INSERT')
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_catalog.pg_policy p
+       WHERE p.polrelid='storage.objects'::regclass
+         AND p.polname='product images upload'
+         AND p.polcmd='a'
+         AND p.polpermissive IS TRUE
+         AND p.polroles @> ARRAY[(SELECT r.oid FROM pg_catalog.pg_roles r WHERE r.rolname='authenticated')]::oid[]
+         AND pg_catalog.pg_get_expr(p.polwithcheck,p.polrelid) ILIKE '%product-images%'
+         AND pg_catalog.pg_get_expr(p.polwithcheck,p.polrelid) ILIKE '%is_store_admin%'
+     ) THEN
+    RAISE EXCEPTION 'PRODUCTION_HOMEPAGE_PREFLIGHT_ADMIN_PRODUCT_IMAGES_STORAGE_POLICY_REQUIRED';
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM public.store_settings WHERE id=1)
      OR EXISTS (SELECT 1 FROM public.store_settings WHERE id<>1) THEN
     RAISE EXCEPTION 'PRODUCTION_HOMEPAGE_SINGLETON_SETTINGS_ROW_REQUIRED';
