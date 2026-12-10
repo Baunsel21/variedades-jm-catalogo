@@ -14,7 +14,7 @@ for (const field of ['collections_title', 'view_more_label', 'product_image_plac
 }
 assert.match(editor, /collection: 'labels'/, 'Homepage labels must be editable in the admin.');
 assert.match(editor, /Texto si el bloque está vacío/, 'Each homepage block must have an editable empty-state message.');
-assert.match(editor, /empty_message: String\(row\.empty_message \|\| ''\)\.trim\(\)/);
+assert.match(editor, /const emptyMessage = String\(row\.empty_message \|\| ''\)\.trim\(\)/);\nassert.match(editor, /empty_message: emptyMessage/);
 assert.match(editor, /comparePricesControl\(row, index\)/);
 assert.match(editor, /originalPrice <= currentPrice/, 'The old price must remain greater than the real current price.');
 assert.match(editor, /makeVideoUpload\(index, 'video_url'/, 'Hero video upload must remain available.');
