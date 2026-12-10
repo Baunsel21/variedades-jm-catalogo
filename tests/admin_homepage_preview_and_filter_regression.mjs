@@ -7,6 +7,7 @@ const sandboxEditor = read('../sandbox/_assets/_storefront-homepage-admin.js');
 const sandboxAdminHtml = read('../sandbox/_admin.html');
 const renderer = read('../storefront-homepage.js');
 const adminHtml = read('../admin-homepage.html');
+const adminCss = read('../admin/_assets/_storefront-homepage-admin.css');
 const index = read('../index.html');
 const filterCss = read('../sirevya-catalog-filter.css');
 
@@ -43,6 +44,11 @@ const sectionRenderer = renderer.slice(renderer.indexOf('function renderEditoria
 assert.match(sectionRenderer, /homepageConfig\.labels\?\.product_image_placeholder/,
   'A changed missing-image label must invalidate the product-block rendering signature.');
 
+assert.match(adminHtml, /_storefront-homepage-admin\.css\?v=20261210-homepage-copy5-zapote1/,
+  'The Production homepage editor must load the restored zapote admin palette.');
+assert.match(adminCss, /--ruby: #a64f2b/);
+assert.match(adminCss, /--ruby-dark: #71351f/);
+assert.match(adminCss, /--gold: #c87545/);
 assert.match(adminHtml, /_storefront-homepage-admin\.js\?v=20261210-homepage-editor-stable3/,
   'The Production admin must request the debounced preview script rather than a cached earlier build.');
 assert.match(adminHtml, /id="store-preview"[^>]*loading="eager"/,
