@@ -81,29 +81,32 @@ assert.equal(receipt.mode, 'connected-sandbox-review-with-local-demo');
 const baselineRouter = execFileSync('git', ['show', 'origin/main:sirevya-category-view-router.js'], { cwd: root, encoding: 'utf8' });
 assert.equal(read('sirevya-category-view-router.js'), baselineRouter, 'The #227 router in the working tree remains identical to origin/main');
 assert.equal(fs.readFileSync(artifact('sirevya-category-view-router.js'), 'utf8'), baselineRouter, 'The #227 router is shipped intact for /demo/');
-// The approved Production homepage editor is intentionally linked from admin.html
-// and receives one additive Production-only migration. The connected preview builder
-// must not modify any other admin, routing, database or infrastructure files.
-const adminDiff = execFileSync('git', ['diff', '--unified=0', 'origin/main', '--', 'admin.html'], { cwd: root, encoding: 'utf8' });
-const adminChanges = adminDiff.split('\n').filter(line => (line.startsWith('+') && !line.startsWith('+++')) || (line.startsWith('-') && !line.startsWith('---')));
-assert.equal(adminChanges.length, 1, 'Only the approved homepage editor navigation link may be added to admin.html');
-assert.match(adminChanges[0], /^\+.*href="\/admin-homepage\.html"/);
-const databaseChanges = execFileSync('git', ['diff', '--name-only', 'origin/main', '--', 'supabase', 'infra'], { cwd: root, encoding: 'utf8' }).trim().split('\n').filter(Boolean);
-assert.deepEqual(databaseChanges, ['supabase/migrations/20261210120000_production_configurable_storefront_homepage.sql'], 'Only the approved additive Production homepage migration may differ under supabase; infra must remain untouched');
-execFileSync('git', ['diff', '--exit-code', 'origin/main', '--', 'sirevya-category-view-router.js'], { cwd: root, stdio: 'pipe' });
-const indexDiff = execFileSync('git', ['diff', '--unified=0', 'origin/main', '--', 'index.html'], { cwd: root, encoding: 'utf8' })
-  .split('\n')
-  .filter(line => (line.startsWith('+') && !line.startsWith('+++')) || (line.startsWith('-') && !line.startsWith('---')));
-assert.ok(indexDiff.length === 0 || indexDiff.length === 5,
-  'Before merge, only approved asset URL changes and the homepage section slot may differ; after merge, main must match itself');
-if (indexDiff.length === 5) {
-  assert.equal(indexDiff.filter(line => /^[-+]<link rel="stylesheet" href="\/sirevya-official-finish\.css\?v=/.test(line)).length, 2,
-    'The only stylesheet change in index.html must be the official finishing CSS cache version');
-  assert.equal(indexDiff.filter(line => /^[-+]<script src="\/sirevya-official-homepage\.js\?v=/.test(line)).length, 2,
-    'The only script change in index.html must be the official homepage renderer cache version');
-  assert.equal(indexDiff.filter(line => /^\+<section id="sirevyaHomepageSections"/.test(line)).length, 1,
-    'The only additional homepage markup must be the configured product-section slot');
-}
-assert.match(read('index.html'), /sirevya-official-finish\.css\?v=20261210-02/);
-assert.match(read('index.html'), /sirevya-official-homepage\.js\?v=20261210-02/);
-console.log('PASS: / opens the isolated design; real Sandbox stays connected at /sandbox/; /demo/ remains separate; no Production source/admin mutation.');
+// The connected preview builder remains read-only and isolated. Production now
+// intentionally imports the approved Manus editorial storefront, so allow only that
+// root presentation, its static Pages assets, and the conditional homepage seed.
+const allowedChanges = new Set([
+  'index.html',
+  'storefront-homepage.js',
+  'storefront-homepage.css',
+  'scripts/generate_product_seo.mjs',
+  '.github/workflows/seo-pages.yml',
+  'supabase/migrations/20261210160000_production_editorial_homepage_defaults.sql',
+  'tests/connected_preview_build_regression.mjs',
+  'tests/seo_prerender_regression.mjs',
+  'tests/production_editorial_homepage_regression.mjs',
+]);
+const changedFiles = execFileSync('git', ['diff', '--name-only', 'origin/main'], { cwd: root, encoding: 'utf8' })
+  .trim().split('\\n').filter(Boolean);
+assert.deepEqual(changedFiles.filter(file => !allowedChanges.has(file)), [],
+  'The editorial promotion may change only the approved homepage, assets, conditional seed and tests.');
+execFileSync('git', ['diff', '--exit-code', 'origin/main', '--', 'admin.html', 'admin-homepage.html', 'admin/_assets', 'sirevya-category-view-router.js', 'infra'], { cwd: root, stdio: 'pipe' });
+const databaseChanges = execFileSync('git', ['diff', '--name-only', 'origin/main', '--', 'supabase', 'infra'], { cwd: root, encoding: 'utf8' }).trim().split('\\n').filter(Boolean);
+assert.deepEqual(databaseChanges, ['supabase/migrations/20261210160000_production_editorial_homepage_defaults.sql'],
+  'Only the conditional editorial homepage data seed may change under supabase.');
+const officialIndex = read('index.html');
+assert.match(officialIndex, /<meta name="sirevya-environment" content="production">/);
+assert.match(officialIndex, /storefront-homepage\\.css\\?v=20261210-editorial1/);
+assert.match(officialIndex, /storefront-homepage\\.js\\?v=20261210-editorial1/);
+assert.match(officialIndex, /id="storefrontHomepage"/);
+assert.match(read('storefront-homepage.js'), /get_public_homepage_config/);
+console.log('PASS: isolated Sandbox preview remains read-only; only the approved Manus editorial homepage is integrated into Production.');
