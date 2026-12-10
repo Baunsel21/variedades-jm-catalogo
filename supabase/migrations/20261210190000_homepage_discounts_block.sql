@@ -1,19 +1,16 @@
 -- Add an administrator-managed Discounts homepage block.
--- The crossed-out amount is a truthful reference price; the live price remains products.sale_price,
--- the same field used by product details and checkout. No orders, inventory, payments, or product prices are changed.
+-- The crossed-out amount is a reference price; the live price remains products.sale_price,
+-- the same field used by product details and checkout. No product, inventory, order, or payment price is changed.
 BEGIN;
 
 DO $homepage_discounts_config$
 DECLARE
   v_config jsonb;
   v_sections jsonb;
-  v_legacy_discounts jsonb;
+  v_legacy_slot jsonb;
 BEGIN
-  SELECT homepage_config
-    INTO v_config
-    FROM public.store_settings
-   WHERE id = 1
-   FOR UPDATE;
+  SELECT homepage_config INTO v_config
+    FROM public.store_settings WHERE id = 1 FOR UPDATE;
 
   IF v_config IS NULL OR jsonb_typeof(v_config->'sections') IS DISTINCT FROM 'array'
      OR jsonb_array_length(v_config->'sections') <> 4 THEN
@@ -21,22 +18,20 @@ BEGIN
   END IF;
 
   IF EXISTS (
-    SELECT 1
-    FROM jsonb_array_elements(v_config->'sections') AS s(value)
+    SELECT 1 FROM jsonb_array_elements(v_config->'sections') AS s(value)
     WHERE s.value->>'key' = 'discounts'
   ) THEN
     RAISE NOTICE 'HOMEPAGE_DISCOUNTS_ALREADY_CONFIGURED';
     RETURN;
   END IF;
 
-  SELECT s.value
-    INTO v_legacy_discounts
+  SELECT s.value INTO v_legacy_slot
     FROM jsonb_array_elements(v_config->'sections') AS s(value)
    WHERE s.value->>'key' = 'favorites';
 
-  IF v_legacy_discounts IS NULL
-     OR v_legacy_discounts->'active' IS DISTINCT FROM 'false'::jsonb
-     OR COALESCE(v_legacy_discounts->'product_ids', '[]'::jsonb) <> '[]'::jsonb THEN
+  IF v_legacy_slot IS NULL
+     OR v_legacy_slot->'active' IS DISTINCT FROM 'false'::jsonb
+     OR COALESCE(v_legacy_slot->'product_ids', '[]'::jsonb) <> '[]'::jsonb THEN
     RAISE EXCEPTION 'HOMEPAGE_DISCOUNTS_LEGACY_SLOT_NOT_EMPTY; configuration preserved';
   END IF;
 
@@ -44,13 +39,9 @@ BEGIN
     CASE s.value->>'key'
       WHEN 'favorites' THEN
         (s.value - 'key') || jsonb_build_object(
-          'key', 'discounts',
-          'title', 'Descuentos',
-          'active', true,
-          'show_view_more', true,
-          'sort_order', 1,
-          'product_ids', '[]'::jsonb,
-          'compare_prices', '{}'::jsonb
+          'key', 'discounts', 'title', 'Descuentos', 'active', true,
+          'show_view_more', true, 'sort_order', 1,
+          'product_ids', '[]'::jsonb, 'compare_prices', '{}'::jsonb
         )
       WHEN 'promotions' THEN
         (s.value - 'compare_prices') || jsonb_build_object('sort_order', 0, 'compare_prices', '{}'::jsonb)
@@ -61,22 +52,16 @@ BEGIN
       ELSE s.value || jsonb_build_object('compare_prices', COALESCE(s.value->'compare_prices', '{}'::jsonb))
     END
     ORDER BY CASE s.value->>'key'
-      WHEN 'promotions' THEN 0
-      WHEN 'discounts' THEN 1
-      WHEN 'favorites' THEN 1
-      WHEN 'special_offers' THEN 2
-      WHEN 'best_sellers' THEN 3
-      ELSE 99
+      WHEN 'promotions' THEN 0 WHEN 'favorites' THEN 1
+      WHEN 'special_offers' THEN 2 WHEN 'best_sellers' THEN 3 ELSE 99
     END
-  )
-    INTO v_sections
-    FROM jsonb_array_elements(v_config->'sections') AS s(value);
+  ) INTO v_sections
+  FROM jsonb_array_elements(v_config->'sections') AS s(value);
 
   UPDATE public.store_settings
      SET homepage_config = jsonb_set(v_config, '{sections}', v_sections, true),
          updated_at = now()
-   WHERE id = 1
-     AND homepage_config = v_config;
+   WHERE id = 1 AND homepage_config = v_config;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'HOMEPAGE_DISCOUNTS_CONCURRENT_CONFIGURATION_CHANGE';
@@ -311,6 +296,7 @@ BEGIN
       FROM jsonb_array_elements(p_config->'sections') e(value)) <> 4 THEN
     RAISE EXCEPTION 'STOREFRONT_HOMEPAGE_SECTION_SORT_ORDER_MUST_BE_UNIQUE_0_TO_3' USING ERRCODE='22023';
   END IF;
+
   UPDATE public.store_settings
   SET homepage_config=p_config,updated_at=now(),updated_by=auth.uid()
   WHERE id=1;
@@ -366,13 +352,11 @@ END
 $function$
 
          OR NOT EXISTS (
-           SELECT 1
-           FROM jsonb_array_elements(v_item->'product_ids') AS selected(value)
+           SELECT 1 FROM jsonb_array_elements(v_item->'product_ids') AS selected(value)
            WHERE selected.value = to_jsonb(v_subitem.key)
          )
          OR NOT EXISTS (
-           SELECT 1
-           FROM public.products AS p
+           SELECT 1 FROM public.products AS p
            WHERE p.id = v_subitem.key::uuid
              AND p.sale_price > 0
              AND p.sale_price < (v_subitem.value#>>'{}')::numeric
@@ -532,13 +516,11 @@ END
 $function$
 
          OR NOT EXISTS (
-           SELECT 1
-           FROM jsonb_array_elements(v_item->'product_ids') AS selected(value)
+           SELECT 1 FROM jsonb_array_elements(v_item->'product_ids') AS selected(value)
            WHERE selected.value = to_jsonb(v_subitem.key)
          )
          OR NOT EXISTS (
-           SELECT 1
-           FROM public.products AS p
+           SELECT 1 FROM public.products AS p
            WHERE p.id = v_subitem.key::uuid
              AND p.sale_price > 0
              AND p.sale_price < (v_subitem.value#>>'{}')::numeric
