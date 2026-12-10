@@ -24,7 +24,7 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-04"/,
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-05"/,
   'Official storefront must request the refreshed ruby/blush finishing stylesheet.');
 assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-zapote1"/,
   'The main administrator must request the restored zapote visual theme.');
