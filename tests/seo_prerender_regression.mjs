@@ -6,11 +6,14 @@ import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import {
   buildSite,
+  categoryPath,
   escapeHtml,
   fetchPublicCatalog,
   mergeSitemap,
   productPath,
+  PUBLIC_CATALOG_RPC,
   readPublicSupabaseConfig,
+  renderCategoryPage,
   renderProductPage,
 } from '../scripts/generate_product_seo.mjs';
 
@@ -23,7 +26,60 @@ const output = path.join(tempRoot, 'site');
 
 assert.equal(escapeHtml('<a & "b">'), '&lt;a &amp; &quot;b&quot;&gt;');
 assert.equal(productPath(fixture[0]), `/productos/${firstId}/`);
+assert.equal(PUBLIC_CATALOG_RPC, 'get_public_catalog_readonly',
+  'SEO generation must only read from an explicitly read-only database RPC');
 assert.throws(() => productPath({ id: '../admin.html' }), /ID de producto inválido/);
+
+assert.equal(categoryPath('Prueba sintética'), '/categorias/prueba-sintetica/');
+assert.equal(categoryPath('Body & sets'), '/categorias/body-y-sets/');
+assert.throws(() => categoryPath('   '), /categoría vacía/);
+assert.throws(() => categoryPath('🔥'), /slug público válido/);
+
+const invalidCategoryProductPage = renderProductPage({ ...fixture[0], category: '🔥' });
+assert.match(invalidCategoryProductPage, /<p class="category">🔥<\/p>/,
+  'A product with a non-URL category label must still get a valid product page');
+assert.doesNotMatch(invalidCategoryProductPage, /href="\/categorias\//,
+  'An invalid category label must not create a broken category link');
+
+const categoryPage = renderCategoryPage('Prueba sintética', fixture);
+assert.match(categoryPage, /<title>Prueba sintética \| Moda femenina en Sirevya<\/title>/);
+assert.match(categoryPage, /rel="canonical" href="https:\/\/sirevya\.com\.co\/categorias\/prueba-sintetica\/"/);
+assert.match(categoryPage, /2 productos en esta categoría/);
+assert.match(categoryPage, /\.card a:focus-visible/,
+  'Category landing links must expose a visible keyboard focus indicator');
+assert.match(categoryPage, /href="\/productos\/11111111-1111-4111-8111-111111111111\/"/);
+assert.match(categoryPage, /href="\/productos\/22222222-2222-4222-8222-222222222222\/"/);
+assert.match(categoryPage, /Producto sin imagen/);
+assert.doesNotMatch(categoryPage, /NO_PUBLICAR_CAMPOS_AJENOS|javascript:alert/);
+const categorySchemaText = categoryPage.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+assert.ok(categorySchemaText, 'category page must expose JSON-LD');
+const categorySchema = JSON.parse(categorySchemaText);
+assert.equal(categorySchema['@type'], 'CollectionPage');
+assert.equal(categorySchema.mainEntity.numberOfItems, 2);
+assert.equal(categorySchema.mainEntity.itemListElement[0].item.name, fixture[0].name);
+assert.equal(categorySchema.mainEntity.itemListElement[0].item.sku, fixture[0].code);
+assert.equal(categorySchema.mainEntity.itemListElement[0].item.offers.price, '69900');
+assert.equal(categorySchema.mainEntity.itemListElement[0].item.offers.priceCurrency, 'COP');
+assert.equal(categorySchema.mainEntity.itemListElement[0].item.offers.url, `https://sirevya.com.co/productos/${firstId}/`);
+assert.equal(categorySchema.mainEntity.itemListElement[1].item.offers, undefined,
+  'Products without a valid public price must not receive invented structured offers');
+assert.equal(categorySchema.breadcrumb.itemListElement[1].name, 'Prueba sintética');
+assert.throws(() => renderCategoryPage('Categoría vacía', fixture), /sin productos públicos/);
+assert.throws(() => renderCategoryPage('Prueba sintética', null), /arreglo de productos/);
+
+const largeCategoryProducts = Array.from({ length: 61 }, (_, index) => ({
+  ...fixture[0],
+  id: '30000000-0000-4000-8000-' + String(index + 1).padStart(12, '0'),
+  name: 'Producto SEO ' + (index + 1),
+}));
+const largeCategoryPage = renderCategoryPage('Prueba sintética', largeCategoryProducts);
+const largeCategorySchemaText = largeCategoryPage.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+const largeCategorySchema = JSON.parse(largeCategorySchemaText);
+assert.equal(largeCategorySchema.mainEntity.numberOfItems, 60,
+  'The category ItemList schema must match the 60 products shown on the page');
+assert.equal((largeCategoryPage.match(/class="card"/g) || []).length, 60);
+assert.match(largeCategoryPage, /Mostrando 60 de 61 productos/);
+assert.match(largeCategoryPage, /href="\/\?categoria=Prueba%20sint%C3%A9tica"/);
 
 const config = readPublicSupabaseConfig(`const SUPABASE_URL='https://project.example.supabase.co';\nconst SUPABASE_KEY='anon-public-test-key';`);
 assert.deepEqual(config, { url: 'https://project.example.supabase.co', anonKey: 'anon-public-test-key' });
@@ -41,7 +97,7 @@ const loadedRows = await fetchPublicCatalog({
   pageSize: 2,
   maxRows: 10,
   fetchImpl: async (url, options) => {
-    assert.equal(url, 'https://project.example.supabase.co/rest/v1/rpc/get_public_catalog');
+    assert.equal(url, 'https://project.example.supabase.co/rest/v1/rpc/get_public_catalog_readonly');
     assert.equal(options.method, 'POST');
     assert.equal(options.redirect, 'error');
     assert.equal(options.body, '{}');
@@ -81,6 +137,17 @@ const clampedRows = await fetchPublicCatalog({
 assert.deepEqual(clampedRows, pagedRows);
 assert.deepEqual(clampedRanges, ['0-1', '1-2', '2-3']);
 
+const missingReadOnlyRpc = await fetchPublicCatalog({
+  url: 'https://project.example.supabase.co',
+  anonKey: 'public-test-key',
+  fetchImpl: async url => {
+    assert.equal(url, 'https://project.example.supabase.co/rest/v1/rpc/get_public_catalog_readonly');
+    return new Response('not found', { status: 404 });
+  },
+}).catch(error => error);
+assert.match(missingReadOnlyRpc.message, /HTTP 404/,
+  'If the explicitly read-only catalog RPC is not provisioned, SEO build must fail closed without falling back to the mutating RPC');
+
 const missingRange = await fetchPublicCatalog({
   url: 'https://project.example.supabase.co',
   anonKey: 'public-test-key',
@@ -108,7 +175,13 @@ assert.ok(descriptionText && descriptionText.length >= 50 && descriptionText.len
 assert.match(rendered, /<meta name="robots" content="index,follow,max-image-preview:large">/);
 assert.match(rendered, new RegExp(`<link rel="canonical" href="https://sirevya\\.com\\.co/productos/${firstId}/">`));
 assert.match(rendered, /<meta property="og:type" content="product">/);
+assert.match(rendered, /--blush:#f8eef1/,
+  'Product landing palette must follow Sirevya ruby and blush brand colors');
+assert.match(rendered, /\.button:focus-visible/,
+  'Product landing actions must expose a visible keyboard focus indicator');
 assert.match(rendered, /<meta property="product:price:currency" content="COP">/);
+assert.match(rendered, /<p class="category"><a href="\/categorias\/prueba-sintetica\/">Prueba sintética<\/a><\/p>/,
+  'Product detail pages must link visitors and crawlers to the matching category landing page');
 assert.match(rendered, /<meta property="product:price:amount" content="69900">/);
 assert.match(rendered, /<img class="product-image"[^>]+loading="eager"/);
 const r2Page = renderProductPage({ ...fixture[0], image_url: 'https://public-assets.r2.dev/product-images/look/coat%20one.webp?cache=1' });
@@ -145,11 +218,35 @@ assert.ok(sitemapUrls.includes(`https://sirevya.com.co/productos/${firstId}/`));
 assert.ok(sitemapUrls.includes('https://sirevya.com.co/'));
 assert.ok(!sitemapUrls.some(url => /(?:admin|offline|404)\.html$/i.test(url)));
 assert.throws(() => mergeSitemap(baseSitemap, ['https://outside.example.test/productos/x/']), /formato canónico/);
+const categorySitemap = mergeSitemap(baseSitemap, [
+  'https://sirevya.com.co/productos/' + firstId + '/',
+], ['https://sirevya.com.co/categorias/prueba-sintetica/']);
+assert.match(categorySitemap, /<loc>https:\/\/sirevya\.com\.co\/categorias\/prueba-sintetica\/<\/loc>/);
+assert.throws(() => mergeSitemap(baseSitemap, [], ['https://sirevya.com.co/categorias/../admin/']), /ruta de categoría/);
+assert.throws(() => mergeSitemap(baseSitemap, [], ['https://outside.example.test/categorias/prueba/']), /ruta de categoría/);
 
 const built = await buildSite({ root, outDir: output, products: fixture });
 assert.equal(built.productCount, 2);
-assert.equal(built.sitemapUrlCount, 6);
+assert.equal(built.categoryCount, 1);
+assert.equal(built.skippedCategoryCount, 0);
+assert.equal(built.sitemapUrlCount, 7);
 assert.equal(await fs.readFile(path.join(output, `productos/${firstId}/index.html`), 'utf8'), rendered);
+const builtCategoryPath = path.join(output, 'categorias', 'prueba-sintetica', 'index.html');
+assert.equal(await fs.readFile(builtCategoryPath, 'utf8'), categoryPage);
+
+const emojiOutput = path.join(tempRoot, 'emoji-category-output');
+const emojiBuilt = await buildSite({
+  root,
+  outDir: emojiOutput,
+  products: [{ ...fixture[0], category: '🔥' }],
+});
+assert.equal(emojiBuilt.productCount, 1);
+assert.equal(emojiBuilt.categoryCount, 0);
+assert.equal(emojiBuilt.skippedCategoryCount, 1);
+assert.ok(await fs.stat(path.join(emojiOutput, 'productos', firstId, 'index.html')));
+const emojiSitemap = await fs.readFile(path.join(emojiOutput, 'sitemap.xml'), 'utf8');
+assert.doesNotMatch(emojiSitemap, /\/categorias\//,
+  'A category label without a safe slug must not create a broken category route');
 assert.equal(await fs.readFile(path.join(output, 'robots.txt'), 'utf8'), await fs.readFile(path.join(root, 'robots.txt'), 'utf8'));
 assert.equal(await fs.readFile(path.join(output, 'CNAME'), 'utf8'), await fs.readFile(path.join(root, 'CNAME'), 'utf8'));
 assert.equal(await fs.readFile(path.join(output, 'sandbox/index.html'), 'utf8'), await fs.readFile(path.join(root, 'sandbox/index.html'), 'utf8'));
@@ -201,6 +298,9 @@ try {
   const productResponse = await fetch(`${baseUrl}/productos/${firstId}/`);
   assert.equal(productResponse.status, 200);
   assert.match(await productResponse.text(), /<h1 class="title">Cinturilla/);
+  const categoryResponse = await fetch(`${baseUrl}/categorias/prueba-sintetica/`);
+  assert.equal(categoryResponse.status, 200);
+  assert.match(await categoryResponse.text(), /<h1>Prueba sintética<\/h1>/);
   const legacyResponse = await fetch(`${baseUrl}/?producto=${firstId}`);
   assert.equal(legacyResponse.status, 200);
   assert.match(await legacyResponse.text(), /function openDirectProductFromLocation/);
@@ -211,4 +311,4 @@ try {
   await fs.rm(tempRoot, { recursive: true, force: true });
 }
 
-console.log('seo_prerender_regression: PASS (HTML individual, canonical/meta/JSON-LD/robots/sitemap, RPC pagination, sanitized fields, stable legacy query and local HTTP navigation).');
+console.log('seo_prerender_regression: PASS (HTML individual and category landing, malformed category fallback, category size caps, canonical/meta/JSON-LD/robots/sitemap, RPC pagination, sanitized fields, stable legacy query and local HTTP navigation).');
