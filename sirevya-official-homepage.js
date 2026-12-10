@@ -93,6 +93,7 @@
       video.setAttribute('aria-label', coverImage.alt);
       video.addEventListener('error', function () { video.remove(); coverImage.hidden = false; });
       coverImage.hidden = true;
+      cover.appendChild(coverImage);
       cover.appendChild(video);
     } else if (configuredBanner?.mobile_image_url) {
       const picture = make('picture', 'sirevya-home-cover-picture');
