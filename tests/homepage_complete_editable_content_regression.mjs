@@ -7,6 +7,7 @@ const renderer = read('../storefront-homepage.js');
 const storefrontCss = read('../storefront-homepage.css');
 const homepage = read('../index.html');
 const migration = read('../supabase/migrations/20261210210000_homepage_editable_copy_and_empty_states.sql');
+const compactHomepageMigration = read('../supabase/migrations/20261210173000_homepage_selection_two_products.sql');
 
 assert.match(editor, /LABEL_DEFAULTS = Object\.freeze/);
 for (const field of ['collections_title', 'view_more_label', 'product_image_placeholder']) {
@@ -17,6 +18,8 @@ assert.match(editor, /Texto si el bloque está vacío/, 'Each homepage block mus
 assert.match(editor, /const emptyMessage = String\(row\.empty_message \|\| ''\)\.trim\(\)/);
 assert.match(editor, /empty_message: emptyMessage/);
 assert.match(editor, /comparePricesControl\(row, index\)/);
+assert.match(editor, /Cantidad visible en la portada/);
+assert.match(editor, /“Ver más” abre el resto de los seleccionados/);
 assert.match(editor, /originalPrice <= currentPrice/, 'The old price must remain greater than the real current price.');
 assert.match(editor, /makeVideoUpload\(index, 'video_url'/, 'Hero video upload must remain available.');
 assert.doesNotMatch(editor, /SECTION_KEYS = \[[^\]]*'favorites'/, 'No Favorites block may be exposed in the homepage editor.');
@@ -32,6 +35,8 @@ assert.match(homepage, /id="homepageCollectionsTitle"/);
 
 assert.match(migration, /'collections_title', 'Nuestras Colecciones'/);
 assert.match(migration, /'empty_message'/);
+assert.match(compactHomepageMigration, /jsonb_set\(section\.value, '\{product_limit\}', '2'::jsonb/);
+assert.match(compactHomepageMigration, /Preserve the selected product IDs/);
 assert.match(migration, /STOREFRONT_HOMEPAGE_LABELS_INVALID/);
 assert.doesNotMatch(migration, /cleanup_inventory_reservations/i, 'The homepage copy migration must not reference inventory cleanup.');
 assert.doesNotMatch(migration, /UPDATE\s+public\.(?:products|orders)\b/i, 'The migration must not change products or orders.');
