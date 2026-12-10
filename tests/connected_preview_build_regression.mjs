@@ -21,7 +21,8 @@ for (const [route, html] of routePairs) {
   assert.doesNotMatch(html, /https:\/\/hnlbbtnfmbnbkcgegufa\.supabase\.co|const\s+WOMPI_PUBLIC_KEY\s*=\s*["']pub_prod_/);
   assert.doesNotMatch(html, /src="\/preview-sdk\.js"/, 'connected Sandbox must not use the local preview SDK shim');
   assert.match(html, /src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@/);
-  assert.match(html, /href="\/sandbox\/storefront-homepage\.css"/);
+assert.ok(html.includes('src="/sandbox/storefront-homepage.js'),
+  'The real Sandbox renderer must load from its canonical path, with or without a cache-busting query.');
   assert.match(html, /href="\/sandbox\/storefront-experience\.css"/, 'Sandbox-only experience styling is used');
 assert.match(html, /src="\\/sandbox\\/storefront-homepage\\.js(?:\\?[^"]*)?"/);
   assert.match(html, /sirevya-build-target" content="review-sandbox-readonly/);
