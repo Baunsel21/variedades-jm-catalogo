@@ -81,10 +81,31 @@
       configuredBanner?.subtitle || 'Corsets, lencería y bodys para realzar tu estilo.'));
     const actions = make('div', 'sirevya-home-actions');
     const primary = make('a', 'sirevya-home-cta', configuredBanner?.button_label || 'Explorar catálogo');
-    primary.href = configuredBanner?.link_type === 'url' && /^https:\/\//i.test(configuredBanner.external_url || '')
+    const bannerLinkType = configuredBanner?.link_type || 'catalog';
+    primary.href = bannerLinkType === 'url' && /^https:\/\//i.test(configuredBanner?.external_url || '')
       ? configuredBanner.external_url : '#catalogo';
     primary.addEventListener('click', function (event) {
-      if (primary.href.endsWith('#catalogo')) { event.preventDefault(); scrollToCatalog(); }
+      if (bannerLinkType === 'url') return;
+      event.preventDefault();
+      if (bannerLinkType === 'product' && configuredBanner?.link_product_id
+          && typeof window.openProductDetail === 'function') {
+        window.openProductDetail(String(configuredBanner.link_product_id), event);
+        return;
+      }
+      if (bannerLinkType === 'category' && configuredBanner?.link_category_id) {
+        const category = (activeHomepageConfig?.categories || []).find(row =>
+          String(row.category_id) === String(configuredBanner.link_category_id));
+        if (category?.category_name && typeof window.selectCategory === 'function') {
+          window.selectCategory(String(category.category_name));
+          scrollToCatalog();
+          return;
+        }
+      }
+      if (bannerLinkType === 'section' && configuredBanner?.link_section_key) {
+        const section = document.getElementById('sirevya-home-section-' + String(configuredBanner.link_section_key));
+        if (section) { section.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      }
+      scrollToCatalog();
     });
     actions.appendChild(primary);
     copy.appendChild(actions);
@@ -178,6 +199,7 @@
         .slice(0, Math.max(1, Math.min(12, Number(section.product_limit) || 8)));
       if (!selected.length) return;
       const block = make('section', 'sirevya-configured-section');
+      block.id = 'sirevya-home-section-' + String(section.key || '');
       const head = make('div', 'sirevya-configured-section-head');
       head.appendChild(make('h2', '', String(section.title || 'Colección')));
       if (section.show_view_more === true) {
