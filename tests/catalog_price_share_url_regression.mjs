@@ -98,8 +98,8 @@ assert.equal(invalidUrl.searchParams.has('color'), false, 'No genera un URL parc
 assert.deepEqual(invalidUrl.searchParams.getAll('size'), ['M', 'XL'], 'No descarta las tallas válidas al rechazar demasiados colores.');
 
 assert.match(source, /function categoryFromUrl\(cats\)/, 'La categoría sigue restaurándose tras cargar el catálogo.');
-assert.match(source, /id="detailShare"/, 'La acción Compartir producto sigue presente.');
-assert.match(source, /shareCurrentProductLink/, 'La ficha conserva su deep link propio.');
+assert.doesNotMatch(source, /id="detailShare"|shareCurrentProductLink|Copiar enlace de este producto/, 'La acción Compartir producto permanece retirada del diseño.');
+assert.match(source, /function openDirectProductFromLocation\(\)/, 'Los enlaces directos de producto usados por la navegación pública se conservan.');
 assert.doesNotMatch(source, /aria-label="Copiar enlace de filtros públicos del catálogo"/,
   'Se retiró la acción de compartir asociada al rango de precio.');
 assert.match(source, /restoreCatalogPublicFiltersFromUrl\(\);/);
