@@ -386,7 +386,10 @@
 
   function markDirty() {
     state.dirty = true;
-    if (!state.localMode) scheduleConnectedPreview();
+    if (!state.localMode) {
+      if (typeof scheduleConnectedPreview === 'function') scheduleConnectedPreview();
+      else sendConnectedPreview();
+    }
     state.revision += 1;
     updateButtons();
     if (state.localMode) updateLocalDirtyLabel();
