@@ -23,7 +23,7 @@ assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'")
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
 assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-02"/,
   'Official storefront must load the finishing stylesheet');
-assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261210-02" defer/,
+assert.match(index, /src="\/storefront-homepage\.js\?v=20261210-editorial1" defer/,
   'Official storefront must load the live homepage renderer');
 assert.match(index, /id="homepageBannerRegion"[^>]*hidden/,
   'Hero slot must start hidden until live catalog rows are available');
@@ -54,7 +54,7 @@ assert.match(viewRouter, /window\.returnSirevyaHome = goHome/,
 assert.match(viewRouter, /sirevya-category-view/, 'The router must toggle the dedicated category view');
 assert.match(storefrontCss, /body:not\(\.sirevya-category-view\) #grid\.grid/, 'Home must not append the complete product catalog below its category tiles');
 assert.match(storefrontCss, /body\.sirevya-category-view #catalogo/, 'The legacy duplicate category list must be hidden in category view');
-assert.match(editorialCss, /body\\.sirevya-category-view #storefrontHomepage\\s*\\{\\s*display:none!important;\\s*\\}/,
+assert.match(editorialCss, /body\.sirevya-category-view #storefrontHomepage\s*\{\s*display:none!important;\s*\}/,
   'The Manus editorial homepage must be hidden while an independent category route is active.');
 
 assert.match(homepageJs, /coverImage\.src = configuredBanner\?\.image_url \|\| '\/assets\/editorial\/sirevya-hero-editorial\.webp'/,
