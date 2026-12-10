@@ -16,6 +16,11 @@
 
   function setRoute(route) {
     document.body.classList.toggle(ROUTE_CLASS, !!route.active);
+    // The category panel is hidden in the initial HTML so it cannot flash
+    // beneath the editorial homepage before the deferred router starts.
+    // Reveal it only for an explicit category or full-catalog route.
+    const catalogPanel = document.getElementById('catalogo');
+    if (catalogPanel) catalogPanel.hidden = !route.active;
   }
 
   // The legacy selector calls history.replaceState(null, ...) while applying a
