@@ -124,7 +124,7 @@
       const leftOrder = orderMap.has(leftKey) ? orderMap.get(leftKey) : Number.MAX_SAFE_INTEGER;
       const rightOrder = orderMap.has(rightKey) ? orderMap.get(rightKey) : Number.MAX_SAFE_INTEGER;
       return leftOrder - rightOrder || left.name.localeCompare(right.name, 'es-CO', { sensitivity: 'base' });
-    }).slice(0, 8);
+    }).slice(0, 3);
     if (!entries.length || suppressCategories) {
       root.hidden = true;
       return;
