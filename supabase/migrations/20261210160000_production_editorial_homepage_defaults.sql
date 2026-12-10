@@ -53,12 +53,17 @@ BEGIN
   END IF;
 
   -- Never overwrite content already configured by the store administrator.
-  IF COALESCE(v_config->'banners', '[]'::jsonb) <> '[]'::jsonb
-     OR COALESCE(v_config->'categories', '[]'::jsonb) <> '[]'::jsonb
-     OR COALESCE(v_config->'presentation', '{}'::jsonb) <> '{}'::jsonb
+  IF COALESCE(NULLIF(v_config->'banners', 'null'::jsonb), '[]'::jsonb) <> '[]'::jsonb
+     OR COALESCE(NULLIF(v_config->'categories', 'null'::jsonb), '[]'::jsonb) <> '[]'::jsonb
+     OR COALESCE(NULLIF(v_config->'presentation', 'null'::jsonb), '{}'::jsonb) <> '{}'::jsonb
      OR EXISTS (
        SELECT 1
-       FROM jsonb_array_elements(COALESCE(v_config->'sections', '[]'::jsonb)) AS section(value)
+       FROM jsonb_array_elements(
+         CASE
+           WHEN jsonb_typeof(v_config->'sections') = 'array' THEN v_config->'sections'
+           ELSE '[]'::jsonb
+         END
+       ) AS section(value)
        WHERE section.value->>'key' <> 'favorites'
          AND section.value->'active' = 'true'::jsonb
      ) THEN
