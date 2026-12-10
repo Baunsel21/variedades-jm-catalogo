@@ -75,6 +75,7 @@
     localDraftPersisted: false,
     revision: 0
   };
+  let previewSendTimer = 0;
 
   function setStatus(message, tone = '') {
     statusNode.textContent = String(message || '');
@@ -338,7 +339,7 @@
 
   function markDirty() {
     state.dirty = true;
-    if (!state.localMode) sendConnectedPreview();
+    if (!state.localMode) scheduleConnectedPreview();
     state.revision += 1;
     updateButtons();
     if (state.localMode) updateLocalDirtyLabel();
@@ -371,6 +372,15 @@
     return {
       categories
     };
+  }
+
+  function scheduleConnectedPreview() {
+    if (state.localMode || !state.loaded || !previewFrame.contentWindow || !state.data) return;
+    if (previewSendTimer) window.clearTimeout(previewSendTimer);
+    previewSendTimer = window.setTimeout(() => {
+      previewSendTimer = 0;
+      sendConnectedPreview();
+    }, 180);
   }
 
   function sendConnectedPreview() {
@@ -755,7 +765,7 @@
     editorContent.replaceChildren(content);
     updateButtons();
     if (state.localMode) previewCaption.textContent = 'Preview-local separado: muestra estática en el mismo origen; el borrador local solo se guarda con el botón explícito y localStorage.';
-    else sendConnectedPreview();
+    else scheduleConnectedPreview();
   }
 
   function makeDefaultLocalDraft(products = []) {
@@ -1044,6 +1054,10 @@
   }
 
   function clearRemoteState() {
+    if (previewSendTimer) {
+      window.clearTimeout(previewSendTimer);
+      previewSendTimer = 0;
+    }
     state.generation += 1;
     state.data = null;
     state.localProducts = [];
