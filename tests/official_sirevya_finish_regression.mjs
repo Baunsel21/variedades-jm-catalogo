@@ -7,6 +7,7 @@ const homepageAdmin = readFileSync(new URL('../admin-homepage.html', import.meta
 const homepageAdminJs = readFileSync(new URL('../admin/_assets/_storefront-homepage-admin.js', import.meta.url), 'utf8');
 const storefrontHomepage = readFileSync(new URL('../storefront-homepage.js', import.meta.url), 'utf8');
 const homepageMigration = readFileSync(new URL('../supabase/migrations/20261210120000_production_configurable_storefront_homepage.sql', import.meta.url), 'utf8');
+const homepageMediaMigration = readFileSync(new URL('../supabase/migrations/20261210200000_homepage_video_and_promo_compare_prices.sql', import.meta.url), 'utf8');
 const storefrontCss = readFileSync(new URL('../sirevya-official-finish.css', import.meta.url), 'utf8');
 const homepageJs = readFileSync(new URL('../sirevya-official-homepage.js', import.meta.url), 'utf8');
 const router = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
@@ -411,6 +412,10 @@ assert.match(homepageAdminJs, /makeVideoUpload\(index, 'video_url'/,
   'The Production homepage editor must upload MP4/WebM videos directly to authenticated Storage.');
 assert.match(homepageAdminJs, /MAX_VIDEO_BYTES = 100 \* 1024 \* 1024/,
   'Hero video uploads must enforce a 100 MB client-side limit.');
+assert.match(homepageMediaMigration, /file_size_limit, allowed_mime_types[\s\S]*?104857600[\s\S]*?video\/mp4[\s\S]*?video\/webm/,
+  'Hero videos must use a dedicated Storage bucket with a server-enforced 100 MB limit and video MIME allowlist.');
+assert.match(homepageMediaMigration, /homepage media upload[\s\S]*?public\.is_store_admin\(\)/,
+  'Only authenticated store administrators may upload homepage videos.');
 assert.match(homepageAdminJs, /\['promotions', 'discounts'\]\.includes\(row\.key\)/,
   'Both Promotions and Discounts must expose editable crossed-out previous prices.');
 assert.match(storefrontHomepage, /\['promotions', 'discounts'\]\.includes\(section\?\.key\)/,
