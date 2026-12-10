@@ -2024,3 +2024,9 @@ html body .privacyClose:focus-visible {
   .sirevya-home-cover-art { aspect-ratio:var(--sirevya-mobile-aspect-ratio,3 / 4)!important; }
   .sirevya-home-cover-art img,.sirevya-home-cover-art video { object-fit:var(--sirevya-mobile-object-fit,cover); object-position:var(--sirevya-mobile-object-position,50% 50%); }
 }
+
+.sirevya-home-carousel-controls { display:flex; align-items:center; justify-content:center; gap:16px; margin:12px auto 0; }
+.sirevya-home-carousel-arrow { width:34px; height:34px; border:1px solid #eadde1; border-radius:50%; background:#fff; color:#7b1730; font-size:24px; line-height:1; display:grid; place-items:center; }
+.sirevya-home-carousel-indicators { display:flex; align-items:center; gap:7px; }
+.sirevya-home-carousel-indicators button { width:7px; height:7px; border:0; border-radius:50%; padding:0; background:#d8c2ca; }
+.sirevya-home-carousel-indicators button.is-active { width:20px; border-radius:8px; background:#7b1730; }
