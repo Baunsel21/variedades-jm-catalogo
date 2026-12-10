@@ -287,6 +287,7 @@ const presentationEditorHarness = vm.runInNewContext(`(() => {
   let renderCount = 0;
   function markDirty() { state.dirty = true; }
   function renderEditors() { renderCount += 1; }
+  ${extractFunction(runtime, 'refreshDependentBannerCard')}
   ${extractFunction(runtime, 'handleEditorInput')}
   const input = {
     tagName: 'SELECT', type: 'select-one', multiple: false, value: 'contain',
