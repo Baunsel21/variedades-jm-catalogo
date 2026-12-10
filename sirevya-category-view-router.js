@@ -111,9 +111,27 @@
     });
   }
 
+  function categoryPagePath(category) {
+    const slug = String(category || '').normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/&/g, ' y ')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 72)
+      .replace(/-+$/g, '');
+    return slug ? '/categorias/' + slug + '/' : '';
+  }
+
   function navigateCategory(category) {
     const clean = String(category || '').trim();
     if (!clean) return navigateCatalog();
+    const categoryPath = categoryPagePath(clean);
+    if (categoryPath && typeof window.location.assign === 'function') {
+      window.location.assign(categoryPath);
+      return true;
+    }
+    // Fallback for labels that cannot form a public category slug.
     const next = makeUrl(clean, false);
     if (window.location.pathname + window.location.search !== next) {
       history.pushState({ sirevyaView: 'category', category: clean }, '', next);
@@ -121,6 +139,7 @@
     setRoute({ active: true, category: clean, catalog: false });
     applyOriginalSelectCategory(clean);
     scrollToViewTop();
+    return true;
   }
 
   function navigateCatalog() {
