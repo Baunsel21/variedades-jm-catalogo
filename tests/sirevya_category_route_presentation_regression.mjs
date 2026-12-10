@@ -13,6 +13,7 @@ assert.match(router, /history\.pushState\(\{ sirevyaView: 'category', category: 
 assert.match(router, /window\.selectCategory = function \(category\)/);
 assert.match(router, /setRoute\(\{ active: true, category: clean, catalog: false \}\)/);
 assert.match(router, /function goHome\(\)/);
+assert.match(router, /\.brandWordmark\[href=\\"#inicio\\"\]/, 'The Sirevya wordmark must return to the homepage from category routes.');
 assert.match(router, /window\.addEventListener\('popstate', syncFromLocation\)/);
 assert.match(homepage, /data-home-category=/);
 assert.match(homepage, /selectCategory\(button\.dataset\.homeCategory\)/);
