@@ -16,6 +16,9 @@ const STATIC_FILES = [
   '404.html',
   'CNAME',
   'admin.html',
+  'admin-homepage.html',
+  'admin/_assets/_storefront-homepage-admin.css',
+  'admin/_assets/_storefront-homepage-admin.js',
   'cambios-devoluciones.html',
   'hero-sirevya.webp',
   'index.html',
@@ -534,7 +537,9 @@ async function copyStaticFiles(root, outDir) {
   for (const filename of STATIC_FILES) {
     const source = path.join(root, filename);
     try {
-      await fs.copyFile(source, path.join(outDir, filename));
+      const target = path.join(outDir, filename);
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      await fs.copyFile(source, target);
     } catch (error) {
       if (error?.code === 'ENOENT') throw new Error(`Falta el archivo estático requerido: ${filename}.`);
       throw error;
