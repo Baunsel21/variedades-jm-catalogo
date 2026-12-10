@@ -21,6 +21,11 @@
     discounts: 'Descuentos',
     special_offers: 'Ofertas especiales'
   });
+  const LABEL_DEFAULTS = Object.freeze({
+    collections_title: 'Nuestras Colecciones',
+    view_more_label: 'Ver más',
+    product_image_placeholder: 'Imagen pendiente'
+  });
   const SECTION_OPTIONS = [5000, 7000, 10000];
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const CATEGORY_ID_RE = /^(0|[1-9][0-9]{0,18})$/;
@@ -176,7 +181,7 @@
   function normalizeRemoteConfig(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Configuración: se esperaba un objeto.');
     const rootKeys = Object.keys(raw);
-    if (rootKeys.some(key => !['version','slide_interval_ms','banners','categories','sections','presentation'].includes(key)) || ['version','slide_interval_ms','banners','categories','sections'].some(key => !Object.hasOwn(raw,key))) throw new Error('Configuración: forma distinta al contrato instalado.');
+    if (rootKeys.some(key => !['version','slide_interval_ms','banners','categories','sections','presentation','labels'].includes(key)) || ['version','slide_interval_ms','banners','categories','sections'].some(key => !Object.hasOwn(raw,key))) throw new Error('Configuración: forma distinta al contrato instalado.');
     if (raw.version !== 1 || !SECTION_OPTIONS.includes(Number(raw.slide_interval_ms))) throw new Error('La configuración no coincide con la versión o intervalo admitidos.');
     if (!Array.isArray(raw.banners) || raw.banners.length > 20 || !Array.isArray(raw.categories) || raw.categories.length > 100 || !Array.isArray(raw.sections) || raw.sections.length !== 4) {
       throw new Error('Supabase devolvió listas de portada con tamaños no admitidos.');
@@ -228,11 +233,12 @@
     }).sort((a, b) => a.sort_order - b.sort_order || a.category_id.localeCompare(b.category_id));
     categories.forEach((row, index) => { row.sort_order = index; });
 
-    const sectionKeys = ['key', 'title', 'active', 'product_limit', 'show_view_more', 'sort_order', 'layout', 'product_ids', 'compare_prices'];
-    const legacySectionKeys = sectionKeys.slice(0, -1);
+    const sectionKeys = ['key', 'title', 'active', 'product_limit', 'show_view_more', 'sort_order', 'layout', 'product_ids', 'compare_prices', 'empty_message'];
+    const sectionKeysWithCompare = sectionKeys.slice(0, -1);
+    const legacySectionKeys = sectionKeys.slice(0, -2);
     const byKey = new Map();
     for (const [index, row] of raw.sections.entries()) {
-      exactKeys(row, Object.hasOwn(row || {}, 'compare_prices') ? sectionKeys : legacySectionKeys, `Bloque ${index + 1}`);
+      exactKeys(row, Object.hasOwn(row || {}, 'empty_message') ? sectionKeys : Object.hasOwn(row || {}, 'compare_prices') ? sectionKeysWithCompare : legacySectionKeys, `Bloque ${index + 1}`);
       const key = row.key === 'favorites' ? 'discounts' : row.key;
       if (!SECTION_KEYS.includes(key) || byKey.has(key)) throw new Error('Supabase devolvió bloques desconocidos o repetidos.');
       if (typeof row.title !== 'string' || typeof row.active !== 'boolean' || typeof row.show_view_more !== 'boolean' || !['rail', 'grid'].includes(row.layout) || !Array.isArray(row.product_ids) || row.product_ids.some(id => typeof id !== 'string' || !UUID_RE.test(id))) throw new Error(`El bloque ${key} no cumple el contrato.`);
@@ -252,14 +258,22 @@
         product_limit: integer(row.product_limit, 1, 12, `Límite de ${key}`),
         show_view_more: row.key === 'favorites' ? true : row.show_view_more,
         sort_order: row.key === 'favorites' ? 1 : integer(row.sort_order, 0, 3, `Orden de ${key}`),
-        layout: row.layout, product_ids: ids, compare_prices: comparePrices
+        layout: row.layout, product_ids: ids, compare_prices: comparePrices,
+        empty_message: typeof row.empty_message === 'string' ? row.empty_message : (key === 'discounts' ? 'Pronto encontrarás aquí descuentos especiales.' : '')
       });
     }
     if (SECTION_KEYS.some(key => !byKey.has(key))) throw new Error('La configuración debe contener los cuatro bloques comerciales.');
     const sections = SECTION_KEYS.map(key => byKey.get(key)).sort((a, b) => a.sort_order - b.sort_order || SECTION_KEYS.indexOf(a.key) - SECTION_KEYS.indexOf(b.key));
     sections.forEach((row, index) => { row.sort_order = index; });
     const presentation = normalizePresentation(raw.presentation, banners);
-    return { version: 1, slide_interval_ms: Number(raw.slide_interval_ms), banners, categories, sections, presentation };
+    const rawLabels = raw.labels == null ? {} : raw.labels;
+    if (!rawLabels || typeof rawLabels !== 'object' || Array.isArray(rawLabels)) throw new Error('Los textos generales de la portada no cumplen el contrato.');
+    const labels = { ...LABEL_DEFAULTS, ...rawLabels };
+    for (const [key, max] of [['collections_title', 80], ['view_more_label', 40], ['product_image_placeholder', 40]]) {
+      if (typeof labels[key] !== 'string' || !labels[key].trim() || labels[key].length > max) throw new Error(`El texto ${key} debe tener entre 1 y ${max} caracteres.`);
+    }
+    if (Object.keys(labels).some(key => !Object.hasOwn(LABEL_DEFAULTS, key))) throw new Error('La portada contiene textos no admitidos.');
+    return { version: 1, slide_interval_ms: Number(raw.slide_interval_ms), banners, categories, sections, presentation, labels };
   }
 
   function buildRemotePayload() {
@@ -741,6 +755,7 @@
     for (const button of root.querySelectorAll('[data-action]')) button.dataset.index = String(visibleIndex);
     const fields = create('div', 'fields');
     fields.append(makeField('Título visible', row.title, { collection: 'sections', index, field: 'title', maxLength: 80 }));
+    fields.append(makeField('Texto si el bloque está vacío', row.empty_message || '', { collection: 'sections', index, field: 'empty_message', maxLength: 160, full: true, placeholder: 'Opcional. Ej. Pronto encontrarás nuevas opciones aquí.' }));
     fields.append(makeField('Límite de productos', row.product_limit, { collection: 'sections', index, field: 'product_limit', type: 'number', min: 1, max: 12 }));
     fields.append(makeSelect('Diseño', row.layout, [{ value: 'rail', label: 'Carrusel' }, { value: 'grid', label: 'Cuadrícula' }], { collection: 'sections', index, field: 'layout' }));
     fields.append(productIdsControl(row, index));
@@ -804,6 +819,15 @@
     intervalGroup.append(makeSelect('Intervalo', state.data.slide_interval_ms, SECTION_OPTIONS.map(value => ({ value, label: `${value / 1000} segundos` })), { collection: 'root', index: 0, field: 'slide_interval_ms' }));
     content.append(intervalGroup);
 
+    const labelsGroup = create('section', 'editor-card');
+    labelsGroup.append(create('h2', '', 'Textos generales de la portada'), create('p', 'group-help', 'Puedes cambiar también los títulos y textos fijos que aparecen sobre las colecciones y en los botones de los bloques.'));
+    const labelsFields = create('div', 'fields');
+    labelsFields.append(makeField('Título de las colecciones', state.data.labels?.collections_title || LABEL_DEFAULTS.collections_title, { collection: 'labels', index: 0, field: 'collections_title', maxLength: 80 }));
+    labelsFields.append(makeField('Texto del botón de cada bloque', state.data.labels?.view_more_label || LABEL_DEFAULTS.view_more_label, { collection: 'labels', index: 0, field: 'view_more_label', maxLength: 40 }));
+    labelsFields.append(makeField('Texto cuando falta una fotografía', state.data.labels?.product_image_placeholder || LABEL_DEFAULTS.product_image_placeholder, { collection: 'labels', index: 0, field: 'product_image_placeholder', maxLength: 40 }));
+    labelsGroup.append(labelsFields);
+    content.append(labelsGroup);
+
     const editorialPhotos = create('section', 'editor-card');
     editorialPhotos.append(create('h2', '', 'Fotografías editoriales'), create('p', 'group-help', 'Cuatro fotografías originales, independientes y con prendas opacas. Descarga cada WebP y usa “Subir imagen WebP” en su banner o colección para alojarla en Storage Producción. La descarga no cambia ninguna configuración ni sube archivos. El guardado sigue siendo explícito.'));
     const photoLinks = create('div', 'image-tools');
@@ -843,13 +867,14 @@
     const ids = products.map(row => row.id);
     return {
       version: 1, slide_interval_ms: 7000,
+      labels: { ...LABEL_DEFAULTS },
       banners: [{ id: '11111111-1111-4111-8111-111111111111', title: 'Nueva colección', subtitle: 'Descubre prendas y accesorios para tu estilo', image_url: image, mobile_image_url: '', media_type: 'image', video_url: '', alt_text: 'Imagen de portada de Sirevya', button_label: 'Ver colección', link_type: 'catalog', link_product_id: null, link_category_id: null, link_section_key: null, external_url: '', sort_order: 0, active: true }],
       categories: [{ category_id: '1', display_name: 'Novedades', image_url: image, alt_text: 'Categoría Novedades', is_featured: true, sort_order: 0, active: true }],
       sections: [
-        { key: 'best_sellers', title: 'Más vendidos', active: true, product_limit: 8, show_view_more: true, sort_order: 0, layout: 'rail', product_ids: ids.slice(0, 4) },
-        { key: 'promotions', title: 'Promociones', active: true, product_limit: 8, show_view_more: true, sort_order: 1, layout: 'grid', product_ids: ids.slice(4, 8) },
-        { key: 'discounts', title: 'Descuentos', active: true, product_limit: 8, show_view_more: true, sort_order: 2, layout: 'grid', product_ids: [], compare_prices: {} },
-        { key: 'special_offers', title: 'Ofertas especiales', active: true, product_limit: 8, show_view_more: true, sort_order: 2, layout: 'rail', product_ids: ids.slice(8, 12) }
+        { key: 'best_sellers', title: 'Más vendidos', active: true, product_limit: 8, show_view_more: true, sort_order: 0, layout: 'rail', product_ids: ids.slice(0, 4), empty_message: '' },
+        { key: 'promotions', title: 'Promociones', active: true, product_limit: 8, show_view_more: true, sort_order: 1, layout: 'grid', product_ids: ids.slice(4, 8), empty_message: '' },
+        { key: 'discounts', title: 'Descuentos', active: true, product_limit: 8, show_view_more: true, sort_order: 2, layout: 'grid', product_ids: [], compare_prices: {}, empty_message: 'Pronto encontrarás aquí descuentos especiales.' },
+        { key: 'special_offers', title: 'Ofertas especiales', active: true, product_limit: 8, show_view_more: true, sort_order: 2, layout: 'rail', product_ids: ids.slice(8, 12), empty_message: '' }
       ]
     };
   }
@@ -858,6 +883,7 @@
     const fallback = makeDefaultLocalDraft(products);
     if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.version !== 1 || !Array.isArray(raw.banners) || !Array.isArray(raw.categories) || !Array.isArray(raw.sections)) return fallback;
     const clone = JSON.parse(JSON.stringify(raw));
+    clone.labels = { ...LABEL_DEFAULTS, ...(clone.labels && typeof clone.labels === 'object' && !Array.isArray(clone.labels) ? clone.labels : {}) };
     clone.slide_interval_ms = SECTION_OPTIONS.includes(Number(clone.slide_interval_ms)) ? Number(clone.slide_interval_ms) : 7000;
     clone.banners = clone.banners.slice(0, 20).map((row, index) => ({ ...fallback.banners[0], ...row, id: UUID_RE.test(String(row?.id || '')) ? String(row.id) : fallback.banners[0].id, sort_order: index }));
     clone.presentation = normalizePresentation(clone.presentation, clone.banners);
@@ -871,7 +897,8 @@
       compare_prices: ['promotions','discounts'].includes(key) && byKey.get(key)?.compare_prices && typeof byKey.get(key).compare_prices === 'object' && !Array.isArray(byKey.get(key).compare_prices) ? { ...byKey.get(key).compare_prices } : {},
       sort_order: Number(byKey.get(key)?.sort_order ?? VISIBLE_SECTION_KEYS.indexOf(key)),
       active: byKey.get(key)?.active === true,
-      show_view_more: byKey.get(key)?.show_view_more === true
+      show_view_more: byKey.get(key)?.show_view_more === true,
+      empty_message: typeof byKey.get(key)?.empty_message === 'string' ? byKey.get(key).empty_message : (key === 'discounts' ? 'Pronto encontrarás aquí descuentos especiales.' : '')
     }));
     clone.sections.sort((a, b) => a.sort_order - b.sort_order).forEach((row, index) => { row.sort_order = index; });
     return clone;
@@ -1458,7 +1485,10 @@
     else if (input.type === 'number') value = input.value === '' ? '' : Number(input.value);
     else value = input.value;
     if (collection === 'root' && input.dataset.field === 'slide_interval_ms') state.data.slide_interval_ms = Number(value);
-    else if (collection === 'presentation') {
+    else if (collection === 'labels') {
+      state.data.labels ||= { ...LABEL_DEFAULTS };
+      state.data.labels[input.dataset.field] = value;
+    } else if (collection === 'presentation') {
       const banner = state.data?.banners?.[index];
       const [device, prop] = String(input.dataset.field || '').split('.');
       if (!banner || !['desktop','mobile'].includes(device) || !['aspect_ratio','object_fit','object_position'].includes(prop)) return;
