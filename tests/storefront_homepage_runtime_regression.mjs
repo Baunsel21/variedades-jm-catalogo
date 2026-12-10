@@ -191,6 +191,8 @@ const adminRuntime = vm.runInNewContext(`(() => {
   ${extractFunction(adminSource, 'canonicalCategoryName')}
   ${extractFunction(adminSource, 'connectedPreviewCatalog')}
   ${extractFunction(adminSource, 'sendConnectedPreview')}
+  function scheduleConnectedPreview() { sendConnectedPreview(); }
+  function refreshEditorCardForDependentField() {}
   ${extractFunction(adminSource, 'markDirty')}
   ${extractFunction(adminSource, 'parseProductIds')}
   ${extractFunction(adminSource, 'handleEditorInput')}
