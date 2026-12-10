@@ -913,3 +913,35 @@ body.sirevya-editorial-home .jmTicker { display:none !important; }
   text-shadow: none;
   box-shadow: 0 4px 16px rgba(43, 40, 48, .08);
 }
+
+
+/* Heart controls on editorial product cards; they never cover the product title or price. */
+.homepage-product-card { position: relative; }
+.homepage-product-favorite {
+  position: absolute;
+  z-index: 3;
+  top: 9px;
+  right: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(123, 23, 48, .22);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .96);
+  color: #7b1730;
+  font-size: 21px;
+  line-height: 1;
+  box-shadow: 0 3px 12px rgba(43, 40, 48, .13);
+  cursor: pointer;
+}
+.homepage-product-favorite[aria-pressed="true"] {
+  border-color: #7b1730;
+  background: #7b1730;
+  color: #fff;
+}
+@media (max-width: 430px) {
+  .homepage-product-favorite { top: 7px; right: 7px; width: 31px; height: 31px; font-size: 19px; }
+}
