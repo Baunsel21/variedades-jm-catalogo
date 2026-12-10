@@ -242,7 +242,7 @@
       const comparePrices = {};
       for (const [productId, amount] of Object.entries(rawComparePrices)) {
         const parsed = Number(amount);
-        if (!UUID_RE.test(productId) || !ids.includes(productId) || !Number.isSafeInteger(parsed) || parsed <= 0 || key !== 'discounts') throw new Error(`El precio anterior de ${key} no corresponde a un producto seleccionado.`);
+        if (!UUID_RE.test(productId) || !ids.includes(productId) || !Number.isSafeInteger(parsed) || parsed <= 0 || !['promotions','discounts'].includes(key)) throw new Error(`El precio anterior de ${key} no corresponde a un producto seleccionado.`);
         comparePrices[productId] = parsed;
       }
       byKey.set(key, {
@@ -704,12 +704,12 @@
   }
 
   function comparePricesControl(row, index) {
-    if (row.key !== 'discounts') return null;
+    if (!['promotions', 'discounts'].includes(row.key)) return null;
     const wrap = create('section', 'discount-prices-editor');
-    wrap.append(create('p', 'group-help', 'Precio anterior (tachado) por producto. El precio vigente se toma de sale_price y es el que se cobra. El precio anterior debe ser mayor; no se publica ningún descuento hasta completar este valor.'));
+    wrap.append(create('p', 'group-help', 'Precio anterior (tachado) por producto. El precio vigente se toma de sale_price y es el que se cobra. El precio anterior debe ser mayor; el precio promocional solo aparece cuando ambos valores son válidos.'));
     const selected = Array.isArray(row.product_ids) ? row.product_ids : [];
     if (!selected.length) {
-      wrap.append(create('p', 'empty-state', 'Selecciona primero los productos que quieres mostrar en Descuentos.'));
+      wrap.append(create('p', 'empty-state', 'Selecciona primero los productos que quieres mostrar en ${SECTION_LABELS[row.key]}.'));
       return wrap;
     }
     for (const productId of selected) {
