@@ -77,6 +77,7 @@
     revision: 0
   };
   let previewSendTimer = 0;
+  let lastConnectedPreviewSignature = '';
 
   function setStatus(message, tone = '') {
     statusNode.textContent = String(message || '');
@@ -390,11 +391,15 @@
   function sendConnectedPreview() {
     try {
       if (state.localMode || !state.loaded || !previewFrame.contentWindow || !state.data) return;
-      previewFrame.contentWindow.postMessage({
+      const payload = {
         type: 'SIREVYA_HOME_PREVIEW_CONFIG',
         config: JSON.parse(JSON.stringify(state.data)),
         catalog: connectedPreviewCatalog()
-      }, window.location.origin);
+      };
+      const signature = JSON.stringify(payload);
+      if (signature === lastConnectedPreviewSignature) return;
+      previewFrame.contentWindow.postMessage(payload, window.location.origin);
+      lastConnectedPreviewSignature = signature;
     } catch { /* preview renderer may not yet expose the optional draft receiver */ }
   }
 
@@ -1210,8 +1215,10 @@
     previewPanel.hidden = false;
     previewCaption.textContent = 'Vista previa conectada: borrador en memoria enviado al storefront del mismo origen; no se usa localStorage.';
     previewFrame.title = 'Vista previa conectada Sandbox';
-    previewFrame.onload = sendConnectedPreview;
-    previewFrame.src = '/sandbox/?editor-preview=1';
+    previewFrame.onload = () => { lastConnectedPreviewSignature = ''; sendConnectedPreview(); };
+    const previewUrl = '/sandbox/?editor-preview=1';
+    if (previewFrame.getAttribute('src') !== previewUrl) previewFrame.src = previewUrl;
+    else if (state.loaded) sendConnectedPreview();
     modeNote.hidden = false;
     modeNote.textContent = `Modo autenticado Sandbox · URL fijada a ${EXPECTED_SUPABASE_URL}. Solo RPC administrativas y Storage RLS; no hay lecturas directas de tablas.`;
     updateButtons();
@@ -1363,6 +1370,40 @@
     return Array.isArray(value) ? value.map(String) : String(value || '').split(/[\s,;]+/).map(item => item.trim()).filter(Boolean);
   }
 
+  function refreshDependentBannerCard(input) {
+    const collection = input.dataset.collection;
+    const field = input.dataset.field;
+    if (collection !== 'banners' || !['media_type', 'link_type'].includes(field)) return;
+    const index = Number(input.dataset.index);
+    const row = state.data?.banners?.[index];
+    const currentCard = input.closest('article.editor-card');
+    if (!row || !currentCard) return;
+    const replacement = bannerCard(row, index, state.data.banners.length);
+    currentCard.replaceWith(replacement);
+    const nextControl = [...replacement.querySelectorAll('[data-field]')].find(control =>
+      control.dataset.collection === collection
+      && control.dataset.index === String(index)
+      && control.dataset.field === field
+    );
+    nextControl?.focus({ preventScroll: true });
+  }
+
+  function refreshSectionComparePrices(input) {
+    if (input.dataset.collection !== 'sections' || input.dataset.field !== 'product_ids') return;
+    const index = Number(input.dataset.index);
+    const row = state.data?.sections?.[index];
+    const currentCard = input.closest('article.editor-card');
+    if (!row || !currentCard || !['promotions', 'discounts'].includes(row.key)) return;
+
+    // Keep the native multiple select mounted so choosing several products
+    // does not close the picker. Only replace its dependent previous-price panel.
+    const currentPanel = currentCard.querySelector('.discount-prices-editor');
+    const nextPanel = comparePricesControl(row, index);
+    if (currentPanel && nextPanel) currentPanel.replaceWith(nextPanel);
+    else if (currentPanel) currentPanel.remove();
+    else if (nextPanel) currentCard.append(nextPanel);
+  }
+
   function handleEditorInput(event) {
     const input = event.target.closest('[data-field]');
     if (!input) return;
@@ -1395,7 +1436,8 @@
       }
     }
     markDirty();
-    if (input.tagName === 'SELECT' || input.type === 'checkbox') renderEditors();
+    refreshDependentBannerCard(input);
+    refreshSectionComparePrices(input);
   }
 
   function handleEditorClick(event) {

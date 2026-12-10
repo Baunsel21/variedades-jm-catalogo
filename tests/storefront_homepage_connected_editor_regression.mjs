@@ -40,12 +40,14 @@ function extractFunction(source, name) {
 
 assert.match(html, /<meta name="sirevya-build-target" content="preview-local">/,
   'the preview-local build marker must remain compatible with existing sandbox guards');
-assert.match(html, /_storefront-homepage-admin\.js\?v=20261210-preview-debounce1/,
+assert.match(html, /_storefront-homepage-admin\.js\?v=20261210-preview-stable3/,
   'The Sandbox admin must request the refreshed debounced preview script.');
 assert.match(html, /id="editor-mode-marker"[^>]*data-mode="connected"/);
 assert.match(html, /SANDBOX CONECTADO/);
-assert.ok(runtime.includes("previewFrame.src = '/sandbox/?editor-preview=1'"));
-assert.match(runtime, /previewFrame\.onload = sendConnectedPreview/);
+assert.match(runtime, /const previewUrl = '\/sandbox\/\?editor-preview=1'/);
+assert.match(runtime, /previewFrame\.getAttribute\('src'\) !== previewUrl/);
+assert.match(runtime, /previewFrame\.src = previewUrl/);
+assert.match(runtime, /previewFrame\.onload = \(\) => \{ lastConnectedPreviewSignature = '';/);
 
 const remoteLoadStart = runtime.indexOf('async function loadRemoteConfig(');
 const remoteLoadEnd = runtime.indexOf('async function saveRemoteConfig(', remoteLoadStart);
@@ -219,6 +221,7 @@ const previewHarness = vm.runInNewContext(`(() => {
     catalogCategories: [{ name: 'Accesorios', category_id: '', sort_order: 1 }]
   };
   const sent = [];
+  let lastConnectedPreviewSignature = '';
   const previewFrame = { contentWindow: { postMessage: (message, origin) => sent.push({ message, origin }) } };
   const window = { location: { origin: 'https://sandbox.example' } };
   ${extractFunction(runtime, 'canonicalCategoryName')}
@@ -227,6 +230,8 @@ const previewHarness = vm.runInNewContext(`(() => {
   return { state, sent, sendConnectedPreview };
 })()`, { JSON });
 previewHarness.sendConnectedPreview();
+previewHarness.sendConnectedPreview();
+assert.equal(previewHarness.sent.length, 1, 'identical preview payloads must not be sent repeatedly');
 const sentDraft = JSON.parse(JSON.stringify(previewHarness.sent[0].message));
 assert.equal(sentDraft.type, 'SIREVYA_HOME_PREVIEW_CONFIG');
 assert.equal(sentDraft.catalog.categories[0].category_name, 'Accesorios');
@@ -285,6 +290,7 @@ const presentationEditorHarness = vm.runInNewContext(`(() => {
   let renderCount = 0;
   function markDirty() { state.dirty = true; }
   function renderEditors() { renderCount += 1; }
+  ${extractFunction(runtime, 'refreshDependentBannerCard')}
   ${extractFunction(runtime, 'handleEditorInput')}
   const input = {
     tagName: 'SELECT', type: 'select-one', multiple: false, value: 'contain',
@@ -298,7 +304,7 @@ const editedPresentation = JSON.parse(JSON.stringify(presentationEditorHarness))
 assert.equal(editedPresentation.state.data.presentation['11111111-1111-4111-8111-111111111111'].desktop.object_fit, 'contain');
 assert.equal(editedPresentation.state.data.presentation['22222222-2222-4222-8222-222222222222'].mobile.aspect_ratio, 'square',
   'editing one banner presentation must retain the other banner presentation entry');
-assert.equal(editedPresentation.renderCount, 1);
+assert.equal(editedPresentation.renderCount, 0, 'editing presentation settings must not rebuild the entire editor');
 
 const multiBannerPayloadHarness = vm.runInNewContext(`(() => {
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

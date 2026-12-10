@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const editor = read('../admin/_assets/_storefront-homepage-admin.js');
+const sandboxEditor = read('../sandbox/_assets/_storefront-homepage-admin.js');
+const officialHomepage = read('../sirevya-official-homepage.js');
 const renderer = read('../storefront-homepage.js');
 const adminHtml = read('../admin-homepage.html');
 const index = read('../index.html');
@@ -23,6 +25,11 @@ assert.match(sessionHandler, /else if \(state\.loaded\) sendConnectedPreview\(\)
 assert.doesNotMatch(sessionHandler, /previewFrame\.src = '\/\?editor-preview=1'/,
   'Session refreshes must not reload an already-loaded iframe.');
 
+const sandboxSessionHandler = sliceBetween(sandboxEditor, 'async function syncSession(session)', 'async function makeWebp(');
+assert.match(sandboxSessionHandler, /previewFrame\.getAttribute\('src'\) !== previewUrl/);
+assert.doesNotMatch(sandboxSessionHandler, /previewFrame\.src = '\/sandbox\/\?editor-preview=1'/,
+  'Sandbox auth refreshes must not reload an already-loaded preview iframe.');
+
 assert.doesNotMatch(editor, /editorContent\.addEventListener\('input'/,
   'Text editing must not redraw the preview on every keystroke.');
 assert.match(editor, /editorContent\.addEventListener\('change'/,
@@ -41,7 +48,7 @@ const sectionRenderer = renderer.slice(renderer.indexOf('function renderEditoria
 assert.match(sectionRenderer, /homepageConfig\.labels\?\.product_image_placeholder/,
   'A changed missing-image label must invalidate the product-block rendering signature.');
 
-assert.match(adminHtml, /_storefront-homepage-admin\.js\?v=20261210-homepage-copy5-previewdebounce1/,
+assert.match(adminHtml, /_storefront-homepage-admin\.js\?v=20261210-homepage-editor-stable3/,
   'The Production admin must request the debounced preview script rather than a cached earlier build.');
 assert.match(adminHtml, /id="store-preview"[^>]*loading="eager"/,
   'The connected preview should start loading before the user scrolls to its panel.');
@@ -58,6 +65,41 @@ const cartStart = index.indexOf('<section id="cartBar"', countStart);
 assert.ok(countStart >= 0 && cartStart > countStart);
 assert.doesNotMatch(index.slice(countStart, cartStart), /<svg\b/i,
   'The official filter button must not contain the large SVG at all.');
+
+const editorInputHandler = sliceBetween(editor, 'function handleEditorInput(event)', 'function handleEditorClick(event)');
+assert.doesNotMatch(editorInputHandler, /renderEditors\(\)/,
+  'Checkboxes and ordinary selectors must not rebuild the entire homepage editor.');
+assert.match(editorInputHandler, /refreshDependentBannerCard\(input\)/,
+  'Only banner selectors with dependent fields may refresh their own card.');
+const dependentCardRenderer = sliceBetween(editor, 'function refreshDependentBannerCard(input)', 'function handleEditorInput(event)');
+assert.match(dependentCardRenderer, /currentCard\.replaceWith\(replacement\)/);
+assert.doesNotMatch(dependentCardRenderer, /editorContent\\.replaceChildren/);
+assert.match(editorInputHandler, /refreshSectionComparePrices\(input\)/,
+  'Changing selected products must keep promotion previous-price fields synchronized.');
+const sectionPricesRenderer = sliceBetween(editor, 'function refreshSectionComparePrices(input)', 'function handleEditorInput(event)');
+assert.match(sectionPricesRenderer, /currentCard\.querySelector\('\.discount-prices-editor'\)/);
+assert.match(sectionPricesRenderer, /currentPanel\.replaceWith\(nextPanel\)/,
+  'Only the dependent price editor is replaced so the native multi-select remains mounted.');
+assert.doesNotMatch(sectionPricesRenderer, /currentCard\.replaceWith/);
+assert.match(sectionPricesRenderer, /comparePricesControl\(row, index\)/);
+const sandboxInputHandler = sliceBetween(sandboxEditor, 'function handleEditorInput(event)', 'function handleEditorClick(event)');
+assert.match(sandboxInputHandler, /refreshSectionComparePrices\(input\)/);
+const sandboxSectionPricesRenderer = sliceBetween(sandboxEditor, 'function refreshSectionComparePrices(input)', 'function handleEditorInput(event)');
+assert.match(sandboxSectionPricesRenderer, /currentPanel\.replaceWith\(nextPanel\)/);
+assert.doesNotMatch(sandboxInputHandler, /renderEditors\(\)/,
+  'Sandbox toggles must not rebuild the full editor either.');
+assert.match(editor, /lastConnectedPreviewSignature/);
+assert.match(editor, /signature === lastConnectedPreviewSignature/);
+assert.match(editor, /previewFrame\.onload = \(\) => \{ lastConnectedPreviewSignature = '';/);
+
+const officialPreviewHandler = sliceBetween(officialHomepage, "window.addEventListener('message', function (event)", 'window.setSirevyaOfficialHomepageVisibility');
+assert.doesNotMatch(officialPreviewHandler, /lastCatalogSignature\s*=\s*''/,
+  'Preview drafts must not invalidate the public catalog signature on every edit.');
+assert.match(officialPreviewHandler, /previewBannerSignature/);
+assert.match(officialPreviewHandler, /previewCategorySignature/);
+assert.match(officialPreviewHandler, /previewSectionSignature/);
+assert.match(officialHomepage, /if \(!isConnectedEditorPreview && !window\.matchMedia/);
+
 assert.match(editor, /const PREVIEW_UPDATE_DELAY_MS = 180/);
 assert.match(editor, /function scheduleConnectedPreview\(\)/);
 assert.match(editor, /if \(previewSendTimer\) window\.clearTimeout\(previewSendTimer\)/);
