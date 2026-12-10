@@ -365,3 +365,6 @@ assert.match(homepageJs, /row\.key !== 'favorites'/,
   'The public homepage must never turn Favorites into a commercial section.');
 assert.match(homepageJs, /openProductDetail\(String\(product\.id\), event\)/,
   'Configured homepage product cards must open the existing product detail flow.');
+
+assert.match(homepageJs, /SIREVYA_HOME_PREVIEW_CONFIG/,
+  'The editor preview must accept draft updates only from its same-origin parent window.');
