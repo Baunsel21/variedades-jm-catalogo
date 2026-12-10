@@ -1216,7 +1216,9 @@
     previewCaption.textContent = 'Vista previa conectada: borrador en memoria enviado al storefront del mismo origen; no se usa localStorage.';
     previewFrame.title = 'Vista previa conectada Sandbox';
     previewFrame.onload = () => { lastConnectedPreviewSignature = ''; sendConnectedPreview(); };
-    previewFrame.src = '/sandbox/?editor-preview=1';
+    const previewUrl = '/sandbox/?editor-preview=1';
+    if (previewFrame.getAttribute('src') !== previewUrl) previewFrame.src = previewUrl;
+    else if (state.loaded) sendConnectedPreview();
     modeNote.hidden = false;
     modeNote.textContent = `Modo autenticado Sandbox · URL fijada a ${EXPECTED_SUPABASE_URL}. Solo RPC administrativas y Storage RLS; no hay lecturas directas de tablas.`;
     updateButtons();
