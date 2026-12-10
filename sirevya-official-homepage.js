@@ -180,7 +180,7 @@
       controls.appendChild(next);
       root.appendChild(controls);
       const interval = Math.max(2500, Math.min(30000, Number(activeHomepageConfig?.slide_interval_ms) || 7000));
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (!isConnectedEditorPreview && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         heroSlideTimer = window.setInterval(function () {
           heroSlideIndex = (heroSlideIndex + 1) % configuredBanners.length;
           renderHero();
@@ -320,6 +320,11 @@
   let activeHomepageConfig = null;
   let heroSlideTimer = null;
   let heroSlideIndex = 0;
+  const isConnectedEditorPreview = window.parent !== window
+    && new URLSearchParams(window.location.search).get('editor-preview') === '1';
+  let previewBannerSignature = null;
+  let previewCategorySignature = null;
+  let previewSectionSignature = null;
 
   async function loadPublicHomepageConfig(products) {
     if (homepageConfigLoaded || homepageConfigPromise) return homepageConfigPromise;
@@ -391,11 +396,45 @@
     if (!message || message.type !== 'SIREVYA_HOME_PREVIEW_CONFIG'
         || !message.config || typeof message.config !== 'object'
         || !Array.isArray(message.catalog)) return;
+
+    const previousBanners = (Array.isArray(activeHomepageConfig?.banners) ? activeHomepageConfig.banners : [])
+      .filter(row => row && row.active === true)
+      .sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
+    const currentBannerId = previousBanners[heroSlideIndex]?.id || '';
     activeHomepageConfig = message.config;
-    heroSlideIndex = 0;
     homepageConfigLoaded = true;
-    lastCatalogSignature = '';
-    window.renderSirevyaOfficialHomepage(message.catalog);
+    const nextBanners = (Array.isArray(activeHomepageConfig.banners) ? activeHomepageConfig.banners : [])
+      .filter(row => row && row.active === true)
+      .sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
+    const preservedIndex = nextBanners.findIndex(row => String(row.id || '') === String(currentBannerId));
+    heroSlideIndex = preservedIndex >= 0 ? preservedIndex : Math.min(heroSlideIndex, Math.max(0, nextBanners.length - 1));
+
+    const nextBannerSignature = JSON.stringify({
+      banners: activeHomepageConfig.banners || [],
+      presentation: activeHomepageConfig.presentation || {},
+      slide_interval_ms: activeHomepageConfig.slide_interval_ms
+    });
+    const nextCategorySignature = JSON.stringify({
+      categories: activeHomepageConfig.categories || [],
+      collections_title: activeHomepageConfig.labels?.collections_title || ''
+    });
+    const nextSectionSignature = JSON.stringify({
+      sections: activeHomepageConfig.sections || [],
+      labels: activeHomepageConfig.labels || {}
+    });
+
+    if (nextBannerSignature !== previewBannerSignature) {
+      previewBannerSignature = nextBannerSignature;
+      if (!suppressHero) renderHero();
+    }
+    if (nextCategorySignature !== previewCategorySignature) {
+      previewCategorySignature = nextCategorySignature;
+      if (!suppressCategories) renderCategories(lastProducts, lastCategoryOrder);
+    }
+    if (nextSectionSignature !== previewSectionSignature) {
+      previewSectionSignature = nextSectionSignature;
+      renderConfiguredSections(lastProducts);
+    }
   });
 
   window.setSirevyaOfficialHomepageVisibility = function (visibility) {
