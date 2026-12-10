@@ -249,6 +249,13 @@ assert.doesNotMatch(emojiSitemap, /\/categorias\//,
   'A category label without a safe slug must not create a broken category route');
 assert.equal(await fs.readFile(path.join(output, 'robots.txt'), 'utf8'), await fs.readFile(path.join(root, 'robots.txt'), 'utf8'));
 assert.equal(await fs.readFile(path.join(output, 'CNAME'), 'utf8'), await fs.readFile(path.join(root, 'CNAME'), 'utf8'));
+assert.equal(await fs.readFile(path.join(output, 'admin-homepage.html'), 'utf8'), await fs.readFile(path.join(root, 'admin-homepage.html'), 'utf8'),
+  'The private Production homepage editor must be included in the Pages artifact.');
+for (const filename of ['_storefront-homepage-admin.css', '_storefront-homepage-admin.js']) {
+  assert.equal(await fs.readFile(path.join(output, 'admin', '_assets', filename), 'utf8'), await fs.readFile(path.join(root, 'admin', '_assets', filename), 'utf8'),
+    `The Production homepage editor asset must be included: ${filename}`);
+}
+
 assert.equal(await fs.readFile(path.join(output, 'sandbox/index.html'), 'utf8'), await fs.readFile(path.join(root, 'sandbox/index.html'), 'utf8'));
 for (const filename of ['cambios-devoluciones.html', 'politica-privacidad.html', 'preguntas-frecuentes.html', 'logo-sirevya-circular.webp', 'manifest.webmanifest']) {
   assert.equal(await fs.readFile(path.join(output, 'sandbox', filename), 'utf8'), await fs.readFile(path.join(root, 'sandbox', filename), 'utf8'));
