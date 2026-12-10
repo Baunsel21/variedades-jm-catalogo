@@ -4,6 +4,7 @@
   const PROJECT_REF = 'hnlbbtnfmbnbkcgegufa';
   const EXPECTED_SUPABASE_URL = `https://${PROJECT_REF}.supabase.co`;
   const STORAGE_BUCKET = 'product-images';
+  const VIDEO_STORAGE_BUCKET = 'homepage-media';
   const LOCAL_STORAGE_KEY = 'sirevya-homepage-preview-v1';
   const SECTION_KEYS = ['best_sellers', 'promotions', 'discounts', 'special_offers'];
   const VISIBLE_SECTION_KEYS = ['best_sellers', 'promotions', 'discounts', 'special_offers'];
@@ -1377,7 +1378,8 @@
       if (sessionGeneration !== state.generation || userId !== state.userId || sessionEpoch !== state.sessionEpoch || !activeRemoteContext()) throw new Error('La sesión cambió durante la preparación; se canceló la carga.');
       assertProductionTarget();
       const objectPath = `homepage/${userId}/${window.crypto.randomUUID()}.${extension}`;
-      const storage = state.client.storage.from(STORAGE_BUCKET);
+      const storageBucket = isVideo ? VIDEO_STORAGE_BUCKET : STORAGE_BUCKET;
+      const storage = state.client.storage.from(storageBucket);
       const uploaded = await storage.upload(objectPath, blob, { upsert: false, contentType, cacheControl: '3600' });
       assertProductionTarget();
       if (sessionGeneration !== state.generation || userId !== state.userId || sessionEpoch !== state.sessionEpoch || !activeRemoteContext()) throw new Error('La sesión cambió durante la carga. El objeto ya recibido no se elimina automáticamente.');
@@ -1386,11 +1388,11 @@
       const result = storage.getPublicUrl(objectPath);
       const publicUrl = httpsUrl(result?.data?.publicUrl);
       const publicPath = new URL(publicUrl || 'https://invalid.example').pathname;
-      if (!publicUrl || new URL(publicUrl).origin !== EXPECTED_SUPABASE_URL || !publicPath.includes(`/storage/v1/object/public/${STORAGE_BUCKET}/homepage/${userId}/`) || (isVideo && !safeVideoUrl(publicUrl))) throw new Error('Storage no devolvió una URL pública del archivo en el bucket Producción esperado.');
+      if (!publicUrl || new URL(publicUrl).origin !== EXPECTED_SUPABASE_URL || !publicPath.includes(`/storage/v1/object/public/${storageBucket}/homepage/${userId}/`) || (isVideo && !safeVideoUrl(publicUrl))) throw new Error('Storage no devolvió una URL pública del archivo en el bucket Producción esperado.');
       row[field] = publicUrl;
       markDirty();
       renderEditors();
-      setStatus(isVideo ? 'Video subido a product-images. Guarda la configuración para publicarlo en la portada.' : 'Imagen WebP subida a product-images. Guarda la configuración con la RPC para asociar la URL.', '');
+      setStatus(isVideo ? 'Video subido a homepage-media. Guarda la configuración para publicarlo en la portada.' : 'Imagen WebP subida a product-images. Guarda la configuración con la RPC para asociar la URL.', '');
     } finally {
       state.uploading = Math.max(0, state.uploading - 1);
       input.value = '';
