@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 
 const editor = readFileSync(new URL('../admin/_assets/_storefront-homepage-admin.js', import.meta.url), 'utf8');
 const renderer = readFileSync(new URL('../storefront-homepage.js', import.meta.url), 'utf8');
@@ -36,6 +37,56 @@ assert.match(renderer, /<strong class="commercialPromoPrice">/,
   'The Discounts block must emphasize the actual current sale price.');
 assert.match(renderer, /commercialDiscountPercent/,
   'The Discounts block must calculate and display the discount percentage.');
+
+// Exercise the real formatter, not just its source shape.
+const formatterStart = renderer.indexOf('  function editorialProductPriceMarkup(product, section) {');
+const formatterEnd = renderer.indexOf('  function sectionCardMarkup(product, section) {', formatterStart);
+assert.ok(formatterStart >= 0 && formatterEnd > formatterStart, 'The homepage discount price formatter must be extractable.');
+const formatterSource = renderer.slice(formatterStart, formatterEnd);
+const formatterContext = {
+  html: value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'),
+  money: value => '
+assert.match(storefrontCss, /#homepage-section-discounts \.commercialOldPrice/);
+assert.match(storefrontCss, /#homepage-section-discounts \.commercialPromoPrice/);
+assert.match(storefrontCss, /#homepage-section-discounts \.commercialDiscountPercent/);
+assert.match(editorCss, /discount-prices-editor/,
+  'The admin previous-price inputs must have a responsive layout.');
+
+assert.match(migration, /'key', 'discounts'/,
+  'The empty legacy Favorites slot must be repurposed as Discounts.');
+assert.match(migration, /'title', 'Descuentos'/);
+assert.match(migration, /'compare_prices', '\{\}'::jsonb| 'compare_prices', '\{\}'::jsonb/,
+  'The new block must initialize its comparison-price map empty, not fabricate discounts.');
+assert.match(migration, /CREATE OR REPLACE FUNCTION public\.admin_save_homepage_config\(p_config jsonb\)/);
+assert.match(migration, /STOREFRONT_HOMEPAGE_DISCOUNT_COMPARE_PRICE_INVALID/);
+assert.match(migration, /p\.sale_price < \(v_subitem\.value#>>'\{\}'\)::numeric/,
+  'Database validation must require the crossed-out price to exceed the real catalog price.');
+assert.match(migration, /public\.is_store_admin\(\)/,
+  'Only the authorized store administrator may save the discount metadata.');
+assert.doesNotMatch(migration, /UPDATE public\.(products|orders|web_orders)|online_payments_enabled|wompi|telegram/i,
+  'The discount migration must not change product prices, inventory, orders, payment settings, Wompi or Telegram.');
+
+console.log('PASS: editable Discounts block, validated previous prices, real catalog current prices, crossed-out price and payment/order isolation.');
+ + Number(value).toLocaleString('en-US')
+};
+runInNewContext(formatterSource + '\\nglobalThis.formatPrice = editorialProductPriceMarkup;', formatterContext);
+const discountedProduct = { id: '00000000-0000-4000-8000-000000000007', sale_price: 75000 };
+const discountSection = { key: 'discounts', compare_prices: { [discountedProduct.id]: 100000 } };
+assert.equal(
+  formatterContext.formatPrice(discountedProduct, discountSection),
+  '<del class="commercialOldPrice">$100,000</del><strong class="commercialPromoPrice">$75,000</strong><span class="commercialDiscountPercent">25% DTO.</span>',
+  'The real homepage formatter must display the old price, current price and calculated discount.'
+);
+assert.equal(
+  formatterContext.formatPrice({ ...discountedProduct, sale_price: 100000 }, discountSection),
+  '',
+  'An equal previous/current price must never be presented as a discount.'
+);
+assert.equal(
+  formatterContext.formatPrice({ ...discountedProduct, sale_price: 110000 }, discountSection),
+  '',
+  'A previous price below the current catalog price must never be presented as a discount.'
+);
 assert.match(storefrontCss, /#homepage-section-discounts \.commercialOldPrice/);
 assert.match(storefrontCss, /#homepage-section-discounts \.commercialPromoPrice/);
 assert.match(storefrontCss, /#homepage-section-discounts \.commercialDiscountPercent/);
