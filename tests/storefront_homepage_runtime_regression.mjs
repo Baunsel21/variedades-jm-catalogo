@@ -64,6 +64,7 @@ function createRenderer() {
     hidden: false, innerHTML: '', dataset: {},
     style: { setProperty() {} },
     querySelectorAll() { return []; },
+    querySelector() { return null; },
     contains() { return false; }
   };
   const nodes = new Map([
