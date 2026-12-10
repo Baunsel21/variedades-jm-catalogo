@@ -49,7 +49,8 @@ assert.match(html, /_storefront-homepage-admin\.js\?v=20261210-preview-stable2/,
 assert.match(html, /id="editor-mode-marker"[^>]*data-mode="connected"/);
 assert.match(html, /SANDBOX CONECTADO/);
 assert.ok(runtime.includes("previewFrame.src = '/sandbox/?editor-preview=1'"));
-assert.match(runtime, /previewFrame\.onload = sendConnectedPreview/);
+assert.match(runtime, /previewFrame\.onload = \(\) => \{[\s\S]*?lastConnectedPreviewSignature = '';[\s\S]*?sendConnectedPreview\(\);[\s\S]*?\};/,
+  'A reloaded iframe must clear the old draft signature and receive the latest editor config exactly once.');
 
 const remoteLoadStart = runtime.indexOf('async function loadRemoteConfig(');
 const remoteLoadEnd = runtime.indexOf('async function saveRemoteConfig(', remoteLoadStart);
