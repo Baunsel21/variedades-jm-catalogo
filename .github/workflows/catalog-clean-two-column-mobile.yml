@@ -1,0 +1,29 @@
+name: Sirevya clean mobile catalog cards
+on:
+  push:
+    branches:
+      - fix/sirevya-clean-two-column-mobile-cards-20261210
+    paths:
+      - 'index.html'
+      - 'tests/catalog_clean_two_column_mobile_regression.mjs'
+      - '.github/workflows/catalog-clean-two-column-mobile.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - 'tests/catalog_clean_two_column_mobile_regression.mjs'
+      - '.github/workflows/catalog-clean-two-column-mobile.yml'
+permissions:
+  contents: read
+jobs:
+  catalog-mobile-layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify two-column narrow mobile catalog and clean cards
+        run: node tests/catalog_clean_two_column_mobile_regression.mjs
