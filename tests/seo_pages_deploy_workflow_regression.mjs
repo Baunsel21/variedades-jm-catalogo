@@ -51,9 +51,9 @@ assert.equal(deployCondition,
 assert.match(deploy, /needs: build/, 'Deployment must remain dependent on the SEO build.');
 assert.match(deploy, /id: pages_source[\s\S]*?gh api[\s\S]*?\.build_type/s,
   'The deployment must detect the configured GitHub Pages publishing source at runtime.');
-assert.match(deploy, /source_type = "workflow"[\s\S]*?deploy=true/s,
+assert.match(deploy, /\[ "\$source_type" = "workflow" \][\s\S]*?deploy=true/s,
   'When Pages uses Actions, a main push may publish the generated site.');
-assert.match(deploy, /source_type = "legacy"[\s\S]*?GITHUB_EVENT_NAME.*push[\s\S]*?deploy=false/s,
+assert.match(deploy, /\[ "\$source_type" = "legacy" \][\s\S]*?GITHUB_EVENT_NAME.*push[\s\S]*?deploy=false/s,
   'When Pages still uses main/(root), a main push must leave that established publisher in control.');
 assert.match(deploy, /if: steps\.pages_source\.outputs\.deploy == 'true'/,
   'The Pages deploy action must run only when the source check explicitly permits it.');
