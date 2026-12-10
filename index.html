@@ -4682,7 +4682,7 @@ function parseCatalogFavorites(raw){
  try{
   const value=JSON.parse(String(raw||'[]'));
   if(!Array.isArray(value))return new Set();
-  return new Set(value.map(item=>String(item??'').trim()).filter(id=>id&&id.length<=128&&!/[\\u0000-\\u001f]/.test(id)).slice(0,CATALOG_FAVORITES_LIMIT));
+  return new Set(value.map(item=>String(item??'').trim()).filter(id=>id&&id.length<=128&&!/[\u0000-\u001f]/.test(id)).slice(0,CATALOG_FAVORITES_LIMIT));
  }catch{return new Set();}
 }
 function loadCatalogFavorites(){
