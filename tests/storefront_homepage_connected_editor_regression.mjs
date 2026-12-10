@@ -4,7 +4,11 @@ import vm from 'node:vm';
 
 const html = fs.readFileSync('sandbox/_admin.html', 'utf8');
 const runtime = fs.readFileSync('sandbox/_assets/_storefront-homepage-admin.js', 'utf8');
+const productionHtml = fs.readFileSync('admin-homepage.html', 'utf8');
+const productionRuntime = fs.readFileSync('admin/_assets/_storefront-homepage-admin.js', 'utf8');
+const productionRenderer = fs.readFileSync('storefront-homepage.js', 'utf8');
 new vm.Script(runtime, { filename: 'sandbox/_assets/_storefront-homepage-admin.js' });
+new vm.Script(productionRuntime, { filename: 'admin/_assets/_storefront-homepage-admin.js' });
 
 function extractFunction(source, name) {
   const start = source.indexOf(`function ${name}(`);
@@ -219,6 +223,7 @@ const previewHarness = vm.runInNewContext(`(() => {
     catalogCategories: [{ name: 'Accesorios', category_id: '', sort_order: 1 }]
   };
   const sent = [];
+  let lastConnectedPreviewSignature = '';
   const previewFrame = { contentWindow: { postMessage: (message, origin) => sent.push({ message, origin }) } };
   const window = { location: { origin: 'https://sandbox.example' } };
   ${extractFunction(runtime, 'canonicalCategoryName')}
@@ -227,6 +232,8 @@ const previewHarness = vm.runInNewContext(`(() => {
   return { state, sent, sendConnectedPreview };
 })()`, { JSON });
 previewHarness.sendConnectedPreview();
+previewHarness.sendConnectedPreview();
+assert.equal(previewHarness.sent.length, 1, 'unchanged authentication refreshes must not resend the same draft');
 const sentDraft = JSON.parse(JSON.stringify(previewHarness.sent[0].message));
 assert.equal(sentDraft.type, 'SIREVYA_HOME_PREVIEW_CONFIG');
 assert.equal(sentDraft.catalog.categories[0].category_name, 'Accesorios');
@@ -285,6 +292,8 @@ const presentationEditorHarness = vm.runInNewContext(`(() => {
   let renderCount = 0;
   function markDirty() { state.dirty = true; }
   function renderEditors() { renderCount += 1; }
+  let targetedRefreshCount = 0;
+  function refreshEditorCardForDependentField() { targetedRefreshCount += 1; }
   ${extractFunction(runtime, 'handleEditorInput')}
   const input = {
     tagName: 'SELECT', type: 'select-one', multiple: false, value: 'contain',
@@ -292,13 +301,14 @@ const presentationEditorHarness = vm.runInNewContext(`(() => {
     closest() { return input; }
   };
   handleEditorInput({ target: input });
-  return { state, renderCount };
+  return { state, renderCount, targetedRefreshCount };
 })()`, { Number, String });
 const editedPresentation = JSON.parse(JSON.stringify(presentationEditorHarness));
 assert.equal(editedPresentation.state.data.presentation['11111111-1111-4111-8111-111111111111'].desktop.object_fit, 'contain');
 assert.equal(editedPresentation.state.data.presentation['22222222-2222-4222-8222-222222222222'].mobile.aspect_ratio, 'square',
   'editing one banner presentation must retain the other banner presentation entry');
-assert.equal(editedPresentation.renderCount, 1);
+assert.equal(editedPresentation.renderCount, 0, 'editing banner presentation must not rebuild the entire editor');
+assert.equal(editedPresentation.targetedRefreshCount, 1);
 
 const multiBannerPayloadHarness = vm.runInNewContext(`(() => {
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -336,6 +346,23 @@ assert.match(extractFunction(runtime, 'renderEditors'), /else scheduleConnectedP
 assert.match(extractFunction(runtime, 'markDirty'), /scheduleConnectedPreview\(\)/,
   'individual edits should refresh the connected preview without rebuilding it for every intermediate event');
 assert.match(runtime, /const PREVIEW_UPDATE_DELAY_MS = 420/);
+assert.doesNotMatch(extractFunction(runtime, 'handleEditorInput'), /renderEditors\\(\\)/,
+  'A select or checkbox change must not replace the entire Sandbox editor.');
+assert.match(extractFunction(runtime, 'handleEditorInput'), /refreshEditorCardForDependentField\\(input, collection, index\\)/);
+assert.match(runtime, /lastConnectedPreviewSignature/);
+assert.match(runtime, /signature === lastConnectedPreviewSignature/);
+assert.match(extractFunction(productionRuntime, 'handleEditorInput'), /refreshEditorCardForDependentField\\(input, collection, index\\)/);
+assert.doesNotMatch(extractFunction(productionRuntime, 'handleEditorInput'), /renderEditors\\(\\)/,
+  'Production and Sandbox editors must both avoid full-form redraws on every select or checkbox.');
+assert.match(productionHtml, /storefront-homepage-admin\\.js\\?v=20261210-homepage-copy6-stable1/);
+assert.match(productionRuntime, /const PREVIEW_UPDATE_DELAY_MS = 420/);
+assert.match(productionRenderer, /function patchBannerCopy\\(slide, banner\\)/);
+assert.match(productionRenderer, /function isConnectedEditorPreview\\(\\)/);
+assert.match(productionRenderer, /copySignature/);
+assert.match(productionRenderer, /mediaSignature/);
+assert.doesNotMatch(productionRenderer.slice(productionRenderer.indexOf('function handleConnectedDraftMessage(event)'), productionRenderer.indexOf('function renderBannerArea()')), /bannerMediaSignature\\s*=|bannerCopySignature\\s*=|categorySignature\\s*=|sectionSignature\\s*=/,
+  'Connected draft messages must preserve signatures and not force a full homepage rebuild.');
+
 assert.match(runtime, /function scheduleConnectedPreview\(\)/);
 assert.match(runtime, /if \(previewSendTimer\) window\.clearTimeout\(previewSendTimer\)/,
   'rapid changes must coalesce into one preview update');
