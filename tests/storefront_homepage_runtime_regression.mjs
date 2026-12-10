@@ -137,6 +137,7 @@ function createRenderer() {
     function productCommercialBadgeMarkup() { return ''; }
     function bannerActionMarkup() { return ''; }
     function applyBannerPresentation() {}
+    function updateSlideState() {}
     function syncSliderFocusState() {}
     function observeSliderVisibility() {}
     function bindSlider() {}
