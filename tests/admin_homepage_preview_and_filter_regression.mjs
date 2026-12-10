@@ -62,27 +62,27 @@ assert.doesNotMatch(index.slice(countStart, cartStart), /<svg\b/i,
   'The official filter button must not contain the large SVG at all.');
 
 const editorInputHandler = sliceBetween(editor, 'function handleEditorInput(event)', 'function handleEditorClick(event)');
-assert.doesNotMatch(editorInputHandler, /renderEditors\\(\\)/,
+assert.doesNotMatch(editorInputHandler, /renderEditors\(\)/,
   'Checkboxes and ordinary selectors must not rebuild the entire homepage editor.');
-assert.match(editorInputHandler, /refreshDependentBannerCard\\(input\\)/,
+assert.match(editorInputHandler, /refreshDependentBannerCard\(input\)/,
   'Only banner selectors with dependent fields may refresh their own card.');
 const dependentCardRenderer = sliceBetween(editor, 'function refreshDependentBannerCard(input)', 'function handleEditorInput(event)');
-assert.match(dependentCardRenderer, /currentCard\\.replaceWith\\(replacement\\)/);
+assert.match(dependentCardRenderer, /currentCard\.replaceWith\(replacement\)/);
 assert.doesNotMatch(dependentCardRenderer, /editorContent\\.replaceChildren/);
 const sandboxInputHandler = sliceBetween(sandboxEditor, 'function handleEditorInput(event)', 'function handleEditorClick(event)');
-assert.doesNotMatch(sandboxInputHandler, /renderEditors\\(\\)/,
+assert.doesNotMatch(sandboxInputHandler, /renderEditors\(\)/,
   'Sandbox toggles must not rebuild the full editor either.');
 assert.match(editor, /lastConnectedPreviewSignature/);
 assert.match(editor, /signature === lastConnectedPreviewSignature/);
-assert.match(editor, /previewFrame\\.onload = \\(\\) => \\{ lastConnectedPreviewSignature = '';/);
+assert.match(editor, /previewFrame\.onload = \(\) => \{ lastConnectedPreviewSignature = '';/);
 
 const officialPreviewHandler = sliceBetween(officialHomepage, "window.addEventListener('message', function (event)", 'window.setSirevyaOfficialHomepageVisibility');
-assert.doesNotMatch(officialPreviewHandler, /lastCatalogSignature\\s*=\\s*''/,
+assert.doesNotMatch(officialPreviewHandler, /lastCatalogSignature\s*=\s*''/,
   'Preview drafts must not invalidate the public catalog signature on every edit.');
 assert.match(officialPreviewHandler, /previewBannerSignature/);
 assert.match(officialPreviewHandler, /previewCategorySignature/);
 assert.match(officialPreviewHandler, /previewSectionSignature/);
-assert.match(officialHomepage, /if \\(!isConnectedEditorPreview && !window\\.matchMedia/);
+assert.match(officialHomepage, /if \(!isConnectedEditorPreview && !window\.matchMedia/);
 
 assert.match(editor, /const PREVIEW_UPDATE_DELAY_MS = 180/);
 assert.match(editor, /function scheduleConnectedPreview\(\)/);
