@@ -72,6 +72,10 @@ assert.match(seed, /'title', 'Nuestra selección'/);
 assert.match(seed, /'title', 'Lencería',[\s\S]{0,80}'active', true/);
 assert.match(seed, /'title', 'Cinturillas',[\s\S]{0,80}'active', true/);
 assert.match(seed, /PRODUCTION_EDITORIAL_HOMEPAGE_SEED_SKIPPED_EXISTING_ADMIN_CONFIGURATION/);
+assert.match(seed, /NULLIF\\(v_config->'presentation', 'null'::jsonb\\)/,
+  'A JSON null presentation must be treated as unconfigured so the approved editorial seed can initialize.');
+assert.match(seed, /jsonb_typeof\\(v_config->'sections'\\) = 'array'/,
+  'Null or malformed section configuration must not break the guarded seed check.');
 assert.doesNotMatch(seed, /UPDATE public\.(orders|web_orders|products)|online_payments_enabled|wompi|telegram/i,
   'The homepage seed must not touch sales, stock, payments, or notifications.');
 
