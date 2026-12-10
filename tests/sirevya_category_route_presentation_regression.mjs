@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const read = (path) => fs.readFileSync(path, 'utf8');
+const html = read('index.html');
+const router = read('sirevya-category-view-router.js');
+const css = read('storefront-homepage.css');
+const homepage = read('storefront-homepage.js');
+
+assert.match(html, /sirevya-category-view-router\.js/);
+assert.match(html, /storefront-homepage\.css\?v=20261210-category-route-view1/);
+assert.match(router, /history\.pushState\(\{ sirevyaView: 'category', category: clean \}/);
+assert.match(router, /window\.selectCategory = function \(category\)/);
+assert.match(router, /setRoute\(\{ active: true, category: clean, catalog: false \}\)/);
+assert.match(router, /function goHome\(\)/);
+assert.match(router, /window\.addEventListener\('popstate', syncFromLocation\)/);
+assert.match(homepage, /data-home-category=/);
+assert.match(homepage, /selectCategory\(button\.dataset\.homeCategory\)/);
+assert.match(css, /body\.sirevya-category-view #storefrontHomepage/);
+assert.match(css, /body\.sirevya-category-view #legacyBenefits/);
+assert.match(css, /body\.sirevya-category-view #catalogo/);
+assert.match(css, /body\.sirevya-category-view \.sirevya-category-route-header:not\(\[hidden\]\)/);
+assert.match(css, /body\.sirevya-category-view \.catalogSearchRow\{display:block!important/);
+assert.match(css, /body\.sirevya-category-view #grid/);
+assert.match(css, /\.sirevya-category-route-back/);
+
+console.log('PASS sirevya_category_route_presentation_regression: homepage categories open dedicated URL-backed catalog views; category view hides homepage content, shows a title and back action, and supports browser history.');
