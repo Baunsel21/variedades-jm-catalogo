@@ -7,6 +7,7 @@ const homepageAdmin = readFileSync(new URL('../admin-homepage.html', import.meta
 const homepageAdminJs = readFileSync(new URL('../admin/_assets/_storefront-homepage-admin.js', import.meta.url), 'utf8');
 const homepageMigration = readFileSync(new URL('../supabase/migrations/20261210120000_production_configurable_storefront_homepage.sql', import.meta.url), 'utf8');
 const storefrontCss = readFileSync(new URL('../sirevya-official-finish.css', import.meta.url), 'utf8');
+const editorialCss = readFileSync(new URL('../storefront-homepage.css', import.meta.url), 'utf8');
 const homepageJs = readFileSync(new URL('../sirevya-official-homepage.js', import.meta.url), 'utf8');
 const router = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
 const viewRouter = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
@@ -53,8 +54,8 @@ assert.match(viewRouter, /window\.returnSirevyaHome = goHome/,
 assert.match(viewRouter, /sirevya-category-view/, 'The router must toggle the dedicated category view');
 assert.match(storefrontCss, /body:not\(\.sirevya-category-view\) #grid\.grid/, 'Home must not append the complete product catalog below its category tiles');
 assert.match(storefrontCss, /body\.sirevya-category-view #catalogo/, 'The legacy duplicate category list must be hidden in category view');
-assert.match(readFileSync(new URL('../storefront-homepage.css', import.meta.url), 'utf8'), /body\\.sirevya-category-view #storefrontHomepage/,
-assert.match(readFileSync(new URL('../storefront-homepage.css', import.meta.url), 'utf8'), /body\\.sirevya-category-view #storefrontHomepage/,
+assert.match(editorialCss, /body\\.sirevya-category-view #storefrontHomepage\\s*\\{\\s*display:none!important;\\s*\\}/,
+  'The Manus editorial homepage must be hidden while an independent category route is active.');
 
 assert.match(homepageJs, /coverImage\.src = configuredBanner\?\.image_url \|\| '\/assets\/editorial\/sirevya-hero-editorial\.webp'/,
   'Homepage must load the original panoramic Sirevya hero image');
