@@ -81,5 +81,18 @@ assert.equal(receipt.mode, 'connected-sandbox-review-with-local-demo');
 const baselineRouter = execFileSync('git', ['show', 'origin/main:sirevya-category-view-router.js'], { cwd: root, encoding: 'utf8' });
 assert.equal(read('sirevya-category-view-router.js'), baselineRouter, 'The #227 router in the working tree remains identical to origin/main');
 assert.equal(fs.readFileSync(artifact('sirevya-category-view-router.js'), 'utf8'), baselineRouter, 'The #227 router is shipped intact for /demo/');
-execFileSync('git', ['diff', '--exit-code', 'origin/main', '--', 'index.html', 'admin.html', 'sirevya-official-homepage.js', 'sirevya-official-finish.css', 'sirevya-category-view-router.js', 'supabase', 'infra'], { cwd: root, stdio: 'pipe' });
+// The official editorial homepage is intentionally promoted from the approved preview.
+// Permit only its two asset-version references in index.html; keep admin, routing,
+// database migrations and infrastructure identical to main.
+execFileSync('git', ['diff', '--exit-code', 'origin/main', '--', 'admin.html', 'sirevya-category-view-router.js', 'supabase', 'infra'], { cwd: root, stdio: 'pipe' });
+const indexDiff = execFileSync('git', ['diff', '--unified=0', 'origin/main', '--', 'index.html'], { cwd: root, encoding: 'utf8' })
+  .split('\n')
+  .filter(line => (line.startsWith('+') && !line.startsWith('+++')) || (line.startsWith('-') && !line.startsWith('---')));
+assert.equal(indexDiff.length, 4, 'The official homepage may only refresh the two approved asset URLs in index.html');
+assert.equal(indexDiff.filter(line => /^[-+]<link rel="stylesheet" href="\/sirevya-official-finish\.css\?v=/.test(line)).length, 2,
+  'The only stylesheet change in index.html must be the official finishing CSS cache version');
+assert.equal(indexDiff.filter(line => /^[-+]<script src="\/sirevya-official-homepage\.js\?v=/.test(line)).length, 2,
+  'The only script change in index.html must be the official homepage renderer cache version');
+assert.match(read('index.html'), /sirevya-official-finish\.css\?v=20261210-01/);
+assert.match(read('index.html'), /sirevya-official-homepage\.js\?v=20261210-01/);
 console.log('PASS: / opens the isolated design; real Sandbox stays connected at /sandbox/; /demo/ remains separate; no Production source/admin mutation.');

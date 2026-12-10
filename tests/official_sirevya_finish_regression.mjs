@@ -17,9 +17,9 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261209-15"/,
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-01"/,
   'Official storefront must load the finishing stylesheet');
-assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261209-1" defer/,
+assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261210-01" defer/,
   'Official storefront must load the live homepage renderer');
 assert.match(index, /id="sirevyaLiveHomepageHero"[^>]*hidden/,
   'Hero slot must start hidden until live catalog rows are available');
@@ -53,11 +53,11 @@ assert.match(storefrontCss, /body\.sirevya-category-view #catalogo/, 'The legacy
 assert.match(storefrontCss, /body\.sirevya-category-view #sirevyaLiveHomepageHero/, 'Category view must hide the homepage hero');
 assert.match(storefrontCss, /body\.sirevya-category-view #sirevyaCategoryShowcase/, 'Category view must hide repeated homepage categories');
 
-assert.match(homepageJs, /coverImage\.src = '\/assets\/sirevya-home-hero\.webp'/,
+assert.match(homepageJs, /coverImage\.src = '\/assets\/editorial\/sirevya-hero-editorial\.webp'/,
   'Homepage must load the original panoramic Sirevya hero image');
-assert.match(homepageJs, /function renderHero\(products\)/,
+assert.match(homepageJs, /function renderHero\(\)/,
   'Homepage hero must be rendered from the supplied live products');
-assert.match(homepageJs, /item\.image/,
+assert.match(homepageJs, /definition\.image/,
   'Hero/category imagery must come from actual catalog image fields');
 assert.match(homepageJs, /new Map\(\)/,
   'Category tiles must be derived from unique live catalog categories');
@@ -67,9 +67,9 @@ assert.match(index, /window\.setSirevyaHomePromotion/,
   'The active campaign must be sourced from the existing public promotion RPC');
 assert.match(index, /window\.openSirevyaCurrentPromotion/,
   'The Home promotion action must open the existing campaign flow');
-assert.match(homepageJs, /window\.openProductDetail/,
+assert.match(index, /function openProductDetail\(/,
   'Selecting a hero product must open the existing product-detail flow');
-assert.match(homepageJs, /window\.selectCategory/,
+assert.match(homepageJs, /window\.selectCategory\(entry\.categoryName\)/,
   'Selecting a category tile must use the existing category filter');
 assert.match(homepageJs, /categoryOrder: configuredOrder[\s\S]*?renderCategories\(normalized, configuredOrder\)/,
   'Homepage category tiles must honor the administrator-configured category order');
@@ -282,10 +282,10 @@ assert.doesNotMatch(index, /id="detailShare"|Compartir producto|shareCurrentProd
   'The obsolete product-share action must not appear in the product detail or leave a dead handler behind');
 assert.match(storefrontCss, /\.sirevya-category-card span \{[\s\S]*?background:transparent!important;[\s\S]*?text-shadow:0 2px 12px/,
   'Category image labels must use elegant transparent typography rather than opaque white rectangles');
-assert.match(index, /sirevya-official-finish\.css\?v=20261209-15/,
+assert.match(index, /sirevya-official-finish\.css\?v=20261210-01/,
   'The revised category-label stylesheet must bypass stale browser cache');
 
-assert.match(index, /sirevya-official-finish\.css\?v=20261209-15/,
+assert.match(index, /sirevya-official-finish\.css\?v=20261210-01/,
   'The selected variant ruby/blush styling must bypass stale browser cache');
 assert.match(storefrontCss, /#grid \.card \.colorDot\.active,[\s\S]*?outline:2px solid var\(--sirevya-ruby\)!important;[\s\S]*?box-shadow:0 0 0 5px var\(--sirevya-blush\)!important;/,
   'Selected catalog color swatches must use ruby outlines and blush halos instead of inherited gold');
@@ -303,3 +303,22 @@ assert.match(index, /<span class="waHelpLabel"><b>Asesoría<\/b><\/span>/,
   'The WhatsApp assistance label must remain visible beside its icon');
 assert.match(storefrontCss, /\.waHelpFloat \.waHelpIcon:before \{ display:none!important;/,
   'The old solid pseudo-element placeholder must not cover the WhatsApp mark');
+
+
+const editorialAssets = [
+  'sirevya-hero-editorial.webp',
+  'sirevya-collection-corsets.webp',
+  'sirevya-collection-lingerie.webp',
+  'sirevya-collection-bodys.webp'
+].map(name => readFileSync(new URL('../assets/editorial/' + name, import.meta.url)));
+assert.ok(editorialAssets.every(asset => asset.length > 10000),
+  'The official editorial hero and three independent collection images must be versioned.');
+assert.match(homepageJs, /CATEGORY_DEFINITIONS/);
+assert.ok(homepageJs.includes('sirevya-collection-corsets.webp'));
+assert.ok(homepageJs.includes('sirevya-collection-lingerie.webp'));
+assert.ok(homepageJs.includes('sirevya-collection-bodys.webp'));
+assert.ok(homepageJs.includes('findCatalogCategory(products, definition)'), 'Collection links must resolve against real catalog categories.');
+assert.ok(homepageJs.includes('window.selectCategory(entry.categoryName)'), 'Collection clicks must use the existing category selector.');
+assert.ok(storefrontCss.includes('grid-column: 1 / -1'), 'The first collection card must span both columns.');
+assert.ok(storefrontCss.includes('aspect-ratio: .74 / 1'), 'The official mobile hero must retain the approved tall portrait ratio.');
+assert.ok(storefrontCss.includes('grid-template-columns: repeat(2,minmax(0,1fr))'), 'The collection mosaic must use two columns below the full-width tile.');
