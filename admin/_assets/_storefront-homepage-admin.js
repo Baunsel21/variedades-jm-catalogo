@@ -867,7 +867,7 @@
       ...fallback.sections.find(row => row.key === key),
       ...(byKey.get(key) || {}), key,
       product_ids: Array.isArray(byKey.get(key)?.product_ids) ? byKey.get(key).product_ids.map(String) : [],
-      compare_prices: key === 'discounts' && byKey.get(key)?.compare_prices && typeof byKey.get(key).compare_prices === 'object' && !Array.isArray(byKey.get(key).compare_prices) ? { ...byKey.get(key).compare_prices } : {},
+      compare_prices: ['promotions','discounts'].includes(key) && byKey.get(key)?.compare_prices && typeof byKey.get(key).compare_prices === 'object' && !Array.isArray(byKey.get(key).compare_prices) ? { ...byKey.get(key).compare_prices } : {},
       sort_order: Number(byKey.get(key)?.sort_order ?? VISIBLE_SECTION_KEYS.indexOf(key)),
       active: byKey.get(key)?.active === true,
       show_view_more: byKey.get(key)?.show_view_more === true
