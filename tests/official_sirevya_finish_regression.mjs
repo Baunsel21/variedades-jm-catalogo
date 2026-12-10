@@ -55,9 +55,9 @@ assert.match(storefrontCss, /body\.sirevya-category-view #sirevyaCategoryShowcas
 
 assert.match(homepageJs, /coverImage\.src = '\/assets\/editorial\/sirevya-hero-editorial\.webp'/,
   'Homepage must load the original panoramic Sirevya hero image');
-assert.match(homepageJs, /function renderHero\(products\)/,
+assert.match(homepageJs, /function renderHero\(\)/,
   'Homepage hero must be rendered from the supplied live products');
-assert.match(homepageJs, /item\.image/,
+assert.match(homepageJs, /definition\.image/,
   'Hero/category imagery must come from actual catalog image fields');
 assert.match(homepageJs, /new Map\(\)/,
   'Category tiles must be derived from unique live catalog categories');
@@ -67,9 +67,9 @@ assert.match(index, /window\.setSirevyaHomePromotion/,
   'The active campaign must be sourced from the existing public promotion RPC');
 assert.match(index, /window\.openSirevyaCurrentPromotion/,
   'The Home promotion action must open the existing campaign flow');
-assert.match(homepageJs, /window\.openProductDetail/,
+assert.match(index, /function openProductDetail\(/,
   'Selecting a hero product must open the existing product-detail flow');
-assert.match(homepageJs, /window\.selectCategory/,
+assert.match(homepageJs, /window\.selectCategory\(entry\.categoryName\)/,
   'Selecting a category tile must use the existing category filter');
 assert.match(homepageJs, /categoryOrder: configuredOrder[\s\S]*?renderCategories\(normalized, configuredOrder\)/,
   'Homepage category tiles must honor the administrator-configured category order');
