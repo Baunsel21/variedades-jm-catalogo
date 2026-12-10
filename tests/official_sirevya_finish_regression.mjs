@@ -125,7 +125,7 @@ assert.match(storefrontCss, /html body #checkoutModal\.checkoutModal[\s\S]*?widt
 
 assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-zapote1"/,
   'Official administrator must load the Sirevya theme');
-assert.match(admin, /--primary:#7b1730/,
+assert.match(admin, /--primary:#a64f2b/,
   'Admin fallback colors must stay on Sirevya ruby rather than purple');
 assert.match(admin, /linear-gradient\(120deg,#71351f,#a64f2b 62%,#c87545\)/,
   'Admin dashboard welcome panel must use the original zapote/ruby identity');
@@ -150,7 +150,7 @@ assert.match(storefrontCss, /\.floatingPromoAction[\s\S]*?background:linear-grad
 assert.match(storefrontCss, /\.floatingPromoAction--outline[\s\S]*?background:#fff!important/,
   'Outline promotion actions must use a clean white/ruby treatment');
 
-for (const token of ['--primary: #7b1730', '.navbtn.active', '.primary {', '.loginScreen', '.adminColorSwatch[aria-pressed="true"]', '#productModal .photoPreview .photoItem', '.variantPhotoPreview img']) {
+for (const token of ['--primary: #a64f2b', '.navbtn.active', '.primary {', '.loginScreen', '.adminColorSwatch[aria-pressed="true"]', '#productModal .photoPreview .photoItem', '.variantPhotoPreview img']) {
   assert.ok(adminCss.includes(token), 'Admin theme must include ' + token);
 }
 
