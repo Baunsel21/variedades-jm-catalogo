@@ -1012,3 +1012,44 @@ body.sirevya-category-view #storefrontComboCatalogSection{margin-top:12px}
   .homepage-slider-controls { right: 9px; left: 9px; padding: 0; }
   .homepage-slider-arrow { width: 30px; height: 30px; font-size: 22px; }
 }
+
+
+/* Portada móvil a todo el ancho: el resto de la página conserva su contenedor. */
+@media (max-width: 760px) {
+  #homepageBannerRegion {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+    margin-bottom: 20px;
+  }
+  #homepageBannerRegion .homepage-slider {
+    border-left: 0;
+    border-right: 0;
+    border-radius: 0;
+  }
+}
+
+/* Entradas suaves al abrir colecciones y productos; el cambio principal/secundaria existente no se toca. */
+@keyframes sirevyaCatalogSelectionReveal {
+  from { opacity: 0; transform: translateY(13px) scale(.992); filter: blur(2px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+#grid .card {
+  animation: sirevyaCatalogSelectionReveal .48s cubic-bezier(.22,.61,.36,1) backwards;
+}
+#grid .card:nth-child(2n) { animation-delay: .045s; }
+#grid .card:nth-child(3n) { animation-delay: .09s; }
+#grid .card:nth-child(4n) { animation-delay: .135s; }
+.productDetailModal.open .productDetailBox {
+  animation: sirevyaCatalogSelectionReveal .42s cubic-bezier(.22,.61,.36,1) both;
+}
+.homepage-category-tile:active,
+.homepage-product-open:active {
+  transform: scale(.988);
+}
+@media (prefers-reduced-motion: reduce) {
+  #grid .card,
+  .productDetailModal.open .productDetailBox { animation: none !important; }
+  .homepage-category-tile:active,
+  .homepage-product-open:active { transform: none; }
+}

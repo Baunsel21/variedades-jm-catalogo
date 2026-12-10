@@ -17,7 +17,7 @@ assert.match(index, /<meta name="sirevya-environment" content="production">/,
   'The official root storefront must explicitly identify itself as Production.');
 assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy6-stable2/,
   'The official storefront must load the Manus editorial homepage renderer.');
-assert.match(index, /storefront-homepage\.css\?v=20261210-category-route-view2/,
+assert.match(index, /storefront-homepage\.css\?v=20261210-category-route-view3/,
   'The official storefront must load the Manus editorial homepage styles.');
 for (const id of ['storefrontHomepage', 'homepageBannerRegion', 'homepageSlider', 'homepageFeaturedCategories', 'homepageCategoryTiles', 'homepageEditorialSections']) {
   assert.match(index, new RegExp('id="' + id + '"'), 'Missing Manus homepage mount point: ' + id);
@@ -131,4 +131,12 @@ assert.match(carouselMigration, /HOMEPAGE_CAROUSEL_SKIPPED_ADMIN_CUSTOMIZED_HERO
 assert.doesNotMatch(carouselMigration, /UPDATE public\.(products|categories|orders|web_orders)|online_payments_enabled|wompi|telegram/i,
   'The carousel migration must not alter catalog records, inventory, orders, payments, or notifications.');
 
+assert.match(styles, /#homepageBannerRegion \{\s*width: 100vw;/,
+  'The mobile home banner expands to the full viewport width.');
+assert.match(styles, /#homepageBannerRegion \.homepage-slider \{\s*border-left: 0;\s*border-right: 0;\s*border-radius: 0;/,
+  'The full-width mobile banner removes side gutters and inset corners.');
+assert.match(styles, /@keyframes sirevyaCatalogSelectionReveal/,
+  'Product/category selection uses a soft entrance motion.');
+assert.match(styles, /\.productDetailModal\.open \.productDetailBox/,
+  'Opening a product has a subtle detail-panel transition.');
 console.log('PASS: full Manus editorial homepage, legible hero subtitle, tall mobile hero, 1+2 collections, two-column product cards, real Production catalog references, active-section protection, and payment/order isolation.');

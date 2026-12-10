@@ -99,9 +99,9 @@ const protectedChanges = execFileSync('git', ['status', '--porcelain', '--untrac
 assert.equal(protectedChanges, '', 'The connected preview build must not mutate Production/admin/database/infrastructure sources');
 assert.match(read('index.html'), /sirevya-official-finish\.css\?v=20261210-05/);
 const productionIndex = read('index.html');
-assert.match(productionIndex, /storefront-homepage\.js\?v=20261210-homepage-copy6-stable1/,
+assert.match(productionIndex, /storefront-homepage\.js\?v=20261210-homepage-copy6-stable2/,
   'The official storefront loads the original Manus editorial renderer.');
-assert.match(productionIndex, /storefront-homepage\.css\?v=20261210-category-route-view1/,
+assert.match(productionIndex, /storefront-homepage\.css\?v=20261210-category-route-view3/,
   'The official storefront loads the editorial styles used by the renderer.');
 assert.doesNotMatch(productionIndex, /sirevya-official-homepage\.js\?v=/,
   'The superseded compact renderer must not own the official homepage.');

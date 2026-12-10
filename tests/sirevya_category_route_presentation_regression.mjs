@@ -11,7 +11,7 @@ const homepage = read('storefront-homepage.js');
 const catalogFilterCss = read('sirevya-catalog-filter.css');
 
 assert.match(html, /sirevya-category-view-router\.js/);
-assert.match(html, /storefront-homepage\.css\?v=20261210-category-route-view2/);
+assert.match(html, /storefront-homepage\.css\?v=20261210-category-route-view3/);
 assert.match(router, /history\.pushState\(\{ sirevyaView: 'category', category: clean \}/);
 assert.match(router, /window\.selectCategory = function \(category\)/);
 assert.match(router, /setRoute\(\{ active: true, category: clean, catalog: false \}\)/);
@@ -37,4 +37,6 @@ assert.match(css, /\.sirevya-category-route-back/);
 assert.match(router, /window\.returnToCatalogHome\(event\)/, 'Wordmark click closes product detail through the existing home handler.');
 assert.match(catalogFilterCss, /body\.sirevya-category-view #sirevyaCategoryRouteHeader,[\s\S]*?body\.sirevya-category-view #catalogSearchRow \{\s*display: none !important;/, 'Category header and search input are hidden.');
 assert.match(html, /class="catalogCountLine"[\s\S]*?id="count"[\s\S]*?id="catalogFilterToggle"/, 'Product count and Filter remain available.');
+assert.match(css, /@keyframes sirevyaCatalogSelectionReveal/,
+  'Selecting a category animates the newly rendered catalog cards.');
 console.log('PASS sirevya_category_route_presentation_regression: homepage categories open dedicated URL-backed catalog views; category view hides homepage content, shows a title and back action, and supports browser history.');
