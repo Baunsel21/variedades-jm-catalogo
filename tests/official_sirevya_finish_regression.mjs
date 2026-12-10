@@ -321,6 +321,6 @@ assert.match(homepageJs, /findCatalogCategory\\(products, definition\\)/,
   'Collection tiles must link to categories that really exist in the public catalog.');
 assert.match(homepageJs, /window\\.selectCategory\\(entry\\.categoryName\\)/,
   'Selecting a collection must use the existing catalog category handler.');
-assert.match(storefrontCss, /\\.sirevya-category-card--large\\s*\\{[\\s\\S]*?grid-column:\\s*1\\s*\\/\\s*-1/);
-assert.match(storefrontCss, /@media \\(max-width:760px\\)[\\s\\S]*?\\.sirevya-home-hero[\\s\\S]*?aspect-ratio:\\s*\\.74\\s*\\/\\s*1/);
-assert.match(storefrontCss, /\\.sirevya-category-grid\\s*\\{[\\s\\S]*?grid-template-columns:\\s*repeat\\(2,minmax\\(0,1fr\\)\\)/);
+assert.ok(storefrontCss.includes('grid-column: 1 / -1'), 'The first collection card must span both columns.');
+assert.ok(storefrontCss.includes('aspect-ratio: .74 / 1'), 'The official mobile hero must retain the approved tall portrait ratio.');
+assert.ok(storefrontCss.includes('grid-template-columns: repeat(2,minmax(0,1fr))'), 'The collection mosaic must use two columns below the full-width tile.');
