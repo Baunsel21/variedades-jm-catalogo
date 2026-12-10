@@ -40,7 +40,7 @@ function extractFunction(source, name) {
 
 assert.match(html, /<meta name="sirevya-build-target" content="preview-local">/,
   'the preview-local build marker must remain compatible with existing sandbox guards');
-assert.match(html, /_storefront-homepage-admin\.js\?v=20261210-preview-stable3/,
+assert.match(html, /_storefront-homepage-admin\.js\?v=20261210-preview-stable4/,
   'The Sandbox admin must request the refreshed debounced preview script.');
 assert.match(html, /id="editor-mode-marker"[^>]*data-mode="connected"/);
 assert.match(html, /SANDBOX CONECTADO/);
@@ -48,6 +48,10 @@ assert.ok(runtime.includes("const previewUrl = '/sandbox/?editor-preview=1'"));
 assert.ok(runtime.includes("previewFrame.getAttribute('src') !== previewUrl"));
 assert.ok(runtime.includes('previewFrame.src = previewUrl'));
 assert.match(runtime, /previewFrame\.onload = \(\) => \{ lastConnectedPreviewSignature = '';/);
+assert.match(runtime, /function productIdOptions\(value\)/,
+  'Sandbox banner product destinations must use the catalog instead of a manually pasted UUID.');
+assert.match(runtime, /makeSelect\('Producto de destino', row\.link_product_id, productIdOptions\(row\.link_product_id\)/);
+assert.match(runtime, /if \(!window\.confirm\(.*Quitar .* de la portada/);
 
 const remoteLoadStart = runtime.indexOf('async function loadRemoteConfig(');
 const remoteLoadEnd = runtime.indexOf('async function saveRemoteConfig(', remoteLoadStart);
