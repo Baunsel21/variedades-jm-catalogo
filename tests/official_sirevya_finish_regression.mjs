@@ -389,3 +389,12 @@ assert.match(homepageAdmin, /sandbox="allow-scripts allow-same-origin"/,
   'The homepage preview iframe must remain sandboxed while accepting the same-origin draft message.');
 assert.doesNotMatch(homepageAdmin, /proyecto de pruebas|Sandbox/,
   'The Production homepage editor must not show Sandbox copy.');
+
+assert.match(homepageJs, /configuredBanners\.length > 1/,
+  'Multiple active hero banners must render carousel controls.');
+assert.match(homepageJs, /activeHomepageConfig\?\.slide_interval_ms/,
+  'The carousel must honor the saved slide interval.');
+assert.match(homepageJs, /prefers-reduced-motion: reduce/,
+  'Automatic banner rotation must respect reduced-motion preferences.');
+assert.match(homepageJs, /clearInterval\(heroSlideTimer\)/,
+  'The banner carousel timer must stop when the hero is hidden.');
