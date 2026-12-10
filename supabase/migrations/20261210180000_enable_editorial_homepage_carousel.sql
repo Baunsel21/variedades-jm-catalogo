@@ -36,11 +36,11 @@ BEGIN
   END IF;
 
   -- Only extend the exact original hero banner. Never replace a custom slide.
-  IF v_config->'banners'->0->>'id' <> 'b7d2c1a4-6e8f-4a10-9c33-202612101600'
-     OR v_config->'banners'->0->>'title' <> 'Elegancia que se siente.'
-     OR v_config->'banners'->0->>'image_url' <> 'https://sirevya.com.co/assets/editorial/sirevya-hero-editorial.webp'
-     OR v_config->'banners'->0->'active' <> 'true'::jsonb
-     OR v_config->'banners'->0->>'link_type' <> 'catalog' THEN
+  IF (v_config->'banners'->0->>'id') IS DISTINCT FROM 'b7d2c1a4-6e8f-4a10-9c33-202612101600'
+     OR (v_config->'banners'->0->>'title') IS DISTINCT FROM 'Elegancia que se siente.'
+     OR (v_config->'banners'->0->>'image_url') IS DISTINCT FROM 'https://sirevya.com.co/assets/editorial/sirevya-hero-editorial.webp'
+     OR (v_config->'banners'->0->'active') IS DISTINCT FROM 'true'::jsonb
+     OR (v_config->'banners'->0->>'link_type') IS DISTINCT FROM 'catalog' THEN
     RAISE NOTICE 'HOMEPAGE_CAROUSEL_SKIPPED_ADMIN_CUSTOMIZED_HERO';
     RETURN;
   END IF;
