@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 
 const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+const homepageAdmin = readFileSync(new URL('../admin-homepage.html', import.meta.url), 'utf8');
+const homepageAdminJs = readFileSync(new URL('../admin/_assets/_storefront-homepage-admin.js', import.meta.url), 'utf8');
+const homepageMigration = readFileSync(new URL('../supabase/migrations/20261210120000_production_configurable_storefront_homepage.sql', import.meta.url), 'utf8');
 const storefrontCss = readFileSync(new URL('../sirevya-official-finish.css', import.meta.url), 'utf8');
 const homepageJs = readFileSync(new URL('../sirevya-official-homepage.js', import.meta.url), 'utf8');
 const router = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
@@ -17,9 +20,9 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-01"/,
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-02"/,
   'Official storefront must load the finishing stylesheet');
-assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261210-01" defer/,
+assert.match(index, /src="\/sirevya-official-homepage\.js\?v=20261210-02" defer/,
   'Official storefront must load the live homepage renderer');
 assert.match(index, /id="sirevyaLiveHomepageHero"[^>]*hidden/,
   'Hero slot must start hidden until live catalog rows are available');
@@ -282,10 +285,10 @@ assert.doesNotMatch(index, /id="detailShare"|Compartir producto|shareCurrentProd
   'The obsolete product-share action must not appear in the product detail or leave a dead handler behind');
 assert.match(storefrontCss, /\.sirevya-category-card span \{[\s\S]*?background:transparent!important;[\s\S]*?text-shadow:0 2px 12px/,
   'Category image labels must use elegant transparent typography rather than opaque white rectangles');
-assert.match(index, /sirevya-official-finish\.css\?v=20261210-01/,
+assert.match(index, /sirevya-official-finish\.css\?v=20261210-02/,
   'The revised category-label stylesheet must bypass stale browser cache');
 
-assert.match(index, /sirevya-official-finish\.css\?v=20261210-01/,
+assert.match(index, /sirevya-official-finish\.css\?v=20261210-02/,
   'The selected variant ruby/blush styling must bypass stale browser cache');
 assert.match(storefrontCss, /#grid \.card \.colorDot\.active,[\s\S]*?outline:2px solid var\(--sirevya-ruby\)!important;[\s\S]*?box-shadow:0 0 0 5px var\(--sirevya-blush\)!important;/,
   'Selected catalog color swatches must use ruby outlines and blush halos instead of inherited gold');
@@ -322,3 +325,34 @@ assert.ok(homepageJs.includes('window.selectCategory(entry.categoryName)'), 'Col
 assert.ok(storefrontCss.includes('grid-column: 1 / -1'), 'The first collection card must span both columns.');
 assert.ok(storefrontCss.includes('aspect-ratio: .74 / 1'), 'The official mobile hero must retain the approved tall portrait ratio.');
 assert.ok(storefrontCss.includes('grid-template-columns: repeat(2,minmax(0,1fr))'), 'The collection mosaic must use two columns below the full-width tile.');
+
+assert.match(admin, /href="\/admin-homepage\.html"/,
+  'The official admin navigation must expose the homepage editor.');
+assert.match(homepageAdmin, /sirevya-environment" content="production"/,
+  'The homepage editor must declare the Production environment explicitly.');
+assert.match(homepageAdmin, /https:\/\/hnlbbtnfmbnbkcgegufa\.supabase\.co/,
+  'The homepage editor must target the official Production Supabase project.');
+assert.match(homepageAdmin, /sb_publishable_p2XJjsFd4Hp7LZ1IgfyVAg_hpXnFSSc/,
+  'The editor may only use the public publishable key already used by the official storefront.');
+assert.match(homepageAdminJs, /const PROJECT_REF = 'hnlbbtnfmbnbkcgegufa'/);
+assert.match(homepageAdminJs, /const STORAGE_BUCKET = 'product-images'/);
+assert.match(homepageAdminJs, /function isProductionTarget\(\)/);
+assert.match(homepageAdminJs, /admin_save_homepage_config/);
+assert.doesNotMatch(homepageAdminJs, /xfrxvpzmderenmudegqt|sirevya-sandbox-admin|sandbox/i,
+  'Production editor assets must not contain Sandbox project or bucket references.');
+assert.match(homepageMigration, /CREATE OR REPLACE FUNCTION public\.get_public_homepage_config\(\)/);
+assert.match(homepageMigration, /CREATE OR REPLACE FUNCTION public\.admin_get_homepage_config\(\)/);
+assert.match(homepageMigration, /CREATE OR REPLACE FUNCTION public\.admin_save_homepage_config\(p_config jsonb\)/);
+assert.match(homepageMigration, /CREATE OR REPLACE FUNCTION public\.admin_get_homepage_category_options\(\)/);
+assert.match(homepageMigration, /SECURITY DEFINER/);
+assert.match(homepageMigration, /SET search_path = pg_catalog/);
+assert.match(homepageMigration, /GRANT EXECUTE ON FUNCTION public\.get_public_homepage_config\(\) TO anon,authenticated/);
+assert.match(homepageMigration, /GRANT EXECUTE ON FUNCTION public\.admin_save_homepage_config\(jsonb\) TO authenticated/);
+assert.doesNotMatch(homepageMigration, /xfrxvpzmderenmudegqt|sirevya-sandbox-admin|online_payments_enabled|wompi|UPDATE public\.orders|UPDATE public\.products/i,
+  'Production homepage migration must remain isolated from Sandbox, payment settings, orders, and product inventory.');
+assert.match(homepageJs, /get_public_homepage_config/,
+  'The official storefront must load the saved homepage configuration through its public RPC.');
+assert.match(homepageJs, /configuredBanner\?\.image_url/,
+  'The configured hero banner must override the editorial fallback when active.');
+assert.match(homepageJs, /configuredCategories/,
+  'The configured category mosaic must use saved category cards.');
