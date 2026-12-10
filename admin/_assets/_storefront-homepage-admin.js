@@ -1354,26 +1354,43 @@
     const initialValue = String(row[field] || '');
     state.uploading += 1;
     updateButtons();
-    setStatus('Convirtiendo a WebP y subiendo a Storage Producción con la sesión autenticada…', 'working');
+    setStatus(isVideo ? 'Validando y subiendo video a Storage Producción…' : 'Convirtiendo a WebP y subiendo a Storage Producción con la sesión autenticada…', 'working');
     try {
       assertProductionTarget();
-      const webp = await makeWebp(file);
-      if (sessionGeneration !== state.generation || userId !== state.userId || sessionEpoch !== state.sessionEpoch || !activeRemoteContext()) throw new Error('La sesión cambió durante la conversión; se canceló la carga.');
+      let blob, extension, contentType;
+      if (isVideo) {
+        const name = String(file.name || '').toLowerCase();
+        extension = name.endsWith('.mp4') ? 'mp4' : name.endsWith('.webm') ? 'webm' : '';
+        contentType = extension === 'mp4' ? 'video/mp4' : extension === 'webm' ? 'video/webm' : '';
+        if (!extension || file.size <= 0 || file.size > MAX_VIDEO_BYTES) throw new Error('El video debe ser MP4 o WebM y pesar máximo 100 MB.');
+        if (file.type && file.type !== contentType) throw new Error('La extensión y el tipo MIME del video no coinciden.');
+        const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+        const isMp4 = extension === 'mp4' && signature.length >= 8 && String.fromCharCode(...signature.slice(4, 8)) === 'ftyp';
+        const isWebm = extension === 'webm' && signature.length >= 4 && signature[0] === 0x1A && signature[1] === 0x45 && signature[2] === 0xDF && signature[3] === 0xA3;
+        if (!isMp4 && !isWebm) throw new Error('El archivo no tiene la firma interna esperada de MP4/WebM.');
+        blob = file;
+      } else {
+        blob = await makeWebp(file);
+        extension = 'webp';
+        contentType = 'image/webp';
+      }
+      if (sessionGeneration !== state.generation || userId !== state.userId || sessionEpoch !== state.sessionEpoch || !activeRemoteContext()) throw new Error('La sesión cambió durante la preparación; se canceló la carga.');
       assertProductionTarget();
-      const objectPath = `homepage/${userId}/${window.crypto.randomUUID()}.webp`;
+      const objectPath = `homepage/${userId}/${window.crypto.randomUUID()}.${extension}`;
       const storage = state.client.storage.from(STORAGE_BUCKET);
-      const uploaded = await storage.upload(objectPath, webp, { upsert: false, contentType: 'image/webp', cacheControl: '3600' });
+      const uploaded = await storage.upload(objectPath, blob, { upsert: false, contentType, cacheControl: '3600' });
       assertProductionTarget();
       if (sessionGeneration !== state.generation || userId !== state.userId || sessionEpoch !== state.sessionEpoch || !activeRemoteContext()) throw new Error('La sesión cambió durante la carga. El objeto ya recibido no se elimina automáticamente.');
       if (!uploaded || uploaded.error) throw uploaded?.error || new Error('Storage no devolvió confirmación de la carga.');
-      if (String(row[field] || '') !== initialValue) throw new Error('La URL se editó mientras se subía la imagen. El archivo quedó sin asociar; no se eliminará automáticamente.');
+      if (String(row[field] || '') !== initialValue) throw new Error('La URL se editó mientras se subía el archivo. El archivo quedó sin asociar; no se eliminará automáticamente.');
       const result = storage.getPublicUrl(objectPath);
       const publicUrl = httpsUrl(result?.data?.publicUrl);
-      if (!publicUrl || new URL(publicUrl).origin !== EXPECTED_SUPABASE_URL || !new URL(publicUrl).pathname.includes(`/storage/v1/object/public/${STORAGE_BUCKET}/homepage/${userId}/`)) throw new Error('Storage no devolvió una URL pública del bucket Producción esperado.');
+      const publicPath = new URL(publicUrl || 'https://invalid.example').pathname;
+      if (!publicUrl || new URL(publicUrl).origin !== EXPECTED_SUPABASE_URL || !publicPath.includes(`/storage/v1/object/public/${STORAGE_BUCKET}/homepage/${userId}/`) || (isVideo && !safeVideoUrl(publicUrl))) throw new Error('Storage no devolvió una URL pública del archivo en el bucket Producción esperado.');
       row[field] = publicUrl;
       markDirty();
       renderEditors();
-      setStatus('Imagen WebP subida a product-images. Guarda la configuración con la RPC para asociar la URL.', '');
+      setStatus(isVideo ? 'Video subido a product-images. Guarda la configuración para publicarlo en la portada.' : 'Imagen WebP subida a product-images. Guarda la configuración con la RPC para asociar la URL.', '');
     } finally {
       state.uploading = Math.max(0, state.uploading - 1);
       input.value = '';
@@ -1503,7 +1520,7 @@
     try { await uploadImage(input); }
     catch (error) {
       input.value = '';
-      setStatus(`No se subió la imagen: ${String(error?.message || error)}. Las políticas Storage/RLS deben autorizar la inserción.`, 'error');
+      setStatus(`No se subió el archivo: ${String(error?.message || error)}. Las políticas Storage/RLS deben autorizar la inserción.`, 'error');
     }
   }
 
