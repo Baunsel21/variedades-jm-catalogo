@@ -28,8 +28,12 @@ assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261210-05"/,
   'Official storefront must request the refreshed ruby/blush finishing stylesheet.');
 assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-zapote3"/,
   'The main administrator must request the restored zapote visual theme.');
-assert.match(homepageAdmin, /storefront-homepage-admin\.css\?v=20261210-homepage-copy5-ruby1/,
-  'The homepage administrator must request the current ruby editor theme.');
+assert.match(homepageAdmin, /storefront-homepage-admin\.css\?v=20261210-homepage-copy5-zapote1/,
+  'The homepage administrator must request the restored zapote editor theme.');
+const homepageAdminCss = readFileSync(new URL('../admin/_assets/_storefront-homepage-admin.css', import.meta.url), 'utf8');
+assert.match(homepageAdminCss, /--ruby: #a64f2b/);
+assert.match(homepageAdminCss, /--ruby-dark: #71351f/);
+assert.match(homepageAdminCss, /--gold: #c87545/);
 if (usesEditorialHomepageRenderer) {
   assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy5/,
     'Official storefront must load Manus’s original editorial homepage renderer');
