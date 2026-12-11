@@ -683,7 +683,7 @@ function bannerCopyMarkup(banner) {
   }
 
   function categoryDirectoryKey(value) {
-    return String(value ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().toLowerCase();
+    return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
   }
 
   function allCatalogCategoryRows() {
@@ -711,7 +711,7 @@ function bannerCopyMarkup(banner) {
         categoryDirectoryKey(category?.category_name) === key);
       const product = homepageCatalogProducts().find((item) =>
         categoryDirectoryKey(item?.category) === key);
-      const fallbackName = categoryName.toLocaleLowerCase('es-CO').split(/\\s+/)
+      const fallbackName = categoryName.toLocaleLowerCase('es-CO').split(/\s+/)
         .map((word, index) => index && ['de', 'del', 'la', 'las', 'los', 'y'].includes(word)
           ? word : word ? word[0].toLocaleUpperCase('es-CO') + word.slice(1) : '')
         .join(' ');
