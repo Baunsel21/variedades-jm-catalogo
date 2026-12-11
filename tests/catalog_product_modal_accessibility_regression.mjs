@@ -243,7 +243,7 @@ assert.equal(entranceLoadHandlers.has(staleLoadHandler), false, 'Abrir otro prod
 assert.equal(entranceLoadHandlers.size, 1);
 finishProductImageLoad();
 assert.equal(entranceAnimations.length, 1, 'La imagen del segundo producto se anima al cargar.');
-assert.equal(entranceAnimations[0].options.duration, 1700);
+assert.equal(entranceAnimations[0].options.duration, 2200);
 assert.equal(entranceAnimations[0].options.easing, 'cubic-bezier(.22,.61,.36,1)');
 assert.equal(entranceAnimations[0].frames[0].opacity, .97);
 assert.equal(entranceAnimations[0].frames[0].transform, 'scale(1.001)');
@@ -252,10 +252,10 @@ prepareProductImage('C', 'product-c.webp');
 assert.equal(cancelledEntranceAnimations, 1, 'El cambio consecutivo cancela la animación anterior sin acumular efectos.');
 finishProductImageLoad();
 assert.equal(entranceAnimations.length, 2, 'La tercera apertura recibe la misma transición.');
-assert.equal(entranceAnimations[1].options.duration, 1700);
+assert.equal(entranceAnimations[1].options.duration, 2200);
 reduceDetailMotion = true;
 prepareProductImage('D', 'product-d.webp', true);
 assert.equal(entranceAnimations.length, 2, 'Movimiento reducido omite la animación de entrada.');
 assert.equal(cancelledEntranceAnimations, 2);
 
-console.log('OK catalog_product_modal_accessibility_regression: diálogo, foco limpio, entrada A→B→C, 1700 ms, movimiento reducido, Tab trap, Escape y transición a checkout sin red.');
+console.log('OK catalog_product_modal_accessibility_regression: diálogo, foco limpio, entrada A→B→C, 2200 ms, movimiento reducido, Tab trap, Escape y transición a checkout sin red.');
