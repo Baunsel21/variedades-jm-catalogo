@@ -144,8 +144,8 @@ const context = vm.createContext({
               productStore.set(value, { ...productStore.get(value), ...structuredClone(payload) });
               return {
                 select(columns) {
-                  assert.equal(columns, 'id', 'El guardado solicita readback de la fila afectada.');
-                  return { async maybeSingle() { return { data: { id: value }, error: null }; } };
+                  assert.equal(columns, 'id,category', 'El guardado confirma también la categoría persistida.');
+                  return { async maybeSingle() { return { data: { id: value, category: payload.category }, error: null }; } };
                 },
               };
             },
