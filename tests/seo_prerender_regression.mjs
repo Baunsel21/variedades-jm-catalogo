@@ -46,7 +46,15 @@ assert.match(categoryPage, /<title>Prueba sintética \| Moda femenina en Sirevya
 assert.match(categoryPage, /<link rel="prefetch" href="\/">/,
   'Standalone category pages should prefetch the storefront root for a faster one-tap return to Sirevya.');
 assert.match(categoryPage, /rel="canonical" href="https:\/\/sirevya\.com\.co\/categorias\/prueba-sintetica\/"/);
-assert.match(categoryPage, /2 productos en esta categoría/);
+assert.match(categoryPage, /<span class="count">2 productos<\/span>/);
+assert.match(categoryPage, /class="site-header"/, 'Reloaded category pages must use the same storefront-style header as the in-app category view.');
+assert.match(categoryPage, /class="site-brand"/, 'The centered Sirevya wordmark remains visible on category pages.');
+assert.match(categoryPage, /class="site-toolbar"[\s\S]*?class="filter-link"/, 'Category pages show only the product count and compact Filter action above the grid.');
+assert.match(categoryPage, /abrirFiltro=1/, 'Filter on the SEO landing opens the real storefront category filter.');
+assert.match(categoryPage, /abrirMenu=1[\s\S]*?abrirBusqueda=1[\s\S]*?abrirCarrito=1/, 'Header actions continue into the real storefront controls.');
+assert.match(categoryPage, /object-fit:cover/, 'SEO category product photos fill their cards with a cover crop.');
+assert.doesNotMatch(categoryPage, /SIREVYA · MODA FEMENINA|Volver a la tienda/, 'Category pages do not show the redundant eyebrow or standalone back header.');
+assert.doesNotMatch(categoryPage, /<h1>Prueba sintética<\/h1>/, 'The category name remains semantic but is not displayed as a large title.');
 assert.match(categoryPage, /\.card a:focus-visible/,
   'Category landing links must expose a visible keyboard focus indicator');
 assert.match(categoryPage, /href="\/\?producto=11111111-1111-4111-8111-111111111111&amp;categoria=Prueba%20sint%C3%A9tica"/,
@@ -334,7 +342,7 @@ try {
   assert.match(await productResponse.text(), /<h1 class="title">Cinturilla/);
   const categoryResponse = await fetch(`${baseUrl}/categorias/prueba-sintetica/`);
   assert.equal(categoryResponse.status, 200);
-  assert.match(await categoryResponse.text(), /<h1>Prueba sintética<\/h1>/);
+  assert.match(await categoryResponse.text(), /<h1 class="sr-only">Prueba sintética<\/h1>/);
   const legacyResponse = await fetch(`${baseUrl}/?producto=${firstId}`);
   assert.equal(legacyResponse.status, 200);
   assert.match(await legacyResponse.text(), /function openDirectProductFromLocation/);
@@ -345,10 +353,12 @@ try {
   await fs.rm(tempRoot, { recursive: true, force: true });
 }
 
-assert.doesNotMatch(categoryPage, /class="summary"/,
-  'Category pages show the collection name and count without the explanatory paragraph.');
-assert.match(categoryPage, /h1\{[^}]*font:500 clamp\(27px,4\.4vw,38px\)/,
-  'Category title uses the smaller editorial size.');
+assert.doesNotMatch(categoryPage, /class="summary"|class="eyebrow"|SIREVYA · MODA FEMENINA/,
+  'Category pages omit the duplicate editorial eyebrow and explanatory title block.');
+assert.match(categoryPage, /\.site-toolbar\{display:flex;align-items:center;justify-content:flex-end/,
+  'Category pages keep a clean, right-aligned count and Filter row.');
+assert.match(categoryPage, /\.site-header\{position:sticky;top:0/,
+  'The category header remains sticky and follows the same progressive hide behavior as the store.');
 assert.match(categoryPage, /\.card\.is-pending\{opacity:\.975;transform:translateY\(2px\) scale\(1\)\}/,
   'Category cards start almost fully visible and nearly stationary.');
 assert.match(categoryPage, /\.card\.is-visible\{opacity:1;transform:translateY\(0\) scale\(1\)/,
