@@ -35,6 +35,10 @@ assert.match(router, /params\.get\('coleccion'\)/,
   'A curated Home collection has its own URL query route and survives refresh.');
 assert.match(router, /window\.navigateSirevyaCollection = navigateCollection/,
   'Homepage sections use the same route controller as categories.');
+assert.match(router, /function navigateCollection\(key, productIds, title\)/,
+  'Each curated section opens a URL-backed view with its own selected product IDs.');
+assert.match(router, /route\.collection \? String\(window\.__SIREVYA_HOMEPAGE_SECTION_VIEW_TITLE/,
+  'The section title is kept visible while its selected products are shown.');
 assert.match(html, /editorialProductIds&&!editorialProductIds\.has\(String\(p\.id\?\?''\)\)\)return false/,
   'The visible product grid is filtered by the section-selected product IDs.');
 
