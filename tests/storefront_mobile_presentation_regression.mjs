@@ -33,7 +33,7 @@ assert.match(source, /Productos en tendencia/);
 assert.doesNotMatch(source, /Nuevos productos/);
 const tickerSequences = [...source.matchAll(/<div class="jmTickerSequence"([^>]*)>([\s\S]*?)<\/div>/g)];
 assert.equal(tickerSequences.length, 2, 'El loop se construye con dos secuencias completas y simétricas.');
-assert.equal((tickerSequences[0][2].match(/<span(?:\s|>)/g) || []).length, 5, 'Cada secuencia contiene los cinco mensajes comerciales previstos.');
+assert.equal((tickerSequences[0][2].match(/<span(?:\s|>)/g) || []).length, 6, 'Cada secuencia contiene los seis mensajes iniciales del ticker oficial.');
 assert.match(tickerSequences[0][2], /data-shipping-policy>/, 'La secuencia accesible contiene el copy dinámico de envío.');
 assert.match(tickerSequences[1][1], /aria-hidden="true"/, 'La copia visual duplicada no se lee dos veces.');
 assert.match(tickerSequences[1][2], /data-shipping-policy-copy>/, 'La secuencia duplicada mantiene un target propio para el mensaje dinámico.');
