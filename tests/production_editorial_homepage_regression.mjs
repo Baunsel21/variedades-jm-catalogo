@@ -104,7 +104,6 @@ assert.match(renderer, /window\.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER = \[\]/,
 assert.match(index, /const hasCategoryCombos=rows\.some\(combo=>String\(combo\.rule_type\|\|'product_pair'\)==='category_pair'\)/,
   'Active category-pair promotions receive a dedicated Combos por categoría heading on Home.');
 assert.match(renderer, /productStockTotal\(product\)/,
-  'Commercial homepage cards must filter products without available stock.');
 
 // Functional contract: all admin-selected products remain available behind "Ver más",
 // even when the Home preview limit is smaller; unavailable rows and invalid discounts stay excluded.
