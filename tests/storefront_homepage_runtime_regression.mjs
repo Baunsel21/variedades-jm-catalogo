@@ -323,6 +323,19 @@ const desktopMobile = heroMarkup({
 }, 0, 1);
 assert.match(desktopMobile, /<source media="\(max-width: 760px\)" srcset="https:\/\/images\.example\/mobile\.webp">/);
 assert.match(desktopMobile, /<img[^>]+src="https:\/\/images\.example\/desktop\.webp"/);
+const secondSlideMarkup = heroMarkup({
+  title: 'Corsets para cada estilo.',
+  image_url: 'https://images.example/desktop-second.webp',
+  mobile_image_url: 'https://images.example/mobile-second.webp',
+  media_type: 'image'
+}, 1, 2);
+assert.match(secondSlideMarkup, /loading="eager"/,
+  'hidden carousel slides must preload on a cold visit instead of waiting until the 7-second transition');
+assert.doesNotMatch(secondSlideMarkup, /loading="lazy"/);
+assert.match(rendererSource, /function nextSlideMediaReady\(/,
+  'autoplay must wait until the next image is ready before hiding the current slide');
+assert.match(rendererSource, /function advanceWhenNextSlideReady\(/,
+  'a slow network must not produce a blank carousel slide');
 const mobileOnly = heroMarkup({
   title: 'Solo móvil disponible', image_url: 'javascript:alert(1)',
   mobile_image_url: 'https://images.example/mobile-only.webp', media_type: 'image'
