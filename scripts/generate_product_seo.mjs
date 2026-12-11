@@ -262,6 +262,8 @@ export function renderCategoryPage(rawCategory, rawProducts) {
   const moreMarkup = products.length > 60
     ? '<p class="more">Mostrando 60 de ' + products.length + ' productos. <a href="/?categoria=' + encodeURIComponent(category) + '">Ver todos en la tienda</a></p>'
     : '';
+  const categoryViewUrl = '/?categoria=' + encodeURIComponent(category);
+  const categoryActionUrl = action => categoryViewUrl + '&' + action + '=1';
 
   const html = [
     '<!doctype html><html lang="es"><head><meta charset="utf-8">',
@@ -281,13 +283,14 @@ export function renderCategoryPage(rawCategory, rawProducts) {
     '<meta name="twitter:description" content="' + escapeHtml(description) + '">',
     '<script type="application/ld+json">' + jsonForScript(schema) + '</script>',
     '<style>',
-    ':root{color-scheme:light;--ink:#2b2830;--muted:#756a70;--ruby:#7b1730;--paper:#fbf7f8;--line:#eee3e7}',
-    '*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
-    '.shell{max-width:1200px;margin:0 auto;padding:22px}header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0 13px;border-bottom:1px solid var(--line)}',
-    '.brand{color:var(--ruby);font:italic 700 29px Georgia,serif;text-decoration:none}header a:last-child,.back{color:var(--ruby);font-weight:750;text-decoration:none}',
-    '.intro{padding:clamp(15px,3vw,25px) 0 13px}.eyebrow{margin:0 0 5px;color:var(--ruby);font-size:10px;font-weight:850;letter-spacing:.17em;text-transform:uppercase}',
-    'h1{max-width:820px;margin:0;color:var(--ink);font:500 clamp(27px,4.4vw,38px)/1.08 Georgia,serif;letter-spacing:-.035em}',
-    '.count{margin:8px 0 13px;color:var(--muted);font-size:12px}',
+    ':root{color-scheme:light;--ink:#2b2830;--muted:#756a70;--ruby:#7b1730;--paper:#fff;--line:#eee3e7}',
+    '*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
+    '.shell{max-width:1240px;margin:0 auto;padding:0 22px 24px}',
+    '.site-header{position:sticky;top:0;z-index:120;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:72px;margin:0 -22px;padding:0 clamp(16px,3vw,28px);border-bottom:1px solid var(--line);background:rgba(255,255,255,.97);backdrop-filter:blur(14px);--sirevya-category-header-hidden:0px;transform:translate3d(0,calc(-1 * var(--sirevya-category-header-hidden,0px)),0);will-change:transform}',
+    '.header-left{display:flex;align-items:center;gap:16px;justify-self:start}.header-icon{position:relative;display:grid;place-items:center;width:32px;height:38px;border:0;border-radius:8px;background:transparent;color:var(--ink);text-decoration:none;-webkit-tap-highlight-color:transparent}.header-icon svg{display:block;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}',
+    '.site-brand{display:grid;justify-items:center;gap:2px;color:var(--ink);text-decoration:none;line-height:1}.site-brand strong{font:500 30px/1 Georgia,"Times New Roman",serif;letter-spacing:-.04em}.site-brand small{color:#756a70;font:500 8px/1.3 Inter,system-ui,sans-serif;letter-spacing:.19em;text-transform:uppercase}',
+    '.header-cart{justify-self:end}.site-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:18px;min-height:54px;margin:0 0 8px;padding:7px 0 4px}.count{margin:0;color:#8c8589;font-size:12px}.filter-link{display:inline-flex;align-items:center;justify-content:center;min-width:82px;height:34px;padding:0 16px;border:1px solid #ead8de;border-radius:999px;background:#fff;color:#66565d;font-size:12px;font-weight:650;line-height:1;text-decoration:none;white-space:nowrap}.filter-link:hover,.filter-link:focus-visible{border-color:#d6aeba;background:#fff6f8;color:var(--ruby)}.filter-link:focus-visible,.header-icon:focus-visible,.site-brand:focus-visible{outline:3px solid rgba(123,23,48,.15);outline-offset:3px}',
+    '.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}',
     '.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px;list-style:none;padding:0;margin:0}',
     '.card{overflow:hidden;border:1px solid var(--line);border-radius:15px;background:#fff;box-shadow:0 7px 20px rgba(52,24,35,.05);transition:opacity 1.45s cubic-bezier(.22,.61,.36,1),transform 1.45s cubic-bezier(.22,.61,.36,1)}.card a{display:block;height:100%;color:inherit;text-decoration:none}',
     '.card.is-pending{opacity:.975;transform:translateY(2px) scale(1)}.card.is-visible{opacity:1;transform:translateY(0) scale(1);transition-delay:var(--card-reveal-delay,0ms)}',
@@ -298,18 +301,21 @@ export function renderCategoryPage(rawCategory, rawProducts) {
     '.more{margin:25px 0;text-align:center;color:var(--muted)}.more a{color:var(--ruby);font-weight:800}',
     'footer{margin-top:42px;padding:19px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}',
     '@media(max-width:850px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}',
-    '@media(max-width:600px){.shell{padding:14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{border-radius:11px}.card-body{padding:9px}.card-body strong{font-size:12px}.price{font-size:14px}.intro{padding:14px 0 9px}.eyebrow{font-size:9px;margin-bottom:4px}h1{font-size:clamp(25px,7vw,32px)}.count{margin:7px 0 11px;font-size:11px}}',
-    'header a:focus-visible,.card a:focus-visible,.more a:focus-visible,.back:focus-visible{outline:3px solid #b85b78;outline-offset:4px;border-radius:5px}',
+    '@media(max-width:600px){.shell{padding:0 12px 20px}.site-header{height:72px;margin:0 -12px;padding:0 17px}.header-left{gap:10px}.header-icon{width:30px}.header-icon svg{width:24px;height:24px}.site-brand strong{font-size:29px}.site-brand small{font-size:7px;letter-spacing:.17em}.site-toolbar{min-height:48px;margin-bottom:7px;padding:5px 0 4px;gap:14px}.count{font-size:12px}.filter-link{min-width:82px;height:34px;padding:0 15px;font-size:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{border-radius:12px}.card-body{padding:9px}.card-body strong{font-size:12px}.price{font-size:14px}.visual{aspect-ratio:4/5}}',
+    '.site-header a:focus-visible,.card a:focus-visible,.more a:focus-visible{outline:3px solid #b85b78;outline-offset:4px;border-radius:5px}',
     '@media(prefers-reduced-motion:reduce){.visual img{transition:none;animation:none}.card{transition:none}}',
     '</style></head><body><div class="shell">',
-    '<header><a class="brand" href="/">Sirevya</a><a href="/">Volver a la tienda</a></header>',
-    '<main><section class="intro"><p class="eyebrow">SIREVYA · MODA FEMENINA</p>',
-    '<h1>' + escapeHtml(category) + '</h1>',
-    '<p class="count">' + products.length + ' productos en esta categoría</p></section>',
+    '<header class="site-header" aria-label="Navegación principal">',
+    '<div class="header-left"><a class="header-icon" href="' + escapeHtml(categoryActionUrl('abrirMenu')) + '" aria-label="Abrir menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"></path></svg></a><a class="header-icon" href="' + escapeHtml(categoryActionUrl('abrirBusqueda')) + '" aria-label="Buscar productos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></a></div>',
+    '<a class="site-brand" href="/" aria-label="Sirevya, volver al inicio"><strong>Sirevya</strong><small>Tu estilo, nuestra pasión</small></a>',
+    '<a class="header-icon header-cart" href="' + escapeHtml(categoryActionUrl('abrirCarrito')) + '" aria-label="Abrir carrito"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"></path><path d="M8 8V6a4 4 0 0 1 8 0v2"></path></svg></a>',
+    '</header>',
+    '<main aria-label="Productos de la categoría"><h1 class="sr-only">' + escapeHtml(category) + '</h1>',
+    '<div class="site-toolbar"><span class="count">' + products.length + ' productos</span><a class="filter-link" href="' + escapeHtml(categoryActionUrl('abrirFiltro')) + '" aria-label="Abrir filtros del catálogo">Filtrar</a></div>',
     '<ul class="grid">' + cards + '</ul>' + moreMarkup,
-    '<script>(()=>{const cards=[...document.querySelectorAll(".grid .card")];const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true;if(reduced||!cards.length)return;cards.forEach((card,index)=>{card.style.setProperty("--card-reveal-delay",Math.min((index%2)*24+Math.floor((index%6)/2)*10,58)+"ms");card.classList.add("is-pending")});if(typeof IntersectionObserver!=="function"){cards.forEach(card=>{card.classList.remove("is-pending");card.classList.add("is-visible")});return}const observer=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(!entry.isIntersecting)return;entry.target.classList.remove("is-pending");entry.target.classList.add("is-visible");observer.unobserve(entry.target)})},{threshold:.12,rootMargin:"0px 0px -36px 0px"});cards.forEach(card=>observer.observe(card));})();</script>',
+    '<script>(()=>{const header=document.querySelector(".site-header");if(!header)return;let height=0,hidden=0,lastY=Math.max(0,window.scrollY||window.pageYOffset||0),frame=0;function apply(){hidden=Math.max(0,Math.min(height,hidden));header.style.setProperty("--sirevya-category-header-hidden",hidden+"px")}function measure(){const next=header.offsetHeight||header.getBoundingClientRect().height||0;if(next>0)height=next;apply()}function update(){const y=Math.max(0,window.scrollY||window.pageYOffset||0),delta=y-lastY;if(y<=0)hidden=0;else hidden+=delta;lastY=y;apply()}window.addEventListener("scroll",()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;update()})},{passive:true});window.addEventListener("pageshow",()=>{lastY=Math.max(0,window.scrollY||window.pageYOffset||0);measure();hidden=Math.min(height,lastY);apply()});window.addEventListener("resize",measure,{passive:true});if(typeof ResizeObserver==="function"){const observer=new ResizeObserver(measure);observer.observe(header)}measure();hidden=Math.min(height,lastY);apply()})();</script>',
+    '<script>(()=>{const cards=[...document.querySelectorAll(".grid .card")];const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true;if(reduced||!cards.length)return;cards.forEach((card,index)=>{card.style.setProperty("--card-reveal-delay",Math.min((index%2)*24+Math.floor((index%6)/2)*10,58)+"ms");card.classList.add("is-pending")});if(typeof IntersectionObserver!=="function"){cards.forEach(card=>{card.classList.remove("is-pending");card.classList.add("is-visible")});return}const observer=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(!entry.isIntersecting)return;entry.target.classList.remove("is-pending");entry.target.classList.add("is-visible");observer.unobserve(entry.target)})},{threshold:.12,rootMargin:"0px 0px -36px 0px"});cards.forEach(card=>observer.observe(card))})();</script>',
     '</main>',
-    '<footer><a class="back" href="/">Volver a Sirevya</a> · Moda y accesorios para mujer.</footer>',
     '</div></body></html>',
   ];
   return html.join('\n');
