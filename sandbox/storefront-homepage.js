@@ -128,8 +128,20 @@
       image.dataset.homepageFallbackBound = 'true';
       image.addEventListener('error', () => {
         if (!image.parentNode || image.dataset.homepageFallbackApplied === 'true') return;
-        image.dataset.homepageFallbackApplied = 'true';
         const kind = String(image.dataset.homepageFallback || 'product');
+        // If a responsive mobile source fails, retry the image's ordinary src
+        // (the desktop/static fallback) before showing the unavailable placeholder.
+        const picture = image.closest?.('picture');
+        const mobileSource = picture?.querySelector?.('source[media]');
+        const desktopFallback = image.getAttribute?.('src') || '';
+        if (kind === 'hero' && mobileSource && desktopFallback
+            && image.dataset.homepageDesktopFallbackTried !== 'true') {
+          image.dataset.homepageDesktopFallbackTried = 'true';
+          mobileSource.remove();
+          image.src = desktopFallback;
+          return;
+        }
+        image.dataset.homepageFallbackApplied = 'true';
         const fallback = document.createElement('span');
         const fallbackClass = kind === 'hero' ? 'homepage-slide-image-fallback' : kind === 'category' ? 'homepage-category-image-fallback' : 'homepage-product-no-image';
         fallback.className = fallbackClass + ' homepage-image-fallback';
@@ -137,7 +149,7 @@
         fallback.setAttribute('aria-label', String(image.alt || 'Fotografía') + ' (imagen no disponible)');
         fallback.textContent = 'Imagen no disponible';
         image.replaceWith(fallback);
-      }, { once: true });
+      });
     });
   }
 
@@ -297,7 +309,9 @@ function bannerCopyMarkup(banner) {
     const desktopImage = safeHttpsUrl(banner.image_url);
     const mobileImage = safeHttpsUrl(banner.mobile_image_url);
     const alt = String(banner.alt_text ?? '').trim() || String(banner.title ?? '').trim();
-    const loading = index === 0 ? 'eager' : 'lazy';
+    // Fetch every carousel photo during the initial page load, including hidden slides.
+    // This avoids a cold-cache visitor reaching a blank slide at the 7-second rotation.
+    const loading = 'eager';
     const priority = index === 0 ? ' fetchpriority="high"' : '';
     const videoUrl = banner.media_type === 'video' ? safeVideoUrl(banner.video_url) : '';
     const isMobileViewport = typeof window !== 'undefined'
@@ -605,6 +619,33 @@ function bannerCopyMarkup(banner) {
     syncAutoplay();
   }
 
+  function nextSlideMediaReady() {
+    const slides = [...(node('homepageSlider')?.querySelectorAll('[data-home-slide]') || [])];
+    if (slides.length < 2) return true;
+    const nextSlide = slides[(activeSlideIndex + 1) % slides.length];
+    if (!nextSlide) return true;
+    const image = nextSlide.querySelector('.homepage-slide-image');
+    if (image) return (image.complete === true && Number(image.naturalWidth) > 0)
+      || !!nextSlide.querySelector('.homepage-slide-image-fallback');
+    const video = nextSlide.querySelector('.homepage-slide-video');
+    return !video || video.readyState >= 1 || !!video.poster;
+  }
+
+  function advanceWhenNextSlideReady() {
+    const slider = node('homepageSlider');
+    if (!slider || slider.hidden || document.hidden || !sliderInViewport || sliderHovered
+        || sliderFocused || reducedMotionEnabled() || autoplayPausedByUser || isConnectedEditorPreview()) {
+      autoplayTimer = 0;
+      return;
+    }
+    if (!nextSlideMediaReady()) {
+      autoplayTimer = window.setTimeout(advanceWhenNextSlideReady, 250);
+      return;
+    }
+    autoplayTimer = 0;
+    changeSlide(1);
+  }
+
   function syncAutoplay() {
     clearTimeout(autoplayTimer);
     autoplayTimer = 0;
@@ -615,10 +656,7 @@ function bannerCopyMarkup(banner) {
     if (slider.querySelectorAll('[data-home-slide]').length < 2) return;
     const delay = homepageConfig?.slide_interval_ms;
     if (!Number.isSafeInteger(delay) || delay <= 0) return;
-    autoplayTimer = window.setTimeout(() => {
-      autoplayTimer = 0;
-      changeSlide(1);
-    }, delay);
+    autoplayTimer = window.setTimeout(advanceWhenNextSlideReady, delay);
   }
 
   function scrollToElementWithStickyOffset(target) {
