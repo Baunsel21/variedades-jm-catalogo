@@ -3787,6 +3787,20 @@ async function refreshProductDetailsOnDemand(productId,force=false){
 async function refreshEditedProductDetails(productId,refreshImages=false){
  const id=String(productId??'').trim(),key=normalizeDetailId(id);
  if(!key)return;
+ // El aviso de guardado debe actualizar también la categoría, no solo la descripción.
+ // La versión anterior consultaba únicamente detalles opcionales y dejaba la categoría vieja
+ // en memoria hasta una recarga completa de la página.
+ try{
+   const catalog=await fetchAllRpcRows('get_public_catalog');
+   if(catalog?.error)throw catalog.error;
+   const authoritative=(catalog?.data||[]).find(row=>normalizeDetailId(row?.id)===key);
+   if(authoritative){
+     const current=productos.find(row=>normalizeDetailId(row?.id)===key);
+     const categoryChanged=String(current?.category||'')!==String(authoritative.category||'');
+     productos=productos.map(row=>normalizeDetailId(row?.id)===key?{...row,category:authoritative.category}:row);
+     if(categoryChanged){renderHeroProducts();render()}
+   }
+ }catch(error){console.warn('No se pudo refrescar la categoría pública del producto guardado; se conserva el catálogo actual.',error)}
  // Invalidate an older bulk response so it cannot overwrite this targeted update.
  catalogEnrichmentSequence++;
  await refreshProductDetailsOnDemand(id,true);
