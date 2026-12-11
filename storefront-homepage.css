@@ -1116,3 +1116,17 @@ body.sirevya-category-view #storefrontComboCatalogSection{margin-top:12px}
 /* Refined category-photo motion and restored white collection labels. */
 
 /* Keep production regression fixtures aligned with the live category styles. */
+
+ 
+/* Desktop hero: honor the per-banner aspect ratio so the full editorial model remains visible. */
+@media (min-width: 761px) {
+  #homepageBannerRegion .homepage-slider {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: var(--home-desktop-ratio, 21 / 9) !important;
+  }
+  #homepageBannerRegion .homepage-slide {
+    min-height: 0 !important;
+  }
+}
