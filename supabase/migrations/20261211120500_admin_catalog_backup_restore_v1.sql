@@ -229,6 +229,7 @@ BEGIN
      OR jsonb_typeof(p_catalog) IS DISTINCT FROM 'object'
      OR p_catalog->>'format' IS DISTINCT FROM 'sirevya-catalog-backup'
      OR (p_catalog->>'version')::integer IS DISTINCT FROM 1
+     OR p_catalog->>'owner_id' IS DISTINCT FROM v_user_id::text
      OR jsonb_typeof(p_catalog->'tables') IS DISTINCT FROM 'object' THEN
     RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'ADMIN_CATALOG_BACKUP_FORMAT_INVALID';
   END IF;
@@ -261,7 +262,8 @@ BEGIN
   END IF;
 
   LOCK TABLE public.products IN SHARE ROW EXCLUSIVE MODE;
-  IF EXISTS (SELECT 1 FROM public.products p WHERE p.user_id = v_user_id) THEN
+  IF EXISTS (SELECT 1 FROM public.products p WHERE p.user_id = v_user_id)
+     OR EXISTS (SELECT 1 FROM public.storefront_product_combos) THEN
     RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'ADMIN_CATALOG_RESTORE_REQUIRES_EMPTY_CATALOG';
   END IF;
 
