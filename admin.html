@@ -447,6 +447,23 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
         <div class="rowBetween" style="margin-bottom:10px"><span class="muted" id="inventoryCount">0 productos</span><div><button class="softbtn" onclick="setInventoryMode('cards')">▦ Tarjetas</button> <button class="softbtn" onclick="setInventoryMode('table')">☷ Tabla</button></div></div>
         <div id="inventoryCards" class="productGrid"></div>
         <div id="inventoryTable" class="tableWrap hidden"><table><thead><tr><th>Foto</th><th>Código</th><th>Producto</th><th>Categoría</th><th>Disponible</th><th>Compra</th><th>Venta</th><th>Ganancia/unid.</th><th>Ubicación</th><th>Acciones</th></tr></thead><tbody id="tablaProductos"></tbody></table></div>
+        <div class="box" id="catalogBackupRestorePanel" style="margin-top:16px;border-color:#e5d6dc">
+          <div class="rowBetween" style="align-items:flex-start;gap:12px;flex-wrap:wrap">
+            <div style="min-width:220px;flex:1">
+              <h3 style="margin:0">🛡️ Respaldo y restauración del catálogo</h3>
+              <p class="muted" style="margin:6px 0 0">Descarga un ZIP con productos, precios, existencias, variantes, categorías, galerías y todas las fotos. El archivo queda en tu dispositivo; no se guarda una copia adicional en Supabase.</p>
+              <p id="catalogArchiveCounts" class="muted" style="margin:8px 0 0" role="status" aria-live="polite">Consultando catálogo…</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button id="catalogArchiveDownloadBtn" class="primary" type="button" onclick="downloadCatalogArchive(event)">⬇️ Descargar respaldo ZIP</button>
+              <button id="catalogArchiveRestoreBtn" class="softbtn" type="button" onclick="openCatalogRestoreFile()">↻ Restaurar desde ZIP</button>
+              <button id="catalogArchiveClearBtn" class="dangerbtn" type="button" onclick="clearCatalogAfterBackup(event)" disabled>🗑️ Vaciar catálogo</button>
+              <input id="catalogArchiveFile" type="file" accept=".zip,application/zip" hidden onchange="restoreCatalogArchive(event)">
+            </div>
+          </div>
+          <p id="catalogArchiveStatus" class="status" style="margin:10px 0 0" role="status" aria-live="polite">Primero descarga el ZIP y guárdalo en un lugar seguro. El vaciado se habilita solo después de completar un respaldo válido.</p>
+          <p class="muted" style="font-size:11px;margin:8px 0 0">Vaciar no elimina pedidos web, ventas, clientes, transportadoras, configuraciones de envío, pagos ni Wompi. Las reservas activas bloquean el vaciado. Para restaurar, selecciona el ZIP generado por Sirevya y conserva el mismo administrador.</p>
+        </div>
       </section>
 
       <section id="producto" class="view">
@@ -959,7 +976,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
             <div id="categoryManager"></div>
           </div>
           <div class="box"><h3>🎨 Apariencia</h3><button class="softbtn" onclick="toggleCompact()">Cambiar modo compacto</button><p class="muted" style="font-size:12px">La preferencia queda guardada en este dispositivo.</p></div>
-          <div class="box"><h3>💾 Copia de respaldo</h3><p class="muted">Descarga una copia de las tablas disponibles y sus referencias a imágenes. Las fotos binarias de R2 no se incluyen; para borrar productos en lote, conserva además una copia de las fotografías necesarias.</p><button class="primary" onclick="exportBackup(event)">⬇️ Descargar respaldo JSON</button><button class="softbtn" style="margin-left:6px" onclick="exportCSV()">📄 Exportar inventario CSV</button><button type="button" class="softbtn" style="margin-left:6px;margin-top:6px" onclick="exportCSVForPreview()" title="Descarga local; no importa ni guarda cambios">CSV para vista previa</button></div>
+          <div class="box"><h3>📦 Catálogo y exportación</h3><p class="muted">El respaldo completo con fotografías, restauración y vaciado protegido está debajo del catálogo, en Inventario. Desde aquí puedes seguir descargando el inventario CSV.</p><button class="softbtn" onclick="show('inventario',document.querySelector('[data-view=inventario]'))">Abrir respaldo del catálogo</button><button class="softbtn" style="margin-left:6px" onclick="exportCSV()">📄 Exportar inventario CSV</button><button type="button" class="softbtn" style="margin-left:6px;margin-top:6px" onclick="exportCSVForPreview()" title="Descarga local; no importa ni guarda cambios">CSV para vista previa</button></div>
           <div class="box"><h3>🔐 Sesión</h3><p class="muted">Cuenta actualmente conectada:</p><b id="accountEmail">—</b><div style="margin-top:12px"><button class="dangerbtn" onclick="logout()">Cerrar sesión</button></div></div>
           <div class="box" style="grid-column:1/-1;border-color:#e7d8b0"><h3>🗄️ Archivo seguro de ventas</h3>
             <p class="muted">Las ventas de prueba ya no se borran. Se marcan como archivadas, dejan de aparecer en los reportes y pueden restaurarse desde este panel.</p>
@@ -967,9 +984,9 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
             <button class="softbtn" style="margin-left:6px" onclick="restaurarUltimoArchivoVentas()">↩️ Restaurar último archivo</button>
             <p class="muted" style="font-size:11px;margin-bottom:0">El archivado es reversible y no modifica productos, stock, fotos, clientes ni pedidos web.</p>
           </div>
-          <div class="box" style="grid-column:1/-1;border-color:#ffd2d5"><h3>🔒 Reinicio total deshabilitado</h3>
-            <p class="muted">El borrado masivo de productos, ventas y clientes está deshabilitado mientras se implementa un archivado reversible por tipo de dato. Así se evita una pérdida irreversible por error.</p>
-            <button class="dangerbtn" type="button" disabled title="Operación deshabilitada para proteger los datos">🔒 Borrado masivo deshabilitado</button>
+          <div class="box" style="grid-column:1/-1;border-color:#e5d6dc"><h3>🔒 Protección de datos</h3>
+            <p class="muted">El vaciado seguro del catálogo está disponible en Inventario y exige un ZIP verificado, confirmación doble y ausencia de reservas activas. No modifica el historial de ventas ni los pedidos.</p>
+            <button class="softbtn" type="button" onclick="show('inventario',document.querySelector('[data-view=inventario]'))">Ir a Inventario</button>
           </div>
         </div>
       </section>
