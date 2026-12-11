@@ -1130,3 +1130,59 @@ body.sirevya-category-view #storefrontComboCatalogSection{margin-top:12px}
     min-height: 0 !important;
   }
 }
+
+
+/* Home-only shipping ticker restored with the store's live shipping/COD copy. */
+.jmTicker { display:none !important; }
+body.sirevya-editorial-home:not(.sirevya-category-view) .jmTicker { display:block !important; }
+body.sirevya-category-view .jmTicker { display:none !important; }
+.jmTickerSequence span[hidden] { display:none !important; }
+
+/* Sticky header + ticker move as one compact top bar. */
+.sirevya-top-chrome {
+  position:sticky;
+  top:0;
+  z-index:180;
+  width:100%;
+  transform:translate3d(0,0,0);
+  transition:transform .24s cubic-bezier(.22,.61,.36,1);
+  will-change:transform;
+}
+.sirevya-top-chrome > header.top {
+  position:relative !important;
+  top:auto !important;
+  z-index:auto !important;
+}
+.sirevya-top-chrome.is-scroll-hidden {
+  transform:translate3d(0,-100%,0);
+  pointer-events:none;
+}
+.mobileMenuPanel > .mobileMenuQuickLink {
+  display:block;
+  min-height:50px;
+  padding:15px 22px;
+  border-bottom:1px solid #eee5dc;
+  background:#fff;
+  color:#302b27;
+  font-size:16px;
+  font-weight:750;
+  line-height:1.35;
+  text-decoration:none;
+}
+.mobileMenuPanel > .mobileMenuHomeLink {
+  color:#7b1730;
+  font-weight:850;
+}
+.mobileMenuPanel > .mobileMenuContactLink {
+  margin-top:12px;
+  border-top:1px solid #eee5dc;
+  color:#7b1730;
+}
+.mobileMenuPanel > .mobileMenuQuickLink:active,
+.mobileMenuPanel > .mobileMenuQuickLink:focus-visible {
+  background:#fbf2f4;
+  outline-offset:-3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sirevya-top-chrome { transition:none; }
+}
