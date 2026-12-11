@@ -349,7 +349,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
  .variantMobileLabel{display:block;margin:0 0 4px;color:var(--muted);font-size:10px;font-weight:800;line-height:1.25}
 }
 </style>
-<link rel="stylesheet" href="/admin-sirevya-official-finish.css?v=20261210-zapote3">
+<link rel="stylesheet" href="/admin-sirevya-official-finish.css?v=20261211-orders-filters-disclosure1">
 <link rel="stylesheet" href="/admin-dashboard-overview.css?v=20261210-zapote3">
 </head>
 <body>
@@ -561,7 +561,9 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
       <div class="orderStat"><small>Entregados</small><b id="ordersDelivered">0</b></div>
     </div>
     <div class="box" style="margin-top:15px">
-      <div class="orderFilters">
+      <details class="ordersFilterDisclosure" id="codOrdersFiltersDisclosure">
+        <summary><span class="ordersFilterDisclosureTitle">🔎 Buscar y filtrar pedidos</span><span class="ordersFilterDisclosureHint">Contraentrega · Opcional</span></summary>
+        <div class="orderFilters">
         <label class="orderFilterField orderFilterSearch">Buscar pedido<input id="buscarPedido" aria-label="Buscar pedidos contraentrega por cliente, teléfono, ciudad, correo o identificador" placeholder="🔎 Cliente, teléfono, ciudad, correo o pedido" oninput="cambiarFiltroPedidos()"></label>
         <label class="orderFilterField">Estado comercial<select id="filtroPedidoEstado" onchange="cambiarFiltroPedidos()"><option value="">Todos los estados</option></select></label>
         <label class="orderFilterField">Desde (Colombia)<input id="ordersFromDate" type="date" onchange="cambiarFiltroPedidos()"></label>
@@ -569,7 +571,8 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
         <label class="orderFilterField">Ciudad<select id="ordersCityFilter" onchange="cambiarFiltroPedidos()"><option value="">Todas las ciudades</option></select></label>
         <label class="orderFilterField">Método de pago<select id="ordersPaymentFilter" onchange="cambiarFiltroPedidos()"><option value="">Todos los métodos</option></select></label>
         <button class="softbtn" type="button" onclick="limpiarFiltrosPedidos()">Limpiar filtros</button>
-      </div>
+        </div>
+      </details>
       <div id="ordersLoadStatus" class="status err" role="alert" hidden></div>
       <div id="ordersResultsSummary" class="orderResultsSummary" role="status" aria-live="polite"></div>
       <div class="orderArchiveToolbar"><span id="codOrderArchiveStatus" class="orderArchiveStatus" role="status" aria-live="polite">Acción reversible: no se borran pedidos ni se modifican pagos o inventario.</span><span id="codOrderArchiveSelectionSummary" class="orderArchiveStatus" role="status" aria-live="polite">Selecciona pedidos o aplica un filtro.</span><label class="orderArchiveSelectAll"><input id="selectAllCODArchiveCheckbox" type="checkbox" aria-label="Seleccionar todos los pedidos del resultado contraentrega" onchange="toggleAllOrderArchiveSelection('cod',this.checked)">Seleccionar todo el resultado</label><button id="selectAllCODOrderArchiveBtn" class="softbtn" type="button" disabled onclick="selectAllCurrentOrderArchiveRows('cod')">Seleccionar todo</button><button id="clearCODOrderArchiveSelectionBtn" class="softbtn" type="button" disabled onclick="clearOrderArchiveSelection('cod')">Limpiar selección</button><button id="archiveCODOrdersBtn" class="softbtn" type="button" disabled onclick="previewOrderArchive('cod')">Limpiar historial del filtro (reversible)</button></div>
@@ -581,11 +584,14 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
     <div class="box" style="margin-top:15px" id="wompiAdminOrdersBox">
       <div class="rowBetween" style="gap:12px;flex-wrap:wrap"><div><h3 style="margin:0">💳 Pedidos online (Wompi)</h3><p class="muted" style="margin:6px 0 0">Se filtra por el estado financiero real del pago. Vista de solo lectura.</p></div><button class="softbtn" type="button" onclick="cargarPedidos()">↻ Actualizar</button></div>
       <div id="wompiOrdersStatus" class="status" role="status" aria-live="polite">Se consultará al abrir Pedidos.</div>
-      <div class="ordersWompiSearchFilters">
+      <details class="ordersFilterDisclosure" id="wompiOrdersFiltersDisclosure">
+        <summary><span class="ordersFilterDisclosureTitle">🔎 Buscar y filtrar pedidos</span><span class="ordersFilterDisclosureHint">Wompi · Opcional</span></summary>
+        <div class="ordersWompiSearchFilters">
         <label class="orderFilterField orderFilterSearch">Buscar pedido Wompi<input id="wompiOrdersSearch" aria-label="Buscar pedidos Wompi por cliente, teléfono, referencia, producto o transacción" placeholder="🔎 Cliente, referencia, producto o transacción" oninput="changeWompiOrdersFilter()"></label>
         <label class="orderFilterField">Estado financiero<select id="wompiOrdersStatusFilter" onchange="changeWompiOrdersFilter()"><option value="all">Todos</option></select></label>
         <button class="softbtn" type="button" onclick="clearWompiOrdersFilters()">Limpiar filtros</button>
-      </div>
+        </div>
+      </details>
       <div id="wompiOrdersResultsSummary" class="orderResultsSummary" role="status" aria-live="polite"></div>
       <div class="orderArchiveToolbar"><span id="wompiOrderArchiveStatus" class="orderArchiveStatus" role="status" aria-live="polite">Wompi pendiente, aprobado, Sandbox o sin conciliar permanece protegido.</span><span id="wompiOrderArchiveSelectionSummary" class="orderArchiveStatus" role="status" aria-live="polite">Selecciona pedidos o aplica un filtro.</span><label class="orderArchiveSelectAll"><input id="selectAllWompiArchiveCheckbox" type="checkbox" aria-label="Seleccionar todos los pedidos Wompi del resultado" onchange="toggleAllOrderArchiveSelection('wompi',this.checked)">Seleccionar todo el resultado</label><button id="selectAllWompiOrderArchiveBtn" class="softbtn" type="button" disabled onclick="selectAllCurrentOrderArchiveRows('wompi')">Seleccionar todo</button><button id="clearWompiOrderArchiveSelectionBtn" class="softbtn" type="button" disabled onclick="clearOrderArchiveSelection('wompi')">Limpiar selección</button><button id="archiveWompiOrdersBtn" class="softbtn" type="button" disabled onclick="previewOrderArchive('wompi')">Limpiar historial del filtro (reversible)</button></div>
       <div id="wompiOrdersList" style="margin-top:10px"><div class="empty">Cargando pedidos Wompi…</div></div>
