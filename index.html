@@ -4755,6 +4755,14 @@ function animateProductDetailPanel(modal){
 }
 function render(){
  if(catalogSearchDebounceTimer){clearTimeout(catalogSearchDebounceTimer);catalogSearchDebounceTimer=null;}
+ const editorialCollectionKey=new URLSearchParams(window.location.search).get('coleccion');
+ const selectedEditorialIds=window.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER;
+ if(editorialCollectionKey&&!Array.isArray(selectedEditorialIds)){
+  $('count').textContent='Cargando selección…';
+  $('grid').innerHTML='<div class="loading">Cargando los productos de esta colección…</div>';
+  return;
+ }
+ const editorialProductIds=Array.isArray(selectedEditorialIds)?new Set(selectedEditorialIds.map(id=>String(id))):null;
  const colorIndex=buildCatalogColorIndex();
  syncCatalogColorFilterOptions(colorIndex.colors);
  const sizeIndex=buildCatalogSizeIndex();
@@ -4766,6 +4774,7 @@ function render(){
  const title=$('productsHeadingTitle');
  if(title) title.textContent=cat?cat:'Todos los productos';
  let arr=productos.filter(p=>{
+ if(editorialProductIds&&!editorialProductIds.has(String(p.id??'')))return false;
  const text=normalizeText((p.code||'')+' '+(p.name||'')+' '+(p.category||''));
  // El stock por variante prevalece sobre quantity cuando hay combinaciones configuradas.
  if(!catalogProductMatchesAvailability(p,catalogAvailabilityFilter))return false;
