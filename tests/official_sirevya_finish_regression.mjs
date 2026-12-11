@@ -193,8 +193,33 @@ assert.match(storefrontCss, /html body #productDetailModal \.detailPurchaseActio
 assert.ok(
   storefrontCss.includes('body:not(.sirevya-category-view) .jmTicker,') &&
   storefrontCss.includes('body:not(.sirevya-category-view) .benefits') &&
-  storefrontCss.includes('display:none!important'),
-  'Home must not show the old ticker or benefits strip competing with the cover, category cards and active promotion'
+  storefrontCss.includes('display:none!important') &&
+  homepageRendererCss.includes('body.sirevya-editorial-home:not(.sirevya-category-view) .jmTicker') &&
+  homepageRendererCss.includes('body.sirevya-category-view .jmTicker'),
+  'The live shipping ticker is restored on the editorial Home only and remains hidden in category views; the legacy benefits strip stays hidden'
+);
+assert.ok(
+  index.includes('id="sirevyaTopChrome"') &&
+  index.includes('id="sirevyaScrollChromeBehavior"') &&
+  homepageRendererCss.includes('.sirevya-top-chrome.is-scroll-hidden') &&
+  index.includes('downDistance>=12') &&
+  index.includes('upDistance>=5'),
+  'The header and ticker move together: hide after a deliberate downward scroll and reveal after a small upward scroll'
+);
+assert.ok(
+  index.includes('data-shipping-cali') &&
+  index.includes('data-shipping-policy') &&
+  index.includes('data-cod-policy') &&
+  index.includes('Pago contra entrega en '),
+  'The Home ticker shows live Cali shipping, national free-shipping threshold, and only enabled COD destinations'
+);
+assert.ok(
+  index.includes('mobileMenuQuickLink mobileMenuHomeLink') &&
+  index.includes('mobileMenuQuickLink mobileMenuContactLink') &&
+  index.includes('closeMobileMenu();openContact(event)') &&
+  index.includes('tel:+573025469983') &&
+  index.includes('mailto:sirevya99@gmail.com'),
+  'The side drawer includes Inicio first and Contáctanos opening the existing phone/email/WhatsApp contact details'
 );
 assert.ok(
   storefrontCss.includes('.sirevya-home-hero,\n.sirevya-category-showcase,\n.sirevya-home-promotion') &&
