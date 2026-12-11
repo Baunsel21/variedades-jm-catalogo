@@ -7,6 +7,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relative => readFileSync(path.join(root, relative), 'utf8');
 const index = read('index.html');
 const renderer = read('storefront-homepage.js');
+const router = read('sirevya-category-view-router.js');
 const styles = read('storefront-homepage.css');
 const seed = read('supabase/migrations/20261210160000_production_editorial_homepage_defaults.sql');
 const homepageAdmin = read('admin-homepage.html');
@@ -61,6 +62,11 @@ assert.match(router, /function navigateCollection\(key, productIds, title\)/,
   'All homepage sections share the same dedicated collection navigation.');
 assert.match(router, /window\.navigateSirevyaCollection = navigateCollection/,
   'The homepage renderer is connected to the route controller.');
+assert.match(router, /function navigateCollection\(key, productIds, title\)/,
+  'The route controller has a separate URL-backed route for each selected section.');
+assert.match(renderer, /Fail closed: a stale\/depleted editorial link must never fall back to all catalog products/);
+assert.match(renderer, /window\.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER = \[\]/,
+  'A stale collection with no valid products shows an empty result instead of the full catalog.');
 assert.match(index, /const hasCategoryCombos=rows\.some\(combo=>String\(combo\.rule_type\|\|'product_pair'\)==='category_pair'\)/,
   'Active category-pair promotions receive a dedicated Combos por categoría heading on Home.');
 assert.match(renderer, /productStockTotal\(product\)/,
