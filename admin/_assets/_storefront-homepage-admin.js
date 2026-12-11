@@ -880,11 +880,6 @@
   function renderEditors() {
     if (!state.data) return;
     const content = document.createDocumentFragment();
-    const intervalGroup = create('section', 'editor-card');
-    intervalGroup.append(create('h2', '', 'Presentación'), create('p', 'group-help', 'Tiempo entre diapositivas del banner principal.'));
-    intervalGroup.append(makeSelect('Intervalo', state.data.slide_interval_ms, SECTION_OPTIONS.map(value => ({ value, label: `${value / 1000} segundos` })), { collection: 'root', index: 0, field: 'slide_interval_ms' }));
-    content.append(intervalGroup);
-
     state.data.ticker ||= { enabled: true, messages: ['✦ Envío gratis a todo Cali', '✦ Envío gratis a otras ciudades desde $130.000', '✦ Pago contra entrega en Cali', '✦ Compra segura', '♛ La mejor calidad, tu estilo, nuestra pasión', '♛ Productos en tendencia'] };
     const tickerGroup = create('section', 'editor-card');
     tickerGroup.append(create('h2', '', 'Franja animada de Inicio'), create('p', 'group-help', 'Edita cada mensaje por separado. Usa Agregar, las flechas para cambiar el orden y Quitar para eliminarlo. Admite hasta 10 mensajes de 120 caracteres. La animación continua se conserva y la franja solo aparece en Inicio.'));
@@ -916,6 +911,11 @@
     addTickerMessage.disabled = tickerMessages.length >= 10;
     tickerGroup.append(addTickerMessage);
     content.append(tickerGroup);
+
+    const intervalGroup = create('section', 'editor-card');
+    intervalGroup.append(create('h2', '', 'Presentación'), create('p', 'group-help', 'Tiempo entre diapositivas del banner principal.'));
+    intervalGroup.append(makeSelect('Intervalo', state.data.slide_interval_ms, SECTION_OPTIONS.map(value => ({ value, label: `${value / 1000} segundos` })), { collection: 'root', index: 0, field: 'slide_interval_ms' }));
+    content.append(intervalGroup);
 
     const labelsGroup = create('section', 'editor-card');
     labelsGroup.append(create('h2', '', 'Textos generales de la portada'), create('p', 'group-help', 'Puedes cambiar también los títulos y textos fijos que aparecen sobre las colecciones y en los botones de los bloques.'));
