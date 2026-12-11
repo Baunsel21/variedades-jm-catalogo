@@ -2,9 +2,43 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relative => readFileSync(path.join(root, relative), 'utf8');
+
+function extractFunction(source, name) {
+  const start = source.indexOf(`function ${name}(`);
+  assert.notEqual(start, -1, `missing function ${name}`);
+  const open = source.indexOf('{', start);
+  let depth = 0;
+  let quote = '';
+  let escaped = false;
+  let lineComment = false;
+  let blockComment = false;
+  for (let i = open; i < source.length; i += 1) {
+    const char = source[i];
+    const next = source[i + 1];
+    if (lineComment) { if (char === '\n') lineComment = false; continue; }
+    if (blockComment) { if (char === '*' && next === '/') { blockComment = false; i += 1; } continue; }
+    if (quote) {
+      if (escaped) { escaped = false; continue; }
+      if (char === '\\') { escaped = true; continue; }
+      if (char === quote) quote = '';
+      continue;
+    }
+    if (char === '/' && next === '/') { lineComment = true; i += 1; continue; }
+    if (char === '/' && next === '*') { blockComment = true; i += 1; continue; }
+    if (char === '"' || char === "'" || char === '`') { quote = char; continue; }
+    if (char === '{') depth += 1;
+    if (char === '}') {
+      depth -= 1;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  assert.fail(`unclosed function ${name}`);
+}
+
 const index = read('index.html');
 const renderer = read('storefront-homepage.js');
 const router = read('sirevya-category-view-router.js');
@@ -70,6 +104,47 @@ assert.match(renderer, /window\.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER = \[\]/,
 assert.match(index, /const hasCategoryCombos=rows\.some\(combo=>String\(combo\.rule_type\|\|'product_pair'\)==='category_pair'\)/,
   'Active category-pair promotions receive a dedicated Combos por categoría heading on Home.');
 assert.match(renderer, /productStockTotal\(product\)/,
+  'Commercial homepage cards must filter products without available stock.');
+
+// Functional contract: all admin-selected products remain available behind "Ver más",
+// even when the Home preview limit is smaller; unavailable rows and invalid discounts stay excluded.
+const collectionProducts = [
+  { id: 'selected-a', code: 'A', name: 'Producto A', sale_price: 100, stock: 4 },
+  { id: 'selected-b', code: 'B', name: 'Producto B', sale_price: 200, stock: 3 },
+  { id: 'selected-oos', code: 'C', name: 'Agotado', sale_price: 100, stock: 0 },
+  { id: 'not-selected', code: 'D', name: 'No seleccionado', sale_price: 100, stock: 5 }
+];
+const collectionSelectors = vm.runInNewContext(`(() => {
+  const NON_COMMERCIAL_PRODUCT_CODES = new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']);
+  function homepageCatalogProducts() { return products; }
+  ${extractFunction(renderer, 'isCommercialHomepageProduct')}
+  ${extractFunction(renderer, 'productById')}
+  ${extractFunction(renderer, 'sectionProductIds')}
+  ${extractFunction(renderer, 'sectionProducts')}
+  return { sectionProductIds, sectionProducts };
+})()`, {
+  products: collectionProducts,
+  isSandboxStorefrontPage: () => false,
+  isLocalHomepagePreview: () => false,
+  productStockTotal: product => Number(product.stock)
+});
+const selectedSection = {
+  key: 'best_sellers',
+  product_ids: ['selected-a', 'selected-b', 'selected-oos', 'selected-a', 'not-selected'],
+  product_limit: 1
+};
+assert.deepEqual(Array.from(collectionSelectors.sectionProductIds(selectedSection)), ['selected-a', 'selected-b'],
+  'The full section route retains every selected, in-stock product and removes duplicates.');
+assert.deepEqual(Array.from(collectionSelectors.sectionProducts(selectedSection), row => row.id), ['selected-a'],
+  'The Home display limit affects only the number of preview cards.');
+const discountedSection = {
+  key: 'discounts',
+  product_ids: ['selected-a', 'selected-b'],
+  product_limit: 4,
+  compare_prices: { 'selected-a': 150, 'selected-b': 190 }
+};
+assert.deepEqual(Array.from(collectionSelectors.sectionProductIds(discountedSection)), ['selected-a'],
+  'Discount collections include only selected products with a valid previous price higher than the live catalog price.');
   'Commercial homepage cards must filter products without available stock.');
 assert.match(renderer, /data-home-product-id/,
   'Homepage cards must route to the existing product-detail interaction.');
