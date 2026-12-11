@@ -1708,7 +1708,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 @media(prefers-reduced-motion:reduce){.footerFeature,.floatingPromoWidget,.floatingPromoAction{animation:none!important;transition:none!important}.footerFeature:hover,.floatingPromoAction:hover{transform:none}}
 </style>
 <link rel="stylesheet" href="/sirevya-official-finish.css?v=20261210-05">
-<link rel="stylesheet" href="/storefront-homepage.css?v=20261210-desktop-hero-fit12">
+<link rel="stylesheet" href="/storefront-homepage.css?v=20261210-home-chrome-ticker-menu13">
 <link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261210-5">
 <script src="/storefront-homepage.js?v=20261210-homepage-copy6-stable4" defer></script>
 <script src="/sirevya-category-view-router.js?v=20261210-13" defer></script>
@@ -1741,6 +1741,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 
 </head>
 <body>
+<div class="sirevya-top-chrome" id="sirevyaTopChrome">
 <header class="top">
 <div class="wrap topin">
   <div class="headerLeft">
@@ -1753,16 +1754,18 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
     <button class="iconBtn cartTop" type="button" aria-label="Abrir carrito" title="Carrito" onclick="toggleCart()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"></path><path d="M8 8V6a4 4 0 0 1 8 0v2"></path></svg><span id="cartBadge" class="cartBadge">0</span></button>
   </div>
 </div></header>
-<div class="jmTicker"><div class="jmTickerTrack"><div class="jmTickerSequence"><span>✦ Tarifas según ciudad</span><span>✦ Compra segura</span><span>♛ La mejor calidad, tu estilo, nuestra pasión</span><span data-shipping-policy>✦ Consulta las condiciones de envío vigentes</span><span>♛ Productos en tendencia</span></div><div class="jmTickerSequence" aria-hidden="true"><span>✦ Tarifas según ciudad</span><span>✦ Compra segura</span><span>♛ La mejor calidad, tu estilo, nuestra pasión</span><span data-shipping-policy-copy>✦ Consulta las condiciones de envío vigentes</span><span>♛ Productos en tendencia</span></div></div></div>
+<div class="jmTicker" aria-label="Beneficios de envío y pago"><div class="jmTickerTrack"><div class="jmTickerSequence"><span data-shipping-cali>✦ Envío gratis a todo Cali</span><span data-shipping-policy>✦ Envío gratis a otras ciudades desde $130.000</span><span data-cod-policy hidden>✦ Pago contra entrega en Cali</span><span>✦ Compra segura</span><span>♛ La mejor calidad, tu estilo, nuestra pasión</span><span>♛ Productos en tendencia</span></div><div class="jmTickerSequence" aria-hidden="true"><span data-shipping-cali-copy>✦ Envío gratis a todo Cali</span><span data-shipping-policy-copy>✦ Envío gratis a otras ciudades desde $130.000</span><span data-cod-policy-copy hidden>✦ Pago contra entrega en Cali</span><span>✦ Compra segura</span><span>♛ La mejor calidad, tu estilo, nuestra pasión</span><span>♛ Productos en tendencia</span></div></div></div>
+</div>
 <div id="mobileMenu" class="mobileMenu" aria-hidden="true" onclick="closeMobileMenu(event)">
   <div class="mobileMenuPanel">
     <div class="mobileMenuHead">
       <a class="mobileMenuDrawerBrand" href="#inicio" onclick="return returnToCatalogHome(event)" aria-label="Sirevya, volver al inicio"><img class="mobileMenuLogo" src="logo-sirevya-circular.webp" width="600" height="539" alt="Sirevya" decoding="async" loading="lazy"></a>
       <button type="button" onclick="closeMobileMenu()" aria-label="Cerrar menú">×</button>
     </div>
-            
+    <a class="mobileMenuQuickLink mobileMenuHomeLink" href="/" onclick="return returnToCatalogHome(event)">Inicio</a>
     <div class="mobileMenuLabel">Categorías</div>
     <div id="mobileMenuCategories" class="mobileMenuCategories"></div>
+    <a class="mobileMenuQuickLink mobileMenuContactLink" href="#contactanos" onclick="closeMobileMenu();openContact(event)">Contáctanos</a>
   </div>
 </div>
 <main id="inicio" class="wrap">
@@ -2524,7 +2527,9 @@ function storefrontShippingPolicyText(city=''){
 function updateStorefrontShippingCopy(){
  const shippingTicker=document.querySelector('.jmTickerTrack [data-shipping-policy]');
  const shippingTickerCopies=document.querySelectorAll('.jmTickerTrack [data-shipping-policy-copy]');
+ const shippingCaliTickerCopies=document.querySelectorAll('.jmTickerTrack [data-shipping-cali],.jmTickerTrack [data-shipping-cali-copy]');
  const setShippingTickerText=text=>{if(shippingTicker)shippingTicker.textContent=text;shippingTickerCopies.forEach(copy=>copy.textContent=text)};
+ const setCaliShippingTickerText=text=>shippingCaliTickerCopies.forEach(copy=>copy.textContent=text);
  const caliBenefit=document.querySelector('.benefits .benefit:nth-child(1) small');
  const otherBenefit=document.querySelector('.benefits .benefit:nth-child(2) small');
  const foot=document.querySelector('.cartShippingFoot span:first-child');
@@ -2533,6 +2538,7 @@ function updateStorefrontShippingCopy(){
  const track=document.querySelector('.cartShippingTrack');
  const caliNote=document.querySelector('.cartShippingLocalNote');
  if(!storefrontShippingSettingsLoaded||storefrontShippingSettingsLoadError){
+  setCaliShippingTickerText('✦ Consulta las condiciones de envío en Cali');
   setShippingTickerText('✦ Consulta la tarifa vigente al seleccionar tu ciudad');
   if(caliBenefit)caliBenefit.textContent='Selecciona tu ciudad para consultar';
   if(otherBenefit)otherBenefit.textContent='Selecciona tu ciudad para consultar';
@@ -2548,9 +2554,10 @@ function updateStorefrontShippingCopy(){
 	 const policy=storefrontShippingPolicyText();
 	 const hasCityRules=Array.isArray(storefrontShippingSettings.destination_rules)&&storefrontShippingSettings.destination_rules.length>0;
  const caliIsFree=storefrontShippingSettings.free_shipping_in_cali===true;
+ setCaliShippingTickerText(caliIsFree?'✦ Envío gratis a todo Cali':'✦ Tarifa de envío en Cali según su regla vigente');
  const caliHeadline=caliIsFree?'Envío gratis en Cali':'Tarifa de Cali según regla';
  if(hasCityRules){
-  setShippingTickerText(`✦ ${caliHeadline} · tarifas según ciudad o zona`);
+  setShippingTickerText('✦ Tarifas a otras ciudades según ciudad o zona');
   if(caliBenefit)caliBenefit.textContent=caliIsFree?'Envío gratis':'Tarifa por consultar';
   if(otherBenefit)otherBenefit.textContent='Tarifas y mínimos según ciudad o zona';
   if(foot)foot.textContent='El costo exacto se confirma al seleccionar la ciudad';
@@ -2561,7 +2568,7 @@ function updateStorefrontShippingCopy(){
   if(caliNote){caliNote.hidden=false;caliNote.textContent=caliIsFree?'🚚 Envío gratis a Cali también':'🚚 Cali tiene tarifa propia; consulta el costo al elegir la ciudad';}
   return;
  }
-	 setShippingTickerText(caliIsFree?(threshold===null?'✦ Envío nacional: tarifa vigente; Cali gratis':`✦ Envío gratis desde ${money(threshold)} fuera de Cali`):'✦ Tarifa de Cali según la regla vigente');
+	 setShippingTickerText(threshold===null?`✦ Envío a otras ciudades: ${money(storefrontShippingSettings.national_shipping_cost)}`:`✦ Envío gratis a otras ciudades desde ${money(threshold)}`);
 	 if(caliBenefit)caliBenefit.textContent=caliIsFree?'Envío gratis':'Tarifa por consultar';
 	 if(otherBenefit)otherBenefit.textContent=threshold===null?`Tarifa nacional: ${money(storefrontShippingSettings.national_shipping_cost)}`:`Envío gratis desde ${money(threshold)}`;
  if(foot)foot.textContent=caliIsFree?(threshold===null?`Fuera de Cali: ${money(storefrontShippingSettings.national_shipping_cost)} de envío`:`Envío gratis desde ${money(threshold)} fuera de Cali`):'Selecciona Cali para consultar su tarifa vigente';
@@ -5265,6 +5272,21 @@ function isLocalCODCity(value){
  if(codAllowedCities.includes('__other__')&&!COD_KNOWN_CITY_KEYS.includes(normalized))return true;
  return false;
 }
+function updateCODPolicyTicker(){
+ const targets=document.querySelectorAll('.jmTickerTrack [data-cod-policy],.jmTickerTrack [data-cod-policy-copy]');
+ const allowed=Array.isArray(codAllowedCities)?codAllowedCities:[];
+ const visible=codPaymentSettingsLoaded&&codPaymentEnabled===true&&allowed.length>0;
+ let cityLabel='ciudades habilitadas';
+ if(visible&&!allowed.includes('*')){
+  const cities=allowed.filter(value=>value!=='__other__').map(value=>String(value).replace(/[_-]+/g,' ').trim())
+   .filter(Boolean).map(value=>value.split(/\s+/).map(part=>part.charAt(0).toLocaleUpperCase('es-CO')+part.slice(1)).join(' '));
+  cityLabel=cities.length?cities.join(', ')+(allowed.includes('__other__')?' y otros destinos':''):'otros destinos habilitados';
+ }
+ targets.forEach(target=>{
+  target.textContent=visible?'✦ Pago contra entrega en '+cityLabel:'';
+  target.hidden=!visible;
+ });
+}
 async function refreshCODPaymentSettings({silent=true}={}){
  if(codPaymentSettingsPromise)return codPaymentSettingsPromise;
  const task=(async()=>{
@@ -5278,6 +5300,7 @@ async function refreshCODPaymentSettings({silent=true}={}){
    codPaymentEnabled=false;codAllowedCities=[];codPaymentSettingsLoaded=false;
    if(!silent)console.warn('No se pudo confirmar la configuración de contraentrega; se oculta hasta recuperar la conexión.',error);
   }
+  updateCODPolicyTicker();
   syncPaymentOptions();if($('checkoutModal')?.classList.contains('open'))updateShipping();
   return codPaymentSettingsLoaded;
  })();
@@ -7304,4 +7327,37 @@ runTickerPhysicalDiagnostic();
 .galleryNav:focus-visible{outline:2px solid rgba(255,255,255,.8)!important;outline-offset:2px}
 @media(max-width:700px){.galleryNav{width:30px!important;height:44px!important;font-size:40px!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}.galleryPrev{left:7px!important}.galleryNext{right:7px!important}}
 </style>
+<script id="sirevyaScrollChromeBehavior">
+(function(){
+  const chrome=document.getElementById('sirevyaTopChrome');
+  if(!chrome||chrome.dataset.scrollChromeReady==='true'||typeof window==='undefined')return;
+  chrome.dataset.scrollChromeReady='true';
+  let lastY=Math.max(0,window.scrollY||window.pageYOffset||0);
+  let downDistance=0,upDistance=0,frame=0;
+  function update(){
+    const y=Math.max(0,window.scrollY||window.pageYOffset||0);
+    const delta=y-lastY;
+    if(y<=40){
+      chrome.classList.remove('is-scroll-hidden');
+      downDistance=0;upDistance=0;
+    }else if(delta>0){
+      downDistance+=delta;upDistance=0;
+      if(downDistance>=12)chrome.classList.add('is-scroll-hidden');
+    }else if(delta<0){
+      upDistance-=delta;downDistance=0;
+      if(upDistance>=5)chrome.classList.remove('is-scroll-hidden');
+    }
+    lastY=y;
+  }
+  window.addEventListener('scroll',function(){
+    if(frame)return;
+    frame=window.requestAnimationFrame(function(){frame=0;update();});
+  },{passive:true});
+  window.addEventListener('pageshow',function(){
+    lastY=Math.max(0,window.scrollY||window.pageYOffset||0);
+    downDistance=0;upDistance=0;
+    chrome.classList.remove('is-scroll-hidden');
+  });
+})();
+</script>
 </body></html>
