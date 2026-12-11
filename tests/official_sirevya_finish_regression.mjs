@@ -531,3 +531,14 @@ assert.match(adminCss, /--primary: #a64f2b/);
 assert.match(adminCss, /linear-gradient\(120deg,#71351f,#a64f2b 62%,#c87545\)/);
 assert.match(admin, /admin-sirevya-official-finish\.css\?v=20261210-zapote3/);
 assert.match(index, /sirevya-official-finish\.css\?v=20261211-category-photo-cover1/);
+assert.match(index, /storefront-homepage\.css\?v=20261211-mobile-hero-spacing1/,
+  'The mobile hero spacing refinement must use a fresh stylesheet cache key.');
+assert.match(index, /sirevya-mobile-home-spacing-20261211/);
+assert.match(index, /height:78px!important;[\s\S]*?min-height:78px!important;/,
+  'The mobile logo header is slightly shorter while keeping the centered wordmark and header controls.');
+assert.match(index, /padding-top:6px!important;[\s\S]*?padding-bottom:6px!important;/,
+  'The moving benefits ticker sits slightly higher without changing its animation.');
+assert.match(homepageRendererCss, /#storefrontHomepage\s*\{\s*margin-top:6px!important;/,
+  'The hero starts closer to the ticker with a smaller white gap.');
+assert.match(homepageRendererCss, /min-height:clamp\(520px,148vw,672px\)!important;/,
+  'The mobile hero gains a small amount of vertical prominence.');
