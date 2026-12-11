@@ -244,9 +244,9 @@ assert.equal(entranceLoadHandlers.size, 1);
 finishProductImageLoad();
 assert.equal(entranceAnimations.length, 1, 'La imagen del segundo producto se anima al cargar.');
 assert.equal(entranceAnimations[0].options.duration, 2200);
-assert.equal(entranceAnimations[0].options.easing, 'cubic-bezier(.22,.61,.36,1)');
-assert.equal(entranceAnimations[0].frames[0].opacity, .97);
-assert.equal(entranceAnimations[0].frames[0].transform, 'scale(1.001)');
+assert.equal(entranceAnimations[0].options.easing, 'cubic-bezier(.4,0,.2,1)');
+assert.equal(entranceAnimations[0].frames[0].opacity, .86);
+assert.equal(entranceAnimations[0].frames[0].transform, 'scale(1.004)');
 
 prepareProductImage('C', 'product-c.webp');
 assert.equal(cancelledEntranceAnimations, 1, 'El cambio consecutivo cancela la animación anterior sin acumular efectos.');
