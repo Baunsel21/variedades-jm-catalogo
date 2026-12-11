@@ -889,7 +889,32 @@
     const tickerGroup = create('section', 'editor-card');
     tickerGroup.append(create('h2', '', 'Franja animada de Inicio'), create('p', 'group-help', 'Escribe un mensaje por línea. Puedes agregar, quitar o cambiar el orden de los mensajes desde aquí. La animación continua y la duplicación automática se conservan; la franja solo aparece en Inicio.'));
     tickerGroup.append(makeCheck('Mostrar la franja animada', state.data.ticker.enabled === true, { collection: 'ticker', index: 0, field: 'enabled' }));
-    tickerGroup.append(makeField('Mensajes (uno por línea, máximo 10)', state.data.ticker.messages.join('\n'), { collection: 'ticker', index: 0, field: 'messages', type: 'textarea', maxLength: 1200, full: true, help: 'Cada mensaje admite hasta 120 caracteres. El orden de las líneas es el orden de aparición.' }));
+    const tickerMessageList = create('div', 'ticker-message-list');
+    const tickerMessages = Array.isArray(state.data.ticker.messages) ? state.data.ticker.messages : [];
+    tickerMessages.forEach((message, index) => {
+      const row = create('div', 'ticker-message-row');
+      row.style.display = 'grid';
+      row.style.gridTemplateColumns = 'minmax(0, 1fr) auto';
+      row.style.alignItems = 'end';
+      row.style.gap = '10px';
+      row.style.marginBottom = '10px';
+      row.append(makeField(`Mensaje ${index + 1}`, message, { collection: 'ticker', index, field: 'message', maxLength: 120, full: true }));
+      const actions = create('div', 'row-actions');
+      for (const [label, action, title] of [['↑', 'move-ticker-up', 'Subir mensaje'], ['↓', 'move-ticker-down', 'Bajar mensaje'], ['Quitar', 'remove-ticker-message', 'Eliminar mensaje']]) {
+        const button = makeButton(label, action, action === 'remove-ticker-message' ? 'danger' : '', title);
+        button.dataset.index = String(index);
+        button.disabled = (action === 'move-ticker-up' && index === 0)
+          || (action === 'move-ticker-down' && index === tickerMessages.length - 1)
+          || (action === 'remove-ticker-message' && state.data.ticker.enabled === true && tickerMessages.length <= 1);
+        actions.append(button);
+      }
+      row.append(actions);
+      tickerMessageList.append(row);
+    });
+    tickerGroup.append(tickerMessageList);
+    const addTickerMessage = makeButton('＋ Agregar mensaje', 'add-ticker-message', 'inline-button');
+    addTickerMessage.disabled = tickerMessages.length >= 10;
+    tickerGroup.append(addTickerMessage);
     content.append(tickerGroup);
 
     const labelsGroup = create('section', 'editor-card');
@@ -1601,7 +1626,7 @@
     else if (collection === 'ticker') {
       state.data.ticker ||= { enabled: true, messages: [] };
       if (input.dataset.field === 'enabled') state.data.ticker.enabled = value === true;
-      else if (input.dataset.field === 'messages') state.data.ticker.messages = String(value).split(/\r?\n/).map(message => message.trim()).filter(Boolean);
+      else if (input.dataset.field === 'message' && Number.isInteger(index) && index >= 0 && index < state.data.ticker.messages.length) state.data.ticker.messages[index] = String(value);
     } else if (collection === 'labels') {
       state.data.labels ||= { ...LABEL_DEFAULTS };
       state.data.labels[input.dataset.field] = value;
@@ -1644,6 +1669,33 @@
     const action = button.dataset.action;
     const collection = button.dataset.collection;
     const index = Number(button.dataset.index);
+    if (action === 'add-ticker-message') {
+      state.data.ticker ||= { enabled: true, messages: [] };
+      if (state.data.ticker.messages.length >= 10) return setStatus('La franja admite hasta 10 mensajes.', 'error');
+      state.data.ticker.messages.push('Nuevo mensaje');
+      markDirty();
+      renderEditors();
+      return;
+    }
+    if (action === 'move-ticker-up' || action === 'move-ticker-down') {
+      const messages = state.data?.ticker?.messages;
+      if (!Array.isArray(messages) || !Number.isInteger(index)) return;
+      const next = index + (action === 'move-ticker-up' ? -1 : 1);
+      if (next < 0 || next >= messages.length) return;
+      [messages[index], messages[next]] = [messages[next], messages[index]];
+      markDirty();
+      renderEditors();
+      return;
+    }
+    if (action === 'remove-ticker-message') {
+      const ticker = state.data?.ticker;
+      if (!ticker || !Array.isArray(ticker.messages) || !Number.isInteger(index)) return;
+      if (ticker.enabled === true && ticker.messages.length <= 1) return setStatus('Para eliminar el último mensaje, desactiva primero la franja animada.', 'error');
+      ticker.messages.splice(index, 1);
+      markDirty();
+      renderEditors();
+      return;
+    }
     if (action === 'add-banner') return newBanner();
     if (action === 'add-category') return newCategory();
     if (action === 'add-category-selected') {
