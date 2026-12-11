@@ -505,19 +505,6 @@ export async function clearCatalogAfterBackup(event) {
       if (clear) clear.disabled = true;
       throw new Error('Las referencias de fotografías cambiaron desde el respaldo. Descarga un ZIP nuevo antes de vaciarlo.');
     }
-    setStatus('Revalidando las fotografías originales antes del vaciado…');
-    await mapLimit(lastVerifiedBackup.imageManifest, 3, async item => {
-      const image = await fetchArchiveImage(state, item.key);
-      if (image.bytes.byteLength !== item.size || await sha256Hex(image.bytes) !== item.sha256) {
-        lastVerifiedBackup = null;
-        const clear = $('catalogArchiveClearBtn');
-        if (clear) clear.disabled = true;
-        throw new Error('La fotografía cambió desde el respaldo: ' + item.key + '. Descarga un ZIP nuevo antes de vaciar.');
-      }
-      return true;
-    });
-    assertCurrent(state);
-
     const first = window.confirm(
       'ATENCIÓN: vas a vaciar los ' + count + ' productos del catálogo.\n\n' +
       'Se eliminarán los productos, galerías, variantes y reglas de combos. Se conservarán pedidos web, ventas, clientes, historial financiero, pagos, Wompi, envíos y configuraciones. Las fotos antiguas se limpiarán de R2 después de confirmar el vaciado.\n\n' +
@@ -532,6 +519,21 @@ export async function clearCatalogAfterBackup(event) {
       setStatus('Vaciado cancelado: la frase de confirmación no coincide. No se eliminó ningún producto.');
       return false;
     }
+
+    setStatus('Revalidando las fotografías originales antes del vaciado…');
+    await mapLimit(lastVerifiedBackup.imageManifest, 3, async item => {
+      const image = await fetchArchiveImage(state, item.key);
+      if (image.bytes.byteLength !== item.size ||
+          image.contentType.toLowerCase() !== item.contentType ||
+          await sha256Hex(image.bytes) !== item.sha256) {
+        lastVerifiedBackup = null;
+        const clear = $('catalogArchiveClearBtn');
+        if (clear) clear.disabled = true;
+        throw new Error('La fotografía cambió desde el respaldo: ' + item.key + '. Descarga un ZIP nuevo antes de vaciar.');
+      }
+      return true;
+    });
+    assertCurrent(state);
 
     setStatus('Validando reservas activas y vaciando el catálogo de forma transaccional…');
     const result = await state.client.rpc('admin_catalog_clear_v2', { p_expected_count: count, p_expected_catalog: lastVerifiedBackup.catalogSnapshot });
