@@ -66,7 +66,7 @@ assert.match(index, /function confirmCheckout\(/,
 assert.match(index, /function openProductDetail\(/,
   'Existing product detail implementation must remain present');
 
-assert.match(index, /sirevya-category-view-router\.js\?v=20261211-selected-collections3/, 'Official storefront must load the corrected category view router');
+assert.match(index, /sirevya-category-view-router\.js\?v=20261211-category-header-actions1/, 'Official storefront must load the category action router');
 assert.match(index, /<section class="categoryPanel" id="catalogo" tabindex="-1" hidden>/,
   'The legacy category panel must start hidden in HTML to prevent a flash beneath the editorial homepage.');
 assert.match(viewRouter, /function navigateCategory\(category\)/, 'Category cards must navigate to an independent category view');
@@ -283,14 +283,20 @@ assert.match(storefrontCss, /env\(safe-area-inset-bottom, 0px\)/,
 
 
 
-assert.match(viewRouter, /function ensureCategoryRouteHeader\(\)/,
-  'A category view must have its own small heading and explicit return control');
-assert.match(viewRouter, /function renderCategoryRouteHeader\(route\)/,
-  'The category heading must track the current URL-backed view');
+assert.match(viewRouter, /function runRequestedCategoryAction\(route\)/,
+  'Category landing actions open the existing live storefront controls');
+assert.match(viewRouter, /window\.toggleFilterPanel\?\.\(true\)/,
+  'A filter action from a refreshed SEO category landing opens the existing filter panel');
+assert.match(viewRouter, /window\.openMobileMenu\?\.\(\)/,
+  'The category landing menu action opens the existing category drawer');
+assert.match(viewRouter, /window\.toggleCart\?\.\(\)/,
+  'The category landing cart action opens the existing cart');
+assert.match(catalogFilterCss, /body\.sirevya-category-view #sirevyaCategoryRouteHeader,[\s\S]*?body\.sirevya-category-view #catalogSearchRow \{\s*display: none !important;/,
+  'The independent category view suppresses the redundant title banner');
+assert.match(catalogFilterCss, /body\.sirevya-category-view #catalogSearchRow\.mobileSearchOpen \{ display: block !important; \}/,
+  'The header search remains available when explicitly requested from the category view');
 assert.doesNotMatch(viewRouter, /originalSelectCategory\(category\)/,
   'The legacy automatic scroll-to-products handler must not run during category navigation');
-assert.match(catalogFilterCss, /body\.sirevya-category-view #sirevyaCategoryRouteHeader/,
-  'The category heading styles must be scoped to the internal category view');
 assert.match(catalogFilterCss, /catalogFilterToggle\.catalogFilterTrigger > svg/,
   'The oversized filter graphic must be suppressed in the official storefront');
 assert.match(storefrontCss, /html body \.checkoutConfirm \{ min-height:48px!important; \}/,
