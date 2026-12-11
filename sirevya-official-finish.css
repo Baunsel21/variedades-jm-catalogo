@@ -2100,3 +2100,18 @@ html body .detailPurchaseActions .detailAdd:hover {
   font-family: Georgia, "Times New Roman", serif !important;
   font-weight: 600 !important;
 }
+
+
+/* Category cards must fill their image frames on first navigation and after reload. */
+body.sirevya-category-view #grid .card .photo {
+  aspect-ratio:4/5!important;
+  overflow:hidden!important;
+  background:#f6edf0!important;
+}
+body.sirevya-category-view #grid .card .photo img {
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  object-position:center!important;
+}
