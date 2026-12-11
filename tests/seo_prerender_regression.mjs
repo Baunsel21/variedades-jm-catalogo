@@ -278,6 +278,8 @@ assert.equal(await fs.readFile(path.join(output, 'robots.txt'), 'utf8'), await f
 assert.equal(await fs.readFile(path.join(output, 'CNAME'), 'utf8'), await fs.readFile(path.join(root, 'CNAME'), 'utf8'));
 for (const filename of [
   'admin-dashboard-overview.css',
+  'scripts/admin_catalog_backup_archive.mjs',
+  'scripts/admin_catalog_backup_restore.mjs',
   'admin-dashboard-overview.js',
   'admin-sirevya-official-finish.css',
   'sirevya-catalog-filter.css',
