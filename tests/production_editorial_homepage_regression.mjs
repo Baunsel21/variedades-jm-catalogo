@@ -278,7 +278,7 @@ assert.doesNotMatch(index, /class="checkoutBrand"/,
 assert.match(index, /<div class="checkoutTitle">📦 Finalizar pedido<\/div>/,
   'Checkout keeps its title without a competing brand logo.');
 assert.match(index, /function returnToCatalogHome\(event\)[\s\S]*?if\(fromCheckout\|\|fromCart\)\{window\.location\.assign\('\/'\);return false\}/,
-  'The centered logo navigates directly to the homepage from cart and checkout on the first tap.');
+  'The remaining cart wordmark navigates directly to the homepage on the first tap.');
 assert.match(index, /function returnToCatalogHome\(event\)[\s\S]*?closeCheckout\(\)[\s\S]*?hideCart\(false\)/,
   'Returning home closes the cart and checkout overlays in the non-modal flow.');
 assert.match(index, /function animateGalleryImage\(image\)[\s\S]*?opacity='\.94'[\s\S]*?image\.style\.transform='none'[\s\S]*?opacity='1'/,
