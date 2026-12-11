@@ -189,7 +189,7 @@ assert.equal(animatedImage.cancelledAnimations, 1, 'Cambios consecutivos cancela
 assert.equal(animatedImage.animations[1].options.duration, 720, 'La entrada es breve, suave y elegante.');
 assert.equal(animatedImage.animations[1].options.easing, 'cubic-bezier(.22,.61,.36,1)');
 assert.equal(animatedImage.animations[1].options.fill, 'none');
-assert.deepEqual(animatedImage.animations[1].frames, [
+assert.deepEqual(JSON.parse(JSON.stringify(animatedImage.animations[1].frames)), [
   { filter: 'blur(2px)', transform: 'scale(1.025)' },
   { filter: 'blur(0px)', transform: 'scale(1)' },
 ], 'La nueva imagen gana nitidez y se asienta con un zoom mínimo, sin fundido entre fotografías.');
