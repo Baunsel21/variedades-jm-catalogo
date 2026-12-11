@@ -1708,9 +1708,9 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 @media(prefers-reduced-motion:reduce){.footerFeature,.floatingPromoWidget,.floatingPromoAction{animation:none!important;transition:none!important}.footerFeature:hover,.floatingPromoAction:hover{transform:none}}
 </style>
 <link rel="stylesheet" href="/sirevya-official-finish.css?v=20261210-05">
-<link rel="stylesheet" href="/storefront-homepage.css?v=20261210-category-route-view9">
+<link rel="stylesheet" href="/storefront-homepage.css?v=20261210-category-route-view10">
 <link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261210-5">
-<script src="/storefront-homepage.js?v=20261210-homepage-copy6-stable3" defer></script>
+<script src="/storefront-homepage.js?v=20261210-homepage-copy6-stable4" defer></script>
 <script src="/sirevya-category-view-router.js?v=20261210-13" defer></script>
 
 <style id="sirevya-clean-two-column-catalog-cards">
@@ -2900,23 +2900,55 @@ function clearCardImageFallback(image){if(!image)return;image.hidden=false;const
 function setPhotoImage(el,src){
  const img=el?.querySelector('img');
  if(!img||!src)return;
- const previousAnimation=img.__catalogPhotoTransition;
- if(previousAnimation&&typeof previousAnimation.cancel==='function')try{previousAnimation.cancel()}catch{}
+ const nextSrc=String(src);
+ const previous=img.__catalogPhotoTransition;
+ if(previous&&typeof previous.cancel==='function')try{previous.cancel()}catch{}
  img.__catalogPhotoTransition=null;
  clearCardImageFallback(img);
- img.src=src;
+ const currentSrc=img.currentSrc||img.src||'';
+ const sameSource=img.getAttribute?.('src')===nextSrc||currentSrc===nextSrc;
  img.removeAttribute('data-src');
- // Fundido y zoom casi imperceptible; no animar si el visitante reduce el movimiento.
+ if(sameSource)return;
  const reduceMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
- if(!reduceMotion)try{
-  if(typeof img.animate==='function'){
-   const animation=img.animate([{opacity:.84,transform:'scale(.994)'},{opacity:1,transform:'scale(1)'}],{duration:700,easing:'cubic-bezier(.22,.61,.36,1)'});
-   if(animation&&typeof animation.cancel==='function'){
-    img.__catalogPhotoTransition=animation;
-    animation.onfinish=()=>{if(img.__catalogPhotoTransition===animation)img.__catalogPhotoTransition=null};
-   }
+ if(reduceMotion||!currentSrc||typeof document==='undefined'||typeof document.createElement!=='function'||typeof el.appendChild!=='function'){
+  img.src=nextSrc;
+  return;
+ }
+ try{
+  const previousPhoto=document.createElement('img');
+  previousPhoto.className='catalogPhotoTransitionOverlay';
+  previousPhoto.alt='';
+  previousPhoto.setAttribute('aria-hidden','true');
+  previousPhoto.draggable=false;
+  previousPhoto.decoding='async';
+  previousPhoto.loading='eager';
+  previousPhoto.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:inherit;pointer-events:none;z-index:2;border-radius:inherit;opacity:1;';
+  previousPhoto.src=currentSrc;
+  el.appendChild(previousPhoto);
+  img.src=nextSrc;
+  if(typeof previousPhoto.animate!=='function'){
+   previousPhoto.remove();
+   return;
   }
- }catch{}
+  const animation=previousPhoto.animate(
+   [{opacity:1},{opacity:0}],
+   {duration:1450,easing:'cubic-bezier(.22,.61,.36,1)',fill:'forwards'}
+  );
+  const transition={
+   cancel(){
+    try{animation.onfinish=null;animation.cancel()}catch{}
+    previousPhoto.remove();
+   }
+  };
+  img.__catalogPhotoTransition=transition;
+  animation.onfinish=()=>{
+   if(img.__catalogPhotoTransition!==transition)return;
+   img.__catalogPhotoTransition=null;
+   previousPhoto.remove();
+  };
+ }catch{
+  img.src=nextSrc;
+ }
 }
 let selectedCatalogCardImageProductId='';
 function restoreCardMainPhoto(el){

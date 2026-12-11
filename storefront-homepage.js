@@ -498,7 +498,7 @@ function bannerCopyMarkup(banner) {
     if (canCrossfade) {
       previousSlide.style.pointerEvents = 'none';
       slider.__sirevyaOutgoingSlide = previousSlide;
-      const duration = 2600;
+      const duration = 2400;
       const easing = 'cubic-bezier(.4,0,.2,1)';
       const outgoing = previousSlide.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(1)'}],{duration,easing,fill:'both'});
       const incoming = nextSlide.animate([{opacity:0,transform:'scale(1)'},{opacity:1,transform:'scale(1)'}],{duration,easing,fill:'both'});

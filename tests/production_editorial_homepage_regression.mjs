@@ -15,9 +15,9 @@ const carouselMigration = read('supabase/migrations/20261210180000_enable_editor
 
 assert.match(index, /<meta name="sirevya-environment" content="production">/,
   'The official root storefront must explicitly identify itself as Production.');
-assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy6-stable3/,
+assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy6-stable4/,
   'The official storefront must load the Manus editorial homepage renderer.');
-assert.match(index, /storefront-homepage\.css\?v=20261210-category-route-view9/,
+assert.match(index, /storefront-homepage\.css\?v=20261210-category-route-view10/,
   'The official storefront must load the Manus editorial homepage styles.');
 for (const id of ['storefrontHomepage', 'homepageBannerRegion', 'homepageSlider', 'homepageFeaturedCategories', 'homepageCategoryTiles', 'homepageEditorialSections']) {
   assert.match(index, new RegExp('id="' + id + '"'), 'Missing Manus homepage mount point: ' + id);
@@ -161,8 +161,8 @@ assert.ok(styles.includes("#grid .card.catalog-reveal-pending{opacity:.99;transf
   'Product cards enter almost fully visible and nearly stationary.');
 assert.ok(styles.includes("sirevyaCatalogPhotoReveal 2.35s"),
   'The product image reveal takes longer and uses a near-zero zoom.');
-assert.match(renderer, /const duration = 2600/,
-  'Hero banners crossfade slowly rather than replacing the outgoing image instantly.');
+assert.match(renderer, /const duration = 2400/,
+  'Hero banners are a little quicker than the previous slow crossfade, without becoming abrupt.');
 assert.match(styles, /height: clamp\(320px, 27vw, 410px\) !important/,
   'Desktop homepage hero has a restrained landscape height.');
 assert.match(styles, /\.homepage-slider-arrow\s*\{[\s\S]*?border-radius:\s*0\s*!important;[\s\S]*?background:\s*transparent\s*!important;/,
@@ -179,4 +179,12 @@ assert.match(index, /function animateGalleryImage\(image\)[\s\S]*?opacity='\.86'
   'Product gallery images use a deliberate, gentle fade.');
 assert.match(read('admin/_assets/_storefront-homepage-admin.js'), /state\.data\.categories\.length >= 1000/,
   'The Production homepage editor supports many featured categories.');
+assert.match(index, /function setPhotoImage\(el,src\)[\s\S]*?catalogPhotoTransitionOverlay[\s\S]*?duration:1450/,
+  'Category product photo changes use a real, slow crossfade with the previous image layered above the new one.');
+assert.match(index, /previousPhoto\.animate\(\s*\[\{opacity:1\},\{opacity:0\}\]/,
+  'The old product photo fades out instead of instantly replacing the new photo.');
+assert.match(styles, /\.homepage-slider-controls \{\s*top: 56%;/,
+  'The homepage arrows sit a little below the center of the cover.');
+assert.match(styles, /\.homepage-slider-arrow \{[\s\S]*?opacity: \.92;[\s\S]*?text-shadow: 0 2px 11px/,
+  'The homepage arrows are slightly clearer without circular button backgrounds.');
 console.log('PASS: full Manus editorial homepage, legible hero subtitle, tall mobile hero, 1+2 collections, two-column product cards, real Production catalog references, active-section protection, and payment/order isolation.');

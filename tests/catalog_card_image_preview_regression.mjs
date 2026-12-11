@@ -149,38 +149,66 @@ assert.doesNotMatch(touchEndBody, /restoreCardMainPhoto\(/, 'Levantar el dedo no
 
 function exerciseSetPhotoImage(reducedMotion) {
   const animations = [];
+  const overlays = [];
   let cancelledAnimations = 0;
   let clearedFallbacks = 0;
   const image = {
     src: 'main-A.webp',
+    get currentSrc() { return this.src; },
+    getAttribute(name) { assert.equal(name, 'src'); return this.src; },
     removeAttribute(name) { assert.equal(name, 'data-src'); },
-    animate(frames, options) {
-      const animation = { frames, options, cancel() { cancelledAnimations += 1; } };
-      animations.push(animation);
-      return animation;
-    },
+  };
+  const photo = {
+    children: [],
+    querySelector(selector) { assert.equal(selector, 'img'); return image; },
+    appendChild(node) { this.children.push(node); node.parentNode = this; },
   };
   const imageContext = vm.createContext({
     window: { matchMedia(query) { assert.equal(query, '(prefers-reduced-motion: reduce)'); return { matches: reducedMotion }; } },
+    document: {
+      createElement(tag) {
+        assert.equal(tag, 'img');
+        const overlay = {
+          style: {},
+          setAttribute(name, value) { this[name] = value; },
+          remove() {
+            if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(item => item !== this);
+            this.parentNode = null;
+          },
+          animate(frames, options) {
+            const animation = {
+              frames,
+              options,
+              onfinish: null,
+              cancel() { cancelledAnimations += 1; },
+            };
+            animations.push(animation);
+            return animation;
+          },
+        };
+        overlays.push(overlay);
+        return overlay;
+      },
+    },
     clearCardImageFallback(node) { assert.equal(node, image); clearedFallbacks += 1; },
   });
   vm.runInContext(extractFunction('setPhotoImage'), imageContext);
-  imageContext.setPhotoImage({ querySelector(selector) { assert.equal(selector, 'img'); return image; } }, 'second-A.webp');
-  imageContext.setPhotoImage({ querySelector(selector) { assert.equal(selector, 'img'); return image; } }, 'main-A.webp');
-  return { image, animations, cancelledAnimations, clearedFallbacks };
+  imageContext.setPhotoImage(photo, 'second-A.webp');
+  imageContext.setPhotoImage(photo, 'main-A.webp');
+  return { image, photo, animations, overlays, cancelledAnimations, clearedFallbacks };
 }
 
 const animatedImage = exerciseSetPhotoImage(false);
 assert.equal(animatedImage.image.src, 'main-A.webp');
 assert.equal(animatedImage.animations.length, 2);
-assert.equal(animatedImage.cancelledAnimations, 1, 'El cambio rápido de tarjeta cancela el efecto previo y evita acumulación.');
-assert.equal(animatedImage.animations[1].options.duration, 700, 'El cambio usa una transición de lujo dentro del rango solicitado.');
+assert.equal(animatedImage.cancelledAnimations, 1, 'Cambios consecutivos cancelan el fundido anterior sin acumular capas.');
+assert.equal(animatedImage.overlays[0].src, 'main-A.webp', 'La primera transición conserva la fotografía anterior como capa.');
+assert.equal(animatedImage.overlays[1].src, 'second-A.webp', 'La siguiente transición conserva la foto alternativa como capa.');
+assert.equal(animatedImage.animations[1].options.duration, 1450, 'El fundido cruzado es lento y delicado.');
 assert.equal(animatedImage.animations[1].options.easing, 'cubic-bezier(.22,.61,.36,1)');
-assert.equal(animatedImage.animations[1].frames[0].opacity, .84, 'La imagen secundaria entra con un fundido gradual.');
-assert.equal(animatedImage.animations[1].frames[0].transform, 'scale(.994)', 'El zoom de entrada es sutil.');
-assert.equal(animatedImage.animations[1].frames[1].transform, 'scale(1)');
+assert.deepEqual(animatedImage.animations[1].frames, [{ opacity: 1 }, { opacity: 0 }], 'La foto anterior se desvanece sobre la nueva sin zoom.');
+assert.equal(animatedImage.overlays[0].parentNode, null, 'La capa anterior se elimina al cambiar de fotografía.');
 const reducedMotionImage = exerciseSetPhotoImage(true);
 assert.equal(reducedMotionImage.animations.length, 0, 'La preferencia de movimiento reducido omite la animación.');
 assert.equal(reducedMotionImage.image.src, 'main-A.webp', 'Movimiento reducido no impide el cambio de foto.');
-
 console.log('catalog_card_image_preview_regression: PASS');

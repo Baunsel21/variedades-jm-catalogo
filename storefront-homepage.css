@@ -1081,3 +1081,27 @@ body.sirevya-category-view #storefrontComboCatalogSection{margin-top:12px}
 #grid .card.catalog-reveal-visible .photo img { animation: sirevyaCatalogPhotoReveal 2.35s cubic-bezier(.4,0,.2,1) both; }
 @keyframes sirevyaCatalogPhotoReveal { from { opacity: .88; transform: scale(1.004); } to { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { #grid .card.catalog-reveal-pending, #grid .card.catalog-reveal-visible { opacity:1; transform:none; transition:none; } #grid .card.catalog-reveal-visible .photo img { animation:none; } }
+
+
+/* Flechas de portada: visibles, ligeras y un poco por debajo del centro. */
+.homepage-slider-controls {
+  top: 56%;
+  bottom: auto;
+}
+.homepage-slider-arrow {
+  width: 40px;
+  height: 50px;
+  color: rgba(255,255,255,.98);
+  font-size: 40px;
+  font-weight: 400;
+  opacity: .92;
+  text-shadow: 0 2px 11px rgba(30,10,20,.58), 0 0 2px rgba(30,10,20,.6);
+}
+.homepage-slider-arrow:hover {
+  opacity: 1;
+  background: transparent !important;
+}
+@media (max-width: 760px) {
+  .homepage-slider-controls { top: 56%; }
+  .homepage-slider-arrow { width: 38px; height: 48px; font-size: 38px; opacity: .94; }
+}
