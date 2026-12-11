@@ -71,7 +71,12 @@ BEGIN
 
   SELECT coalesce(jsonb_agg(to_jsonb(c) ORDER BY c.sort_order, c.id), '[]'::jsonb)
     INTO v_categories
-    FROM public.categories c;
+    FROM public.categories c
+   WHERE EXISTS (
+     SELECT 1 FROM public.products p
+      WHERE p.user_id = v_user_id
+        AND lower(btrim(p.category)) = lower(btrim(c.name))
+   );
 
   SELECT coalesce(jsonb_agg(to_jsonb(cp) ORDER BY cp.product_id, cp.variant_key, cp.id), '[]'::jsonb)
     INTO v_cost_profiles
@@ -86,9 +91,14 @@ BEGIN
      AND h.product_id IS NOT NULL
      AND EXISTS (SELECT 1 FROM public.products p WHERE p.id = h.product_id AND p.user_id = v_user_id);
 
+  -- Only product-pair rules belonging entirely to this administrator's catalog
+  -- are part of this archive. Shared category-pair rules are never exported/deleted.
   SELECT coalesce(jsonb_agg(to_jsonb(c) ORDER BY c.priority, c.created_at, c.id), '[]'::jsonb)
     INTO v_combos
-    FROM public.storefront_product_combos c;
+    FROM public.storefront_product_combos c
+   WHERE c.rule_type = 'product_pair'
+     AND EXISTS (SELECT 1 FROM public.products p WHERE p.id = c.product_a_id AND p.user_id = v_user_id)
+     AND EXISTS (SELECT 1 FROM public.products p WHERE p.id = c.product_b_id AND p.user_id = v_user_id);
 
   SELECT coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'product_id', s.product_id) ORDER BY s.id), '[]'::jsonb)
     INTO v_sales_links
@@ -172,9 +182,8 @@ BEGIN
      AND cp.product_id = ANY(v_product_ids);
   GET DIAGNOSTICS v_deleted_profiles = ROW_COUNT;
 
-  -- Remove all current product-combination rules (including category-only rules).
-  DELETE FROM public.storefront_product_combos;
-
+  -- Product-specific combo rows are removed only by their existing product FK
+  -- ON DELETE CASCADE. Shared category-pair rules remain untouched.
   -- Sales and reservation rows are preserved by ON DELETE SET NULL.
   -- Product-cost history is preserved by ON DELETE SET NULL.
   -- Product images are removed by their existing CASCADE constraint.
@@ -283,9 +292,16 @@ BEGIN
   END IF;
 
   LOCK TABLE public.products IN SHARE ROW EXCLUSIVE MODE;
-  IF EXISTS (SELECT 1 FROM public.products p WHERE p.user_id = v_user_id)
-     OR EXISTS (SELECT 1 FROM public.storefront_product_combos) THEN
+  IF EXISTS (SELECT 1 FROM public.products p WHERE p.user_id = v_user_id) THEN
     RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'ADMIN_CATALOG_RESTORE_REQUIRES_EMPTY_CATALOG';
+  END IF;
+  -- Category-pair rules are shared configuration and intentionally survive a clear.
+  -- Reject only ID collisions with product-pair rules included in this backup.
+  IF EXISTS (
+    SELECT 1 FROM public.storefront_product_combos existing
+    JOIN jsonb_to_recordset(v_combos_json) AS archived(id uuid) ON archived.id = existing.id
+  ) THEN
+    RAISE EXCEPTION USING ERRCODE = '23505', MESSAGE = 'ADMIN_CATALOG_RESTORE_COMBO_ID_CONFLICT';
   END IF;
 
   -- Restore category labels/order without deleting categories created after the backup.
