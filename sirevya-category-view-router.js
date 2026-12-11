@@ -13,8 +13,9 @@
     const pathCategory = /^\/categorias\/[^/]+\/?$/.test(window.location.pathname)
       && state?.sirevyaView === 'category';
     const category = String(pathCategory ? state.category || '' : params.get('categoria') || '').trim();
-    const catalog = !pathCategory && params.get('catalogo') === '1';
-    return { category, catalog, pathCategory, active: !!category || catalog };
+    const collection = !pathCategory ? String(params.get('coleccion') || '').trim() : '';
+    const catalog = !pathCategory && (params.get('catalogo') === '1' || !!collection);
+    return { category, catalog, collection, pathCategory, active: !!category || catalog };
   }
 
   function ensureCategoryRouteHeader() {
@@ -65,8 +66,10 @@
 
     const eyebrow = document.getElementById('sirevyaCategoryRouteEyebrow');
     const title = document.getElementById('sirevyaCategoryRouteTitle');
-    if (eyebrow) eyebrow.textContent = route.category ? 'COLECCIÓN' : 'CATÁLOGO';
-    if (title) title.textContent = route.category || 'Todos los productos';
+    if (eyebrow) eyebrow.textContent = route.category || route.collection ? 'COLECCIÓN' : 'CATÁLOGO';
+    const collectionFallbacks = { best_sellers: 'Nuestra selección', promotions: 'Promociones', discounts: 'Descuentos', special_offers: 'Ofertas especiales' };
+    if (title) title.textContent = route.category
+      || (route.collection ? String(window.__SIREVYA_HOMEPAGE_SECTION_VIEW_TITLE || collectionFallbacks[route.collection] || 'Nuestra selección') : 'Todos los productos');
   }
 
   function setRoute(route) {
@@ -105,6 +108,7 @@
     url.searchParams.delete('categoria');
     url.searchParams.delete('catalogo');
     url.searchParams.delete('producto');
+    url.searchParams.delete('coleccion');
     if (category) url.searchParams.set('categoria', category);
     else if (catalog) url.searchParams.set('catalogo', '1');
     url.hash = '';
@@ -134,8 +138,16 @@
     url.searchParams.delete('categoria');
     url.searchParams.delete('catalogo');
     url.searchParams.delete('producto');
+    url.searchParams.delete('coleccion');
     url.hash = '';
     return url.pathname + (url.search ? url.search : '');
+  }
+
+  function clearEditorialCollectionState() {
+    const hadFilter = Array.isArray(window.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER);
+    delete window.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER;
+    delete window.__SIREVYA_HOMEPAGE_SECTION_VIEW_TITLE;
+    return hadFilter;
   }
 
   function navigateCategory(category) {
@@ -153,7 +165,8 @@
       if (current !== next) {
         history.pushState({ sirevyaView: 'category', category: clean }, '', next);
       }
-      setRoute({ active: true, category: clean, catalog: false });
+      clearEditorialCollectionState();
+      setRoute({ active: true, category: clean, catalog: false, collection: '' });
       applyOriginalSelectCategory(clean, true);
       scrollToViewTop();
       return true;
@@ -164,13 +177,15 @@
     if (window.location.pathname + window.location.search !== next) {
       history.pushState({ sirevyaView: 'category', category: clean }, '', next);
     }
-    setRoute({ active: true, category: clean, catalog: false });
+    clearEditorialCollectionState();
+    setRoute({ active: true, category: clean, catalog: false, collection: '' });
     applyOriginalSelectCategory(clean);
     scrollToViewTop();
     return true;
   }
 
   function navigateCatalog() {
+    clearEditorialCollectionState();
     const isolatedPreview = window.__SIREVYA_SYNTHETIC_QA === true
       || window.__SIREVYA_EDITORIAL_DESIGN === true;
     const next = makeUrl('', true, !isolatedPreview);
@@ -182,7 +197,32 @@
     scrollToViewTop();
   }
 
+  function navigateCollection(key, productIds, title) {
+    const cleanKey = String(key || '').trim();
+    const allowedKeys = new Set(['best_sellers', 'promotions', 'discounts', 'special_offers']);
+    const ids = Array.isArray(productIds)
+      ? [...new Set(productIds.map(id => String(id || '').trim()).filter(Boolean))].slice(0, 100)
+      : [];
+    if (!allowedKeys.has(cleanKey) || !ids.length) return false;
+
+    const isolatedPreview = window.__SIREVYA_SYNTHETIC_QA === true
+      || window.__SIREVYA_EDITORIAL_DESIGN === true;
+    const url = new URL(makeUrl('', true, !isolatedPreview), window.location.href);
+    url.searchParams.set('coleccion', cleanKey);
+    const next = url.pathname + (url.search ? url.search : '');
+    window.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER = ids;
+    window.__SIREVYA_HOMEPAGE_SECTION_VIEW_TITLE = String(title || '').trim();
+    if (window.location.pathname + window.location.search !== next) {
+      history.pushState({ sirevyaView: 'collection', collection: cleanKey }, '', next);
+    }
+    setRoute({ active: true, category: '', catalog: true, collection: cleanKey, pathCategory: false });
+    applyOriginalSelectCategory('', true);
+    scrollToViewTop();
+    return true;
+  }
+
   function goHome() {
+    clearEditorialCollectionState();
     const isolatedPreview = window.__SIREVYA_SYNTHETIC_QA === true
       || window.__SIREVYA_EDITORIAL_DESIGN === true;
     const next = makeUrl('', false, !isolatedPreview);
@@ -196,12 +236,15 @@
 
   function syncFromLocation() {
     const route = currentRoute();
+    if (route.collection) window.restoreSirevyaEditorialCollection?.();
+    else clearEditorialCollectionState();
     setRoute(route);
     if (typeof originalSelectCategory === 'function') {
       const select = document.getElementById('category');
       const selected = String(select?.value || '').trim();
       if (selected !== route.category) applyOriginalSelectCategory(route.category, route.pathCategory);
       else if (!route.active && selected) applyOriginalSelectCategory('');
+      else if (route.collection) window.render?.();
     }
     scrollToViewTop();
   }
@@ -259,6 +302,8 @@
     // Public entry point for homepage tiles and banners. This avoids the legacy
     // selector's automatic scroll-to-grid behavior and keeps a stable category URL.
     window.navigateSirevyaCategory = navigateCategory;
+    window.navigateSirevyaCollection = navigateCollection;
+    window.refreshSirevyaCategoryRouteHeader = function () { renderCategoryRouteHeader(currentRoute()); };
 
     if (typeof window.showAllCatalog === 'function') {
       window.showAllCatalog = navigateCatalog;
