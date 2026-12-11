@@ -15,7 +15,18 @@ assert.ok(menuStart >= 0 && menuEnd > menuStart, 'mobile drawer markup must exis
 const menu = html.slice(menuStart, menuEnd);
 
 assert.match(menu, /id="mobileMenuCategories"/);
-assert.doesNotMatch(menu, /mobileMenuCart|Mi carrito|>Inicio<|>Catálogo<|>Contáctanos</);
+assert.doesNotMatch(menu, /mobileMenuCart|Mi carrito|>Catálogo</);
+assert.match(menu, /class="mobileMenuQuickLink mobileMenuHomeLink"[^>]*>Inicio<\/a>/,
+  'The side drawer starts with a direct Inicio option.');
+assert.ok(menu.indexOf('mobileMenuHomeLink') < menu.indexOf('<div class="mobileMenuLabel">Categorías</div>'),
+  'Inicio appears before category navigation.');
+assert.match(menu, /id="mobileMenuCategories"[\s\S]*mobileMenuQuickLink mobileMenuContactLink[^>]*>Contáctanos<\/a>/,
+  'Contáctanos appears after the dynamic category list.');
+assert.match(menu, /closeMobileMenu\(\);openContact\(event\)/,
+  'Contáctanos closes the drawer and opens the existing contact modal.');
+assert.match(html, /tel:\+573025469983/);
+assert.match(html, /mailto:sirevya99@gmail\.com/);
+assert.match(html, /https:\/\/wa\.me\/573025469983/);
 
 assert.doesNotMatch(menu, /id="filterPanel"|mobileMenuFilterSection|Explora y filtra|Filtrar por color|Ordenar por/);
 assert.match(html, /mobileMenuCategories/);
