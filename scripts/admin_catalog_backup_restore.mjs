@@ -1,4 +1,4 @@
-import { createCatalogBackupZip, readCatalogBackupZip } from './admin_catalog_backup_archive.mjs';
+import { createCatalogBackupZip, readCatalogBackupZip, sha256Hex } from './admin_catalog_backup_archive.mjs';
 
 const PENDING_CLEANUP_KEY = 'sirevya_catalog_r2_cleanup_pending_v1';
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
@@ -6,6 +6,34 @@ let lastVerifiedBackup = null;
 let busy = false;
 
 const $ = id => document.getElementById(id);
+
+function catalogSnapshotFingerprint(catalog) {
+  if (!catalog || typeof catalog !== 'object' || !catalog.tables) throw new Error('CATALOG_SNAPSHOT_INVALID');
+  const snapshot = JSON.parse(JSON.stringify(catalog));
+  delete snapshot.exported_at;
+  const sortRows = (rows, fields) => {
+    if (!Array.isArray(rows)) return;
+    rows.sort((a, b) => {
+      for (const field of fields) {
+        const av = a?.[field], bv = b?.[field];
+        const result = typeof av === 'number' && typeof bv === 'number'
+          ? av - bv
+          : String(av ?? '').localeCompare(String(bv ?? ''));
+        if (result) return result;
+      }
+      return 0;
+    });
+  };
+  sortRows(snapshot.tables.products, ['id']);
+  sortRows(snapshot.tables.product_images, ['product_id', 'sort_order', 'id']);
+  sortRows(snapshot.tables.categories, ['sort_order', 'id']);
+  sortRows(snapshot.tables.product_cost_profiles, ['product_id', 'variant_key', 'id']);
+  sortRows(snapshot.tables.product_cost_history_links, ['id']);
+  sortRows(snapshot.tables.storefront_product_combos, ['priority', 'created_at', 'id']);
+  sortRows(snapshot.tables.sales_product_links, ['id']);
+  sortRows(snapshot.tables.inventory_reservation_links, ['id']);
+  return JSON.stringify(snapshot);
+}
 
 function setStatus(message, kind) {
   const node = $('catalogArchiveStatus');
@@ -204,6 +232,14 @@ export async function downloadCatalogArchive(event) {
       projectRef: state.context.projectRef,
       productCount: catalog.tables.products.length,
       productIds: catalog.tables.products.map(row => String(row.id)),
+      catalogSnapshot: catalog,
+      catalogFingerprint: catalogSnapshotFingerprint(catalog),
+      imageKeys: keys,
+      imageManifest: verified.manifest.images.map(item => ({
+        key: String(item.key),
+        size: Number(item.size),
+        sha256: String(item.sha256)
+      })),
       filename
     };
     const clear = $('catalogArchiveClearBtn');
@@ -444,16 +480,40 @@ export async function clearCatalogAfterBackup(event) {
         lastVerifiedBackup.projectRef !== state.context.projectRef) {
       throw new Error('Primero descarga y verifica un respaldo ZIP completo en esta sesión.');
     }
-    const current = await state.client.from('products').select('id', { count: 'exact', head: true });
+    const snapshotResponse = await state.client.rpc('admin_catalog_export_v1');
     assertCurrent(state);
-    if (current.error) throw current.error;
-    const count = Number(current.count || 0);
+    if (snapshotResponse.error) throw snapshotResponse.error;
+    const currentCatalog = Array.isArray(snapshotResponse.data) ? snapshotResponse.data[0] : snapshotResponse.data;
+    if (!currentCatalog || String(currentCatalog.owner_id || '') !== String(state.context.userId) ||
+        catalogSnapshotFingerprint(currentCatalog) !== lastVerifiedBackup.catalogFingerprint) {
+      lastVerifiedBackup = null;
+      const clear = $('catalogArchiveClearBtn');
+      if (clear) clear.disabled = true;
+      throw new Error('El catálogo cambió desde el respaldo (productos, precios, stock, galerías, categorías o relaciones). Descarga un ZIP nuevo antes de vaciarlo.');
+    }
+    const count = Array.isArray(currentCatalog.tables?.products) ? currentCatalog.tables.products.length : -1;
     if (count !== lastVerifiedBackup.productCount) {
       lastVerifiedBackup = null;
       const clear = $('catalogArchiveClearBtn');
       if (clear) clear.disabled = true;
-      throw new Error('El catálogo cambió desde el respaldo. Descarga un ZIP nuevo antes de vaciarlo.');
+      throw new Error('La cantidad de productos cambió desde el respaldo. Descarga un ZIP nuevo antes de vaciarlo.');
     }
+    const currentImageKeys = collectCatalogImageKeys(currentCatalog, state.context.workerUrl);
+    if (JSON.stringify(currentImageKeys) !== JSON.stringify(lastVerifiedBackup.imageKeys)) {
+      lastVerifiedBackup = null;
+      const clear = $('catalogArchiveClearBtn');
+      if (clear) clear.disabled = true;
+      throw new Error('Las referencias de fotografías cambiaron desde el respaldo. Descarga un ZIP nuevo antes de vaciarlo.');
+    }
+    setStatus('Revalidando las fotografías originales antes del vaciado…');
+    await mapLimit(lastVerifiedBackup.imageManifest, 3, async item => {
+      const image = await fetchArchiveImage(state, item.key);
+      if (image.bytes.byteLength !== item.size || await sha256Hex(image.bytes) !== item.sha256) {
+        throw new Error('La fotografía cambió desde el respaldo: ' + item.key + '. Descarga un ZIP nuevo antes de vaciar.');
+      }
+      return true;
+    });
+    assertCurrent(state);
 
     const first = window.confirm(
       'ATENCIÓN: vas a vaciar los ' + count + ' productos del catálogo.\n\n' +
@@ -471,7 +531,7 @@ export async function clearCatalogAfterBackup(event) {
     }
 
     setStatus('Validando reservas activas y vaciando el catálogo de forma transaccional…');
-    const result = await state.client.rpc('admin_catalog_clear_v1', { p_expected_count: count });
+    const result = await state.client.rpc('admin_catalog_clear_v2', { p_expected_count: count, p_expected_catalog: lastVerifiedBackup.catalogSnapshot });
     assertCurrent(state);
     if (result.error) throw result.error;
     if (result.data?.success !== true || Number(result.data?.deleted_products) !== count) {
