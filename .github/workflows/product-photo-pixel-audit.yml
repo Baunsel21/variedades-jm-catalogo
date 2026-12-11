@@ -1,0 +1,35 @@
+name: Sirevya product photo pixel audit
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/product_photo_audit.py'
+      - 'scripts/product_photo_audit_manifest.json'
+      - '.github/workflows/product-photo-pixel-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout production storefront source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install image-analysis dependencies
+        run: python -m pip install --disable-pip-version-check Pillow numpy requests
+      - name: Download and inspect all production product photos
+        env:
+          IMAGE_WORKER_URL: https://sirevya-images.variedadesjm99.workers.dev
+        run: python scripts/product_photo_audit.py
+      - name: Upload contact sheets, image report and safe crop previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: sirevya-product-photo-audit
+          path: photo-audit-output/
+          if-no-files-found: error
+          retention-days: 7
