@@ -509,6 +509,9 @@ export async function clearCatalogAfterBackup(event) {
     await mapLimit(lastVerifiedBackup.imageManifest, 3, async item => {
       const image = await fetchArchiveImage(state, item.key);
       if (image.bytes.byteLength !== item.size || await sha256Hex(image.bytes) !== item.sha256) {
+        lastVerifiedBackup = null;
+        const clear = $('catalogArchiveClearBtn');
+        if (clear) clear.disabled = true;
         throw new Error('La fotografía cambió desde el respaldo: ' + item.key + '. Descarga un ZIP nuevo antes de vaciar.');
       }
       return true;
