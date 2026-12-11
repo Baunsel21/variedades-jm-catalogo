@@ -134,7 +134,7 @@ try{
  const otherHeading={textContent:''},otherCopy={textContent:''};
  const detailRules=[{querySelector:s=>s==='b'?caliHeading:caliCopy},{querySelector:s=>s==='b'?otherHeading:otherCopy}];
  const copyContext=vm.createContext({storefrontShippingSettings:{national_shipping_cost:17500,free_shipping_threshold:null,free_shipping_in_cali:true,destination_rules:[]},storefrontShippingSettingsLoaded:false,storefrontShippingSettingsLoadError:false,
- storefrontShippingPolicyText:()=> 'Envío gratis en Cali; tarifa nacional vigente.',money:value=>`COP ${value}`,$:()=>paymentNote,
+ storefrontShippingPolicyText:()=> 'Envío gratis en Cali; tarifa nacional vigente.',resolveStorefrontShippingRule:shippingContext.resolveStorefrontShippingRule,money:value=>`COP ${value}`,$:()=>paymentNote,
  document:{querySelector:s=>({'.jmTickerTrack [data-shipping-policy]':ticker,'.benefits .benefit:nth-child(1) small':caliBenefit,'.benefits .benefit:nth-child(2) small':benefit,'.cartShippingFoot span:first-child':foot,'.cartShippingTrack':null}[s]??null),
  querySelectorAll:s=>s==='.detailShippingBenefits .detailShippingRule'?detailRules:[]}});
  vm.runInContext(copyMatch[0],copyContext);
