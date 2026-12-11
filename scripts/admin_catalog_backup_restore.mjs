@@ -175,9 +175,8 @@ export async function downloadCatalogArchive(event) {
     }
 
     const keys = collectCatalogImageKeys(catalog, state.context.workerUrl);
-    if (!keys.length && catalog.tables.products.length) {
-      throw new Error('Hay productos, pero no se encontraron las fotografías necesarias para un respaldo completo.');
-    }
+    // A product without photos is valid; the archive still contains every product row.
+    // Every referenced photo is independently checked against the manifest below.
     setStatus('Descargando y verificando ' + keys.length + ' fotografías originales…');
     const images = await mapLimit(keys, 3, async (key, index) => {
       const image = await fetchArchiveImage(state, key);
@@ -323,12 +322,8 @@ export async function restoreCatalogArchive(event) {
     if (Number(productsCheck.count || 0) !== 0) {
       throw new Error('El catálogo no está vacío. Vacía primero el catálogo actual con su respaldo verificado; la restauración no sobrescribe productos.');
     }
-    const combosCheck = await state.client.from('storefront_product_combos').select('id', { count: 'exact', head: true });
-    assertCurrent(state);
-    if (combosCheck.error) throw combosCheck.error;
-    if (Number(combosCheck.count || 0) !== 0) {
-      throw new Error('Todavía existen reglas de combos. No se modificó nada; revisa el catálogo antes de restaurar.');
-    }
+    // Shared category-pair combo rules intentionally survive catalog clearing.
+    // The restore RPC rejects only ID collisions for archived product-pair rules.
 
     const confirmed = window.confirm(
       'Vas a restaurar ' + products.length + ' productos y ' + restored.images.length +
