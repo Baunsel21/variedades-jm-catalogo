@@ -545,7 +545,7 @@ assert.match(adminCss, /--primary: #a64f2b/);
 assert.match(adminCss, /linear-gradient\(120deg,#71351f,#a64f2b 62%,#c87545\)/);
 assert.match(admin, /admin-sirevya-official-finish\.css\?v=20261210-zapote3/);
 assert.match(index, /sirevya-official-finish\.css\?v=20261211-photo-framing-stable1/);
-assert.match(index, /storefront-homepage\.css\?v=20261211-mobile-hero-spacing1/,
+assert.match(index, /storefront-homepage\.css\?v=20261211-collections-directory1/,
   'The mobile hero spacing refinement must use a fresh stylesheet cache key.');
 assert.match(index, /sirevya-mobile-home-spacing-20261211/);
 assert.match(index, /height:78px!important;[\s\S]*?min-height:78px!important;/,
