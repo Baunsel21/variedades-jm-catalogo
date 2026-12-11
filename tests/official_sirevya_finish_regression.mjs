@@ -27,7 +27,7 @@ assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'")
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
 assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261211-photo-framing-stable1"/,
   'Official storefront must request the consistent product-photo framing stylesheet.');
-assert.match(storefrontCss, /#grid \.card \.photo img \{ width:100%!important; height:100%!important; object-fit:cover!important; object-position:50% 28%!important;/,
+assert.match(storefrontCss, /#grid \.card \.photo img \{ display:block!important; width:100%!important; height:100%!important; object-fit:cover!important; object-position:50% 28%!important;/,
   'Live category cards use the same stable full-frame crop.');
 assert.match(storefrontCss, /#grid \.card\.is-visible \.photo img \{ animation:none!important; \}/,
   'Reloading a category must not animate the image into a different apparent framing.');
