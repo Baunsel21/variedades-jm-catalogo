@@ -56,11 +56,11 @@ assert.match(runtime, /if \(!window\.confirm\(.*Quitar .* de la portada/);
 const remoteLoadStart = runtime.indexOf('async function loadRemoteConfig(');
 const remoteLoadEnd = runtime.indexOf('async function saveRemoteConfig(', remoteLoadStart);
 const remoteLoad = runtime.slice(remoteLoadStart, remoteLoadEnd);
-const adminReadAt = remoteLoad.indexOf("state.client.rpc('admin_get_homepage_config')");
+const adminReadAt = remoteLoad.indexOf("state.client.rpc('admin_get_homepage_config_v2')");
 const authorizedAt = remoteLoad.indexOf('state.serverAuthorized = true');
 const publicCatalogAt = remoteLoad.indexOf('await loadRemoteCatalogOptions(generation, expectedUser)');
 assert.ok(adminReadAt >= 0 && adminReadAt < authorizedAt && authorizedAt < publicCatalogAt,
-  'public catalog RPCs must run only after admin_get_homepage_config authorizes the session');
+  'public catalog RPCs must run only after admin_get_homepage_config_v2 authorizes the session');
 assert.match(runtime, /callPublicCatalogRpc\('get_public_catalog'\)/);
 assert.match(runtime, /callPublicCatalogRpc\('get_public_category_order'\)/);
 assert.match(runtime, /const CATEGORY_OPTIONS_RPC = 'admin_get_homepage_category_options'/);
@@ -350,7 +350,7 @@ assert.match(runtime, /function scheduleConnectedPreview\(\)/);
 assert.match(runtime, /if \(previewSendTimer\) window\.clearTimeout\(previewSendTimer\)/,
   'rapid changes must coalesce into one preview update');
 assert.match(runtime, /previewSendTimer = window\.setTimeout\(\(\) => \{[\s\S]*?sendConnectedPreview\(\);[\s\S]*?\}, PREVIEW_UPDATE_DELAY_MS\)/);
-assert.match(runtime, /verified = await state\.client\.rpc\('admin_get_homepage_config'\)/,
+assert.match(runtime, /verified = await state\.client\.rpc\('admin_get_homepage_config_v2'\)/,
   'post-save readback must remain in place');
 assert.match(runtime, /blob\.type !== 'image\/webp'/,
   'the existing WebP upload guard must remain in place');
