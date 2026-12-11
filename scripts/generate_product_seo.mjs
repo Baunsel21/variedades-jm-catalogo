@@ -16,6 +16,8 @@ const STATIC_FILES = [
   '404.html',
   'CNAME',
   'admin.html',
+  'scripts/admin_catalog_backup_archive.mjs',
+  'scripts/admin_catalog_backup_restore.mjs',
   'admin-homepage.html',
   'admin-dashboard-overview.css',
   'admin-dashboard-overview.js',
