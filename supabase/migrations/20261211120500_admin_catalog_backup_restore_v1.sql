@@ -79,7 +79,7 @@ BEGIN
    WHERE cp.user_id = v_user_id
      AND EXISTS (SELECT 1 FROM public.products p WHERE p.id = cp.product_id AND p.user_id = v_user_id);
 
-  SELECT coalesce(jsonb_agg(jsonb_build_object('id', h.id, 'product_id', h.product_id), '[]'::jsonb)
+  SELECT coalesce(jsonb_agg(jsonb_build_object('id', h.id, 'product_id', h.product_id)), '[]'::jsonb)
     INTO v_cost_history_links
     FROM public.product_cost_history h
    WHERE h.user_id = v_user_id
@@ -177,9 +177,12 @@ BEGIN
      AND cp.product_id = ANY(v_product_ids);
   GET DIAGNOSTICS v_deleted_profiles = ROW_COUNT;
 
+  -- Remove all current product-combination rules (including category-only rules).
+  DELETE FROM public.storefront_product_combos;
+
   -- Sales and reservation rows are preserved by ON DELETE SET NULL.
   -- Product-cost history is preserved by ON DELETE SET NULL.
-  -- Product images and product-linked combos are removed by their existing CASCADE constraints.
+  -- Product images are removed by their existing CASCADE constraint.
   DELETE FROM public.products p
    WHERE p.user_id = v_user_id
      AND p.id = ANY(v_product_ids);
