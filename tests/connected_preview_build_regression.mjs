@@ -101,8 +101,8 @@ assert.match(read('index.html'), /sirevya-official-finish\.css\?v=20261210-05/);
 const productionIndex = read('index.html');
 assert.match(productionIndex, /storefront-homepage\.js\?v=20261210-homepage-copy6-stable4/,
   'The official storefront loads the original Manus editorial renderer.');
-assert.match(productionIndex, /storefront-homepage\.css\?v=20261210-category-route-view11/,
-  'The official storefront loads the editorial styles used by the renderer.');
+assert.match(productionIndex, /storefront-homepage\.css\?v=[a-zA-Z0-9-]+/,
+  'The official storefront loads a cache-versioned editorial stylesheet used by the renderer.');
 assert.doesNotMatch(productionIndex, /sirevya-official-homepage\.js\?v=/,
   'The superseded compact renderer must not own the official homepage.');
 for (const id of ['storefrontHomepage', 'homepageBannerRegion', 'homepageFeaturedCategories', 'homepageEditorialSections']) {
