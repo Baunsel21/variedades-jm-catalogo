@@ -240,7 +240,7 @@ try{
  assert.ok(cityShippingTest.includes('v_order_snapshot')&&cityShippingTest.includes('v_reservation_snapshot')&&cityShippingTest.includes('eliminar la regla cambió el pedido COD histórico')&&cityShippingTest.includes('eliminar la regla cambió la reserva histórica'),'La regresión comprueba que delete conserva el pedido/reserva COD completos');
  assert.ok(cityShippingTest.includes('public.create_contra_delivery_order_with_quote')&&cityShippingTest.includes('TEST-CITY-COD-')&&cityShippingTest.includes("v_retry->>'duplicate'")&&cityShippingTest.includes('v_retry_order_id IS DISTINCT FROM v_order_id')&&cityShippingTest.includes('v_order_count IS DISTINCT FROM 1'),'COD con regla ciudad y reintento idempotente sin pedido/reserva doble');
  assert.ok(cityShippingTest.includes('TEST-ZONE-TIE-')&&cityShippingTest.includes('v_expected_zone_rule_id:=least'),'La prueba cubre el desempate determinista entre zonas');
- assert.ok(catalog.includes("sb.rpc('get_public_storefront_shipping_settings')"),'El catálogo consulta la tarifa actual');
+ assert.ok(catalog.includes("storefrontRpcWithTimeout('get_public_storefront_shipping_settings')"),'El catálogo consulta la tarifa actual mediante el wrapper con timeout');
  assert.ok(admin.includes("sb.rpc('admin_save_storefront_shipping_settings'"),'El admin guarda la tarifa mediante RPC');
  assert.ok(admin.includes("sb.rpc('admin_list_storefront_shipping_rules'")&&admin.includes("sb.rpc('admin_save_storefront_shipping_rule'")&&admin.includes("sb.rpc('admin_delete_storefront_shipping_rule'"),'Panel consulta/guarda/elimina reglas por RPC admin');
  assert.ok(admin.includes('Reglas por ciudad o zona')&&admin.includes('no alteran pedidos ni reservas existentes'),'UI distingue reglas nuevas de pedidos históricos');
