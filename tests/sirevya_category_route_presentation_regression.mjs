@@ -50,8 +50,10 @@ assert.match(css, /body\.sirevya-category-view #grid/);
 assert.match(catalogFilterCss, /body\.sirevya-category-view #sirevyaCategoryRouteHeader,[\s\S]*?body\.sirevya-category-view #catalogSearchRow \{\s*display: none !important;/,
   'The category view removes the redundant title/back banner and keeps the compact catalog controls.');
 const finishCss = read('sirevya-official-finish.css');
-assert.match(finishCss, /body\.sirevya-category-view #grid \.card \.photo img[\s\S]*?object-fit:cover!important/,
-  'Category card images fill their image frames instead of using contain letterboxing.');
+assert.match(finishCss, /#grid \.card \.photo img \{[\s\S]*?object-fit:cover!important;[\s\S]*?object-position:50% 28%!important;/,
+  'Category card images use one fixed, upper-biased full-card crop in both navigation paths.');
+assert.match(finishCss, /#grid \.card\.is-visible \.photo img \{ animation:none!important; \}/,
+  'Category images do not zoom into a different apparent position after reload.');
 assert.match(router, /function runRequestedCategoryAction\(route\)/);
 assert.match(router, /window\.toggleFilterPanel\?\.\(true\)/,
   'The Filter action from a refreshed SEO landing opens the live category filter.');
