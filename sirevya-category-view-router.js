@@ -236,6 +236,27 @@
     scrollToViewTop();
   }
 
+  function runRequestedCategoryAction(route) {
+    if (!route.category || !route.active) return;
+    const params = new URLSearchParams(window.location.search);
+    const action = ['abrirFiltro', 'abrirBusqueda', 'abrirCarrito', 'abrirMenu']
+      .find(key => params.get(key) === '1');
+    if (!action) return;
+
+    params.delete(action);
+    const query = params.toString();
+    const cleanUrl = window.location.pathname + (query ? '?' + query : '') + window.location.hash;
+    history.replaceState(history.state ?? null, '', cleanUrl);
+
+    window.requestAnimationFrame(function () {
+      if (!document.body.classList.contains(ROUTE_CLASS)) return;
+      if (action === 'abrirFiltro') window.toggleFilterPanel?.(true);
+      else if (action === 'abrirBusqueda') window.toggleHeaderSearch?.();
+      else if (action === 'abrirCarrito') window.toggleCart?.();
+      else if (action === 'abrirMenu') window.openMobileMenu?.();
+    });
+  }
+
   function syncFromLocation() {
     const route = currentRoute();
     if (route.collection) window.restoreSirevyaEditorialCollection?.();
@@ -249,6 +270,7 @@
       else if (route.collection) window.render?.();
     }
     scrollToViewTop();
+    runRequestedCategoryAction(route);
   }
 
 
