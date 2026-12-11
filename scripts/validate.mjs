@@ -260,7 +260,7 @@ try{
  assert.ok(!wompiFunction.includes('Math.round(Number(expectedTotalRaw))')&&!wompiFunction.includes('Math.round(Number(expectedDiscountRaw))'),'Wompi no redondea silenciosamente un total fraccionario del cliente');
  assert.ok(!catalog.includes("sb.rpc('release_inventory_reservation'")&&!catalog.includes("sb.rpc('attach_inventory_reservation'"),'El navegador no libera ni reasocia reservas privilegiadas');
 	 const checkoutQuoteGate=catalog.indexOf('const cartQuote=await requestCheckoutQuote(couponCode,checkoutItems)');
-	 const checkoutWompiStart=catalog.indexOf('payWithWompi(payload);return;',checkoutQuoteGate);
+	 const checkoutWompiStart=catalog.indexOf('payWithWompi(snapshot);return;',checkoutQuoteGate);
 	 const checkoutCodStart=catalog.indexOf('await saveContraEntregaOrder(payload);',checkoutQuoteGate);
 	 assert.ok(checkoutQuoteGate>=0&&checkoutWompiStart>checkoutQuoteGate&&checkoutCodStart>checkoutQuoteGate&&catalog.includes('iniciar otro pago no libera las anteriores'),'El checkout coteja quote del servidor antes de crear reservas nuevas y conserva holds previos');
 	 assert.ok(catalog.includes('function currentCheckoutServerQuote()')&&catalog.includes('function setCheckoutServerQuote(')&&catalog.includes('const quote=couponQuote||currentCheckoutServerQuote()')&&catalog.includes('if(couponCode)clearCheckoutServerQuote();else setCheckoutServerQuote(cartQuote,checkoutItems)')&&catalog.includes('clearCheckoutServerQuote();'),'El checkout conserva en memoria el quote server-side sin cupón y lo invalida al cambiar los datos');
