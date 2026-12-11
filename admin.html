@@ -452,12 +452,13 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
             <div style="min-width:220px;flex:1">
               <h3 style="margin:0">🛡️ Respaldo y restauración del catálogo</h3>
               <p class="muted" style="margin:6px 0 0">Descarga un ZIP con productos, precios, existencias, variantes, categorías, galerías y todas las fotos. El archivo queda en tu dispositivo; no se guarda una copia adicional en Supabase.</p>
-              <p id="catalogArchiveCounts" class="muted" style="margin:8px 0 0" role="status" aria-live="polite">Consultando catálogo…</p>
+              <p id="catalogArchiveCounts" class="muted" style="margin:8px 0 0" role="status" aria-live="polite">El recuento y la verificación se realizan al descargar el respaldo.</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <button id="catalogArchiveDownloadBtn" class="primary" type="button" onclick="downloadCatalogArchive(event)">⬇️ Descargar respaldo ZIP</button>
               <button id="catalogArchiveRestoreBtn" class="softbtn" type="button" onclick="openCatalogRestoreFile()">↻ Restaurar desde ZIP</button>
               <button id="catalogArchiveClearBtn" class="dangerbtn" type="button" onclick="clearCatalogAfterBackup(event)" disabled>🗑️ Vaciar catálogo</button>
+              <button id="catalogArchiveCleanupBtn" class="softbtn" type="button" onclick="retryCatalogImageCleanup()" hidden disabled>↻ Reintentar limpieza de fotos</button>
               <input id="catalogArchiveFile" type="file" accept=".zip,application/zip" hidden onchange="restoreCatalogArchive(event)">
             </div>
           </div>
@@ -6702,7 +6703,23 @@ window.addEventListener('change',event=>{if(event.target?.closest?.('#seasonalPr
 window.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('seasonalPromoOverlay')?.hidden)closeSeasonalPromo()});
 
 </script>
+<script>
+window.sirevyaCatalogBackupBridge = {
+  getClient: () => sb,
+  getContext: () => ({
+    userId: adminSessionUserId,
+    authEpoch: adminAuthEpoch,
+    projectRef: new URL(SUPABASE_URL).hostname.split(".")[0],
+    workerUrl: IMAGE_WORKER_URL
+  }),
+  isCurrent: (userId, authEpoch) => adminAuthOperationStillCurrent(userId, authEpoch),
+  objectUrl: key => workerObjectUrl(key),
+  deleteProductImages: (productId, isCurrent) => deleteProductImagesFromR2(productId, isCurrent),
+  reloadCatalog: (userId, authEpoch) => cargarTodo(userId, authEpoch)
+};
+</script>
 <script src="/admin-dashboard-overview.js?v=20261210-zapote3"></script>
 <script type="module" src="./scripts/admin_csv_preview.mjs"></script>
+<script type="module" src="./scripts/admin_catalog_backup_restore.mjs?v=20261211-catalog-backup-v1"></script>
 </body>
 </html>
