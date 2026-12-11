@@ -3957,15 +3957,14 @@ function applyDefaultSirevyaCategoryOrder(categories,allowLegacyDefault=true){
   const clean=[...(categories||[])];
   if(!allowLegacyDefault)return clean;
   const key=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
-  const priority=["corset","camisones","body cadenas"];
-  const positions=priority.map(name=>clean.findIndex(item=>key(item)===name));
-  if(positions.some(index=>index<0))return clean;
-  const orderedPositions=[...positions].sort((a,b)=>a-b);
-  const current=orderedPositions.map(index=>key(clean[index]));
-  if(current.join("|")==="body cadenas|camisones|corset"){
-    const desired=priority.map(name=>clean.find(item=>key(item)===name));
-    orderedPositions.forEach((position,index)=>{clean[position]=desired[index]});
-  }
+  const priority=["corset","cinturilla","camisones","cadena de cuerpo"];
+  const matches=priority.map(name=>clean.find(item=>{
+    const normalized=key(item);
+    return normalized===name||(name==="cadena de cuerpo"&&normalized==="body chains");
+  }));
+  if(matches.some(item=>!item))return clean;
+  const positions=matches.map(item=>clean.findIndex(value=>value===item)).sort((a,b)=>a-b);
+  positions.forEach((position,index)=>{clean[position]=matches[index]});
   return clean;
 }
 async function loadCategoriesFromTable(){
