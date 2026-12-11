@@ -157,6 +157,12 @@
       ? Math.min(rawInterval, 2147483647)
       : 5000;
     const rawLabels = value.labels && typeof value.labels === 'object' && !Array.isArray(value.labels) ? value.labels : {};
+    const rawTicker = value.ticker && typeof value.ticker === 'object' && !Array.isArray(value.ticker) ? value.ticker : {};
+    const tickerMessages = Array.isArray(rawTicker.messages) ? rawTicker.messages : ['✦ Envío gratis a todo Cali', '✦ Envío gratis a otras ciudades desde $130.000', '✦ Pago contra entrega en Cali', '✦ Compra segura', '♛ La mejor calidad, tu estilo, nuestra pasión', '♛ Productos en tendencia'];
+    const ticker = {
+      enabled: rawTicker.enabled !== false,
+      messages: tickerMessages.filter(message => typeof message === 'string').map(message => message.trim()).filter(Boolean).slice(0, 10)
+    };
     const labels = {
       collections_title: String(rawLabels.collections_title || 'Nuestras Colecciones').trim() || 'Nuestras Colecciones',
       view_more_label: String(rawLabels.view_more_label || 'Ver más').trim() || 'Ver más',
@@ -164,6 +170,7 @@
     };
     return {
       slide_interval_ms: slideInterval,
+      ticker,
       labels,
       presentation: value.presentation && typeof value.presentation === 'object' && !Array.isArray(value.presentation) ? value.presentation : {},
       banners: sortRows(value.banners.filter((row) => row && typeof row === 'object' && row.active === true && LINK_TYPES.has(row.link_type))),
@@ -870,8 +877,23 @@ function bannerCopyMarkup(banner) {
     });
   }
 
+  function renderHomepageTicker() {
+    const ticker = document.querySelector('.jmTicker');
+    const track = ticker?.querySelector('.jmTickerTrack');
+    if (!ticker || !track) return;
+    const config = homepageConfig?.ticker || {};
+    const messages = Array.isArray(config.messages) ? config.messages.filter(message => typeof message === 'string' && message.trim()).slice(0, 10) : [];
+    const enabled = config.enabled !== false && messages.length > 0;
+    ticker.hidden = !enabled;
+    ticker.setAttribute('aria-hidden', enabled ? 'false' : 'true');
+    if (!enabled) { track.replaceChildren(); return; }
+    const sequence = messages.map(message => `<span>${html(message.trim())}</span>`).join('');
+    track.innerHTML = `<div class="jmTickerSequence">${sequence}</div><div class="jmTickerSequence" aria-hidden="true">${sequence}</div>`;
+  }
+
   function renderHomepage() {
     if (!homepageConfig) return hideHomepage();
+    renderHomepageTicker();
     renderBannerArea();
     renderFeaturedCategories();
     renderEditorialSections();
