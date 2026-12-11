@@ -25,7 +25,7 @@ assert.match(source, /\.jmTicker:focus-within \.jmTickerTrack\{-webkit-animation
   'La pausa por foco de teclado se conserva para accesibilidad.');
 assert.match(tickerStyles, /@media\(prefers-reduced-motion:reduce\)\{\.jmTicker\{overflow-x:auto!important;scrollbar-width:none\}\.jmTickerTrack\{-webkit-animation:none!important;animation:none!important;transform:none!important;-webkit-transform:none!important\}/,
   'Con movimiento reducido, ambas animaciones se detienen y los mensajes siguen accesibles mediante desplazamiento.');
-assert.match(source, /Tarifas según ciudad/);
+// El texto de envío es dinámico: la prueba comprueba sus destinos data-shipping-policy más abajo.
 assert.match(source, /Compra segura/);
 assert.match(source, /Consulta las condiciones de envío vigentes/);
 assert.match(source, /La mejor calidad, tu estilo, nuestra pasión/);
