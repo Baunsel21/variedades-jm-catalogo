@@ -31,8 +31,8 @@ assert.match(storefrontCss, /#grid \.card \.photo img \{ display:block!important
   'Live category cards use the same stable full-frame crop.');
 assert.match(storefrontCss, /#grid \.card\.is-visible \.photo img \{ animation:none!important; \}/,
   'Reloading a category must not animate the image into a different apparent framing.');
-assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-zapote3"/,
-  'The main administrator must request the restored zapote visual theme.');
+assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261211-orders-filters-disclosure1"/,
+  'The main administrator must request the current visual theme and collapsible order filters.');
 assert.match(homepageAdmin, /storefront-homepage-admin\.css\?v=20261210-homepage-copy5-zapote1/,
   'The homepage administrator must request the restored zapote editor theme.');
 const homepageAdminCss = readFileSync(new URL('../admin/_assets/_storefront-homepage-admin.css', import.meta.url), 'utf8');
@@ -147,7 +147,7 @@ assert.match(storefrontCss, /html body #productDetailModal \.detailPurchaseActio
 assert.match(storefrontCss, /html body #checkoutModal\.checkoutModal[\s\S]*?width: 100vw[\s\S]*?height: 100dvh/,
   'Mobile checkout must fill the viewport edge to edge');
 
-assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-zapote3"/,
+assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261211-orders-filters-disclosure1"/,
   'Official administrator must load the Sirevya theme');
 assert.match(admin, /--primary:#a64f2b/,
   'Admin fallback colors must stay on Sirevya ruby rather than purple');
@@ -543,7 +543,7 @@ assert.match(viewRouter, /window\.navigateSirevyaCategory = navigateCategory/);
 assert.match(viewRouter, /history\.pushState\(\{ sirevyaView: 'category', category: clean \}/);
 assert.match(adminCss, /--primary: #a64f2b/);
 assert.match(adminCss, /linear-gradient\(120deg,#71351f,#a64f2b 62%,#c87545\)/);
-assert.match(admin, /admin-sirevya-official-finish\.css\?v=20261210-zapote3/);
+assert.match(admin, /admin-sirevya-official-finish\.css\?v=20261211-orders-filters-disclosure1/);
 assert.match(index, /sirevya-official-finish\.css\?v=20261211-photo-framing-stable1/);
 assert.match(index, /storefront-homepage\.css\?v=20261211-collections-spacing1/,
   'The mobile hero spacing refinement must use a fresh stylesheet cache key.');
