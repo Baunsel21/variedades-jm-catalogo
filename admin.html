@@ -5067,7 +5067,7 @@ function notifyPublicCatalogChanged(type='catalog',details={}){
  if(!user||String(user.id)!==String(userId))return alert("La sesión no corresponde al usuario que abrió este formulario. Vuelve a entrar.");
  try{
    if(isEditing){
-     const savedProduct=await sb.from("products").update(obj).eq("id",originalProductId).select("id").maybeSingle();if(!isCurrent())return false;if(savedProduct.error)throw savedProduct.error;if(!savedProduct.data?.id)throw new Error("Supabase no confirmó la actualización del producto. No se mostrará como guardado.");
+     const savedProduct=await sb.from("products").update(obj).eq("id",originalProductId).select("id,category").maybeSingle();if(!isCurrent())return false;if(savedProduct.error)throw savedProduct.error;if(!savedProduct.data?.id)throw new Error("Supabase no confirmó la actualización del producto. No se mostrará como guardado.");if(String(savedProduct.data.category||"").trim()!==String(obj.category||"").trim())throw new Error("La categoría confirmada por Supabase no coincide con la seleccionada. El producto no se marcará como guardado.");productos=productos.map(item=>String(item.id)===String(originalProductId)?{...item,...obj,id:originalProductId}:item);
      if(files.length){const added=await uploadProductImages(originalProductId,files,user.id,isCurrent);if(!isCurrent())return false;if(!fotoUrl&&added[0]){const updatePhoto=await sb.from("products").update({image_url:added[0].image_path}).eq("id",originalProductId).select("id").maybeSingle();if(!isCurrent())return false;if(updatePhoto.error)throw new Error("Las fotos se subieron, pero no se pudo actualizar la foto principal: "+updatePhoto.error.message);if(!updatePhoto.data?.id)throw new Error("Las fotos se subieron a R2, pero Supabase no confirmó la referencia de la foto principal.")}}
      if(Object.keys(variantFiles).length){const updatedVariants=await uploadVariantPhotos(originalProductId,variantDraft,variantFiles,isCurrent);if(!isCurrent())return false;const updateVariants=await sb.from("products").update({variants:updatedVariants,quantity:totalVariantStock(updatedVariants)}).eq("id",originalProductId).select("id").maybeSingle();if(!isCurrent())return false;if(updateVariants.error)throw new Error("Las fotos de variantes se subieron, pero no se pudo guardar su inventario: "+updateVariants.error.message);if(!updateVariants.data?.id)throw new Error("Supabase no confirmó el guardado de las variantes. No se marcaron como guardadas.");await verifyVariantPhotoReferences(originalProductId,updatedVariants,variantFiles,isCurrent)}
      if(sizeGuideFile){await uploadSizeGuidePhoto(originalProductId,sizeGuideFile,isCurrent);if(!isCurrent())return false}
@@ -5110,14 +5110,40 @@ function limpiarProducto(){
 	renderPhotoPreview();renderAdminColorPalette();renderVariantEditor([]);refreshCategorySelects();
 }
 async function editarProducto(id){
- const p=productos.find(x=>String(x.id)===String(id));if(!p)return;
+ const userId=adminSessionUserId,authEpoch=adminAuthEpoch,isCurrent=()=>adminAuthOperationStillCurrent(userId,authEpoch);
+ if(!sb||!isCurrent())return false;
+ // La fila local puede haber quedado desactualizada tras una edición previa o en otra pestaña.
+ // Leer siempre la categoría canónica antes de pintar el formulario evita reabrir el valor antiguo.
+ let p=productos.find(x=>String(x.id)===String(id));
+ try{
+  const fresh=await sb.from("products").select("*").eq("id",id).maybeSingle();
+  if(!isCurrent())return false;
+  if(fresh.error)throw fresh.error;
+  if(!fresh.data)throw new Error("Supabase no encontró el producto solicitado.");
+  p=fresh.data;
+  productos=productos.map(item=>String(item.id)===String(id)?{...item,...p}:item);
+  await loadCategoriesFromTable();
+  if(!isCurrent())return false;
+ }catch(error){
+  if(!isCurrent())return false;
+  alert("No se pudo cargar la versión actual del producto. No se abrió el editor con datos antiguos: "+(error?.message||String(error)));
+  return false;
+ }
+ if(!p)return false;
  variantEditorCollisionError='';
  resetAdminNewColorForm();
  editingId=id;editingProductImages=[];editingProductImagesLoadError=null;editingProductImageLoadToken++;editingSizeGuideImagePath=String(p.size_guide_image||"");sizeGuideImageRemoveRequested=false;
- $("formTitle").textContent="✏️ Editar "+p.code;$("pNombre").value=p.name;$("pCategoria").value=p.category;$("pColores").value=Array.isArray(p.colors)?p.colors.join(', '):(p.colors||'');$("pTallas").value=Array.isArray(p.sizes)?p.sizes.join(', '):(p.sizes||'');variantDraft=parseVariants(p.variants);variantMemory=parseVariants(p.variants);$("pCantidad").value=p.quantity;$("pCompra").value=p.cost_price;$("pVenta").value=p.sale_price;$("pUbicacion").value=p.location||"";$("pDescripcion").value=p.description||"";$("pGuiaTallas").value=p.size_guide||"";$("pFoto").value="";renderPhotoPreview();const guideInput=$("pGuiaTallasFoto");if(guideInput)guideInput.value="";renderSizeGuidePhotoPreview();
+ const category=String(p.category||"").trim(),categorySelect=$("pCategoria");
+ if(categorySelect&&category&&!Array.from(categorySelect.options).some(option=>option.value===category)){
+  const option=document.createElement("option");option.value=category;option.textContent=category;categorySelect.appendChild(option);
+ }
+ $("formTitle").textContent="✏️ Editar "+p.code;$("pNombre").value=p.name;if(categorySelect)categorySelect.value=category;
+ if(categorySelect&&categorySelect.value!==category){alert("No se pudo seleccionar la categoría guardada. No guardes el producto hasta recargar las categorías.");return false}
+ $("pColores").value=Array.isArray(p.colors)?p.colors.join(', '):(p.colors||'');$("pTallas").value=Array.isArray(p.sizes)?p.sizes.join(', '):(p.sizes||'');variantDraft=parseVariants(p.variants);variantMemory=parseVariants(p.variants);$("pCantidad").value=p.quantity;$("pCompra").value=p.cost_price;$("pVenta").value=p.sale_price;$("pUbicacion").value=p.location||"";$("pDescripcion").value=p.description||"";$("pGuiaTallas").value=p.size_guide||"";$("pFoto").value="";renderPhotoPreview();const guideInput=$("pGuiaTallasFoto");if(guideInput)guideInput.value="";renderSizeGuidePhotoPreview();
  if($("existingPhotoStatus"))$("existingPhotoStatus").textContent="Cargando las fotos guardadas…";
  renderAdminColorPalette();renderVariantEditor(variantDraft);show("producto",document.querySelector('[data-view=producto]'));
  await loadExistingProductImages(id,p.image_url||'');
+ return true;
 }
 async function borrarProducto(id){
  const userId=adminSessionUserId,authEpoch=adminAuthEpoch,isCurrent=()=>adminAuthOperationStillCurrent(userId,authEpoch);
