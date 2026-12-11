@@ -97,7 +97,7 @@ assert.match(migrationSource, /CREATE OR REPLACE FUNCTION public\.admin_save_hom
 assert.match(migrationSource, /auth\.uid\(\)[\s\S]*?public\.is_store_admin\(\)/i, 'homepage writes remain restricted to store admins');
 const protectedChanges = execFileSync('git', ['status', '--porcelain', '--untracked-files=all', '--', 'admin.html', 'index.html', 'sirevya-category-view-router.js', 'supabase', 'infra'], { cwd: root, encoding: 'utf8' }).trim();
 assert.equal(protectedChanges, '', 'The connected preview build must not mutate Production/admin/database/infrastructure sources');
-assert.match(read('index.html'), /sirevya-official-finish\.css\?v=20261211-category-photo-cover1/);
+assert.match(read('index.html'), /sirevya-official-finish\.css\?v=20261211-photo-framing-stable1/);
 const productionIndex = read('index.html');
 assert.match(productionIndex, /storefront-homepage\.js\?v=20261211-selected-collections2/,
   'The official storefront loads the original Manus editorial renderer.');
