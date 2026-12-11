@@ -816,11 +816,9 @@ function bannerCopyMarkup(banner) {
     const section = homepageConfig?.sections?.find(row => row && row.key === key && row.active === true);
     const ids = section ? sectionProductIds(section) : [];
     if (!section || !ids.length) {
-      delete window.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER;
-      delete window.__SIREVYA_HOMEPAGE_SECTION_VIEW_TITLE;
-      const url = new URL(window.location.href);
-      url.searchParams.delete('coleccion');
-      history.replaceState(history.state, '', url.pathname + (url.search ? url.search : ''));
+      // Fail closed: a stale/depleted editorial link must never fall back to all catalog products.
+      window.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER = [];
+      window.__SIREVYA_HOMEPAGE_SECTION_VIEW_TITLE = String(section?.title || key || 'Colección').trim();
       window.refreshSirevyaCategoryRouteHeader?.();
       window.render?.();
       return false;
