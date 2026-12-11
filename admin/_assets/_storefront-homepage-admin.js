@@ -887,7 +887,7 @@
 
     state.data.ticker ||= { enabled: true, messages: ['✦ Envío gratis a todo Cali', '✦ Envío gratis a otras ciudades desde $130.000', '✦ Pago contra entrega en Cali', '✦ Compra segura', '♛ La mejor calidad, tu estilo, nuestra pasión', '♛ Productos en tendencia'] };
     const tickerGroup = create('section', 'editor-card');
-    tickerGroup.append(create('h2', '', 'Franja animada de Inicio'), create('p', 'group-help', 'Escribe un mensaje por línea. Puedes agregar, quitar o cambiar el orden de los mensajes desde aquí. La animación continua y la duplicación automática se conservan; la franja solo aparece en Inicio.'));
+    tickerGroup.append(create('h2', '', 'Franja animada de Inicio'), create('p', 'group-help', 'Edita cada mensaje por separado. Usa Agregar, las flechas para cambiar el orden y Quitar para eliminarlo. Admite hasta 10 mensajes de 120 caracteres. La animación continua se conserva y la franja solo aparece en Inicio.'));
     tickerGroup.append(makeCheck('Mostrar la franja animada', state.data.ticker.enabled === true, { collection: 'ticker', index: 0, field: 'enabled' }));
     const tickerMessageList = create('div', 'ticker-message-list');
     const tickerMessages = Array.isArray(state.data.ticker.messages) ? state.data.ticker.messages : [];
