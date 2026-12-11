@@ -104,6 +104,7 @@ assert.match(renderer, /window\.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER = \[\]/,
 assert.match(index, /const hasCategoryCombos=rows\.some\(combo=>String\(combo\.rule_type\|\|'product_pair'\)==='category_pair'\)/,
   'Active category-pair promotions receive a dedicated Combos por categoría heading on Home.');
 assert.match(renderer, /productStockTotal\(product\)/,
+  'Commercial homepage cards must filter products without available stock.');
 
 // Functional contract: all admin-selected products remain available behind "Ver más",
 // even when the Home preview limit is smaller; unavailable rows and invalid discounts stay excluded.
@@ -144,7 +145,6 @@ const discountedSection = {
 };
 assert.deepEqual(Array.from(collectionSelectors.sectionProductIds(discountedSection)), ['selected-a'],
   'Discount collections include only selected products with a valid previous price higher than the live catalog price.');
-  'Commercial homepage cards must filter products without available stock.');
 assert.match(renderer, /data-home-product-id/,
   'Homepage cards must route to the existing product-detail interaction.');
 assert.match(styles, /\.homepage-slide-copy p\s*\{[^}]*background:\s*rgba\(255, 255, 255, \.94\)[^}]*color:\s*#5b1024/,
