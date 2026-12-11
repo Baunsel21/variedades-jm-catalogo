@@ -368,8 +368,8 @@ assert.match(categoryPage, /\.card\.is-visible\{opacity:1;transform:translateY\(
   'Category cards reveal smoothly after entering the viewport.');
 assert.match(categoryPage, /new IntersectionObserver\(entries=>\{/,
   'Category products animate when they scroll into view, not before the shopper reaches them.');
-assert.match(categoryPage, /sirevyaCategoryImageReveal 1\.6s/,
-  'Product images use a slow, almost imperceptible fade and near-zero zoom as each card enters.');
+assert.match(categoryPage, /\.card\.is-visible \.visual img\{animation:none!important;transform:none!important\}/,
+  'Product images keep a fixed crop and do not zoom or shift after entering the viewport.');
 assert.doesNotMatch(categoryPage, /translateY\(6px\)|scale\(1\.008\)|scale\(1\.035\)/,
   'Category animation does not use the old noticeable movement and zoom.');
 assert.doesNotMatch(categoryPage, /blur\(2\.5px\)|scale\(1\.04\)|translateY\(21px\)/,
