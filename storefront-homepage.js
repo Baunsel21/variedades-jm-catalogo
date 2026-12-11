@@ -805,6 +805,7 @@ function bannerCopyMarkup(banner) {
   }
 
   function restoreEditorialCollectionFromUrl() {
+    if (!homepageConfig) return false;
     const key = new URLSearchParams(window.location.search).get('coleccion');
     if (!key) {
       delete window.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER;
@@ -821,6 +822,7 @@ function bannerCopyMarkup(banner) {
       url.searchParams.delete('coleccion');
       history.replaceState(history.state, '', url.pathname + (url.search ? url.search : ''));
       window.refreshSirevyaCategoryRouteHeader?.();
+      window.render?.();
       return false;
     }
     window.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER = ids;
