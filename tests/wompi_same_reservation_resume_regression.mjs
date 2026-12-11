@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 const read = async path => readFile(new URL(path, import.meta.url), 'utf8');
 const [
   productionHtml, sandboxHtml, productionEdge, sandboxEdge,
-  productionMigration, sandboxMigration,
+  productionMigration, sandboxMigration, pr136Assertions,
 ] = await Promise.all([
   read('../index.html'),
   read('../sandbox/index.html'),
@@ -12,6 +12,7 @@ const [
   read('../supabase/functions/wompi-create-checkout-sandbox/index.ts'),
   read('../supabase/migrations/20261201010000_wompi_resume_same_10m_reservation.sql'),
   read('../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261201011707_20261201010100_sandbox_wompi_resume_same_10m_reservation.sql'),
+  read('../tests/wompi_sandbox_pr136_return_state_assertions.sql'),
 ]);
 
 for (const [label, html] of [['production', productionHtml], ['sandbox', sandboxHtml]]) {
@@ -77,4 +78,12 @@ for (const [label, migration] of [
   assert.match(migration, /start_storefront_wompi_checkout_request[\s\S]*?safeToResume/,
     label + ': el RPC de inicio solo devuelve replay_ready con la misma reserva verificada');
 }
-console.log('PASS Wompi same-reservation resume: single 600-second hold, published checkout resumes only with verified no-transaction state, same unique attempt reference, no second reservation, expiry sync, and top notices.');
+assert.match(pr136Assertions, /FOR v_cycle IN 1\.\.3 LOOP/,
+  'PostgreSQL 17 debe repetir tres veces el replay de la misma solicitud publicada.');
+assert.match(pr136Assertions, /v_result->>'idempotent' IS DISTINCT FROM 'true'/,
+  'cada republicación debe permanecer idempotente.');
+assert.match(pr136Assertions, /v_result->>'attempt_reference' IS DISTINCT FROM v_request\.attempt_reference/,
+  'los tres retornos deben conservar el mismo intento Wompi.');
+assert.match(pr136Assertions, /\(v_result->>'expires_at'\)::timestamptz IS DISTINCT FROM v_request\.expires_at/,
+  'los tres retornos deben conservar el vencimiento original de la reserva.');
+console.log('PASS Wompi same-reservation resume: one 600-second hold; three idempotent browser returns reuse the same request, order reference, attempt and expiry; no second reservation or attempt.');
