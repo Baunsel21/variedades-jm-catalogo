@@ -407,32 +407,43 @@ $rpc_behavior$;
 COMMIT;
 
 DO $resume_published_request$
-DECLARE v_request public.storefront_wompi_checkout_requests%ROWTYPE; v_result jsonb; v_phone_hash text;
+DECLARE
+  v_request public.storefront_wompi_checkout_requests%ROWTYPE;
+  v_result jsonb;
+  v_cycle integer;
 BEGIN
   SELECT * INTO v_request FROM public.storefront_wompi_checkout_requests
    WHERE request_id='90000000-0000-4000-8000-000000000027';
-  v_result:=public.publish_storefront_wompi_checkout_request(
-    v_request.request_id,v_request.snapshot_hash,v_request.attempt_reference,
-    v_request.amount_in_cents,v_request.expires_at
-  );
-  IF v_result->>'success' IS DISTINCT FROM 'true'
-     OR v_result->>'idempotent' IS DISTINCT FROM 'true'
-     OR v_result->>'reference' IS DISTINCT FROM v_request.reference
-     OR (v_result->>'expires_at')::timestamptz IS DISTINCT FROM v_request.expires_at THEN
-    RAISE EXCEPTION 'Sandbox no republicó idempotentemente la misma solicitud: %',v_result;
-  END IF;
 
-  v_result:=public.start_storefront_wompi_checkout_request(
-    v_request.request_id,v_request.reference,v_request.snapshot_hash,
-    v_request.cart_hash,v_request.customer_phone_hash
-  );
-  IF v_result->>'success' IS DISTINCT FROM 'true'
-     OR v_result->>'replay_ready' IS DISTINCT FROM 'true'
-     OR v_result->>'reference' IS DISTINCT FROM v_request.reference
-     OR v_result->>'attempt_reference' IS DISTINCT FROM v_request.attempt_reference
-     OR (v_result->>'expires_at')::timestamptz IS DISTINCT FROM v_request.expires_at THEN
-    RAISE EXCEPTION 'Sandbox start RPC no devolvió replay_ready para la misma reserva: %',v_result;
-  END IF;
+  -- Simulate three consecutive browser returns before Wompi creates a transaction.
+  -- Every replay must reuse the original order reference, request, attempt and
+  -- exact reservation expiry; it must never create a second attempt or renew TTL.
+  FOR v_cycle IN 1..3 LOOP
+    v_result:=public.publish_storefront_wompi_checkout_request(
+      v_request.request_id,v_request.snapshot_hash,v_request.attempt_reference,
+      v_request.amount_in_cents,v_request.expires_at
+    );
+    IF v_result->>'success' IS DISTINCT FROM 'true'
+       OR v_result->>'idempotent' IS DISTINCT FROM 'true'
+       OR v_result->>'reference' IS DISTINCT FROM v_request.reference
+       OR v_result->>'attempt_reference' IS DISTINCT FROM v_request.attempt_reference
+       OR (v_result->>'expires_at')::timestamptz IS DISTINCT FROM v_request.expires_at THEN
+      RAISE EXCEPTION 'Sandbox replay % no republicó idempotentemente la misma solicitud: %',v_cycle,v_result;
+    END IF;
+
+    v_result:=public.start_storefront_wompi_checkout_request(
+      v_request.request_id,v_request.reference,v_request.snapshot_hash,
+      v_request.cart_hash,v_request.customer_phone_hash
+    );
+    IF v_result->>'success' IS DISTINCT FROM 'true'
+       OR v_result->>'replay_ready' IS DISTINCT FROM 'true'
+       OR v_result->>'request_state' IS DISTINCT FROM 'published'
+       OR v_result->>'reference' IS DISTINCT FROM v_request.reference
+       OR v_result->>'attempt_reference' IS DISTINCT FROM v_request.attempt_reference
+       OR (v_result->>'expires_at')::timestamptz IS DISTINCT FROM v_request.expires_at THEN
+      RAISE EXCEPTION 'Sandbox replay % no devolvió el mismo checkout/reserva: %',v_cycle,v_result;
+    END IF;
+  END LOOP;
 
   -- An already-recorded provider transaction in the webhook inbox vetoes resume,
   -- even if the payment-attempt and order rows have not been synchronized yet.
