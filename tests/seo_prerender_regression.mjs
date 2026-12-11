@@ -52,7 +52,10 @@ assert.match(categoryPage, /class="site-brand"/, 'The centered Sirevya wordmark 
 assert.match(categoryPage, /class="site-toolbar"[\s\S]*?class="filter-link"/, 'Category pages show only the product count and compact Filter action above the grid.');
 assert.match(categoryPage, /abrirFiltro=1/, 'Filter on the SEO landing opens the real storefront category filter.');
 assert.match(categoryPage, /abrirMenu=1[\s\S]*?abrirBusqueda=1[\s\S]*?abrirCarrito=1/, 'Header actions continue into the real storefront controls.');
-assert.match(categoryPage, /object-fit:cover/, 'SEO category product photos fill their cards with a cover crop.');
+assert.match(categoryPage, /object-fit:cover;object-position:50% 28%/,
+  'SEO category product photos use the same full-card crop as the in-app category view.');
+assert.match(categoryPage, /\.card\.is-visible \.visual img\{animation:none!important;transform:none!important\}/,
+  'Reloading a category landing must keep images in the same position without a zoom entrance.');
 assert.doesNotMatch(categoryPage, /SIREVYA · MODA FEMENINA|Volver a la tienda/, 'Category pages do not show the redundant eyebrow or standalone back header.');
 assert.doesNotMatch(categoryPage, /<h1>Prueba sintética<\/h1>/, 'The category name remains semantic but is not displayed as a large title.');
 assert.match(categoryPage, /\.card a:focus-visible/,
