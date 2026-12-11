@@ -144,7 +144,7 @@ try{
  assert.equal(foot.textContent,'Selecciona una ciudad para consultar el envío','El carrito espera la ciudad para calcular el destino');
  assert.equal(caliHeading.textContent,'Tarifa en Cali','La ficha mantiene Cali neutral antes del RPC');
  copyContext.storefrontShippingSettingsLoaded=true;copyContext.updateStorefrontShippingCopy();
- assert.equal(ticker.textContent,'✦ Envío nacional: tarifa vigente; Cali gratis','Ticker muestra estado general tras respuesta válida');
+ assert.equal(ticker.textContent,'✦ Envío a otras ciudades: COP 17500','Ticker refleja la tarifa nacional configurada cuando no hay umbral');
  assert.equal(caliBenefit.textContent,'Envío gratis','El beneficio de Cali se restaura tras configuración válida');
  assert.equal(caliHeading.textContent,'Envío gratis en Cali','La ficha restaura el beneficio de Cali tras el RPC');
  assert.equal(otherHeading.textContent,'Tarifa fuera de Cali','La ficha informa la tarifa nacional si el umbral está desactivado');
