@@ -1138,15 +1138,17 @@ body.sirevya-editorial-home:not(.sirevya-category-view) .jmTicker { display:bloc
 body.sirevya-category-view .jmTicker { display:none !important; }
 .jmTickerSequence span[hidden] { display:none !important; }
 
-/* Sticky header + ticker move as one compact top bar. */
+/* Header and ticker collapse progressively with the user's scroll, without leaving an empty spacer. */
 .sirevya-top-chrome {
   position:sticky;
   top:0;
   z-index:180;
   width:100%;
-  transform:translate3d(0,0,0);
-  transition:transform .24s cubic-bezier(.22,.61,.36,1);
-  will-change:transform;
+  --sirevya-chrome-hidden:0px;
+  margin-bottom:calc(-1 * var(--sirevya-chrome-hidden, 0px));
+  transform:translate3d(0,calc(-1 * var(--sirevya-chrome-hidden, 0px)),0);
+  transition:none;
+  will-change:transform,margin-bottom;
 }
 .sirevya-top-chrome > header.top {
   position:relative !important;
@@ -1154,7 +1156,6 @@ body.sirevya-category-view .jmTicker { display:none !important; }
   z-index:auto !important;
 }
 .sirevya-top-chrome.is-scroll-hidden {
-  transform:translate3d(0,-100%,0);
   pointer-events:none;
 }
 .mobileMenuPanel > .mobileMenuQuickLink {
