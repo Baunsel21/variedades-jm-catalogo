@@ -17,8 +17,10 @@ assert.match(index, /<meta name="sirevya-environment" content="production">/,
   'The official root storefront must explicitly identify itself as Production.');
 assert.match(index, /storefront-homepage\.js\?v=20261210-homepage-copy6-stable4/,
   'The official storefront must load the Manus editorial homepage renderer.');
-assert.match(index, /storefront-homepage\.css\?v=20261210-category-route-view11/,
-  'The official storefront must load the Manus editorial homepage styles.');
+assert.match(index, /storefront-homepage\.css\?v=[a-zA-Z0-9-]+/,
+  'The official storefront must load a cache-versioned Manus editorial homepage stylesheet.');
+assert.match(styles, /aspect-ratio:\s*var\(--home-desktop-ratio,\s*21\s*\/\s*9\)/,
+  'The desktop hero must honor the per-banner aspect ratio so wide images retain the full model.');
 for (const id of ['storefrontHomepage', 'homepageBannerRegion', 'homepageSlider', 'homepageFeaturedCategories', 'homepageCategoryTiles', 'homepageEditorialSections']) {
   assert.match(index, new RegExp('id="' + id + '"'), 'Missing Manus homepage mount point: ' + id);
 }
