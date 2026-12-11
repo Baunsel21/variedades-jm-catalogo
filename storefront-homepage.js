@@ -711,10 +711,10 @@ function bannerCopyMarkup(banner) {
     });
   }
 
-  function sectionProducts(section) {
-    if (!Array.isArray(section.product_ids) || !Number.isSafeInteger(Number(section.product_limit))) return [];
-    const limit = Math.max(0, Math.min(100, Number(section.product_limit)));
-    if (!limit) return [];
+  // All products selected for a section, not just the number shown on the Home card.
+  // "Ver más" uses this same validated set so it never falls back to the full catalog.
+  function sectionProductIds(section) {
+    if (!Array.isArray(section?.product_ids)) return [];
     const selected = [];
     const used = new Set();
     for (const id of section.product_ids) {
@@ -730,10 +730,16 @@ function bannerCopyMarkup(banner) {
         const currentPrice = Number(product.sale_price);
         if (!Number.isSafeInteger(previousPrice) || !Number.isFinite(currentPrice) || currentPrice <= 0 || previousPrice <= currentPrice) continue;
       }
-      selected.push(product);
-      if (selected.length >= limit) break;
+      selected.push(key);
     }
     return selected;
+  }
+
+  function sectionProducts(section) {
+    if (!Number.isSafeInteger(Number(section?.product_limit))) return [];
+    const limit = Math.max(0, Math.min(100, Number(section.product_limit)));
+    if (!limit) return [];
+    return sectionProductIds(section).slice(0, limit).map(productById).filter(Boolean);
   }
 
   function productCardData(product, section) {
@@ -780,57 +786,50 @@ function bannerCopyMarkup(banner) {
     return `<article class="homepage-product-card"><button type="button" class="homepage-product-open" data-home-product-id="${html(data.id)}" aria-label="Ver detalles de ${html(data.name)}"><span class="homepage-product-media">${media}</span><span class="homepage-product-name">${html(data.name)}</span><span class="homepage-product-price">${data.price}</span></button></article>`;
   }
 
-  function sectionFilterStatusNodes() {
-    let status = node('homepageSectionFilterStatus');
-    if (!status) {
-      status = document.createElement('div');
-      status.id = 'homepageSectionFilterStatus';
-      status.className = 'homepage-section-filter-status';
-      status.setAttribute('role', 'status');
-      status.hidden = true;
-      const labelNode = document.createElement('span');
-      labelNode.id = 'homepageSectionFilterLabel';
-      const clearButton = document.createElement('button');
-      clearButton.type = 'button';
-      clearButton.id = 'homepageClearSectionFilter';
-      clearButton.textContent = 'Ver catálogo completo';
-      status.append(labelNode, clearButton);
-      const catalog = node('catalogo');
-      if (catalog?.parentNode) catalog.parentNode.insertBefore(status, catalog);
-    }
-    return { status, label: node('homepageSectionFilterLabel') };
-  }
-
   function applyEditorialProductFilter(section) {
-    const ids = Array.isArray(section?.product_ids)
-      ? [...new Set(section.product_ids.map((id) => String(id ?? '').trim()).filter(Boolean))]
-        .filter((id) => {
-          const product = productById(id);
-          if (!product || !isCommercialHomepageProduct(product) || typeof productStockTotal !== 'function') return false;
-          const stock = productStockTotal(product);
-          return Number.isSafeInteger(stock) && stock > 0;
-        })
-      : [];
+    const ids = sectionProductIds(section);
     if (!ids.length) return;
+    const key = String(section?.key || '').trim();
+    const title = String(section?.title || '').trim();
+    if (typeof window.navigateSirevyaCollection === 'function'
+        && window.navigateSirevyaCollection(key, ids, title)) return;
     window.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER = ids;
-    const { status, label } = sectionFilterStatusNodes();
-    if (label) label.textContent = `Mostrando la selección editorial “${String(section.title ?? '').trim()}”. Los filtros del catálogo siguen activos.`;
-    if (status) status.hidden = false;
-    if (openCatalogView()) return;
+    window.__SIREVYA_HOMEPAGE_SECTION_VIEW_TITLE = title;
+    if (openCatalogView()) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('coleccion', key);
+      history.replaceState(history.state, '', url.pathname + (url.search ? url.search : ''));
+    }
     if (typeof render === 'function') render();
     scrollToCatalog();
   }
 
-  function clearEditorialProductFilter() {
-    delete window.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER;
-    const status = node('homepageSectionFilterStatus');
-    if (status) status.hidden = true;
-    if (typeof render === 'function') render();
+  function restoreEditorialCollectionFromUrl() {
+    const key = new URLSearchParams(window.location.search).get('coleccion');
+    if (!key) {
+      delete window.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER;
+      delete window.__SIREVYA_HOMEPAGE_SECTION_VIEW_TITLE;
+      window.refreshSirevyaCategoryRouteHeader?.();
+      return false;
+    }
+    const section = homepageConfig?.sections?.find(row => row && row.key === key && row.active === true);
+    const ids = section ? sectionProductIds(section) : [];
+    if (!section || !ids.length) {
+      delete window.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER;
+      delete window.__SIREVYA_HOMEPAGE_SECTION_VIEW_TITLE;
+      const url = new URL(window.location.href);
+      url.searchParams.delete('coleccion');
+      history.replaceState(history.state, '', url.pathname + (url.search ? url.search : ''));
+      window.refreshSirevyaCategoryRouteHeader?.();
+      return false;
+    }
+    window.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER = ids;
+    window.__SIREVYA_HOMEPAGE_SECTION_VIEW_TITLE = String(section.title || '').trim();
+    window.refreshSirevyaCategoryRouteHeader?.();
+    return true;
   }
 
-  document.addEventListener('click', (event) => {
-    if (event.target?.closest?.('#homepageClearSectionFilter')) clearEditorialProductFilter();
-  });
+  window.restoreSirevyaEditorialCollection = restoreEditorialCollectionFromUrl;
 
   function renderEditorialSections() {
     const region = node('homepageEditorialSections');
@@ -1014,6 +1013,8 @@ function bannerCopyMarkup(banner) {
       if (connectedDraftConfig) {
         if (!homepageConfig) homepageConfig = normalizeConfig(connectedDraftConfig);
         renderHomepage();
+        restoreEditorialCollectionFromUrl();
+        if (new URLSearchParams(window.location.search).has('coleccion')) window.render?.();
         return;
       }
       if (isLocalHomepagePreview()) {
@@ -1022,6 +1023,8 @@ function bannerCopyMarkup(banner) {
         homepageConfig = normalizeConfig(previewData.config);
         if (!homepageConfig) throw new Error('An explicit local homepage preview config is required');
         renderHomepage();
+        restoreEditorialCollectionFromUrl();
+        if (new URLSearchParams(window.location.search).has('coleccion')) window.render?.();
         return;
       }
       if (!isSandboxStorefrontPage()) throw new Error('Storefront homepage is disabled outside an explicitly marked Sirevya storefront.');
@@ -1031,6 +1034,8 @@ function bannerCopyMarkup(banner) {
       homepageConfig = normalizeConfig(connectedDraftConfig || data);
       if (!homepageConfig) throw new Error('Invalid public homepage config');
       renderHomepage();
+      restoreEditorialCollectionFromUrl();
+      if (new URLSearchParams(window.location.search).has('coleccion')) window.render?.();
     } catch (_) {
       if (connectedDraftConfig) {
         if (!homepageConfig) homepageConfig = normalizeConfig(connectedDraftConfig);
