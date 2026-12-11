@@ -69,14 +69,10 @@ BEGIN
     JOIN public.products p ON p.id = i.product_id
    WHERE p.user_id = v_user_id;
 
+  -- Categories are store-wide catalog configuration, including currently empty categories.
   SELECT coalesce(jsonb_agg(to_jsonb(c) ORDER BY c.sort_order, c.id), '[]'::jsonb)
     INTO v_categories
-    FROM public.categories c
-   WHERE EXISTS (
-     SELECT 1 FROM public.products p
-      WHERE p.user_id = v_user_id
-        AND lower(btrim(p.category)) = lower(btrim(c.name))
-   );
+    FROM public.categories c;
 
   SELECT coalesce(jsonb_agg(to_jsonb(cp) ORDER BY cp.product_id, cp.variant_key, cp.id), '[]'::jsonb)
     INTO v_cost_profiles
