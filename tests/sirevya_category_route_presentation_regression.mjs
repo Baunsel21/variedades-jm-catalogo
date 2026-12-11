@@ -53,6 +53,6 @@ assert.match(css, /\.sirevya-category-route-back/);
 assert.match(router, /window\.returnToCatalogHome\(event\)/, 'Wordmark click closes product detail through the existing home handler.');
 assert.match(catalogFilterCss, /body\.sirevya-category-view #sirevyaCategoryRouteHeader,[\s\S]*?body\.sirevya-category-view #catalogSearchRow \{\s*display: none !important;/, 'Category header and search input are hidden.');
 assert.match(html, /class="catalogCountLine"[\s\S]*?id="count"[\s\S]*?id="catalogFilterToggle"/, 'Product count and Filter remain available.');
-assert.match(css, /@keyframes sirevyaCatalogSelectionReveal/,
+assert.match(css, /@keyframes sirevyaCatalogPhotoReveal/,
   'Selecting a category animates the newly rendered catalog cards.');
 console.log('PASS sirevya_category_route_presentation_regression: homepage categories open dedicated URL-backed catalog views; category view hides homepage content, shows a title and back action, and supports browser history.');
