@@ -50,7 +50,7 @@ assert.match(adminHtml, /_storefront-homepage-admin\.css\?v=20261210-homepage-co
 assert.match(adminCss, /--ruby: #a64f2b/);
 assert.match(adminCss, /--ruby-dark: #71351f/);
 assert.match(adminCss, /--gold: #c87545/);
-assert.match(adminHtml, /_storefront-homepage-admin\.js\?v=20261210-homepage-editor-stable5/,
+assert.match(adminHtml, /_storefront-homepage-admin\.js\?v=20261211-homepage-admin-v4/,
   'The Production admin must request the debounced preview script rather than a cached earlier build.');
 assert.match(adminHtml, /id="store-preview"[^>]*loading="eager"/,
   'The connected preview should start loading before the user scrolls to its panel.');
