@@ -4000,10 +4000,15 @@ function renderStorefrontComboCatalog(){
   }).slice(0,8);
  if(!rows.length){host.replaceChildren();section.hidden=true;return;}
  const selectedMode=!!selectedCategory;
- $('storefrontComboCatalogTitle').textContent=selectedMode?'Combos para '+selectedCategory:'Combina y descubre';
+ const hasCategoryCombos=rows.some(combo=>String(combo.rule_type||'product_pair')==='category_pair');
+ $('storefrontComboCatalogTitle').textContent=selectedMode
+  ?'Combos para '+selectedCategory
+  :hasCategoryCombos?'Combos por categoría':'Combina y descubre';
  $('storefrontComboCatalogIntro').querySelector('p').textContent=selectedMode
   ?'Explora estas promociones de la categoría. Elige los productos y revisa el precio combinado antes de agregarlos.'
-  :'Escoge los productos que más te gusten. En los combos por categoría, tú eliges cada producto y ves el precio de ambos con el descuento antes de agregarlos.';
+  :hasCategoryCombos
+   ?'Elige un producto de cada categoría y revisa el beneficio y el precio combinado antes de agregarlos.'
+   :'Escoge los productos que más te gusten. En los combos por categoría, tú eliges cada producto y ves el precio de ambos con el descuento antes de agregarlos.';
  host.innerHTML=rows.map(combo=>{
   const isCategory=String(combo.rule_type||'product_pair')==='category_pair';
   const discountLabel=storefrontComboDiscountLabel(combo);
