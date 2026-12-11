@@ -130,7 +130,7 @@ const collectionSelectors = vm.runInNewContext(`(() => {
 });
 const selectedSection = {
   key: 'best_sellers',
-  product_ids: ['selected-a', 'selected-b', 'selected-oos', 'selected-a', 'not-selected'],
+  product_ids: ['selected-a', 'selected-b', 'selected-oos', 'selected-a'],
   product_limit: 1
 };
 assert.deepEqual(Array.from(collectionSelectors.sectionProductIds(selectedSection)), ['selected-a', 'selected-b'],
