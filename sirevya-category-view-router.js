@@ -134,7 +134,9 @@
   }
 
   function makeCategoryRouteUrl(category) {
-    const url = new URL(categoryPagePath(category), window.location.href);
+    // Change only the path so campaign and other unrelated query parameters survive.
+    const url = new URL(window.location.href);
+    url.pathname = categoryPagePath(category);
     url.searchParams.delete('categoria');
     url.searchParams.delete('catalogo');
     url.searchParams.delete('producto');
