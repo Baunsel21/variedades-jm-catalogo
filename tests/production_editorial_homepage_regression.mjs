@@ -153,7 +153,7 @@ assert.match(styles, /#grid \.card\.catalog-reveal-visible \.photo img/,
   'Product photography receives a gentle reveal after its card enters the viewport.');
 assert.doesNotMatch(styles, /#grid \.card \{\s*animation: sirevyaCatalogSelectionReveal/,
   'The previous load-time animation is not used.');
-assert.ok(index.includes("opacity:.995,transform:'translateY(2px) scale(.999)'"),
+assert.ok(index.includes("opacity:.992,transform:'translateY(1px) scale(.999)'"),
   'Product detail entry uses an almost imperceptible fade and movement.');
 assert.ok(index.includes("duration:2300,easing:'cubic-bezier(.4,0,.2,1)'"),
   'Product detail entry uses a slower, smooth easing curve.');
