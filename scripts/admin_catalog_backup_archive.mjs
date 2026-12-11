@@ -136,7 +136,7 @@ function encodeStoredZip(entries) {
   return concatBytes([localData, centralDirectory, end]);
 }
 
-async function sha256Hex(bytes) {
+export async function sha256Hex(bytes) {
   if (!globalThis.crypto?.subtle?.digest) throw new Error('CATALOG_ARCHIVE_CRYPTO_UNAVAILABLE');
   const digest = await globalThis.crypto.subtle.digest('SHA-256', asBytes(bytes));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');

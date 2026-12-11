@@ -66,4 +66,16 @@ await assert.rejects(
   /CATALOG_ARCHIVE_CATALOG_INVALID/,
 );
 
+const photoFreeCatalog = JSON.parse(JSON.stringify(catalog));
+photoFreeCatalog.tables.products[0].image_url = '';
+photoFreeCatalog.tables.product_images = [];
+const photoFreeZip = await createCatalogBackupZip({
+  catalog: photoFreeCatalog,
+  projectRef: 'hnlbbtnfmbnbkcgegufa',
+  images: [],
+});
+const photoFreeRestored = await readCatalogBackupZip(photoFreeZip, 'hnlbbtnfmbnbkcgegufa');
+assert.equal(photoFreeRestored.catalog.tables.products.length, 1);
+assert.equal(photoFreeRestored.images.length, 0);
+
 console.log('admin_catalog_backup_archive_regression: PASS');
