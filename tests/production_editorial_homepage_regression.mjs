@@ -155,15 +155,15 @@ assert.doesNotMatch(styles, /#grid \.card \{\s*animation: sirevyaCatalogSelectio
   'The previous load-time animation is not used.');
 assert.ok(index.includes("opacity:.995,transform:'translateY(2px) scale(.999)'"),
   'Product detail entry uses an almost imperceptible fade and movement.');
-assert.ok(index.includes("duration:1700,easing:'cubic-bezier(.22,.61,.36,1)'"),
+assert.ok(index.includes("duration:2300,easing:'cubic-bezier(.4,0,.2,1)'"),
   'Product detail entry uses a slower, smooth easing curve.');
 assert.ok(styles.includes("#grid .card.catalog-reveal-pending{opacity:.99;transform:translateY(1px) scale(1)}"),
   'Product cards enter almost fully visible and nearly stationary.');
-assert.ok(styles.includes("sirevyaCatalogPhotoReveal 1.9s"),
+assert.ok(styles.includes("sirevyaCatalogPhotoReveal 2.35s"),
   'The product image reveal takes longer and uses a near-zero zoom.');
-assert.match(renderer, /const duration = 1900/,
+assert.match(renderer, /const duration = 2600/,
   'Hero banners crossfade slowly rather than replacing the outgoing image instantly.');
-assert.match(styles, /height:clamp\(330px,33vw,450px\)/,
+assert.match(styles, /height: clamp\(320px, 27vw, 410px\) !important/,
   'Desktop homepage hero has a restrained landscape height.');
 assert.match(styles, /\.homepage-slider-arrow\s*\{[\s\S]*?border-radius:\s*0\s*!important;[\s\S]*?background:\s*transparent\s*!important;/,
   'Hero arrows are subtle chevrons without circular white backgrounds.');
@@ -171,9 +171,11 @@ assert.match(index, /class="cartDrawerBrand" type="button" onclick="returnToCata
   'The cart panel provides a centered return-to-home wordmark.');
 assert.match(index, /class="checkoutBrand" type="button" onclick="returnToCatalogHome\(event\)"/,
   'The checkout panel provides a centered return-to-home wordmark.');
+assert.match(index, /function returnToCatalogHome\(event\)[\s\S]*?if\(fromCheckout\|\|fromCart\)\{window\.location\.assign\('\/'\);return false\}/,
+  'The centered logo navigates directly to the homepage from cart and checkout on the first tap.');
 assert.match(index, /function returnToCatalogHome\(event\)[\s\S]*?closeCheckout\(\)[\s\S]*?hideCart\(false\)/,
-  'Returning home closes the cart and checkout overlays.');
-assert.match(index, /function animateGalleryImage\(image\)[\s\S]*?duration:1450/,
+  'Returning home closes the cart and checkout overlays in the non-modal flow.');
+assert.match(index, /function animateGalleryImage\(image\)[\s\S]*?opacity='\.86'[\s\S]*?opacity='1'/,
   'Product gallery images use a deliberate, gentle fade.');
 assert.match(read('admin/_assets/_storefront-homepage-admin.js'), /state\.data\.categories\.length >= 1000/,
   'The Production homepage editor supports many featured categories.');
