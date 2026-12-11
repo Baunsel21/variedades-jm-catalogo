@@ -85,6 +85,7 @@ assert.match(runtime, /navigateToCategory\(categoryName\)/,
 assert.match(runtime, /dialog\.showModal\(\)/);
 assert.match(css, /\.homepage-collections-heading\s*\{/);
 assert.match(css, /\.homepage-collections-dialog\s*\{/);
+assert.match(css, /#homepageFeaturedCategories\\s*\\{\\s*margin-bottom:\\s*28px;/s, 'only a small extra gap separates collections from the following product section');
 assert.match(css, /\.homepage-collections-directory\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s);
 assert.match(css, /#homepageCategoryTiles\s*>\s*\.homepage-category-tile:first-child\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/s,
   'the one-large/two-small mosaic remains unchanged');
