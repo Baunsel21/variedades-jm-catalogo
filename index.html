@@ -2901,32 +2901,65 @@ function setPhotoImage(el,src){
  const img=el?.querySelector('img');
  if(!img||!src)return;
  const nextSrc=String(src);
+ const currentSrc=img.currentSrc||img.src||'';
+ if(img.getAttribute?.('src')===nextSrc||currentSrc===nextSrc)return;
  const previous=img.__catalogPhotoTransition;
  if(previous&&typeof previous.cancel==='function')try{previous.cancel()}catch{}
  img.__catalogPhotoTransition=null;
+ const requestToken={src:nextSrc};
+ img.__catalogPhotoRequest=requestToken;
  clearCardImageFallback(img);
- const currentSrc=img.currentSrc||img.src||'';
- const sameSource=img.getAttribute?.('src')===nextSrc||currentSrc===nextSrc;
  img.removeAttribute('data-src');
- if(sameSource)return;
  const reduceMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
- img.src=nextSrc;
- if(reduceMotion||typeof img.animate!=='function')return;
- // Entrada editorial: la nueva imagen permanece opaca y gana nitidez
- // mientras se asienta con un zoom mínimo. Sin capas ni fundido entre fotos.
+ const animateLoadedImage=()=>{
+  if(img.__catalogPhotoRequest!==requestToken||img.isConnected===false)return;
+  img.__catalogPhotoRequest=null;
+  img.src=nextSrc;
+  if(reduceMotion||typeof img.animate!=='function')return;
+  // La imagen ya está decodificada: la transición no se consume mientras descarga.
+  try{
+   const animation=img.animate(
+    [
+     {filter:'blur(2px)',transform:'scale(1.025)'},
+     {filter:'blur(0px)',transform:'scale(1)'}
+    ],
+    {duration:720,easing:'cubic-bezier(.22,.61,.36,1)',fill:'none'}
+   );
+   if(animation&&typeof animation.cancel==='function'){
+    img.__catalogPhotoTransition=animation;
+    animation.onfinish=()=>{if(img.__catalogPhotoTransition===animation)img.__catalogPhotoTransition=null};
+   }
+  }catch{}
+ };
+ if(reduceMotion||typeof img.animate!=='function'||typeof Image!=='function'){
+  img.__catalogPhotoRequest=null;
+  img.src=nextSrc;
+  return;
+ }
+ // Mantiene la foto actual visible hasta que la nueva esté cargada y decodificada.
+ let applied=false;
+ const applyOnce=()=>{if(applied)return;applied=true;animateLoadedImage()};
+ const failLoad=()=>{
+  if(applied||img.__catalogPhotoRequest!==requestToken)return;
+  applied=true;img.__catalogPhotoRequest=null;img.src=nextSrc;
+ };
  try{
-  const animation=img.animate(
-   [
-    {filter:'blur(2px)',transform:'scale(1.025)'},
-    {filter:'blur(0px)',transform:'scale(1)'}
-   ],
-   {duration:720,easing:'cubic-bezier(.22,.61,.36,1)',fill:'none'}
-  );
-  if(animation&&typeof animation.cancel==='function'){
-   img.__catalogPhotoTransition=animation;
-   animation.onfinish=()=>{if(img.__catalogPhotoTransition===animation)img.__catalogPhotoTransition=null};
+  const preload=new Image();
+  preload.decoding='async';
+  preload.onload=applyOnce;
+  preload.onerror=failLoad;
+  preload.src=nextSrc;
+  if(typeof preload.decode==='function'){
+   preload.decode().then(applyOnce).catch(()=>{
+    if(preload.complete&&Number(preload.naturalWidth)>0)applyOnce();
+   });
+  }else if(preload.complete&&Number(preload.naturalWidth)>0){
+   applyOnce();
   }
- }catch{}
+ }catch{
+  img.__catalogPhotoRequest=null;
+  img.src=nextSrc;
+ }
 }
 let selectedCatalogCardImageProductId='';
 function restoreCardMainPhoto(el){

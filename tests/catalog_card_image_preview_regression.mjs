@@ -147,12 +147,12 @@ assert.deepEqual(context.productos[0].image_paths, ['main-A.webp', 'second-A.web
 const touchEndBody = extractFunction('photoTouchEnd');
 assert.doesNotMatch(touchEndBody, /restoreCardMainPhoto\(/, 'Levantar el dedo no restaura la alternativa seleccionada.');
 
-function exerciseSetPhotoImage(reducedMotion) {
+async function exerciseSetPhotoImage(reducedMotion) {
   const animations = [];
   let cancelledAnimations = 0;
   let clearedFallbacks = 0;
   const image = {
-    src: 'main-A.webp',
+    src: 'main-A.webp', isConnected: true,
     get currentSrc() { return this.src; },
     getAttribute(name) { assert.equal(name, 'src'); return this.src; },
     removeAttribute(name) { assert.equal(name, 'data-src'); },
@@ -162,18 +162,27 @@ function exerciseSetPhotoImage(reducedMotion) {
       return animation;
     },
   };
+  class FakeImage {
+    constructor() { this.complete = true; this.naturalWidth = 100; this.decoding = ''; }
+    set src(value) { this._src = value; }
+    get src() { return this._src; }
+    decode() { return Promise.resolve(); }
+  }
   const photo = { querySelector(selector) { assert.equal(selector, 'img'); return image; } };
   const imageContext = vm.createContext({
     window: { matchMedia(query) { assert.equal(query, '(prefers-reduced-motion: reduce)'); return { matches: reducedMotion }; } },
+    Image: FakeImage,
     clearCardImageFallback(node) { assert.equal(node, image); clearedFallbacks += 1; },
   });
   vm.runInContext(extractFunction('setPhotoImage'), imageContext);
   imageContext.setPhotoImage(photo, 'second-A.webp');
+  await Promise.resolve();
   imageContext.setPhotoImage(photo, 'main-A.webp');
+  await Promise.resolve();
   return { image, animations, cancelledAnimations, clearedFallbacks };
 }
 
-const animatedImage = exerciseSetPhotoImage(false);
+const animatedImage = await exerciseSetPhotoImage(false);
 assert.equal(animatedImage.image.src, 'main-A.webp');
 assert.equal(animatedImage.animations.length, 2);
 assert.equal(animatedImage.cancelledAnimations, 1, 'Cambios consecutivos cancelan la animación anterior.');
@@ -184,7 +193,38 @@ assert.deepEqual(animatedImage.animations[1].frames, [
   { filter: 'blur(2px)', transform: 'scale(1.025)' },
   { filter: 'blur(0px)', transform: 'scale(1)' },
 ], 'La nueva imagen gana nitidez y se asienta con un zoom mínimo, sin fundido entre fotografías.');
-const reducedMotionImage = exerciseSetPhotoImage(true);
+
+const reducedMotionImage = await exerciseSetPhotoImage(true);
 assert.equal(reducedMotionImage.animations.length, 0, 'La preferencia de movimiento reducido omite la animación.');
 assert.equal(reducedMotionImage.image.src, 'main-A.webp', 'Movimiento reducido no impide el cambio de foto.');
+
+let resolveColdImage;
+let coldImageApplied = false;
+const coldCardImage = {
+  src: 'main-cold.webp', isConnected: true,
+  currentSrc: 'main-cold.webp',
+  getAttribute() { return 'main-cold.webp'; },
+  removeAttribute() {},
+  animate() { coldImageApplied = true; return { cancel() {}, onfinish: null }; },
+};
+class ColdImage {
+  constructor() { this.complete = false; this.naturalWidth = 0; }
+  set src(value) { this._src = value; }
+  decode() { return new Promise(resolve => { resolveColdImage = () => { this.complete = true; this.naturalWidth = 100; resolve(); }; }); }
+}
+const coldContext = vm.createContext({
+  window: { matchMedia() { return { matches: false }; } },
+  Image: ColdImage,
+  clearCardImageFallback() {},
+});
+vm.runInContext(extractFunction('setPhotoImage'), coldContext);
+coldContext.setPhotoImage({ querySelector() { return coldCardImage; } }, 'secondary-cold.webp');
+await Promise.resolve();
+assert.equal(coldCardImage.src, 'main-cold.webp', 'La foto anterior permanece mientras la secundaria se descarga.');
+assert.equal(coldImageApplied, false, 'La animación no debe consumirse antes de cargar la foto secundaria.');
+resolveColdImage();
+await Promise.resolve();
+await Promise.resolve();
+assert.equal(coldCardImage.src, 'secondary-cold.webp');
+assert.equal(coldImageApplied, true, 'La transición inicia solo después de decodificar la nueva imagen.');
 console.log('catalog_card_image_preview_regression: PASS');
