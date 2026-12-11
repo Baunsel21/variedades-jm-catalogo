@@ -54,7 +54,7 @@ assert.match(adminHtml, /_storefront-homepage-admin\.js\?v=20261211-homepage-adm
   'The Production admin must request the debounced preview script rather than a cached earlier build.');
 assert.match(adminHtml, /id="store-preview"[^>]*loading="eager"/,
   'The connected preview should start loading before the user scrolls to its panel.');
-assert.match(index, /sirevya-catalog-filter\.css\?v=20261210-5/);
+assert.match(index, /sirevya-catalog-filter\.css\?v=20261211-category-search-reopen1/);
 assert.match(index, /id="catalogFilterToggle" class="catalogFilterTrigger"/);
 assert.match(filterCss, /#catalogFilterToggle\.catalogFilterTrigger\s*\{/);
 assert.match(filterCss, /width:\s*auto\s*!important/,
