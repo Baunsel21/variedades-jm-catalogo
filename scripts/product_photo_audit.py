@@ -15,6 +15,7 @@ import os
 import re
 import sys
 import time
+import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from urllib.parse import quote
@@ -26,6 +27,8 @@ from urllib3.util.retry import Retry
 
 ROOT = Path("photo-audit-output")
 ROOT.mkdir(exist_ok=True)
+ORIGINALS_DIR = ROOT / "originales"
+ORIGINALS_DIR.mkdir(exist_ok=True)
 CANDIDATE_DIR = ROOT / "candidate_crops"
 CANDIDATE_DIR.mkdir(exist_ok=True)
 CONTACT_DIR = ROOT / "contact_sheets"
@@ -240,10 +243,13 @@ def main():
             }
             ext = (Path(item["path"]).suffix or ".jpg").lower()
             safe = f"{index:03d}_{re.sub(r'[^a-zA-Z0-9_-]+','_',Path(item['path']).stem)[:36]}"
-            original_path = ROOT / "review_originals" / f"{safe}{ext}"
-            original_path.parent.mkdir(exist_ok=True)
-            # Store only the subset needed for review: all images get low-res contact sheets,
-            # border candidates retain original pixels and a safe cropped derivative.
+            # Preserve exact source bytes in the original bundle. Do not re-encode or rotate
+            # these copies: the archive is the recoverable source backup.
+            original_path = ORIGINALS_DIR / item["path"]
+            original_path.parent.mkdir(parents=True, exist_ok=True)
+            original_path.write_bytes(data)
+            entry["original_path"] = str(original_path)
+            # In addition to exact originals, create small thumbnails for visual contact sheets.
             thumb = im.convert("RGBA" if im.mode == "RGBA" else "RGB")
             thumb_path = ROOT / "contact_thumbs" / f"{safe}.jpg"
             thumb_path.parent.mkdir(exist_ok=True)
@@ -314,10 +320,41 @@ def main():
             writer.writeheader()
             writer.writerows(reports)
 
+    # Build a separate ZIP containing every unique original image, at the exact original
+    # relative storage path. Include an index connecting every file to its product references.
+    originals_zip = ROOT / "sirevya_originales_catalogo.zip"
+    index_rows = []
+    with zipfile.ZipFile(originals_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+        for entry in all_entries:
+            original_path = Path(entry["original_path"])
+            archive_name = "originales/" + entry["item"]["path"].lstrip("/")
+            archive.write(original_path, arcname=archive_name)
+            product_refs = entry["item"].get("products", [])
+            index_rows.append({
+                "archive_path": archive_name,
+                "source_storage_path": entry["item"]["path"],
+                "products": " | ".join(sorted(set(p.get("name", "") for p in product_refs))),
+                "product_ids": " | ".join(sorted(set(p.get("product_id", "") for p in product_refs))),
+                "categories": " | ".join(sorted(set(p.get("category", "") for p in product_refs))),
+                "roles": " | ".join(sorted(set(p.get("role", "") for p in product_refs))),
+                "width": entry["width"],
+                "height": entry["height"],
+            })
+        with (ROOT / "indice_originales.csv").open("w", newline="", encoding="utf-8-sig") as file:
+            writer = csv.DictWriter(file, fieldnames=list(index_rows[0].keys()) if index_rows else [])
+            if index_rows:
+                writer.writeheader()
+                writer.writerows(index_rows)
+        archive.write(ROOT / "indice_originales.csv", arcname="indice_originales.csv")
+        archive.write(MANIFEST_PATH, arcname="manifest_produccion.json")
+
     summary = {
         "manifest_unique_paths": len(items),
         "downloaded_and_decoded": len(reports),
         "download_or_decode_failures": len(failures),
+        "original_files_saved": sum(1 for e in all_entries if e.get("original_path") and Path(e["original_path"]).exists()),
+        "original_archive": str(originals_zip),
+        "original_archive_bytes": originals_zip.stat().st_size if originals_zip.exists() else 0,
         "possible_uniform_edge_bands": len(border_candidates),
         "safe_crop_derivatives_generated_for_review": len(valid_crops),
         "very_portrait_or_landscape": len(tall_candidates),
@@ -329,7 +366,7 @@ def main():
     print(json.dumps(summary, ensure_ascii=False))
     if failures:
         print("First download/decode failures:", json.dumps(failures[:8], ensure_ascii=False))
-    print("Created contact sheets and candidate crops for manual visual review.")
+    print(f"Created {originals_zip} with {len(all_entries)} original image files and an index; also created contact sheets and crop previews.")
 
 
 if __name__ == "__main__":
