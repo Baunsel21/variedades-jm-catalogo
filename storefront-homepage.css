@@ -1229,3 +1229,17 @@ body.sirevya-category-view .jmTicker { display:none !important; }
 body.sirevya-editorial-home .jmTicker[hidden] {
   display: none !important;
 }
+
+
+/* Mobile home top spacing refinement: bring the hero closer to the ticker and give it a little more vertical presence. */
+@media(max-width:760px){
+  #storefrontHomepage {
+    margin-top:6px!important;
+  }
+  #homepageBannerRegion {
+    margin-top:0!important;
+  }
+  #homepageBannerRegion .homepage-slider {
+    min-height:clamp(520px,148vw,672px)!important;
+  }
+}
