@@ -334,6 +334,7 @@ const ordersSection=admin.match(/<section id="pedidos"[\s\S]*?<\/section>/)?.[0]
 	 const orderHelperSection=admin.slice(admin.indexOf('function normalizeOrderFilterValue(value)'),admin.indexOf('function applyDefaultSirevyaCategoryOrder'));
 	 assert.ok(!/\b(localStorage|sessionStorage)\b/.test(orderHelperSection),'Filtros y página se mantienen solo en memoria');
 
+ await import('../tests/storefront_catalog_category_order_regression.mjs');
  await import('../tests/inventory_reservation_client_boundary_regression.mjs');
 	 await import('../tests/admin_dashboard_pending_orders_regression.mjs');
 	 await import('../tests/admin_inventory_dialog_accessibility_regression.mjs');
