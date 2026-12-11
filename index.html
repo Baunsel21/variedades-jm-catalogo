@@ -2589,11 +2589,12 @@ function updateStorefrontShippingCopy(){
 	 const threshold=storefrontShippingSettings.free_shipping_threshold;
 	 const policy=storefrontShippingPolicyText();
 	 const hasCityRules=Array.isArray(storefrontShippingSettings.destination_rules)&&storefrontShippingSettings.destination_rules.length>0;
- const caliIsFree=storefrontShippingSettings.free_shipping_in_cali===true;
+ const caliRule=hasCityRules?resolveStorefrontShippingRule('Cali',storefrontShippingSettings):null;
+ const caliIsFree=hasCityRules?(caliRule?.kind==='cali'||Number(caliRule?.fee)===0):storefrontShippingSettings.free_shipping_in_cali===true;
  setCaliShippingTickerText(caliIsFree?'✦ Envío gratis a todo Cali':'✦ Tarifa de envío en Cali según su regla vigente');
  const caliHeadline=caliIsFree?'Envío gratis en Cali':'Tarifa de Cali según regla';
  if(hasCityRules){
-  setShippingTickerText('✦ Tarifas a otras ciudades según ciudad o zona');
+  setShippingTickerText(caliIsFree?'✦ Envío gratis en Cali · tarifas según ciudad o zona':'✦ Tarifa de Cali según regla · tarifas según ciudad o zona');
   if(caliBenefit)caliBenefit.textContent=caliIsFree?'Envío gratis':'Tarifa por consultar';
   if(otherBenefit)otherBenefit.textContent='Tarifas y mínimos según ciudad o zona';
   if(foot)foot.textContent='El costo exacto se confirma al seleccionar la ciudad';
