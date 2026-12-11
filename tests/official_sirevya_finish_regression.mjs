@@ -25,8 +25,12 @@ assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
   'The browser favicon must use the Sirevya ruby monogram rather than the legacy JM mark');
-assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261211-category-photo-cover1"/,
-  'Official storefront must request the refreshed ruby/blush finishing stylesheet.');
+assert.match(index, /href="\/sirevya-official-finish\.css\?v=20261211-photo-framing-stable1"/,
+  'Official storefront must request the consistent product-photo framing stylesheet.');
+assert.match(storefrontCss, /#grid \.card \.photo img \{ width:100%!important; height:100%!important; object-fit:cover!important; object-position:50% 28%!important;/,
+  'Live category cards use the same stable full-frame crop.');
+assert.match(storefrontCss, /#grid \.card\.is-visible \.photo img \{ animation:none!important; \}/,
+  'Reloading a category must not animate the image into a different apparent framing.');
 assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261210-zapote3"/,
   'The main administrator must request the restored zapote visual theme.');
 assert.match(homepageAdmin, /storefront-homepage-admin\.css\?v=20261210-homepage-copy5-zapote1/,
@@ -65,12 +69,16 @@ assert.match(index, /function confirmCheckout\(/,
   'Existing checkout implementation must remain present');
 assert.match(index, /function openProductDetail\(/,
   'Existing product detail implementation must remain present');
-assert.match(index, /id="sirevya-product-detail-photo-slightly-larger-20261211"/,
-  'The mobile product detail photo sizing override must be present.');
-assert.match(index, /#productDetailModal \.detailImageWrap\s*\{\s*height:min\(57dvh,560px\)!important;/,
-  'The mobile product photo frame is slightly taller without changing the rest of the detail layout.');
-assert.match(index, /#productDetailModal \.detailImage\s*\{\s*object-fit:contain!important;\s*object-position:center!important;/,
-  'The complete product photo remains visible without cropping or distortion.');
+assert.match(index, /id="sirevya-product-detail-photo-fill-20261211"/,
+  'The mobile product detail photo uses the stable full-frame presentation.');
+assert.match(index, /#productDetailModal \.detailImageWrap\s*\{[\s\S]*?height:min\(57dvh,560px\)!important;/,
+  'The mobile product photo frame keeps the approved larger height.');
+assert.match(index, /#productDetailModal \.detailImage\s*\{[\s\S]*?object-fit:cover!important;[\s\S]*?object-position:50% 28%!important;/,
+  'The product photo fills the complete mobile frame with a consistent upper-biased crop.');
+assert.match(index, /function animateProductDetailImageEntrance[\s\S]*?image\.animate\(\[\{opacity:\.94\},\{opacity:1\}\]/,
+  'Opening a product must not zoom or shift the image after it loads.');
+assert.match(index, /function animateGalleryImage[\s\S]*?image\.style\.transform='none'/,
+  'Changing product thumbnails must preserve the same image framing.');
 
 assert.match(index, /sirevya-category-view-router\.js\?v=20261211-category-header-actions1/, 'Official storefront must load the category action router');
 assert.match(index, /<section class="categoryPanel" id="catalogo" tabindex="-1" hidden>/,
