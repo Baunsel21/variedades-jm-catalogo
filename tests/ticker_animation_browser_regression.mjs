@@ -49,10 +49,16 @@ const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sirevya-ticker-cdp-'));
 const fixturePath = path.join(tempDir, 'ticker.html');
 fs.writeFileSync(fixturePath, html);
 
-const chromium = process.env.CHROMIUM_BIN || (spawnSync('which', ['chromium'], { encoding: 'utf8' }).stdout || '').trim();
+const playwrightBrowser = spawnSync('python', [
+  '-c',
+  "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()",
+], { encoding: 'utf8' });
+const systemChromium = spawnSync('which', ['chromium'], { encoding: 'utf8' }).stdout || '';
+const chromium = process.env.CHROMIUM_BIN ||
+  (playwrightBrowser.status === 0 ? playwrightBrowser.stdout.trim() : '') ||
+  systemChromium.trim();
 if (!chromium) {
-  console.log('ticker_animation_browser_regression: SKIP (Chromium no está instalado)');
-  process.exit(0);
+  throw new Error('Chromium no está instalado: la prueba de movimiento del ticker no puede omitirse en CI.');
 }
 
 function reservePort() {
@@ -69,7 +75,7 @@ function reservePort() {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const port = await reservePort();
 const browser = spawn(chromium, [
-  '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
+  '--headless=new', '--no-sandbox', '--disable-setuid-sandbox', '--no-zygote', '--disable-gpu', '--disable-dev-shm-usage',
   `--remote-debugging-port=${port}`, '--remote-debugging-address=127.0.0.1',
   '--remote-allow-origins=*', `--user-data-dir=${path.join(tempDir, 'profile')}`, 'about:blank',
 ], { stdio: 'ignore' });
