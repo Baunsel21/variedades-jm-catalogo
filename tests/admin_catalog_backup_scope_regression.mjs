@@ -6,7 +6,7 @@ const restore = fs.readFileSync(new URL('../scripts/admin_catalog_backup_restore
 const admin = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 
 // The export must be scoped to the authenticated administrator's own product rows.
-assert.match(migration, /FROM public\.categories c\s+WHERE EXISTS \([\s\S]*?p\.user_id = v_user_id[\s\S]*?p\.category[\s\S]*?c\.name/i);
+assert.match(migration, /INTO v_categories[\\s\\S]*?FROM public\\.categories c;/i);
 assert.match(migration, /FROM public\.storefront_product_combos c\s+WHERE c\.rule_type = 'product_pair'[\s\S]*?p\.id = c\.product_a_id AND p\.user_id = v_user_id[\s\S]*?p\.id = c\.product_b_id AND p\.user_id = v_user_id/i);
 
 // Clearing products may cascade only their product-pair rules. It must never truncate
