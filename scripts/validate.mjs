@@ -140,7 +140,7 @@ try{
  vm.runInContext(copyMatch[0],copyContext);
  copyContext.updateStorefrontShippingCopy();
  assert.equal(ticker.textContent,'✦ Consulta la tarifa vigente al seleccionar tu ciudad','El ticker mantiene copy neutral antes de verificar Supabase');
- assert.equal(caliBenefit.textContent,'Tarifa por confirmar','No se promete Cali gratis antes de verificar la configuración');
+ assert.equal(caliBenefit.textContent,'Selecciona tu ciudad para consultar','No se promete Cali gratis antes de verificar la configuración');
  assert.equal(foot.textContent,'Selecciona una ciudad para consultar el envío','El carrito espera la ciudad para calcular el destino');
  assert.equal(caliHeading.textContent,'Tarifa en Cali','La ficha mantiene Cali neutral antes del RPC');
  copyContext.storefrontShippingSettingsLoaded=true;copyContext.updateStorefrontShippingCopy();
