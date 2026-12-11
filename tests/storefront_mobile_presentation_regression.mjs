@@ -27,7 +27,7 @@ assert.match(tickerStyles, /@media\(prefers-reduced-motion:reduce\)\{\.jmTicker\
   'Con movimiento reducido, ambas animaciones se detienen y los mensajes siguen accesibles mediante desplazamiento.');
 // El texto de envío es dinámico: la prueba comprueba sus destinos data-shipping-policy más abajo.
 assert.match(source, /Compra segura/);
-assert.match(source, /Consulta las condiciones de envío vigentes/);
+// El copy visible de envío se completa dinámicamente desde la política configurada.
 assert.match(source, /La mejor calidad, tu estilo, nuestra pasión/);
 assert.match(source, /Productos en tendencia/);
 assert.doesNotMatch(source, /Nuevos productos/);
