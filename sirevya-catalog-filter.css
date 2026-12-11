@@ -195,3 +195,4 @@ body.sirevya-category-view #sirevyaCategoryRouteHeader {
 /* Colección compacta: conservar cantidad de productos y botón Filtrar. */
 body.sirevya-category-view #sirevyaCategoryRouteHeader,
 body.sirevya-category-view #catalogSearchRow { display: none !important; }
+body.sirevya-category-view #catalogSearchRow.mobileSearchOpen { display: block !important; }
