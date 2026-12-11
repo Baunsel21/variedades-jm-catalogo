@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const migration = fs.readFileSync(new URL('../supabase/migrations/20261211120500_admin_catalog_backup_restore_v1.sql', import.meta.url), 'utf8');
+const migration = fs.readFileSync(new URL('../supabase/migrations/20261211174709_admin_catalog_backup_scope_fix.sql', import.meta.url), 'utf8');
 const restore = fs.readFileSync(new URL('../scripts/admin_catalog_backup_restore.mjs', import.meta.url), 'utf8');
 const admin = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 
