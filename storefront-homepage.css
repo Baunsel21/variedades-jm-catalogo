@@ -1186,3 +1186,46 @@ body.sirevya-category-view .jmTicker { display:none !important; }
 @media (prefers-reduced-motion: reduce) {
   .sirevya-top-chrome { transition:none; }
 }
+
+
+/* Targeted desktop hero recovery: render the full source image instead of an empty/cropped panel.
+   Mobile sizing and image-fit rules are intentionally left untouched. */
+@media (min-width: 761px) {
+  #homepageBannerRegion .homepage-slider {
+    position: relative;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: var(--home-desktop-ratio, 16 / 9) !important;
+    background: #f7edf0 !important;
+  }
+  #homepageBannerRegion .homepage-slide {
+    display: grid !important;
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+  #homepageBannerRegion .homepage-slide picture {
+    display: block !important;
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+  #homepageBannerRegion .homepage-slide-image,
+  #homepageBannerRegion .homepage-slide-video {
+    display: block !important;
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    object-position: center center !important;
+    background: #f7edf0;
+  }
+}
+body.sirevya-editorial-home .jmTicker[hidden] {
+  display: none !important;
+}
