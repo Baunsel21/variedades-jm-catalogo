@@ -99,7 +99,7 @@ const protectedChanges = execFileSync('git', ['status', '--porcelain', '--untrac
 assert.equal(protectedChanges, '', 'The connected preview build must not mutate Production/admin/database/infrastructure sources');
 assert.match(read('index.html'), /sirevya-official-finish\.css\?v=20261210-05/);
 const productionIndex = read('index.html');
-assert.match(productionIndex, /storefront-homepage\.js\?v=20261210-homepage-copy6-stable4/,
+assert.match(productionIndex, /storefront-homepage\.js\?v=20261211-selected-collections1/,
   'The official storefront loads the original Manus editorial renderer.');
 assert.match(productionIndex, /storefront-homepage\.css\?v=[a-zA-Z0-9-]+/,
   'The official storefront loads a cache-versioned editorial stylesheet used by the renderer.');
