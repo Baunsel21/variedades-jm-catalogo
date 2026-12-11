@@ -7356,7 +7356,7 @@ runTickerPhysicalDiagnostic();
       downDistance=0;upDistance=0;
     }else if(delta>0){
       downDistance+=delta;upDistance=0;
-      if(downDistance>=12&&y>=Math.max(80,chrome.offsetHeight))chrome.classList.add('is-scroll-hidden');
+      if(downDistance>=2&&y>0)chrome.classList.add('is-scroll-hidden');
     }else if(delta<0){
       upDistance-=delta;downDistance=0;
       if(upDistance>=5)chrome.classList.remove('is-scroll-hidden');
