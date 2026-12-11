@@ -40,6 +40,7 @@ on:
       - 'tests/sandbox_editorial_design_build_regression.mjs'
       - 'tests/sandbox_editorial_design_browser.py'
       - 'tests/storefront_homepage_category_mosaic_regression.mjs'
+      - 'tests/storefront_homepage_all_categories_regression.mjs'
       - 'tests/sandbox_catalog_card_visual_regression.mjs'
       - 'tests/fixtures/sandbox_variant_gallery_synthetic.json'
       - 'tests/storefront_variant_gallery_synthetic_regression.mjs'
@@ -200,6 +201,7 @@ on:
       - 'tests/sandbox_editorial_design_build_regression.mjs'
       - 'tests/sandbox_editorial_design_browser.py'
       - 'tests/storefront_homepage_category_mosaic_regression.mjs'
+      - 'tests/storefront_homepage_all_categories_regression.mjs'
       - 'tests/sandbox_catalog_card_visual_regression.mjs'
       - 'tests/fixtures/sandbox_variant_gallery_synthetic.json'
       - 'tests/storefront_variant_gallery_synthetic_regression.mjs'
@@ -391,6 +393,7 @@ jobs:
           node tests/storefront_homepage_runtime_regression.mjs
           node tests/storefront_homepage_discounts_regression.mjs
           node tests/storefront_homepage_category_mosaic_regression.mjs
+          node tests/storefront_homepage_all_categories_regression.mjs
           node tests/sandbox_detail_variants_gallery_regression.mjs
           node tests/sandbox_catalog_filter_drawer_separation_regression.mjs
           node tests/sandbox_gallery_keyboard_integration_regression.mjs
