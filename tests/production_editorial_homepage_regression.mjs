@@ -279,8 +279,8 @@ assert.match(index, /function returnToCatalogHome\(event\)[\s\S]*?if\(fromChecko
   'The centered logo navigates directly to the homepage from cart and checkout on the first tap.');
 assert.match(index, /function returnToCatalogHome\(event\)[\s\S]*?closeCheckout\(\)[\s\S]*?hideCart\(false\)/,
   'Returning home closes the cart and checkout overlays in the non-modal flow.');
-assert.match(index, /function animateGalleryImage\(image\)[\s\S]*?opacity='\.86'[\s\S]*?opacity='1'/,
-  'Product gallery images use a deliberate, gentle fade.');
+assert.match(index, /function animateGalleryImage\(image\)[\s\S]*?opacity='\.94'[\s\S]*?image\.style\.transform='none'[\s\S]*?opacity='1'/,
+  'Product gallery images use a subtle fade without changing their framing or scale.');
 assert.match(read('admin/_assets/_storefront-homepage-admin.js'), /state\.data\.categories\.length >= 1000/,
   'The Production homepage editor supports many featured categories.');
 assert.match(index, /function setPhotoImage\(el,src\)[\s\S]*?filter:'blur\(2px\)'[\s\S]*?transform:'scale\(1\.025\)'[\s\S]*?duration:720/,
