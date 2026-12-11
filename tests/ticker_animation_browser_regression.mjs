@@ -7,7 +7,7 @@ import { spawn, spawnSync } from 'node:child_process';
 
 const source = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const head = source.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1];
-const tickerMarkup = source.match(/<div class="jmTicker">[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/)?.[0];
+const tickerMarkup = source.match(/<div class="jmTicker"[^>]*>[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/)?.[0];
 assert.ok(head && tickerMarkup, 'Fixture usa head y markup real del ticker.');
 const css = [...head.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)].map((match) => match[1]).join('\n');
 assert.ok(css.includes('.jmTickerTrack') && css.includes('@keyframes jmTickerMove'), 'Fixture conserva CSS real del ticker.');
