@@ -31,6 +31,10 @@ on:
       - 'tests/seo_prerender_regression.mjs'
       - 'tests/storefront_no_product_favorites_regression.mjs'
       - 'admin.html'
+      - 'scripts/admin_catalog_backup_archive.mjs'
+      - 'scripts/admin_catalog_backup_restore.mjs'
+      - 'tests/admin_catalog_backup_archive_regression.mjs'
+      - 'tests/admin_catalog_backup_restore_ui_regression.mjs'
       - 'admin-sirevya-official-finish.css'
       - 'sirevya-official-finish.css'
       - 'sirevya-category-view-router.js'
@@ -126,6 +130,10 @@ jobs:
         run: node tests/admin_homepage_preview_and_filter_regression.mjs
       - name: Verify the administrator dashboard overview
         run: node tests/admin-dashboard-overview.test.cjs
+      - name: Verify complete catalog backup, image archive, restore and protected clear
+        run: |
+          node tests/admin_catalog_backup_archive_regression.mjs
+          node tests/admin_catalog_backup_restore_ui_regression.mjs
       - name: Verify PWA shell cache, offline page and checkout navigation isolation
         run: node tests/pwa_shell_cache_regression.mjs
       - name: Build fixture pages for pull-request checks
