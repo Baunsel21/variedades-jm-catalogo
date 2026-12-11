@@ -397,10 +397,10 @@ assert.doesNotMatch(index, /id="detailShare"|Compartir producto|shareCurrentProd
   'The obsolete product-share action must not appear in the product detail or leave a dead handler behind');
 assert.match(storefrontCss, /\.sirevya-category-card span \{[\s\S]*?background:transparent!important;[\s\S]*?text-shadow:0 2px 12px/,
   'Category image labels must use elegant transparent typography rather than opaque white rectangles');
-assert.match(index, /sirevya-official-finish\.css\?v=20261211-category-photo-cover1/,
+assert.match(index, /sirevya-official-finish\.css\?v=20261211-photo-framing-stable1/,
   'The revised category-label stylesheet must bypass stale browser cache');
 
-assert.match(index, /sirevya-official-finish\.css\?v=20261211-category-photo-cover1/,
+assert.match(index, /sirevya-official-finish\.css\?v=20261211-photo-framing-stable1/,
   'The selected variant ruby/blush styling must bypass stale browser cache');
 assert.match(storefrontCss, /#grid \.card \.colorDot\.active,[\s\S]*?outline:2px solid var\(--sirevya-ruby\)!important;[\s\S]*?box-shadow:0 0 0 5px var\(--sirevya-blush\)!important;/,
   'Selected catalog color swatches must use ruby outlines and blush halos instead of inherited gold');
@@ -544,7 +544,7 @@ assert.match(viewRouter, /history\.pushState\(\{ sirevyaView: 'category', catego
 assert.match(adminCss, /--primary: #a64f2b/);
 assert.match(adminCss, /linear-gradient\(120deg,#71351f,#a64f2b 62%,#c87545\)/);
 assert.match(admin, /admin-sirevya-official-finish\.css\?v=20261210-zapote3/);
-assert.match(index, /sirevya-official-finish\.css\?v=20261211-category-photo-cover1/);
+assert.match(index, /sirevya-official-finish\.css\?v=20261211-photo-framing-stable1/);
 assert.match(index, /storefront-homepage\.css\?v=20261211-mobile-hero-spacing1/,
   'The mobile hero spacing refinement must use a fresh stylesheet cache key.');
 assert.match(index, /sirevya-mobile-home-spacing-20261211/);
