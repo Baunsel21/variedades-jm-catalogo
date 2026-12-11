@@ -887,8 +887,20 @@ function bannerCopyMarkup(banner) {
     ticker.hidden = !enabled;
     ticker.setAttribute('aria-hidden', enabled ? 'false' : 'true');
     if (!enabled) { track.replaceChildren(); return; }
-    const sequence = messages.map(message => `<span>${html(message.trim())}</span>`).join('');
-    track.innerHTML = `<div class="jmTickerSequence">${sequence}</div><div class="jmTickerSequence" aria-hidden="true">${sequence}</div>`;
+    const markerFor = (message, copy = false) => {
+      if (message === '✦ Envío gratis a todo Cali') return copy ? ' data-shipping-cali-copy' : ' data-shipping-cali';
+      if (message === '✦ Envío gratis a otras ciudades desde $130.000') return copy ? ' data-shipping-policy-copy' : ' data-shipping-policy';
+      if (message === '✦ Pago contra entrega en Cali') return copy ? ' data-cod-policy-copy hidden' : ' data-cod-policy hidden';
+      return '';
+    };
+    const sequence = messages.map(message => `<span${markerFor(message)}>${html(message.trim())}</span>`).join('');
+    const sequenceCopy = messages.map(message => `<span${markerFor(message, true)}>${html(message.trim())}</span>`).join('');
+    const signature = JSON.stringify([enabled, messages]);
+    if (track.dataset.homepageTickerSignature === signature) return;
+    track.dataset.homepageTickerSignature = signature;
+    track.innerHTML = `<div class="jmTickerSequence">${sequence}</div><div class="jmTickerSequence" aria-hidden="true">${sequenceCopy}</div>`;
+    if (typeof window.updateStorefrontShippingCopy === 'function') window.updateStorefrontShippingCopy();
+    if (typeof window.updateCODPolicyTicker === 'function') window.updateCODPolicyTicker();
   }
 
   function renderHomepage() {
