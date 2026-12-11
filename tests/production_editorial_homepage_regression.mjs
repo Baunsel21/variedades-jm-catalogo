@@ -273,8 +273,10 @@ assert.match(styles, /\.homepage-slider-arrow\s*\{[\s\S]*?border-radius:\s*0\s*!
   'Hero arrows are subtle chevrons without circular white backgrounds.');
 assert.match(index, /class="cartDrawerBrand" type="button" onclick="returnToCatalogHome\(event\)"/,
   'The cart panel provides a centered return-to-home wordmark.');
-assert.match(index, /class="checkoutBrand" type="button" onclick="returnToCatalogHome\(event\)"/,
-  'The checkout panel provides a centered return-to-home wordmark.');
+assert.doesNotMatch(index, /class="checkoutBrand"/,
+  'Checkout must not render the Sirevya wordmark or tagline beside its title.');
+assert.match(index, /<div class="checkoutTitle">📦 Finalizar pedido<\/div>/,
+  'Checkout keeps its title without a competing brand logo.');
 assert.match(index, /function returnToCatalogHome\(event\)[\s\S]*?if\(fromCheckout\|\|fromCart\)\{window\.location\.assign\('\/'\);return false\}/,
   'The centered logo navigates directly to the homepage from cart and checkout on the first tap.');
 assert.match(index, /function returnToCatalogHome\(event\)[\s\S]*?closeCheckout\(\)[\s\S]*?hideCart\(false\)/,
