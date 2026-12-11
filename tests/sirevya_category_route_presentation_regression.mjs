@@ -45,14 +45,20 @@ assert.match(html, /editorialProductIds&&!editorialProductIds\.has\(String\(p\.i
 assert.match(css, /body\.sirevya-category-view #storefrontHomepage/);
 assert.match(css, /body\.sirevya-category-view #legacyBenefits/);
 assert.match(css, /body\.sirevya-category-view #catalogo/);
-assert.match(css, /body\.sirevya-category-view \.sirevya-category-route-header:not\(\[hidden\]\)/);
 assert.match(css, /body\.sirevya-category-view \.catalogSearchRow\{display:block!important/);
 assert.match(css, /body\.sirevya-category-view #grid/);
-assert.match(css, /\.sirevya-category-route-back/);
+assert.match(catalogFilterCss, /body\.sirevya-category-view #sirevyaCategoryRouteHeader,[\s\S]*?body\.sirevya-category-view #catalogSearchRow \{\s*display: none !important;/,
+  'The category view removes the redundant title/back banner and keeps the compact catalog controls.');
+const finishCss = read('sirevya-official-finish.css');
+assert.match(finishCss, /body\.sirevya-category-view #grid \.card \.photo img[\s\S]*?object-fit:cover!important/,
+  'Category card images fill their image frames instead of using contain letterboxing.');
+assert.match(router, /function runRequestedCategoryAction\(route\)/);
+assert.match(router, /window\.toggleFilterPanel\?\.\(true\)/,
+  'The Filter action from a refreshed SEO landing opens the live category filter.');
 
 assert.match(router, /window\.returnToCatalogHome\(event\)/, 'Wordmark click closes product detail through the existing home handler.');
 assert.match(catalogFilterCss, /body\.sirevya-category-view #sirevyaCategoryRouteHeader,[\s\S]*?body\.sirevya-category-view #catalogSearchRow \{\s*display: none !important;/, 'Category header and search input are hidden.');
 assert.match(html, /class="catalogCountLine"[\s\S]*?id="count"[\s\S]*?id="catalogFilterToggle"/, 'Product count and Filter remain available.');
 assert.match(css, /@keyframes sirevyaCatalogPhotoReveal/,
   'Selecting a category animates the newly rendered catalog cards.');
-console.log('PASS sirevya_category_route_presentation_regression: homepage categories open dedicated URL-backed catalog views; category view hides homepage content, shows a title and back action, and supports browser history.');
+console.log('PASS sirevya_category_route_presentation_regression: dedicated category routes keep the storefront header and compact filter, hide redundant title copy, fill product images, and preserve browser history.');
