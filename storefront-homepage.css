@@ -1467,3 +1467,9 @@ body.sirevya-editorial-home .jmTicker[hidden] {
 @media (prefers-reduced-motion: reduce) {
   .homepage-directory-category img { transition: none; }
 }
+
+
+/* Slightly more breathing room between collections and the first product section. */
+#homepageFeaturedCategories {
+  margin-bottom: 28px;
+}
