@@ -1708,7 +1708,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 @media(prefers-reduced-motion:reduce){.footerFeature,.floatingPromoWidget,.floatingPromoAction{animation:none!important;transition:none!important}.footerFeature:hover,.floatingPromoAction:hover{transform:none}}
 </style>
 <link rel="stylesheet" href="/sirevya-official-finish.css?v=20261210-05">
-<link rel="stylesheet" href="/storefront-homepage.css?v=20261210-home-desktop-ticker-fix1">
+<link rel="stylesheet" href="/storefront-homepage.css?v=20261211-home-scroll-collapse1">
 <link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261210-5">
 <script src="/storefront-homepage.js?v=20261211-selected-collections2" defer></script>
 <script src="/sirevya-category-view-router.js?v=20261211-selected-collections3" defer></script>
@@ -7346,22 +7346,27 @@ runTickerPhysicalDiagnostic();
   const chrome=document.getElementById('sirevyaTopChrome');
   if(!chrome||chrome.dataset.scrollChromeReady==='true'||typeof window==='undefined')return;
   chrome.dataset.scrollChromeReady='true';
+  let chromeHeight=0,hiddenPixels=0,frame=0;
   let lastY=Math.max(0,window.scrollY||window.pageYOffset||0);
-  let downDistance=0,upDistance=0,frame=0;
+  function applyHiddenOffset(){
+    hiddenPixels=Math.max(0,Math.min(chromeHeight,hiddenPixels));
+    chrome.style.setProperty('--sirevya-chrome-hidden',hiddenPixels+'px');
+    if(chromeHeight>0&&hiddenPixels>=chromeHeight-1)chrome.classList.add('is-scroll-hidden');
+    else chrome.classList.remove('is-scroll-hidden');
+  }
+  function measureChrome(){
+    const measured=Math.max(0,chrome.offsetHeight||chrome.getBoundingClientRect().height||0);
+    if(measured>0)chromeHeight=measured;
+    applyHiddenOffset();
+  }
   function update(){
     const y=Math.max(0,window.scrollY||window.pageYOffset||0);
     const delta=y-lastY;
-    if(y<=0){
-      chrome.classList.remove('is-scroll-hidden');
-      downDistance=0;upDistance=0;
-    }else if(delta>0){
-      downDistance+=delta;upDistance=0;
-      if(downDistance>=2&&y>0)chrome.classList.add('is-scroll-hidden');
-    }else if(delta<0){
-      upDistance-=delta;downDistance=0;
-      if(upDistance>=5)chrome.classList.remove('is-scroll-hidden');
-    }
+    if(y<=0)hiddenPixels=0;
+    else if(delta>0)hiddenPixels+=delta;
+    else if(delta<0)hiddenPixels+=delta;
     lastY=y;
+    applyHiddenOffset();
   }
   window.addEventListener('scroll',function(){
     if(frame)return;
@@ -7369,9 +7374,15 @@ runTickerPhysicalDiagnostic();
   },{passive:true});
   window.addEventListener('pageshow',function(){
     lastY=Math.max(0,window.scrollY||window.pageYOffset||0);
-    downDistance=0;upDistance=0;
-    chrome.classList.remove('is-scroll-hidden');
+    hiddenPixels=0;
+    measureChrome();
   });
+  window.addEventListener('resize',measureChrome,{passive:true});
+  if(typeof ResizeObserver==='function'){
+    const observer=new ResizeObserver(measureChrome);
+    observer.observe(chrome);
+  }
+  measureChrome();
 })();
 </script>
 </body></html>
