@@ -1093,7 +1093,7 @@
 
   async function callPublicCatalogRpc(name) {
     if (!['get_public_catalog', 'get_public_category_order'].includes(name)) throw new Error('RPC pública no admitida por el editor.');
-    if (!state.serverAuthorized || !state.loaded || !activeRemoteContext()) throw new Error('El catálogo público solo se consulta después de autorizar admin_get_homepage_config.');
+    if (!state.serverAuthorized || !state.loaded || !activeRemoteContext()) throw new Error('El catálogo público solo se consulta después de autorizar admin_get_homepage_config_v2.');
     assertProductionTarget();
     const response = await state.client.rpc(name);
     assertProductionTarget();
@@ -1102,7 +1102,7 @@
   }
 
   async function callAdminCategoryOptionsRpc() {
-    if (!state.serverAuthorized || !state.loaded || !activeRemoteContext()) throw new Error('Las opciones administrativas de categoría requieren autorización previa de admin_get_homepage_config.');
+    if (!state.serverAuthorized || !state.loaded || !activeRemoteContext()) throw new Error('Las opciones administrativas de categoría requieren autorización previa de admin_get_homepage_config_v2.');
     assertProductionTarget();
     const response = await state.client.rpc(CATEGORY_OPTIONS_RPC);
     assertProductionTarget();
@@ -1295,10 +1295,10 @@
     state.loaded = false;
     state.serverAuthorized = false;
     updateButtons();
-    setStatus('Consultando la configuración con admin_get_homepage_config en Producción…', 'working');
+    setStatus('Consultando la configuración con admin_get_homepage_config_v2 en Producción…', 'working');
     try {
       assertProductionTarget();
-      const response = await state.client.rpc('admin_get_homepage_config');
+      const response = await state.client.rpc('admin_get_homepage_config_v2');
       assertProductionTarget();
       if (generation !== state.generation || expectedUser !== state.userId || !activeRemoteContext()) return;
       if (response?.error) throw response.error;
@@ -1310,13 +1310,13 @@
       const catalogLoaded = await loadRemoteCatalogOptions(generation, expectedUser);
       if (!catalogLoaded) return;
       renderEditors();
-      setStatus(`Configuración autorizada por admin_get_homepage_config. Catálogo público Producción: ${state.localProducts.length} productos reales y ${state.catalogCategories.length} categorías disponibles.`, '');
+      setStatus(`Configuración autorizada por admin_get_homepage_config_v2. Catálogo público Producción: ${state.localProducts.length} productos reales y ${state.catalogCategories.length} categorías disponibles.`, '');
     } catch (error) {
       if (generation !== state.generation) return;
       state.data = null;
       state.loaded = false;
       state.serverAuthorized = false;
-      editorContent.replaceChildren(create('div', 'empty-state', `La RPC admin_get_homepage_config no autorizó o no pudo cargar la configuración. No se consultaron tablas. Detalle: ${String(error?.message || error)}`));
+      editorContent.replaceChildren(create('div', 'empty-state', `La RPC admin_get_homepage_config_v2 no autorizó o no pudo cargar la configuración. No se consultaron tablas. Detalle: ${String(error?.message || error)}`));
       setStatus(`No se habilitó el editor: ${String(error?.message || error)}. La ACL del servidor es obligatoria.`, 'error');
     } finally {
       if (generation === state.generation) {
@@ -1337,7 +1337,7 @@
     }
     assertProductionTarget();
     if (!state.serverAuthorized || !state.loaded || !activeRemoteContext()) {
-      setStatus('El guardado requiere una sesión autenticada que haya superado admin_get_homepage_config.', 'error');
+      setStatus('El guardado requiere una sesión autenticada que haya superado admin_get_homepage_config_v2.', 'error');
       return;
     }
     let payload;
@@ -1358,7 +1358,7 @@
       if (saved?.error) throw saved.error;
       const savedData = saved?.data;
       if (savedData && typeof savedData === 'object' && savedData.success === false) throw new Error(String(savedData.message || 'El servidor no confirmó el guardado.'));
-      const verified = await state.client.rpc('admin_get_homepage_config');
+      const verified = await state.client.rpc('admin_get_homepage_config_v2');
       assertProductionTarget();
       if (generation !== state.generation || user !== state.userId || epoch !== state.sessionEpoch || !activeRemoteContext()) return;
       if (verified?.error) throw verified.error;
