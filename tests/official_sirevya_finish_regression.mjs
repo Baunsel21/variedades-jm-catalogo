@@ -65,6 +65,12 @@ assert.match(index, /function confirmCheckout\(/,
   'Existing checkout implementation must remain present');
 assert.match(index, /function openProductDetail\(/,
   'Existing product detail implementation must remain present');
+assert.match(index, /id="sirevya-product-detail-photo-slightly-larger-20261211"/,
+  'The mobile product detail photo sizing override must be present.');
+assert.match(index, /#productDetailModal \.detailImageWrap\s*\{\s*height:min\(57dvh,560px\)!important;/,
+  'The mobile product photo frame is slightly taller without changing the rest of the detail layout.');
+assert.match(index, /#productDetailModal \.detailImage\s*\{\s*object-fit:contain!important;\s*object-position:center!important;/,
+  'The complete product photo remains visible without cropping or distortion.');
 
 assert.match(index, /sirevya-category-view-router\.js\?v=20261211-category-header-actions1/, 'Official storefront must load the category action router');
 assert.match(index, /<section class="categoryPanel" id="catalogo" tabindex="-1" hidden>/,
