@@ -1105,3 +1105,10 @@ body.sirevya-category-view #storefrontComboCatalogSection{margin-top:12px}
   .homepage-slider-controls { top: 56%; }
   .homepage-slider-arrow { width: 38px; height: 48px; font-size: 38px; opacity: .94; }
 }
+
+
+/* Restaurar las etiquetas blancas de las categorías destacadas. */
+#homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback) {
+  color: #fff !important;
+  text-shadow: 0 2px 10px rgba(40, 10, 20, .68);
+}

@@ -1708,7 +1708,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 @media(prefers-reduced-motion:reduce){.footerFeature,.floatingPromoWidget,.floatingPromoAction{animation:none!important;transition:none!important}.footerFeature:hover,.floatingPromoAction:hover{transform:none}}
 </style>
 <link rel="stylesheet" href="/sirevya-official-finish.css?v=20261210-05">
-<link rel="stylesheet" href="/storefront-homepage.css?v=20261210-category-route-view10">
+<link rel="stylesheet" href="/storefront-homepage.css?v=20261210-category-route-view11">
 <link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261210-5">
 <script src="/storefront-homepage.js?v=20261210-homepage-copy6-stable4" defer></script>
 <script src="/sirevya-category-view-router.js?v=20261210-13" defer></script>
@@ -2910,45 +2910,23 @@ function setPhotoImage(el,src){
  img.removeAttribute('data-src');
  if(sameSource)return;
  const reduceMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
- if(reduceMotion||!currentSrc||typeof document==='undefined'||typeof document.createElement!=='function'||typeof el.appendChild!=='function'){
-  img.src=nextSrc;
-  return;
- }
+ img.src=nextSrc;
+ if(reduceMotion||typeof img.animate!=='function')return;
+ // Entrada editorial: la nueva imagen permanece opaca y gana nitidez
+ // mientras se asienta con un zoom mínimo. Sin capas ni fundido entre fotos.
  try{
-  const previousPhoto=document.createElement('img');
-  previousPhoto.className='catalogPhotoTransitionOverlay';
-  previousPhoto.alt='';
-  previousPhoto.setAttribute('aria-hidden','true');
-  previousPhoto.draggable=false;
-  previousPhoto.decoding='async';
-  previousPhoto.loading='eager';
-  previousPhoto.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:inherit;pointer-events:none;z-index:2;border-radius:inherit;opacity:1;';
-  previousPhoto.src=currentSrc;
-  el.appendChild(previousPhoto);
-  img.src=nextSrc;
-  if(typeof previousPhoto.animate!=='function'){
-   previousPhoto.remove();
-   return;
-  }
-  const animation=previousPhoto.animate(
-   [{opacity:1},{opacity:0}],
-   {duration:1450,easing:'cubic-bezier(.22,.61,.36,1)',fill:'forwards'}
+  const animation=img.animate(
+   [
+    {filter:'blur(2px)',transform:'scale(1.025)'},
+    {filter:'blur(0px)',transform:'scale(1)'}
+   ],
+   {duration:720,easing:'cubic-bezier(.22,.61,.36,1)',fill:'none'}
   );
-  const transition={
-   cancel(){
-    try{animation.onfinish=null;animation.cancel()}catch{}
-    previousPhoto.remove();
-   }
-  };
-  img.__catalogPhotoTransition=transition;
-  animation.onfinish=()=>{
-   if(img.__catalogPhotoTransition!==transition)return;
-   img.__catalogPhotoTransition=null;
-   previousPhoto.remove();
-  };
- }catch{
-  img.src=nextSrc;
- }
+  if(animation&&typeof animation.cancel==='function'){
+   img.__catalogPhotoTransition=animation;
+   animation.onfinish=()=>{if(img.__catalogPhotoTransition===animation)img.__catalogPhotoTransition=null};
+  }
+ }catch{}
 }
 let selectedCatalogCardImageProductId='';
 function restoreCardMainPhoto(el){

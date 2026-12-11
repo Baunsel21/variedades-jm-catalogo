@@ -179,10 +179,10 @@ assert.match(index, /function animateGalleryImage\(image\)[\s\S]*?opacity='\.86'
   'Product gallery images use a deliberate, gentle fade.');
 assert.match(read('admin/_assets/_storefront-homepage-admin.js'), /state\.data\.categories\.length >= 1000/,
   'The Production homepage editor supports many featured categories.');
-assert.match(index, /function setPhotoImage\(el,src\)[\s\S]*?catalogPhotoTransitionOverlay[\s\S]*?duration:1450/,
-  'Category product photo changes use a real, slow crossfade with the previous image layered above the new one.');
-assert.match(index, /previousPhoto\.animate\(\s*\[\{opacity:1\},\{opacity:0\}\]/,
-  'The old product photo fades out instead of instantly replacing the new photo.');
+assert.match(index, /function setPhotoImage\(el,src\)[\s\S]*?filter:'blur\(2px\)'[\s\S]*?transform:'scale\(1\.025\)'[\s\S]*?duration:720/,
+  'Category product photos use a refined focus-and-settle entrance, not a crossfade between photos.');
+assert.match(styles, /#homepageCategoryTiles \.homepage-category-tile > span:not\(\.homepage-category-image-fallback\)\s*\{[\s\S]*?color: #fff !important;/,
+  'Featured homepage category labels are white again.');
 assert.match(styles, /\.homepage-slider-controls \{\s*top: 56%;/,
   'The homepage arrows sit a little below the center of the cover.');
 assert.match(styles, /\.homepage-slider-arrow \{[\s\S]*?opacity: \.92;[\s\S]*?text-shadow: 0 2px 11px/,
