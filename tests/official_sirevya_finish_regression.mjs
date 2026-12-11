@@ -235,9 +235,9 @@ assert.ok(
   index.includes('mobileMenuQuickLink mobileMenuHomeLink') &&
   index.includes('mobileMenuQuickLink mobileMenuContactLink') &&
   index.includes('closeMobileMenu();openContact(event)') &&
-  index.includes('tel:+573025469983') &&
+  index.includes('https://www.facebook.com/share/1FDRRXzGTb/') &&
   index.includes('mailto:sirevya99@gmail.com'),
-  'The side drawer includes Inicio first and Contáctanos opening the existing phone/email/WhatsApp contact details'
+  'The side drawer includes Inicio first and Contáctanos opening the Facebook/email/WhatsApp contact details'
 );
 assert.ok(
   storefrontCss.includes('.sirevya-home-hero,\n.sirevya-category-showcase,\n.sirevya-home-promotion') &&
