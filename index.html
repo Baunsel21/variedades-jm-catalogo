@@ -1708,7 +1708,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 @media(prefers-reduced-motion:reduce){.footerFeature,.floatingPromoWidget,.floatingPromoAction{animation:none!important;transition:none!important}.footerFeature:hover,.floatingPromoAction:hover{transform:none}}
 </style>
 <link rel="stylesheet" href="/sirevya-official-finish.css?v=20261210-05">
-<link rel="stylesheet" href="/storefront-homepage.css?v=20261211-home-scroll-collapse1">
+<link rel="stylesheet" href="/storefront-homepage.css?v=20261211-home-scroll-sync2">
 <link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261210-5">
 <script src="/storefront-homepage.js?v=20261211-selected-collections2" defer></script>
 <script src="/sirevya-category-view-router.js?v=20261211-selected-collections3" defer></script>
@@ -7374,8 +7374,9 @@ runTickerPhysicalDiagnostic();
   },{passive:true});
   window.addEventListener('pageshow',function(){
     lastY=Math.max(0,window.scrollY||window.pageYOffset||0);
-    hiddenPixels=0;
     measureChrome();
+    hiddenPixels=Math.min(chromeHeight,lastY);
+    applyHiddenOffset();
   });
   window.addEventListener('resize',measureChrome,{passive:true});
   if(typeof ResizeObserver==='function'){
@@ -7383,6 +7384,8 @@ runTickerPhysicalDiagnostic();
     observer.observe(chrome);
   }
   measureChrome();
+  hiddenPixels=Math.min(chromeHeight,lastY);
+  applyHiddenOffset();
 })();
 </script>
 </body></html>
