@@ -184,7 +184,7 @@
   function normalizeRemoteConfig(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Configuración: se esperaba un objeto.');
     const rootKeys = Object.keys(raw);
-    if (rootKeys.some(key => !['version','slide_interval_ms','banners','categories','sections','presentation','labels'].includes(key)) || ['version','slide_interval_ms','banners','categories','sections'].some(key => !Object.hasOwn(raw,key))) throw new Error('Configuración: forma distinta al contrato instalado.');
+    if (rootKeys.some(key => !['version','slide_interval_ms','banners','categories','sections','presentation','labels','ticker'].includes(key)) || ['version','slide_interval_ms','banners','categories','sections'].some(key => !Object.hasOwn(raw,key))) throw new Error('Configuración: forma distinta al contrato instalado.');
     if (raw.version !== 1 || !SECTION_OPTIONS.includes(Number(raw.slide_interval_ms))) throw new Error('La configuración no coincide con la versión o intervalo admitidos.');
     if (!Array.isArray(raw.banners) || raw.banners.length > 20 || !Array.isArray(raw.categories) || raw.categories.length > 1000 || !Array.isArray(raw.sections) || raw.sections.length !== 4) {
       throw new Error('Supabase devolvió listas de portada con tamaños no admitidos.');
@@ -271,6 +271,9 @@
     const sections = SECTION_KEYS.map(key => byKey.get(key)).sort((a, b) => a.sort_order - b.sort_order || SECTION_KEYS.indexOf(a.key) - SECTION_KEYS.indexOf(b.key));
     sections.forEach((row, index) => { row.sort_order = index; });
     const presentation = normalizePresentation(raw.presentation, banners);
+    const rawTicker = raw.ticker == null ? { enabled: true, messages: ['✦ Envío gratis a todo Cali', '✦ Envío gratis a otras ciudades desde $130.000', '✦ Pago contra entrega en Cali', '✦ Compra segura', '♛ La mejor calidad, tu estilo, nuestra pasión', '♛ Productos en tendencia'] } : raw.ticker;
+    if (!rawTicker || typeof rawTicker !== 'object' || Array.isArray(rawTicker) || typeof rawTicker.enabled !== 'boolean' || !Array.isArray(rawTicker.messages) || rawTicker.messages.length > 10 || (rawTicker.enabled && rawTicker.messages.length < 1) || rawTicker.messages.some(message => typeof message !== 'string' || !message.trim() || message.length > 120)) throw new Error('La franja animada debe tener entre 1 y 10 mensajes válidos de máximo 120 caracteres.');
+    const ticker = { enabled: rawTicker.enabled, messages: rawTicker.messages.map(message => message.trim()) };
     const rawLabels = raw.labels == null ? {} : raw.labels;
     if (!rawLabels || typeof rawLabels !== 'object' || Array.isArray(rawLabels)) throw new Error('Los textos generales de la portada no cumplen el contrato.');
     const labels = { ...LABEL_DEFAULTS, ...rawLabels };
@@ -278,7 +281,7 @@
       if (typeof labels[key] !== 'string' || !labels[key].trim() || labels[key].length > max) throw new Error(`El texto ${key} debe tener entre 1 y ${max} caracteres.`);
     }
     if (Object.keys(labels).some(key => !Object.hasOwn(LABEL_DEFAULTS, key))) throw new Error('La portada contiene textos no admitidos.');
-    return { version: 1, slide_interval_ms: Number(raw.slide_interval_ms), banners, categories, sections, presentation, labels };
+    return { version: 1, slide_interval_ms: Number(raw.slide_interval_ms), banners, categories, sections, presentation, labels, ticker };
   }
 
   function buildRemotePayload() {
@@ -381,7 +384,11 @@
     for (const [key, max] of [['collections_title', 80], ['view_more_label', 40], ['product_image_placeholder', 40]]) {
       if (typeof labels[key] !== 'string' || !labels[key].trim() || labels[key].length > max) throw new Error(`El texto ${key} debe tener entre 1 y ${max} caracteres.`);
     }
-    const payload = { version: 1, slide_interval_ms: slideInterval, banners, categories, sections, presentation, labels };
+    const rawTicker = state.data.ticker || {};
+    const tickerMessages = Array.isArray(rawTicker.messages) ? rawTicker.messages.map(message => String(message || '').trim()) : [];
+    if (tickerMessages.length > 10 || (rawTicker.enabled === true && tickerMessages.length < 1) || tickerMessages.some(message => !message || message.length > 120)) throw new Error('La franja animada admite hasta 10 mensajes, cada uno de 1 a 120 caracteres.');
+    const ticker = { enabled: rawTicker.enabled === true, messages: tickerMessages };
+    const payload = { version: 1, slide_interval_ms: slideInterval, banners, categories, sections, presentation, labels, ticker };
     return payload;
   }
 
@@ -877,6 +884,13 @@
     intervalGroup.append(create('h2', '', 'Presentación'), create('p', 'group-help', 'Tiempo entre diapositivas del banner principal.'));
     intervalGroup.append(makeSelect('Intervalo', state.data.slide_interval_ms, SECTION_OPTIONS.map(value => ({ value, label: `${value / 1000} segundos` })), { collection: 'root', index: 0, field: 'slide_interval_ms' }));
     content.append(intervalGroup);
+
+    state.data.ticker ||= { enabled: true, messages: ['✦ Envío gratis a todo Cali', '✦ Envío gratis a otras ciudades desde $130.000', '✦ Pago contra entrega en Cali', '✦ Compra segura', '♛ La mejor calidad, tu estilo, nuestra pasión', '♛ Productos en tendencia'] };
+    const tickerGroup = create('section', 'editor-card');
+    tickerGroup.append(create('h2', '', 'Franja animada de Inicio'), create('p', 'group-help', 'Escribe un mensaje por línea. Puedes agregar, quitar o cambiar el orden de los mensajes desde aquí. La animación continua y la duplicación automática se conservan; la franja solo aparece en Inicio.'));
+    tickerGroup.append(makeCheck('Mostrar la franja animada', state.data.ticker.enabled === true, { collection: 'ticker', index: 0, field: 'enabled' }));
+    tickerGroup.append(makeField('Mensajes (uno por línea, máximo 10)', state.data.ticker.messages.join('\\n'), { collection: 'ticker', index: 0, field: 'messages', type: 'textarea', maxLength: 1200, full: true, help: 'Cada mensaje admite hasta 120 caracteres. El orden de las líneas es el orden de aparición.' }));
+    content.append(tickerGroup);
 
     const labelsGroup = create('section', 'editor-card');
     labelsGroup.append(create('h2', '', 'Textos generales de la portada'), create('p', 'group-help', 'Puedes cambiar también los títulos y textos fijos que aparecen sobre las colecciones y en los botones de los bloques.'));
@@ -1584,7 +1598,11 @@
     else if (input.type === 'number') value = input.value === '' ? '' : Number(input.value);
     else value = input.value;
     if (collection === 'root' && input.dataset.field === 'slide_interval_ms') state.data.slide_interval_ms = Number(value);
-    else if (collection === 'labels') {
+    else if (collection === 'ticker') {
+      state.data.ticker ||= { enabled: true, messages: [] };
+      if (input.dataset.field === 'enabled') state.data.ticker.enabled = value === true;
+      else if (input.dataset.field === 'messages') state.data.ticker.messages = String(value).split(/\\r?\\n/).map(message => message.trim()).filter(Boolean);
+    } else if (collection === 'labels') {
       state.data.labels ||= { ...LABEL_DEFAULTS };
       state.data.labels[input.dataset.field] = value;
     } else if (collection === 'presentation') {
