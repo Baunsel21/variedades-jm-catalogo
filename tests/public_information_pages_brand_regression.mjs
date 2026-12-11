@@ -57,8 +57,8 @@ assert.match(privacy, /href="mailto:sirevya99@gmail\.com"/,
   'Privacy requests expose a direct email action');
 assert.match(privacy, /href="tel:\+573025469983"/,
   'Privacy requests expose a direct phone action');
-assert.match(faq, /href="tel:\+573025469983"/,
-  'FAQ phone contact is tappable on mobile');
+assert.match(faq, /href="https:\/\/www\.facebook\.com\/share\/1FDRRXzGTb\//,
+  'FAQ Facebook contact opens the official page');
 assert.match(faq, /href="mailto:sirevya99@gmail\.com"/,
   'FAQ email contact is tappable');
 assert.match(faq, /href="https:\/\/wa\.me\/573025469983"/,
