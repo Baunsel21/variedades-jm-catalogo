@@ -1707,7 +1707,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 @media(max-width:390px){.footerFeatures{grid-template-columns:1fr!important;width:calc(100% - 24px)}.footerFeature{min-height:86px}.floatingPromoWidget{right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 44px);width:98px}.floatingPromoAction{width:98px;min-width:98px;height:38px;min-height:38px;padding:4px 6px;font-size:10px}.floatingPromoActionIcon{flex-basis:18px;width:18px;font-size:16px}}
 @media(prefers-reduced-motion:reduce){.footerFeature,.floatingPromoWidget,.floatingPromoAction{animation:none!important;transition:none!important}.footerFeature:hover,.floatingPromoAction:hover{transform:none}}
 </style>
-<link rel="stylesheet" href="/sirevya-official-finish.css?v=20261211-category-photo-cover1">
+<link rel="stylesheet" href="/sirevya-official-finish.css?v=20261211-photo-framing-stable1">
 <link rel="stylesheet" href="/storefront-homepage.css?v=20261211-mobile-hero-spacing1">
 <link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261211-category-search-reopen1">
 <script src="/storefront-homepage.js?v=20261211-selected-collections2" defer></script>
@@ -1753,15 +1753,24 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 }
 </style>
 
-<style id="sirevya-product-detail-photo-slightly-larger-20261211">
-/* Un poco más de presencia para la foto principal del producto en móvil; sin recortar la imagen. */
+<style id="sirevya-product-detail-photo-fill-20261211">
+/* La foto ocupa todo el marco móvil con el mismo recorte en cada apertura y recarga. */
 @media(max-width:700px){
   #productDetailModal .detailImageWrap{
+    width:100%!important;
     height:min(57dvh,560px)!important;
+    min-height:285px!important;
+    overflow:hidden!important;
+    background:#f6f0f2!important;
   }
   #productDetailModal .detailImage{
-    object-fit:contain!important;
-    object-position:center!important;
+    display:block!important;
+    width:100%!important;
+    height:100%!important;
+    max-height:none!important;
+    object-fit:cover!important;
+    object-position:50% 28%!important;
+    transform:none!important;
   }
 }
 </style>
@@ -3567,7 +3576,7 @@ function animateProductDetailImageEntrance(image,productId,src){
    const reduceMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
    if(reduceMotion||typeof image.animate!=='function')return;
    try{
-    const animation=image.animate([{opacity:.86,transform:'scale(1.004)'},{opacity:1,transform:'scale(1)'}],{duration:2200,easing:'cubic-bezier(.4,0,.2,1)'});
+    const animation=image.animate([{opacity:.94},{opacity:1}],{duration:280,easing:'ease-out'});
     if(animation&&typeof animation.cancel==='function'){
      image.__productDetailEntranceAnimation=animation;
      animation.onfinish=()=>{if(image.__productDetailEntranceAnimation===animation)image.__productDetailEntranceAnimation=null};
@@ -4168,14 +4177,14 @@ function animateGalleryImage(image){
  const request={};image.__sirevyaGalleryRequest=request;
  const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
  if(reduce){image.style.opacity='1';image.style.transform='none';image.style.transition='none';return}
- image.style.transition='none';image.style.opacity='.86';image.style.transform='scale(1.004)';
+ image.style.transition='none';image.style.opacity='.94';image.style.transform='none';
  const reveal=()=>{
   if(image.__sirevyaGalleryRequest!==request)return;
   image.__sirevyaGalleryLoadHandler=null;
   requestAnimationFrame(()=>{
    if(image.__sirevyaGalleryRequest!==request)return;
-   image.style.transition='opacity 2.1s cubic-bezier(.4,0,.2,1), transform 2.1s cubic-bezier(.4,0,.2,1)';
-   image.style.opacity='1';image.style.transform='scale(1)';
+   image.style.transition='opacity .28s ease';
+   image.style.opacity='1';image.style.transform='none';
   });
  };
  if(image.complete){if(Number(image.naturalWidth)>0)reveal();else image.style.opacity='1';return}
