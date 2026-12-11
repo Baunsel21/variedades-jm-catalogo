@@ -96,6 +96,7 @@ on:
       - 'tests/admin_image_upload_resilience_regression.mjs'
       - 'tests/admin_product_gallery_webp_regression.mjs'
       - 'admin.html'
+      - 'tests/admin_order_filters_collapsible_regression.mjs'
       - 'admin-sirevya-official-finish.css'
       - 'tests/admin_product_editor_save_confirmation_regression.mjs'
       - 'tests/admin_product_gallery_controls_regression.mjs'
@@ -263,6 +264,7 @@ on:
       - 'tests/pwa_shell_cache_regression.mjs'
       - 'tests/catalog_lazy_image_observer_lifecycle_regression.mjs'
       - 'admin.html'
+      - 'tests/admin_order_filters_collapsible_regression.mjs'
       - 'admin-sirevya-official-finish.css'
       - 'docs/deployment/telegram-automatic-outbox-runbook.md'
       - 'supabase/functions/telegram-dispatch/**'
@@ -428,6 +430,8 @@ jobs:
           node tests/catalog_lazy_image_observer_lifecycle_regression.mjs
       - name: Admin product editor save confirmation
         run: node tests/admin_product_editor_save_confirmation_regression.mjs
+      - name: Admin COD and Wompi collapsible search/filter panels
+        run: node tests/admin_order_filters_collapsible_regression.mjs
       - name: Admin product gallery order and primary-image regression
         run: node tests/admin_product_gallery_controls_regression.mjs
       - name: Admin product image removal and R2 cleanup regression
