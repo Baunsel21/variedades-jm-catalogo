@@ -202,13 +202,13 @@ assert.ok(
   index.includes('id="sirevyaTopChrome"') &&
   index.includes('id="sirevyaScrollChromeBehavior"') &&
   homepageRendererCss.includes('.sirevya-top-chrome.is-scroll-hidden') &&
-  homepageRendererCss.includes('margin-bottom:calc(-1 * var(--sirevya-chrome-hidden, 0px))') &&
   homepageRendererCss.includes('transform:translate3d(0,calc(-1 * var(--sirevya-chrome-hidden, 0px)),0)') &&
+  !homepageRendererCss.includes('margin-bottom:calc(-1 * var(--sirevya-chrome-hidden, 0px))') &&
   index.includes("chrome.style.setProperty('--sirevya-chrome-hidden',hiddenPixels+'px')") &&
   index.includes('else if(delta>0)hiddenPixels+=delta;') &&
   index.includes('else if(delta<0)hiddenPixels+=delta;') &&
   index.includes('if(y<=0)hiddenPixels=0;'),
-  'The header and ticker collapse progressively with downward scroll, reclaim their space, and return progressively on upward scroll'
+  'The header and ticker scroll out progressively at the same rate as page movement, without a reserved white gap, and return progressively on reverse scroll'
 );
 assert.ok(
   index.includes('data-shipping-cali') &&
