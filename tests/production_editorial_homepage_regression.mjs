@@ -52,7 +52,7 @@ assert.doesNotMatch(renderer, /Mostrando la selección editorial|homepageSection
   'Opening a curated section must not create the old pink editorial filter notice.');
 assert.match(index, /const editorialCollectionKey=new URLSearchParams\(window\.location\.search\)\.get\('coleccion'\)/,
   'The catalog recognizes a dedicated editorial collection URL.');
-assert.match(index, /editorialProductIds&&!editorialProductIds\.has\(String\(p\.id\?\?'\)\)\)return false/,
+assert.match(index, /editorialProductIds&&!editorialProductIds\.has\(String\(p\.id\?\?''\)\)\)return false/,
   'The catalog displays only the selected product IDs on a curated collection route.');
 assert.match(index, /if\(editorialCollectionKey&&!Array\.isArray\(selectedEditorialIds\)\)/,
   'The collection route waits for its saved ID list instead of flashing the full catalog.');
