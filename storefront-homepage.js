@@ -15,6 +15,8 @@
   let bannerCatalogSignature = null;
   let activeBannerId = '';
   let categorySignature = null;
+  let collectionsDirectoryDialog = null;
+  let collectionsDirectoryTrigger = null;
   let sectionSignature = null;
   let activeSlideIndex = 0;
   let autoplayTimer = 0;
@@ -680,17 +682,155 @@ function bannerCopyMarkup(banner) {
     }
   }
 
+  function categoryDirectoryKey(value) {
+    return String(value ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().toLowerCase();
+  }
+
+  function allCatalogCategoryRows() {
+    const names = [];
+    const seen = new Set();
+    const add = (value) => {
+      const name = String(value ?? '').trim();
+      const key = categoryDirectoryKey(name);
+      if (!name || !key || seen.has(key)) return;
+      seen.add(key);
+      names.push(name);
+    };
+
+    // The catalog order is the canonical order (including any order saved in the
+    // category manager). Append configured categories only if they are not there.
+    (Array.isArray(window.__sirevyaHomepageCategoryOrder) ? window.__sirevyaHomepageCategoryOrder : []).forEach(add);
+    sortRows((homepageConfig?.categories || []).filter((category) => category
+      && category.active === true && String(category.category_name ?? '').trim()))
+      .forEach((category) => add(category.category_name));
+    homepageCatalogProducts().forEach((product) => add(product?.category));
+
+    return names.map((categoryName) => {
+      const key = categoryDirectoryKey(categoryName);
+      const configured = (homepageConfig?.categories || []).find((category) =>
+        categoryDirectoryKey(category?.category_name) === key);
+      const product = homepageCatalogProducts().find((item) =>
+        categoryDirectoryKey(item?.category) === key);
+      const fallbackName = categoryName.toLocaleLowerCase('es-CO').split(/\\s+/)
+        .map((word, index) => index && ['de', 'del', 'la', 'las', 'los', 'y'].includes(word)
+          ? word : word ? word[0].toLocaleUpperCase('es-CO') + word.slice(1) : '')
+        .join(' ');
+      const imageFromProduct = product && typeof productImages === 'function'
+        ? productImages(product).map(safeHttpsUrl).find(Boolean) || '' : '';
+      const productsCount = homepageCatalogProducts().filter((item) =>
+        categoryDirectoryKey(item?.category) === key).length;
+      return {
+        categoryName,
+        displayName: String(configured?.display_name ?? '').trim() || fallbackName,
+        image: safeHttpsUrl(configured?.image_url) || imageFromProduct,
+        alt: String(configured?.alt_text ?? '').trim() || String(configured?.display_name ?? '').trim() || fallbackName,
+        productsCount
+      };
+    });
+  }
+
+  function ensureCollectionsDirectoryDialog() {
+    if (collectionsDirectoryDialog?.isConnected) return collectionsDirectoryDialog;
+    const dialog = document.createElement('dialog');
+    dialog.id = 'homepageCollectionsDirectoryDialog';
+    dialog.className = 'homepage-collections-dialog';
+    dialog.setAttribute('aria-labelledby', 'homepageCollectionsDialogTitle');
+    dialog.innerHTML = `
+      <div class="homepage-collections-dialog__content">
+        <div class="homepage-collections-dialog__heading">
+          <div>
+            <p class="homepage-collections-dialog__eyebrow">SIREVYA · NUESTRAS COLECCIONES</p>
+            <h2 class="homepage-collections-dialog__title" id="homepageCollectionsDialogTitle">Todas las colecciones</h2>
+            <p class="homepage-collections-dialog__subtitle">Explora todas nuestras categorías y encuentra tu estilo.</p>
+          </div>
+          <button type="button" class="homepage-collections-dialog__close" data-home-collections-close aria-label="Cerrar colecciones">×</button>
+        </div>
+        <div class="homepage-collections-directory" data-home-collections-grid></div>
+      </div>`;
+    document.body.appendChild(dialog);
+    dialog.querySelector('[data-home-collections-close]')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+      const categoryButton = event.target?.closest?.('[data-home-directory-category]');
+      if (!categoryButton || !dialog.contains(categoryButton)) return;
+      const categoryName = String(categoryButton.dataset.homeDirectoryCategory || '').trim();
+      if (!categoryName) return;
+      collectionsDirectoryTrigger = null;
+      dialog.close();
+      navigateToCategory(categoryName);
+    });
+    dialog.addEventListener('close', () => {
+      const trigger = collectionsDirectoryTrigger;
+      collectionsDirectoryTrigger = null;
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    });
+    collectionsDirectoryDialog = dialog;
+    return dialog;
+  }
+
+  function openAllCollections(trigger) {
+    const rows = allCatalogCategoryRows();
+    const dialog = ensureCollectionsDirectoryDialog();
+    const grid = dialog.querySelector('[data-home-collections-grid]');
+    if (!grid) return;
+    grid.innerHTML = rows.map((category) => {
+      const imageMarkup = category.image
+        ? `<img src="${html(category.image)}" alt="${html(category.alt)}" data-homepage-fallback="category" loading="lazy" decoding="async">`
+        : `<span class="homepage-directory-category-placeholder" aria-hidden="true">${html(category.displayName.slice(0, 1))}</span>`;
+      const countLabel = category.productsCount === 1 ? '1 producto' : `${category.productsCount} productos`;
+      return `<button type="button" class="homepage-directory-category" data-home-directory-category="${html(category.categoryName)}">
+        ${imageMarkup}
+        <span class="homepage-directory-category-copy">
+          <strong>${html(category.displayName)}</strong>
+          <span>${html(countLabel)} · Explorar</span>
+        </span>
+      </button>`;
+    }).join('');
+    bindHomepageImageFallbacks(grid);
+    collectionsDirectoryTrigger = trigger || null;
+    if (!dialog.open) dialog.showModal();
+  }
+
+  function ensureCollectionsHeadingControls(region) {
+    const heading = region.querySelector('.homepage-collections-title');
+    if (!heading) return null;
+    let headingRow = region.querySelector('.homepage-collections-heading');
+    if (!headingRow) {
+      headingRow = document.createElement('div');
+      headingRow.className = 'homepage-collections-heading';
+      heading.parentNode.insertBefore(headingRow, heading);
+      headingRow.appendChild(heading);
+    }
+    let button = headingRow.querySelector('.homepage-collections-more');
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'homepage-view-more homepage-collections-more';
+      headingRow.appendChild(button);
+    }
+    button.textContent = String(homepageConfig?.labels?.view_more_label || 'Ver más').trim() || 'Ver más';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-controls', 'homepageCollectionsDirectoryDialog');
+    if (button.dataset.directoryBound !== 'true') {
+      button.dataset.directoryBound = 'true';
+      button.addEventListener('click', () => openAllCollections(button));
+    }
+    return button;
+  }
+
   function renderFeaturedCategories() {
     const region = node('homepageFeaturedCategories');
     const grid = node('homepageCategoryTiles');
     if (!region || !grid) return;
-    // A configured collection is navigation, not a claim about inventory. Keep it
-    // visible even when its catalog is empty; the administrator controls order.
-    const categories = homepageConfig.categories.filter((category) => category.active === true && category.is_featured === true && String(category.category_name ?? '').trim() && String(category.display_name ?? '').trim());
     const collectionsHeading = String(homepageConfig.labels?.collections_title || 'Nuestras Colecciones').trim() || 'Nuestras Colecciones';
     const heading = region.querySelector('.homepage-collections-title');
     if (heading) heading.textContent = collectionsHeading;
-    const signature = JSON.stringify([collectionsHeading, homepageConfig.labels?.product_image_placeholder, categories.map((category) => [category.category_id, category.category_name, category.display_name, category.image_url, category.alt_text, category.sort_order])]);
+    ensureCollectionsHeadingControls(region);
+
+    // The homepage mosaic remains intentionally limited to the three configured
+    // featured tiles. The complete, ordered category directory opens from "Ver más".
+    const categories = homepageConfig.categories.filter((category) => category.active === true && category.is_featured === true && String(category.category_name ?? '').trim() && String(category.display_name ?? '').trim());
+    const signature = JSON.stringify([collectionsHeading, homepageConfig.labels?.view_more_label, homepageConfig.labels?.product_image_placeholder, categories.map((category) => [category.category_id, category.category_name, category.display_name, category.image_url, category.alt_text, category.sort_order])]);
     if (signature === categorySignature) return;
     categorySignature = signature;
     grid.innerHTML = categories.map((category) => {
