@@ -14,6 +14,8 @@ on:
       - 'tests/storefront_homepage_discounts_regression.mjs'
       - 'supabase/migrations/20261210190000_homepage_discounts_block.sql'
       - 'tests/production_editorial_homepage_regression.mjs'
+      - 'tests/sirevya_category_route_presentation_regression.mjs'
+      - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/storefront_homepage_discounts_regression.mjs'
       - 'supabase/migrations/20261210190000_homepage_discounts_block.sql'
       - 'supabase/migrations/20261210160000_production_editorial_homepage_defaults.sql'
@@ -63,6 +65,8 @@ on:
       - 'supabase/migrations/20261210210000_homepage_editable_copy_and_empty_states.sql'
       - 'tests/homepage_complete_editable_content_regression.mjs'
       - 'tests/production_editorial_homepage_regression.mjs'
+      - 'tests/sirevya_category_route_presentation_regression.mjs'
+      - 'tests/catalog_navigation_history_regression.mjs'
       - 'supabase/migrations/20261210160000_production_editorial_homepage_defaults.sql'
       - 'assets/editorial/**'
       - 'storefront-homepage.css'
@@ -110,6 +114,10 @@ jobs:
         run: node tests/storefront_no_product_favorites_regression.mjs
       - name: Run the Production editorial homepage regression
         run: node tests/production_editorial_homepage_regression.mjs
+      - name: Verify category and selected-homepage collection routes
+        run: |
+          node tests/sirevya_category_route_presentation_regression.mjs
+          node tests/catalog_navigation_history_regression.mjs
       - name: Verify editable homepage discounts and previous prices
         run: node tests/storefront_homepage_discounts_regression.mjs
       - name: Verify complete editable homepage copy and empty blocks
