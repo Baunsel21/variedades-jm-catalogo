@@ -14,7 +14,7 @@ assert.match(html, /sirevya-category-view-router\.js/);
 assert.match(html, /storefront-homepage\.css\?v=20261210-category-route-view10/);
 assert.match(router, /history\.pushState\(\{ sirevyaView: 'category', category: clean \}/);
 assert.match(router, /window\.selectCategory = function \(category\)/);
-assert.match(router, /setRoute\(\{ active: true, category: clean, catalog: false \}\)/);
+assert.match(router, /setRoute\(\{ active: true, category: clean, catalog: false, collection: '' \}\)/);
 assert.match(router, /function goHome\(\)/);
 assert.match(router, /\.brandWordmark\[href="#inicio"\]/, 'The Sirevya wordmark must return to the homepage from category routes.');
 assert.match(router, /function makeCategoryRouteUrl\(category\)/, 'The in-store category view must use the canonical public category path.');
