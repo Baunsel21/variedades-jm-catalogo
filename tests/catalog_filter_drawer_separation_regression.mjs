@@ -24,7 +24,7 @@ assert.match(menu, /id="mobileMenuCategories"[\s\S]*mobileMenuQuickLink mobileMe
   'Contáctanos appears after the dynamic category list.');
 assert.match(menu, /closeMobileMenu\(\);openContact\(event\)/,
   'Contáctanos closes the drawer and opens the existing contact modal.');
-assert.match(html, /tel:\+573025469983/);
+assert.match(html, /https:\/\/www\.facebook\.com\/share\/1FDRRXzGTb\//);
 assert.match(html, /mailto:sirevya99@gmail\.com/);
 assert.match(html, /https:\/\/wa\.me\/573025469983/);
 
