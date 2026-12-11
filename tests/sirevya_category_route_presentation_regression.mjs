@@ -25,6 +25,18 @@ assert.match(homepage, /data-home-category=/);
 assert.match(homepage, /function navigateToCategory\(category\)/);
 assert.match(homepage, /navigateToCategory\(button\.dataset\.homeCategory\)/);
 assert.match(homepage, /window\.navigateSirevyaCategory/);
+assert.match(homepage, /function sectionProductIds\(section\)/,
+  'Each configured Home block keeps its own complete, stock-valid selected product list.');
+assert.match(homepage, /window\.navigateSirevyaCollection\(key, ids, title\)/,
+  'The selected section opens its dedicated collection view.');
+assert.doesNotMatch(homepage, /Mostrando la selección editorial|homepageSectionFilterStatus|Ver catálogo completo/,
+  'The obsolete editorial selection banner is removed.');
+assert.match(router, /params\.get\('coleccion'\)/,
+  'A curated Home collection has its own URL query route and survives refresh.');
+assert.match(router, /window\.navigateSirevyaCollection = navigateCollection/,
+  'Homepage sections use the same route controller as categories.');
+assert.match(html, /editorialProductIds&&!editorialProductIds\.has\(String\(p\.id\?\?''\)\)\)return false/,
+  'The visible product grid is filtered by the section-selected product IDs.');
 
 assert.match(css, /body\.sirevya-category-view #storefrontHomepage/);
 assert.match(css, /body\.sirevya-category-view #legacyBenefits/);
