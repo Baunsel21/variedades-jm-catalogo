@@ -41,6 +41,28 @@ assert.match(renderer, /sb\.rpc\('get_public_homepage_config'\)/,
   'Production must load the saved homepage configuration from the active public RPC.');
 assert.match(renderer, /function renderFeaturedCategories\(/);
 assert.match(renderer, /function renderEditorialSections\(/);
+assert.match(renderer, /function sectionProductIds\(section\)/,
+  'Every homepage block has a validated list of all selected product IDs, independent from the Home display limit.');
+assert.match(renderer, /return sectionProductIds\(section\)\.slice\(0, limit\)\.map\(productById\)/,
+  'The number on Home limits only the preview cards, not the selected products available after opening the section.');
+assert.match(renderer, /window\.navigateSirevyaCollection\(key, ids, title\)/,
+  'Opening Ver más creates a dedicated collection route using the selected product IDs.');
+assert.doesNotMatch(renderer, /Mostrando la selección editorial|homepageSectionFilterStatus|Ver catálogo completo/,
+  'Opening a curated section must not create the old pink editorial filter notice.');
+assert.match(index, /const editorialCollectionKey=new URLSearchParams\(window\.location\.search\)\.get\('coleccion'\)/,
+  'The catalog recognizes a dedicated editorial collection URL.');
+assert.match(index, /editorialProductIds&&!editorialProductIds\.has\(String\(p\.id\?\?'\)\)\)return false/,
+  'The catalog displays only the selected product IDs on a curated collection route.');
+assert.match(index, /if\(editorialCollectionKey&&!Array\.isArray\(selectedEditorialIds\)\)/,
+  'The collection route waits for its saved ID list instead of flashing the full catalog.');
+assert.match(router, /params\.get\('coleccion'\)/,
+  'A direct link or refresh restores the correct editorial collection route.');
+assert.match(router, /function navigateCollection\(key, productIds, title\)/,
+  'All homepage sections share the same dedicated collection navigation.');
+assert.match(router, /window\.navigateSirevyaCollection = navigateCollection/,
+  'The homepage renderer is connected to the route controller.');
+assert.match(index, /const hasCategoryCombos=rows\.some\(combo=>String\(combo\.rule_type\|\|'product_pair'\)==='category_pair'\)/,
+  'Active category-pair promotions receive a dedicated Combos por categoría heading on Home.');
 assert.match(renderer, /productStockTotal\(product\)/,
   'Commercial homepage cards must filter products without available stock.');
 assert.match(renderer, /data-home-product-id/,
