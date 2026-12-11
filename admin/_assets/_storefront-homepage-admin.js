@@ -889,7 +889,7 @@
     const tickerGroup = create('section', 'editor-card');
     tickerGroup.append(create('h2', '', 'Franja animada de Inicio'), create('p', 'group-help', 'Escribe un mensaje por línea. Puedes agregar, quitar o cambiar el orden de los mensajes desde aquí. La animación continua y la duplicación automática se conservan; la franja solo aparece en Inicio.'));
     tickerGroup.append(makeCheck('Mostrar la franja animada', state.data.ticker.enabled === true, { collection: 'ticker', index: 0, field: 'enabled' }));
-    tickerGroup.append(makeField('Mensajes (uno por línea, máximo 10)', state.data.ticker.messages.join('\\n'), { collection: 'ticker', index: 0, field: 'messages', type: 'textarea', maxLength: 1200, full: true, help: 'Cada mensaje admite hasta 120 caracteres. El orden de las líneas es el orden de aparición.' }));
+    tickerGroup.append(makeField('Mensajes (uno por línea, máximo 10)', state.data.ticker.messages.join('\n'), { collection: 'ticker', index: 0, field: 'messages', type: 'textarea', maxLength: 1200, full: true, help: 'Cada mensaje admite hasta 120 caracteres. El orden de las líneas es el orden de aparición.' }));
     content.append(tickerGroup);
 
     const labelsGroup = create('section', 'editor-card');
@@ -1601,7 +1601,7 @@
     else if (collection === 'ticker') {
       state.data.ticker ||= { enabled: true, messages: [] };
       if (input.dataset.field === 'enabled') state.data.ticker.enabled = value === true;
-      else if (input.dataset.field === 'messages') state.data.ticker.messages = String(value).split(/\\r?\\n/).map(message => message.trim()).filter(Boolean);
+      else if (input.dataset.field === 'messages') state.data.ticker.messages = String(value).split(/\r?\n/).map(message => message.trim()).filter(Boolean);
     } else if (collection === 'labels') {
       state.data.labels ||= { ...LABEL_DEFAULTS };
       state.data.labels[input.dataset.field] = value;
