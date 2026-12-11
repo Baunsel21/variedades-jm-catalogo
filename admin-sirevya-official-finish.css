@@ -325,3 +325,87 @@ input:focus, select:focus, textarea:focus {
   border-color: #c87545 !important;
   box-shadow: 0 0 0 3px rgba(166,79,43,.12) !important;
 }
+
+ 
+/* Collapsible search and filters for COD and Wompi order panels. */
+.ordersFilterDisclosure {
+  margin: 12px 0;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface, #fff);
+  overflow: hidden;
+}
+.ordersFilterDisclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 10px 14px;
+  color: var(--text, #262626);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ordersFilterDisclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.ordersFilterDisclosure > summary::marker {
+  content: "";
+}
+.ordersFilterDisclosure > summary::after {
+  content: "+";
+  display: grid;
+  flex: 0 0 25px;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  margin-left: auto;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+}
+.ordersFilterDisclosure[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+.ordersFilterDisclosure[open] > summary::after {
+  content: "−";
+}
+.ordersFilterDisclosureTitle {
+  font-size: 14px;
+  font-weight: 850;
+}
+.ordersFilterDisclosureHint {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+.ordersFilterDisclosure[open] > summary::after {
+  margin-left: 0;
+}
+.ordersFilterDisclosure > .orderFilters {
+  margin: 13px;
+}
+.ordersFilterDisclosure > .ordersWompiSearchFilters {
+  margin: 13px;
+}
+.ordersFilterDisclosure > summary:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary, #7b1730) 30%, transparent);
+  outline-offset: -3px;
+}
+@media (max-width: 520px) {
+  .ordersFilterDisclosure > summary {
+    min-height: 44px;
+    padding: 9px 11px;
+  }
+  .ordersFilterDisclosureTitle {
+    font-size: 13px;
+  }
+  .ordersFilterDisclosureHint {
+    font-size: 10px;
+  }
+}
