@@ -202,9 +202,9 @@ assert.ok(
   index.includes('id="sirevyaTopChrome"') &&
   index.includes('id="sirevyaScrollChromeBehavior"') &&
   homepageRendererCss.includes('.sirevya-top-chrome.is-scroll-hidden') &&
-  index.includes('downDistance>=12&&y>=Math.max(80,chrome.offsetHeight)') &&
+  index.includes('downDistance>=2&&y>0') &&
   index.includes('upDistance>=5'),
-  'The header and ticker move together: hide after a deliberate downward scroll and reveal after a small upward scroll'
+  'The header and ticker move together: hide on the first downward scroll movement and reveal after a small upward scroll'
 );
 assert.ok(
   index.includes('data-shipping-cali') &&
