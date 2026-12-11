@@ -152,11 +152,6 @@ BEGIN
   IF v_expected <> p_expected_count THEN
     RAISE EXCEPTION USING ERRCODE = '40001', MESSAGE = 'ADMIN_CATALOG_COUNT_CHANGED';
   END IF;
-  IF v_expected = 0 THEN
-    RETURN jsonb_build_object('success', true, 'deleted_products', 0, 'deleted_gallery_rows', 0,
-      'deleted_cost_profiles', 0, 'product_ids', '[]'::jsonb);
-  END IF;
-
   -- Never clear a product while an unexpired non-terminal reservation still exists.
   IF EXISTS (
     SELECT 1
@@ -259,6 +254,32 @@ BEGIN
      OR jsonb_array_length(v_profiles_json) > 50000
      OR jsonb_array_length(v_combos_json) > 5000 THEN
     RAISE EXCEPTION USING ERRCODE = '54000', MESSAGE = 'ADMIN_CATALOG_BACKUP_ROW_LIMIT_EXCEEDED';
+  END IF;
+
+  -- Reject forged cross-owner references before a SECURITY DEFINER restore writes any row.
+  IF EXISTS (
+       SELECT 1 FROM jsonb_to_recordset(v_images_json) AS i(product_id uuid)
+        WHERE NOT EXISTS (
+          SELECT 1 FROM jsonb_to_recordset(v_products_json) AS p(id uuid) WHERE p.id = i.product_id
+        )
+     )
+     OR EXISTS (
+       SELECT 1 FROM jsonb_to_recordset(v_profiles_json) AS cp(product_id uuid)
+        WHERE NOT EXISTS (
+          SELECT 1 FROM jsonb_to_recordset(v_products_json) AS p(id uuid) WHERE p.id = cp.product_id
+        )
+     )
+     OR EXISTS (
+       SELECT 1
+         FROM jsonb_to_recordset(v_combos_json) AS c(product_a_id uuid, product_b_id uuid)
+        WHERE (c.product_a_id IS NOT NULL AND NOT EXISTS (
+                 SELECT 1 FROM jsonb_to_recordset(v_products_json) AS p(id uuid) WHERE p.id = c.product_a_id
+               ))
+           OR (c.product_b_id IS NOT NULL AND NOT EXISTS (
+                 SELECT 1 FROM jsonb_to_recordset(v_products_json) AS p(id uuid) WHERE p.id = c.product_b_id
+               ))
+     ) THEN
+    RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'ADMIN_CATALOG_BACKUP_FOREIGN_REFERENCE_INVALID';
   END IF;
 
   LOCK TABLE public.products IN SHARE ROW EXCLUSIVE MODE;
