@@ -3925,9 +3925,11 @@ function comboCategoryMatches(product,category){
 function storefrontComboDiscountLabel(combo){
  const type=String(combo?.discount_type||'none');
  const value=Math.max(0,Number(combo?.discount_value)||0);
- if(type==='percent'&&value>0)return `${value}% de descuento por pareja`;
- if(type==='fixed_amount'&&value>0)return `${money(value)} de descuento por pareja`;
- if(type==='combo_price'&&Number(combo?.combo_price)>=0)return `Precio total del combo: ${money(combo.combo_price)}`;
+ const isFlow=String(combo?.rule_type||'')==='flow_steps',gifts=(Array.isArray(combo?.steps)?combo.steps:[]).filter(step=>step?.is_gift===true).length,giftLabel=gifts?' + '+gifts+' regalo'+(gifts===1?'':'s'):'';
+ if(type==='percent'&&value>0)return `${value}% de descuento ${isFlow?'por combo':'por pareja'}${giftLabel}`;
+ if(type==='fixed_amount'&&value>0)return `${money(value)} de descuento ${isFlow?'por combo':'por pareja'}${giftLabel}`;
+ if(type==='combo_price'&&Number(combo?.combo_price)>=0)return `Precio total del combo: ${money(combo.combo_price)}${giftLabel}`;
+ if(gifts)return `${gifts} regalo${gifts===1?'':'s'} gratis`;
  return 'Recomendación de productos';
 }
 function getStorefrontComboRepresentativeProducts(combo){
@@ -3987,9 +3989,45 @@ function openSelectedComboProduct(button,event){
  const comboId=card.dataset.catalogComboId;if(comboId)trackStorefrontMarketingEvent('combo',comboId,'click');
  openProductDetail(id,event);
 }
+function storefrontComboFlowStepProductOptions(step){
+ if(step?.selection_type==='product'){const p=productos.find(item=>String(item.id)===String(step.product_id));return p&&productStockTotal(p)>0?'<option value="'+esc(p.id)+'" selected>'+esc(p.name||'Producto')+' · '+money(p.sale_price)+'</option>':'';}
+ return comboCatalogProductOptions(step?.category||'');
+}
+function storefrontComboFlowPreview(combo,items){
+ const steps=Array.isArray(combo?.steps)?combo.steps:[],original=items.reduce((sum,p)=>sum+Math.max(0,Number(p?.sale_price)||0),0);
+ const gifts=steps.reduce((sum,step,index)=>step?.is_gift===true?sum+Math.max(0,Number(items[index]?.sale_price)||0):sum,0),base=Math.max(0,original-gifts);
+ let discount=0;const type=String(combo?.discount_type||'none'),value=Math.max(0,Number(combo?.discount_value)||0);
+ if(type==='percent')discount=Math.round(base*Math.min(100,value)/100);else if(type==='fixed_amount')discount=Math.min(base,Math.round(value));else if(type==='combo_price')discount=Math.max(0,base-Math.max(0,Math.round(Number(combo?.combo_price)||0)));
+ discount=Math.min(base,Math.max(0,discount));return {original,discount:discount+gifts,gifts,total:Math.max(0,original-discount-gifts)};
+}
+function updateStorefrontComboFlowCatalogChoice(card){
+ const combo=(storefrontProductCombos||[]).find(row=>String(row.id)===String(card?.dataset.catalogComboId||'')),steps=Array.isArray(combo?.steps)?combo.steps:[];
+ const items=steps.map((step,index)=>{const id=card.querySelector('select[data-combo-flow-choice="'+index+'"]')?.value||'';return productos.find(p=>String(p.id)===String(id));});
+ const add=card.querySelector('[data-combo-add-selected]'),summary=card.querySelector('[data-combo-price-summary]');
+ const opens=card.querySelectorAll('[data-combo-open-flow-selected]');opens.forEach(button=>{const idx=Number(button.dataset.comboOpenFlowSelected),p=items[idx];button.disabled=!p;});
+ const complete=items.length===steps.length&&items.every(Boolean);if(add)add.disabled=!complete;if(!summary)return;
+ if(!complete){summary.textContent='Selecciona un producto en cada paso para calcular el precio del combo.';return;}
+ const preview=storefrontComboFlowPreview(combo,items);
+ summary.innerHTML='<div class="comboPairPriceRow"><span>Precio normal de la selección</span><del>'+money(preview.original)+'</del></div>'+(preview.gifts>0?'<div class="comboPairPriceRow comboPairSaving"><span>Regalo(s) gratis</span><strong>−'+money(preview.gifts)+'</strong></div>':'')+(preview.discount-preview.gifts>0?'<div class="comboPairPriceRow comboPairSaving"><span>Ahorro del combo</span><strong>−'+money(preview.discount-preview.gifts)+'</strong></div>':'')+'<div class="comboPairPriceRow comboPairFinal"><span>Total del combo</span><strong>'+money(preview.total)+'</strong></div>';
+}
+function openSelectedStorefrontComboFlowProduct(button,event){
+ if(event){event.preventDefault();event.stopPropagation();}const card=button?.closest('[data-catalog-combo-id]');if(!card)return;
+ const index=Number(button.dataset.comboOpenFlowSelected),id=card.querySelector('select[data-combo-flow-choice="'+index+'"]')?.value||'';
+ if(!id){showToast('Selecciona primero el producto de este paso.');return;}const comboId=card.dataset.catalogComboId;if(comboId)trackStorefrontMarketingEvent('combo',comboId,'click');openProductDetail(id,event);
+}
+function addSelectedStorefrontFlowComboToCart(button,event,card,combo){
+ const steps=Array.isArray(combo?.steps)?combo.steps:[],items=steps.map((step,index)=>productos.find(p=>String(p.id)===String(card.querySelector('select[data-combo-flow-choice="'+index+'"]')?.value||'')));
+ if(items.length<2||items.some(p=>!p)){showToast('Selecciona un producto para cada paso.');return;}
+ if(items.some(productNeedsComboOptions)){showToast('Este combo tiene productos con talla o color. Abre “Personalizar paso” en cada uno y agrega los productos individualmente; la promoción se aplicará cuando estén todos en el carrito.');return;}
+ const counts=new Map();items.forEach(p=>counts.set(String(p.id),(counts.get(String(p.id))||0)+1));
+ for(const [id,needed] of counts){const p=items.find(item=>String(item.id)===id),stock=productStockTotal(p),inCart=cart.filter(x=>String(x.id)===id).reduce((sum,x)=>sum+(Number(x.qty)||0),0);if(stock<inCart+needed){showToast('No hay stock suficiente de '+(p?.name||'uno de los productos')+' para completar este combo.');return;}}
+ for(const [id,needed] of counts){const p=items.find(item=>String(item.id)===id),max=productStockTotal(p),found=cart.find(x=>String(x.id)===id&&!String(x.color||'')&&!String(x.size||''));if(found){found.qty=Math.min(max,Math.max(0,Number(found.qty)||0)+needed);found.max=max;}else cart.push({id:p.id,name:p.name,code:p.code,price:Number(p.sale_price)||0,qty:needed,max,color:'',size:''});}
+ saveWompiCart();renderCart();const preview=storefrontComboFlowPreview(combo,items);showToast(preview.discount>0?'Combo agregado. Ahorras '+money(preview.discount)+', incluidos los regalos.':'Los productos del combo se agregaron al carrito.');
+}
 function updateStorefrontComboCatalogChoice(card){
  if(!card)return;
  const combo=(storefrontProductCombos||[]).find(row=>String(row.id)===String(card.dataset.catalogComboId||''));
+ if(String(combo?.rule_type||'')==='flow_steps'){updateStorefrontComboFlowCatalogChoice(card);return;}
  const aId=card.querySelector('select[data-combo-choice="a"]')?.value||'';
  const bId=card.querySelector('select[data-combo-choice="b"]')?.value||'';
  const a=productos.find(p=>String(p.id)===aId),b=productos.find(p=>String(p.id)===bId);
@@ -4007,6 +4045,7 @@ function addSelectedStorefrontComboToCart(button,event){
  if(event){event.preventDefault();event.stopPropagation();}
  const card=button?.closest('[data-catalog-combo-id]');if(!card)return;
  const combo=(storefrontProductCombos||[]).find(row=>String(row.id)===String(card.dataset.catalogComboId||''));
+ if(String(combo?.rule_type||'')==='flow_steps'){addSelectedStorefrontFlowComboToCart(button,event,card,combo);return;}
  const a=productos.find(p=>String(p.id)===String(card.querySelector('select[data-combo-choice="a"]')?.value||''));
  const b=productos.find(p=>String(p.id)===String(card.querySelector('select[data-combo-choice="b"]')?.value||''));
  if(!a||!b){showToast('Selecciona un producto de cada categoría.');return;}
@@ -4044,6 +4083,11 @@ function renderStorefrontComboCatalog(){
   .filter(combo=>storefrontComboPlacementVisible(combo,selectedCategory))
   .filter(combo=>!searchText)
   .filter(combo=>{
+    if(String(combo.rule_type||'product_pair')==='flow_steps'){
+      return Array.isArray(combo.steps)&&combo.steps.length>=2&&combo.steps.every(step=>step.selection_type==='product'
+       ?productos.some(p=>String(p.id)===String(step.product_id)&&productStockTotal(p)>0)
+       :productos.some(p=>productStockTotal(p)>0&&comboCategoryMatches(p,step.category)));
+    }
     if(String(combo.rule_type||'product_pair')==='category_pair'){
       return productos.some(p=>productStockTotal(p)>0&&comboCategoryMatches(p,combo.category_a))&&productos.some(p=>productStockTotal(p)>0&&comboCategoryMatches(p,combo.category_b));
     }
@@ -4051,18 +4095,23 @@ function renderStorefrontComboCatalog(){
   }).slice(0,8);
  if(!rows.length){host.replaceChildren();section.hidden=true;return;}
  const selectedMode=!!selectedCategory;
- const hasCategoryCombos=rows.some(combo=>String(combo.rule_type||'product_pair')==='category_pair');
+ const hasCategoryCombos=rows.some(combo=>String(combo.rule_type||'product_pair')==='category_pair'),hasFlowCombos=rows.some(combo=>String(combo.rule_type||'')==='flow_steps');
  $('storefrontComboCatalogTitle').textContent=selectedMode
   ?'Combos para '+selectedCategory
-  :hasCategoryCombos?'Combos por categoría':'Combina y descubre';
+  :hasFlowCombos?'Arma tu combo':hasCategoryCombos?'Combos por categoría':'Combina y descubre';
  $('storefrontComboCatalogIntro').querySelector('p').textContent=selectedMode
   ?'Explora estas promociones de la categoría. Elige los productos y revisa el precio combinado antes de agregarlos.'
-  :hasCategoryCombos
-   ?'Elige un producto de cada categoría y revisa el beneficio y el precio combinado antes de agregarlos.'
+  :hasFlowCombos?'Elige un producto en cada paso: puedes combinar categorías y productos concretos. Revisa el precio y los regalos antes de agregarlo al carrito.'
+   :hasCategoryCombos?'Elige un producto de cada categoría y revisa el beneficio y el precio combinado antes de agregarlos.'
    :'Escoge los productos que más te gusten. En los combos por categoría, tú eliges cada producto y ves el precio de ambos con el descuento antes de agregarlos.';
  host.innerHTML=rows.map(combo=>{
-  const isCategory=String(combo.rule_type||'product_pair')==='category_pair';
+  const isFlow=String(combo.rule_type||'')==='flow_steps',isCategory=String(combo.rule_type||'product_pair')==='category_pair';
   const discountLabel=storefrontComboDiscountLabel(combo);
+  if(isFlow){
+    const steps=Array.isArray(combo.steps)?combo.steps:[];
+    const stepHtml=steps.map((step,index)=>{const target=step.selection_type==='product'?(productos.find(p=>String(p.id)===String(step.product_id))?.name||'Producto seleccionado'):(step.category||'Categoría');const isGift=step.is_gift===true;return '<label><span>'+(index+1)+'. '+(isGift?'Regalo · ':'Elige de ')+esc(target)+'</span><select data-combo-flow-choice="'+index+'">'+storefrontComboFlowStepProductOptions(step)+'</select><button type="button" class="comboManualView" data-combo-open-flow-selected="'+index+'" disabled>Personalizar paso</button></label>';}).join('');
+    return '<article class="storefrontComboCatalogCard storefrontComboManualCard" data-catalog-combo-id="'+esc(combo.id)+'"><div class="storefrontComboCatalogCopy"><span class="storefrontComboEyebrow">ARMA TU COMBO · '+steps.length+' PASOS</span><strong>'+esc(combo.title||'Arma tu combo')+'</strong><p>'+esc(combo.message||'Selecciona un producto en cada paso.')+'</p><div class="comboDiscountPill">'+esc(discountLabel)+'</div></div><div class="comboManualPickerGrid">'+stepHtml+'</div><div class="comboPairPriceSummary" data-combo-price-summary>Selecciona un producto en cada paso para calcular el precio.</div><div class="comboManualFooter"><small>Los productos marcados como regalo se descontarán por completo. Los descuentos restantes se validan al cotizar el carrito.</small><button type="button" class="storefrontComboCatalogAction" data-combo-add-selected disabled>'+esc(combo.button_label||'Agregar combo al carrito')+'</button></div></article>';
+  }
   if(isCategory){
     const listA=comboCatalogProductOptions(combo.category_a),listB=comboCatalogProductOptions(combo.category_b);
     return `<article class="storefrontComboCatalogCard storefrontComboManualCard" data-catalog-combo-id="${esc(combo.id)}">
@@ -4094,8 +4143,9 @@ function renderStorefrontComboCatalog(){
   if(comboId)trackStorefrontMarketingEvent('combo',comboId,'click');openProductDetail(productId,event);
  }));
  host.querySelectorAll('[data-catalog-combo-id]').forEach(card=>{
-  card.querySelectorAll('select[data-combo-choice]').forEach(sel=>sel.addEventListener('change',()=>updateStorefrontComboCatalogChoice(card)));
+  card.querySelectorAll('select[data-combo-choice],select[data-combo-flow-choice]').forEach(sel=>sel.addEventListener('change',()=>updateStorefrontComboCatalogChoice(card)));
   card.querySelectorAll('[data-combo-open-selected]').forEach(button=>button.addEventListener('click',event=>openSelectedComboProduct(button,event)));
+  card.querySelectorAll('[data-combo-open-flow-selected]').forEach(button=>button.addEventListener('click',event=>openSelectedStorefrontComboFlowProduct(button,event)));
   card.querySelector('[data-combo-add-selected]')?.addEventListener('click',event=>addSelectedStorefrontComboToCart(event.currentTarget,event));
   updateStorefrontComboCatalogChoice(card);
  });
@@ -4981,11 +5031,51 @@ function calculateStorefrontComboPricing(items){
   return {index,item,product,qty,unitPrice,remaining:qty,lineDiscount:0,originalSubtotal:unitPrice*qty};
  });
  const originalSubtotal=lines.reduce((sum,line)=>sum+line.originalSubtotal,0);
- const rules=[...(storefrontProductCombos||[])].filter(row=>String(row.discount_type||'none')!=='none')
+ const rules=[...(storefrontProductCombos||[])].filter(row=>String(row.discount_type||'none')!=='none'||(String(row.rule_type||'')==='flow_steps'&&(Array.isArray(row.steps)?row.steps:[]).some(step=>step?.is_gift===true)))
   .sort((a,b)=>(Number(b.priority)||0)-(Number(a.priority)||0)||String(a.created_at||'').localeCompare(String(b.created_at||''))||String(a.id||'').localeCompare(String(b.id||'')));
  const applied=[];
  for(const rule of rules){
   let unitsApplied=0,discountApplied=0;
+  if(String(rule.rule_type||'')==='flow_steps'){
+   const steps=Array.isArray(rule.steps)?rule.steps:[];
+   const orderedSteps=steps.map((step,index)=>({step,index})).sort((a,b)=>(a.step.selection_type==='product'?0:1)-(b.step.selection_type==='product'?0:1)||a.index-b.index);
+   while(steps.length>=2){
+    const used=Array(lines.length).fill(0),selected=[];let complete=true;
+    for(const entry of orderedSteps){
+     const step=entry.step;let matchIndex=-1;
+     for(let index=0;index<lines.length;index++){
+      const line=lines[index];if(!line.product||line.remaining-used[index]<=0)continue;
+      const matches=step.selection_type==='product'?String(line.product.id)===String(step.product_id):step.selection_type==='category'?comboCategoryMatches(line.product,step.category):false;
+      if(matches){matchIndex=index;break;}
+     }
+     if(matchIndex<0){complete=false;break;}
+     used[matchIndex]++;selected.push({index:matchIndex,price:lines[matchIndex].unitPrice,gift:step.is_gift===true});
+    }
+    if(!complete)break;
+    const base=selected.filter(slot=>!slot.gift).reduce((sum,slot)=>sum+slot.price,0);
+    const giftTotal=selected.filter(slot=>slot.gift).reduce((sum,slot)=>sum+slot.price,0);
+    const discountType=String(rule.discount_type||'none'),discountValue=Math.max(0,Number(rule.discount_value)||0);let saving=0;
+    if(discountType==='percent')saving=Math.round(base*Math.min(100,discountValue)/100);
+    else if(discountType==='fixed_amount')saving=Math.min(base,discountValue);
+    else if(discountType==='combo_price')saving=Math.max(0,base-Math.max(0,Number(rule.combo_price)||0));
+    saving=Math.min(base,Math.max(0,saving));
+    if(giftTotal+saving<=0)break;
+    const normalSlots=selected.filter(slot=>!slot.gift);let allocated=0;
+    for(let position=0;position<selected.length;position++){
+     const slot=selected[position];let share=slot.price;
+     if(!slot.gift){
+      const normalPosition=normalSlots.indexOf(slot);
+      share=normalPosition===normalSlots.length-1?saving-allocated:(base>0?Math.round(saving*slot.price/base):0);
+      if(normalPosition!==normalSlots.length-1)allocated+=share;
+     }
+     lines[slot.index].lineDiscount+=Math.max(0,share);
+    }
+    used.forEach((count,index)=>{lines[index].remaining=Math.max(0,lines[index].remaining-count)});
+    unitsApplied++;discountApplied+=giftTotal+saving;
+   }
+   if(discountApplied>0)applied.push({id:String(rule.id),title:String(rule.title||'Arma tu combo'),type:String(rule.discount_type||'none'),value:Number(rule.discount_value)||0,combo_price:Number(rule.combo_price)||0,units:unitsApplied,discount:discountApplied,rule_type:'flow_steps'});
+   continue;
+  }
   for(let i=0;i<lines.length;i++){
    const a=lines[i];if(a.remaining<=0||!a.product)continue;
    const isA=String(rule.rule_type||'product_pair')==='category_pair'
