@@ -11,8 +11,8 @@ on:
       - 'tests/storefront_combo_flow_regression.mjs'
       - 'supabase/migrations/20261212010000_storefront_combo_flow_steps.sql'
       - 'supabase/migrations/20261212011000_catalog_backup_combo_flows.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212010000_sandbox_combo_flow_steps.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212011000_sandbox_backup_combo_flows.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212023630_storefront_combo_flow_steps_sandbox.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212023913_sandbox_backup_combo_flows.sql'
       - '.github/workflows/arma-tu-combo-validation.yml'
   workflow_dispatch:
 
