@@ -9,6 +9,8 @@ on:
       - 'admin.html'
       - 'scripts/validate.mjs'
       - 'tests/storefront_combo_flow_regression.mjs'
+      - 'tests/sandbox_migration_isolation_regression.mjs'
+      - 'tests/fixtures/sandbox_migration_history.manifest'
       - 'supabase/migrations/20261212010000_storefront_combo_flow_steps.sql'
       - 'supabase/migrations/20261212011000_catalog_backup_combo_flows.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212023630_storefront_combo_flow_steps_sandbox.sql'
