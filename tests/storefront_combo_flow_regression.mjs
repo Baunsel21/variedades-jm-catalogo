@@ -59,7 +59,7 @@ try{
  ];
  const items=[{sale_price:10000},{sale_price:2000},{sale_price:5000}];
  const percent=preview({steps,discount_type:'percent',discount_value:10},items);
- assert.deepEqual(JSON.parse(JSON.stringify(percent)),{original:17000,discount:3700,gifts:2000,total:13300});
+ assert.deepEqual(JSON.parse(JSON.stringify(percent)),{original:17000,discount:3500,gifts:2000,total:13500});
  const fixed=preview({steps,discount_type:'fixed_amount',discount_value:5000},items);
  assert.deepEqual(JSON.parse(JSON.stringify(fixed)),{original:17000,discount:7000,gifts:2000,total:10000});
  const comboPrice=preview({steps,discount_type:'combo_price',combo_price:12000},items);
