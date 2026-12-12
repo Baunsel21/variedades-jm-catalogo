@@ -544,7 +544,7 @@ EXCEPTION
   WHEN OTHERS THEN
     RETURN jsonb_build_object('success',false,'message','No se pudo calcular el total del carrito. Verifica los productos y las promociones.');
 END
-$function$
+$function$;
 
 REVOKE ALL ON FUNCTION public._get_storefront_cart_quote_impl_sandbox_20261203(jsonb,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public._get_storefront_cart_quote_impl_sandbox_20261203(jsonb,text) TO service_role;
