@@ -33,4 +33,4 @@ jobs:
         with:
           node-version: '22'
       - name: Validate storefront, admin and commercial regressions
-        run: node scripts/validate.mjs
+        run: node tests/storefront_combo_flow_regression.mjs
