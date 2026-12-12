@@ -924,7 +924,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
                 <label>Categoría B<select id="storefrontComboCategoryB" disabled><option value="">Carga categorías…</option></select></label>
               </div>
               <div id="storefrontComboFlowFields" class="promoWide" hidden>
-                <p class="promoAdminHelp">Agrega de 2 a 8 pasos. En cada paso el cliente elige un producto de una categoría o un producto concreto. Puedes marcar uno o varios pasos como regalo gratis.</p>
+                <p class="promoAdminHelp">Agrega de 2 a 50 pasos. En cada paso el cliente elige un producto de una categoría o un producto concreto. Puedes marcar uno o varios pasos como regalo gratis.</p>
                 <div id="storefrontComboFlowStepList" class="comboFlowStepList"></div>
                 <button type="button" class="softbtn" id="addStorefrontComboFlowStepBtn" onclick="addStorefrontComboFlowStep()">＋ Añadir paso</button>
               </div>
@@ -5984,7 +5984,7 @@ function storefrontComboFlowStepOptions(type,current=''){
 }
 function addStorefrontComboFlowStep(step={}){
  const host=$('storefrontComboFlowStepList');if(!host)return false;
- if(host.querySelectorAll('[data-flow-step-row]').length>=8){alert('Puedes configurar hasta 8 pasos.');return false;}
+ if(host.querySelectorAll('[data-flow-step-row]').length>=50){alert('Puedes configurar hasta 8 pasos.');return false;}
  const type=step.selection_type==='product'?'product':'category',value=type==='product'?String(step.product_id||''):String(step.category||'');
  const row=document.createElement('div');row.className='comboFlowStepRow';row.dataset.flowStepRow='1';
  row.innerHTML='<div class="comboFlowStepTop"><strong class="comboFlowStepNumber"></strong><div class="comboFlowStepActions"><button type="button" class="action" data-flow-up aria-label="Subir paso">↑</button><button type="button" class="action" data-flow-down aria-label="Bajar paso">↓</button><button type="button" class="action" data-flow-remove>Quitar</button></div></div><div class="promoAdminGrid comboFlowStepFields"><label>Qué puede elegir<select data-flow-type><option value="category" '+(type==='category'?'selected':'')+'>Un producto de una categoría</option><option value="product" '+(type==='product'?'selected':'')+'>Un producto concreto</option></select></label><label data-flow-target-label>'+ (type==='product'?'Producto':'Categoría') +'<select data-flow-value>'+storefrontComboFlowStepOptions(type,value)+'</select></label><label class="comboAdminToggle"><input type="checkbox" data-flow-gift '+(step.is_gift===true?'checked':'')+'> Este paso es un regalo gratis</label></div>';
@@ -5994,7 +5994,7 @@ function setStorefrontComboFlowRowDisabled(row,disabled){row?.querySelectorAll('
 function updateStorefrontComboFlowStepNumbers(){
  const host=$('storefrontComboFlowStepList');if(!host)return;
  [...host.querySelectorAll('[data-flow-step-row]')].forEach((row,index)=>{const number=row.querySelector('.comboFlowStepNumber');if(number)number.textContent='Paso '+(index+1);const up=row.querySelector('[data-flow-up]'),down=row.querySelector('[data-flow-down]');if(up)up.disabled=index===0||!storefrontCombosAdminLoaded;if(down)down.disabled=index===host.children.length-1||!storefrontCombosAdminLoaded;});
- const add=$('addStorefrontComboFlowStepBtn');if(add)add.disabled=!storefrontCombosAdminLoaded||host.children.length>=8;
+ const add=$('addStorefrontComboFlowStepBtn');if(add)add.disabled=!storefrontCombosAdminLoaded||host.children.length>=50;
 }
 function updateStorefrontComboFlowStepRow(row){
  if(!row)return;const type=row.querySelector('[data-flow-type]')?.value==='product'?'product':'category',current=row.querySelector('[data-flow-value]')?.value||'',label=row.querySelector('[data-flow-target-label]');
@@ -6112,7 +6112,7 @@ async function saveStorefrontProductCombo(){
  const flowMode=ruleType==='flow_steps';const flowSteps=flowMode?collectStorefrontComboFlowSteps():[];
  if(!flowMode&&!categoryMode&&(!a||!b))return alert('Selecciona ambos productos.');if(!flowMode&&!categoryMode&&a===b)return alert('El producto A y el producto B deben ser diferentes.');
  if(categoryMode&&(!categoryA||!categoryB))return alert('Selecciona las dos categorías.');if(categoryMode&&normalizeComboCategoryAdmin(categoryA)===normalizeComboCategoryAdmin(categoryB))return alert('Elige dos categorías diferentes.');
- if(flowMode&&(flowSteps.length<2||flowSteps.length>8||flowSteps.some(step=>!((step.selection_type==='product'&&step.product_id)||(step.selection_type==='category'&&step.category)))))return alert('Configura entre 2 y 8 pasos y selecciona el producto o categoría de cada uno.');
+ if(flowMode&&(flowSteps.length<2||flowSteps.length>50||flowSteps.some(step=>!((step.selection_type==='product'&&step.product_id)||(step.selection_type==='category'&&step.category)))))return alert('Configura entre 2 y 8 pasos y selecciona el producto o categoría de cada uno.');
  if(discountType!=='none'&&(!Number.isFinite(entered)||entered<0))return alert('Ingresa un descuento válido.');if(discountType==='percent'&&(entered<=0||entered>100))return alert('El porcentaje debe ser mayor que 0 y no superar el 100%.');if(['fixed_amount','combo_price'].includes(discountType)&&entered<0)return alert('El valor no puede ser negativo.');if(discountType==='fixed_amount'&&entered<=0)return alert('El descuento en pesos debe ser mayor que cero.');
  if(!title||!message||!buttonLabel)return alert('Completa el título, mensaje y botón.');if(title.length>90||message.length>240||buttonLabel.length>32)return alert('Uno de los textos supera su límite.');
  if(storefrontComboCalendarRpcAvailable&&(!Number.isInteger(priority)||priority<0||priority>1000))return alert('La prioridad debe ser un número entero entre 0 y 1000.');if(storefrontComboCalendarRpcAvailable&&($('storefrontComboTimeZone').value||'')!==STORE_CAMPAIGN_TIME_ZONE)return alert('La zona horaria de campañas debe ser America/Bogota.');
