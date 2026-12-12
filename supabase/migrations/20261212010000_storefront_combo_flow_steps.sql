@@ -37,7 +37,7 @@ ALTER TABLE public.storefront_product_combos
      rule_type='flow_steps'
      AND product_a_id IS NULL AND product_b_id IS NULL
      AND NULLIF(btrim(category_a),'') IS NULL AND NULLIF(btrim(category_b),'') IS NULL
-     AND jsonb_typeof(steps)='array' AND jsonb_array_length(steps) BETWEEN 2 AND 8
+     AND jsonb_typeof(steps)='array' AND jsonb_array_length(steps) BETWEEN 2 AND 50
    )
  );
 
@@ -87,7 +87,7 @@ DECLARE
  v_position integer;
 BEGIN
  IF jsonb_typeof(p_steps) IS DISTINCT FROM 'array'
-    OR jsonb_array_length(p_steps) NOT BETWEEN 2 AND 8
+    OR jsonb_array_length(p_steps) NOT BETWEEN 2 AND 50
     OR v_n=0
     OR cardinality(p_categories)<>v_n
     OR cardinality(p_prices)<>v_n
@@ -198,8 +198,8 @@ BEGIN
    RAISE EXCEPTION 'Este usuario no está autorizado para guardar combos.' USING ERRCODE='42501';
  END IF;
  IF jsonb_typeof(p_steps) IS DISTINCT FROM 'array'
-    OR jsonb_array_length(p_steps) NOT BETWEEN 2 AND 8 THEN
-   RAISE EXCEPTION 'Arma tu combo necesita entre 2 y 8 pasos.' USING ERRCODE='22023';
+    OR jsonb_array_length(p_steps) NOT BETWEEN 2 AND 50 THEN
+   RAISE EXCEPTION 'Arma tu combo necesita entre 2 y 50 pasos.' USING ERRCODE='22023';
  END IF;
  IF p_enabled IS NULL OR p_discount_type NOT IN ('none','percent','fixed_amount','combo_price')
     OR p_priority IS NULL OR p_priority NOT BETWEEN 0 AND 1000
@@ -324,7 +324,7 @@ AS $function$
        AND EXISTS(SELECT 1 FROM public.products p WHERE p.user_id=(SELECT s.admin_user_id FROM public.store_settings s WHERE s.id=1) AND public.sirevya_normalize_combo_category(p.category)=public.sirevya_normalize_combo_category(c.category_a))
        AND EXISTS(SELECT 1 FROM public.products p WHERE p.user_id=(SELECT s.admin_user_id FROM public.store_settings s WHERE s.id=1) AND public.sirevya_normalize_combo_category(p.category)=public.sirevya_normalize_combo_category(c.category_b)))
      OR
-     (c.rule_type='flow_steps' AND jsonb_typeof(c.steps)='array' AND jsonb_array_length(c.steps) BETWEEN 2 AND 8
+     (c.rule_type='flow_steps' AND jsonb_typeof(c.steps)='array' AND jsonb_array_length(c.steps) BETWEEN 2 AND 50
        AND NOT EXISTS (
          SELECT 1 FROM jsonb_array_elements(c.steps) step(value)
           WHERE NOT EXISTS (
