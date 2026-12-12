@@ -5031,11 +5031,51 @@ function calculateStorefrontComboPricing(items){
   return {index,item,product,qty,unitPrice,remaining:qty,lineDiscount:0,originalSubtotal:unitPrice*qty};
  });
  const originalSubtotal=lines.reduce((sum,line)=>sum+line.originalSubtotal,0);
- const rules=[...(storefrontProductCombos||[])].filter(row=>String(row.discount_type||'none')!=='none')
+ const rules=[...(storefrontProductCombos||[])].filter(row=>String(row.discount_type||'none')!=='none'||(String(row.rule_type||'')==='flow_steps'&&(Array.isArray(row.steps)?row.steps:[]).some(step=>step?.is_gift===true)))
   .sort((a,b)=>(Number(b.priority)||0)-(Number(a.priority)||0)||String(a.created_at||'').localeCompare(String(b.created_at||''))||String(a.id||'').localeCompare(String(b.id||'')));
  const applied=[];
  for(const rule of rules){
   let unitsApplied=0,discountApplied=0;
+  if(String(rule.rule_type||'')==='flow_steps'){
+   const steps=Array.isArray(rule.steps)?rule.steps:[];
+   const orderedSteps=steps.map((step,index)=>({step,index})).sort((a,b)=>(a.step.selection_type==='product'?0:1)-(b.step.selection_type==='product'?0:1)||a.index-b.index);
+   while(steps.length>=2){
+    const used=Array(lines.length).fill(0),selected=[];let complete=true;
+    for(const entry of orderedSteps){
+     const step=entry.step;let matchIndex=-1;
+     for(let index=0;index<lines.length;index++){
+      const line=lines[index];if(!line.product||line.remaining-used[index]<=0)continue;
+      const matches=step.selection_type==='product'?String(line.product.id)===String(step.product_id):step.selection_type==='category'?comboCategoryMatches(line.product,step.category):false;
+      if(matches){matchIndex=index;break;}
+     }
+     if(matchIndex<0){complete=false;break;}
+     used[matchIndex]++;selected.push({index:matchIndex,price:lines[matchIndex].unitPrice,gift:step.is_gift===true});
+    }
+    if(!complete)break;
+    const base=selected.filter(slot=>!slot.gift).reduce((sum,slot)=>sum+slot.price,0);
+    const giftTotal=selected.filter(slot=>slot.gift).reduce((sum,slot)=>sum+slot.price,0);
+    const discountType=String(rule.discount_type||'none'),discountValue=Math.max(0,Number(rule.discount_value)||0);let saving=0;
+    if(discountType==='percent')saving=Math.round(base*Math.min(100,discountValue)/100);
+    else if(discountType==='fixed_amount')saving=Math.min(base,discountValue);
+    else if(discountType==='combo_price')saving=Math.max(0,base-Math.max(0,Number(rule.combo_price)||0));
+    saving=Math.min(base,Math.max(0,saving));
+    if(giftTotal+saving<=0)break;
+    const normalSlots=selected.filter(slot=>!slot.gift);let allocated=0;
+    for(let position=0;position<selected.length;position++){
+     const slot=selected[position];let share=slot.price;
+     if(!slot.gift){
+      const normalPosition=normalSlots.indexOf(slot);
+      share=normalPosition===normalSlots.length-1?saving-allocated:(base>0?Math.round(saving*slot.price/base):0);
+      if(normalPosition!==normalSlots.length-1)allocated+=share;
+     }
+     lines[slot.index].lineDiscount+=Math.max(0,share);
+    }
+    used.forEach((count,index)=>{lines[index].remaining=Math.max(0,lines[index].remaining-count)});
+    unitsApplied++;discountApplied+=giftTotal+saving;
+   }
+   if(discountApplied>0)applied.push({id:String(rule.id),title:String(rule.title||'Arma tu combo'),type:String(rule.discount_type||'none'),value:Number(rule.discount_value)||0,combo_price:Number(rule.combo_price)||0,units:unitsApplied,discount:discountApplied,rule_type:'flow_steps'});
+   continue;
+  }
   for(let i=0;i<lines.length;i++){
    const a=lines[i];if(a.remaining<=0||!a.product)continue;
    const isA=String(rule.rule_type||'product_pair')==='category_pair'
