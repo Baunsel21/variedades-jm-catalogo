@@ -364,7 +364,7 @@ DECLARE
  v_categories text[]:=ARRAY[]::text[]; v_prices numeric[]:=ARRAY[]::numeric[]; v_qtys integer[]:=ARRAY[]::integer[];
  v_remaining integer[]:=ARRAY[]::integer[]; v_line_discounts numeric[]:=ARRAY[]::numeric[];
  v_colors text[]:=ARRAY[]::text[]; v_sizes text[]:=ARRAY[]::text[];
- v_rule record; v_n integer; i integer; j integer; v_is_a boolean; v_is_b boolean; v_units integer; v_flow_result record;
+ v_rule record; v_n integer; i integer; j integer; v_is_a boolean; v_is_b boolean; v_units integer;
  v_pair_total numeric(14,2); v_save_per_pair numeric(14,2); v_share_a numeric(14,2); v_share_b numeric(14,2);
  v_rule_units integer; v_rule_discount numeric(14,2); v_applied jsonb:='[]'::jsonb; v_item_json jsonb:='[]'::jsonb;
  v_original_line numeric(14,2); v_net_line numeric(14,2); v_normalized_city text; v_rule_city_key text;
@@ -405,7 +405,7 @@ BEGIN
    v_rule_units:=0;v_rule_discount:=0;
    IF v_rule.rule_type='flow_steps' THEN
      SELECT f.remaining,f.line_discounts,f.units,f.discount_total
-       INTO v_remaining,v_line_discounts,v_rule_units,v_rule_discount.units,v_flow_result.discount_total
+       INTO v_remaining,v_line_discounts,v_rule_units,v_rule_discount
        FROM public.apply_storefront_combo_flow_v1(
          v_rule.steps,v_rule.discount_type,v_rule.discount_value,v_rule.combo_price,
          v_ids,v_categories,v_prices,v_remaining,v_line_discounts
