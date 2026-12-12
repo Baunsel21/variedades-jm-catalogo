@@ -148,6 +148,9 @@ BEGIN
      AND cp.product_id = ANY(v_product_ids);
   GET DIAGNOSTICS v_deleted_profiles = ROW_COUNT;
 
+  -- Flow rules have no product FK and must be cleared with the catalog they belong to.
+  DELETE FROM public.storefront_product_combos WHERE rule_type='flow_steps';
+
   -- Product-specific combo rows are removed only by their existing product FK
   -- ON DELETE CASCADE. Shared category-pair rules remain untouched.
   -- Sales and reservation rows are preserved by ON DELETE SET NULL.
