@@ -97,7 +97,7 @@ try{
  assert.equal(incompleteCart.applied[0].id,'legacy');
  assert.equal(incompleteCart.discountTotal,500);
 
- assert.match(flowMigration,/rule_type='flow_steps'[\s\S]*?jsonb_array_length\(steps\) BETWEEN 2 AND 8/);
+ assert.match(flowMigration,/rule_type='flow_steps'[\s\S]*?jsonb_array_length\(steps\) BETWEEN 2 AND 50/);
  assert.match(flowMigration,/CREATE OR REPLACE FUNCTION public\.apply_storefront_combo_flow_v1/);
  assert.match(flowMigration,/step\.value->>'selection_type'='product'/);
  assert.match(flowMigration,/step\.value->>'selection_type'='category'/);
