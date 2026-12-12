@@ -69,6 +69,34 @@ try{
  const noGift=preview({steps:steps.map(step=>({...step,is_gift:false})),discount_type:'none'},items);
  assert.deepEqual(JSON.parse(JSON.stringify(noGift)),{original:17000,discount:0,gifts:0,total:17000});
 
+ const localPricingSource=catalog.match(/function calculateStorefrontComboPricing\\(items\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+ assert.ok(localPricingSource,'El resumen del carrito calcula precios de combos configurables.');
+ const products=[
+  {id:'a',category:'Corset',sale_price:10000},
+  {id:'gift',category:'Accesorios',sale_price:2000},
+  {id:'c',category:'Bodyshaper',sale_price:5000}
+ ];
+ const localCtx=vm.createContext({
+  productos:products,
+  storefrontProductCombos:[
+   {id:'flow',rule_type:'flow_steps',steps,discount_type:'percent',discount_value:10,priority:1000,title:'Arma tu combo'},
+   {id:'legacy',rule_type:'product_pair',product_a_id:'a',product_b_id:'gift',discount_type:'fixed_amount',discount_value:500,priority:0,title:'Combo anterior'}
+  ],
+  comboPriceForItem:item=>Number(products.find(product=>String(product.id)===String(item?.id))?.sale_price)||0,
+  comboCategoryMatches:(product,category)=>String(product?.category||'')===String(category||'')
+ });
+ const calculate=vm.runInContext('('+localPricingSource+')',localCtx);
+ const completeCart=calculate([{id:'a',qty:1},{id:'gift',qty:1},{id:'c',qty:1}]);
+ assert.equal(completeCart.discountTotal,3500,'El resumen del carrito incluye el regalo y el porcentaje de Arma tu combo.');
+ assert.equal(completeCart.subtotal,13500);
+ assert.equal(completeCart.applied.length,1,'Las mismas unidades no reciben el combo de pareja además del combo flexible.');
+ assert.equal(completeCart.applied[0].rule_type,'flow_steps');
+ assert.deepEqual(completeCart.lines.map(line=>line.lineDiscount),[1000,2000,500]);
+ const incompleteCart=calculate([{id:'a',qty:1},{id:'gift',qty:1}]);
+ assert.equal(incompleteCart.applied.length,1,'Un combo flexible incompleto deja disponibles los combos anteriores.');
+ assert.equal(incompleteCart.applied[0].id,'legacy');
+ assert.equal(incompleteCart.discountTotal,500);
+
  assert.match(flowMigration,/rule_type='flow_steps'[\s\S]*?jsonb_array_length\(steps\) BETWEEN 2 AND 8/);
  assert.match(flowMigration,/CREATE OR REPLACE FUNCTION public\.apply_storefront_combo_flow_v1/);
  assert.match(flowMigration,/step\.value->>'selection_type'='product'/);
