@@ -1,0 +1,36 @@
+name: Arma tu combo validation
+
+on:
+  push:
+    branches:
+      - feature/arma-tu-combo-flexible
+    paths:
+      - 'index.html'
+      - 'admin.html'
+      - 'scripts/validate.mjs'
+      - 'tests/storefront_combo_flow_regression.mjs'
+      - 'supabase/migrations/20261212010000_storefront_combo_flow_steps.sql'
+      - 'supabase/migrations/20261212011000_catalog_backup_combo_flows.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212010000_sandbox_combo_flow_steps.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212011000_sandbox_backup_combo_flows.sql'
+      - '.github/workflows/arma-tu-combo-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arma-tu-combo-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate storefront, admin and commercial regressions
+        run: node scripts/validate.mjs
