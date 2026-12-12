@@ -287,7 +287,7 @@ BEGIN
  END IF;
  RETURN QUERY
  SELECT c.id,c.rule_type,c.product_a_id,c.product_b_id,pa.name::text,pb.name::text,
-        c.category_a,c.category_b,c.title,c.message,c.button_label,c.enabled,
+        c.category_a,c.category_b,c.title::text,c.message::text,c.button_label::text,c.enabled,
         c.start_at,c.end_at,c.updated_at,c.discount_type,c.discount_value,c.combo_price,
         c.created_at,c.display_location,c.display_category,c.priority,c.time_zone,c.steps
  FROM public.storefront_product_combos c
@@ -308,7 +308,7 @@ LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path TO 'public','pg_temp'
 AS $function$
  SELECT c.id,c.rule_type,c.product_a_id,c.product_b_id,c.category_a,c.category_b,
-        c.title,c.message,c.button_label,c.display_location,c.display_category,
+        c.title::text,c.message::text,c.button_label::text,c.display_location,c.display_category,
         c.start_at,c.end_at,c.discount_type,c.discount_value,c.combo_price,c.created_at,
         c.priority,c.time_zone,c.steps
  FROM public.storefront_product_combos c
