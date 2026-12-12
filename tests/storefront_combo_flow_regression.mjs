@@ -33,7 +33,7 @@ try{
  assert.match(admin,/function collectStorefrontComboFlowSteps/);
  assert.match(admin,/function moveStorefrontComboFlowStep/);
  assert.match(admin,/admin_save_storefront_combo_flow_v1/);
- assert.match(admin,/flowSteps\.length<2\|\|flowSteps\.length>8/);
+ assert.match(admin,/flowSteps\.length<2\|\|flowSteps\.length>50/);
  assert.match(admin,/sb\.rpc\('admin_save_storefront_product_combo_v2'/,
   'Los combos de parejas siguen guardándose por el RPC legado v2.');
  assert.match(admin,/function editStorefrontCombo[\s\S]*?renderStorefrontComboFlowSteps\(row\.steps\|\|\[\]\)/);
