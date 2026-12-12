@@ -69,7 +69,7 @@ try{
  const noGift=preview({steps:steps.map(step=>({...step,is_gift:false})),discount_type:'none'},items);
  assert.deepEqual(JSON.parse(JSON.stringify(noGift)),{original:17000,discount:0,gifts:0,total:17000});
 
- const localPricingSource=catalog.match(/function calculateStorefrontComboPricing\\(items\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+ const localPricingSource=catalog.match(/function calculateStorefrontComboPricing\(items\)\{[\s\S]*?\n\}/)?.[0];
  assert.ok(localPricingSource,'El resumen del carrito calcula precios de combos configurables.');
  const products=[
   {id:'a',category:'Corset',sale_price:10000},
