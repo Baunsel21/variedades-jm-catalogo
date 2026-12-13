@@ -1,6 +1,18 @@
 name: Wompi approved orphan recovery regression
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/admin-wompi-approved-recovery/index.ts'
+      - 'supabase/migrations/20261213233000_wompi_second_orphan_approved_recovery.sql'
+      - 'tests/admin_wompi_approved_orphan_recovery_regression.mjs'
+      - 'tests/wompi_rpc_permission_idempotency_regression.mjs'
+      - 'tests/fixtures/wompi_approved_orphan_recovery_scratch_schema.sql'
+      - 'tests/fixtures/wompi_approved_orphan_recovery_scratch_assertions.sql'
+      - 'tests/run_wompi_approved_orphan_recovery_scratch.sh'
+      - 'admin.html'
+      - '.github/workflows/wompi-approved-orphan-recovery-regression.yml'
   pull_request:
     branches: [main]
     paths:
