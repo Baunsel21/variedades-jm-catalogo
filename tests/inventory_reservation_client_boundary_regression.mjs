@@ -91,6 +91,7 @@ async function runWompiAttempt(returnedReference, recoveryStatus = 'IDLE') {
   const context = vm.createContext({
     checkoutShipping: 0,
     onlinePaymentsEnabled: true,
+    wompiRecoveryBlocksPayment: () => recoveryBlocked,
     SUPABASE_KEY: 'public-test-key',
     WOMPI_PUBLIC_KEY: 'pub_test_only',
     WOMPI_PUBLIC_ENVIRONMENT: 'test',
@@ -302,4 +303,12 @@ assert.doesNotMatch(wompiCreate, /releaseReservationIfNoOrder|releaseSideEffects
 assert.match(wompiCreate, /cualquier hold incierto vencerá por TTL/,
   'ambiguous server-side holds must expire by TTL instead of a non-atomic cleanup');
 
-console.log('Inventory reservation client boundary regression passed, including Wompi reference match/mismatch flows.');
+const recoveryBlocked = await runWompiAttempt('JMRES-SYNTHETIC-REFERENCE', true);
+assert.equal(recoveryBlocked.quoteCalls, 0, 'a reconciliation hold blocks before requesting a new quote');
+assert.equal(recoveryBlocked.edgeCalls, 0, 'a reconciliation hold never creates another Wompi attempt');
+assert.equal(recoveryBlocked.formCreates, 0);
+assert.equal(recoveryBlocked.formSubmits, 0);
+assert.equal(recoveryBlocked.rpcMutationCalls, 0);
+assert.match(recoveryBlocked.messages.join(' | '), /intento anterior/i);
+
+console.log('Inventory reservation client boundary regression passed, including Wompi reference match/mismatch/reconciliation-hold flows.');
