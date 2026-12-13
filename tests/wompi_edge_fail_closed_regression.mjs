@@ -136,11 +136,14 @@ const verifiedButUnavailable = await invoke('webhook', request('POST', {
   data: { transaction },
 }), 502);
 assert.match((await verifiedButUnavailable.json()).error, /reintentará el evento/);
-assert.equal(networkCalls.length, 2);
+assert.equal(networkCalls.length, 3);
 assert.match(networkCalls[0].url, /^https:\/\/supabase\.invalid\/rest\/v1\/storefront_wompi_webhook_inbox\?on_conflict=event_key$/);
 assert.equal(networkCalls[0].method, 'POST');
 assert.match(networkCalls[1].url, /^https:\/\/production\.wompi\.co\/v1\/transactions\/synthetic-txn-001$/);
 assert.equal(networkCalls[1].method, 'GET');
+assert.match(networkCalls[2].url, /^https:\/\/supabase\.invalid\/rest\/v1\/storefront_wompi_webhook_inbox\?/);
+assert.equal(networkCalls[2].method, 'PATCH', 'un evento persistido debe quedar retryable si la API de Wompi no responde');
+assert.match(networkCalls[2].url, /processing_state=neq\.processed/);
 
 // If durable capture fails, the webhook must stop before contacting Wompi.
 networkCalls.length = 0;
