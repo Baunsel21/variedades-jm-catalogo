@@ -5563,6 +5563,57 @@ function isVerifiableWompiReturnRecord(record){
   /^(?:SBX-[A-Z0-9]{32}|JMRES-[A-Z0-9-]{20,120})$/.test(reference)&&/^SW-[A-F0-9]{32}$/.test(attemptReference)&&
   (!transactionId||WOMPI_RETURN_TRANSACTION_ID_PATTERN.test(transactionId));
 }
+function finalizeVerifiedApprovedWompiPurchase(record,data){
+ const transactionId=String(data?.verifiedTransactionId||'').trim();
+ const fullyReconciled=String(data?.state||'')==='APPROVED'&&
+  String(data?.providerStatus||'').toUpperCase()==='APPROVED'&&
+  String(data?.attemptStatus||'').toUpperCase()==='APPROVED'&&
+  String(data?.orderStatus||'').toUpperCase()==='APPROVED'&&
+  String(data?.lockStatus||'').toUpperCase()==='COMPLETED'&&
+  String(data?.reservationState||'').toUpperCase()==='CONVERTED'&&
+  data?.reconciliationRequired===false&&data?.reservationMatchesOrder===true&&
+  /^[A-Za-z0-9_-]{1,128}$/.test(transactionId)&&
+  Array.isArray(data?.reservationItems)&&data.reservationItems.length>0;
+ if(!record?.reference||!fullyReconciled)return false;
+
+ // Retirar del carrito exactamente las unidades ya pagadas; conservar otros
+ // productos que el comprador haya añadido mientras estaba en Wompi.
+ const paidItems=normalizeReservationItems(data.reservationItems);
+ if(!paidItems.length)return false;
+ const remaining=Array.isArray(cart)?cart.map(item=>({...item})): [];
+ for(const paid of paidItems){
+  const index=remaining.findIndex(item=>String(item?.id||'').toLowerCase()===paid.id&&
+   String(item?.color||'')===paid.color&&String(item?.size||'')===paid.size);
+  if(index<0)continue;
+  const left=Math.max(0,Math.floor(Number(remaining[index].qty)||0)-paid.qty);
+  if(left===0)remaining.splice(index,1);else remaining[index].qty=left;
+ }
+ try{
+  cart=remaining;
+  localStorage.setItem(WOMPI_CART_KEY,JSON.stringify(cart));
+  updateCartBadge();
+  renderCart();
+ }catch(error){
+  console.warn('No se pudo limpiar el carrito local después de confirmar el pago.',error);
+  return false;
+ }
+
+ const activeReference=String(localStorage.getItem(WOMPI_RESERVATION_REFERENCE_KEY)||'');
+ const pendingReference=String(localStorage.getItem(WOMPI_PENDING_REFERENCE_KEY)||'');
+ if(activeReference===String(record.reference)||pendingReference===String(record.reference))clearPendingWompiReference();
+ try{
+  saveReservationRegistry(getReservationRegistry().filter(item=>String(item.reference)!==String(record.reference)));
+ }catch(error){console.warn('No se pudo retirar la reserva local ya convertida.',error)}
+ storeWompiCheckoutRequestRecord({...record,status:'approved',returnTransactionId:transactionId,updatedAt:Date.now()});
+ wompiReturnRecordHint=null;
+ wompiReturnRecoveryPending=false;
+ wompiRecoveryState={status:'idle',reference:'',requestId:'',attemptReference:''};
+ updateWompiPreviousPaymentButton();
+ if($('checkoutModal')?.classList.contains('wompiRecoveryPhoneOnly'))closeCheckout();
+ resetWompiButton();
+ showToast('¡Pago aprobado y pedido confirmado! Ya puedes seguir comprando.',{type:'success',duration:9000});
+ return true;
+}
 function updateWompiPreviousPaymentButton(){
  const button=$('checkoutPreviousWompiCheckBtn');if(!button)return;
  button.hidden=!(wompiRecoveryState.status==='idle'&&isVerifiableWompiReturnRecord(latestRecoverableWompiRequest()));
@@ -5693,6 +5744,7 @@ async function recoverWompiCheckoutState(options={}){
 	   const reservation=findReservationRecordByReference(record.reference);
 	   const reservationStillActive=data.reservationState==='ACTIVE'&&serverReservationExpiry>Date.now()&&!!reservation&&Number(reservation.startedAt)===reservationStartedAt&&Date.now()-Number(reservation.startedAt)<=WOMPI_RESERVATION_TTL;
 	   const checkoutMatchesReservation=reservationStillActive&&Array.isArray(checkoutCart)&&reservationItemsMatch(reservation.items,checkoutCart);
+	   if(status==='APPROVED'&&finalizeVerifiedApprovedWompiPurchase(record,data))return data;
 	   // Reabrir solo con reintento/renovación segura confirmada por servidor o
 	   // con el checkout original aún vigente y reanudable. Nunca por PENDING,
 	   // aprobación o ambigüedad; la renovación requiere una confirmación manual.
