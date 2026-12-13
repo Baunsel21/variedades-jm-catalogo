@@ -156,7 +156,7 @@ begin
          or o.transaction_id is not null and o.transaction_id=v_attempt.transaction_id)
      or exists(select 1 from public.web_orders w
       where w.client_reference='JMRES-070CD4EF-E92E-4816-BF31-A24D9B57AF70'
-         or w.inventory_reference='JMRES-070CD4EF-E92B-4816-BF31-A24D9B57AF70') then
+         or w.inventory_reference='JMRES-070CD4EF-E92E-4816-BF31-A24D9B57AF70') then
     return jsonb_build_object('success',false,'code','WOMPI_ORPHAN_ORDER_ALREADY_EXISTS');
   end if;
 
