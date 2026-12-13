@@ -130,7 +130,6 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const shippingAddress = data?.shipping_address && typeof data.shipping_address === "object" ? data.shipping_address : {};
     const customerPhoneRaw = String(customerData.phone_number ?? "").trim();
     const shippingPhoneRaw = String(shippingAddress.phone_number ?? "").trim();
-    const shippingPhoneDigits = normalizeColombianPhone(shippingPhoneRaw);
     const customerNameFromWompi = String(customerData.full_name ?? "").replace(/\\s+/g, " ").trim();
     const shippingName = String(shippingAddress.name ?? "").replace(/\\s+/g, " ").trim();
     const customerName = customerNameFromWompi || shippingName;
