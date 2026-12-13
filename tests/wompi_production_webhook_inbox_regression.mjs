@@ -25,7 +25,7 @@ assert.ok(providerIndex > captureIndex, "Capture happens before authenticated pr
 assert.match(webhook, /processing_state: "captured"/);
 assert.match(webhook, /processing_state: "provider_verified"/);
 assert.match(webhook, /processing_state: "review"/);
-assert.match(webhook, /processing_state: "ignored"/);
+assert.match(webhook, /WOMPI_PROVIDER_STATUS_UNSUPPORTED/);
 assert.ok(webhook.includes("if (!eventInboxKey)"), "A failed durable write must not ACK the signed event.");
 assert.match(checkout, /persisted\.safeToResume === true/);
 assert.match(sandboxWebhook, /captureSignedWompiEvent/);
