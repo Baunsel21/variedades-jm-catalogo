@@ -1732,9 +1732,19 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 #checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions #checkoutConfirmBtn{display:block!important;width:100%!important}
 </style>
 <link rel="stylesheet" href="/sirevya-official-finish.css?v=20261210-05">
-<link rel="stylesheet" href="/sandbox/storefront-homepage.css">
-<link rel="stylesheet" href="/sandbox/storefront-experience.css">
+<link rel="stylesheet" href="/sandbox/storefront-homepage.css?v=20261213-catalog-fallback1">
+<link rel="stylesheet" href="/sandbox/storefront-experience.css?v=20261213-catalog-fallback1">
 <link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261209-1">
+<style id="sandbox-catalog-visibility-fallback">
+/* If the optional Sandbox editorial assets fail to load, keep the real catalog usable.
+   The editorial homepage keeps its intended layout whenever it actually renders. */
+html body:not(.sirevya-category-view):not(.sirevya-editorial-home) #catalogo,
+html body:not(.sirevya-category-view):not(.sirevya-editorial-home) #catalogSearchRow,
+html body:not(.sirevya-category-view):not(.sirevya-editorial-home) .catalogCountLine { display:block!important; }
+html body:not(.sirevya-category-view):not(.sirevya-editorial-home) .categoryPanel { display:block!important; }
+html body:not(.sirevya-category-view):not(.sirevya-editorial-home) #grid.grid { display:grid!important; }
+html body:not(.sirevya-category-view):not(.sirevya-editorial-home) #filterPanel:not([hidden]) { display:block!important; }
+</style>
 <script src="/sirevya-official-homepage.js?v=20261209-1" defer></script>
 </head>
 <body>
@@ -7246,7 +7256,7 @@ function startPublicCatalogRealtime(){
 startPublicCatalogRealtime();
 // Sandbox: no registra un service worker con alcance sobre la raíz de Producción.
 </script>
-<script src="/sandbox/storefront-homepage.js?v=20261210-homepage-copy6-stable1"></script>
+<script src="/sandbox/storefront-homepage.js?v=20261213-catalog-fallback1"></script>
 <script src="/sirevya-category-view-router.js"></script>
 <script>
 function evaluateTickerPhysicalProbe(input){
