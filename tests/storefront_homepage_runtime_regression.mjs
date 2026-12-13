@@ -91,7 +91,7 @@ function createRenderer() {
     }
   };
   const runtime = vm.runInNewContext(`(() => {
-    const SECTION_KEYS = new Set(['best_sellers', 'promotions', 'special_offers']);
+    const SECTION_KEYS = new Set(['best_sellers', 'promotions', 'discounts', 'special_offers']);
     const LINK_TYPES = new Set(['none', 'catalog', 'product', 'category', 'section', 'url']);
     const NON_COMMERCIAL_PRODUCT_CODES = new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']);
     let homepageConfig = null;
