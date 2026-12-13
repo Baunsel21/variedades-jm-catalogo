@@ -196,7 +196,7 @@ assert.equal(await ctx.loadStorefrontShippingSettings(), true);
 assert.equal(ctx.storefrontShippingSettingsLoaded, true);
 assert.equal(ctx.storefrontShippingSettingsLoadError, false);
 assert.equal(ctx.tickerCopy.textContent, ctx.ticker.textContent, 'El clone se actualiza con el valor retornado por el RPC sintético.');
-assert.equal(ctx.tickerCopy.textContent, '✦ Envío gratis desde $130,000 fuera de Cali');
+assert.equal(ctx.tickerCopy.textContent, '✦ Envío gratis a otras ciudades desde $130,000');
 assert.equal(ctx.caliBenefit.textContent, 'Envío gratis');
 assert.equal(ctx.localNote.hidden, false);
 ctx.updateCartShippingProgress(130000);
