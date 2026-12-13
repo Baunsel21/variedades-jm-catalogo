@@ -131,6 +131,10 @@ function makeContext() {
       },
     },
     sb: { async rpc() { return rpcResult; } },
+    async storefrontRpcWithTimeout(functionName) {
+      if (functionName !== 'get_public_storefront_shipping_settings') throw new Error('RPC inesperada en el fixture: ' + functionName);
+      return rpcResult;
+    },
     console: { warn() {} },
     renderCart() { context.updateCartShippingProgress(100000); },
     updateContraEntregaAvailability() {},
