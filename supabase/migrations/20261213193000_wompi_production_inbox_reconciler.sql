@@ -47,8 +47,8 @@ BEGIN
       AND (i.reconciliation_claimed_until IS NULL OR i.reconciliation_claimed_until <= now())
       AND i.reconciliation_attempts < 10
     ORDER BY i.reconciliation_next_attempt_at ASC, i.received_at ASC
-    FOR UPDATE SKIP LOCKED
     LIMIT greatest(1,least(coalesce(p_limit,15),25))
+    FOR UPDATE SKIP LOCKED
   ), claimed AS (
     UPDATE public.storefront_wompi_webhook_inbox i
        SET reconciliation_claimed_until=now()+interval '2 minutes',
@@ -112,7 +112,7 @@ BEGIN
           (SELECT decrypted_secret FROM vault.decrypted_secrets
              WHERE name='wompi_production_reconciler_scheduler_secret' LIMIT 1)
         ),
-        timeout_milliseconds := 8000
+        timeout_milliseconds := 25000
       );
     $job$
   );
