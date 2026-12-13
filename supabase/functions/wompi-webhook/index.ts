@@ -476,8 +476,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   try {
     let event: any;
-    try { event = await req.json(); }
-    let eventInboxKey: string | null = null; catch { return json({ error: "El cuerpo del evento no es JSON válido." }, 400); }
+    let eventInboxKey: string | null = null;
+    try { event = await req.json(); } catch { return json({ error: "El cuerpo del evento no es JSON válido." }, 400); }
     // Wompi documents a separate event URL and an explicit environment field for
     // each environment. This handler is production-only and never selects credentials
     // or endpoints from the incoming event.
