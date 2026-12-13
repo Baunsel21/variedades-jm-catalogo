@@ -106,6 +106,10 @@ assert.equal(deferredActions[0]?.readOnly, true, 'La reanudación debe llamar qu
 assert.match(html, /openRecoveredWompiCheckoutIfReady\(\{phoneOnly:true\}\)/, 'La verificación del teléfono no debe abrir el checkout completo');
 assert.ok(html.includes('.checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>label[for="customerPhone"]') && html.includes('.checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>#customerPhone'), 'El modo de recuperación solo muestra el campo de teléfono');
 assert.match(html, /No necesitas completar otro pedido ni realizar otro pago/);
+assert.match(html, /teléfono de contacto que ingresaste en Sirevya al finalizar el pedido/);
+assert.match(html, /perfil del pagador en Wompi muestra otro número/);
+assert.match(html, /WOMPI_RETURN_SESSION_UNVERIFIED/);
+assert.match(html, /Teléfono de contacto usado en Sirevya/);
 const notReplayableMessage = sandboxEdge.match(/code === "WOMPI_REQUEST_NOT_REPLAYABLE"\s*\?\s*"([^"]+)"/)?.[1] ?? '';
 assert.ok(notReplayableMessage, 'Sandbox debe conservar un mensaje específico para el bloqueo de replay');
 assert.match(notReplayableMessage, /solicitud publicada no cumple los criterios de reanudación segura/);
