@@ -1,0 +1,58 @@
+name: Wompi approved orphan recovery regression
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/functions/admin-wompi-approved-recovery/index.ts'
+      - 'supabase/migrations/20261213233000_wompi_second_orphan_approved_recovery.sql'
+      - 'tests/admin_wompi_approved_orphan_recovery_regression.mjs'
+      - 'tests/wompi_rpc_permission_idempotency_regression.mjs'
+      - 'tests/fixtures/wompi_approved_orphan_recovery_scratch_schema.sql'
+      - 'tests/fixtures/wompi_approved_orphan_recovery_scratch_assertions.sql'
+      - 'tests/run_wompi_approved_orphan_recovery_scratch.sh'
+      - 'admin.html'
+      - '.github/workflows/wompi-approved-orphan-recovery-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  approved-orphan-recovery:
+    name: Wompi orphan recovery unit and PostgreSQL 17 regressions
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sirevya_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Run mocked Wompi admin Edge regression
+        run: node tests/admin_wompi_approved_orphan_recovery_regression.mjs
+      - name: Run Wompi RPC permission and idempotency regression
+        run: node tests/wompi_rpc_permission_idempotency_regression.mjs
+      - name: Apply migration and run PostgreSQL 17 scratch assertions
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_wompi_approved_orphan_recovery_scratch.sh

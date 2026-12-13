@@ -110,7 +110,30 @@ Deno.serve(async (request: Request): Promise<Response> => {
       return json({ error: "Wompi no confirmó la transacción exacta como APPROVED.", wompiHttpStatus: transaction.status }, 409);
     }
 
-    const rpc = await getJson(`${supabaseUrl}/rest/v1/rpc/recover_storefront_wompi_approved_payment_once`, {
+    // This transaction is an approved orphan: the original order row was never
+    // created, but Wompi received the customer's checkout and shipping fields.
+    // Reconstruct only from the provider's authenticated response; the database
+    // RPC independently binds the phone hash, cart, reservation and exact target.
+    const customerData = data?.customer_data && typeof data.customer_data === "object" ? data.customer_data : {};
+    const shippingAddress = data?.shipping_address && typeof data.shipping_address === "object" ? data.shipping_address : {};
+    const customerName = String(customerData.full_name ?? "").replace(/\s+/g, " ").trim();
+    const customerPhoneRaw = String(customerData.phone_number ?? "").trim();
+    const customerPhoneDigits = customerPhoneRaw.replace(/\D/g, "").slice(-10);
+    const shippingPhoneDigits = String(shippingAddress.phone_number ?? "").replace(/\D/g, "").slice(-10);
+    const shippingName = String(shippingAddress.name ?? "").replace(/\s+/g, " ").trim();
+    const customerCity = String(shippingAddress.city ?? "").trim();
+    const customerAddress = String(shippingAddress.address_line_1 ?? "").trim();
+    const customerNeighborhood = String(shippingAddress.address_line_2 ?? "").trim();
+    const customerCountry = String(shippingAddress.country ?? "").trim().toUpperCase();
+    const customerEmail = String(data?.customer_email ?? "").trim().toLowerCase();
+    if (!customerName || customerName.length > 180 || !/^\d{10}$/.test(customerPhoneDigits) ||
+        !customerCity || customerCity.length > 100 || !customerAddress || customerAddress.length > 240 ||
+        customerNeighborhood.length > 160 || !["CO", "COLOMBIA"].includes(customerCountry) ||
+        (customerEmail && (customerEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)))) {
+      return json({ success: false, code: "WOMPI_RECOVERY_CUSTOMER_SHIPPING_DATA_UNAVAILABLE" }, 409);
+    }
+
+    const rpc = await getJson(`${supabaseUrl}/rest/v1/rpc/recover_storefront_wompi_orphan_approved_payment_once_v2`, {
       method: "POST",
       headers: serviceHeaders(key),
       body: JSON.stringify({
@@ -119,6 +142,12 @@ Deno.serve(async (request: Request): Promise<Response> => {
         p_transaction_id: target.transactionId,
         p_checkout_request_id: target.checkoutRequestId,
         p_amount_in_cents: target.amountInCents,
+        p_admin_user_id: user.data.id,
+        p_customer_name: customerName,
+        p_customer_phone: customerPhoneRaw,
+        p_customer_city: customerCity,
+        p_customer_address: customerAddress,
+        p_customer_neighborhood: customerNeighborhood,
       }),
     });
     const result = Array.isArray(rpc.data) ? rpc.data[0] : rpc.data;
@@ -130,10 +159,13 @@ Deno.serve(async (request: Request): Promise<Response> => {
     // This function never inserts or re-sends Telegram events.
     const orderId = String(result.order_id ?? "");
     const outbox = orderId ? await getJson(
-      `${supabaseUrl}/rest/v1/sirevya_telegram_outbox?dedupe_key=eq.${encodeURIComponent(`order:${orderId}:payment:APPROVED`)}&select=id,dedupe_key,status,attempt_count,sent_at&limit=1`,
+      `${supabaseUrl}/rest/v1/sirevya_telegram_outbox?dedupe_key=eq.${encodeURIComponent(`order:${orderId}:created`)}&select=id,dedupe_key,event_type,status,payload,attempt_count,sent_at&limit=1`,
       { method: "GET", headers: serviceHeaders(key) },
     ) : { ok: false, status: 0, data: null };
     const notification = Array.isArray(outbox.data) ? outbox.data[0] ?? null : null;
+    const telegramTriggerVerified = outbox.ok && notification?.event_type === "order.created" &&
+      String(notification?.payload?.payment_status ?? "").toUpperCase() === "APPROVED" &&
+      notification?.dedupe_key === `order:${orderId}:created`;
     return json({
       success: true,
       alreadyProcessed: result.already_processed === true,
@@ -141,9 +173,12 @@ Deno.serve(async (request: Request): Promise<Response> => {
       inventoryProcessed: result.inventory_processed === true,
       reservationConverted: result.reservation_converted === true,
       reconciliationResolved: result.reconciliation_resolved === true,
-      telegramTriggerVerified: outbox.ok && Boolean(notification),
+      telegramTriggerVerified,
+      telegramSent: telegramTriggerVerified && notification?.status === "sent",
       telegramOutbox: notification ? {
         status: notification.status,
+        eventType: notification.event_type,
+        paymentStatus: notification?.payload?.payment_status ?? null,
         attemptCount: notification.attempt_count,
         sentAt: notification.sent_at,
       } : null,
