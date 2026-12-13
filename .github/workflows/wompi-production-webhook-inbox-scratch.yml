@@ -6,6 +6,11 @@ on:
     paths:
       - 'supabase/functions/wompi-webhook/index.ts'
       - 'supabase/migrations/20261213182000_wompi_production_webhook_event_inbox.sql'
+      - 'supabase/migrations/20261213193000_wompi_production_inbox_reconciler.sql'
+      - 'supabase/functions/wompi-production-reconciler/**'
+      - 'tests/wompi_production_inbox_reconciler_regression.mjs'
+      - 'tests/wompi_production_inbox_reconciler_scratch_setup.sql'
+      - 'tests/wompi_production_inbox_reconciler_scratch_assertions.sql'
       - 'tests/wompi_production_webhook_inbox_regression.mjs'
       - '.github/workflows/wompi-production-webhook-inbox-scratch.yml'
   push:
@@ -13,6 +18,11 @@ on:
     paths:
       - 'supabase/functions/wompi-webhook/index.ts'
       - 'supabase/migrations/20261213182000_wompi_production_webhook_event_inbox.sql'
+      - 'supabase/migrations/20261213193000_wompi_production_inbox_reconciler.sql'
+      - 'supabase/functions/wompi-production-reconciler/**'
+      - 'tests/wompi_production_inbox_reconciler_regression.mjs'
+      - 'tests/wompi_production_inbox_reconciler_scratch_setup.sql'
+      - 'tests/wompi_production_inbox_reconciler_scratch_assertions.sql'
       - 'tests/wompi_production_webhook_inbox_regression.mjs'
       - '.github/workflows/wompi-production-webhook-inbox-scratch.yml'
 
@@ -49,11 +59,16 @@ jobs:
           sudo apt-get install -y postgresql-client
       - name: Verify webhook durability and ACK contract
         run: node tests/wompi_production_webhook_inbox_regression.mjs
+      - name: Verify Production inbox reconciler contract
+        run: node tests/wompi_production_inbox_reconciler_regression.mjs
       - name: Apply Production inbox candidate migration in isolated PostgreSQL 17
         env:
           PGPASSWORD: sirevya_scratch_only
         run: |
           set -euo pipefail
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN;"
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f tests/wompi_production_inbox_reconciler_scratch_setup.sql
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261213182000_wompi_production_webhook_event_inbox.sql
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "SELECT to_regclass('public.storefront_wompi_webhook_inbox') IS NOT NULL AS inbox_created;"
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261213193000_wompi_production_inbox_reconciler.sql
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f tests/wompi_production_inbox_reconciler_scratch_assertions.sql
