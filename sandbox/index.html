@@ -5580,10 +5580,13 @@ function finalizeVerifiedApprovedWompiPurchase(record,data){
  // productos que el comprador haya añadido mientras estaba en Wompi.
  const paidItems=normalizeReservationItems(data.reservationItems);
  if(!paidItems.length)return false;
+ const variantKey=value=>String(value||'').trim().toLocaleLowerCase('es').replace(/\\s+/g,' ');
+ const canonicalColor=value=>['','sin color'].includes(variantKey(value))?'':variantKey(value);
+ const canonicalSize=value=>['','unica','única'].includes(variantKey(value))?'':variantKey(value);
  const remaining=Array.isArray(cart)?cart.map(item=>({...item})): [];
  for(const paid of paidItems){
   const index=remaining.findIndex(item=>String(item?.id||'').toLowerCase()===paid.id&&
-   String(item?.color||'')===paid.color&&String(item?.size||'')===paid.size);
+   canonicalColor(item?.color)===paid.color&&canonicalSize(item?.size)===paid.size);
   if(index<0)continue;
   const left=Math.max(0,Math.floor(Number(remaining[index].qty)||0)-paid.qty);
   if(left===0)remaining.splice(index,1);else remaining[index].qty=left;
