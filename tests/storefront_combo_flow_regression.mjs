@@ -14,6 +14,8 @@ const backupMigration=read('supabase/migrations/20261212011000_catalog_backup_co
 const sandboxMigration=read('supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212023630_storefront_combo_flow_steps_sandbox.sql');
 const sandboxLimitMigration=read('supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212024858_sandbox_combo_flow_step_limit_50.sql');
 const sandboxBackup=read('supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212023913_sandbox_backup_combo_flows.sql');
+const comboAclMigration=read('supabase/migrations/20261213064500_revoke_anon_combo_admin_list_access.sql');
+const sandboxComboAclMigration=read('supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261213064500_revoke_anon_combo_admin_list_access.sql');
 
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'sirevya-flow-'));
 try{
@@ -108,6 +110,10 @@ try{
  assert.match(flowMigration,/rule_type='flow_steps' AND EXISTS/);
  assert.match(flowMigration,/c\.title::text,c\.message::text,c\.button_label::text/);
  assert.match(flowMigration,/GRANT EXECUTE ON FUNCTION public\.get_public_storefront_product_combos_v2\(\) TO anon/);
+ assert.match(comboAclMigration,/REVOKE ALL ON FUNCTION public\.admin_list_storefront_product_combos_v2\(\) FROM PUBLIC, anon/);
+ assert.match(comboAclMigration,/GRANT EXECUTE ON FUNCTION public\.admin_list_storefront_product_combos_v2\(\) TO authenticated, service_role/);
+ assert.match(sandboxComboAclMigration,/REVOKE ALL ON FUNCTION public\.admin_list_storefront_product_combos_v2\(\) FROM PUBLIC, anon/);
+ assert.match(sandboxComboAclMigration,/GRANT EXECUTE ON FUNCTION public\.admin_list_storefront_product_combos_v2\(\) TO authenticated, service_role/);
 
  assert.match(backupMigration,/coalesce\(c\.steps,'\[\]'::jsonb\)/);
  assert.match(backupMigration,/step\.value->>'selection_type'='product'/);
