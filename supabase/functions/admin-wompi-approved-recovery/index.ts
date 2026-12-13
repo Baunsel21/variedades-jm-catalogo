@@ -127,8 +127,6 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const customerCountry = String(shippingAddress.country ?? "").trim().toUpperCase();
     const customerEmail = String(data?.customer_email ?? "").trim().toLowerCase();
     if (!customerName || customerName.length > 180 || !/^\d{10}$/.test(customerPhoneDigits) ||
-        (shippingPhoneDigits && shippingPhoneDigits !== customerPhoneDigits) ||
-        (shippingName && shippingName.toLocaleLowerCase("es") !== customerName.toLocaleLowerCase("es")) ||
         !customerCity || customerCity.length > 100 || !customerAddress || customerAddress.length > 240 ||
         customerNeighborhood.length > 160 || !["CO", "COLOMBIA"].includes(customerCountry) ||
         (customerEmail && (customerEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)))) {
