@@ -5,7 +5,7 @@ const source = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 
 assert.match(
   source,
-  /const savedProduct=await sb\.from\("products"\)\.update\(obj\)\.eq\("id",originalProductId\)\.select\("id"\)\.maybeSingle\(\)/,
+  /const savedProduct=await sb\.from\("products"\)\.update\(obj\)\.eq\("id",originalProductId\)\.select\("id,category"\)\.maybeSingle\(\)/,
   'Editar producto debe devolver la fila actualizada, no confiar solo en error=null.'
 );
 assert.match(source, /if\(savedProduct\.error\)throw savedProduct\.error/);
