@@ -404,4 +404,97 @@ assert.match(terminalRetryMigration, /v_expires_at:=\(v_reservation_window->>'ex
 const pageshow = html.slice(html.indexOf("window.addEventListener('pageshow'"), html.indexOf("async function payWithWompi", html.indexOf("window.addEventListener('pageshow'")));
 assert.doesNotMatch(pageshow, /checkoutModal[^\n]*classList\.add\(['"]open/);
 
+
+// Production UI finalization: only a server-verified, fully reconciled approval may
+// remove the paid quantity; other cart rows and unrelated reservation pointers survive.
+const normalizeReservationItemsSource = extractFunction(html, 'normalizeReservationItems');
+const finalizeApprovedSource = extractFunction(html, 'finalizeVerifiedApprovedWompiPurchase');
+const recoverySource = extractFunction(html, 'recoverWompiCheckoutState');
+assert.match(finalizeApprovedSource, /data\?\.lockStatus[\s\S]*?COMPLETED/);
+assert.match(finalizeApprovedSource, /data\?\.reconciliationApplied===true/);
+assert.match(recoverySource, /if\(status==='APPROVED'&&data\.reconciliationApplied===true\)\{[\s\S]*?finalizeVerifiedApprovedWompiPurchase\(record,data\)[\s\S]*?return data/);
+assert.match(checkout, /lockStatus: String\(lock\?\.status \?\? ""\)\.trim\(\)\.toUpperCase\(\)/);
+
+function makeFinalizeContext(lockStatus = 'COMPLETED') {
+  const values = new Map([
+    ['cart', JSON.stringify([])],
+    ['active-ref', reference],
+    ['active-items', 'saved-active-items'],
+    ['active-time', 'saved-active-time'],
+    ['pending-ref', 'JMRES-UNRELATED-RESERVATION'],
+    ['pending-time', 'unrelated-time'],
+  ]);
+  const gate = { hidden: false, style: { display: 'flex' } };
+  const stored = [], forgotten = [], toasts = [];
+  const context = vm.createContext({
+    Date, console,
+    WOMPI_CART_KEY: 'cart',
+    WOMPI_RESERVATION_REFERENCE_KEY: 'active-ref',
+    WOMPI_RESERVATION_ITEMS_KEY: 'active-items',
+    WOMPI_RESERVATION_TIME_KEY: 'active-time',
+    WOMPI_PENDING_REFERENCE_KEY: 'pending-ref',
+    WOMPI_PENDING_TIME_KEY: 'pending-time',
+    localStorage: {
+      getItem: key => values.has(key) ? values.get(key) : null,
+      setItem: (key, value) => values.set(key, String(value)),
+      removeItem: key => values.delete(key),
+    },
+    cart: [
+      { id: productId, qty: 3, color: 'Negro', size: 'M' },
+      { id: '22222222-2222-4222-8222-222222222222', qty: 1, color: '', size: '' },
+    ],
+    normalizeReservationItems: undefined,
+    updateCartBadge: () => {},
+    renderCart: () => {},
+    forgetReservationRecord: ref => forgotten.push(ref),
+    storeWompiCheckoutRequestRecord: row => stored.push(row),
+    wompiReturnRecordHint: { reference },
+    wompiReturnRecoveryPending: true,
+    wompiRecoveryPhoneMemory: phone,
+    wompiRecoveryState: { status: 'APPROVED' },
+    $: id => id === 'wompiRecoveryGate' ? gate : null,
+    resetWompiButton: () => {},
+    showToast: message => toasts.push(message),
+    document: { body: { style: { overflow: 'hidden' } } },
+  });
+  vm.runInContext(normalizeReservationItemsSource, context);
+  vm.runInContext(finalizeApprovedSource, context);
+  context.data = {
+    state: 'APPROVED',
+    providerStatus: 'APPROVED',
+    attemptStatus: 'APPROVED',
+    orderStatus: 'APPROVED',
+    lockStatus,
+    reservationState: 'CONVERTED',
+    reconciliationRequired: false,
+    reconciliationApplied: true,
+    reservationMatchesOrder: true,
+    verifiedTransactionId: transactionId,
+    reservationItems: [{ id: productId, qty: 2, color: 'Negro', size: 'M' }],
+  };
+  context.record = { environment: 'production', requestId, reference, attemptReference, status: 'published' };
+  return { context, values, gate, stored, forgotten, toasts };
+}
+const unsafeFinalize = makeFinalizeContext('ACTIVE');
+assert.equal(vm.runInContext('finalizeVerifiedApprovedWompiPurchase(record,data)', unsafeFinalize.context), false,
+  'an approved payment without a completed lock must not clear the cart');
+assert.equal(unsafeFinalize.context.cart[0].qty, 3);
+assert.equal(unsafeFinalize.stored.length, 0);
+const safeFinalize = makeFinalizeContext();
+assert.equal(vm.runInContext('finalizeVerifiedApprovedWompiPurchase(record,data)', safeFinalize.context), true);
+assert.deepEqual(JSON.parse(safeFinalize.values.get('cart')), [
+  { id: productId, qty: 1, color: 'Negro', size: 'M' },
+  { id: '22222222-2222-4222-8222-222222222222', qty: 1, color: '', size: '' },
+], 'only the already-paid quantity is removed; unrelated products remain');
+assert.equal(safeFinalize.values.has('active-ref'), false, 'the paid reservation pointer is cleared');
+assert.equal(safeFinalize.values.has('active-items'), false);
+assert.equal(safeFinalize.values.has('active-time'), false);
+assert.equal(safeFinalize.values.get('pending-ref'), 'JMRES-UNRELATED-RESERVATION',
+  'a different pending reservation must not be cleared');
+assert.equal(safeFinalize.values.get('pending-time'), 'unrelated-time');
+assert.equal(safeFinalize.stored[0].status, 'approved');
+assert.equal(safeFinalize.forgotten[0], reference);
+assert.equal(safeFinalize.gate.hidden, true, 'the return-verification gate closes after confirmed payment');
+assert.match(safeFinalize.toasts[0], /Pago aprobado y pedido confirmado/);
+
 console.log('PASS wompi_production_return_recovery_regression: recuperación settled tras recrear contexto, referencia/request original y bloqueo de segundo cobro; GET Wompi por transaction_id, estados, ACL RPC, idempotencia; TTL 600s. Mocks locales; sin conexión Supabase/Wompi ni ejecución SQL.');
