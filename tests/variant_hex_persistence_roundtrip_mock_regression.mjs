@@ -90,7 +90,7 @@ const hexField = {
 };
 const fields = {
   pNombre: { value: initialProduct.name },
-  pCategoria: { value: initialProduct.category },
+  pCategoria: { value: initialProduct.category, options: [{ value: initialProduct.category }] },
   pColores: { value: 'Azul petróleo' },
   pTallas: { value: 'M' },
   pCantidad: { value: '6' },
@@ -135,6 +135,20 @@ const context = vm.createContext({
     from(table) {
       tableTouched = table;
       return {
+        select(columns) {
+          assert.equal(columns, '*');
+          return {
+            eq(column, value) {
+              assert.equal(column, 'id');
+              return {
+                async maybeSingle() {
+                  const data = productStore.get(value);
+                  return { data: data ? structuredClone(data) : null, error: null };
+                },
+              };
+            },
+          };
+        },
         update(payload) {
           capturedUpdate = structuredClone(payload);
           return {
@@ -154,6 +168,7 @@ const context = vm.createContext({
       };
     },
   },
+  loadCategoriesFromTable: async () => {},
   hiddenAdminVariantsWithData() { return []; },
   selectedVariantFiles() { return {}; },
   snapshotAdminUploadFile: async file => file,
