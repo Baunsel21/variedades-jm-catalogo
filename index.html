@@ -5850,6 +5850,73 @@ function prepareWompiRecoveryGate(){
  setWompiRecoveryGateStatus(wompiReturnSignalSeen?'Regresaste de Wompi. Escribe nuevamente el teléfono de la compra para verificar el estado real. No se guardará en el navegador.':'Se encontró un checkout anterior. Verifica el estado antes de abrir el formulario; no se creará otra reserva ni otro pago automáticamente.');
  return true;
 }
+function finalizeVerifiedApprovedWompiPurchase(record,data){
+ const transactionId=String(data?.verifiedTransactionId||'').trim();
+ const fullyReconciled=String(data?.state||'')==='APPROVED'&&
+  String(data?.providerStatus||'').toUpperCase()==='APPROVED'&&
+  String(data?.attemptStatus||'').toUpperCase()==='APPROVED'&&
+  String(data?.orderStatus||'').toUpperCase()==='APPROVED'&&
+  String(data?.lockStatus||'').toUpperCase()==='COMPLETED'&&
+  String(data?.reservationState||'').toUpperCase()==='CONVERTED'&&
+  data?.reconciliationRequired===false&&data?.reconciliationApplied===true&&
+  data?.reservationMatchesOrder===true&&
+  /^[A-Za-z0-9_-]{1,128}$/.test(transactionId)&&
+  Array.isArray(data?.reservationItems)&&data.reservationItems.length>0;
+ if(!record?.reference||!fullyReconciled)return false;
+
+ // Quitar exactamente las unidades pagadas y mantener los demás productos.
+ const paidItems=normalizeReservationItems(data.reservationItems);
+ if(!paidItems.length)return false;
+ const variantKey=value=>String(value||'').trim().toLocaleLowerCase('es').replace(/\s+/g,' ');
+ const canonicalColor=value=>['','sin color'].includes(variantKey(value))?'':variantKey(value);
+ const canonicalSize=value=>['','unica','única'].includes(variantKey(value))?'':variantKey(value);
+ const remaining=Array.isArray(cart)?cart.map(item=>({...item})): [];
+ for(const paid of paidItems){
+  let unitsToRemove=paid.qty;
+  for(let i=remaining.length-1;i>=0&&unitsToRemove>0;i--){
+   const item=remaining[i];
+   if(String(item?.id||'').toLowerCase()!==paid.id||
+      canonicalColor(item?.color)!==paid.color||canonicalSize(item?.size)!==paid.size)continue;
+   const available=Math.max(0,Math.floor(Number(item?.qty)||0));
+   const removed=Math.min(available,unitsToRemove);
+   unitsToRemove-=removed;
+   if(available-removed<=0)remaining.splice(i,1);
+   else remaining[i].qty=available-removed;
+  }
+ }
+ try{
+  cart=remaining;
+  localStorage.setItem(WOMPI_CART_KEY,JSON.stringify(cart));
+  updateCartBadge();
+  renderCart();
+ }catch(error){
+  console.warn('No se pudo guardar el carrito actualizado tras confirmar el pago.',error);
+  return false;
+ }
+
+ // Limpiar únicamente los punteros que pertenezcan a este pedido.
+ const reference=String(record.reference);
+ if(String(localStorage.getItem(WOMPI_RESERVATION_REFERENCE_KEY)||'')===reference){
+  localStorage.removeItem(WOMPI_RESERVATION_REFERENCE_KEY);
+  localStorage.removeItem(WOMPI_RESERVATION_ITEMS_KEY);
+  localStorage.removeItem(WOMPI_RESERVATION_TIME_KEY);
+ }
+ if(String(localStorage.getItem(WOMPI_PENDING_REFERENCE_KEY)||'')===reference){
+  localStorage.removeItem(WOMPI_PENDING_REFERENCE_KEY);
+  localStorage.removeItem(WOMPI_PENDING_TIME_KEY);
+ }
+ forgetReservationRecord(reference);
+ storeWompiCheckoutRequestRecord({...record,status:'approved',returnTransactionId:transactionId,updatedAt:Date.now()});
+ wompiReturnRecordHint=null;
+ wompiReturnRecoveryPending=false;
+ wompiRecoveryPhoneMemory='';
+ wompiRecoveryState={status:'idle',reference:'',requestId:'',attemptReference:''};
+ const gate=$('wompiRecoveryGate');
+ if(gate){gate.hidden=true;gate.style.display='none';}
+ resetWompiButton();
+ showToast('¡Pago aprobado y pedido confirmado! Ya puedes seguir comprando.',{type:'success',duration:9000});
+ return true;
+}
 async function recoverWompiCheckoutState(){
  if(wompiRecoveryPromise)return wompiRecoveryPromise;
  const record=latestRecoverableWompiRequest();
@@ -5893,6 +5960,10 @@ async function recoverWompiCheckoutState(){
     if(!restoreWompiCheckoutCartFromVerifiedReservation(data.reservationItems))throw new Error('WOMPI_RETURN_CART_NOT_RESTORABLE');
     saveReservationRecord(record.reference,data.reservationItems,startedAt);
     renderCart();
+   }
+   if(status==='APPROVED'&&data.reconciliationApplied===true){
+    if(finalizeVerifiedApprovedWompiPurchase(record,data))return data;
+    throw new Error('WOMPI_RETURN_APPROVED_FINALIZATION_UNCONFIRMED');
    }
    const recordStatus=status==='APPROVED'&&data.reconciliationApplied===true?'settled':(['DECLINED','ERROR','VOIDED','TERMINAL'].includes(status)?'terminal':'published');
    storeWompiCheckoutRequestRecord({...record,attemptReference:resolvedAttemptReference,returnTransactionId:verifiedTransactionId||String(record.returnTransactionId||''),status:recordStatus,updatedAt:Date.now()});wompiReturnRecordHint=null;
