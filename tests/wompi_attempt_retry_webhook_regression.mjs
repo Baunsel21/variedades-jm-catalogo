@@ -55,6 +55,21 @@ globalThis.fetch = async (input, init = {}) => {
   }
   if (url.origin !== env.SUPABASE_URL) throw new Error(`Blocked unexpected origin ${url.origin}`);
 
+  if (url.pathname === '/rest/v1/storefront_wompi_webhook_inbox' && method === 'POST') {
+    scenario.webhookInbox ??= [];
+    const row = body;
+    const existing = scenario.webhookInbox.find(item => item.event_key === row?.event_key);
+    if (!existing) scenario.webhookInbox.push({ ...row, processing_state: row.processing_state ?? 'captured' });
+    return new Response(null, { status: 201 });
+  }
+  if (url.pathname === '/rest/v1/storefront_wompi_webhook_inbox' && method === 'PATCH') {
+    scenario.webhookInbox ??= [];
+    const key = url.searchParams.get('event_key')?.replace(/^eq\./, '');
+    const row = scenario.webhookInbox.find(item => item.event_key === key);
+    if (!row) return jsonResponse([]);
+    Object.assign(row, body);
+    return jsonResponse([{ event_key: row.event_key, processing_state: row.processing_state }]);
+  }
   if (url.pathname === '/rest/v1/storefront_wompi_payment_attempts' && method === 'GET') {
     if (scenario.attemptLookupStatus !== undefined) return jsonResponse({ error: 'synthetic lookup failure' }, scenario.attemptLookupStatus);
     if (url.searchParams.has('order_reference')) return jsonResponse(scenario.knownLedgerRows ?? scenario.attemptRows);
@@ -234,6 +249,10 @@ for (const status of ['PENDING', 'ERROR', 'DECLINED', 'VOIDED', 'APPROVED']) {
     assert.equal(sideEffects.inventoryConfirm, 1);
     assert.equal(sideEffects.inventoryRelease, 0);
   }
+  assert.equal(scenario.webhookInbox?.length, 1, 'signed SW event is durably captured before provider lookup');
+  assert.equal(scenario.webhookInbox?.[0]?.processing_state, 'provider_verified', 'provider transaction API confirmation is recorded in the durable inbox');
+  assert.ok(requests.findIndex(call => call.url.pathname === '/rest/v1/storefront_wompi_webhook_inbox' && call.method === 'POST') <
+    requests.findIndex(call => call.url.origin === 'https://production.wompi.co'), 'event inbox capture must precede the provider GET');
   assert.ok(requests.some(call => call.url.pathname === '/rest/v1/rpc/transition_storefront_wompi_payment_attempt'));
   assert.ok(requests.some(call => call.url.pathname === '/rest/v1/rpc/link_storefront_wompi_transaction'));
   assert.ok(requests.some(call => call.url.pathname === '/rest/v1/orders' && call.method === 'GET'));
