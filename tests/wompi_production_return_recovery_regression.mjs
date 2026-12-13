@@ -354,6 +354,9 @@ assert.match(html, /function sendCart\(\)[\s\S]*?wompiRecoveryBlocksPayment\(\)/
 assert.match(html, /async function confirmCheckout\(\)[\s\S]*?wompiRecoveryBlocksPayment\(\)/);
 assert.match(html, /selectedPayment\(\)==='Contra entrega'/);
 assert.doesNotMatch(html, /localStorage\.setItem\([^\n]*(?:customerPhone|wompiRecoveryPhone)/i);
+assert.match(html, /teléfono de contacto que ingresaste en Sirevya antes de ir a Wompi/);
+assert.match(html, /perfil del pagador en Wompi muestra otro número/);
+assert.match(html, /WOMPI_RETURN_SESSION_UNVERIFIED/);
 assert.match(migration, /CREATE FUNCTION public\.read_storefront_wompi_return_state/);
 assert.match(migration, /SECURITY DEFINER[\s\S]*?SET search_path TO 'pg_catalog','public','pg_temp'/);
 assert.match(migration, /ALTER FUNCTION public\.read_storefront_wompi_return_state\(uuid,text,text,text\) OWNER TO postgres/);
