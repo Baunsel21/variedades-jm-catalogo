@@ -926,7 +926,8 @@ function bannerCopyMarkup(banner) {
     const name = String(product?.name ?? '').trim();
     const price = editorialProductPriceMarkup(product, section);
     const stock = typeof productStockTotal === 'function' ? productStockTotal(product) : 0;
-    return { id: String(product?.id ?? ''), name, image, price, stock };
+    const favorite = typeof isCatalogFavorite === 'function' && isCatalogFavorite(product?.id);
+    return { id: String(product?.id ?? ''), name, image, price, stock, favorite };
   }
 
   function editorialProductPriceMarkup(product, section) {
@@ -961,7 +962,8 @@ function bannerCopyMarkup(banner) {
     const media = data.image
       ? `<img src="${html(data.image)}" alt="${html(data.name)}" data-homepage-fallback="product" loading="lazy" decoding="async">`
       : `<span class="homepage-product-no-image" role="img" aria-label="Fotografía pendiente: ${html(data.name)}">${html(homepageConfig.labels?.product_image_placeholder || 'Imagen pendiente')}</span>`;
-    return `<article class="homepage-product-card"><button type="button" class="homepage-product-open" data-home-product-id="${html(data.id)}" aria-label="Ver detalles de ${html(data.name)}"><span class="homepage-product-media">${media}</span><span class="homepage-product-name">${html(data.name)}</span><span class="homepage-product-price">${data.price}</span></button></article>`;
+    const favoriteButton = `<button type="button" class="homepage-product-favorite" data-favorite-id="${html(data.id)}" data-favorite-name="${html(data.name)}" aria-pressed="${data.favorite}" aria-label="${data.favorite ? 'Quitar' : 'Añadir'} ${html(data.name)} ${data.favorite ? 'de' : 'a'} favoritos" onclick="toggleCatalogFavorite(event,this)"><span data-favorite-icon aria-hidden="true">${data.favorite ? '♥' : '♡'}</span></button>`;
+    return `<article class="homepage-product-card"><button type="button" class="homepage-product-open" data-home-product-id="${html(data.id)}" aria-label="Ver detalles de ${html(data.name)}"><span class="homepage-product-media">${media}</span><span class="homepage-product-name">${html(data.name)}</span><span class="homepage-product-price">${data.price}</span></button>${favoriteButton}</article>`;
   }
 
   function applyEditorialProductFilter(section) {
