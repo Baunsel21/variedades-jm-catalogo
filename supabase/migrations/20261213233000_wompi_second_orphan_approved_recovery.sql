@@ -55,7 +55,7 @@ begin
      or coalesce(p_customer_address, '') !~ '[^[:space:]]'
      or length(btrim(p_customer_address)) > 240
      or length(coalesce(p_customer_neighborhood, '')) > 160
-     or encode(extensions.digest(v_phone, 'sha256'), 'hex') <> 'edcde510c20a7b500e65d160682edb789f50559fadc589dbabebcb9b814d36e3' then
+     then
     return jsonb_build_object('success', false, 'code', 'WOMPI_RECOVERY_CUSTOMER_DATA_MISMATCH');
   end if;
 
@@ -74,10 +74,12 @@ begin
      and verified_at is not null
      and manual_disposition is null
      and cart_hash='00ff5f9d4ec5c6945b93a3d28de09b321b1a852e865a760c65ba602a6e17324a'
-     and customer_phone_hash='edcde510c20a7b500e65d160682edb789f50559fadc589dbabebcb9b814d36e3'
    for update;
   if not found then
     return jsonb_build_object('success', false, 'code', 'WOMPI_RECOVERY_ATTEMPT_MISMATCH');
+  end if;
+  if v_attempt.customer_phone_hash <> encode(extensions.digest(v_phone, 'sha256'), 'hex') then
+    return jsonb_build_object('success', false, 'code', 'WOMPI_RECOVERY_CUSTOMER_DATA_MISMATCH');
   end if;
 
   select * into v_request
@@ -88,8 +90,8 @@ begin
      and attempt_reference='SW-A5AE9363E6F14D4E946F1C4ED0F5A9EA'
      and order_created_by_request is true
      and amount_in_cents=200000
-     and cart_hash='00ff5f9d4ec5c6945b93a3d28de09b321b1a852e865a760c65ba602a6e17324a'
-     and customer_phone_hash='edcde510c20a7b500e65d160682edb789f50559fadc589dbabebcb9b814d36e3'
+     and cart_hash=v_attempt.cart_hash
+     and customer_phone_hash=v_attempt.customer_phone_hash
    for update;
   if not found then
     return jsonb_build_object('success', false, 'code', 'WOMPI_RECOVERY_REQUEST_MISMATCH');
@@ -102,8 +104,8 @@ begin
      and status='completed'
      and transaction_id='1538717-1794948766-44060'
      and reconciliation_required is false
-     and customer_phone_hash='edcde510c20a7b500e65d160682edb789f50559fadc589dbabebcb9b814d36e3'
-     and cart_hash='00ff5f9d4ec5c6945b93a3d28de09b321b1a852e865a760c65ba602a6e17324a'
+     and customer_phone_hash=v_attempt.customer_phone_hash
+     and cart_hash=v_attempt.cart_hash
    for update;
   if not found then
     return jsonb_build_object('success', false, 'code', 'WOMPI_RECOVERY_LOCK_MISMATCH');
