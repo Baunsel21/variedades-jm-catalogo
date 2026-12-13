@@ -148,7 +148,15 @@ Deno.serve(async (request: Request): Promise<Response> => {
       if ((isAttempt && !/^SW-[A-F0-9]{32}$/.test(attemptReference)) || (!isAttempt && !orderReference)) {
         return json({ error: "La referencia para la verificación manual no es válida." }, 400, origin);
       }
-      const rpcName = isAttempt ? "verify_storefront_wompi_no_transaction" : "verify_storefront_wompi_no_attempt";
+      // This historical checkout is an orphan without an orders row. Route only
+      // its exact, pre-audited reference through the narrow RPC whose database
+      // guards validate its request, expired lock and reservation independently.
+      const knownOrphanAttemptReference = "SW-2814CA5CEB514C24A2183669A515BC69";
+      const rpcName = isAttempt
+        ? (attemptReference === knownOrphanAttemptReference
+          ? "attest_storefront_wompi_orphan_no_transaction_once"
+          : "verify_storefront_wompi_no_transaction")
+        : "verify_storefront_wompi_no_attempt";
       const rpcBody = isAttempt
         ? { p_attempt_reference: attemptReference, p_admin_user_id: adminUserId, p_confirmed: true }
         : { p_order_reference: orderReference, p_admin_user_id: adminUserId, p_confirmed: true };
