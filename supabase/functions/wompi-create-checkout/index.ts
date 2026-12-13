@@ -607,6 +607,7 @@ async function readProductionWompiReturnState(
     currency,
     orderStatus,
     attemptStatus,
+    lockStatus: String(lock?.status ?? "").trim().toUpperCase(),
     reconciliationRequired: attemptStatus === "APPROVED_LATE" || order?.wompiReconciliationRequired === true ||
       order?.couponReconciliationRequired === true || lock?.reconciliationRequired === true,
     safeToRetry: false,
