@@ -2,24 +2,24 @@ create schema if not exists extensions;
 create schema if not exists auth;
 create extension if not exists pgcrypto with schema extensions;
 
-do $
+do $create_role$
 begin
   create role anon;
 exception when duplicate_object then null;
 end;
-$;
-do $
+$create_role$;
+do $create_role$
 begin
   create role authenticated;
 exception when duplicate_object then null;
 end;
-$;
-do $
+$create_role$;
+do $create_role$
 begin
   create role service_role;
 exception when duplicate_object then null;
 end;
-$;
+$create_role$;
 
 create or replace function auth.role()
 returns text language sql stable
