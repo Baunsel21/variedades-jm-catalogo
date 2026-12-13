@@ -1,4 +1,4 @@
-select set_config('request.jwt.claim.role','service_role',true);
+select set_config('request.jwt.claim.role','service_role',false);
 
 do $$
 declare
@@ -83,7 +83,7 @@ begin
     raise exception 'Wrong customer phone did not fail closed: %', v_result;
   end if;
 
-  perform set_config('request.jwt.claim.role','anon',true);
+  perform set_config('request.jwt.claim.role','anon',false);
   v_result := public.recover_storefront_wompi_orphan_approved_payment_once_v2(
     'JMRES-09940D9B-D81C-4C3D-BAEC-39E0FD7C39A9',
     'SW-A5AE9363E6F14D4E946F1C4ED0F5A9EA',
