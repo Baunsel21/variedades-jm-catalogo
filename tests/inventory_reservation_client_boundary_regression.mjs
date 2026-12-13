@@ -63,7 +63,7 @@ const wompiSnapshotHelpers = [
   extractFunction(index, 'cloneCheckoutSnapshotValue', false),
 ];
 const paymentItems = [{ id: '00000000-0000-4000-8000-000000000001', qty: 1, color: '', size: '' }];
-async function runWompiAttempt(returnedReference, recoveryStatus = 'IDLE') {
+async function runWompiAttempt(returnedReference, recoveryStatus = 'IDLE', recoveryBlocked = false) {
   let edgeCalls = 0;
   let quoteCalls = 0;
   let formCreates = 0;
@@ -100,8 +100,6 @@ async function runWompiAttempt(returnedReference, recoveryStatus = 'IDLE') {
     WOMPI_SIGNATURE_ENDPOINT: 'https://edge.invalid/wompi-create-checkout',
     location: { protocol: 'https:', hostname: 'sirevya.com.co' },
     wompiRecoveryState: { status: recoveryStatus, reconciliationApplied: false, safeToRetry: false, safeToRenew: false },
-    activeWompiCheckoutSnapshot: null,
-    activeWompiCheckoutChangedFields: new Set(),
     activeWompiCheckoutRequestInvalidated: false,
     currentWompiCheckoutFormState: () => formState,
     setCheckoutServerQuote() {},
@@ -305,7 +303,7 @@ assert.doesNotMatch(wompiCreate, /releaseReservationIfNoOrder|releaseSideEffects
 assert.match(wompiCreate, /cualquier hold incierto vencerá por TTL/,
   'ambiguous server-side holds must expire by TTL instead of a non-atomic cleanup');
 
-const recoveryBlocked = await runWompiAttempt('JMRES-SYNTHETIC-REFERENCE', true);
+const recoveryBlocked = await runWompiAttempt('JMRES-SYNTHETIC-REFERENCE', 'IDLE', true);
 assert.equal(recoveryBlocked.quoteCalls, 0, 'a reconciliation hold blocks before requesting a new quote');
 assert.equal(recoveryBlocked.edgeCalls, 0, 'a reconciliation hold never creates another Wompi attempt');
 assert.equal(recoveryBlocked.formCreates, 0);
