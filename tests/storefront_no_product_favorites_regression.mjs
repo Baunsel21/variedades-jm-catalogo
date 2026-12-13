@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const homepage = readFileSync(new URL('../storefront-homepage.js', import.meta.url), 'utf8');
 
 for (const forbidden of [
   'productFavoriteButton',
