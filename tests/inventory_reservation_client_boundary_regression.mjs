@@ -84,6 +84,8 @@ async function runWompiAttempt(returnedReference, recoveryStatus = 'IDLE') {
     WOMPI_SIGNATURE_ENDPOINT: 'https://edge.invalid/wompi-create-checkout',
     location: { protocol: 'https:', hostname: 'sirevya.com.co' },
     wompiRecoveryState: { status: recoveryStatus, reconciliationApplied: false, safeToRetry: false, safeToRenew: false },
+    activeWompiCheckoutSnapshot: null,
+    activeWompiCheckoutChangedFields: new Set(),
     window: {
       __sirevyaWompiInProgress: false,
       location: { pathname: '/', origin: 'https://sirevya.com.co' },
