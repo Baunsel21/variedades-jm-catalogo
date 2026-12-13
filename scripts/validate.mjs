@@ -250,7 +250,7 @@ try{
  assert.ok(catalog.includes('resolveStorefrontShippingRule')&&catalog.includes('destination_rules'),'Catálogo resuelve reglas de ciudad/zona y fallback');
  assert.ok(catalog.includes("change?.type==='shipping-rules-changed'")&&catalog.includes("payload.type))void loadStorefrontShippingSettings(true)")&&catalog.includes("type==='shipping-rules-changed'"),'Cambios de reglas refrescan el catálogo entre pestañas y por Realtime');
  assert.ok(catalog.includes('if(force)storefrontShippingSettingsRefreshPending=true')&&catalog.includes('setTimeout(()=>{if(!storefrontShippingSettingsPromise)void loadStorefrontShippingSettings(true)},0)'),'El refresh forzado se encola si coincide con una carga en vuelo');
-	 assert.ok(catalog.includes("sb.rpc(couponCode?'create_contra_delivery_order_with_coupon':'create_contra_delivery_order_with_quote'"),'Contraentrega usa el wrapper seguro adecuado con o sin cupón');
+	 assert.ok(catalog.includes("sb.rpc('create_contra_delivery_order_with_cedula_type',orderRpcArgs)")&&catalog.includes('p_customer_cedula_type:payload.cedula_type')&&catalog.includes('p_coupon_code:couponCode'),'Contraentrega usa la RPC transaccional segura con tipo de documento y cupón');
  assert.ok(catalog.includes('payload.expected_total=serverTotal;')&&catalog.includes('payload.expected_total=quotedTotal;'),'Wompi y COD usan el importe COP presentado');
  assert.ok(catalog.includes('const expectedAmountInCents=Math.round(Number(authoritativeComboQuote?.total))*100;'),'Comparación Wompi respeta el redondeo COP de servidor');
 	 const wompiQuoteGuardOffset=wompiFunction.indexOf('code: "WOMPI_QUOTE_CHANGED"');
