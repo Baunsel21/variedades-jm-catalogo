@@ -25,7 +25,7 @@ assert.match(orphanRecovery, /p_admin_user_id/);
 assert.match(orphanRecovery, /status='APPROVED'[\s\S]*?verified_at is not null/);
 assert.match(orphanRecovery, /status='completed'[\s\S]*?transaction_id='1538717-1794948766-44060'/);
 assert.match(orphanRecovery, /upper\(coalesce\(v_reservation\.status,\s*''\)\) <> 'CONVERTED'/);
-assert.match(orphanRecovery, /encode\(extensions\.digest\(v_phone, 'sha256'\), 'hex'\) <> 'edcde510/);
+assert.match(orphanRecovery, /v_attempt\.customer_phone_hash <> encode\(extensions\.digest\(v_phone, 'sha256'\), 'hex'\)/);
 assert.match(orphanRecovery, /sale_price=2000/);
 assert.match(orphanRecovery, /inventory_processed',false/);
 assert.match(orphanRecovery, /reservation_converted',true/);
