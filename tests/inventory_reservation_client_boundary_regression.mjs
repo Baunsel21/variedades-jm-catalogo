@@ -106,7 +106,7 @@ async function runWompiAttempt(returnedReference, recoveryStatus = 'IDLE') {
     updateCheckoutSummary() {},
     setCheckoutCouponQuote() {},
     setCheckoutCouponStatus() {},
-    money: value => '
+    money: value => String(Math.round(Number(value) || 0)),
     window: {
       __sirevyaWompiInProgress: false,
       location: { pathname: '/', origin: 'https://sirevya.com.co' },
