@@ -76,10 +76,14 @@ assert.ok(rootAt >= 0 && rootAt < bannerAt && bannerAt < categoriesAt && categor
 for (const id of ['storefrontHomepage', 'homepageSlider', 'homepageCategoryTiles', 'homepageEditorialSections', 'homepageSectionFilterStatus']) {
   assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, `${id} must be unique`);
 }
-assert.match(html, /href="\/sandbox\/storefront-homepage\.css"/);
-assert.match(html, /src="\/sandbox\/storefront-homepage\.js"/);
+assert.match(html, /href="\/sandbox\/storefront-homepage\.css\?v=20261213-catalog-fallback1"/);
+assert.match(html, /src="\/sandbox\/storefront-homepage\.js\?v=20261213-catalog-fallback1"/);
 assert.match(css, /@media \(max-width: 760px\)[\s\S]*?#homepageCategoryTiles \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: 9px; \}/, 'four featured categories stay balanced in two mobile columns');
 assert.match(html, /href="\/sirevya-official-finish\.css\?v=20261209-2"/);
+assert.match(html, /href="\\/sandbox\\/storefront-experience\\.css\\?v=20261213-catalog-fallback1"/, 'Sandbox experience stylesheet is cache-busted');
+assert.match(html, /id="sandbox-catalog-visibility-fallback"/, 'inline fallback is available if optional Sandbox assets fail');
+assert.match(html, /body:not\\(\\.sirevya-category-view\\):not\\(\\.sirevya-editorial-home\\) #grid\\.grid \\{ display:grid!important; \\}/, 'catalog grid stays visible when editorial homepage is not active');
+
 assert.match(html, /src="\/sirevya-official-homepage\.js\?v=20261209-1" defer/);
 assert.match(html, /id="sirevyaLiveHomepageHero" hidden/);
 assert.match(html, /id="sirevyaCategoryShowcase"[^>]* hidden/);
