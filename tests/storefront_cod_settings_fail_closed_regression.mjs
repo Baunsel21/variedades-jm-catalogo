@@ -27,6 +27,7 @@ async function runCase({response, modalOpen = false}) {
       calls.syncedCities = Array.from(context.codAllowedCities);
     },
     updateShipping: () => { calls.update += 1; },
+    updateCODPolicyTicker: () => {},
     $(id) {
       if (id !== 'checkoutModal') return null;
       return {classList: {contains: name => name === 'open' && modalOpen}};
