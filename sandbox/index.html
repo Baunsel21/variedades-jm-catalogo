@@ -5646,7 +5646,7 @@ async function recoverWompiCheckoutState(options={}){
  if(!/^\d{10}$/.test(normalizeWompiRecoveryPhone(phone))){
   wompiRecoveryState={status:'verification_required',reference:record.reference,requestId:record.requestId,attemptReference,safeToRetry:false,readOnly:options.readOnly===true};
   wompiReturnRecoveryPending=true;
-  showToast(phone?'Escribe un teléfono válido de 10 dígitos para verificar el pago anterior. No guardaremos ese dato en el navegador.':'Para verificar que esta compra es tuya, vuelve a escribir el teléfono usado en el checkout. No guardaremos ese dato en el navegador.',{type:'info',duration:18000});
+  showToast(phone?'Escribe un teléfono válido de 10 dígitos para verificar el pago anterior. No guardaremos ese dato en el navegador.':'Escribe el teléfono de contacto que ingresaste en Sirevya antes de ir a Wompi. Si el perfil del pagador en Wompi muestra otro número, no uses ese. No guardaremos el dato en el navegador.',{type:'info',duration:18000});
   const opened=openRecoveredWompiCheckoutIfReady({phoneOnly:true});
   resetWompiButton();
   if(opened)requestAnimationFrame(()=> $('customerPhone')?.focus({preventScroll:true}));
@@ -5728,8 +5728,10 @@ async function recoverWompiCheckoutState(options={}){
    resetWompiButton();return data;
   }catch(error){
    wompiRecoveryState={status:'AMBIGUOUS',reference:record.reference,requestId:record.requestId,attemptReference:String(record.attemptReference||'')};
-   showToast('No pudimos verificar el pago anterior. Por seguridad no se iniciará otro intento; conserva esta referencia y vuelve a consultar.',{type:'error',duration:18000});
-   console.warn('No se pudo verificar el estado del checkout Wompi anterior.',error);resetWompiButton();return null;
+   const recoveryErrorCode=String(error?.message||'WOMPI_RETURN_STATE_UNVERIFIED');
+   const phoneMismatch=recoveryErrorCode==='WOMPI_RETURN_SESSION_UNVERIFIED';
+   showToast(phoneMismatch?'Ese teléfono no coincide con el teléfono de contacto que registraste en Sirevya. Ingresa el número del formulario de compra, no uno distinto que aparezca en el perfil del pagador de Wompi. No se iniciará otro pago.':'No pudimos verificar el pago anterior. Por seguridad no se iniciará otro intento; conserva esta referencia y vuelve a consultar.',{type:'error',duration:18000});
+   console.warn('No se pudo verificar el estado del checkout Wompi anterior.',recoveryErrorCode);resetWompiButton();return null;
   }
  })();
  wompiRecoveryPromise=task;
@@ -5741,10 +5743,13 @@ function openRecoveredWompiCheckoutIfReady(options={}){
  const modal=$('checkoutModal');
  const phoneOnly=options.phoneOnly===true;
  modal?.classList.toggle('wompiRecoveryPhoneOnly',phoneOnly);
+ const phoneLabel=modal?.querySelector('label[for="customerPhone"]');
  if(phoneOnly){
+  if(phoneLabel)phoneLabel.textContent='Teléfono de contacto usado en Sirevya';
   modal?.querySelector('.checkoutTitle')&&(modal.querySelector('.checkoutTitle').textContent='Verificar pago anterior');
-  $('checkoutPaymentNote').textContent='Para consultar el resultado del pago anterior, vuelve a escribir el teléfono usado en ese checkout. No se guardará en este navegador. No necesitas completar otro pedido ni realizar otro pago.';
+  $('checkoutPaymentNote').textContent='Escribe el teléfono de contacto que ingresaste en Sirevya al finalizar el pedido, antes de ir a Wompi. Si Wompi muestra otro número del perfil del pagador, no uses ese. No necesitas completar otro pedido ni realizar otro pago.';
  }else{
+  if(phoneLabel)phoneLabel.textContent='Teléfono *';
   modal?.querySelector('.checkoutTitle')&&(modal.querySelector('.checkoutTitle').textContent='📦 Finalizar pedido');
   $('checkoutPaymentNote').textContent='La tarifa se confirma al verificar la configuración vigente y seleccionar tu ciudad. Los pagos en línea se procesan de forma segura con Wompi. Puedes elegir PSE, tarjeta, Nequi o Bancolombia.';
  }
