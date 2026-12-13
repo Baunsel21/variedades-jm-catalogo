@@ -43,15 +43,22 @@ globalThis.Deno = {
 let rejectDurableInbox = false;
 globalThis.fetch = async (input, init = {}) => {
   const url = String(input);
-  networkCalls.push({ url, method: init.method || 'GET' });
+  networkCalls.push({ url, method: init.method || 'GET', body: init.body ?? null });
   if (url.startsWith('https://supabase.invalid/rest/v1/storefront_wompi_webhook_inbox?')) {
-    assert.equal(init.method, 'POST');
     if (rejectDurableInbox) {
       return new Response(JSON.stringify({ error: 'synthetic inbox unavailable' }), {
         status: 503, headers: { 'content-type': 'application/json' },
       });
     }
-    return new Response(null, { status: 201 });
+    if (init.method === 'POST') return new Response(null, { status: 201 });
+    if (init.method === 'PATCH') {
+      const requestUrl = new URL(url);
+      const patch = JSON.parse(String(init.body || '{}'));
+      return new Response(JSON.stringify([{
+        event_key: String(requestUrl.searchParams.get('event_key') || '').replace(/^eq\\./, ''),
+        processing_state: patch.processing_state,
+      }]), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
   }
   if (url.startsWith('https://production.wompi.co/v1/transactions/')) {
     assert.equal(new Headers(init.headers).get('Authorization'), 'Bearer synthetic-production-private-key',
@@ -142,6 +149,7 @@ assert.equal(networkCalls[0].method, 'POST');
 assert.match(networkCalls[1].url, /^https:\/\/production\.wompi\.co\/v1\/transactions\/synthetic-txn-001$/);
 assert.equal(networkCalls[1].method, 'GET');
 assert.match(networkCalls[2].url, /^https:\/\/supabase\.invalid\/rest\/v1\/storefront_wompi_webhook_inbox\?/);
+assert.equal(JSON.parse(String(networkCalls[2].body)).processing_state, 'retryable');
 assert.equal(networkCalls[2].method, 'PATCH', 'un evento persistido debe quedar retryable si la API de Wompi no responde');
 assert.match(networkCalls[2].url, /processing_state=neq\.processed/);
 
