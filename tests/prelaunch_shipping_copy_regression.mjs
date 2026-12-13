@@ -130,6 +130,7 @@ function makeContext() {
         return [];
       },
     },
+    storefrontRpcWithTimeout: async name => { assert.equal(name, 'get_public_storefront_shipping_settings'); return rpcResult; },
     sb: { async rpc() { return rpcResult; } },
     console: { warn() {} },
     renderCart() { context.updateCartShippingProgress(100000); },
