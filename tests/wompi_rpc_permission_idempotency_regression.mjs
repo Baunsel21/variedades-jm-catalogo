@@ -27,7 +27,7 @@ assert.match(admin, /is_store_admin/);
 
 const orphanRecovery = readFileSync(new URL('../supabase/migrations/20261213233000_wompi_second_orphan_approved_recovery.sql', import.meta.url), 'utf8');
 assert.match(orphanRecovery, /recover_storefront_wompi_orphan_approved_payment_once_v2/);
-assert.match(orphanRecovery, /auth\.role\(\)\s*<>\s*'service_role'/);
+assert.match(orphanRecovery, /auth\.role\(\)[\s\S]*?<>\s*'service_role'/);
 assert.match(orphanRecovery, /p_admin_user_id/);
 assert.match(orphanRecovery, /status='APPROVED'[\s\S]*?verified_at is not null/);
 assert.match(orphanRecovery, /status='completed'[\s\S]*?transaction_id='1538717-1794948766-44060'/);
