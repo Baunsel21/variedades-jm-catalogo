@@ -44,7 +44,7 @@ let rejectDurableInbox = false;
 globalThis.fetch = async (input, init = {}) => {
   const url = String(input);
   networkCalls.push({ url, method: init.method || 'GET' });
-  if (url === 'https://supabase.invalid/rest/v1/storefront_wompi_webhook_inbox') {
+  if (url.startsWith('https://supabase.invalid/rest/v1/storefront_wompi_webhook_inbox?')) {
     assert.equal(init.method, 'POST');
     if (rejectDurableInbox) {
       return new Response(JSON.stringify({ error: 'synthetic inbox unavailable' }), {
@@ -137,7 +137,7 @@ const verifiedButUnavailable = await invoke('webhook', request('POST', {
 }), 502);
 assert.match((await verifiedButUnavailable.json()).error, /reintentará el evento/);
 assert.equal(networkCalls.length, 2);
-assert.equal(networkCalls[0].url, 'https://supabase.invalid/rest/v1/storefront_wompi_webhook_inbox');
+assert.match(networkCalls[0].url, /^https:\/\/supabase\.invalid\/rest\/v1\/storefront_wompi_webhook_inbox\?on_conflict=event_key$/);
 assert.equal(networkCalls[0].method, 'POST');
 assert.match(networkCalls[1].url, /^https:\/\/production\.wompi\.co\/v1\/transactions\/synthetic-txn-001$/);
 assert.equal(networkCalls[1].method, 'GET');
@@ -152,6 +152,6 @@ const inboxUnavailable = await invoke('webhook', request('POST', {
 }), 503);
 assert.match((await inboxUnavailable.json()).error, /registrar el evento firmado/);
 assert.equal(networkCalls.length, 1);
-assert.equal(networkCalls[0].url, 'https://supabase.invalid/rest/v1/storefront_wompi_webhook_inbox');
+assert.match(networkCalls[0].url, /^https:\/\/supabase\.invalid\/rest\/v1\/storefront_wompi_webhook_inbox\?on_conflict=event_key$/);
 assert.equal(networkCalls[0].method, 'POST');
 console.log('PASS Wompi Edge fail-closed harness: production-only checkout/webhook persist signed events first, stop if inbox is unavailable, authenticate Production Wompi, ignore TEST switch, reject test events; zero real network/orders/payments.');
