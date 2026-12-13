@@ -649,7 +649,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (!supportedStatuses.has(status)) {
       if (eventInboxKey) {
         const ignored = await updateWompiWebhookInbox(supabaseUrl, serviceRoleKey, eventInboxKey, {
-          processing_state: "ignored", provider_status: status, provider_verified_at: new Date().toISOString(),
+          processing_state: "review", provider_status: status, provider_verified_at: new Date().toISOString(),
           last_error_code: "WOMPI_PROVIDER_STATUS_UNSUPPORTED",
         });
         if (!ignored) return json({ error: "No se pudo registrar el evento Wompi ignorado." }, 503);
