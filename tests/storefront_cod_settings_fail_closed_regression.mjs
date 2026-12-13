@@ -7,7 +7,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const match = html.match(/^async function refreshCODPaymentSettings\(\{silent=true\}=\{\}\)\{[\s\S]*?^\}/m);
 assert.ok(match, 'refreshCODPaymentSettings actual presente');
-const tickerMatch = html.match(/^function updateCODPolicyTicker\\(\\)\\{[\\s\\S]*?^\\}/m);
+const tickerMatch = html.match(/^function updateCODPolicyTicker\(\)\{[\s\S]*?^\}/m);
 assert.ok(tickerMatch, 'updateCODPolicyTicker actual presente');
 
 async function runCase({response, modalOpen = false}) {
