@@ -78,6 +78,8 @@ async function runWompiAttempt(returnedReference, recoveryBlocked = false) {
     checkoutShipping: 0,
     onlinePaymentsEnabled: true,
     wompiRecoveryBlocksPayment: () => recoveryBlocked,
+    activeWompiCheckoutSnapshot: null,
+    activeWompiCheckoutChangedFields: new Set(),
     SUPABASE_KEY: 'public-test-key',
     WOMPI_PUBLIC_KEY: 'pub_test_only',
     WOMPI_PUBLIC_ENVIRONMENT: 'test',
