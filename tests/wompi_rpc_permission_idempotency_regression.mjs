@@ -17,4 +17,21 @@ assert.match(admin, /recover_storefront_wompi_approved_payment_once/);
 assert.match(admin, /const userToken = authorization\.match/);
 assert.match(admin, /const key = serviceKey\(\)/);
 assert.match(admin, /is_store_admin/);
+
+const orphanRecovery = readFileSync(new URL('../supabase/migrations/20261213233000_wompi_second_orphan_approved_recovery.sql', import.meta.url), 'utf8');
+assert.match(orphanRecovery, /recover_storefront_wompi_orphan_approved_payment_once_v2/);
+assert.match(orphanRecovery, /auth\.role\(\)\s*<>\s*'service_role'/);
+assert.match(orphanRecovery, /p_admin_user_id/);
+assert.match(orphanRecovery, /status='APPROVED'[\s\S]*?verified_at is not null/);
+assert.match(orphanRecovery, /status='completed'[\s\S]*?transaction_id='1538717-1794948766-44060'/);
+assert.match(orphanRecovery, /upper\(coalesce\(v_reservation\.status,''\)\) <> 'CONVERTED'/);
+assert.match(orphanRecovery, /encode\(extensions\.digest\(v_phone, 'sha256'\), 'hex'\) <> 'edcde510/);
+assert.match(orphanRecovery, /sale_price=2000/);
+assert.match(orphanRecovery, /inventory_processed',false/);
+assert.match(orphanRecovery, /reservation_converted',true/);
+assert.doesNotMatch(orphanRecovery, /UPDATE public\.products/i);
+assert.doesNotMatch(orphanRecovery, /UPDATE public\.inventory_reservations/i);
+assert.match(orphanRecovery, /INSERT INTO public\.orders/);
+assert.match(orphanRecovery, /INSERT INTO public\.storefront_wompi_orphan_recovery_audit/);
+
 console.log('PASS: permission revocation, service_role grants, internal guard, conflict/idempotency guards, and server-only caller contract');
