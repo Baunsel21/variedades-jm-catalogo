@@ -2270,7 +2270,7 @@ let telegramAutomaticSettingsOriginal=null;
 let telegramAutomaticSchedulerReady=false;
 let telegramAutomaticDispatcherReady=false;
 let telegramAutomaticSaving=false;
-const telegramAutomaticErrorCodes=new Set(['network','timeout','telegram_rate_limited','telegram_server_error','telegram_rejected','telegram_auth','telegram_invalid_payload','worker_internal','db_completion']);
+const telegramAutomaticErrorCodes=new Set(['network','timeout','telegram_rate_limited','telegram_server_error','telegram_rejected','telegram_auth','telegram_invalid_payload','worker_internal','db_completion','delivery_uncertain']);
 function setTelegramAutomaticStatus(message,tone=''){
  const status=$('telegramAutomaticStatus');if(!status)return;
  status.textContent=message;status.className=('status '+tone).trim();
@@ -2333,11 +2333,11 @@ async function loadTelegramAutomaticStatus(showStatus=true){
   telegramAutomaticSettingsLoaded=true;
   if(toggle)toggle.checked=state.enabled;
   const asCount=value=>{const count=Number(value);return Number.isSafeInteger(count)&&count>=0?count:0;};
-  const pending=asCount(state.pending_count),processing=asCount(state.processing_count),sent=asCount(state.sent_last_24h),dead=asCount(state.dead_count);
+  const pending=asCount(state.pending_count),processing=asCount(state.processing_count),sent=asCount(state.sent_last_24h),dead=asCount(state.dead_count),uncertain=asCount(state.uncertain_count);
   const code=telegramAutomaticErrorCodes.has(String(state.last_error_code||''))?String(state.last_error_code):'';
   let lastError=code?`Último error registrado: ${code}`:'Sin errores registrados';
   if(code&&state.last_error_at){const when=new Date(state.last_error_at);if(!Number.isNaN(when.getTime()))lastError+=` · ${when.toLocaleString('es-CO')}`;}
-  if(metrics)metrics.textContent=`Pendientes: ${pending} · En proceso: ${processing} · Enviadas en 24 h: ${sent} · En error permanente: ${dead} · ${lastError}.`;
+  if(metrics)metrics.textContent=`Pendientes: ${pending} · En proceso: ${processing} · Enviadas en 24 h: ${sent} · En error permanente: ${dead} · En revisión manual: ${uncertain} · ${lastError}.`;
   const readiness=state.scheduler_ready
    ?'Requisitos de base listos (pg_cron, pg_net y Vault).'
    :'Scheduler no listo: falta instalar o configurar pg_net, pg_cron o los secretos de Vault.';
@@ -2345,7 +2345,7 @@ async function loadTelegramAutomaticStatus(showStatus=true){
    ?'Worker marcado como verificado por el proceso de despliegue.'
    :'Worker no verificado por el proceso de despliegue; la activación está bloqueada.';
   const stopNote='Al desactivar, un lote ya reclamado puede terminar.';
-  setTelegramAutomaticStatus(`${state.enabled?'Notificaciones activas.':'Notificaciones desactivadas.'} ${readiness} ${workerReadiness} ${stopNote}`,dead?'err':state.scheduler_ready&&state.dispatcher_ready?(state.enabled?'ok':''):'err');
+  setTelegramAutomaticStatus(`${state.enabled?'Notificaciones activas.':'Notificaciones desactivadas.'} ${readiness} ${workerReadiness} ${stopNote}`,dead||uncertain?'err':state.scheduler_ready&&state.dispatcher_ready?(state.enabled?'ok':''):'err');
   return true;
  }catch(error){
   if(!isCurrent())return false;
