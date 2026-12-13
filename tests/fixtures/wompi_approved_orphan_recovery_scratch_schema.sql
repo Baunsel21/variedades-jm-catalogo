@@ -2,6 +2,25 @@ create schema if not exists extensions;
 create schema if not exists auth;
 create extension if not exists pgcrypto with schema extensions;
 
+do $
+begin
+  create role anon;
+exception when duplicate_object then null;
+end;
+$;
+do $
+begin
+  create role authenticated;
+exception when duplicate_object then null;
+end;
+$;
+do $
+begin
+  create role service_role;
+exception when duplicate_object then null;
+end;
+$;
+
 create or replace function auth.role()
 returns text language sql stable
 as $$ select current_setting('request.jwt.claim.role', true) $$;
