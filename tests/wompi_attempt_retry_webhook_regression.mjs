@@ -28,6 +28,7 @@ const env = {
 };
 const handlers = {};
 const requests = [];
+const webhookInbox = new Map();
 const sideEffects = { inventoryConfirm: 0, inventoryRelease: 0, couponConfirm: 0, couponRelease: 0, orderReads: 0 };
 let scenario;
 const jsonResponse = (payload, status = 200) => new Response(JSON.stringify(payload), {
@@ -55,6 +56,27 @@ globalThis.fetch = async (input, init = {}) => {
   }
   if (url.origin !== env.SUPABASE_URL) throw new Error(`Blocked unexpected origin ${url.origin}`);
 
+  if (url.pathname === '/rest/v1/storefront_wompi_webhook_inbox') {
+    if (method === 'POST') {
+      const row = { ...body };
+      if (!webhookInbox.has(row.event_key)) webhookInbox.set(row.event_key, { ...row });
+      return new Response(null, { status: 201 });
+    }
+    if (method === 'PATCH') {
+      const key = String(url.searchParams.get('event_key') || '').replace(/^eq\./, '');
+      const row = webhookInbox.get(key);
+      if (!row || (url.searchParams.get('processing_state') === 'neq.processed' && row.processing_state === 'processed')) {
+        return jsonResponse([]);
+      }
+      Object.assign(row, body);
+      return jsonResponse([{ event_key: key, processing_state: row.processing_state }]);
+    }
+    if (method === 'GET') {
+      const key = String(url.searchParams.get('event_key') || '').replace(/^eq\./, '');
+      const row = webhookInbox.get(key);
+      return jsonResponse(row ? [{ event_key: key, processing_state: row.processing_state }] : []);
+    }
+  }
   if (url.pathname === '/rest/v1/storefront_wompi_payment_attempts' && method === 'GET') {
     if (scenario.attemptLookupStatus !== undefined) return jsonResponse({ error: 'synthetic lookup failure' }, scenario.attemptLookupStatus);
     if (url.searchParams.has('order_reference')) return jsonResponse(scenario.knownLedgerRows ?? scenario.attemptRows);
