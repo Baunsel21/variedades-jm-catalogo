@@ -3,6 +3,15 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const html = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+
+for (const summaryId of ['ordersResultsSummary', 'wompiOrdersResultsSummary']) {
+  const position = html.indexOf(`id="${summaryId}"`);
+  assert.notEqual(position, -1, `Existe el resumen ${summaryId}`);
+  const nearestDetailsOpen = html.lastIndexOf('<details', position);
+  const nearestDetailsClose = html.lastIndexOf('</details>', position);
+  assert.ok(nearestDetailsClose > nearestDetailsOpen,
+    `${summaryId} permanece visible fuera del panel desplegable de filtros`);
+}
 const extract = (signature, nextSignature) => {
   const start = html.indexOf(signature);
   assert.notEqual(start, -1, `Se encuentra ${signature}`);
