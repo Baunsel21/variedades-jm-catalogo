@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const migration = readFileSync(new URL("../supabase/migrations/20261213180000_wompi_production_webhook_event_inbox.sql", import.meta.url), "utf8");
+const webhook = readFileSync(new URL("../supabase/functions/wompi-webhook/index.ts", import.meta.url), "utf8");
+const checkout = readFileSync(new URL("../supabase/functions/wompi-create-checkout/index.ts", import.meta.url), "utf8");
+const sandboxWebhook = readFileSync(new URL("../supabase/functions/wompi-webhook-sandbox/index.ts", import.meta.url), "utf8");
+const sandboxCheckout = readFileSync(new URL("../supabase/functions/wompi-create-checkout-sandbox/index.ts", import.meta.url), "utf8");
+
+assert.match(migration, /CREATE TABLE public\.storefront_wompi_webhook_inbox/);
+assert.match(migration, /environment = 'prod'/);
+assert.match(migration, /processing_state IN \('captured','bound','provider_verified','retryable','review','ignored','processed'\)/);
+assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
+assert.match(migration, /REVOKE ALL ON TABLE public\.storefront_wompi_webhook_inbox FROM PUBLIC, anon, authenticated, service_role/);
+assert.match(migration, /GRANT SELECT, INSERT, UPDATE ON TABLE public\.storefront_wompi_webhook_inbox TO service_role/);
+assert.match(migration, /inbox\.attempt_reference = p_attempt_reference[\s\S]*inbox\.amount_in_cents = v_request\.amount_in_cents[\s\S]*inbox\.processing_state <> 'ignored'/);
+assert.match(webhook, /async function captureSignedWompiEvent/);
+assert.match(webhook, /async function updateWompiWebhookInbox/);
+assert.match(webhook, /const internalReconciliation = event\?\.action === "reconcile_verified_transaction"/);
+const captureIndex = webhook.indexOf("captureSignedWompiEvent({");
+const checksumIndex = webhook.indexOf("const calculatedChecksum = await sha256Hex(signaturePayload)");
+const providerIndex = webhook.indexOf("const wompiBaseUrl = \"https://production.wompi.co/v1\"");
+assert.ok(captureIndex > checksumIndex, "The inbox captures only after the signature checksum is verified.");
+assert.ok(providerIndex > captureIndex, "Capture happens before authenticated provider lookup.");
+assert.match(webhook, /processing_state: "captured"/);
+assert.match(webhook, /processing_state: "provider_verified"/);
+assert.match(webhook, /processing_state: "review"/);
+assert.match(webhook, /processing_state: "ignored"/);
+assert.ok(webhook.includes("if (!eventInboxKey)"), "A failed durable write must not ACK the signed event.");
+assert.match(checkout, /persisted\.safeToResume === true/);
+assert.match(sandboxWebhook, /captureSignedWompiEvent/);
+assert.match(sandboxCheckout, /storefront_wompi_webhook_inbox/);
+assert.match(migration, /safeToResume/);
+assert.doesNotMatch(migration, /ALTER TABLE public\.orders|DELETE FROM public\.storefront_wompi_payment_attempts|TRUNCATE/i);
+console.log("PASS Wompi Production durable inbox: signed IDs are captured before provider lookup and block same-reservation replay until resolved or ignored.");
