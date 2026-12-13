@@ -38,7 +38,7 @@ assert.match(orphanRecovery, /inventory_processed',false/);
 assert.match(orphanRecovery, /reservation_converted',true/);
 assert.doesNotMatch(orphanRecovery, /UPDATE public\.products/i);
 assert.doesNotMatch(orphanRecovery, /UPDATE public\.inventory_reservations/i);
-assert.match(orphanRecovery, /INSERT INTO public\.orders/);
-assert.match(orphanRecovery, /INSERT INTO public\.storefront_wompi_orphan_recovery_audit/);
+assert.match(orphanRecovery, /insert into public\.orders/i);
+assert.match(orphanRecovery, /insert into public\.storefront_wompi_orphan_recovery_audit/i);
 
 console.log('PASS: permission revocation, service_role grants, internal guard, conflict/idempotency guards, and server-only caller contract');
