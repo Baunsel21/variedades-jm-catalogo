@@ -50,7 +50,7 @@ globalThis.fetch = async (input, init = {}) => {
     return Response.json({ data: wompiData });
   }
   if (url.pathname === '/rest/v1/rpc/recover_storefront_wompi_orphan_approved_payment_once_v2') return Response.json(rpcResult);
-  if (url.pathname === '/rest/v1/sirevya_telegram_outbox') return Response.json([{ status: 'sent', attempt_count: 1, sent_at: '2026-12-13T23:00:00Z' }]);
+  if (url.pathname === '/rest/v1/sirevya_telegram_outbox') return Response.json([{ dedupe_key: 'order:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb:created', event_type: 'order.created', status: 'sent', payload: { payment_status: 'APPROVED' }, attempt_count: 1, sent_at: '2026-12-13T23:00:00Z' }]);
   throw new Error(`Unexpected request: ${method} ${url.href}`);
 };
 await import('../supabase/functions/admin-wompi-approved-recovery/index.ts');
@@ -94,6 +94,7 @@ assert.equal(result.success, true);
 assert.equal(result.inventoryProcessed, false);
 assert.equal(result.reservationConverted, true);
 assert.equal(result.telegramTriggerVerified, true);
+assert.equal(result.telegramSent, true);
 const recoveryCall = calls.find(c => c.url.pathname.endsWith('/recover_storefront_wompi_orphan_approved_payment_once_v2'));
 assert.ok(recoveryCall);
 assert.deepEqual(recoveryCall.body, {
