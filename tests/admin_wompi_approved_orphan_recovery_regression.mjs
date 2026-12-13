@@ -31,7 +31,7 @@ let wompiData = {
   currency: 'COP',
   customer_email: 'test@example.com',
   customer_data: { full_name: 'Cliente de prueba', phone_number: '+573001234567', legal_id: '123', legal_id_type: 'CC' },
-  shipping_address: { name: 'Cliente de prueba', phone_number: '+573001234567', country: 'CO', city: 'Cali', address_line_1: 'Calle 1 # 2-3', address_line_2: 'Centro' },
+  shipping_address: { name: 'Persona que recibe', phone_number: '+573009876543', country: 'CO', city: 'Cali', address_line_1: 'Calle 1 # 2-3', address_line_2: 'Centro' },
 };
 let rpcResult = { success: true, already_processed: false, order_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
   inventory_processed: false, reservation_converted: true, reconciliation_resolved: true };
