@@ -43,7 +43,7 @@ assert.match(privacy, /La autorización para recibir comunicaciones comerciales 
 assert.match(privacy, /nombre legal, identificación tributaria, domicilio para notificaciones/);
 
 const storefront = read('index.html');
-const facebookLinks = storefront.match(/<a\\b[^>]*href="https:\\/\\/www\\.facebook\\.com\\/share\\/1FDRRXzGTb\\/?"[^>]*>/g) || [];
+const facebookLinks = storefront.match(/<a\b[^>]*href="https:\/\/www\.facebook\.com\/share\/1FDRRXzGTb\/?"[^>]*>/g) || [];
 assert.equal(facebookLinks.length, 2, 'Storefront footer and contact modal both expose Facebook');
 for (const link of facebookLinks) {
   assert.doesNotMatch(link, /target="_blank"/, 'Facebook opens in the current tab to avoid mobile popup blocking');
