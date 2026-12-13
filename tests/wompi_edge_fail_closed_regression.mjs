@@ -40,9 +40,19 @@ globalThis.Deno = {
   env: { get: name => env[name] ?? null },
   serve: handler => { handlers[activeHandler] = handler; },
 };
+let rejectDurableInbox = false;
 globalThis.fetch = async (input, init = {}) => {
   const url = String(input);
   networkCalls.push({ url, method: init.method || 'GET' });
+  if (url === 'https://supabase.invalid/rest/v1/storefront_wompi_webhook_inbox') {
+    assert.equal(init.method, 'POST');
+    if (rejectDurableInbox) {
+      return new Response(JSON.stringify({ error: 'synthetic inbox unavailable' }), {
+        status: 503, headers: { 'content-type': 'application/json' },
+      });
+    }
+    return new Response(null, { status: 201 });
+  }
   if (url.startsWith('https://production.wompi.co/v1/transactions/')) {
     assert.equal(new Headers(init.headers).get('Authorization'), 'Bearer synthetic-production-private-key',
       'the webhook must authenticate its production API request with the production private key');
@@ -117,15 +127,31 @@ const invalidChecksum = await invoke('webhook', request('POST', {
 assert.match((await invalidChecksum.json()).error, /Firma de evento inválida/);
 assert.equal(networkCalls.length, 0, 'invalid signature must never call Wompi or Supabase');
 
-// A correctly signed synthetic event may call only the mocked production transaction lookup.
-// The mocked 503 proves failure is closed: no order lookup/update or inventory mutation follows.
+// A correctly signed synthetic event is first persisted in the durable inbox, then
+// checked against the authenticated Production Wompi API. A provider outage must
+// leave the event retryable and must not query/mutate orders or inventory.
 const verifiedButUnavailable = await invoke('webhook', request('POST', {
   environment: 'prod', event: 'transaction.updated', timestamp,
   signature: { properties: signedProperties, checksum: validChecksum },
   data: { transaction },
 }), 502);
 assert.match((await verifiedButUnavailable.json()).error, /reintentará el evento/);
+assert.equal(networkCalls.length, 2);
+assert.equal(networkCalls[0].url, 'https://supabase.invalid/rest/v1/storefront_wompi_webhook_inbox');
+assert.equal(networkCalls[0].method, 'POST');
+assert.match(networkCalls[1].url, /^https:\/\/production\.wompi\.co\/v1\/transactions\/synthetic-txn-001$/);
+assert.equal(networkCalls[1].method, 'GET');
+
+// If durable capture fails, the webhook must stop before contacting Wompi.
+networkCalls.length = 0;
+rejectDurableInbox = true;
+const inboxUnavailable = await invoke('webhook', request('POST', {
+  environment: 'prod', event: 'transaction.updated', timestamp,
+  signature: { properties: signedProperties, checksum: validChecksum },
+  data: { transaction },
+}), 503);
+assert.match((await inboxUnavailable.json()).error, /registrar el evento firmado/);
 assert.equal(networkCalls.length, 1);
-assert.match(networkCalls[0].url, /^https:\/\/production\.wompi\.co\/v1\/transactions\/synthetic-txn-001$/);
-assert.equal(networkCalls[0].method, 'GET');
-console.log('PASS Wompi Edge fail-closed harness: production-only checkout/webhook ignore the global TEST setting, use production secrets/API in mocks, and reject test events; zero real network, orders or payments.');
+assert.equal(networkCalls[0].url, 'https://supabase.invalid/rest/v1/storefront_wompi_webhook_inbox');
+assert.equal(networkCalls[0].method, 'POST');
+console.log('PASS Wompi Edge fail-closed harness: production-only checkout/webhook persist signed events first, stop if inbox is unavailable, authenticate Production Wompi, ignore TEST switch, reject test events; zero real network/orders/payments.');
