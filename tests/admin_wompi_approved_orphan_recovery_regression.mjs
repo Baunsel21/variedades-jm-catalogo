@@ -87,6 +87,17 @@ assert.equal(response.status, 409);
 assert.equal(calls.some(c => c.url.pathname.endsWith('/recover_storefront_wompi_orphan_approved_payment_once_v2')), false);
 wompiData.status = 'APPROVED';
 
+const validWompiData = wompiData;
+wompiData = { ...wompiData, shipping_address: undefined };
+const rpcCallsBeforeMissingShipping = calls.filter(c => c.url.pathname.endsWith('/recover_storefront_wompi_orphan_approved_payment_once_v2')).length;
+response = await handler(post(target));
+assert.equal(response.status, 409);
+const missingShipping = await response.json();
+assert.equal(missingShipping.code, 'WOMPI_RECOVERY_CUSTOMER_SHIPPING_DATA_UNAVAILABLE');
+assert.equal(calls.filter(c => c.url.pathname.endsWith('/recover_storefront_wompi_orphan_approved_payment_once_v2')).length, rpcCallsBeforeMissingShipping,
+  'missing shipping details must not reach the database recovery RPC');
+wompiData = validWompiData;
+
 response = await handler(post(target));
 assert.equal(response.status, 200);
 const result = await response.json();
