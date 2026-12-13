@@ -29,8 +29,8 @@ assert.match(mismatchBlock, /throw new Error\(/,
 assert.doesNotMatch(mismatchBlock, /attach_inventory_reservation|attachInventoryReservation/,
   'the browser must never rebind a reservation');
 
-const extractFunction = (source, name) => {
-  const marker = `async function ${name}(`;
+const extractFunction = (source, name, asyncFunction = true) => {
+  const marker = `${asyncFunction ? 'async ' : ''}function ${name}(`;
   const start = source.indexOf(marker);
   assert.notEqual(start, -1, `missing ${name}`);
   const open = source.indexOf('{', start);
@@ -53,8 +53,9 @@ const extractFunction = (source, name) => {
 };
 
 const payWithWompiSource = extractFunction(index, 'payWithWompi');
+const recoveryGateSource = extractFunction(index, 'wompiRecoveryBlocksPayment', false);
 const paymentItems = [{ id: '00000000-0000-4000-8000-000000000001', qty: 1, color: '', size: '' }];
-async function runWompiAttempt(returnedReference) {
+async function runWompiAttempt(returnedReference, recoveryStatus = 'IDLE') {
   let edgeCalls = 0;
   let quoteCalls = 0;
   let formCreates = 0;
@@ -82,6 +83,7 @@ async function runWompiAttempt(returnedReference) {
     WOMPI_PUBLIC_ENVIRONMENT: 'test',
     WOMPI_SIGNATURE_ENDPOINT: 'https://edge.invalid/wompi-create-checkout',
     location: { protocol: 'https:', hostname: 'sirevya.com.co' },
+    wompiRecoveryState: { status: recoveryStatus, reconciliationApplied: false, safeToRetry: false, safeToRenew: false },
     window: {
       __sirevyaWompiInProgress: false,
       location: { pathname: '/', origin: 'https://sirevya.com.co' },
@@ -146,6 +148,7 @@ async function runWompiAttempt(returnedReference) {
     console: { error() {}, warn() {} },
   });
 
+  vm.runInContext(recoveryGateSource, context);
   vm.runInContext(payWithWompiSource, context);
   await context.payWithWompi({
     name: 'Synthetic buyer',
@@ -179,6 +182,15 @@ assert.equal(matchingReference.savedPendingReference, 'JMRES-SYNTHETIC-REFERENCE
   'the storefront persists only the stable order/reservation reference');
 assert.equal(matchingReference.rpcMutationCalls, 0, 'the browser performs no inventory mutation RPC');
 assert.equal(matchingReference.context.window.__sirevyaWompiInProgress, false);
+
+const blockedPayment = await runWompiAttempt('JMRES-SYNTHETIC-REFERENCE', 'AMBIGUOUS');
+assert.equal(blockedPayment.quoteCalls, 0, 'an ambiguous previous attempt blocks checkout before obtaining a new quote');
+assert.equal(blockedPayment.edgeCalls, 0, 'an ambiguous previous attempt never creates another checkout attempt');
+assert.equal(blockedPayment.formCreates, 0, 'an ambiguous previous attempt never opens a second Wompi form');
+assert.equal(blockedPayment.formSubmits, 0, 'an ambiguous previous attempt is never submitted to Wompi');
+assert.equal(blockedPayment.rpcMutationCalls, 0, 'the recovery gate does not mutate inventory from the browser');
+assert.ok(blockedPayment.messages.some(message => /intento anterior/.test(message)), 'the buyer is told that the earlier attempt must be verified');
+assert.equal(blockedPayment.context.window.__sirevyaWompiInProgress, false);
 
 const mismatchedReference = await runWompiAttempt('JMRES-UNEXPECTED-REFERENCE');
 assert.equal(mismatchedReference.quoteCalls, 1);
