@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const MAX_BATCH = 15;
+const MAX_BATCH = 5;
 const MAX_ATTEMPTS = 10;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ATTEMPT_PATTERN = /^SW-[A-F0-9]{32}$/;
@@ -37,17 +37,13 @@ async function readJson(response: Response): Promise<any> {
   try { return JSON.parse(text); } catch { return null; }
 }
 
-function rpcObject(value: any): any {
-  return Array.isArray(value) ? value[0] : value;
-}
-
 async function rpc(url: string, key: string, name: string, args: Record<string, unknown>) {
   const response = await fetch(url + "/rest/v1/rpc/" + name, {
     method: "POST",
     headers: serviceHeaders(key),
     body: JSON.stringify(args),
   });
-  return { ok: response.ok, status: response.status, body: rpcObject(await readJson(response)) };
+  return { ok: response.ok, status: response.status, body: await readJson(response) };
 }
 
 async function patchInbox(url: string, key: string, eventKey: string, patch: Record<string, unknown>): Promise<boolean> {
