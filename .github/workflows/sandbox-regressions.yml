@@ -30,6 +30,7 @@ on:
       - 'tests/catalog_product_share_link_regression.mjs'
       - 'tests/admin_sidebar_scroll_regression.mjs'
       - 'scripts/validate.mjs'
+      - 'tests/prelaunch_shipping_copy_regression.mjs'
       - 'tests/storefront_cod_settings_fail_closed_regression.mjs'
       - 'tests/inventory_reservation_client_boundary_regression.mjs'
       - 'tests/catalog_product_modal_accessibility_regression.mjs'
