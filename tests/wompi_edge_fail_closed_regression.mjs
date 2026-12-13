@@ -55,7 +55,7 @@ globalThis.fetch = async (input, init = {}) => {
       const requestUrl = new URL(url);
       const patch = JSON.parse(String(init.body || '{}'));
       return new Response(JSON.stringify([{
-        event_key: String(requestUrl.searchParams.get('event_key') || '').replace(/^eq\\./, ''),
+        event_key: String(requestUrl.searchParams.get('event_key') || '').replace(/^eq\./, ''),
         processing_state: patch.processing_state,
       }]), { status: 200, headers: { 'content-type': 'application/json' } });
     }
