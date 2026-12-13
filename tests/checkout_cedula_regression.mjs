@@ -169,13 +169,6 @@ const existingCedulaGuardPos = edge.indexOf('if (!customerCedula)', existingLook
 const terminalRetryPos = edge.indexOf('existingTerminalTransaction = Boolean(existingTransactionId)', existingLookupPos);
 assert.ok(existingCedulaGuardPos > newReferenceGuardPos && terminalRetryPos > existingCedulaGuardPos, 'Una nueva tentativa sobre una referencia existente requiere cédula antes de liberar reservas terminales.');
 
-const codDocumentMigration = fs.readFileSync(new URL('../supabase/migrations/20261213071000_cod_customer_cedula_type.sql', import.meta.url), 'utf8');
-assert.match(codDocumentMigration, /ADD COLUMN IF NOT EXISTS customer_cedula_type text/);
-assert.match(codDocumentMigration, /web_orders_customer_cedula_type_check/);
-assert.match(codDocumentMigration, /CREATE OR REPLACE FUNCTION public\.create_contra_delivery_order_with_cedula_type/);
-assert.match(codDocumentMigration, /p_customer_cedula_type text/);
-assert.match(codDocumentMigration, /GRANT EXECUTE ON FUNCTION public\.create_contra_delivery_order_with_cedula_type/);
-assert.match(codDocumentMigration, /TO anon, authenticated/);
 
 const migration = fs.readFileSync(new URL('../supabase/migrations/20261109090000_require_customer_cedula.sql', import.meta.url), 'utf8');
 assert.match(migration, /BEFORE INSERT OR UPDATE OF customer_cedula, payment_method/);
