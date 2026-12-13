@@ -116,22 +116,22 @@ Deno.serve(async (request: Request): Promise<Response> => {
     // RPC independently binds the phone hash, cart, reservation and exact target.
     const customerData = data?.customer_data && typeof data.customer_data === "object" ? data.customer_data : {};
     const shippingAddress = data?.shipping_address && typeof data.shipping_address === "object" ? data.shipping_address : {};
-    const customerName = String(customerData.full_name ?? "").replace(/\\s+/g, " ").trim();
+    const customerName = String(customerData.full_name ?? "").replace(/\s+/g, " ").trim();
     const customerPhoneRaw = String(customerData.phone_number ?? "").trim();
-    const customerPhoneDigits = customerPhoneRaw.replace(/\\D/g, "").slice(-10);
-    const shippingPhoneDigits = String(shippingAddress.phone_number ?? "").replace(/\\D/g, "").slice(-10);
-    const shippingName = String(shippingAddress.name ?? "").replace(/\\s+/g, " ").trim();
+    const customerPhoneDigits = customerPhoneRaw.replace(/\D/g, "").slice(-10);
+    const shippingPhoneDigits = String(shippingAddress.phone_number ?? "").replace(/\D/g, "").slice(-10);
+    const shippingName = String(shippingAddress.name ?? "").replace(/\s+/g, " ").trim();
     const customerCity = String(shippingAddress.city ?? "").trim();
     const customerAddress = String(shippingAddress.address_line_1 ?? "").trim();
     const customerNeighborhood = String(shippingAddress.address_line_2 ?? "").trim();
     const customerCountry = String(shippingAddress.country ?? "").trim().toUpperCase();
     const customerEmail = String(data?.customer_email ?? "").trim().toLowerCase();
-    if (!customerName || customerName.length > 180 || !/^\\d{10}$/.test(customerPhoneDigits) ||
+    if (!customerName || customerName.length > 180 || !/^\d{10}$/.test(customerPhoneDigits) ||
         (shippingPhoneDigits && shippingPhoneDigits !== customerPhoneDigits) ||
         (shippingName && shippingName.toLocaleLowerCase("es") !== customerName.toLocaleLowerCase("es")) ||
         !customerCity || customerCity.length > 100 || !customerAddress || customerAddress.length > 240 ||
         customerNeighborhood.length > 160 || !["CO", "COLOMBIA"].includes(customerCountry) ||
-        (customerEmail && (customerEmail.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(customerEmail)))) {
+        (customerEmail && (customerEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)))) {
       return json({ success: false, code: "WOMPI_RECOVERY_CUSTOMER_SHIPPING_DATA_UNAVAILABLE" }, 409);
     }
 
