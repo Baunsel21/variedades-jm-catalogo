@@ -197,3 +197,92 @@ assert.ok(html.includes("String(data?.reservationState||'').toUpperCase()==='CON
 assert.ok(html.includes("String(data?.lockStatus||'').toUpperCase()==='COMPLETED'"), 'The success UI must require a completed checkout lock.');
 assert.ok(html.includes("data?.reconciliationRequired===false"), 'The success UI must require both payment and coupon reconciliation flags to be clear.');
 assert.match(html, /if\(status==='APPROVED'&&finalizeVerifiedApprovedWompiPurchase\(record,data\)\)return data;/, 'A server-verified, fully reconciled payment must close recovery and return before ambiguous/pending messaging.');
+
+
+// A fully reconciled approval must close the return gate and clear only the
+// paid quantities/variants, preserving unrelated products and remaining units.
+{
+  const paidReference = 'JMRES-RETURN-APPROVED-1234567890';
+  const paidRequest = { requestId, reference: paidReference, attemptReference, status: 'published' };
+  const cartKey = 'sirevya:wompi:sandbox:v2:cart';
+  const reservationKey = 'sirevya:wompi:sandbox:v2:reservation_reference';
+  const pendingKey = 'sirevya:wompi:sandbox:v2:pending_reference';
+  const localData = new Map([
+    [cartKey, '[]'],
+    [reservationKey, paidReference],
+    [pendingKey, paidReference],
+  ]);
+  const localStorageMock = {
+    getItem: key => localData.has(key) ? localData.get(key) : null,
+    setItem: (key, value) => localData.set(key, String(value)),
+    removeItem: key => localData.delete(key),
+  };
+  const paidCart = [
+    { id: 'a', name: 'Producto A', qty: 2, color: 'Negro', size: 'Única' },
+    { id: 'a', name: 'Producto A', qty: 1, color: 'Negro', size: 'XL' },
+    { id: 'b', name: 'Producto B', qty: 1, color: '', size: '' },
+    { id: 'c', name: 'Producto C', qty: 1, color: '', size: '' },
+  ];
+  let clearReferenceCalls = 0;
+  let savedReservations = [];
+  const updatedRecords = [];
+  const approvedContext = vm.createContext({
+    localStorage: localStorageMock,
+    WOMPI_CART_KEY: cartKey,
+    WOMPI_RESERVATION_REFERENCE_KEY: reservationKey,
+    WOMPI_PENDING_REFERENCE_KEY: pendingKey,
+    cart: paidCart.map(item => ({ ...item })),
+    normalizeReservationItems: undefined,
+    updateCartBadge() {},
+    renderCart() {},
+    getReservationRegistry: () => [{ reference: paidReference }, { reference: 'OTHER-RESERVATION' }],
+    saveReservationRegistry: rows => { savedReservations = rows; },
+    clearPendingWompiReference: () => { clearReferenceCalls += 1; },
+    storeWompiCheckoutRequestRecord: row => updatedRecords.push(row),
+    wompiReturnRecordHint: paidRequest,
+    wompiReturnRecoveryPending: true,
+    wompiRecoveryState: { status: 'APPROVED' },
+    updateWompiPreviousPaymentButton() {},
+    $: () => null,
+    resetWompiButton() {},
+    showToast() {},
+    console: { warn() {} },
+    Date, JSON, String, Number, Array, Math,
+  });
+  vm.runInContext(extractFunction(html, 'normalizeReservationItems'), approvedContext);
+  vm.runInContext(extractFunction(html, 'finalizeVerifiedApprovedWompiPurchase'), approvedContext);
+  approvedContext.paidRequest = paidRequest;
+  approvedContext.incompleteApproval = {
+    state: 'APPROVED', providerStatus: 'APPROVED', attemptStatus: 'APPROVED',
+    orderStatus: 'APPROVED', lockStatus: 'COMPLETED', reservationState: 'CONVERTED',
+    reconciliationRequired: true, reservationMatchesOrder: true,
+    verifiedTransactionId: transactionId,
+    reservationItems: [{ id: 'a', qty: 1, color: 'negro', size: 'unica' }],
+  };
+  assert.equal(vm.runInContext('finalizeVerifiedApprovedWompiPurchase(paidRequest,incompleteApproval)', approvedContext), false,
+    'An approval with any reconciliation flag still set must not clear the cart or close the recovery gate.');
+  assert.equal(approvedContext.cart.length, 4);
+  assert.equal(clearReferenceCalls, 0);
+
+  approvedContext.completeApproval = {
+    state: 'APPROVED', providerStatus: 'APPROVED', attemptStatus: 'APPROVED',
+    orderStatus: 'APPROVED', lockStatus: 'COMPLETED', reservationState: 'CONVERTED',
+    reconciliationRequired: false, reservationMatchesOrder: true,
+    verifiedTransactionId: transactionId,
+    reservationItems: [
+      { id: 'a', qty: 1, color: 'negro', size: 'unica' },
+      { id: 'b', qty: 1, color: '', size: '' },
+    ],
+  };
+  assert.equal(vm.runInContext('finalizeVerifiedApprovedWompiPurchase(paidRequest,completeApproval)', approvedContext), true);
+  assert.deepEqual(
+    Array.from(approvedContext.cart, item => [item.id, item.qty, item.color, item.size]),
+    [['a', 1, 'Negro', 'Única'], ['a', 1, 'Negro', 'XL'], ['c', 1, '', '']],
+    'Only paid quantities and matching variants should be removed; other products/variants remain.'
+  );
+  assert.deepEqual(JSON.parse(localData.get(cartKey)).map(item => item.id), ['a', 'a', 'c']);
+  assert.equal(clearReferenceCalls, 1);
+  assert.deepEqual(savedReservations.map(row => row.reference), ['OTHER-RESERVATION']);
+  assert.equal(updatedRecords.at(-1).status, 'approved');
+  assert.equal(approvedContext.wompiRecoveryState.status, 'idle');
+}
