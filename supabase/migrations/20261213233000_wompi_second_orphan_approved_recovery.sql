@@ -49,12 +49,23 @@ begin
   v_phone := public._storefront_coupon_normalized_phone(p_customer_phone);
   if coalesce(p_customer_name, '') !~ '[^[:space:]]'
      or length(btrim(p_customer_name)) > 180
-     or coalesce(v_phone, '') !~ '^[0-9]{10}     or coalesce(p_customer_city, '') !~ '[^[:space:]]'
+     or coalesce(v_phone, '') !~ '^[0-9]{10}$'
+     or coalesce(p_customer_city, '') !~ '[^[:space:]]'
      or length(btrim(p_customer_city)) > 100
      or coalesce(p_customer_address, '') !~ '[^[:space:]]'
      or length(btrim(p_customer_address)) > 240
-     or length(coalesce(p_customer_neighborhood, '')) > 160
-     then
+     or length(coalesce(p_customer_neighborhood, '')) > 160 then
+    return jsonb_build_object('success', false, 'code', 'WOMPI_RECOVERY_CUSTOMER_DATA_MISMATCH');
+  end if;
+
+  select count(*) into v_ledger_count
+    from public.storefront_wompi_payment_attempts
+   where attempt_reference='SW-A5AE9363E6F14D4E946F1C4ED0F5A9EA'
+     and transaction_id='1538717-1794948766-44060'
+     and status='APPROVED'
+     and verified_at is not null
+     and customer_phone_hash=encode(extensions.digest(v_phone, 'sha256'), 'hex');
+  if v_ledger_count <> 1 then
     return jsonb_build_object('success', false, 'code', 'WOMPI_RECOVERY_CUSTOMER_DATA_MISMATCH');
   end if;
 
