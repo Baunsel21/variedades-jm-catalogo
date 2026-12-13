@@ -193,7 +193,7 @@ assert.ok(oneTimeRecoveryMigration.toLowerCase().includes('grant execute on func
 console.log('PASS wompi_return_reload_policy_regression: pago vuelve con ID Wompi vinculado y conserva misma reserva; recarga genérica no restaura; TTL 600 s se mantiene.');
 
 assert.match(html, /function finalizeVerifiedApprovedWompiPurchase\(record,data\)/, 'A fully verified APPROVED return must finish the customer checkout instead of leaving the phone-verification modal open.');
-assert.match(html, /data\.reservationState\|\|''\)\.toUpperCase\(\)==='CONVERTED'/, 'The success UI must require the inventory reservation to be converted.');
-assert.match(html, /data\.lockStatus\|\|''\)\.toUpperCase\(\)==='COMPLETED'/, 'The success UI must require a completed checkout lock.');
-assert.match(html, /data\?\.reconciliationRequired===false/, 'The success UI must require both payment and coupon reconciliation flags to be clear.');
+assert.ok(html.includes("String(data?.reservationState||'').toUpperCase()==='CONVERTED'"), 'The success UI must require the inventory reservation to be converted.');
+assert.ok(html.includes("String(data?.lockStatus||'').toUpperCase()==='COMPLETED'"), 'The success UI must require a completed checkout lock.');
+assert.ok(html.includes("data?.reconciliationRequired===false"), 'The success UI must require both payment and coupon reconciliation flags to be clear.');
 assert.match(html, /if\(status==='APPROVED'&&finalizeVerifiedApprovedWompiPurchase\(record,data\)\)return data;/, 'A server-verified, fully reconciled payment must close recovery and return before ambiguous/pending messaging.');
