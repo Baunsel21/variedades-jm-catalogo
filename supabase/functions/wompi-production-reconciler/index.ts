@@ -130,7 +130,7 @@ async function handleEvent(url: string, key: string, row: any): Promise<{ action
   if (String(attempt?.attempt_reference ?? "") !== attemptReference ||
       String(attempt?.wompi_reference ?? "") !== wompiReference ||
       attempt?.is_legacy !== false ||
-      !/^[A-Za-z0-9_-]{1,120}$/.test(orderReference) ||
+      !/^JMRES-[A-Z0-9-]{20,120}$/.test(orderReference) ||
       !UUID_PATTERN.test(checkoutRequestId) ||
       (row?.order_reference && String(row.order_reference) !== orderReference) ||
       (row?.attempt_reference && String(row.attempt_reference) !== attemptReference) ||
