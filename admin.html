@@ -2149,9 +2149,19 @@ async function runWompiApprovedRecovery(){
  try{
   const result=await sb.functions.invoke('admin-wompi-approved-recovery',{body:{...WOMPI_APPROVED_RECOVERY_TARGET}});
   if(!isCurrent())return;
-  if(result?.error){setWompiApprovedRecoveryStatus('La recuperación no se confirmó. El pedido, la reserva y el inventario permanecen protegidos.','err');return;}
+  if(result?.error){
+   let diagnostic='';
+   try{
+    const response=result.error?.context;
+    if(response&&typeof response.clone==='function'){
+     const body=await response.clone().json();
+     diagnostic=String(body?.code??body?.error??body?.message??'').slice(0,120);
+    }
+   }catch{}
+   setWompiApprovedRecoveryStatus('La recuperación no se confirmó. El pedido, la reserva y el inventario permanecen protegidos.'+(diagnostic?' Código: '+diagnostic+'.':''),'err');return;
+  }
   const data=result?.data;
-  if(!data||data.success!==true){setWompiApprovedRecoveryStatus('La recuperación fue rechazada por una validación segura. No se modificó manualmente ningún dato.','err');return;}
+  if(!data||data.success!==true){setWompiApprovedRecoveryStatus('La recuperación fue rechazada por una validación segura.'+(data?.code?' Código: '+String(data.code).slice(0,120)+'.':'')+' No se modificó manualmente ningún dato.','err');return;}
   if(data.telegramTriggerVerified!==true){setWompiApprovedRecoveryStatus('La recuperación terminó, pero el evento Telegram no pudo verificarse en el outbox. No se reintentó ni se insertó ningún evento manual.','err');return;}
   setWompiApprovedRecoveryStatus(data.alreadyProcessed===true?'El pedido ya estaba recuperado; no se volvió a descontar inventario ni a generar otro evento.':data.inventoryProcessed===false?(data.telegramSent===true?'Pedido recuperado con los datos verificados de Wompi. La reserva y el inventario ya estaban convertidos; no se descontó stock por segunda vez y Telegram confirmó el envío.':'Pedido recuperado con los datos verificados de Wompi. La reserva y el inventario ya estaban convertidos; no se descontó stock por segunda vez. El evento Telegram quedó creado y pendiente de envío.'):'Recuperación completada: pago aprobado, reserva convertida, inventario procesado una sola vez, conciliación resuelta y evento Telegram generado.','ok');
  }catch{
