@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const homepage = readFileSync(new URL('../storefront-homepage.js', import.meta.url), 'utf8');
 const homepageCss = readFileSync(new URL('../storefront-homepage.css', import.meta.url), 'utf8');
+const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 
 for (const forbidden of [
   'productFavoriteButton',
@@ -20,6 +21,8 @@ for (const forbidden of [
   assert.equal(source.includes(forbidden), false, `La tienda pública no debe incluir ${forbidden}.`);
 }
 assert.doesNotMatch(source, /[♥♡]/, 'La tienda pública no debe mostrar corazones.');
+assert.doesNotMatch(admin, /[♥♡]/, 'El administrador tampoco debe conservar adornos de corazones.');
+assert.doesNotMatch(admin, /elige tus favoritos/i, 'El administrador no debe conservar textos que promocionen Favoritos.');
 assert.doesNotMatch(source, /localStorage\.(?:getItem|setItem|removeItem)\s*\([^)]*sirevya_catalog_favorites_v1/i,
   'Los favoritos personales antiguos no se leen, guardan ni borran desde la tienda.');
 
