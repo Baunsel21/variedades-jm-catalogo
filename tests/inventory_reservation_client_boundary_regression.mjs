@@ -127,6 +127,7 @@ async function runWompiAttempt(returnedReference, recoveryStatus = 'IDLE') {
       requestId: '00000000-0000-4000-8000-000000000001',
       record: { reference, requestId: '00000000-0000-4000-8000-000000000001', status: 'inflight', updatedAt: Date.now() },
     }),
+    async cancelActiveWompiCheckoutRequest() { return { state: 'cancelled' }; },
     updateWompiCheckoutRequestStatus() {},
     saveWompiCheckoutAttempt() {},
     markWompiReturnNotice() {},
