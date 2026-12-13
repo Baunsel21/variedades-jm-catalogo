@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const homepage = readFileSync(new URL('../storefront-homepage.js', import.meta.url), 'utf8');
 
 for (const forbidden of [
   'productFavoriteButton',
@@ -20,6 +21,10 @@ for (const forbidden of [
 assert.doesNotMatch(source, /[♥♡]/, 'La tienda pública no debe mostrar corazones.');
 assert.doesNotMatch(source, /localStorage\.(?:getItem|setItem|removeItem)\s*\([^)]*sirevya_catalog_favorites_v1/i,
   'La tienda no debe leer, guardar ni borrar favoritos personales antiguos.');
+
+for (const marker of ['homepage-product-favorite', 'data-favorite-id', 'toggleCatalogFavorite', 'isCatalogFavorite', '♥', '♡']) {
+  assert.equal(homepage.includes(marker), false, `La portada no debe exponer Favoritos: ${marker}`);
+}
 
 assert.equal(source.includes('function catalogProductReferenceMarkup'), false, 'No debe existir el formateador de referencias públicas.');
 assert.equal(source.includes('${catalogProductReferenceMarkup(p)}'), false, 'Las tarjetas no deben renderizar referencias técnicas.');

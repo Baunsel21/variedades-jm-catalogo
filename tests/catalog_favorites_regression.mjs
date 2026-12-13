@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const homepage = readFileSync(new URL('../storefront-homepage.js', import.meta.url), 'utf8');
+const homepageCss = readFileSync(new URL('../storefront-homepage.css', import.meta.url), 'utf8');
 
 for (const forbidden of [
   'productFavoriteButton',
@@ -20,6 +22,12 @@ for (const forbidden of [
 assert.doesNotMatch(source, /[♥♡]/, 'La tienda pública no debe mostrar corazones.');
 assert.doesNotMatch(source, /localStorage\.(?:getItem|setItem|removeItem)\s*\([^)]*sirevya_catalog_favorites_v1/i,
   'Los favoritos personales antiguos no se leen, guardan ni borran desde la tienda.');
+
+for (const [file, value] of [['portada', homepage], ['estilos de portada', homepageCss]]) {
+  for (const marker of ['homepage-product-favorite', 'data-favorite-id', 'toggleCatalogFavorite', 'isCatalogFavorite', '♥', '♡']) {
+    assert.equal(value.includes(marker), false, `Los favoritos deben permanecer eliminados de ${file}: ${marker}`);
+  }
+}
 
 assert.match(source, /catalogProductMatchesAvailability\(p,catalogAvailabilityFilter\)/,
   'El filtro de disponibilidad sigue conectado al catálogo.');
