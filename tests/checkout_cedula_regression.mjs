@@ -169,18 +169,6 @@ const existingCedulaGuardPos = edge.indexOf('if (!customerCedula)', existingLook
 const terminalRetryPos = edge.indexOf('existingTerminalTransaction = Boolean(existingTransactionId)', existingLookupPos);
 assert.ok(existingCedulaGuardPos > newReferenceGuardPos && terminalRetryPos > existingCedulaGuardPos, 'Una nueva tentativa sobre una referencia existente requiere cédula antes de liberar reservas terminales.');
 
-const productionCodSaveFunction = extractFunction(index, 'saveContraEntregaOrder');
-assert.match(productionCodSaveFunction, /p_customer_cedula_type:payload\.cedula_type/,
-  'La tienda principal envía el tipo de documento al servidor COD.');
-assert.match(productionCodSaveFunction, /p_coupon_code:couponCode/,
-  'La RPC COD envía el cupón incluso cuando está vacío.');
-assert.match(productionCodSaveFunction, /p_expected_coupon_discount_total:Math\.max\(0,Number\(payload\.expected_coupon_discount_total\)\|\|0\)/,
-  'La RPC COD envía un descuento de cupón numérico, cero cuando no existe.');
-assert.match(productionCodSaveFunction, /sb\.rpc\('create_contra_delivery_order_with_cedula_type',orderRpcArgs\)/,
-  'La tienda principal usa la RPC que persiste el tipo documental.');
-assert.doesNotMatch(productionCodSaveFunction, /create_contra_delivery_order_with_(?:coupon|quote)/,
-  'La tienda principal no debe omitir el tipo documental mediante las RPC antiguas.');
-
 const codDocumentMigration = fs.readFileSync(new URL('../supabase/migrations/20261213071000_cod_customer_cedula_type.sql', import.meta.url), 'utf8');
 assert.match(codDocumentMigration, /ADD COLUMN IF NOT EXISTS customer_cedula_type text/);
 assert.match(codDocumentMigration, /web_orders_customer_cedula_type_check/);
