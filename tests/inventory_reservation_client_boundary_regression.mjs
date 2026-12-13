@@ -86,6 +86,7 @@ async function runWompiAttempt(returnedReference, recoveryStatus = 'IDLE') {
     wompiRecoveryState: { status: recoveryStatus, reconciliationApplied: false, safeToRetry: false, safeToRenew: false },
     activeWompiCheckoutSnapshot: null,
     activeWompiCheckoutChangedFields: new Set(),
+    clearWompiReturnNotice() {},
     window: {
       __sirevyaWompiInProgress: false,
       location: { pathname: '/', origin: 'https://sirevya.com.co' },
