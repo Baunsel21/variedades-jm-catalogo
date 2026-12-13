@@ -119,7 +119,7 @@ function buildAutomaticContext({ origin, adminAuthorized = true, confirmResult =
     telegramAutomaticSchedulerReady: false,
     telegramAutomaticDispatcherReady: false,
     telegramAutomaticSaving: false,
-    telegramAutomaticErrorCodes: new Set(['network','timeout','telegram_rate_limited','telegram_server_error','telegram_rejected','telegram_auth','telegram_invalid_payload','worker_internal','db_completion']),
+    telegramAutomaticErrorCodes: new Set(['network','timeout','telegram_rate_limited','telegram_server_error','telegram_rejected','telegram_auth','telegram_invalid_payload','worker_internal','db_completion','delivery_uncertain']),
     $: id => elements[id] ?? null,
     confirm: message => { confirmCalls.push(message); return confirmResult; },
     adminAuthOperationStillCurrent: (userId, epoch) => userId === 'fixture-admin-id' && epoch === 7,
@@ -149,6 +149,15 @@ assert.equal(await automaticOfficial.context.loadTelegramAutomaticStatus(true), 
 assert.equal(automaticOfficial.authChecks.length, 1);
 assert.equal(automaticOfficial.rpcCalls[0][0], 'get_sirevya_telegram_notification_status');
 assert.match(automaticOfficial.elements.telegramAutomaticMetrics.textContent, /Pendientes: 4 · En proceso: 1 · Enviadas en 24 h: 8/);
+assert.match(automaticOfficial.elements.telegramAutomaticMetrics.textContent, /En revisión manual: 0/);
+const automaticUncertain = buildAutomaticContext({
+  origin: 'https://sirevya.com.co',
+  statusResult: { data: { enabled: true, scheduler_ready: true, dispatcher_ready: true, pending_count: 0, processing_count: 0, sent_last_24h: 0, dead_count: 0, uncertain_count: 2, last_error_code: 'delivery_uncertain', last_error_at: '2026-12-13T16:00:00Z' }, error: null },
+});
+assert.equal(await automaticUncertain.context.loadTelegramAutomaticStatus(false), true);
+assert.match(automaticUncertain.elements.telegramAutomaticMetrics.textContent, /En revisión manual: 2/);
+assert.match(automaticUncertain.elements.telegramAutomaticMetrics.textContent, /Último error registrado: delivery_uncertain/);
+assert.equal(automaticUncertain.elements.telegramAutomaticStatus.className, 'status err', 'La entrega incierta requiere revisión, no debe mostrarse como estado sano.');
 assert.match(automaticOfficial.elements.telegramAutomaticStatus.textContent, /Worker marcado como verificado/);
 automaticOfficial.elements.telegramAutomaticToggle.checked = true;
 assert.equal(await automaticOfficial.context.saveTelegramAutomaticSettings(), true);
