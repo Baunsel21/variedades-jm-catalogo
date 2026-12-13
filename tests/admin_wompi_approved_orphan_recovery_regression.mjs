@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -45,6 +46,7 @@ globalThis.fetch = async (input, init = {}) => {
   calls.push({ url, method, headers: init.headers, body });
   if (url.pathname === '/auth/v1/user') return Response.json({ id: adminId });
   if (url.pathname === '/rest/v1/rpc/is_store_admin') return Response.json(adminAllowed);
+  if (url.pathname === '/rest/v1/storefront_wompi_payment_attempts') return Response.json([{ customer_phone_hash: createHash('sha256').update('3009876543').digest('hex') }]);
   if (url.hostname === 'production.wompi.co') {
     assert.equal(method, 'GET', 'Wompi transaction verification must be read-only');
     return Response.json({ data: wompiData });
@@ -116,11 +118,12 @@ assert.deepEqual(recoveryCall.body, {
   p_amount_in_cents: 200000,
   p_admin_user_id: adminId,
   p_customer_name: 'Cliente de prueba',
-  p_customer_phone: '+573001234567',
+  p_customer_phone: '+573009876543',
   p_customer_city: 'Cali',
   p_customer_address: 'Calle 1 # 2-3',
   p_customer_neighborhood: 'Centro',
 });
 assert.ok(calls.some(c => c.url.hostname === 'production.wompi.co' && c.method === 'GET'));
+assert.ok(calls.some(c => c.url.pathname === '/rest/v1/storefront_wompi_payment_attempts' && c.method === 'GET'), 'must bind Wompi phone candidates to the stored checkout hash');
 assert.ok(!calls.some(c => c.url.hostname === 'production.wompi.co' && c.method !== 'GET'));
 console.log('PASS Wompi approved orphan recovery: admin/origin enforced; exact target and provider status verified; Wompi customer/shipping fields bound into service-role recovery; reservation/inventory not decremented again; Telegram outbox checked; no second charge.');
