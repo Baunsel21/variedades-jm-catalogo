@@ -79,6 +79,19 @@ async function runWompiAttempt(returnedReference, recoveryBlocked = false) {
     onlinePaymentsEnabled: true,
     wompiRecoveryBlocksPayment: () => recoveryBlocked,
     clearWompiReturnNotice() {},
+    cloneCheckoutSnapshotValue: value => JSON.parse(JSON.stringify(value)),
+    normalizeCheckoutQuote: value => value,
+    checkoutSnapshotMatchesCurrent: () => true,
+    quoteHasValidTotals: () => true,
+    hasActiveWompiSnapshotChanges: () => false,
+    setCheckoutServerQuote() {},
+    setCheckoutCouponQuote() {},
+    setCheckoutCouponStatus() {},
+    updateShipping() {},
+    updateCheckoutSummary() {},
+    getWompiOrderSnapshotFingerprint: () => 'synthetic-fingerprint',
+    selectWompiCheckoutRequest: () => ({ requestId: 'synthetic-request-id', requiresNewReference: false }),
+    money: value => String(value),
     activeWompiCheckoutSnapshot: null,
     activeWompiCheckoutChangedFields: new Set(),
     SUPABASE_KEY: 'public-test-key',
@@ -151,7 +164,7 @@ async function runWompiAttempt(returnedReference, recoveryBlocked = false) {
   });
 
   vm.runInContext(payWithWompiSource, context);
-  await context.payWithWompi({
+  const payload = {
     name: 'Synthetic buyer',
     city: 'Cali',
     phone: '0000000000',
@@ -164,7 +177,17 @@ async function runWompiAttempt(returnedReference, recoveryBlocked = false) {
     expected_total: 10000,
     expected_discount_total: 0,
     expected_coupon_discount_total: 0,
-  });
+  };
+  const confirmedSnapshot = {
+    version: 1,
+    payload,
+    quote: { success: true, total: 10000, discount_total: 0, shipping: 0, original_subtotal: 10000, discounted_subtotal: 10000, coupon_discount_total: 0 },
+    items: paymentItems,
+    couponCode: '',
+    reservationState: { matchingRecord: null },
+    inputFingerprint: 'synthetic-fingerprint',
+  };
+  await context.payWithWompi(confirmedSnapshot);
   return { edgeCalls, quoteCalls, formCreates, formSubmits, rpcMutationCalls, resetCalls, savedPendingReference, formFields, messages, context };
 }
 
