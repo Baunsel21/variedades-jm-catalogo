@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("../supabase/functions/wompi-production-reconciler/index.ts", import.meta.url), "utf8");
-const migration = readFileSync(new URL("../supabase/migrations/20261213193000_wompi_production_inbox_reconciler.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261213194739_wompi_production_inbox_reconciler.sql", import.meta.url), "utf8");
 
 assert.match(source, /verify_wompi_production_reconciler_scheduler_secret/);
 assert.match(source, /claim_storefront_wompi_webhook_inbox_batch/);
