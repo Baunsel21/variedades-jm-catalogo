@@ -161,10 +161,13 @@ Deno.serve(async (request: Request): Promise<Response> => {
     // This function never inserts or re-sends Telegram events.
     const orderId = String(result.order_id ?? "");
     const outbox = orderId ? await getJson(
-      `${supabaseUrl}/rest/v1/sirevya_telegram_outbox?dedupe_key=eq.${encodeURIComponent(`order:${orderId}:payment:APPROVED`)}&select=id,dedupe_key,status,attempt_count,sent_at&limit=1`,
+      `${supabaseUrl}/rest/v1/sirevya_telegram_outbox?dedupe_key=eq.${encodeURIComponent(`order:${orderId}:created`)}&select=id,dedupe_key,event_type,status,payload,attempt_count,sent_at&limit=1`,
       { method: "GET", headers: serviceHeaders(key) },
     ) : { ok: false, status: 0, data: null };
     const notification = Array.isArray(outbox.data) ? outbox.data[0] ?? null : null;
+    const telegramTriggerVerified = outbox.ok && notification?.event_type === "order.created" &&
+      String(notification?.payload?.payment_status ?? "").toUpperCase() === "APPROVED" &&
+      notification?.dedupe_key === `order:${orderId}:created`;
     return json({
       success: true,
       alreadyProcessed: result.already_processed === true,
@@ -172,9 +175,12 @@ Deno.serve(async (request: Request): Promise<Response> => {
       inventoryProcessed: result.inventory_processed === true,
       reservationConverted: result.reservation_converted === true,
       reconciliationResolved: result.reconciliation_resolved === true,
-      telegramTriggerVerified: outbox.ok && Boolean(notification),
+      telegramTriggerVerified,
+      telegramSent: telegramTriggerVerified && notification?.status === "sent",
       telegramOutbox: notification ? {
         status: notification.status,
+        eventType: notification.event_type,
+        paymentStatus: notification?.payload?.payment_status ?? null,
         attemptCount: notification.attempt_count,
         sentAt: notification.sent_at,
       } : null,
