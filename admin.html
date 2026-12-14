@@ -2079,6 +2079,13 @@ function wompiManualRecoveryCodeMessage(code){
   WOMPI_ATTEMPT_NOT_FOUND:'No se encontró un intento elegible. No se modificó el pedido.',
   WOMPI_NO_UNATTEMPTED_REQUEST:'No se encontró un pedido elegible sin intento emitido.',
   WOMPI_REQUEST_STATE_CONFLICT:'La solicitud no está en un estado recuperable. Se conservó el bloqueo.',
+  WOMPI_ORPHAN_ATTEMPT_STATE_CONFLICT:'El intento histórico ya no coincide con el estado registrado. No se modificó.',
+  WOMPI_ORPHAN_REQUEST_NOT_EXPIRED:'La ventana de seguridad de esa solicitud todavía no ha vencido. No se modificó.',
+  WOMPI_ORPHAN_LOCK_NOT_EXPIRED:'El bloqueo del checkout sigue vigente. No se modificó.',
+  WOMPI_ORPHAN_RESERVATION_CONFLICT:'La reserva no coincide con el intento original. No se cambió inventario.',
+  WOMPI_ORPHAN_CONFLICTING_PAYMENT_EVIDENCE:'Existe otra evidencia de pago, pedido o bloqueo. Se conservó todo para revisión.',
+  WOMPI_ORPHAN_ATTEMPT_ALREADY_DISPOSED:'Ese intento ya fue verificado anteriormente. No se repitió ninguna acción.',
+  WOMPI_ORPHAN_ATTESTATION_ROLLED_BACK:'La verificación no pudo registrarse; la transacción de base de datos se revirtió sin cambios.',
  };
  return messages[code]||'La verificación no se completó. El pedido y la reserva permanecen protegidos.';
 }
