@@ -89,11 +89,10 @@ const context = makeContext('production', prodPrefix, data, {
   $: () => null,
   resetWompiButton: () => {},
   restoreCheckoutFromReservation: () => { gateCalls.restore += 1; },
-  prepareWompiRecoveryGate: () => { gateCalls.prepare += 1; },
   wompiReturnRecordHint: null,
   wompiReturnSignalSeen: false,
 });
-for (const name of ['readWompiCheckoutRequestRecords', 'writeWompiCheckoutRequestRecords', 'storeWompiCheckoutRequestRecord', 'recoverableWompiRecords', 'latestRecoverableWompiRequest', 'hasWompiRecoveryRecord', 'consumeWompiReturnNotice', 'captureWompiRedirectTransactionId']) {
+for (const name of ['readWompiCheckoutRequestRecords', 'writeWompiCheckoutRequestRecords', 'storeWompiCheckoutRequestRecord', 'recoverableWompiRecords', 'latestRecoverableWompiRequest', 'hasWompiRecoveryRecord', 'consumeWompiReturnNotice', 'captureWompiRedirectTransactionId', 'deferWompiRecoveryUntilCheckout']) {
   vm.runInContext(extractFunction(production, name), context);
 }
 let pageshow;
@@ -110,7 +109,8 @@ assert.equal(context.hasWompiRecoveryRecord(), true, 'same-environment pending s
 // A fully bound Production return is recognized in its own namespace.
 browser.location.href = `https://sirevya.com.co/?id=TX-SYNTHETIC-2&sirevya_checkout_request_id=${prodRow.requestId}&sirevya_reference=${prodRow.reference}&sirevya_attempt_reference=${prodRow.attemptReference}`;
 pageshow({ persisted: false });
-assert.equal(gateCalls.prepare, 1, 'a legitimate return bound to request, reference and attempt opens recovery');
+assert.equal(gateCalls.prepare, 0, 'a legitimate return must not interrupt catalog browsing');
+assert.equal(context.wompiRecoveryState.status, 'verification_required', 'the prior payment remains protected until the customer requests another checkout');
 assert.equal(data.get(legacyRequestsKey), legacyValue, 'the historical shared request key remains unchanged after return handling');
 
 // A legacy row is considered only for an exact return binding and remains untouched;
@@ -140,7 +140,7 @@ assert.match(production, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
 assert.match(sandbox, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
 assert.match(production, /function saveWompiCart\(\)/);
 assert.match(sandbox, /function saveWompiCart\(\)/);
-assert.ok(production.includes('if(wompiReturnRecordHint&&hasWompiRecoveryRecord()&&latestRecoverableWompiRequest())prepareWompiRecoveryGate()'));
+assert.ok(production.includes('if(wompiReturnRecordHint&&hasWompiRecoveryRecord()&&latestRecoverableWompiRequest())deferWompiRecoveryUntilCheckout()'), 'a verified Wompi return must defer the phone gate until the customer starts another checkout');
 assert.match(production, /action:'reconcile_return_state',environment:'prod'/);
 assert.match(sandbox, /const returnStateAction=options\.readOnly===true\?'query_return_state':'reconcile_return_state'/,
   'Sandbox selects query_return_state for read-only queries and preserves reconcile_return_state for normal returns');
