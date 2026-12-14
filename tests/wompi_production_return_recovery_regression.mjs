@@ -497,4 +497,9 @@ assert.equal(safeFinalize.forgotten[0], reference);
 assert.equal(safeFinalize.gate.hidden, true, 'the return-verification gate closes after confirmed payment');
 assert.match(safeFinalize.toasts[0], /Pago aprobado y pedido confirmado/);
 
+const productionConvertedTtlMigration = await readFile(new URL('../supabase/migrations/20261214011000_wompi_converted_reservation_original_ttl.sql', import.meta.url), 'utf8');
+assert.ok(productionConvertedTtlMigration.includes("WHEN upper(coalesce(ir.status,''))='CONVERTED'"), 'Production must treat converted reservations separately from live reservation TTL');
+assert.ok(productionConvertedTtlMigration.includes("v_request.expires_at-(ir.created_at+interval '10 minutes')"), 'Production must validate the original published 600-second window');
+assert.ok(productionConvertedTtlMigration.includes("THEN v_request.expires_at ELSE ir.expires_at END"), 'Production return state must expose the original expiry for converted reservations');
+assert.ok(productionConvertedTtlMigration.includes("ELSE ir.expires_at>ir.created_at+interval '10 minutes'+interval '1 second'"), 'Active/unconverted reservations keep the strict 600-second cap');
 console.log('PASS wompi_production_return_recovery_regression: recuperación settled tras recrear contexto, referencia/request original y bloqueo de segundo cobro; GET Wompi por transaction_id, estados, ACL RPC, idempotencia; TTL 600s. Mocks locales; sin conexión Supabase/Wompi ni ejecución SQL.');
