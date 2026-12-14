@@ -96,20 +96,28 @@ assert.equal(data.reservationReleased, false);
 assert.equal(data.paymentStarted, false);
 assert.equal(data.retryAfter, '2026-11-15T22:00:00.000Z');
 
-// The production orphan has no orders row, so it must use its exact, narrowly-scoped RPC.
-const knownOrphanAttemptReference = 'SW-2814CA5CEB514C24A2183669A515BC69';
-rpcResponse = { success: true, state: 'no_transaction_verified', retry_after: '2026-12-13T23:15:00.000Z',
-  order_preserved: true, reservation_released: false, payment_started: false, idempotent: false };
-response = await handlerBox.handler(post({ action: 'attest_no_transaction', attempt_reference: knownOrphanAttemptReference, confirm_no_transaction: true }));
-assert.equal(response.status, 200);
-data = await response.json();
-assert.deepEqual(rpcCalls.at(-1), { rpcName: 'attest_storefront_wompi_orphan_no_transaction_once', body: {
-  p_attempt_reference: knownOrphanAttemptReference, p_admin_user_id: userId, p_confirmed: true,
-} });
-assert.equal(data.success, true);
-assert.equal(data.orderPreserved, true);
-assert.equal(data.reservationReleased, false);
-assert.equal(data.paymentStarted, false);
+// All four historical orphan attempts have no orders row and use the narrow batch RPC.
+// The admin must still manually attest that each exact reference has no transaction in Wompi Production.
+const knownOrphanAttemptReferences = [
+  'SW-2814CA5CEB514C24A2183669A515BC69',
+  'SW-0960DB1AA8E248C69CA3679143862038',
+  'SW-135C8EE785944B7DA5EC5F0B09957F0B',
+  'SW-043E6288A49F411BAC088155FFF47A7D',
+];
+for (const knownOrphanAttemptReference of knownOrphanAttemptReferences) {
+  rpcResponse = { success: true, state: 'no_transaction_verified', retry_after: '2026-12-14T00:15:00.000Z',
+    order_preserved: true, reservation_released: false, payment_started: false, idempotent: false };
+  response = await handlerBox.handler(post({ action: 'attest_no_transaction', attempt_reference: knownOrphanAttemptReference, confirm_no_transaction: true }));
+  assert.equal(response.status, 200);
+  data = await response.json();
+  assert.deepEqual(rpcCalls.at(-1), { rpcName: 'attest_storefront_wompi_orphan_no_transaction_once_v2', body: {
+    p_attempt_reference: knownOrphanAttemptReference, p_admin_user_id: userId, p_confirmed: true,
+  } });
+  assert.equal(data.success, true);
+  assert.equal(data.orderPreserved, true);
+  assert.equal(data.reservationReleased, false);
+  assert.equal(data.paymentStarted, false);
+}
 
 rpcResponse = { success: true, state: 'no_transaction_verified', retry_after: '2026-11-15T22:15:00.000Z',
   order_preserved: true, reservation_released: false, attempt_issued: false, payment_started: false };
