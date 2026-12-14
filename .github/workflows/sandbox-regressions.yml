@@ -165,6 +165,7 @@ on:
       - 'tests/wompi_request_cancellation_scratch.sql'
       - 'tests/wompi_request_cancellation_scratch_setup.sql'
       - 'tests/wompi_return_reload_policy_regression.mjs'
+      - 'tests/wompi_return_nonblocking_ui_regression.mjs'
       - 'tests/wompi_same_reservation_resume_regression.mjs'
       - 'tests/wompi_terminal_retry_original_reservation_scratch.sql'
       - 'tests/fixtures/wompi_sandbox_pr136_request_fencing_baseline.sql'
@@ -349,6 +350,7 @@ on:
       - 'tests/wompi_request_cancellation_scratch.sql'
       - 'tests/wompi_request_cancellation_scratch_setup.sql'
       - 'tests/wompi_return_reload_policy_regression.mjs'
+      - 'tests/wompi_return_nonblocking_ui_regression.mjs'
       - 'tests/wompi_same_reservation_resume_regression.mjs'
       - 'tests/wompi_terminal_retry_original_reservation_scratch.sql'
       - 'tests/fixtures/wompi_sandbox_pr136_request_fencing_baseline.sql'
@@ -479,6 +481,8 @@ jobs:
         run: node tests/wompi_checkout_expiration_signature_contract_regression.mjs
       - name: Wompi return and reload policy
         run: node tests/wompi_return_reload_policy_regression.mjs
+      - name: Wompi return does not interrupt catalog
+        run: node tests/wompi_return_nonblocking_ui_regression.mjs
       - name: Wompi same-reservation ten-minute resume
         run: node tests/wompi_same_reservation_resume_regression.mjs
       - name: Wompi expired-lock manual recovery

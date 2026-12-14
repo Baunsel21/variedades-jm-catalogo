@@ -14,6 +14,6 @@ assert.notEqual(pageshowEnd,-1);
 const pageshow=html.slice(pageshowStart,pageshowEnd);
 assert.match(pageshow,/deferWompiRecoveryUntilCheckout\(\)/);
 assert.doesNotMatch(pageshow,/prepareWompiRecoveryGate\(\)/);
-assert.match(html,/if\(wompiRecoveryBlocksPayment\(\)\)\{prepareWompiRecoveryGate\(\);/);
+assert.match(html,/function detailBuyNow\(event\)[\s\S]*?if\(hasWompiRecoveryRecord\(\)\|\|wompiRecoveryBlocksPayment\(\)\)\{prepareWompiRecoveryGate\(\);/);
 assert.match(html,/function payWithWompi\(confirmedSnapshot\)[\s\S]*?if\(wompiRecoveryBlocksPayment\(\)\)/);
 console.log('PASS wompi_return_nonblocking_ui_regression');
