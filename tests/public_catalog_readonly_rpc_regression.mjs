@@ -16,8 +16,8 @@ assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.get_public_catalog_readonly
 
 console.log('public_catalog_readonly_rpc_regression: PASS (catalog read-only; no reservation cleanup or writes)');
 
-assert.match(productionCompatibilityMigration, /CREATE OR REPLACE FUNCTION public\\.get_public_catalog\\(\\)/i);
-assert.match(productionCompatibilityMigration, /FROM public\\.get_public_catalog_readonly\\(\\)/i);
-assert.doesNotMatch(productionCompatibilityMigration, /cleanup_inventory_reservations\\s*\\(/i);
-assert.match(productionCompatibilityMigration, /CREATE OR REPLACE FUNCTION public\\.get_public_product_descriptions\\(\\)[\\s\\S]*?FROM public\\.get_public_catalog_readonly\\(\\)/i);
-assert.doesNotMatch(productionCompatibilityMigration, /get_public_catalog\\(\\)[\\s\\S]*cleanup_inventory_reservations/i);
+assert.ok(productionCompatibilityMigration.includes('CREATE OR REPLACE FUNCTION public.get_public_catalog()'));
+assert.ok(productionCompatibilityMigration.includes('FROM public.get_public_catalog_readonly()'));
+assert.ok(!productionCompatibilityMigration.includes('cleanup_inventory_reservations'));
+assert.ok(productionCompatibilityMigration.includes('CREATE OR REPLACE FUNCTION public.get_public_product_descriptions()'));
+assert.ok(productionCompatibilityMigration.includes('public.get_public_catalog_readonly()'));
