@@ -375,7 +375,8 @@ export async function verifyTerminalOrderHistory(supabaseUrl: string, serviceRol
           Number(attempt?.amount_in_cents) !== total * 100 || !attemptRef ||
           (attemptEvidence.evidence === "provider_terminal_transaction" ? !attemptTransaction : Boolean(attemptTransaction)) ||
           (attemptEvidence.evidence === "provider_terminal_transaction" &&
-            (!Number.isFinite(attemptEvidence.verificationAt) || attemptEvidence.verificationAt + WOMPI_TERMINAL_GRACE_MS > Date.now())) ||
+            (!Number.isFinite(attemptEvidence.verificationAt) ||
+              (status !== "APPROVED" && attemptEvidence.verificationAt + WOMPI_TERMINAL_GRACE_MS > Date.now()))) ||
           (attemptEvidence.evidence !== "provider_terminal_transaction" && Boolean(attemptTransaction)) ||
           seenAttemptRefs.has(attemptRef) || (attemptTransaction && seenTransactions.has(attemptTransaction))) return false;
       expectedAttemptNumber += 1;
