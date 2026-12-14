@@ -6,6 +6,7 @@ const editor = read('../admin/_assets/_storefront-homepage-admin.js');
 const sandboxEditor = read('../sandbox/_assets/_storefront-homepage-admin.js');
 const sandboxAdminHtml = read('../sandbox/_admin.html');
 const renderer = read('../storefront-homepage.js');
+const officialRenderer = read('../sirevya-official-homepage.js');
 const sandboxRenderer = read('../sandbox/storefront-homepage.js');
 const adminHtml = read('../admin-homepage.html');
 const adminCss = read('../admin/_assets/_storefront-homepage-admin.css');
@@ -93,6 +94,25 @@ assert.match(renderer, /function patchBannerCopy\(slide, banner\)/);
 assert.match(renderer, /function isConnectedEditorPreview\(\)/);
 const productionAutoplay = sliceBetween(renderer, 'function syncAutoplay()', 'function scrollToElementWithStickyOffset(');
 assert.match(productionAutoplay, /isConnectedEditorPreview\(\)/);
+
+assert.match(officialRenderer, /function isConnectedEditorPreview\(\)/);
+const officialHeroRenderer = sliceBetween(officialRenderer, 'function renderHero()', 'function renderCategories(');
+assert.match(officialHeroRenderer, /!isConnectedEditorPreview\(\)/,
+  'The official connected editor preview must not auto-advance the banner while it is being edited.');
+const officialPreviewHandler = sliceBetween(
+  officialRenderer,
+  "window.addEventListener('message'",
+  'window.setSirevyaOfficialHomepageVisibility'
+);
+assert.match(officialPreviewHandler, /currentBannerId/,
+  'The official preview must preserve the selected banner when a draft changes.');
+assert.doesNotMatch(officialPreviewHandler, /heroSlideIndex\s*=\s*0/,
+  'A draft update must not reset the selected banner to the first slide.');
+assert.match(officialPreviewHandler, /previewBannerSignature/);
+assert.match(officialPreviewHandler, /previewCategorySignature/);
+assert.match(officialPreviewHandler, /previewSectionSignature/);
+assert.match(officialPreviewHandler, /renderCategories\(lastProducts, lastCategoryOrder\)/);
+assert.match(officialPreviewHandler, /renderConfiguredSections\(lastProducts\)/);
 const sandboxBannerRenderer = sliceBetween(sandboxRenderer, 'function renderBannerArea()', 'function bindSlider(');
 assert.match(sandboxBannerRenderer, /mediaSignature/);
 assert.match(sandboxBannerRenderer, /patchBannerCopy\(slide, banner\)/);
