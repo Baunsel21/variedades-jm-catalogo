@@ -5828,6 +5828,13 @@ function setWompiRecoveryGateStatus(message){
  const gate=ensureWompiRecoveryGate();const status=$('wompiRecoveryStatus');if(status)status.textContent=String(message||'');
  gate.hidden=false;gate.style.display='flex';
 }
+function deferWompiRecoveryUntilCheckout(){
+ const record=latestRecoverableWompiRequest();
+ if(!hasWompiRecoveryRecord())return false;
+ wompiRecoveryState=record?{status:'verification_required',reference:record.reference,requestId:record.requestId,attemptReference:String(record.attemptReference||''),safeToRetry:false,safeToRenew:false}:{status:'AMBIGUOUS',reference:'',requestId:'',attemptReference:'',safeToRetry:false,safeToRenew:false};
+ resetWompiButton();
+ return true;
+}
 function prepareWompiRecoveryGate(){
  const rows=readWompiCheckoutRequestRecords().filter(row=>['published','manual','unknown','inflight','terminal','settled'].includes(String(row.status||'')));
  if(wompiReturnRecordHint&&!rows.some(row=>row.requestId===wompiReturnRecordHint.requestId))rows.push(wompiReturnRecordHint);
@@ -6010,7 +6017,7 @@ window.addEventListener('pageshow',event=>{
   // Never trust a browser-cached checkout form or local reservation before the
   // server has revalidated phone, order, attempt, transaction and original TTL.
   $('checkoutModal')?.classList.remove('open');document.body.style.overflow='';
-  prepareWompiRecoveryGate();
+  deferWompiRecoveryUntilCheckout();
  }else if(!hasWompiRecoveryRecord())restoreCheckoutFromReservation();
  window.__sirevyaWompiInProgress=false;resetWompiButton();
 });
@@ -6826,7 +6833,7 @@ async function load(){
   const initialCats=[...new Set(productos.map(p=>String(p.category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
   applyCatalogCategories(initialCats,true);
   $('error').style.display='none';
-  render();captureWompiRedirectTransactionId();if(wompiReturnRecordHint&&hasWompiRecoveryRecord()&&latestRecoverableWompiRequest())prepareWompiRecoveryGate();else if(!hasWompiRecoveryRecord())restoreCheckoutFromReservation();
+  render();captureWompiRedirectTransactionId();if(wompiReturnRecordHint&&hasWompiRecoveryRecord()&&latestRecoverableWompiRequest())deferWompiRecoveryUntilCheckout();else if(!hasWompiRecoveryRecord())restoreCheckoutFromReservation();
   // Links shared from the admin may open a particular product without requiring a second page.
   requestAnimationFrame(()=>openDirectProductFromLocation());
 
