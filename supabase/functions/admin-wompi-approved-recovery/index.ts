@@ -130,8 +130,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const shippingAddress = data?.shipping_address && typeof data.shipping_address === "object" ? data.shipping_address : {};
     const customerPhoneRaw = String(customerData.phone_number ?? "").trim();
     const shippingPhoneRaw = String(shippingAddress.phone_number ?? "").trim();
-    const customerNameFromWompi = String(customerData.full_name ?? "").replace(/\\s+/g, " ").trim();
-    const shippingName = String(shippingAddress.name ?? "").replace(/\\s+/g, " ").trim();
+    const customerNameFromWompi = String(customerData.full_name ?? "").replace(/\s+/g, " ").trim();
+    const shippingName = String(shippingAddress.name ?? "").replace(/\s+/g, " ").trim();
     const customerName = customerNameFromWompi || shippingName;
     const customerCity = String(shippingAddress.city ?? "").trim();
     const customerAddress = String(shippingAddress.address_line_1 ?? "").trim();
@@ -145,7 +145,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     if (!customerName || customerName.length > 180 || phoneCandidates.length === 0 ||
         !customerCity || customerCity.length > 100 || !customerAddress || customerAddress.length > 240 ||
         customerNeighborhood.length > 160 || !["CO", "COLOMBIA"].includes(customerCountry) ||
-        (customerEmail && (customerEmail.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(customerEmail)))) {
+        (customerEmail && (customerEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)))) {
       return json({ success: false, code: "WOMPI_RECOVERY_CUSTOMER_SHIPPING_DATA_UNAVAILABLE" }, 409);
     }
 
