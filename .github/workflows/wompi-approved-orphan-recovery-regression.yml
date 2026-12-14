@@ -8,6 +8,7 @@ on:
       - 'supabase/functions/admin-wompi-legacy-recovery/index.ts'
       - 'supabase/migrations/20261214013000_wompi_attest_orphan_no_transaction_batch_v2.sql'
       - 'tests/admin_wompi_manual_recovery_regression.mjs'
+      - 'tests/wompi_orphan_manual_attestation_contract_regression.mjs'
       - 'tests/fixtures/wompi_orphan_manual_attestation_scratch_assertions.sql'
       - 'tests/run_wompi_approved_orphan_recovery_scratch.sh'
       - 'supabase/migrations/20261213233000_wompi_second_orphan_approved_recovery.sql'
@@ -70,6 +71,8 @@ jobs:
         run: node tests/admin_wompi_approved_orphan_recovery_regression.mjs
       - name: Run mocked Wompi manual recovery Edge regression
         run: node tests/admin_wompi_manual_recovery_regression.mjs
+      - name: Run exact manual orphan attestation contract regression
+        run: node tests/wompi_orphan_manual_attestation_contract_regression.mjs
       - name: Run Wompi RPC permission and idempotency regression
         run: node tests/wompi_rpc_permission_idempotency_regression.mjs
       - name: Apply migration and run PostgreSQL 17 scratch assertions
