@@ -151,10 +151,15 @@ Deno.serve(async (request: Request): Promise<Response> => {
       // This historical checkout is an orphan without an orders row. Route only
       // its exact, pre-audited reference through the narrow RPC whose database
       // guards validate its request, expired lock and reservation independently.
-      const knownOrphanAttemptReference = "SW-2814CA5CEB514C24A2183669A515BC69";
+      const knownOrphanAttemptReferences = new Set([
+        "SW-2814CA5CEB514C24A2183669A515BC69",
+        "SW-0960DB1AA8E248C69CA3679143862038",
+        "SW-135C8EE785944B7DA5EC5F0B09957F0B",
+        "SW-043E6288A49F411BAC088155FFF47A7D",
+      ]);
       const rpcName = isAttempt
-        ? (attemptReference === knownOrphanAttemptReference
-          ? "attest_storefront_wompi_orphan_no_transaction_once"
+        ? (knownOrphanAttemptReferences.has(attemptReference)
+          ? "attest_storefront_wompi_orphan_no_transaction_once_v2"
           : "verify_storefront_wompi_no_transaction")
         : "verify_storefront_wompi_no_attempt";
       const rpcBody = isAttempt
