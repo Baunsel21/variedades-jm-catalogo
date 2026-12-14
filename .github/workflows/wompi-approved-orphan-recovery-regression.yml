@@ -22,6 +22,10 @@ on:
     branches: [main]
     paths:
       - 'supabase/functions/admin-wompi-approved-recovery/index.ts'
+      - 'supabase/functions/admin-wompi-legacy-recovery/index.ts'
+      - 'supabase/migrations/20261214013000_wompi_attest_orphan_no_transaction_batch_v2.sql'
+      - 'tests/admin_wompi_manual_recovery_regression.mjs'
+      - 'tests/fixtures/wompi_orphan_manual_attestation_scratch_assertions.sql'
       - 'supabase/migrations/20261213233000_wompi_second_orphan_approved_recovery.sql'
       - 'tests/admin_wompi_approved_orphan_recovery_regression.mjs'
       - 'tests/wompi_rpc_permission_idempotency_regression.mjs'
