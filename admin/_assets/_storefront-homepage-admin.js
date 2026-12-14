@@ -741,7 +741,7 @@
       const label = create('label', 'field full');
       label.append(create('span', '', state.localMode
         ? 'Productos de muestra (snapshot local de solo lectura)'
-        : 'Productos reales del catálogo Producción (get_public_catalog)'));
+        : 'Productos reales del catálogo Producción (get_public_catalog_readonly)'));
       const select = create('select');
       select.multiple = true;
       select.size = Math.min(8, Math.max(4, state.localProducts.length));
@@ -1092,7 +1092,7 @@
   }
 
   async function callPublicCatalogRpc(name) {
-    if (!['get_public_catalog', 'get_public_category_order'].includes(name)) throw new Error('RPC pública no admitida por el editor.');
+    if (!['get_public_catalog_readonly', 'get_public_category_order'].includes(name)) throw new Error('RPC pública no admitida por el editor.');
     if (!state.serverAuthorized || !state.loaded || !activeRemoteContext()) throw new Error('El catálogo público solo se consulta después de autorizar admin_get_homepage_config_v2.');
     assertProductionTarget();
     const response = await state.client.rpc(name);
@@ -1118,7 +1118,7 @@
     state.categoryCatalogSource = '';
     state.catalogLoadWarning = '';
     const [productsResult, categoriesResult, adminCategoriesResult] = await Promise.allSettled([
-      callPublicCatalogRpc('get_public_catalog'),
+      callPublicCatalogRpc('get_public_catalog_readonly'),
       callPublicCatalogRpc('get_public_category_order'),
       callAdminCategoryOptionsRpc()
     ]);
@@ -1128,7 +1128,7 @@
       state.localProducts = normalizePreviewProducts(productsResult.value);
       state.productCatalogSource = 'production-public-catalog';
     } else {
-      state.catalogLoadWarning = 'No se pudo cargar get_public_catalog';
+      state.catalogLoadWarning = 'No se pudo cargar get_public_catalog_readonly';
     }
     let publicCategories = [];
     if (categoriesResult.status === 'fulfilled') {
@@ -1137,7 +1137,7 @@
     }
     if (!publicCategories.length) {
       publicCategories = categoriesFromProducts(state.localProducts);
-      if (publicCategories.length) state.categoryCatalogSource = 'get_public_catalog';
+      if (publicCategories.length) state.categoryCatalogSource = 'get_public_catalog_readonly';
       else if (categoriesResult.status === 'rejected') state.catalogLoadWarning = [state.catalogLoadWarning, 'get_public_category_order no disponible'].filter(Boolean).join('; ');
     }
     if (adminCategoriesResult.status === 'fulfilled') {
