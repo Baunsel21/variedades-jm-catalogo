@@ -347,7 +347,8 @@ export async function verifyTerminalOrderHistory(supabaseUrl: string, serviceRol
     if (!new Set(["terminal_grace", "released"]).has(lockStatus) && !approvedCompletedLock ||
         String(lock?.transaction_id ?? "").trim() !== transactionId || lock?.reconciliation_required !== false ||
         String(lock?.customer_phone_hash ?? "") !== expectedPhoneHash || String(lock?.cart_hash ?? "").toLowerCase() !== expectedCartHash ||
-        !Number.isFinite(lockTerminalAt) || lockTerminalAt + WOMPI_TERMINAL_GRACE_MS > Date.now()) return false;
+        !Number.isFinite(lockTerminalAt) ||
+        (!approvedCompletedLock && lockTerminalAt + WOMPI_TERMINAL_GRACE_MS > Date.now())) return false;
 
     const attemptsUrl = new URL(`${supabaseUrl}/rest/v1/storefront_wompi_payment_attempts`);
     attemptsUrl.searchParams.set("order_reference", `eq.${reference}`);
@@ -374,7 +375,8 @@ export async function verifyTerminalOrderHistory(supabaseUrl: string, serviceRol
           Number(attempt?.amount_in_cents) !== total * 100 || !attemptRef ||
           (attemptEvidence.evidence === "provider_terminal_transaction" ? !attemptTransaction : Boolean(attemptTransaction)) ||
           (attemptEvidence.evidence === "provider_terminal_transaction" &&
-            (!Number.isFinite(attemptEvidence.verificationAt) || attemptEvidence.verificationAt + WOMPI_TERMINAL_GRACE_MS > Date.now())) ||
+            (!Number.isFinite(attemptEvidence.verificationAt) ||
+              (status !== "APPROVED" && attemptEvidence.verificationAt + WOMPI_TERMINAL_GRACE_MS > Date.now()))) ||
           (attemptEvidence.evidence !== "provider_terminal_transaction" && Boolean(attemptTransaction)) ||
           seenAttemptRefs.has(attemptRef) || (attemptTransaction && seenTransactions.has(attemptTransaction))) return false;
       expectedAttemptNumber += 1;

@@ -2,9 +2,60 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
+import { classifyTerminalAttemptEvidence } from '../supabase/functions/wompi-create-checkout-sandbox/attempt-history.mjs';
 
 const html = readFileSync(new URL('../sandbox/index.html', import.meta.url), 'utf8');
 
+// A Wompi APPROVED transaction is already terminal once the provider confirms it.
+// Same-cart protection remains intact: the caller must still query Wompi by transaction
+// ID and validate the approved order, completed lock, and converted inventory. The
+// 15-minute late-approval grace remains for ERROR/DECLINED/VOIDED and manual attestations.
+{
+  const now = Date.now();
+  const recent = new Date(now - 1_000).toISOString();
+  const approved = classifyTerminalAttemptEvidence({
+    status: 'APPROVED',
+    transaction_id: 'sandbox-approved-transaction',
+    updated_at: recent,
+  }, now);
+  assert.equal(approved.eligible, true,
+    'a provider-verified APPROVED transaction must not be blocked by an artificial 15-minute grace');
+  assert.equal(approved.evidence, 'provider_terminal_transaction');
+
+  const recentDecline = classifyTerminalAttemptEvidence({
+    status: 'DECLINED',
+    transaction_id: 'sandbox-declined-transaction',
+    updated_at: recent,
+  }, now);
+  assert.equal(recentDecline.eligible, false,
+    'a declined transaction must retain the 15-minute late-approval protection');
+
+  const oldDecline = classifyTerminalAttemptEvidence({
+    status: 'ERROR',
+    transaction_id: 'sandbox-error-transaction',
+    updated_at: new Date(now - 16 * 60 * 1_000).toISOString(),
+  }, now);
+  assert.equal(oldDecline.eligible, true,
+    'an error transaction becomes eligible only after the full safety grace');
+
+  const recentManualAttestation = classifyTerminalAttemptEvidence({
+    status: 'INITIATED',
+    transaction_id: null,
+    manual_disposition: 'NO_TRANSACTION_VERIFIED',
+    manual_verified_at: recent,
+  }, now);
+  assert.equal(recentManualAttestation.eligible, false,
+    'manual no-transaction attestations must keep the 15-minute grace');
+}
+
+
+const sandboxCheckoutSource = readFileSync(new URL('../supabase/functions/wompi-create-checkout-sandbox/index.ts', import.meta.url), 'utf8');
+assert.ok(sandboxCheckoutSource.includes('verifyWompiSandboxAttempt(wompiPrivateKey, attemptRef, attemptTransaction'),
+  'approved repeat purchases must still verify every prior transaction against Wompi by exact transaction ID');
+assert.ok(sandboxCheckoutSource.includes('status !== "APPROVED" && attemptEvidence.verificationAt + WOMPI_TERMINAL_GRACE_MS > Date.now()'),
+  'the 15-minute attempt grace must remain for failures but not delay a verified APPROVED transaction');
+assert.ok(sandboxCheckoutSource.includes('!approvedCompletedLock && lockTerminalAt + WOMPI_TERMINAL_GRACE_MS > Date.now()'),
+  'completed approved locks must not retain the terminal grace after the inventory conversion has been verified');
 assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions{display:grid!important;grid-template-columns:1fr!important}'),
   'the phone-only recovery modal must reveal its action row inside checkoutGrid');
 assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions #checkoutConfirmBtn{display:block!important;width:100%!important}'),

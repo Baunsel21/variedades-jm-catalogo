@@ -31,7 +31,11 @@ export function classifyTerminalAttemptEvidence(attempt, now = Date.now(), grace
   if (VERIFIED_TERMINAL_STATUSES.has(status) && transactionId) {
     const verificationAt = Number.isFinite(terminalAt) ? terminalAt : updatedAt;
     return {
-      eligible: Number.isFinite(verificationAt) && verificationAt + graceMs <= now,
+      // A provider-verified APPROVED transaction is already terminal. Do not impose
+      // the late-approval grace on it: the caller re-queries Wompi by transaction ID
+      // and separately verifies the completed lock and converted inventory.
+      eligible: Number.isFinite(verificationAt) &&
+        (status === "APPROVED" || verificationAt + graceMs <= now),
       verificationAt,
       evidence: "provider_terminal_transaction",
     };
