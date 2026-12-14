@@ -140,7 +140,7 @@ assert.match(production, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
 assert.match(sandbox, /const WOMPI_RESERVATION_TTL=10\*60\*1000/);
 assert.match(production, /function saveWompiCart\(\)/);
 assert.match(sandbox, /function saveWompiCart\(\)/);
-assert.ok(production.includes('if(wompiReturnRecordHint&&hasWompiRecoveryRecord()&&latestRecoverableWompiRequest())prepareWompiRecoveryGate()'));
+assert.ok(production.includes('if(wompiReturnRecordHint&&hasWompiRecoveryRecord()&&latestRecoverableWompiRequest())deferWompiRecoveryUntilCheckout()'), 'a verified Wompi return must defer the phone gate until the customer starts another checkout');
 assert.match(production, /action:'reconcile_return_state',environment:'prod'/);
 assert.match(sandbox, /const returnStateAction=options\.readOnly===true\?'query_return_state':'reconcile_return_state'/,
   'Sandbox selects query_return_state for read-only queries and preserves reconcile_return_state for normal returns');
