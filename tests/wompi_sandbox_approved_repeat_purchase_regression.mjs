@@ -49,9 +49,13 @@ const html = readFileSync(new URL('../sandbox/index.html', import.meta.url), 'ut
 }
 
 
-assert.ok(readFileSync(new URL('../supabase/functions/wompi-create-checkout-sandbox/index.ts', import.meta.url), 'utf8')
-  .includes('verifyWompiSandboxAttempt(wompiPrivateKey, attemptRef, attemptTransaction, Number(attempt?.amount_in_cents), status === "INITIATED" ? "ERROR" : status)'),
-  'approved repeat purchases must still query Wompi by exact transaction ID before the duplicate-payment guard allows a separate purchase');
+const sandboxCheckoutSource = readFileSync(new URL('../supabase/functions/wompi-create-checkout-sandbox/index.ts', import.meta.url), 'utf8');
+assert.ok(sandboxCheckoutSource.includes('verifyWompiSandboxAttempt(wompiPrivateKey, attemptRef, attemptTransaction'),
+  'approved repeat purchases must still verify every prior transaction against Wompi by exact transaction ID');
+assert.ok(sandboxCheckoutSource.includes('status !== "APPROVED" && attemptEvidence.verificationAt + WOMPI_TERMINAL_GRACE_MS > Date.now()'),
+  'the 15-minute attempt grace must remain for failures but not delay a verified APPROVED transaction');
+assert.ok(sandboxCheckoutSource.includes('!approvedCompletedLock && lockTerminalAt + WOMPI_TERMINAL_GRACE_MS > Date.now()'),
+  'completed approved locks must not retain the terminal grace after the inventory conversion has been verified');
 assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions{display:grid!important;grid-template-columns:1fr!important}'),
   'the phone-only recovery modal must reveal its action row inside checkoutGrid');
 assert.ok(html.includes('#checkoutModal.wompiRecoveryPhoneOnly .checkoutGrid>.checkoutActions #checkoutConfirmBtn{display:block!important;width:100%!important}'),
