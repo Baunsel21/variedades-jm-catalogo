@@ -14,7 +14,7 @@ const start = editor.indexOf('async function loadRemoteConfig(');
 const end = editor.indexOf('async function saveRemoteConfig(', start);
 assert.ok(start >= 0 && end > start);
 const load = editor.slice(start, end);
-const adminRead = load.indexOf("state.client.rpc('admin_get_homepage_config')");
+const adminRead = load.indexOf("state.client.rpc('admin_get_homepage_config_v2')");
 const authorized = load.indexOf('state.serverAuthorized = true');
 const catalogLoad = load.indexOf('await loadRemoteCatalogOptions(generation, expectedUser)');
 assert.ok(adminRead >= 0 && adminRead < authorized && authorized < catalogLoad,
