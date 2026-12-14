@@ -559,6 +559,20 @@ async function readProductionWompiReturnState(
   const reservationStartedMs = Date.parse(String(reservation?.startedAt ?? ""));
   const reservationExpiryMs = Date.parse(String(reservation?.expiresAt ?? ""));
   const lockExpiryMs = Date.parse(String(lock?.expiresAt ?? ""));
+  const lockStatus = String(lock?.status ?? "").trim().toUpperCase();
+  // A completed lock is stored with PostgreSQL expires_at = infinity. Treat
+  // that value as valid only for a fully approved order/attempt with the same
+  // provider transaction linked on the lock and no reconciliation flags.
+  const completedApprovedLockEvidenceValid =
+    lockStatus === "COMPLETED" &&
+    attemptStatus === "APPROVED" &&
+    orderStatus === "APPROVED" &&
+    !!transactionId &&
+    lockTransactionId === transactionId &&
+    lock?.reconciliationRequired === false &&
+    order?.wompiReconciliationRequired === false &&
+    order?.couponReconciliationRequired === false;
+  const lockExpiryValid = Number.isFinite(lockExpiryMs) || completedApprovedLockEvidenceValid;
   const attemptTerminalAtMs = Date.parse(String(attempt?.terminalAt ?? ""));
   const lockTerminalAtMs = Date.parse(String(lock?.terminalAt ?? ""));
   const terminalAtMs = Number.isFinite(attemptTerminalAtMs) && Number.isFinite(lockTerminalAtMs)
@@ -582,7 +596,7 @@ async function readProductionWompiReturnState(
       !["PENDING", "APPROVED", "DECLINED", "ERROR", "VOIDED", "APPROVED_LATE"].includes(orderStatus) ||
       !["ACTIVE", "CONVERTED", "EXPIRED", "OTHER"].includes(reservationState) || reservation?.matchesOrder !== true ||
       !Number.isFinite(requestExpiryMs) || !Number.isFinite(reservationStartedMs) || !Number.isFinite(reservationExpiryMs) ||
-      !Number.isFinite(lockExpiryMs) || !orderCart || orderCart !== reservationCart) {
+      !lockExpiryValid || !orderCart || orderCart !== reservationCart) {
     return ambiguousReturnState("WOMPI_RETURN_STATE_UNVERIFIED");
   }
   const suppliedTransactionId = candidateTransactionId.trim();
