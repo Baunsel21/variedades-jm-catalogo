@@ -32,6 +32,10 @@ let attemptStatus = 'PENDING';
 let orderStatus = 'PENDING';
 let linkedTransactionId = transactionId;
 let reconciliationRequired = false;
+let lockStatus = 'ACTIVE';
+let lockExpiryValue = null;
+let lockTransactionOverride = null;
+let lockReconciliationRequired = false;
 let reservationState = 'ACTIVE';
 let reservationStartedAt = Date.now() - 1000;
 let reservationExpiresAt = reservationStartedAt + 600000;
@@ -63,7 +67,13 @@ function persistedState() {
     attempt: { attemptReference, orderReference: reference, checkoutRequestId: requestId,
       status: attemptStatus, transactionId: id, amountInCents: 200000, currency: 'COP', environment: 'prod',
       terminalAt: attemptTerminalAt ? iso(attemptTerminalAt) : '' },
-    lock: { status: 'ACTIVE', expiresAt: iso(lockExpiresAt), terminalAt: lockTerminalAt ? iso(lockTerminalAt) : '', transactionId: id, reconciliationRequired },
+    lock: {
+      status: lockStatus,
+      expiresAt: lockExpiryValue ?? iso(lockExpiresAt),
+      terminalAt: lockTerminalAt ? iso(lockTerminalAt) : '',
+      transactionId: lockTransactionOverride ?? id,
+      reconciliationRequired: lockReconciliationRequired || reconciliationRequired,
+    },
     reservation: { state: reservationState, startedAt: iso(reservationStartedAt), expiresAt: iso(reservationExpiresAt), matchesOrder: true,
       items: [{ id: productId, qty: 1, color: '', size: '' }] },
   };
@@ -167,6 +177,29 @@ result = await call('query_return_state'); assert.equal(result.body.state, 'PEND
 setStatuses('APPROVED');
 result = await call('query_return_state'); assert.equal(result.body.state, 'APPROVED');
 assert.equal(result.body.safeToRetry, false);
+
+// Production stores COMPLETED lock expiry as PostgreSQL infinity. Accept it
+// only when the approved order, approved attempt and lock share one exact
+// transaction id and all reconciliation flags remain clear.
+lockStatus = 'COMPLETED';
+lockExpiryValue = 'infinity';
+result = await call('query_return_state', { transaction_id: transactionId });
+assert.equal(result.body.state, 'APPROVED',
+  'a completed, fully verified approval must not be rejected because PostgreSQL represents its lock expiry as infinity');
+assert.equal(result.body.lockStatus, 'COMPLETED');
+assert.equal(result.body.verifiedTransactionId, transactionId);
+lockTransactionOverride = 'TX-DIFFERENT';
+result = await call('query_return_state', { transaction_id: transactionId });
+assert.equal(result.body.state, 'AMBIGUOUS',
+  'a completed lock with a transaction ID different from the approved order must fail closed');
+lockTransactionOverride = null;
+lockReconciliationRequired = true;
+result = await call('query_return_state', { transaction_id: transactionId });
+assert.equal(result.body.state, 'AMBIGUOUS',
+  'a completed lock requiring reconciliation must fail closed even when its expiry is infinity');
+lockReconciliationRequired = false;
+lockStatus = 'ACTIVE';
+lockExpiryValue = null;
 setStatuses('APPROVED', { late: true });
 safeToRetryPersisted = true;
 result = await call('query_return_state'); assert.equal(result.body.state, 'APPROVED_LATE');
