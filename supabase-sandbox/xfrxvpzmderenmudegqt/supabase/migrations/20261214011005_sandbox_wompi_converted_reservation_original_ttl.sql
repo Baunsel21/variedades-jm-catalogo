@@ -338,6 +338,7 @@ BEGIN
 END;
 $function$
 
+;
 ALTER FUNCTION public.read_storefront_wompi_return_state_base(uuid,text,text,text) OWNER TO postgres;
 REVOKE ALL ON FUNCTION public.read_storefront_wompi_return_state_base(uuid,text,text,text) FROM PUBLIC,anon,authenticated,service_role;
 COMMIT;
