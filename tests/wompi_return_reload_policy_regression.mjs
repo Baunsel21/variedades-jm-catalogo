@@ -176,6 +176,11 @@ const returnStateMigration = readFileSync(new URL('../supabase-sandbox/xfrxvpzmd
 assert.match(returnStateMigration, /LANGUAGE plpgsql\s+STABLE\s+SECURITY DEFINER/, 'El RPC de lectura conserva STABLE y SECURITY DEFINER');
 const returnRpcBody = returnStateMigration.match(/CREATE FUNCTION public\.read_storefront_wompi_return_state[\s\S]*?AS \$function\$([\s\S]*?)\$function\$/)?.[1] ?? '';
 assert.ok(returnRpcBody, 'Debe existir el cuerpo del RPC read-only');
+const convertedTtlMigration = readFileSync(new URL('../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261214011005_sandbox_wompi_converted_reservation_original_ttl.sql', import.meta.url), 'utf8');
+assert.ok(convertedTtlMigration.includes("WHEN upper(coalesce(ir.status,''))='CONVERTED'"), 'Las reservas convertidas deben validar el TTL original de la solicitud');
+assert.ok(convertedTtlMigration.includes("v_request.expires_at-(ir.created_at+interval '10 minutes')"), 'La conversión debe contrastarse con el vencimiento original, no con una expiración posterior de la fila');
+assert.ok(convertedTtlMigration.includes("THEN v_request.expires_at ELSE ir.expires_at END"), 'La respuesta read-only debe exponer la expiración original en reservas convertidas');
+assert.ok(convertedTtlMigration.includes("ELSE ir.expires_at>ir.created_at+interval '10 minutes'+interval '1 second'"), 'Las reservas activas/no convertidas conservan el control estricto de 600 segundos');
 assert.doesNotMatch(returnRpcBody, /\b(?:INSERT|UPDATE|DELETE|TRUNCATE)\b/i, 'El RPC de reconsulta no debe escribir en tablas');
 
 const pendingPhoneGuardMigration = readFileSync(new URL('../supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261128185840_sandbox_filter_pending_wompi_orders_by_phone_20261128.sql', import.meta.url), 'utf8');
