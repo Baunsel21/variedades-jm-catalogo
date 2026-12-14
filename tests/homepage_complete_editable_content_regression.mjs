@@ -33,7 +33,7 @@ assert.match(editor, /if \(!window\.confirm\(.*Quitar .* de la portada/,
   'Removing a banner or collection must require confirmation before changing the draft.');
 assert.match(editor, /Cada mosaico abre su propia vista de catálogo con URL independiente/,
   'The editor must explain that homepage collections open independent URL-backed catalog views.');
-assert.match(adminHomepage, /_storefront-homepage-admin\.js\?v=20261211-homepage-admin-v4/,
+assert.match(adminHomepage, /_storefront-homepage-admin\.js\?v=20261214-readonly-catalog1/,
   'Production must request the updated homepage editor controls, not a cached old script.');
 assert.doesNotMatch(editor, /SECTION_KEYS = \[[^\]]*'favorites'/, 'No Favorites block may be exposed in the homepage editor.');
 
@@ -56,3 +56,6 @@ assert.doesNotMatch(migration, /UPDATE\s+public\.(?:products|orders)\b/i, 'The m
 assert.doesNotMatch(migration, /online_payments_enabled|wompi|pse|telegram/i, 'The migration must not touch payments or notifications.');
 
 console.log('homepage_complete_editable_content_regression: PASS (editable copy, empty blocks, hero media, previous prices, no Favorites)');
+
+assert.match(editor, /callPublicCatalogRpc\('get_public_catalog_readonly'\)/, 'Production homepage editor must use read-only catalog RPC.');
+assert.doesNotMatch(editor, /callPublicCatalogRpc\('get_public_catalog'\)/, 'Production homepage editor must not call cleanup-on-read legacy RPC.');
