@@ -48,7 +48,7 @@ globalThis.fetch = async (input, init = {}) => {
   if (url.pathname === '/auth/v1/user') return jsonResponse({ id: userId });
   if (url.pathname === '/rest/v1/rpc/is_store_admin') return jsonResponse(adminAllowed);
   const rpcName = url.pathname.split('/').at(-1);
-  if (rpcName === 'verify_storefront_wompi_no_transaction' || rpcName === 'verify_storefront_wompi_no_attempt' || rpcName === 'attest_storefront_wompi_orphan_no_transaction_once') {
+  if (rpcName === 'verify_storefront_wompi_no_transaction' || rpcName === 'verify_storefront_wompi_no_attempt' || rpcName === 'attest_storefront_wompi_orphan_no_transaction_once' || rpcName === 'attest_storefront_wompi_orphan_no_transaction_once_v2') {
     rpcCalls.push({ rpcName, body });
     return jsonResponse(rpcResponse ?? { success: true, state: 'no_transaction_verified', retry_after: '2026-11-15T22:00:00.000Z',
       order_preserved: true, reservation_released: false, attempt_issued: false, payment_started: false });
