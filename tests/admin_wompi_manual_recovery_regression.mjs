@@ -152,3 +152,13 @@ assert.ok(manualUiStart >= 0 && manualUiEnd > manualUiStart);
 assert.doesNotMatch(adminHtml.slice(manualUiStart, manualUiEnd), /localStorage|sessionStorage/,
   'manual recovery must not persist the target reference or attestation in browser storage');
 console.log('PASS admin Wompi manual recovery: admin JWT and origin enforced; typed confirmation and server-derived admin id required; both audit RPCs exercised; wait/conflict fail closed; no Wompi lookup, payment, secrets, or customer data.');
+
+const manualRecoveryPanel = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+assert.match(manualRecoveryPanel, /id="wompiLegacyAttemptRefs"/);
+for (const ref of [
+  'SW-2814CA5CEB514C24A2183669A515BC69',
+  'SW-0960DB1AA8E248C69CA3679143862038',
+  'SW-135C8EE785944B7DA5EC5F0B09957F0B',
+  'SW-043E6288A49F411BAC088155FFF47A7D'
+]) assert.ok(manualRecoveryPanel.includes(ref), 'all four historical orphan attempts must be selectable for manual review');
+assert.match(manualRecoveryPanel, /solo confirma cuando Wompi Producción no muestre una transacción asociada/i);
