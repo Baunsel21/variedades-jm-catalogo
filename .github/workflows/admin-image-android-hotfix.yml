@@ -7,6 +7,11 @@ on:
     paths:
       - 'admin.html'
       - 'tests/admin_mobile_image_upload_behavior_regression.mjs'
+      - 'tests/admin_product_save_lock_regression.mjs'
+      - 'tests/admin_account_async_session_regression.mjs'
+      - 'tests/admin_account_uncovered_races_regression.mjs'
+      - 'tests/admin_product_price_validation_regression.mjs'
+      - 'tests/admin_product_editor_save_confirmation_regression.mjs'
       - '.github/workflows/admin-image-android-hotfix.yml'
   pull_request:
     branches:
@@ -14,6 +19,11 @@ on:
     paths:
       - 'admin.html'
       - 'tests/admin_mobile_image_upload_behavior_regression.mjs'
+      - 'tests/admin_product_save_lock_regression.mjs'
+      - 'tests/admin_account_async_session_regression.mjs'
+      - 'tests/admin_account_uncovered_races_regression.mjs'
+      - 'tests/admin_product_price_validation_regression.mjs'
+      - 'tests/admin_product_editor_save_confirmation_regression.mjs'
       - '.github/workflows/admin-image-android-hotfix.yml'
 
 permissions:
@@ -38,6 +48,13 @@ jobs:
           node-version: '22'
       - name: Run Android image snapshot, fallback and WebP regression
         run: node tests/admin_mobile_image_upload_behavior_regression.mjs
+      - name: Run product editor save-lock, session and cost regressions
+        run: |
+          node tests/admin_product_save_lock_regression.mjs
+          node tests/admin_account_async_session_regression.mjs
+          node tests/admin_account_uncovered_races_regression.mjs
+          node tests/admin_product_price_validation_regression.mjs
+          node tests/admin_product_editor_save_confirmation_regression.mjs
       - name: Run remove-only image editing regression
         run: node tests/admin_product_image_removal_regression.mjs
       - name: Verify patch whitespace
