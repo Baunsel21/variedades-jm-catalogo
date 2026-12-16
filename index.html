@@ -5916,7 +5916,7 @@ function prepareWompiRecoveryGate(){
  setWompiRecoveryGateStatus(wompiReturnSignalSeen?'Regresaste de Wompi. Escribe nuevamente el teléfono de la compra para verificar el estado real. No se guardará en el navegador.':'Se encontró un checkout anterior. Verifica el estado antes de abrir el formulario; no se creará otra reserva ni otro pago automáticamente.');
  return true;
 }
-function finalizeVerifiedApprovedWompiPurchase(record,data){
+function finalizeVerifiedApprovedWompiPurchase(record,data,options={}){
  const transactionId=String(data?.verifiedTransactionId||'').trim();
  const fullyReconciled=String(data?.state||'')==='APPROVED'&&
   String(data?.providerStatus||'').toUpperCase()==='APPROVED'&&
@@ -5930,34 +5930,38 @@ function finalizeVerifiedApprovedWompiPurchase(record,data){
   Array.isArray(data?.reservationItems)&&data.reservationItems.length>0;
  if(!record?.reference||!fullyReconciled)return false;
 
- // Quitar exactamente las unidades pagadas y mantener los demás productos.
- const paidItems=normalizeReservationItems(data.reservationItems);
- if(!paidItems.length)return false;
- const variantKey=value=>String(value||'').trim().toLocaleLowerCase('es').replace(/\s+/g,' ');
- const canonicalColor=value=>['','sin color'].includes(variantKey(value))?'':variantKey(value);
- const canonicalSize=value=>['','unica','única'].includes(variantKey(value))?'':variantKey(value);
- const remaining=Array.isArray(cart)?cart.map(item=>({...item})): [];
- for(const paid of paidItems){
-  let unitsToRemove=paid.qty;
-  for(let i=remaining.length-1;i>=0&&unitsToRemove>0;i--){
-   const item=remaining[i];
-   if(String(item?.id||'').toLowerCase()!==paid.id||
-      canonicalColor(item?.color)!==paid.color||canonicalSize(item?.size)!==paid.size)continue;
-   const available=Math.max(0,Math.floor(Number(item?.qty)||0));
-   const removed=Math.min(available,unitsToRemove);
-   unitsToRemove-=removed;
-   if(available-removed<=0)remaining.splice(i,1);
-   else remaining[i].qty=available-removed;
+ if(options.preserveCurrentCart!==true){
+  // Quitar exactamente las unidades pagadas y mantener los demás productos.
+  const paidItems=normalizeReservationItems(data.reservationItems);
+  if(!paidItems.length)return false;
+  const variantKey=value=>String(value||'').trim().toLocaleLowerCase('es').replace(/\s+/g,' ');
+  const canonicalColor=value=>['','sin color'].includes(variantKey(value))?'':variantKey(value);
+  const canonicalSize=value=>['','unica','única'].includes(variantKey(value))?'':variantKey(value);
+  const remaining=Array.isArray(cart)?cart.map(item=>({...item})): [];
+  for(const paid of paidItems){
+   let unitsToRemove=paid.qty;
+   for(let i=remaining.length-1;i>=0&&unitsToRemove>0;i--){
+    const item=remaining[i];
+    if(String(item?.id||'').toLowerCase()!==paid.id||
+       canonicalColor(item?.color)!==paid.color||canonicalSize(item?.size)!==paid.size)continue;
+    const available=Math.max(0,Math.floor(Number(item?.qty)||0));
+    const removed=Math.min(available,unitsToRemove);
+    unitsToRemove-=removed;
+    if(available-removed<=0)remaining.splice(i,1);
+    else remaining[i].qty=available-removed;
+   }
   }
- }
- try{
-  cart=remaining;
-  localStorage.setItem(WOMPI_CART_KEY,JSON.stringify(cart));
-  updateCartBadge();
-  renderCart();
- }catch(error){
-  console.warn('No se pudo guardar el carrito actualizado tras confirmar el pago.',error);
-  return false;
+  try{
+   cart=remaining;
+   localStorage.setItem(WOMPI_CART_KEY,JSON.stringify(cart));
+   updateCartBadge();
+   renderCart();
+  }catch(error){
+   console.warn('No se pudo guardar el carrito actualizado tras confirmar el pago.',error);
+   return false;
+  }
+ 
+ 
  }
 
  // Limpiar únicamente los punteros que pertenezcan a este pedido.
@@ -5980,21 +5984,27 @@ function finalizeVerifiedApprovedWompiPurchase(record,data){
  const gate=$('wompiRecoveryGate');
  if(gate){gate.hidden=true;gate.style.display='none';}
  resetWompiButton();
- showToast('¡Pago aprobado y pedido confirmado! Ya puedes seguir comprando.',{type:'success',duration:9000});
+ if(options.silent!==true)showToast('¡Pago aprobado y pedido confirmado! Ya puedes seguir comprando.',{type:'success',duration:9000});
  return true;
 }
-async function recoverWompiCheckoutState(){
+async function recoverWompiCheckoutState(options={}){
+ const silent=options?.silent===true;
+ const reportStatus=message=>{
+  if(silent){const status=$('wompiRecoveryStatus');if(status)status.textContent=String(message||'');const gate=$('wompiRecoveryGate');if(gate){gate.hidden=true;gate.style.display='none';}}
+  else reportStatus(message);
+ };
  if(wompiRecoveryPromise)return wompiRecoveryPromise;
  const record=latestRecoverableWompiRequest();
  const phoneInput=$('wompiRecoveryPhone');
- if(!record){wompiRecoveryState={status:'AMBIGUOUS',safeToRetry:false};setWompiRecoveryGateStatus('No existe una referencia local única y verificable. No se iniciará otro pago.');return null;}
+ if(!record){wompiRecoveryState={status:'AMBIGUOUS',safeToRetry:false};reportStatus('No existe una referencia local única y verificable. No se iniciará otro pago.');return null;}
  const attemptReference=String(record.attemptReference||'').trim();
- if(!/^SW-[A-F0-9]{32}$/.test(attemptReference)){wompiRecoveryState={status:'AMBIGUOUS',safeToRetry:false};setWompiRecoveryGateStatus('El intento anterior no está guardado de forma verificable. El pedido se conserva protegido.');return null;}
- const phone=normalizeProductionRecoveryPhone(phoneInput?.value||'');
- if(!/^\d{10}$/.test(phone)){setWompiRecoveryGateStatus('Ingresa el teléfono de contacto que escribiste en Sirevya antes de ir a Wompi. No uses un número diferente del perfil del pagador. No guardaremos ese dato.');phoneInput?.focus();return null;}
+ if(!/^SW-[A-F0-9]{32}$/.test(attemptReference)){wompiRecoveryState={status:'AMBIGUOUS',safeToRetry:false};reportStatus('El intento anterior no está guardado de forma verificable. El pedido se conserva protegido.');return null;}
+ const phone=normalizeProductionRecoveryPhone(options?.phone!==undefined?options.phone:(phoneInput?.value||''));
+ if(!/^\d{10}$/.test(phone)){reportStatus(silent?'Completa el teléfono de contacto del pedido para verificar el pago anterior.':'Ingresa el teléfono de contacto que escribiste en Sirevya antes de ir a Wompi. No uses un número diferente del perfil del pagador. No guardaremos ese dato.');if(!silent)phoneInput?.focus();return null;}
  const task=(async()=>{
   wompiRecoveryState={status:'checking',reference:record.reference,requestId:record.requestId,attemptReference,safeToRetry:false};resetWompiButton();
-  const gate=ensureWompiRecoveryGate();$('wompiRecoveryVerify').disabled=true;setWompiRecoveryGateStatus('Consultando el ledger y verificando la transacción con Wompi…');
+  if(!silent){ensureWompiRecoveryGate();const verify=$('wompiRecoveryVerify');if(verify)verify.disabled=true;}
+  reportStatus('Consultando el ledger y verificando la transacción con Wompi…');
   try{
    const response=await fetch(WOMPI_SIGNATURE_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'reconcile_return_state',environment:'prod',reference:record.reference,checkout_request_id:record.requestId,attempt_reference:attemptReference,transaction_id:String(record.returnTransactionId||'').trim(),phone:phone})});
    const data=await response.json().catch(()=>({}));
@@ -6028,7 +6038,7 @@ async function recoverWompiCheckoutState(){
     renderCart();
    }
    if(status==='APPROVED'&&data.reconciliationApplied===true){
-    if(finalizeVerifiedApprovedWompiPurchase(record,data))return data;
+    if(finalizeVerifiedApprovedWompiPurchase(record,data,{preserveCurrentCart:silent,silent}))return data;
     throw new Error('WOMPI_RETURN_APPROVED_FINALIZATION_UNCONFIRMED');
    }
    const recordStatus=status==='APPROVED'&&data.reconciliationApplied===true?'settled':(['DECLINED','ERROR','VOIDED','TERMINAL'].includes(status)?'terminal':'published');
@@ -6040,28 +6050,27 @@ async function recoverWompiCheckoutState(){
     try{if(localStorage.getItem(WOMPI_RESERVATION_REFERENCE_KEY)===record.reference){localStorage.removeItem(WOMPI_RESERVATION_REFERENCE_KEY);localStorage.removeItem(WOMPI_RESERVATION_ITEMS_KEY);localStorage.removeItem(WOMPI_RESERVATION_TIME_KEY)}
      if(localStorage.getItem(WOMPI_PENDING_REFERENCE_KEY)===record.reference){localStorage.removeItem(WOMPI_PENDING_REFERENCE_KEY);localStorage.removeItem(WOMPI_PENDING_TIME_KEY)}}catch{}
    }
-   $('wompiRecoveryPhoneLabel').hidden=true;$('wompiRecoveryVerify').hidden=true;$('wompiRecoveryVerify').disabled=false;
+   if(!silent){const phoneLabel=$('wompiRecoveryPhoneLabel'),verify=$('wompiRecoveryVerify');if(phoneLabel)phoneLabel.hidden=true;if(verify){verify.hidden=true;verify.disabled=false;}}
    const canContinue=(safeToResume&&reservationActive)||(safeToRetry&&reservationActive)||(safeToRenew&&reservationExpired);
-   $('wompiRecoveryContinue').hidden=!canContinue;
-   $('wompiRecoveryContinue').textContent=safeToRenew&&reservationExpired?'Crear una nueva reserva':'Continuar con la misma reserva';
-   if(status==='APPROVED')setWompiRecoveryGateStatus('Wompi confirmó APPROVED y el servidor confirmó la conciliación. El pedido se conserva; no se iniciará otro cobro en este checkout.');
-   else if(status==='APPROVED_LATE')setWompiRecoveryGateStatus('Wompi confirmó una aprobación tardía. El pedido requiere conciliación y no se iniciará otro cobro.');
-   else if(status==='PENDING')setWompiRecoveryGateStatus('El pago sigue PENDING. No se permite un nuevo intento mientras exista una transacción pendiente.');
-   else if(safeToResume&&reservationActive){const expiryLabel=new Date(expiresAt).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});setWompiRecoveryGateStatus('Wompi no registró una transacción para este intento y la reserva original sigue vigente hasta las '+expiryLabel+'. Puedes continuar con la misma reserva; no se creará otra ni se reiniciarán los 10 minutos.');}
-   else if(status==='AMBIGUOUS')setWompiRecoveryGateStatus('El proveedor y el estado local no coinciden o falta evidencia. No se habilita otro pago; el pedido queda protegido.');
-   else if(safeToRenew&&reservationExpired)setWompiRecoveryGateStatus(`Wompi confirmó ${String(data.providerStatus||status)} y la reserva original está vencida. Puedes iniciar una reserva nueva; nunca se renovará el TTL anterior.`);
-   else if(canContinue)setWompiRecoveryGateStatus(`Wompi confirmó ${String(data.providerStatus||status)}. La reserva original sigue vigente; puedes continuar manualmente con la misma referencia.`);
-   else setWompiRecoveryGateStatus(`El intento terminó (${String(data.providerStatus||status)}), pero no se demostró que la reserva original siga vigente y que el reintento sea seguro. No se habilitará otro pago.`);
+   if(!silent){const continueButton=$('wompiRecoveryContinue');if(continueButton){continueButton.hidden=!canContinue;continueButton.textContent=safeToRenew&&reservationExpired?'Crear una nueva reserva':'Continuar con la misma reserva';}}
+   if(status==='APPROVED')reportStatus('Wompi confirmó APPROVED y el servidor confirmó la conciliación. El pedido se conserva; no se iniciará otro cobro en este checkout.');
+   else if(status==='APPROVED_LATE')reportStatus('Wompi confirmó una aprobación tardía. El pedido requiere conciliación y no se iniciará otro cobro.');
+   else if(status==='PENDING')reportStatus('El pago sigue PENDING. No se permite un nuevo intento mientras exista una transacción pendiente.');
+   else if(safeToResume&&reservationActive){const expiryLabel=new Date(expiresAt).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});reportStatus('Wompi no registró una transacción para este intento y la reserva original sigue vigente hasta las '+expiryLabel+'. Puedes continuar con la misma reserva; no se creará otra ni se reiniciarán los 10 minutos.');}
+   else if(status==='AMBIGUOUS')reportStatus('El proveedor y el estado local no coinciden o falta evidencia. No se habilita otro pago; el pedido queda protegido.');
+   else if(safeToRenew&&reservationExpired)reportStatus(`Wompi confirmó ${String(data.providerStatus||status)} y la reserva original está vencida. Puedes iniciar una reserva nueva; nunca se renovará el TTL anterior.`);
+   else if(canContinue)reportStatus(`Wompi confirmó ${String(data.providerStatus||status)}. La reserva original sigue vigente; puedes continuar manualmente con la misma referencia.`);
+   else reportStatus(`El intento terminó (${String(data.providerStatus||status)}), pero no se demostró que la reserva original siga vigente y que el reintento sea seguro. No se habilitará otro pago.`);
    resetWompiButton();return data;
   }catch(error){
    wompiRecoveryState={status:'AMBIGUOUS',reference:record.reference,requestId:record.requestId,attemptReference,safeToRetry:false};
-   $('wompiRecoveryPhoneLabel').hidden=false;$('wompiRecoveryVerify').hidden=false;$('wompiRecoveryVerify').disabled=false;$('wompiRecoveryContinue').hidden=true;
+   if(!silent){const phoneLabel=$('wompiRecoveryPhoneLabel'),verify=$('wompiRecoveryVerify'),continueButton=$('wompiRecoveryContinue');if(phoneLabel)phoneLabel.hidden=false;if(verify){verify.hidden=false;verify.disabled=false;}if(continueButton)continueButton.hidden=true;}
    const recoveryErrorCode=String(error?.message||'WOMPI_RETURN_STATE_UNVERIFIED');
-   setWompiRecoveryGateStatus(recoveryErrorCode==='WOMPI_RETURN_SESSION_UNVERIFIED'?'Ese teléfono no coincide con el teléfono de contacto registrado en Sirevya. Ingresa el número del formulario de compra, no uno distinto que aparezca en el perfil del pagador de Wompi. No se iniciará otro pago.':'No pudimos demostrar el estado real del pago. No iniciaremos otro intento ni abriremos el formulario. Conserva el pedido para revisión.');
+   reportStatus(recoveryErrorCode==='WOMPI_RETURN_SESSION_UNVERIFIED'?'Ese teléfono no coincide con el teléfono de contacto registrado en Sirevya. Ingresa el número del formulario de compra, no uno distinto que aparezca en el perfil del pagador de Wompi. No se iniciará otro pago.':'No pudimos demostrar el estado real del pago. No iniciaremos otro intento ni abriremos el formulario. Conserva el pedido para revisión.');
    console.warn('No se pudo verificar el estado del checkout Wompi anterior.',recoveryErrorCode);
    resetWompiButton();return null;
   }finally{
-   if(phoneInput)phoneInput.value='';
+   if(phoneInput&&!silent)phoneInput.value='';
    if(wompiRecoveryPromise===task)wompiRecoveryPromise=null;
   }
  })();
@@ -6756,8 +6765,6 @@ window.addEventListener('pagehide',()=>{
 });
 
 async function confirmCheckout(){
- if(wompiRecoveryBlocksPayment()){showToast('El pago anterior sigue sin resolución segura. No se iniciará otro cobro ni pedido.');prepareWompiRecoveryGate();return;}
- if(hasWompiRecoveryRecord()&&selectedPayment()==='Contra entrega'){showToast('Este checkout está vinculado a un intento Wompi. No cambies a contraentrega para evitar un pedido duplicado.');return;}
 	 if(confirmCheckout.inProgress)return;
 	 confirmCheckout.inProgress=true;
 	 try{
@@ -6766,6 +6773,18 @@ async function confirmCheckout(){
  const validationErrors=getCheckoutValidationErrors();
  if(validationErrors.length){displayCheckoutValidation(validationErrors);resetWompiButton();return;}
 	 clearCheckoutValidation();
+ if(hasWompiRecoveryRecord()||wompiRecoveryBlocksPayment()){
+  const reconciled=await recoverWompiCheckoutState({silent:true,phone:$('customerPhone')?.value||''});
+  const state=wompiRecoveryState||{};
+  const safeExpiredTerminal=state.safeToRenew===true&&state.reservationState==='EXPIRED'&&['DECLINED','ERROR','VOIDED','TERMINAL'].includes(String(state.status||''));
+  const safeActiveResume=state.safeToResume===true&&state.reservationState==='ACTIVE';
+  const safeActiveRetry=state.safeToRetry===true&&state.reservationState==='ACTIVE';
+  if(!reconciled||wompiRecoveryBlocksPayment()||(hasWompiRecoveryRecord()&&!safeExpiredTerminal&&!safeActiveResume&&!safeActiveRetry)||
+     (selectedPayment()==='Contra entrega'&&(safeActiveResume||safeActiveRetry))){
+   showToast('No pudimos confirmar que el pago anterior haya terminado. Por seguridad, no se creó otro pedido ni se inició otro cobro.');
+   return;
+  }
+ }
 	 const couponCode=normalizeCheckoutCouponCode($('couponCode')?.value||checkoutCouponCode);
 	 checkoutCouponCode=couponCode;
 	 const paymentAtClick=selectedPayment();
