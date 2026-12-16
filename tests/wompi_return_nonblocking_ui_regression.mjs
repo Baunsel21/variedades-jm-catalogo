@@ -16,7 +16,7 @@ assert.match(pageshow,/deferWompiRecoveryUntilCheckout\(\)/);
 assert.doesNotMatch(pageshow,/prepareWompiRecoveryGate\(\)/);
 const newPurchaseGate=html.match(/function dismissWompiRecoveryForNewPurchase\(\)\{[\s\S]*?\n\}/)?.[0] ?? '';
 assert.ok(newPurchaseGate,'A new purchase must have an explicit stale-recovery dismissal path');
-assert.match(newPurchaseGate,/status==='checking'\)return false/);
+assert.match(newPurchaseGate,/state==='checking'\)return false/);
 assert.match(newPurchaseGate,/wompiRecoveryState=\{status:'idle'/);
 assert.match(newPurchaseGate,/wompiReturnRecordHint=null/);
 assert.match(newPurchaseGate,/gate\.hidden=true/);
