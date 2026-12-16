@@ -8,7 +8,7 @@ const sandboxWebhook = readFileSync(new URL("../supabase/functions/wompi-webhook
 const sandboxCheckout = readFileSync(new URL("../supabase/functions/wompi-create-checkout-sandbox/index.ts", import.meta.url), "utf8");
 
 assert.match(migration, /CREATE TABLE public\.storefront_wompi_webhook_inbox/);
-assert.match(migration, /environment = 'prod'/);
+assert.match(migration, /environment IN \\('prod','test'\\)/);
 assert.match(migration, /processing_state IN \('captured','bound','provider_verified','retryable','review','ignored','processed'\)/);
 assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
 assert.match(migration, /REVOKE ALL ON TABLE public\.storefront_wompi_webhook_inbox FROM PUBLIC, anon, authenticated, service_role/);
@@ -28,8 +28,8 @@ assert.match(webhook, /processing_state: "review"/);
 assert.match(webhook, /WOMPI_PROVIDER_STATUS_UNSUPPORTED/);
 assert.ok(webhook.includes("if (!eventInboxKey)"), "A failed durable write must not ACK the signed event.");
 assert.match(checkout, /persisted\.safeToResume === true/);
-assert.match(sandboxWebhook, /captureSignedWompiEvent/);
-assert.match(sandboxCheckout, /storefront_wompi_webhook_inbox/);
+assert.match(sandboxWebhook, /captureSignedWompiEvent/);\nassert.match(sandboxWebhook, /environment: expectedEnvironment/);
+assert.match(sandboxCheckout, /storefront_wompi_webhook_inbox/);\nassert.match(sandboxCheckout, /environment\\\", \\\"eq.test/);
 assert.match(migration, /safeToResume/);
 assert.doesNotMatch(migration, /ALTER TABLE public\.orders|DELETE FROM public\.storefront_wompi_payment_attempts|TRUNCATE/i);
 console.log("PASS Wompi Production durable inbox: signed IDs are captured before provider lookup and block same-reservation replay until resolved or ignored.");
