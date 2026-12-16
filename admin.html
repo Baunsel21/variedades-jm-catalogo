@@ -5055,6 +5055,8 @@ function notifyPublicCatalogChanged(type='catalog',details={}){
  const originalProductId=editingId||null,isEditing=!!originalProductId;
  let savedProductId=originalProductId;
  const nombre=$("pNombre").value.trim();if(!nombre)return alert("Escribe el nombre del producto.");
+ const salePrice=Number($("pVenta").value);
+ if(!Number.isFinite(salePrice)||salePrice<=0){alert("El precio de venta debe ser mayor que cero.");$("pVenta").focus?.();return false;}
  const files=[...($('pFoto').files||[])];
  const sizeGuideFile=$("pGuiaTallasFoto")?.files?.[0]||null;
  let fotoUrl=isEditing?productos.find(x=>String(x.id)===String(originalProductId))?.image_url||null:null;
@@ -5089,7 +5091,7 @@ function notifyPublicCatalogChanged(type='catalog',details={}){
   return false;
  }
  const variantStock=variantDraft.length?totalVariantStock(variantDraft):(+$('pCantidad').value||0);
- const obj={name:nombre,category:$("pCategoria").value,colors:splitList($("pColores").value),sizes:splitList($("pTallas").value),variants:variantDraft,quantity:variantStock,cost_price:+$("pCompra").value||0,sale_price:+$("pVenta").value||0,location:$("pUbicacion").value.trim(),description:$("pDescripcion").value.trim(),size_guide:$("pGuiaTallas").value.trim(),size_guide_image:sizeGuideImageRemoveRequested?"":existingGuideImage,image_url:fotoUrl};
+ const obj={name:nombre,category:$("pCategoria").value,colors:splitList($("pColores").value),sizes:splitList($("pTallas").value),variants:variantDraft,quantity:variantStock,cost_price:+$("pCompra").value||0,sale_price:salePrice,location:$("pUbicacion").value.trim(),description:$("pDescripcion").value.trim(),size_guide:$("pGuiaTallas").value.trim(),size_guide_image:sizeGuideImageRemoveRequested?"":existingGuideImage,image_url:fotoUrl};
  let user;
  try{const {data,error}=await sb.auth.getUser();if(!isCurrent())return false;if(error)throw error;user=data?.user}
  catch(error){if(!isCurrent())return false;return alert("No se pudo validar la sesión. Vuelve a entrar antes de guardar el producto.")}
