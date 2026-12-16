@@ -16,7 +16,7 @@ BEGIN
     event_key,transaction_id,wompi_reference,attempt_reference,provider_status,
     amount_in_cents,currency,environment,event_timestamp,signature_checksum,processing_state
   ) VALUES (
-    repeat('c',64),'TX-SCRATCH-WOMPI-001',v_attempt_reference,v_attempt_reference,'PENDING',
+    repeat('c',64),'TX-SCRATCH-WOMPI-001',v_attempt_reference,NULL,'PENDING',
     200000,'COP','prod','2026-12-16T00:00:00Z',repeat('d',64),'captured'
   );
 
