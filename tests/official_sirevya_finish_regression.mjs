@@ -22,13 +22,13 @@ const usesEditorialHomepageRenderer = /src="\/storefront-homepage\.js\?v=2026121
 assert.equal(manifest.theme_color, '#7b1730', 'Installed PWA theme color must match the Sirevya ruby brand');
 assert.equal(manifest.background_color, '#fbf7f8', 'Installed PWA background must match the light storefront theme');
 assert.equal(manifest.description, 'Tienda en línea Sirevya.', 'Installed PWA metadata must not retain the legacy business name');
-assert.match(index, /sirevya-desktop-hero-finish\\.css\\?v=20261216-fullbleed1/,
+assert.match(index, /sirevya-desktop-hero-finish\.css\?v=20261216-fullbleed1/,
   'The desktop full-bleed hero override must load after the existing homepage styles.');
-assert.match(desktopHeroCss, /@media\\s*\\(min-width:\\s*761px\\)[\\s\\S]*?#storefrontHomepage #homepageBannerRegion[\\s\\S]*?width:\\s*100vw!important[\\s\\S]*?margin-left:\\s*calc\\(50% - 50vw\\)!important/,
+assert.match(desktopHeroCss, /@media\s*\(min-width:\s*761px\)[\s\S]*?#storefrontHomepage #homepageBannerRegion[\s\S]*?width:\s*100vw\s*!important[\s\S]*?margin-left:\s*calc\(50% - 50vw\)\s*!important/,
   'The desktop hero banner must extend edge-to-edge across the viewport.');
-assert.match(desktopHeroCss, /#storefrontHomepage #homepageSlider[\\s\\S]*?border-radius:\\s*0!important/,
+assert.match(desktopHeroCss, /#storefrontHomepage #homepageSlider[\s\S]*?border-radius:\s*0\s*!important/,
   'The desktop hero image must not remain clipped inside the old rounded 1196px card.');
-assert.match(desktopHeroCss, /@media\\s*\\(min-width:\\s*761px\\)/,
+assert.match(desktopHeroCss, /@media\s*\(min-width:\s*761px\)/,
   'The full-bleed override must remain desktop-only and preserve mobile framing.');
 assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
