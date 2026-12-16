@@ -91,6 +91,7 @@ async function runCheckout({ city, payment, subtotal, discount, quote, expectedD
     onlinePaymentsEnabled: true,
     checkoutCouponCode: '',
     normalizeCheckoutCouponCode: value => String(value || '').trim().toUpperCase(),
+    normalizeCheckoutSnapshotField: (_field, value) => String(value ?? '').trim(),
     getCheckoutQuoteFingerprint: (_items, code = '') => JSON.stringify({ city, code }),
     cloneCheckoutSnapshotValue: value => structuredClone(value),
     wompiCheckoutFormStateFromPayload: payload => ({ name: payload.name, city: payload.city, phone: payload.phone, address: payload.address }),
@@ -167,6 +168,7 @@ async function runCheckout({ city, payment, subtotal, discount, quote, expectedD
     assert.equal(dispatchedPayload.storefront_pricing_version, 'combo-discounts-v1');
     if (payment !== 'Contra entrega') {
       assert.equal(capturedPayload.version, 1, `${name}: Wompi recibe un único snapshot versionado`);
+      assert.equal(capturedPayload.formState.payment, payment, `${name}: la instantánea conserva PSE o Pagos en línea como selección visible`);
       assert.equal(capturedPayload.quote.total, quote.total, `${name}: el snapshot contiene la cotización validada`);
       assert.equal(capturedPayload.inputFingerprint.length > 0, true, `${name}: la confirmación queda ligada a su huella`);
     }
