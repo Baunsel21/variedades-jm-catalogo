@@ -21,6 +21,14 @@ const usesEditorialHomepageRenderer = /src="\/storefront-homepage\.js\?v=2026121
 assert.equal(manifest.theme_color, '#7b1730', 'Installed PWA theme color must match the Sirevya ruby brand');
 assert.equal(manifest.background_color, '#fbf7f8', 'Installed PWA background must match the light storefront theme');
 assert.equal(manifest.description, 'Tienda en línea Sirevya.', 'Installed PWA metadata must not retain the legacy business name');
+assert.match(index, /storefront-homepage\.css\?v=20261216-desktop-fullbleed1/,
+  'The desktop full-bleed hero override must load after the existing homepage styles.');
+assert.match(homepageRendererCss, /@media\s*\(min-width:\s*761px\)[\s\S]*?#storefrontHomepage #homepageBannerRegion[\s\S]*?width:\s*100vw\s*!important[\s\S]*?margin-left:\s*calc\(50% - 50vw\)\s*!important/,
+  'The desktop hero banner must extend edge-to-edge across the viewport.');
+assert.match(homepageRendererCss, /#storefrontHomepage #homepageSlider[\s\S]*?border-radius:\s*0\s*!important/,
+  'The desktop hero image must not remain clipped inside the old rounded 1196px card.');
+assert.match(homepageRendererCss, /@media\s*\(min-width:\s*761px\)/,
+  'The full-bleed override must remain desktop-only and preserve mobile framing.');
 assert.match(index, /name="theme-color" content="#7b1730"/,
   'Mobile browser chrome must use the Sirevya ruby brand color');
 assert.ok(index.includes("font-size='58'") && index.includes("fill='%237b1730'") && index.includes('%3ES%3C'),
@@ -545,7 +553,7 @@ assert.match(adminCss, /--primary: #a64f2b/);
 assert.match(adminCss, /linear-gradient\(120deg,#71351f,#a64f2b 62%,#c87545\)/);
 assert.match(admin, /admin-sirevya-official-finish\.css\?v=20261211-orders-filters-disclosure1/);
 assert.match(index, /sirevya-official-finish\.css\?v=20261211-photo-framing-stable1/);
-assert.match(index, /storefront-homepage\.css\?v=20261211-collections-spacing1/,
+assert.match(index, /storefront-homepage\.css\?v=20261216-desktop-fullbleed1/,
   'The mobile hero spacing refinement must use a fresh stylesheet cache key.');
 assert.match(index, /sirevya-mobile-home-spacing-20261211/);
 assert.match(index, /height:78px!important;[\s\S]*?min-height:78px!important;/,
