@@ -99,7 +99,7 @@ const payload = JSON.parse(JSON.stringify(orderContext.buildOrderPayload()));
 assert.equal(payload.cedula, 'CC-987654', 'buildOrderPayload conserva el valor recortado para el servidor.');
 assert.equal(payload.cedula_type, 'CC', 'buildOrderPayload conserva el tipo requerido para Wompi.');
 assert.equal(payload.environment, 'prod', 'buildOrderPayload conserva el entorno sintético del contexto.');
-assert.equal(payload.payment, 'PSE');
+assert.equal(payload.payment, 'Wompi', 'PSE se procesa mediante Wompi y conserva el método canónico del pedido.');
 assert.equal(payload.coupon_code, '', 'sin configuración confirmada no se adjunta ningún cupón al checkout.');
 
 assert.match(index, /id="customerCedulaType"[^>]*required[^>]*aria-describedby="checkoutErrorCustomerCedulaType"/);
