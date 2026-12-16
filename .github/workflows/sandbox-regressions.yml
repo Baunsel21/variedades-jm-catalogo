@@ -626,3 +626,5 @@ jobs:
           sudo apt-get install -y postgresql postgresql-client
       - name: Run Telegram outbox, tracking and scheduler PostgreSQL regression
         run: bash tests/run_telegram_outbox_local.sh
+
+# Re-run the complete storefront/Wompi regression matrix for PR #294 after the PSE payload assertion fix.
