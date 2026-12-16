@@ -82,7 +82,16 @@ assert.ok(!sendCart.includes('hasWompiRecoveryRecord()||wompiRecoveryBlocksPayme
 // Keep the actual payment guards: the server still rejects an unresolved
 // Wompi transaction, an already-approved order, or a live phone/cart lock.
 assert.ok(storefront.includes('if(wompiRecoveryBlocksPayment())'));
-assert.ok(storefront.includes("if(hasWompiRecoveryRecord()&&selectedPayment()==='Contra entrega')"));
+assert.ok(storefront.includes("recoverWompiCheckoutState({silent:true,phone:$('customerPhone')?.value||'',items:checkoutItems})"),
+  'El checkout reconcilia una compra anterior de forma silenciosa con el teléfono del formulario normal.');
+assert.ok(storefront.includes('finalizeVerifiedApprovedWompiPurchase(record,data,{preserveCurrentCart:silent,silent})'),
+  'La aprobación anterior se concilia sin borrar el carrito de una compra nueva.');
+assert.ok(storefront.includes("if(!reconciled||wompiRecoveryBlocksPayment()"),
+  'Un pago pendiente o ambiguo sigue bloqueando de forma segura sin abrir el formulario adicional.');
+assert.ok(!storefront.includes("if(hasWompiRecoveryRecord()&&selectedPayment()==='Contra entrega')"),
+  'No existe un bloqueo ciego de contraentrega basado solo en el historial local.');
+assert.ok(storefront.includes('reservationMatchesCurrent=!silent||reservationItemsMatch(data.reservationItems,Array.isArray(options?.items)?options.items:[])'),
+  'La misma reserva de diez minutos solo se puede reanudar para el mismo carrito y variantes.');
 assert.ok(checkoutEdge.includes('list_pending_wompi_orders_for_phone'));
 assert.ok(checkoutEdge.includes('WOMPI_TRANSACTION_PENDING'));
 assert.ok(checkoutEdge.includes('WOMPI_ALREADY_APPROVED'));
@@ -90,5 +99,45 @@ assert.ok(checkoutEdge.includes('WOMPI_UNRESOLVED_RESERVATION'));
 assert.ok(lockMigration.includes("l.status='pending'"));
 assert.ok(lockMigration.includes("l.status='terminal_grace'"));
 assert.ok(lockMigration.includes("l.status='active' AND l.expires_at>now()"));
+
+// When a previous payment is silently verified as APPROVED while a new cart is open,
+// reconciliation may clear only the old payment pointer; it must not remove the new cart.
+const finalize = extractFunction(storefront, 'finalizeVerifiedApprovedWompiPurchase');
+const activeNewCart = [{ id: 'new-sku', qty: 2, color: 'Azul', size: 'M' }];
+let savedCart = 0, savedStatus = null, toasts = 0;
+const finalizationContext = vm.createContext({
+  cart: activeNewCart,
+  localStorage: { getItem: () => null, setItem: () => { savedCart += 1; }, removeItem: () => {} },
+  WOMPI_RESERVATION_REFERENCE_KEY: 'reservation-ref',
+  WOMPI_RESERVATION_ITEMS_KEY: 'reservation-items',
+  WOMPI_RESERVATION_TIME_KEY: 'reservation-time',
+  WOMPI_PENDING_REFERENCE_KEY: 'pending-ref',
+  WOMPI_PENDING_TIME_KEY: 'pending-time',
+  forgetReservationRecord: () => {},
+  storeWompiCheckoutRequestRecord: record => { savedStatus = record.status; },
+  wompiReturnRecordHint: { reference: 'JMRES-OLD' },
+  wompiReturnRecoveryPending: true,
+  wompiRecoveryPhoneMemory: '3001234567',
+  wompiRecoveryState: { status: 'APPROVED' },
+  $: () => ({ hidden: false, style: { display: 'flex' } }),
+  resetWompiButton: () => {},
+  showToast: () => { toasts += 1; },
+});
+vm.runInContext(finalize, finalizationContext);
+const approved = {
+  state: 'APPROVED', providerStatus: 'APPROVED', attemptStatus: 'APPROVED',
+  orderStatus: 'APPROVED', lockStatus: 'COMPLETED', reservationState: 'CONVERTED',
+  reconciliationRequired: false, reconciliationApplied: true, reservationMatchesOrder: true,
+  verifiedTransactionId: 'TX-SYNTHETIC-APPROVED',
+  reservationItems: [{ id: 'paid-sku', qty: 1, color: '', size: '' }],
+};
+assert.equal(finalizationContext.finalizeVerifiedApprovedWompiPurchase(
+  { reference: 'JMRES-OLD', requestId: 'old-request', attemptReference: 'SW-OLD' },
+  approved, { preserveCurrentCart: true, silent: true }
+), true);
+assert.equal(finalizationContext.cart, activeNewCart, 'La conciliación no reemplaza el carrito nuevo.');
+assert.equal(savedCart, 0, 'La conciliación no escribe el carrito nuevo en localStorage.');
+assert.equal(savedStatus, 'approved', 'El intento anterior queda marcado conciliado localmente.');
+assert.equal(toasts, 0, 'La verificación silenciosa no presenta avisos molestos tras una compra aprobada.');
 
 console.log('PASS wompi_production_new_purchase_regression: el historial viejo ya no abre el modal ni bloquea una compra nueva; los controles transaccionales del servidor permanecen activos.');
