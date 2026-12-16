@@ -87,12 +87,41 @@ async function handleEvent(url: string, key: string, row: any): Promise<{ action
     const exhausted = attempts >= MAX_ATTEMPTS;
     const state = permanent || exhausted ? "review" : "retryable";
     const delay = state === "retryable" ? retryDelaySeconds(attempts) : 0;
-    await patchInbox(url, key, eventKey, {
+    const patch = {
       processing_state: state,
       last_error_code: code.slice(0, 100),
       reconciliation_claimed_until: null,
       reconciliation_next_attempt_at: new Date(Date.now() + delay * 1000).toISOString(),
-    });
+    };
+
+    // A transient PostgREST failure must not be silently reported as a saved retry/review state.
+    let persisted = false;
+    for (let retry = 0; retry < 2; retry++) {
+      try {
+        persisted = await patchInbox(url, key, eventKey, patch);
+      } catch (error) {
+        console.error("WOMPI_RECONCILER_INBOX_STATE_PATCH_FAILED", {
+          eventKey,
+          code,
+          intendedState: state,
+          retry: retry + 1,
+          message: error instanceof Error ? error.message : String(error),
+        });
+      }
+      if (persisted) break;
+      if (retry === 0) await new Promise(resolve => setTimeout(resolve, 250));
+    }
+
+    if (!persisted) {
+      console.error("WOMPI_RECONCILER_INBOX_STATE_PATCH_UNCONFIRMED", {
+        eventKey,
+        code,
+        intendedState: state,
+        attempts,
+      });
+      return { action: "state_update_failed", code: "WOMPI_INBOX_STATE_UPDATE_FAILED" };
+    }
+
     return { action: state, code };
   };
 
