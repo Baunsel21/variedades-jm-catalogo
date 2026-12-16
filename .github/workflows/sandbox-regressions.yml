@@ -61,6 +61,8 @@ on:
       - 'tests/variant_hex_persistence_roundtrip_postgres_regression.mjs'
       - 'tests/storefront_homepage_runtime_regression.mjs'
       - 'tests/storefront_homepage_discounts_regression.mjs'
+      - 'tests/storefront_zero_price_product_guard_regression.mjs'
+      - 'tests/admin_product_price_validation_regression.mjs'
       - 'storefront-homepage.js'
       - 'storefront-homepage.css'
       - 'admin/_assets/_storefront-homepage-admin.js'
@@ -409,6 +411,8 @@ jobs:
           node tests/storefront_homepage_presentation_admin_regression.mjs
           node tests/storefront_homepage_runtime_regression.mjs
           node tests/storefront_homepage_discounts_regression.mjs
+          node tests/storefront_zero_price_product_guard_regression.mjs
+          node tests/admin_product_price_validation_regression.mjs
           node tests/storefront_homepage_category_mosaic_regression.mjs
           node tests/storefront_homepage_all_categories_regression.mjs
           node tests/sandbox_detail_variants_gallery_regression.mjs
