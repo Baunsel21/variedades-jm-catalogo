@@ -100,6 +100,10 @@ assert.equal(payload.cedula, 'CC-987654', 'buildOrderPayload conserva el valor r
 assert.equal(payload.cedula_type, 'CC', 'buildOrderPayload conserva el tipo requerido para Wompi.');
 assert.equal(payload.environment, 'prod', 'buildOrderPayload conserva el entorno sintético del contexto.');
 assert.equal(payload.payment, 'Wompi', 'PSE se procesa mediante Wompi y conserva el método canónico del pedido.');
+assert.ok(index.includes("const paymentAtClick=selectedPayment();"), 'El checkout captura qué opción online eligió la persona.');
+assert.ok(index.includes("payment:normalizeCheckoutSnapshotField('payment',paymentAtClick)"), 'La instantánea compara la opción elegida (PSE o Pagos en línea), no el proveedor canónico Wompi.');
+assert.ok(index.includes("payment:selectedMethod==='Contra entrega'?'Contra entrega':'Wompi'"), 'Ambas opciones online se registran como pago Wompi para el backend.');
+
 // Keep the canonical provider method independent from the customer's selected Wompi entry point.
 assert.equal(payload.coupon_code, '', 'sin configuración confirmada no se adjunta ningún cupón al checkout.');
 
