@@ -1,5 +1,3 @@
-assert.ok(sandboxCheckout.includes('inboxUrl.searchParams.set("environment", "eq.test")'));
-assert.match(sandboxWebhook, /environment: expectedEnvironment/);
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -8,6 +6,8 @@ const webhook = readFileSync(new URL("../supabase/functions/wompi-webhook/index.
 const checkout = readFileSync(new URL("../supabase/functions/wompi-create-checkout/index.ts", import.meta.url), "utf8");
 const sandboxWebhook = readFileSync(new URL("../supabase/functions/wompi-webhook-sandbox/index.ts", import.meta.url), "utf8");
 const sandboxCheckout = readFileSync(new URL("../supabase/functions/wompi-create-checkout-sandbox/index.ts", import.meta.url), "utf8");
+assert.ok(sandboxCheckout.includes('inboxUrl.searchParams.set("environment", "eq.test")'));
+assert.match(sandboxWebhook, /environment: expectedEnvironment/);
 
 assert.match(migration, /CREATE TABLE public\.storefront_wompi_webhook_inbox/);
 assert.ok(migration.includes("CHECK (environment IN ('prod','test'))"));
