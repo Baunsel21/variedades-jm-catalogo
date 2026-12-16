@@ -6244,6 +6244,32 @@ async function payWithWompi(confirmedSnapshot){
 	   if(data?.code==='WOMPI_REQUEST_SNAPSHOT_MISMATCH'&&requestCancellationResult.state==='cancelled')updateWompiCheckoutRequestStatus(activeWompiCheckoutRequestId,'snapshot_mismatch');
 	   if(requestCancellationResult.state==='manual_recovery_required')updateWompiCheckoutRequestStatus(activeWompiCheckoutRequestId,'manual');
 	  }else updateWompiCheckoutRequestStatus(activeWompiCheckoutRequestId,'published');
+	  if(response.status===409&&data?.code==='WOMPI_APPROVED_ORDER_CONFIRMATION_REQUIRED'&&preparationAttempt===0){
+    const approvedReference=String(data.existingReference||'').trim();
+    if(!/^[-A-Za-z0-9_]{1,120}$/.test(approvedReference)||approvedReference===paymentReference||
+       !['cancelled','terminal'].includes(String(requestCancellationResult?.state||''))){
+     throw new Error('No se pudo verificar con seguridad la compra anterior. No se inició otro cobro ni se creó otra reserva.');
+    }
+    // Una compra aprobada y conciliada no debe obligar al cliente a confirmar dos veces.
+    // El servidor autoriza la referencia nueva únicamente contra la aprobación exacta.
+    confirmedNewPurchaseAfterApproval=true;approvedReferenceToConfirm=approvedReference;
+    forgetReservationRecord(paymentReference);
+    reservationReference=generateReservationReference();paymentReference=reservationReference;
+    saveReservationDraft(reservationReference,checkoutItems);
+    saveActiveReservationReference(reservationReference);saveActiveReservationItems(checkoutItems);
+    if(couponCode){checkoutCouponReservationReference=reservationReference;checkoutCouponReservationFingerprint=couponReservationFingerprint;}
+    payload.reference=paymentReference;
+    payload.confirm_new_order_after_approved_reference=approvedReferenceToConfirm;
+    const nextRequest=selectWompiCheckoutRequest(paymentReference);
+    if(!nextRequest.requestId)throw new Error('No se pudo generar una referencia independiente para la nueva compra.');
+    const replacement=nextRequest.record||{requestId:nextRequest.requestId,reference:paymentReference,status:'inflight',updatedAt:Date.now()};
+    storeWompiCheckoutRequestRecord(replacement);
+    activeWompiCheckoutRequestId=nextRequest.requestId;activeWompiCheckoutRequestReference=paymentReference;activeWompiCheckoutRequestRecord=replacement;
+    activeWompiCheckoutRequestSent=false;activeWompiCheckoutRequestCancelPromise=null;activeWompiCheckoutRequestCancelResult=null;activeWompiCheckoutRequestInvalidated=false;activeWompiCheckoutRedirectStarted=false;
+    payload.checkout_request_id=activeWompiCheckoutRequestId;
+    if(btn)btn.textContent='⏳ Preparando tu nueva compra...';
+    continue;
+   }
 	  if(response.status===409&&['WOMPI_ACTIVE_RESERVATION','WOMPI_REFERENCE_STALE','WOMPI_REUSE_EXISTING_ORDER'].includes(data?.code)&&preparationAttempt===0){
     if(requestCancellationResult?.state==='manual_recovery_required')throw new Error('La solicitud anterior ya creó un pedido o intento y se conserva protegido. No se inició otro pago; se requiere conciliación antes de continuar.');
     if(!['cancelled','terminal'].includes(String(requestCancellationResult?.state||'')))throw new Error('No se pudo confirmar la cancelación del request anterior. Se conserva protegido y no se iniciará otro checkout.');
