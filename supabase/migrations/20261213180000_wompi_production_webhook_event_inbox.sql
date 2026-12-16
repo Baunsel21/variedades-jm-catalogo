@@ -27,7 +27,7 @@ CREATE TABLE public.storefront_wompi_webhook_inbox (
   CONSTRAINT storefront_wompi_webhook_inbox_status_ck CHECK (length(provider_status) BETWEEN 1 AND 40),
   CONSTRAINT storefront_wompi_webhook_inbox_amount_ck CHECK (amount_in_cents > 0),
   CONSTRAINT storefront_wompi_webhook_inbox_currency_ck CHECK (currency = 'COP'),
-  CONSTRAINT storefront_wompi_webhook_inbox_environment_ck CHECK (environment = 'prod'),
+  CONSTRAINT storefront_wompi_webhook_inbox_environment_ck CHECK (environment IN ('prod','test')),
   CONSTRAINT storefront_wompi_webhook_inbox_timestamp_ck CHECK (length(event_timestamp) BETWEEN 1 AND 64),
   CONSTRAINT storefront_wompi_webhook_inbox_checksum_ck CHECK (signature_checksum ~ '^[0-9a-f]{64}$'),
   CONSTRAINT storefront_wompi_webhook_inbox_processing_ck CHECK (processing_state IN ('captured','bound','provider_verified','retryable','review','ignored','processed')),
@@ -45,7 +45,7 @@ REVOKE ALL ON TABLE public.storefront_wompi_webhook_inbox FROM PUBLIC, anon, aut
 GRANT SELECT, INSERT, UPDATE ON TABLE public.storefront_wompi_webhook_inbox TO service_role;
 
 COMMENT ON TABLE public.storefront_wompi_webhook_inbox IS
-  'Production-only durable inbox for checksum-verified Wompi transaction.updated events. Contains no card or customer PII; candidate transaction IDs remain untrusted until confirmed against the authenticated Wompi API.';
+  'Environment-isolated durable inbox for checksum-verified Wompi transaction.updated events (prod in Production, test in Sandbox). Contains no card or customer PII; candidate transaction IDs remain untrusted until confirmed against the authenticated Wompi API.';
 COMMENT ON COLUMN public.storefront_wompi_webhook_inbox.event_key IS
   'SHA-256 idempotency key derived from the signed provider event identity and checksum.';
 COMMENT ON COLUMN public.storefront_wompi_webhook_inbox.transaction_id IS
