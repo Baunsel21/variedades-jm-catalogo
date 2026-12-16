@@ -68,10 +68,9 @@ async function sha256Hex(value: string): Promise<string> {
 }
 
 function normalizeCustomerPhone(value: unknown): string {
-  const digits = String(value ?? "").replace(/[^0-9]/g, "");
-  if (/^0057[0-9]{10}$/.test(digits)) return digits.slice(4);
-  if (/^57[0-9]{10}$/.test(digits)) return digits.slice(2);
-  return digits;
+  // Match checkout creation exactly: strip formatting and keep the same final 10 digits.
+  const digits = String(value ?? "").replace(/[^0-9]/g, "").slice(-10);
+  return /^\d{10}$/.test(digits) ? digits : "";
 }
 
 function getSupabaseServiceKey(): string | null {

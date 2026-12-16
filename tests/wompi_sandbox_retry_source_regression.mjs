@@ -4,6 +4,15 @@ import { isVerifiedTerminalExpiredSessionRetry } from "../supabase/functions/wom
 
 const edge = readFileSync(new URL("../supabase/functions/wompi-create-checkout-sandbox/index.ts", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../supabase/functions/admin-wompi-sandbox-recovery/index.ts", import.meta.url), "utf8");
+
+// Return-state phone normalization must match checkout creation exactly.
+const normalizerStart = edge.indexOf("function normalizeCustomerPhone");
+const normalizerEnd = edge.indexOf("\n}", normalizerStart);
+const returnPhoneNormalizer = edge.slice(normalizerStart, normalizerEnd);
+assert.ok(returnPhoneNormalizer.includes('replace(/[^0-9]/g, "").slice(-10)'));
+assert.ok(edge.includes(String.raw`phone.replace(/\D/g, "").slice(-10)`));
+assert.equal(edge.split("normalizeCustomerPhone(body?.phone)").length - 1, 2,
+  "both return-state read and reconciliation must use the shared phone normalizer");
 const panelPath = new URL("../sandbox/admin-wompi-recovery.html", import.meta.url);
 const workflow = readFileSync(new URL("../.github/workflows/deploy-wompi-create-checkout-sandbox.yml", import.meta.url), "utf8");
 const adminDeployWorkflow = readFileSync(new URL("../.github/workflows/deploy-admin-wompi-sandbox-recovery.yml", import.meta.url), "utf8");
