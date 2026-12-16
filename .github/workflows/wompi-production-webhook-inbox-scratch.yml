@@ -1,4 +1,5 @@
 name: Wompi Production webhook durable inbox scratch
+# Re-run the return guard PostgreSQL fixture whenever its setup or assertions change.
 
 on:
   pull_request:
