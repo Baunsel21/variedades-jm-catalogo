@@ -4386,9 +4386,28 @@ function detailAddToCart(event){
  if(!detailProduct)return;
  addToCart(detailProduct,event);
 }
+function dismissWompiRecoveryForNewPurchase(){
+ const state=String(wompiRecoveryState?.status||'');
+ // Nunca interrumpir una consulta real que ya está en curso.
+ if(state==='checking')return false;
+ const hasRecovery=hasWompiRecoveryRecord()||wompiRecoveryBlocksPayment()||!!wompiReturnRecordHint;
+ if(!hasRecovery)return true;
+ // Descartar solo el bloqueo visual de esta sesión. No borrar referencias,
+ // registros, pedidos, transacciones ni reservas: el servidor los conserva
+ // y vuelve a verificar cualquier intento Wompi al confirmar la nueva compra.
+ wompiRecoveryState={status:'idle',reference:'',requestId:'',attemptReference:'',safeToRetry:false,safeToRenew:false};
+ wompiReturnRecordHint=null;
+ wompiReturnSignalSeen=false;
+ wompiRecoveryPhoneMemory='';
+ const gate=$('wompiRecoveryGate');
+ if(gate){gate.hidden=true;gate.style.display='none';}
+ resetWompiButton();
+ return true;
+}
+
 function detailBuyNow(event){
  if(event){event.preventDefault();event.stopPropagation()}
- if(hasWompiRecoveryRecord()||wompiRecoveryBlocksPayment()){prepareWompiRecoveryGate();showToast('Verifica primero el intento Wompi anterior. No se abrirá otro checkout.');return;}
+ if(!dismissWompiRecoveryForNewPurchase()){showToast('Estamos verificando el estado del pago anterior. Espera un momento antes de iniciar otra compra.');return;}
  if(!detailProduct)return;
  if(productIsBlockedForThisDevice(detailProduct)){showInventoryBlockedMessage();return;}
  const variants=validateVariants(detailProduct,event);
@@ -5353,7 +5372,7 @@ function renderCart(){
  items.innerHTML=priced.lines.map(line=>{const x=line.item,i=line.index,p=line.product;const img=p?productImages(p)[0]:'';const discountMeta=line.lineDiscount>0?` · Ahorro ${money(line.lineDiscount)}`:'';return `<div class="cartItem">${img?`<img class="cartThumb" src="${esc(img)}" alt="${esc(x.name)}" loading="lazy" decoding="async">`:''}<div class="cartItemInfo"><div class="cartName">${esc(x.name)}</div><div class="cartMeta">${esc(x.code||p?.code||'')}${x.size?' • Talla '+esc(x.size):''}${x.color?' • '+esc(x.color):''} • ${x.qty} × ${money(line.unitPrice)}${discountMeta}</div></div><div class="cartActions"><button type="button" aria-label="Disminuir cantidad" onclick="changeCart(${i},-1)">−</button><b>${x.qty}</b><button type="button" aria-label="Aumentar cantidad" onclick="changeCart(${i},1)">+</button><button type="button" class="cartRemove" aria-label="Eliminar producto" onclick="removeCart(${i})">×</button></div></div>`}).join('');
 }
 function sendCart(){
- if(hasWompiRecoveryRecord()||wompiRecoveryBlocksPayment()){prepareWompiRecoveryGate();showToast('Verifica primero el intento Wompi anterior. No se abrirá otro checkout.');return;}
+ if(!dismissWompiRecoveryForNewPurchase()){showToast('Estamos verificando el estado del pago anterior. Espera un momento antes de iniciar otra compra.');return;}
  if(!getActiveReservationReference()&&cart.some(item=>{const product=productos.find(row=>String(row.id)===String(item?.id));const price=Number(product?.sale_price);return !Number.isFinite(price)||price<=0;})){showToast('Hay productos sin precio vigente en tu carrito. Elimínalos o asígnales un precio antes de continuar.');return;}
  if(!cart.length)return;
  checkoutCart=null;
