@@ -8,7 +8,9 @@ assert.match(migration, /r\.customer_phone_hash=lower\(p_customer_phone_hash\)/,
   'the return-state RPC must keep the existing phone-hash authorization');
 assert.match(migration, /inbox\.environment='prod'/,
   'Production return recovery must read only Production inbox events');
+assert.match(migration, /inbox\.wompi_reference=p_attempt_reference/);
 assert.match(migration, /inbox\.attempt_reference=p_attempt_reference/);
+assert.match(migration, /inbox\.order_reference=p_reference/);
 assert.match(migration, /inbox\.amount_in_cents=v_request\.amount_in_cents/);
 assert.match(migration, /inbox\.currency='COP'/);
 assert.match(migration, /inbox\.processing_state<>'ignored'/,
