@@ -27,4 +27,11 @@ assert.match(html,/payload\.confirm_new_order_after_approved_reference=approvedR
 assert.match(html,/function productDetailPullStart\(event\)/);
 assert.match(html,/dy>=105\)productDetailPullTriggered=true/);
 assert.match(html,/window\.location\.reload\(\)/);
+assert.match(html,/async function recoverWompiCheckoutState\(options=\{\}\)/);
+assert.match(html,/const silent=options\?\.silent===true/);
+assert.match(html,/recoverWompiCheckoutState\(\{silent:true,phone:\$\('customerPhone'\)\?\.value\|\|'',items:checkoutItems\}\)/);
+assert.match(html,/finalizeVerifiedApprovedWompiPurchase\(record,data,\{preserveCurrentCart:silent,silent\}\)/);
+assert.match(html,/reservationMatchesCurrent=!silent\|\|reservationItemsMatch\(data\.reservationItems/);
+assert.match(html,/No pudimos confirmar que el pago anterior haya terminado/);
+
 console.log('PASS wompi_return_nonblocking_ui_regression');
