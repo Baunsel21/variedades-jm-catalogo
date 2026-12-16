@@ -5991,7 +5991,7 @@ async function recoverWompiCheckoutState(options={}){
  const silent=options?.silent===true;
  const reportStatus=message=>{
   if(silent){const status=$('wompiRecoveryStatus');if(status)status.textContent=String(message||'');const gate=$('wompiRecoveryGate');if(gate){gate.hidden=true;gate.style.display='none';}}
-  else reportStatus(message);
+  else setWompiRecoveryGateStatus(message);
  };
  if(wompiRecoveryPromise)return wompiRecoveryPromise;
  const record=latestRecoverableWompiRequest();
