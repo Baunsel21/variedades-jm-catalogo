@@ -6013,7 +6013,7 @@ async function recoverWompiCheckoutState(options={}){
    const acceptedStates=['AMBIGUOUS','CHECKOUT_RESUMABLE','PENDING','APPROVED','APPROVED_LATE','DECLINED','ERROR','VOIDED','TERMINAL'];
    if(!response.ok||data?.success!==true||String(data?.reference||'')!==record.reference||String(data?.checkoutRequestId||'')!==record.requestId||resolvedAttemptReference!==attemptReference||data?.reservationMatchesOrder!==true||!Array.isArray(data?.reservationItems)||!acceptedStates.includes(String(data?.state||''))||typeof data?.safeToRetry!=='boolean'||typeof data?.safeToRenew!=='boolean'||typeof data?.safeToResume!=='boolean')throw new Error(String(data?.code||'WOMPI_RETURN_STATE_UNVERIFIED'));
    if(verifiedTransactionId&&!WOMPI_RETURN_TRANSACTION_ID_PATTERN.test(verifiedTransactionId))throw new Error('WOMPI_RETURN_TRANSACTION_ID_UNVERIFIED');
-   const status=String(data.state),safeToRetry=data.safeToRetry===true,safeToRenew=data.safeToRenew===true,safeToResume=data.safeToResume===true;
+   const status=String(data.state),reservationMatchesCurrent=!silent||reservationItemsMatch(data.reservationItems,Array.isArray(options?.items)?options.items:[]),safeToRetry=data.safeToRetry===true&&reservationMatchesCurrent,safeToRenew=data.safeToRenew===true,safeToResume=data.safeToResume===true&&reservationMatchesCurrent;
    if(['PENDING','APPROVED','APPROVED_LATE','DECLINED','ERROR','VOIDED'].includes(status)&&data.reconciliationApplied!==true)throw new Error('WOMPI_RETURN_RECONCILIATION_UNCONFIRMED');
    if(safeToRetry&&!['DECLINED','ERROR','VOIDED','TERMINAL'].includes(status))throw new Error('WOMPI_RETURN_RETRY_FLAG_INCONSISTENT');
    if(safeToRenew&&!['DECLINED','ERROR','VOIDED','TERMINAL'].includes(status))throw new Error('WOMPI_RETURN_RENEW_FLAG_INCONSISTENT');
@@ -6033,9 +6033,15 @@ async function recoverWompiCheckoutState(options={}){
     terminalGraceUntilMs===terminalAtMs+15*60*1000&&terminalGraceUntilMs<=Date.now();
    if((safeToRetry||safeToRenew)&&!terminalGraceConsistent)throw new Error('WOMPI_RETURN_TERMINAL_GRACE_INCONSISTENT');
    if(reservationActive){
-    if(!restoreWompiCheckoutCartFromVerifiedReservation(data.reservationItems))throw new Error('WOMPI_RETURN_CART_NOT_RESTORABLE');
-    saveReservationRecord(record.reference,data.reservationItems,startedAt);
-    renderCart();
+    if(silent){
+     // Never replace the cart that the buyer is currently trying to check out.
+     // Reuse the old reservation only when its exact SKU/variant quantities match.
+     if(reservationMatchesCurrent)saveReservationRecord(record.reference,data.reservationItems,startedAt);
+    }else{
+     if(!restoreWompiCheckoutCartFromVerifiedReservation(data.reservationItems))throw new Error('WOMPI_RETURN_CART_NOT_RESTORABLE');
+     saveReservationRecord(record.reference,data.reservationItems,startedAt);
+     renderCart();
+    }
    }
    if(status==='APPROVED'&&data.reconciliationApplied===true){
     if(finalizeVerifiedApprovedWompiPurchase(record,data,{preserveCurrentCart:silent,silent}))return data;
@@ -6774,7 +6780,7 @@ async function confirmCheckout(){
  if(validationErrors.length){displayCheckoutValidation(validationErrors);resetWompiButton();return;}
 	 clearCheckoutValidation();
  if(hasWompiRecoveryRecord()||wompiRecoveryBlocksPayment()){
-  const reconciled=await recoverWompiCheckoutState({silent:true,phone:$('customerPhone')?.value||''});
+  const reconciled=await recoverWompiCheckoutState({silent:true,phone:$('customerPhone')?.value||'',items:checkoutItems});
   const state=wompiRecoveryState||{};
   const safeExpiredTerminal=state.safeToRenew===true&&state.reservationState==='EXPIRED'&&['DECLINED','ERROR','VOIDED','TERMINAL'].includes(String(state.status||''));
   const safeActiveResume=state.safeToResume===true&&state.reservationState==='ACTIVE';
