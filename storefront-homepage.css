@@ -1473,3 +1473,22 @@ body.sirevya-editorial-home .jmTicker[hidden] {
 #homepageFeaturedCategories {
   margin-bottom: 28px;
 }
+
+
+/* Sirevya desktop hero finish: full-bleed image while keeping collections constrained. */
+@media (min-width: 761px) {
+  #storefrontHomepage #homepageBannerRegion {
+    width: 100vw !important;
+    max-width: none !important;
+    margin-left: calc(50% - 50vw) !important;
+    margin-right: calc(50% - 50vw) !important;
+  }
+
+  #storefrontHomepage #homepageSlider {
+    width: 100% !important;
+    max-width: none !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-radius: 0 !important;
+  }
+}
