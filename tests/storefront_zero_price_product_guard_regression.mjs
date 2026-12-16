@@ -8,7 +8,10 @@ const homepage = await readFile(new URL('../storefront-homepage.js', import.meta
 function extractFunction(source, name) {
   const start = source.indexOf(`function ${name}(`);
   assert.notEqual(start, -1, `missing function ${name}`);
-  const open = source.indexOf('{', start);
+  const signatureEnd = source.indexOf(')', start);
+  assert.notEqual(signatureEnd, -1, `missing parameter list for ${name}`);
+  const open = source.indexOf('{', signatureEnd);
+  assert.notEqual(open, -1, `missing body for ${name}`);
   let depth = 0;
   for (let i = open; i < source.length; i += 1) {
     if (source[i] === '{') depth += 1;
@@ -33,7 +36,7 @@ assert.match(addToCart, /const salePrice=Number\(p\?\.sale_price\);\s*if\(!Numbe
   'A product without a valid positive price must not be added to the cart.');
 
 const sendCart = extractFunction(html, 'sendCart');
-assert.match(sendCart, /!getActiveReservationReference\(\)&&cart\.some\([\s\S]*?price<=0/,
+assert.match(sendCart, /!getActiveReservationReference\(\)&&cart\.some\([\s\S]*?!Number\.isFinite\(price\)\|\|price<=0/,
   'A restored cart without a valid reservation must not submit a zero-price line.');
 
 const comboOptions = extractFunction(html, 'comboCatalogProductOptions');
