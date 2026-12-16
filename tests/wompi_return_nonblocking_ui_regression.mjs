@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const defer = html.match(/function deferWompiRecoveryUntilCheckout\(\)\{[\s\S]*?\n\}/)?.[0] ?? '';
+const defer = html.match(/function deferWompiRecoveryUntilCheckout\(\)\{[\s\S]*?
+\}/)?.[0] ?? '';
 assert.ok(defer, 'Missing deferred Wompi recovery helper');
 assert.match(defer,/status:'verification_required'/);
 assert.match(defer,/safeToRetry:false/);
@@ -9,13 +10,15 @@ assert.match(defer,/resetWompiButton\(\)/);
 assert.doesNotMatch(defer,/ensureWompiRecoveryGate|document\.createElement|classList\.add\('open'/);
 const pageshowStart=html.indexOf("window.addEventListener('pageshow',event=>{");
 assert.notEqual(pageshowStart,-1);
-const pageshowEnd=html.indexOf('\n});',pageshowStart);
+const pageshowEnd=html.indexOf('
+});',pageshowStart);
 assert.notEqual(pageshowEnd,-1);
 const pageshow=html.slice(pageshowStart,pageshowEnd);
 assert.doesNotMatch(pageshow,/deferWompiRecoveryUntilCheckout\(\)|prepareWompiRecoveryGate\(\)/);
 assert.match(pageshow,/Returning from Wompi must never force the customer through a second phone form/);
 assert.doesNotMatch(pageshow,/prepareWompiRecoveryGate\(\)/);
-const newPurchaseGate=html.match(/function dismissWompiRecoveryForNewPurchase\(\)\{[\s\S]*?\n\}/)?.[0] ?? '';
+const newPurchaseGate=html.match(/function dismissWompiRecoveryForNewPurchase\(\)\{[\s\S]*?
+\}/)?.[0] ?? '';
 assert.ok(newPurchaseGate,'A new purchase must have an explicit stale-recovery dismissal path');
 assert.match(newPurchaseGate,/state==='checking'\)return false/);
 assert.match(newPurchaseGate,/wompiRecoveryState=\{status:'idle'/);
