@@ -207,6 +207,8 @@
   }
 
   function isCommercialHomepageProduct(product) {
+    const salePrice = Number(product?.sale_price);
+    if (!Number.isFinite(salePrice) || salePrice <= 0) return false;
     const code = String(product?.code ?? '').trim().toUpperCase();
     const name = String(product?.name ?? product?.product_name ?? product?.title ?? '').trim();
     if (isSandboxStorefrontPage() && !isLocalHomepagePreview()) return !!String(product?.id || '') && !!name;
