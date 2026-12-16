@@ -100,6 +100,7 @@ assert.equal(payload.cedula, 'CC-987654', 'buildOrderPayload conserva el valor r
 assert.equal(payload.cedula_type, 'CC', 'buildOrderPayload conserva el tipo requerido para Wompi.');
 assert.equal(payload.environment, 'prod', 'buildOrderPayload conserva el entorno sintético del contexto.');
 assert.equal(payload.payment, 'Wompi', 'PSE se procesa mediante Wompi y conserva el método canónico del pedido.');
+// Keep the canonical provider method independent from the customer's selected Wompi entry point.
 assert.equal(payload.coupon_code, '', 'sin configuración confirmada no se adjunta ningún cupón al checkout.');
 
 assert.match(index, /id="customerCedulaType"[^>]*required[^>]*aria-describedby="checkoutErrorCustomerCedulaType"/);
