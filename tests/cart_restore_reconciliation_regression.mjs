@@ -115,10 +115,10 @@ const loadSource = html.slice(loadStart, loadEnd);
 const catalogMapIndex = loadSource.indexOf('productos=(base.data||[]).map');
 const reconcileIndex = loadSource.indexOf('reconcileRestoredCartWithCatalog();');
 const renderIndex = loadSource.indexOf('render();');
-const recoveryRouteIndex = loadSource.indexOf('if(wompiReturnRecordHint&&hasWompiRecoveryRecord()&&latestRecoverableWompiRequest())');
-const reservationRestoreIndex = loadSource.indexOf('restoreCheckoutFromReservation();');
+const redirectCaptureIndex = loadSource.indexOf('captureWompiRedirectTransactionId();');
+const reservationRestoreIndex = loadSource.indexOf('if(!hasWompiRecoveryRecord())restoreCheckoutFromReservation();');
 assert.ok(loadStart >= 0 && loadEnd > loadStart && catalogMapIndex >= 0 && catalogMapIndex < reconcileIndex &&
-  reconcileIndex < renderIndex && renderIndex < recoveryRouteIndex && recoveryRouteIndex < reservationRestoreIndex,
-  'La reconciliación sucede tras mapear el catálogo y antes del render inicial y la ruta condicional de restauración, dentro de load().');
+  reconcileIndex < renderIndex && renderIndex < redirectCaptureIndex && redirectCaptureIndex < reservationRestoreIndex,
+  'La reconciliación precede al render; al regresar de Wompi se detecta la referencia sin mostrar la ventana telefónica y solo se restaura la reserva local cuando no hay un checkout previo.');
 
 console.log('cart_restore_reconciliation_regression: PASS');
