@@ -127,6 +127,7 @@ on:
       - 'tests/wompi_sandbox_checkout_diagnostics_regression.mjs'
       - 'tests/admin_account_uncovered_races_regression.mjs'
       - 'tests/catalog_navigation_history_regression.mjs'
+      - 'tests/cart_restore_reconciliation_regression.mjs'
       - 'tests/sirevya_category_route_presentation_regression.mjs'
       - 'tests/category_reorder_atomic_regression.mjs'
       - 'tests/category_reorder_scratch_regression.sql'
@@ -168,6 +169,7 @@ on:
       - 'tests/wompi_request_cancellation_scratch_setup.sql'
       - 'tests/wompi_return_reload_policy_regression.mjs'
       - 'tests/wompi_return_nonblocking_ui_regression.mjs'
+      - 'tests/wompi_production_new_purchase_regression.mjs'
       - 'tests/wompi_same_reservation_resume_regression.mjs'
       - 'tests/wompi_terminal_retry_original_reservation_scratch.sql'
       - 'tests/fixtures/wompi_sandbox_pr136_request_fencing_baseline.sql'
@@ -293,6 +295,7 @@ on:
       - 'tests/wompi_sandbox_checkout_diagnostics_regression.mjs'
       - 'tests/admin_account_uncovered_races_regression.mjs'
       - 'tests/catalog_navigation_history_regression.mjs'
+      - 'tests/cart_restore_reconciliation_regression.mjs'
       - 'tests/configurable_home_preview_build_regression.mjs'
       - 'tests/admin_homepage_preview_and_filter_regression.mjs'
       - 'tests/catalog_clean_two_column_mobile_regression.mjs'
@@ -353,6 +356,7 @@ on:
       - 'tests/wompi_request_cancellation_scratch_setup.sql'
       - 'tests/wompi_return_reload_policy_regression.mjs'
       - 'tests/wompi_return_nonblocking_ui_regression.mjs'
+      - 'tests/wompi_production_new_purchase_regression.mjs'
       - 'tests/wompi_same_reservation_resume_regression.mjs'
       - 'tests/wompi_terminal_retry_original_reservation_scratch.sql'
       - 'tests/fixtures/wompi_sandbox_pr136_request_fencing_baseline.sql'
@@ -618,7 +622,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install isolated PostgreSQL server
         run: |
+          # GitHub-hosted images may carry an unrelated Microsoft apt feed that
+          # intermittently returns 403. Remove only that third-party source from
+          # this ephemeral runner; Ubuntu's signed package mirrors remain enabled.
+          sudo find /etc/apt/sources.list.d -maxdepth 1 -type f -iname '*microsoft*' -print -delete
           sudo apt-get update
           sudo apt-get install -y postgresql postgresql-client
       - name: Run Telegram outbox, tracking and scheduler PostgreSQL regression
         run: bash tests/run_telegram_outbox_local.sh
+
+# Re-run the complete storefront/Wompi regression matrix for PR #294 after the PSE payload assertion fix.
