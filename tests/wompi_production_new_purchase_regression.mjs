@@ -7,9 +7,9 @@ const checkoutEdge = readFileSync(new URL('../supabase/functions/wompi-create-ch
 const lockMigration = readFileSync(new URL('../supabase/migrations/20261109120000_storefront_coupons.sql', import.meta.url), 'utf8');
 
 function extractFunction(source, name) {
-  const marker = \`function \${name}(\`;
+  const marker = 'function ' + name + '(';
   const start = source.indexOf(marker);
-  assert.notEqual(start, -1, \`No se encontró \${marker}\`);
+  assert.notEqual(start, -1, 'No se encontró la función ' + name);
   const open = source.indexOf('{', source.indexOf(')', start));
   let depth = 0, quote = '', escaped = false;
   for (let i = open; i < source.length; i += 1) {
@@ -20,11 +20,11 @@ function extractFunction(source, name) {
       else if (ch === quote) quote = '';
       continue;
     }
-    if (ch === "'" || ch === '"' || ch === '\`') { quote = ch; continue; }
+    if (ch === "'" || ch === '"') { quote = ch; continue; }
     if (ch === '{') depth += 1;
     else if (ch === '}' && --depth === 0) return source.slice(start, i + 1);
   }
-  assert.fail(\`No se encontró el cierre de \${name}\`);
+  assert.fail('No se encontró el cierre de ' + name);
 }
 
 // A stored local attempt must not prevent the customer from opening a new,
