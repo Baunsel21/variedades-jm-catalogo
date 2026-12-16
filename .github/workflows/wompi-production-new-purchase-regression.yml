@@ -1,0 +1,33 @@
+name: Wompi production new-purchase regression
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "supabase/functions/wompi-create-checkout/index.ts"
+      - "supabase/migrations/20261109120000_storefront_coupons.sql"
+      - "tests/wompi_production_new_purchase_regression.mjs"
+      - ".github/workflows/wompi-production-new-purchase-regression.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "supabase/functions/wompi-create-checkout/index.ts"
+      - "supabase/migrations/20261109120000_storefront_coupons.sql"
+      - "tests/wompi_production_new_purchase_regression.mjs"
+      - ".github/workflows/wompi-production-new-purchase-regression.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify new purchase path and retained Wompi safety guards
+        run: node tests/wompi_production_new_purchase_regression.mjs
