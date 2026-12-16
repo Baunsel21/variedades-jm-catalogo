@@ -3945,7 +3945,7 @@ function getStorefrontComboRepresentativeProducts(combo){
 }
 function getStorefrontComboPartnerOptions(product,combo){
  if(!product||!combo)return [];
- const available=productos.filter(p=>String(p.id)!==String(product.id)&&productStockTotal(p)>0);
+ const available=productos.filter(p=>String(p.id)!==String(product.id)&&productStockTotal(p)>0&&Number.isFinite(Number(p.sale_price))&&Number(p.sale_price)>0);
  if(String(combo.rule_type||'product_pair')==='category_pair'){
   if(comboCategoryMatches(product,combo.category_a))return available.filter(p=>comboCategoryMatches(p,combo.category_b));
   if(comboCategoryMatches(product,combo.category_b))return available.filter(p=>comboCategoryMatches(p,combo.category_a));
@@ -5354,7 +5354,7 @@ function renderCart(){
 }
 function sendCart(){
  if(hasWompiRecoveryRecord()||wompiRecoveryBlocksPayment()){prepareWompiRecoveryGate();showToast('Verifica primero el intento Wompi anterior. No se abrirá otro checkout.');return;}
- if(!getActiveReservationReference()&&cart.some(item=>{const product=productos.find(row=>String(row.id)===String(item?.id));const price=Number(product?.sale_price);return Number.isFinite(price)&&price<=0;})){showToast('Hay productos sin precio vigente en tu carrito. Elimínalos o asígnales un precio antes de continuar.');return;}
+ if(!getActiveReservationReference()&&cart.some(item=>{const product=productos.find(row=>String(row.id)===String(item?.id));const price=Number(product?.sale_price);return !Number.isFinite(price)||price<=0;})){showToast('Hay productos sin precio vigente en tu carrito. Elimínalos o asígnales un precio antes de continuar.');return;}
  if(!cart.length)return;
  checkoutCart=null;
  clearCheckoutCouponState(true);
