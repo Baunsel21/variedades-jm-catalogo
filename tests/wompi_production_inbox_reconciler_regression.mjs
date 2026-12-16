@@ -26,4 +26,10 @@ assert.match(migration, /wompi-production-inbox-reconciler/);
 assert.match(migration, /x-wompi-scheduler-secret/);
 assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.claim_storefront_wompi_webhook_inbox_batch\(integer\) TO service_role/);
 
+
+assert.match(source, /let persisted = false/, "A fail/retry path must verify that its inbox state was saved.");
+assert.match(source, /for \(let retry = 0; retry < 2; retry\+\+\)/, "A transient state-update failure gets one bounded retry.");
+assert.match(source, /WOMPI_RECONCILER_INBOX_STATE_PATCH_FAILED/, "A failed PATCH is logged with a stable diagnostic code.");
+assert.match(source, /WOMPI_INBOX_STATE_UPDATE_FAILED/, "An unconfirmed state update must not be reported as retryable/review persisted.");
+
 console.log("wompi_production_inbox_reconciler_regression: PASS");
