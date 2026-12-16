@@ -6796,7 +6796,8 @@ async function confirmCheckout(){
 	 const paymentAtClick=selectedPayment();
 	 const confirmedPayload=paymentAtClick==='Contra entrega'?null:buildOrderPayload();
 	 if(confirmedPayload)confirmedPayload.coupon_code=couponCode;
-	 const inputSnapshot=confirmedPayload?{payload:confirmedPayload,formState:wompiCheckoutFormStateFromPayload(confirmedPayload),cartFingerprint:wompiCheckoutCartFingerprint(checkoutItems)}:null;
+	 const inputFormState=confirmedPayload?{...wompiCheckoutFormStateFromPayload(confirmedPayload),payment:normalizeCheckoutSnapshotField('payment',paymentAtClick)}:null;
+	 const inputSnapshot=confirmedPayload?{payload:confirmedPayload,formState:inputFormState,cartFingerprint:wompiCheckoutCartFingerprint(checkoutItems)}:null;
 	 const confirmationFingerprint=getCheckoutQuoteFingerprint(checkoutItems,couponCode);
  if(couponCode&&!await refreshStorefrontCouponSettings(true)){showToast('Los cupones están desactivados o no se pudo confirmar su configuración. No se aplicará el descuento ni se iniciará el pago.');resetWompiButton();return;}
  if(couponCode&&!currentCheckoutCouponQuote()){
