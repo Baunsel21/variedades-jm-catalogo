@@ -68,3 +68,5 @@ assert.ok(html.includes('reservationMatchesCurrent=!silent||reservationItemsMatc
 assert.ok(html.includes('No pudimos confirmar que el pago anterior haya terminado'));
 
 console.log('PASS wompi_return_nonblocking_ui_regression');
+
+// Keep the integrated Wompi return regression in the same validation run as checkout quote fixtures.
