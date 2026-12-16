@@ -7,11 +7,13 @@ on:
       - 'supabase/functions/wompi-webhook/index.ts'
       - 'supabase/migrations/20261213182000_wompi_production_webhook_event_inbox.sql'
       - 'supabase/migrations/20261213194739_wompi_production_inbox_reconciler.sql'
+      - 'supabase/migrations/20261216040000_wompi_return_durable_inbox_guard.sql'
       - 'supabase/functions/wompi-production-reconciler/**'
       - 'tests/wompi_production_inbox_reconciler_regression.mjs'
       - 'tests/wompi_production_inbox_reconciler_scratch_setup.sql'
       - 'tests/wompi_production_inbox_reconciler_scratch_assertions.sql'
       - 'tests/wompi_production_webhook_inbox_regression.mjs'
+      - 'tests/wompi_return_durable_inbox_guard_regression.mjs'
       - '.github/workflows/wompi-production-webhook-inbox-scratch.yml'
   push:
     branches: [main]
@@ -61,6 +63,8 @@ jobs:
         run: node tests/wompi_production_webhook_inbox_regression.mjs
       - name: Verify Production inbox reconciler contract
         run: node tests/wompi_production_inbox_reconciler_regression.mjs
+      - name: Verify Wompi return replay guard
+        run: node tests/wompi_return_durable_inbox_guard_regression.mjs
       - name: Apply Production inbox candidate migration in isolated PostgreSQL 17
         env:
           PGPASSWORD: sirevya_scratch_only
