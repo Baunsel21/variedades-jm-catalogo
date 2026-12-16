@@ -89,7 +89,11 @@ BEGIN
         SELECT 1
           FROM public.storefront_wompi_webhook_inbox inbox
          WHERE inbox.environment='prod'
-           AND inbox.attempt_reference=p_attempt_reference
+           AND (
+             inbox.wompi_reference=p_attempt_reference
+             OR inbox.attempt_reference=p_attempt_reference
+             OR inbox.order_reference=p_reference
+           )
            AND inbox.amount_in_cents=v_request.amount_in_cents
            AND inbox.currency='COP'
            AND inbox.processing_state<>'ignored'
