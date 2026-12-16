@@ -72,6 +72,7 @@ for (const mode of ['PSE', 'Contra entrega']) {
       getCheckoutItems: () => syntheticItems,
       getCheckoutQuoteFingerprint: () => 'synthetic-quote-fingerprint',
       wompiCheckoutFormStateFromPayload: payload => ({ name: payload.name, city: payload.city, phone: payload.phone, address: payload.address }),
+      normalizeCheckoutSnapshotField: (_field, value) => String(value ?? '').trim(),
       wompiCheckoutCartFingerprint: items => JSON.stringify(items.map(item => [item.id, item.qty, item.color || '', item.size || '', item.price ?? null])),
       checkoutSnapshotMatchesCurrent: () => true,
       getCheckoutValidationErrors: () => [],

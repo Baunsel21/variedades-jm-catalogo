@@ -445,7 +445,7 @@ const finalizeApprovedSource = extractFunction(html, 'finalizeVerifiedApprovedWo
 const recoverySource = extractFunction(html, 'recoverWompiCheckoutState');
 assert.match(finalizeApprovedSource, /data\?\.lockStatus[\s\S]*?COMPLETED/);
 assert.match(finalizeApprovedSource, /data\?\.reconciliationApplied===true/);
-assert.match(recoverySource, /if\(status==='APPROVED'&&data\.reconciliationApplied===true\)\{[\s\S]*?finalizeVerifiedApprovedWompiPurchase\(record,data\)[\s\S]*?return data/);
+assert.match(recoverySource, /if\(status==='APPROVED'&&data\.reconciliationApplied===true\)\{[\s\S]*?finalizeVerifiedApprovedWompiPurchase\(record,data,\{preserveCurrentCart:silent,silent\}\)[\s\S]*?return data/);
 assert.match(checkout, /lockStatus: String\(lock\?\.status \?\? ""\)\.trim\(\)\.toUpperCase\(\)/);
 
 function makeFinalizeContext(lockStatus = 'COMPLETED') {
