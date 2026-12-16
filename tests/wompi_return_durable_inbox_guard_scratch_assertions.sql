@@ -5,7 +5,7 @@ DECLARE
   v_ignored jsonb;
   v_request_id uuid := '90000000-0000-4000-8000-000000000001';
   v_reference text := 'JMRES-SCRATCH-WOMPI-RETURN-001';
-  v_attempt_reference text := 'SW-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  v_attempt_reference text := 'SW-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB';
 BEGIN
   v_before:=public.read_storefront_wompi_return_state(v_request_id,v_reference,v_attempt_reference,repeat('a',64));
   IF v_before->>'safeToResume' IS DISTINCT FROM 'true' THEN
