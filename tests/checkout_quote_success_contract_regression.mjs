@@ -94,7 +94,7 @@ async function runCheckout({ city, payment, subtotal, discount, quote, expectedD
     getCheckoutQuoteFingerprint: (_items, code = '') => JSON.stringify({ city, code }),
     cloneCheckoutSnapshotValue: value => structuredClone(value),
     wompiCheckoutFormStateFromPayload: payload => ({ name: payload.name, city: payload.city, phone: payload.phone, address: payload.address }),
-    normalizeCheckoutSnapshotField: (field, value) => String(value ?? '').normalize('NFC').trim().replace(/\\s+/g, ' ').toLocaleUpperCase('es-CO'), // Mirrors the snapshot normalizer dependency used by confirmCheckout.
+    normalizeCheckoutSnapshotField: (field, value) => { const text=String(value ?? '').normalize('NFC').trim().replace(/\s+/g, ' '); if(field==='payment'||field==='cedulaType')return text.toUpperCase(); if(field==='email')return text.toLowerCase(); return text.toLocaleLowerCase('es-CO'); },
     wompiCheckoutCartFingerprint: items => JSON.stringify(items.map(item => [item.id, item.qty, item.color || '', item.size || '', item.price ?? null])),
     checkoutSnapshotMatchesCurrent: () => true,
     createImmutableWompiCheckoutSnapshot: values => ({ version: 1, ...values }),
