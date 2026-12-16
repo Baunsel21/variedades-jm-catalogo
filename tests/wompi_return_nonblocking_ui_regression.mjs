@@ -28,6 +28,7 @@ assert.match(html,/function payWithWompi\(confirmedSnapshot\)[\s\S]*?if\(wompiRe
 assert.match(html,/value=\"Wompi\" checked[^>]*>[\\s\\S]*?<b>Pagos en línea<\\/b>/);
 assert.match(html,/value=\"PSE\"[^>]*>[\\s\\S]*?<b>Pago PSE<\\/b>/);
 assert.match(html,/payment:selectedMethod==='Contra entrega'\?'Contra entrega':'Wompi'/);
+assert.match(html,/WOMPI_APPROVED_ORDER_CONFIRMATION_REQUIRED'&&preparationAttempt===0/);\nassert.match(html,/confirmedNewPurchaseAfterApproval=true;approvedReferenceToConfirm=approvedReference/);\nassert.match(html,/payload\.confirm_new_order_after_approved_reference=approvedReferenceToConfirm/);
 assert.match(html,/function productDetailPullStart\(event\)/);
 assert.match(html,/dy>=105\)productDetailPullTriggered=true/);
 assert.match(html,/window\.location\.reload\(\)/);
