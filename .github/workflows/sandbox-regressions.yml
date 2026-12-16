@@ -622,6 +622,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install isolated PostgreSQL server
         run: |
+          # GitHub-hosted images may carry an unrelated Microsoft apt feed that
+          # intermittently returns 403. Remove only that third-party source from
+          # this ephemeral runner; Ubuntu's signed package mirrors remain enabled.
+          sudo find /etc/apt/sources.list.d -maxdepth 1 -type f -iname '*microsoft*' -print -delete
           sudo apt-get update
           sudo apt-get install -y postgresql postgresql-client
       - name: Run Telegram outbox, tracking and scheduler PostgreSQL regression
