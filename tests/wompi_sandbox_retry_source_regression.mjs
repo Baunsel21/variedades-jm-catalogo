@@ -4,6 +4,15 @@ import { isVerifiedTerminalExpiredSessionRetry } from "../supabase/functions/wom
 
 const edge = readFileSync(new URL("../supabase/functions/wompi-create-checkout-sandbox/index.ts", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../supabase/functions/admin-wompi-sandbox-recovery/index.ts", import.meta.url), "utf8");
+
+// Return-state phone normalization must be byte-for-byte compatible with checkout creation.
+const returnPhoneNormalizer = edge.match(/function normalizeCustomerPhone\\(value: unknown\\): string \\{([\\s\\S]*?)\\n\\}/)?.[1] ?? "";
+assert.match(returnPhoneNormalizer, /replace\\(\\/\\[\\^0-9\\]\\/g, ""\\)\\.slice\\(-10\\)/);
+assert.match(returnPhoneNormalizer, /return \\/\\^\\\\d\\{10\\}\\$\\/);
+assert.ok(edge.includes('phone.replace(/\\\\D/g, "").slice(-10)'),
+  "checkout creation and return-state verification must normalize the same final 10 digits");
+assert.equal((edge.match(/normalizeCustomerPhone\\(body\\?\\.phone\\)/g) || []).length, 2,
+  "both return-state read and reconciliation must use the shared phone normalizer");
 const panelPath = new URL("../sandbox/admin-wompi-recovery.html", import.meta.url);
 const workflow = readFileSync(new URL("../.github/workflows/deploy-wompi-create-checkout-sandbox.yml", import.meta.url), "utf8");
 const adminDeployWorkflow = readFileSync(new URL("../.github/workflows/deploy-admin-wompi-sandbox-recovery.yml", import.meta.url), "utf8");
