@@ -74,6 +74,14 @@ assert.equal(new URL(currentUrl).searchParams.get('campaign'),'x');
 
 console.log('PASS catalog_navigation_history_regression: categoría y producto sincronizados con URL, back/forward entre varios productos, sin duplicar categoría, URL directa conserva parámetros.');
 
+// Production detail history persists the exact category offset before adding a product entry.
+const productionIndex = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+assert.match(productionIndex, /returnState\.sirevyaSavedScrollY=savedScrollY/,
+  'Opening a product records the current category scroll position on the previous history entry.');
+assert.match(productionIndex, /function handleProductDetailBack\(event\)[\s\S]*?closeProductDetail\(null\)/,
+  'The product header back arrow closes through the product history-aware handler.');
+
+
 // Official storefront category router: preserve route state through the legacy
 // selector's replaceState(null), Back/Forward navigation and BFCache restores.
 {
@@ -104,15 +112,16 @@ console.log('PASS catalog_navigation_history_regression: categoría y producto s
       if (officialCursor <= 0) return;
       officialCursor -= 1;
       officialUrl.href = officialEntries[officialCursor].url;
-      for (const listener of officialListeners.get('popstate') || []) listener({});
+      for (const listener of officialListeners.get('popstate') || []) listener({ type: 'popstate' });
     },
     forward() {
       if (officialCursor >= officialEntries.length - 1) return;
       officialCursor += 1;
       officialUrl.href = officialEntries[officialCursor].url;
-      for (const listener of officialListeners.get('popstate') || []) listener({});
+      for (const listener of officialListeners.get('popstate') || []) listener({ type: 'popstate' });
     },
   };
+  let officialScrollTop = 0;
   const officialWindow = {
     get location() { return officialUrl; },
     addEventListener(type, listener) {
@@ -120,7 +129,9 @@ console.log('PASS catalog_navigation_history_regression: categoría y producto s
       officialListeners.get(type).push(listener);
     },
     requestAnimationFrame(callback) { callback(); },
-    scrollTo() {},
+    scrollTo(value) {
+      officialScrollTop = typeof value === 'number' ? value : Number(value?.top) || 0;
+    },
     selectCategory(category) {
       officialCategory.value = category;
       const next = new URL(officialUrl.href);
@@ -135,6 +146,7 @@ console.log('PASS catalog_navigation_history_regression: categoría y producto s
       if (active) officialActiveClasses.add(name);
       else officialActiveClasses.delete(name);
     } } },
+    documentElement: { style: { scrollBehavior: '' } },
     getElementById(id) { return id === 'category' ? officialCategory : id === 'catalogo' ? officialCatalogPanel : null; },
     addEventListener() {},
   };
@@ -170,9 +182,27 @@ console.log('PASS catalog_navigation_history_regression: categoría y producto s
   assert.equal(officialUrl.pathname, '/categorias/cinturilla/');
   assert.equal(officialCategory.value, 'Cinturilla', 'Forward restores the next selected category');
 
+  // Opening a product must save the listing offset on the category entry.
+  const categoryUrl = officialUrl.pathname + officialUrl.search;
+  officialHistory.replaceState({ ...officialHistory.state, sirevyaSavedScrollY: 914 }, '', categoryUrl);
+  const productUrl = new URL(officialUrl.href);
+  productUrl.searchParams.set('producto', 'product-fixture-1');
+  officialHistory.pushState({
+    ...officialHistory.state,
+    sirevyaProductDetailOpen: true,
+    sirevyaProductDetailId: 'product-fixture-1'
+  }, '', productUrl.pathname + productUrl.search);
+  officialHistory.back();
+  assert.equal(officialUrl.pathname, '/categorias/cinturilla/');
+  assert.equal(officialUrl.searchParams.has('producto'), false);
+  assert.equal(officialCategory.value, 'Cinturilla');
+  assert.equal(officialScrollTop, 914,
+    'Back from a product restores the exact category scroll position instead of jumping to the top');
+
   officialCategory.value = '';
-  for (const listener of officialListeners.get('pageshow') || []) listener({ persisted: true });
+  for (const listener of officialListeners.get('pageshow') || []) listener({ type: 'pageshow', persisted: true });
   assert.equal(officialCategory.value, 'Cinturilla', 'BFCache restoration reapplies the URL-backed category');
+  assert.equal(officialScrollTop, 914, 'BFCache restoration keeps the saved category scroll position');
 
   officialWindow.returnSirevyaHome();
   assert.equal(officialUrl.pathname, '/', 'one home action returns from the category path to the storefront root');
