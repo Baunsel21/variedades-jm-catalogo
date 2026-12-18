@@ -310,7 +310,7 @@ export function renderCategoryPage(rawCategory, rawProducts, excludedProductIds 
     return '<li class="card"><a href="' + escapeHtml(purchaseUrl) + '"><span class="visual">' + image + '</span><span class="card-body"><strong>' + escapeHtml(product.name) + '</strong>' + price + '</span></a></li>';
   }).join('\n');
   const moreMarkup = products.length > 60
-    ? '<p class="more">Mostrando 60 de ' + products.length + ' productos. <a href="' + escapeHtml(categoryViewUrl) + '">Ver todos en la tienda</a></p>'
+    ? '<p class="more">Mostrando 60 de ' + products.length + ' productos. <a href="/?__sirevya_category_path=' + encodeURIComponent(categorySlugValue) + '">Ver todos en la tienda</a></p>'
     : '';
   // Static GitHub Pages category URLs hand off to the real storefront route.
   // The root shell immediately restores the canonical path before its router runs.
