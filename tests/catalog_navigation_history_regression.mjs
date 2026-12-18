@@ -204,6 +204,27 @@ assert.match(productionIndex, /function handleProductDetailBack\(event\)[\s\S]*?
   assert.equal(officialCategory.value, 'Cinturilla', 'BFCache restoration reapplies the URL-backed category');
   assert.equal(officialScrollTop, 914, 'BFCache restoration keeps the saved category scroll position');
 
+  // A product opened from a static SEO category landing is a direct link.
+  // Its Back action must restore that exact category path, not leave the app
+  // at /?categoria=... while the category grid remains visible.
+  const directBodysuitUrl = new URL('/?producto=product-direct-2&categoria=Bodysuit&campaign=instagram', officialUrl.origin);
+  officialHistory.replaceState({
+    sirevyaProductDetailOpen: true,
+    sirevyaProductDetailId: 'product-direct-2',
+    sirevyaProductDetailDirectLink: true,
+    sirevyaSavedScrollY: 520,
+  }, '', directBodysuitUrl.pathname + directBodysuitUrl.search);
+  assert.equal(officialWindow.getSirevyaCurrentCategory(), 'Bodysuit');
+  assert.equal(officialWindow.returnSirevyaCategory('Bodysuit'), true,
+    'Back from a direct product link restores the resolved category route');
+  assert.equal(officialUrl.pathname, '/categorias/bodysuit/');
+  assert.equal(officialUrl.searchParams.has('producto'), false);
+  assert.equal(officialUrl.searchParams.has('categoria'), false);
+  assert.equal(officialUrl.searchParams.get('campaign'), 'instagram');
+  assert.equal(officialCategory.value, 'Bodysuit');
+  assert.equal(officialHistory.state.sirevyaView, 'category');
+  assert.equal(officialHistory.state.category, 'Bodysuit');
+
   officialWindow.returnSirevyaHome();
   assert.equal(officialUrl.pathname, '/', 'one home action returns from the category path to the storefront root');
   assert.equal(officialCatalogPanel.hidden, true, 'Home hides the category panel so it cannot flash beneath the editorial cover');
@@ -223,6 +244,12 @@ assert.match(productionIndex, /sirevyaProductDetailDirectLink:false/,
   'Product entries opened from a category must be distinguished from standalone direct links.');
 assert.match(productionIndex, /restoreFromHistory/,
   'Reloading a product detail must restore its existing history entry instead of treating it as a new direct link.');
+assert.match(productionIndex, /window\.returnSirevyaCategory\(category\)/,
+  'A product opened from a standalone category link must return to that exact canonical category route.');
+assert.match(productionIndex, /window\.getSirevyaCurrentCategory\?\.\(\)/,
+  'Direct product Back resolves the active category from the live URL-backed route, not a hard-coded fallback.');
+assert.match(productionIndex, /__sirevya_category_path/,
+  'The public category handoff must preserve a canonical slug through the initial product open.');
 assert.match(productionIndex, /document\.addEventListener\('touchstart',productDetailPullStart,\{passive:true,capture:true\}\)/,
   'Product detail pull-to-refresh must listen in capture phase so nested gallery controls cannot intermittently swallow it.');
 assert.match(productionIndex, /function productDetailPullCanStart\(target,modal\)/,
