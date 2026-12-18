@@ -25,9 +25,9 @@ BEGIN
       FROM pg_policies
      WHERE schemaname='public'
        AND tablename='web_orders'
-       AND policyname='web_orders_authenticated_read'
        AND cmd='SELECT'
        AND 'authenticated'::name = ANY(roles)
+       AND coalesce(qual,'') ILIKE '%is_store_admin%'
   ) OR NOT has_table_privilege('authenticated','public.web_orders','SELECT') THEN
     RAISE EXCEPTION 'WEB_ORDERS_DIRECT_WRITE_GUARD_ADMIN_READ_REQUIRED';
   END IF;
