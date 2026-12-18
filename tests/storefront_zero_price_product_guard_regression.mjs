@@ -31,6 +31,22 @@ const detail = extractFunction(html, 'openProductDetail');
 assert.match(detail, /const salePrice=Number\(p\.sale_price\);\s*if\(!Number\.isFinite\(salePrice\)\|\|salePrice<=0\)/,
   'Direct product links must not open products without a valid positive price.');
 
+// A cached zero-stock catalog row is refreshed before the product is blocked.
+const blockedCheck = extractFunction(html, 'productIsBlockedForThisDevice');
+assert.match(blockedCheck, /!productHasPublicStock\(p\) && !hasOwnActiveReservationForProduct\(p\.id\)/,
+  'A product is blocked only when the public stock is zero and it is not the shopper’s own active reservation.');
+const refreshAvailability = extractFunction(html, 'refreshProductAvailabilityOnDemand');
+assert.match(refreshAvailability, /fetchAllRpcRows\('get_public_catalog'\)/,
+  'A stale zero-stock value must be checked against the current public catalog before blocking.');
+assert.match(refreshAvailability, /quantity:Math\.max\(0,Number\(fresh\.quantity\)\|\|0\)/,
+  'The refreshed public quantity replaces the stale in-memory value.');
+const blockedMessage = extractFunction(html, 'showInventoryBlockedMessage');
+assert.doesNotMatch(blockedMessage, /reservado por otro cliente|10 minutos/i,
+  'The storefront must not claim another customer holds inventory without checking that reservation.');
+const productBack = extractFunction(html, 'handleProductDetailBack');
+assert.match(productBack, /productDetailHistoryActive[\s\S]*?closeProductDetail\(null\)/,
+  'The header back control uses product history instead of routing to the homepage.');
+
 const addToCart = extractFunction(html, 'addToCart');
 assert.match(addToCart, /const salePrice=Number\(p\?\.sale_price\);\s*if\(!Number\.isFinite\(salePrice\)\|\|salePrice<=0\)/,
   'A product without a valid positive price must not be added to the cart.');
