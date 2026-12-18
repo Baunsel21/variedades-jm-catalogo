@@ -43,10 +43,11 @@ const privacySections = [
   '3. Finalidades del tratamiento',
   '4. Autorización',
   '5. Encargados y terceros',
-  '6. Seguridad',
-  '7. Derechos del titular',
-  '8. Consultas, reclamos y solicitudes',
-  '9. Vigencia y cambios',
+  '6. Cookies y almacenamiento del navegador',
+  '7. Seguridad',
+  '8. Derechos del titular',
+  '9. Consultas, reclamos y solicitudes',
+  '10. Vigencia y cambios',
 ];
 for (const section of privacySections) {
   assert.ok(indexHtml.includes(section), `El modal original conserva ${section}.`);
