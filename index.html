@@ -2034,7 +2034,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
   <div class="productDetailBox" role="dialog" aria-modal="true" aria-labelledby="detailName">
     <header class="detailSiteHeader" aria-label="Navegación de Sirevya">
       <div class="detailHeaderNavigation" aria-label="Volver y navegación">
-        <button class="detailHeaderBack" type="button" aria-label="Volver al catálogo" title="Volver al catálogo" onclick="closeProductDetail()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+        <button class="detailHeaderBack" type="button" aria-label="Volver al catálogo" title="Volver al catálogo" onclick="handleProductDetailBack(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
         <button class="detailHeaderMenu" type="button" aria-label="Abrir menú" aria-controls="mobileMenu" aria-expanded="false" onclick="openMobileMenu(event)"><span aria-hidden="true">☰</span></button>
       </div>
       <button class="detailHeaderBrand detailHeaderWordmark" type="button" onclick="returnToCatalogHome(event)" aria-label="Sirevya, volver al inicio"><strong>Sirevya</strong><small>Tu estilo, nuestra pasión</small></button>
@@ -3489,9 +3489,13 @@ function productDetailUrl(productId){const u=new URL(window.location.href);u.sea
 function cleanDirectProductUrl(){try{const u=new URL(window.location.href);u.searchParams.delete('producto');const state=(history.state&&typeof history.state==='object'&&!Array.isArray(history.state))?{...history.state}:{ };delete state.sirevyaProductDetailOpen;delete state.sirevyaProductDetailId;history.replaceState(state,'',u.href)}catch{}}
 function pushProductDetailHistory(productId){
  try{
-  const state=(history.state&&typeof history.state==='object'&&!Array.isArray(history.state))?{...history.state}:{};
-  state.sirevyaProductDetailOpen=true;
-  state.sirevyaProductDetailId=String(productId||'');
+  // Save the exact listing position on the category/history entry before the
+  // product-detail entry is pushed. Back then returns to the same cards.
+  const returnState=(history.state&&typeof history.state==='object'&&!Array.isArray(history.state))?{...history.state}:{};
+  const savedScrollY=Math.max(0,Math.round(Number(window.scrollY??window.pageYOffset??document.documentElement?.scrollTop??0)||0));
+  returnState.sirevyaSavedScrollY=savedScrollY;
+  history.replaceState(returnState,'',window.location.href);
+  const state={...returnState,sirevyaProductDetailOpen:true,sirevyaProductDetailId:String(productId||'')};
   history.pushState(state,'',productDetailUrl(productId));
   productDetailHistoryActive=true;
   productDetailOpenedFromDirectLink=false;
@@ -3543,8 +3547,56 @@ function productHasPublicStock(p){
 function productIsBlockedForThisDevice(p){
  return !!p && !productHasPublicStock(p) && !hasOwnActiveReservationForProduct(p.id);
 }
+// A zero-stock value in the page's in-memory catalog can be stale after another
+// shopper's reservation expires. Re-read the public catalog before blocking the
+// product; never infer that a different customer currently owns the reservation.
+const productAvailabilityRefreshes=new Map();
+async function refreshProductAvailabilityOnDemand(productId){
+ const id=String(productId||'').trim(),key=normalizeDetailId(id);
+ if(!key)return null;
+ if(productAvailabilityRefreshes.has(key))return productAvailabilityRefreshes.get(key);
+ const task=(async()=>{
+  const result=await fetchAllRpcRows('get_public_catalog');
+  if(result?.error)throw result.error;
+  if(!Array.isArray(result?.data))throw new Error('La consulta de existencias no devolvió un catálogo válido.');
+  const fresh=result.data.find(row=>normalizeDetailId(row?.id)===key);
+  if(!fresh)return null;
+  let updated=null;
+  productos=productos.map(current=>{
+   if(normalizeDetailId(current?.id)!==key)return current;
+   updated={
+    ...current,...fresh,
+    description:String(current.description||fresh.description||'').trim(),
+    size_guide:String(current.size_guide||fresh.size_guide||'').trim(),
+    size_guide_image:String(current.size_guide_image||fresh.size_guide_image||'').trim(),
+    quantity:Math.max(0,Number(fresh.quantity)||0),
+    colors:parseVariantList(fresh.colors),
+    sizes:parseVariantList(fresh.sizes),
+    variants:normalizeVariants(fresh.variants),
+    image_paths:Array.isArray(current.image_paths)?current.image_paths:[]
+   };
+   return updated;
+  });
+  if(updated&&normalizeDetailId(detailProduct?.id)===key)detailProduct=updated;
+  return updated;
+ })();
+ productAvailabilityRefreshes.set(key,task);
+ try{return await task}
+ finally{if(productAvailabilityRefreshes.get(key)===task)productAvailabilityRefreshes.delete(key)}
+}
 function showInventoryBlockedMessage(){
- showToast('Este producto está reservado por otro cliente. Si la reserva vence en 10 minutos, volverá a estar disponible.');
+ showToast('No hay unidades disponibles de este producto en este momento.');
+}
+function showInventoryVerificationMessage(){
+ showToast('No pudimos verificar las existencias ahora. Inténtalo nuevamente.');
+}
+function handleProductDetailBack(event){
+ if(event){event.preventDefault();event.stopPropagation()}
+ const state=history.state&&typeof history.state==='object'?history.state:null;
+ // Recover a detail entry's history flag if another overlay or browser restore
+ // left the local boolean out of sync.
+ if(!productDetailHistoryActive&&state?.sirevyaProductDetailOpen===true)productDetailHistoryActive=true;
+ closeProductDetail(null);
 }
 
 function resetProductDetailScroll(modal,productId){
@@ -3599,7 +3651,18 @@ function openProductDetail(id,event,options={}){
  const p=productos.find(x=>String(x.id)===String(id));if(!p)return;
  const salePrice=Number(p.sale_price);
  if(!Number.isFinite(salePrice)||salePrice<=0){showToast('Este producto aún no tiene un precio válido y no está disponible para compra.');return;}
- if(productIsBlockedForThisDevice(p)){showInventoryBlockedMessage();return;}
+ if(productIsBlockedForThisDevice(p)){
+  if(options.availabilityVerified===true){showInventoryBlockedMessage();return;}
+  void refreshProductAvailabilityOnDemand(p.id).then(fresh=>{
+   if(!fresh){showInventoryVerificationMessage();return;}
+   if(productIsBlockedForThisDevice(fresh)){showInventoryBlockedMessage();return;}
+   openProductDetail(fresh.id,null,{...options,availabilityVerified:true});
+  }).catch(error=>{
+   console.warn('No se pudieron verificar las existencias actuales del producto.',error);
+   showInventoryVerificationMessage();
+  });
+  return;
+ }
  const modal=$('productDetailModal');if(!modal)return;
  const alreadyOpen=modal.classList.contains('open');
  if(!alreadyOpen){
