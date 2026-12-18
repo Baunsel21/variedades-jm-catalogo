@@ -23,10 +23,20 @@ const context = vm.createContext({
 });
 new vm.Script(`${availabilityState}\n${stockHelper}\n${matcher}\n${setter}`).runInContext(context);
 
-const inStockByVariant = { quantity: 0, variants: [{ stock: 2 }, { stock: 1 }] };
+const inStockByVariant = { quantity: 3, variants: [{ stock: 2 }, { stock: 1 }] };
 const exhaustedByVariant = { quantity: 99, variants: [{ stock: 0 }, { stock: -2 }] };
 const exhaustedLegacy = { quantity: 0, variants: [] };
+const exhaustedInAdminWithStaleVariants = { quantity: 0, variants: [{ stock: 2 }, { stock: 1 }] };
+const exhaustedVariantsWithStaleAggregate = { quantity: 8, variants: [{ stock: 0 }, { stock: 0 }] };
+const mismatchedButAvailable = { quantity: 5, variants: [{ stock: 2 }, { stock: 1 }] };
 assert.equal(context.productStockTotal(inStockByVariant), 3);
+assert.equal(context.productStockTotal(exhaustedInAdminWithStaleVariants), 0,
+  'An aggregate zero shown as Agotado in the administrator overrides stale positive variant rows.');
+assert.equal(context.productStockTotal(exhaustedVariantsWithStaleAggregate), 0,
+  'Zero variant stock remains exhausted even if the aggregate quantity is stale and positive.');
+assert.equal(context.productStockTotal(mismatchedButAvailable), 3,
+  'When both stock sources are positive, the smaller available quantity is used.');
+assert.equal(context.catalogProductMatchesAvailability(exhaustedInAdminWithStaleVariants, 'available'), false);
 assert.equal(context.catalogProductMatchesAvailability(inStockByVariant, 'available'), true);
 assert.equal(context.catalogProductMatchesAvailability(inStockByVariant, 'sold_out'), false);
 assert.equal(context.catalogProductMatchesAvailability(exhaustedByVariant, 'available'), false, 'Las variantes prevalecen sobre quantity de respaldo.');
