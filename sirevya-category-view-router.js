@@ -9,7 +9,7 @@
 
   function categorySlug(value) {
     return String(value || '').normalize('NFKD')
-      .replace(/[\\u0300-\\u036f]/g, '')
+      .replace(/[\u0300-\u036f]/g, '')
       .replace(/&/g, ' y ')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
@@ -34,13 +34,13 @@
     if (state?.sirevyaView === 'category' && categorySlug(state.category) === slug) {
       return String(state.category || '').trim();
     }
-    return slug.replace(/-/g, ' ').replace(/\\b\\p{L}/gu, letter => letter.toLocaleUpperCase('es'));
+    return slug.replace(/-/g, ' ').replace(/\b\\p{L}/gu, letter => letter.toLocaleUpperCase('es'));
   }
 
   function currentRoute() {
     const params = new URLSearchParams(window.location.search);
     const state = history.state && typeof history.state === 'object' ? history.state : null;
-    const pathMatch = window.location.pathname.match(/^\\/categorias\\/([^/]+)\\/?$/);
+    const pathMatch = window.location.pathname.match(/^\/categorias\/([^/]+)\/?$/);
     const pathCategory = !!pathMatch;
     const category = String(pathCategory
       ? categoryNameFromPath(decodeURIComponent(pathMatch[1]), state)
