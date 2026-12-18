@@ -1,6 +1,20 @@
 <!doctype html>
 <html lang="es">
 <head>
+<!-- Temporary safety block for COR-038: remove only after the read-only catalog RPC migration is applied and its zero-stock result is verified. -->
+<script type="application/json" id="sirevya-public-catalog-stock-overrides">{"knownExhaustedProductIds":["a4ab0f59-493b-4937-a34d-9242fbc6f8c4"]}</script>
+<script>
+try{
+ const stockOverrideNode=document.getElementById('sirevya-public-catalog-stock-overrides');
+ const stockOverrideConfig=JSON.parse(stockOverrideNode?.textContent||'{}');
+ window.SIREVYA_PUBLIC_CATALOG_STOCK_OVERRIDES=Object.freeze({
+  knownExhaustedProductIds:Object.freeze(Array.isArray(stockOverrideConfig.knownExhaustedProductIds)?stockOverrideConfig.knownExhaustedProductIds.map(value=>String(value).trim().toLowerCase()):[])
+ });
+}catch(error){
+ console.error('No se pudo leer la protección temporal de productos agotados.',error);
+ window.SIREVYA_PUBLIC_CATALOG_STOCK_OVERRIDES=Object.freeze({knownExhaustedProductIds:Object.freeze([])});
+}
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="sirevya-environment" content="production">
@@ -3394,6 +3408,10 @@ function variantList(p){
   return normalizeVariants(p?.variants);
 }
 function productStockTotal(p){
+ // Keep the verified exhausted SKU blocked while the current public RPC still returns its stale variant quantities.
+ const productId=String(p?.id||'').trim().toLowerCase();
+ const stockOverrides=typeof window!=='undefined'?window.SIREVYA_PUBLIC_CATALOG_STOCK_OVERRIDES?.knownExhaustedProductIds:null;
+ if(Array.isArray(stockOverrides)&&stockOverrides.includes(productId))return 0;
  const variants=variantList(p);
  const rawAggregate=p?.quantity;
  const hasAggregate=rawAggregate!==null&&rawAggregate!==undefined&&rawAggregate!==''

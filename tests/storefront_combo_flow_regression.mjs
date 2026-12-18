@@ -22,7 +22,7 @@ try{
  for(const [name,html] of [['admin',admin],['catalog',catalog]]){
   let index=0;
   for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
-   if(/application\/ld\+json/i.test(match[1])){JSON.parse(match[2]);continue;}
+   if(/application\/(?:ld\+)?json/i.test(match[1])){JSON.parse(match[2]);continue;}
    const file=path.join(temp, name+'-'+index+++'.js');
    fs.writeFileSync(file,match[2]);
    const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});

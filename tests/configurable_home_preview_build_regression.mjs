@@ -103,7 +103,7 @@ assert.match(connectedStore, /async function payWithWompi\([^)]*\)\{\s*if\(typeo
 for (const [label, page] of [['DEMO', html], ['Sandbox', connectedStore]]) {
   let inlineIndex = 0;
   for (const match of page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
-    if (!match[2].trim() || /type=["']application\/ld\+json["']/i.test(match[1])) continue;
+    if (!match[2].trim() || /type=["']application\/(?:ld\+)?json["']/i.test(match[1])) continue;
     assert.doesNotThrow(() => new vm.Script(match[2]), `${label} inline script ${inlineIndex} must parse`);
     inlineIndex += 1;
   }
