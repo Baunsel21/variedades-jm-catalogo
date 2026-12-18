@@ -5236,7 +5236,7 @@ function limpiarProducto(){
  const saveState=guardarProducto._sirevyaSaveState;
  if(saveState?.inFlight&&!saveState.internalClear){if(typeof toast==='function')toast('El producto se está guardando. Espera a que termine antes de limpiar el formulario.');return false;}
  productPhotoUploadStates=[];productPhotoUploadFiles=[];
-	variantDraft=[];variantMemory=[];variantEditorCollisionError='';editingId=null;editingProductImageLoadToken++;editingProductImages=[];editingProductImagesLoadError=null;editingSizeGuideImagePath="";sizeGuideImageRemoveRequested=false;
+	variantDraft=[];variantMemory=[];variantEditorCollisionError='';adminLegacyVariantAssignmentPending=false;adminLegacyVariantAssignmentConfirmed=false;editingId=null;editingProductImageLoadToken++;editingProductImages=[];editingProductImagesLoadError=null;editingSizeGuideImagePath="";sizeGuideImageRemoveRequested=false;
 	const guideInput=$("pGuiaTallasFoto");if(guideInput)guideInput.value="";const productUploadStatus=$("productPhotoUploadStatus"),guideUploadStatus=$("sizeGuideUploadStatus");if(productUploadStatus)productUploadStatus.textContent="";if(guideUploadStatus)guideUploadStatus.textContent="";resetAdminNewColorForm();renderSizeGuidePhotoPreview();
         $("formTitle").textContent="➕ Nuevo producto";$("pNombre").value="";$("pColores").value="";$("pTallas").value="";$("pCantidad").value=1;$("pCompra").value=0;$("pVenta").value=0;$("pCostoVariante").value="";$("pCostoImportacion").value=0;$("pCostoOtros").value=0;$("pCostoVigencia").value="";$("pCostoStatus").textContent="Disponible cuando la migración financiera esté activa. No modifica el precio de venta.";$("pUbicacion").value="";$("pDescripcion").value="";$("pGuiaTallas").value="";$("pFoto").value="";
 	if($("existingPhotoStatus"))$("existingPhotoStatus").textContent="Las fotos actuales aparecerán al editar un producto.";if($("existingPhotoPreview"))$("existingPhotoPreview").innerHTML="";
@@ -5264,6 +5264,8 @@ async function editarProducto(id){
  }
  if(!p)return false;
  variantEditorCollisionError='';
+ adminLegacyVariantAssignmentPending=false;
+ adminLegacyVariantAssignmentConfirmed=false;
  resetAdminNewColorForm();
  editingId=id;editingProductImages=[];editingProductImagesLoadError=null;editingProductImageLoadToken++;editingSizeGuideImagePath=String(p.size_guide_image||"");sizeGuideImageRemoveRequested=false;
  const category=String(p.category||"").trim(),categorySelect=$("pCategoria");
