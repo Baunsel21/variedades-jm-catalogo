@@ -227,3 +227,18 @@ assert.match(productionIndex, /document\.addEventListener\('touchstart',productD
   'Product detail pull-to-refresh must listen in capture phase so nested gallery controls cannot intermittently swallow it.');
 assert.match(productionIndex, /function productDetailPullCanStart\(target,modal\)/,
   'Pull-to-refresh must respect the top of nested scroll containers.');
+
+assert.match(productionIndex, /function clearUnavailableProductRoute\(productId\)/,
+  'A sold-out product route must be removed without sending the customer to the home page.');
+assert.match(productionIndex, /history\.replaceState\(targetState,'',targetUrl\)/,
+  'Unavailable product navigation must restore the exact saved category/listing URL and history state.');
+assert.match(productionIndex, /if\(productStockTotal\(p\)<=0&&!hasOwnActiveReservationForProduct\(p\.id\)\)return false/,
+  'The public catalogue must never list exhausted products unless the current shopper owns an active reservation.');
+assert.match(productionIndex, /function saveStorefrontCookieConsent\(\{analytics=false\}=\{\}\)/,
+  'Cookie consent must be stored persistently with an explicit analytics choice.');
+assert.match(productionIndex, /Max-Age=15552000; Path=\/; SameSite=Lax/,
+  'The consent cookie must persist for six months with SameSite protection.');
+assert.match(productionIndex, /if\(!storefrontAnalyticsConsentGranted\(\)\)return;/,
+  'Optional campaign analytics must not run before the customer grants consent.');
+assert.match(productionIndex, /localStorage\.setItem\(WOMPI_CART_KEY,JSON\.stringify\(cart\)\)/,
+  'The shopping cart remains persisted across visits using essential browser storage.');
