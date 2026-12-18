@@ -82,7 +82,7 @@ vm.runInContext([...helpers, extractFunction('setCatalogSizeFilter'), extractFun
 
 const crossed = {
   id: 'crossed',
-  quantity: 0,
+  quantity: 5,
   colors: ['Negro', 'Rojo'],
   sizes: ['S', 'M'],
   variants: [
