@@ -78,7 +78,7 @@ const insufficientRows = [
   { color: '', size: 'S', stock: 3, image_path: 's2.webp' },
   { color: '', size: 'S', stock: 4, image_path: 's3.webp' },
 ];
-const insufficient = resolve(insufficientRows, ['Negro', 'Blanco']);
+const insufficient = resolve(insufficientRows, ['Negro', 'Blanco'], ({ options }) => options[0]);
 assert.equal(insufficient.ok, false);
 assert.equal(insufficient.reason, 'insufficient-colors');
 assert.deepEqual(insufficientRows.map(row => row.stock), [2, 3, 4],
