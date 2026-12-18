@@ -3390,16 +3390,12 @@ function variantList(p){
 }
 function productStockTotal(p){
  const variants=variantList(p);
- const variantStock=variants.length?variants.reduce((sum,v)=>sum+Math.max(0,Number(v.stock)||0),0):null;
- const hasAggregateStock=p&&Object.prototype.hasOwnProperty.call(p,'quantity')&&p.quantity!==null&&p.quantity!==undefined&&p.quantity!=='';
- const aggregateStock=hasAggregateStock?Math.max(0,Number(p.quantity)||0):null;
- // The public catalog's aggregate quantity is the same value shown as
- // "Disponible/Agotado" in the administrator. When it disagrees with the
- // variant JSON, use the lower value so stale variant rows cannot republish
- // a product the administrator has marked as exhausted.
- if(variantStock!==null&&aggregateStock!==null)return Math.min(variantStock,aggregateStock);
- if(variantStock!==null)return variantStock;
- return aggregateStock??0;
+ // Para productos con variantes, el stock disponible se calcula por variante.
+ // El RPC público debe normalizar a cero las variantes cuando el inventario
+ // general físico del administrador está agotado.
+ return variants.length
+  ?variants.reduce((sum,v)=>sum+Math.max(0,Number(v.stock)||0),0)
+  :Math.max(0,Number(p?.quantity)||0);
 }
 function variantStock(p,color,size){
 		 const vs=variantList(p); if(!vs.length)return Number(p.quantity)||0;
@@ -3495,16 +3491,17 @@ let productDetailReturnFocus=null;
 let productDetailHistoryActive=false;
 let productDetailOpenedFromDirectLink=false;
 function productDetailUrl(productId){const u=new URL(window.location.href);u.searchParams.set('producto',String(productId||''));return u.href}
-function cleanDirectProductUrl(){try{const u=new URL(window.location.href);u.searchParams.delete('producto');const state=(history.state&&typeof history.state==='object'&&!Array.isArray(history.state))?{...history.state}:{ };delete state.sirevyaProductDetailOpen;delete state.sirevyaProductDetailId;history.replaceState(state,'',u.href)}catch{}}
+function cleanDirectProductUrl(){try{const u=new URL(window.location.href);u.searchParams.delete('producto');const state=(history.state&&typeof history.state==='object'&&!Array.isArray(history.state))?{...history.state}:{ };delete state.sirevyaProductDetailOpen;delete state.sirevyaProductDetailId;delete state.sirevyaProductDetailDirectLink;delete state.sirevyaProductReturnUrl;delete state.sirevyaProductReturnState;history.replaceState(state,'',u.href)}catch{}}
 function pushProductDetailHistory(productId){
  try{
-  // Save the exact listing position on the category/history entry before the
-  // product-detail entry is pushed. Back then returns to the same cards.
+  // Save the exact category/listing entry and scroll position before adding
+  // the product entry, so Back always returns to the category that opened it.
   const returnState=(history.state&&typeof history.state==='object'&&!Array.isArray(history.state))?{...history.state}:{};
+  const returnUrl=window.location.href;
   const savedScrollY=Math.max(0,Math.round(Number(window.scrollY??window.pageYOffset??document.documentElement?.scrollTop??0)||0));
   returnState.sirevyaSavedScrollY=savedScrollY;
-  history.replaceState(returnState,'',window.location.href);
-  const state={...returnState,sirevyaProductDetailOpen:true,sirevyaProductDetailId:String(productId||'')};
+  history.replaceState(returnState,'',returnUrl);
+  const state={...returnState,sirevyaProductDetailOpen:true,sirevyaProductDetailId:String(productId||''),sirevyaProductDetailDirectLink:false,sirevyaProductReturnUrl:returnUrl,sirevyaProductReturnState:returnState};
   history.pushState(state,'',productDetailUrl(productId));
   productDetailHistoryActive=true;
   productDetailOpenedFromDirectLink=false;
@@ -3523,9 +3520,7 @@ function popProductDetailHistory(){
 window.addEventListener('popstate',()=>{
  const modal=$('productDetailModal');
  if(!modal?.classList.contains('open'))return;
- // Si una navegación anterior terminó justo después de abrir otra ficha, no cerrar la nueva.
  if(history.state?.sirevyaProductDetailOpen===true&&productDetailHistoryActive)return;
- // Si un panel secundario está encima, cerrarlo primero y mantener el estado del producto.
  if($('galleryModal')?.classList.contains('open')){
   closeGallery();
   if(detailProduct)pushProductDetailHistory(detailProduct.id);
@@ -3602,9 +3597,20 @@ function showInventoryVerificationMessage(){
 function handleProductDetailBack(event){
  if(event){event.preventDefault();event.stopPropagation()}
  const state=history.state&&typeof history.state==='object'?history.state:null;
- // Recover a detail entry's history flag if another overlay or browser restore
- // left the local boolean out of sync.
- if(!productDetailHistoryActive&&state?.sirevyaProductDetailOpen===true)productDetailHistoryActive=true;
+ const hasStorefrontReturn=state?.sirevyaProductDetailOpen===true
+  &&state?.sirevyaProductDetailDirectLink!==true
+  &&!!state?.sirevyaProductReturnUrl;
+ if(hasStorefrontReturn){
+  productDetailHistoryActive=true;
+  productDetailOpenedFromDirectLink=false;
+  // Let popstate close the modal and restore the category route/scroll together.
+  try{history.back();return}catch(error){console.warn('No se pudo volver a la categoría anterior.',error)}
+ }
+ if(state?.sirevyaProductDetailOpen===true&&!productDetailHistoryActive
+    &&state?.sirevyaProductDetailDirectLink!==true){
+  productDetailHistoryActive=true;
+  try{history.back();return}catch{}
+ }
  closeProductDetail(null);
 }
 
@@ -3676,9 +3682,11 @@ function openProductDetail(id,event,options={}){
  const alreadyOpen=modal.classList.contains('open');
  if(!alreadyOpen){
   captureProductDetailReturnFocus(event);
-  if(options.fromDirectLink){
+  if(options.restoreFromHistory){
+   productDetailOpenedFromDirectLink=false;productDetailHistoryActive=true;
+  }else if(options.fromDirectLink){
    productDetailOpenedFromDirectLink=true;productDetailHistoryActive=false;
-   try{const state=(history.state&&typeof history.state==='object'&&!Array.isArray(history.state))?{...history.state}:{ };state.sirevyaProductDetailOpen=true;state.sirevyaProductDetailId=String(p.id);history.replaceState(state,'',productDetailUrl(p.id))}catch{}
+   try{const state=(history.state&&typeof history.state==='object'&&!Array.isArray(history.state))?{...history.state}:{ };state.sirevyaProductDetailOpen=true;state.sirevyaProductDetailId=String(p.id);state.sirevyaProductDetailDirectLink=true;history.replaceState(state,'',productDetailUrl(p.id))}catch{}
   }else pushProductDetailHistory(p.id);
  }else{
   try{const state=(history.state&&typeof history.state==='object'&&!Array.isArray(history.state))?{...history.state}:{ };state.sirevyaProductDetailOpen=true;state.sirevyaProductDetailId=String(p.id);history.replaceState(state,'',productDetailUrl(p.id))}catch{}
@@ -4524,12 +4532,27 @@ function refreshDetailWhatsAppLink(anchor){
  }catch{return false}
 }
 let productDetailPullStartY=null,productDetailPullStartX=null,productDetailPullTriggered=false;
+function productDetailPullCanStart(target,modal){
+ if(!modal?.classList.contains('open'))return false;
+ if(modal.scrollTop>1)return false;
+ // A nested detail section may be the actual scroller on some mobile layouts.
+ // Pull-to-refresh is armed only when every scrollable ancestor is at its top.
+ let node=target;
+ while(node&&node!==modal){
+  if(node.nodeType===1){
+   const overflow=window.getComputedStyle?.(node)?.overflowY||'';
+   const scrollable=/auto|scroll|overlay/i.test(overflow)||node.scrollHeight>node.clientHeight+2;
+   if(scrollable&&node.scrollTop>1)return false;
+  }
+  node=node.parentElement;
+ }
+ return true;
+}
 function productDetailPullStart(event){
  const modal=$('productDetailModal'),box=modal?.querySelector('.productDetailBox');
  if(!modal?.classList.contains('open')||!box||event.touches?.length!==1)return;
- const target=event.target;
- if(target?.closest?.('button,a,input,select,textarea,[role="button"]'))return;
- if(box.scrollTop>0||modal.scrollTop>0)return;
+ if(event.target?.closest?.('button,a,input,select,textarea,[role="button"]'))return;
+ if(!productDetailPullCanStart(event.target,modal))return;
  productDetailPullStartY=event.touches[0].clientY;
  productDetailPullStartX=event.touches[0].clientX;
  productDetailPullTriggered=false;
@@ -4538,10 +4561,12 @@ function productDetailPullMove(event){
  if(productDetailPullStartY==null||event.touches?.length!==1)return;
  const dy=event.touches[0].clientY-productDetailPullStartY;
  const dx=event.touches[0].clientX-productDetailPullStartX;
- const box=$('productDetailModal')?.querySelector('.productDetailBox');
- if(dy>12&&dy>Math.abs(dx)*1.25&&box?.scrollTop<=0){
+ const modal=$('productDetailModal');
+ if(dy>12&&dy>Math.abs(dx)*1.25&&productDetailPullCanStart(event.target,modal)){
   if(dy>24)event.preventDefault();
   if(dy>=105)productDetailPullTriggered=true;
+ }else if(dy<0||Math.abs(dx)>Math.abs(dy)){
+  productDetailPullTriggered=false;
  }
 }
 function productDetailPullEnd(){
@@ -4549,10 +4574,11 @@ function productDetailPullEnd(){
  productDetailPullStartY=null;productDetailPullStartX=null;productDetailPullTriggered=false;
  if(reload){showToast('Actualizando Sirevya…');window.location.reload();}
 }
-document.addEventListener('touchstart',event=>{if(event.target?.closest?.('#productDetailModal'))productDetailPullStart(event)},{passive:true});
-document.addEventListener('touchmove',event=>{if(event.target?.closest?.('#productDetailModal'))productDetailPullMove(event)},{passive:false});
-document.addEventListener('touchend',productDetailPullEnd,{passive:true});
-document.addEventListener('touchcancel',productDetailPullEnd,{passive:true});
+// Capture phase makes the gesture reliable even when gallery/detail children handle touch.
+document.addEventListener('touchstart',productDetailPullStart,{passive:true,capture:true});
+document.addEventListener('touchmove',productDetailPullMove,{passive:false,capture:true});
+document.addEventListener('touchend',productDetailPullEnd,{passive:true,capture:true});
+document.addEventListener('touchcancel',productDetailPullEnd,{passive:true,capture:true});
 
 function closeProductDetail(event,options={}){
  if(event&&event.target!==$('productDetailModal'))return;
@@ -5299,7 +5325,9 @@ function openDirectProductFromLocation(){
   if(!id||!productos.length||$('productDetailModal')?.classList.contains('open'))return false;
   const p=productos.find(item=>String(item.id)===String(id));
   if(!p)return false;
-  openProductDetail(p.id,null,{fromDirectLink:true});
+  const state=history.state&&typeof history.state==='object'?history.state:null;
+  const restoreFromHistory=state?.sirevyaProductDetailOpen===true&&state?.sirevyaProductDetailDirectLink!==true;
+  openProductDetail(p.id,null,{fromDirectLink:!restoreFromHistory,restoreFromHistory});
   return !!$('productDetailModal')?.classList.contains('open');
  }catch(error){console.debug('No se pudo abrir el producto enlazado.',error);return false}
 }
