@@ -7,7 +7,7 @@ const storefront = readFileSync(new URL('../index.html', import.meta.url), 'utf8
 
 // Preserve the authenticated order list and route every status transition through
 // the admin-only server RPC that coordinates reservations and stock.
-assert.match(migration, /web_orders_authenticated_read/);
+assert.match(migration, /cmd='SELECT'[\\s\\S]*?is_store_admin/);
 assert.match(migration, /GRANT SELECT ON TABLE public\.web_orders TO authenticated/);
 assert.match(migration, /admin_update_web_order_status_secure\(uuid,text\)/);
 assert.match(migration, /REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER[\s\S]*?FROM PUBLIC, anon, authenticated/);
