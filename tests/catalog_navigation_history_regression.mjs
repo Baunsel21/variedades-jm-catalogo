@@ -238,6 +238,8 @@ assert.match(productionIndex, /function saveStorefrontCookieConsent\(\{analytics
   'Cookie consent must be stored persistently with an explicit analytics choice.');
 assert.match(productionIndex, /Max-Age=15552000; Path=\/; SameSite=Lax/,
   'The consent cookie must persist for six months with SameSite protection.');
+assert.match(productionIndex, /Date\.now\(\)-savedAt<15552000\*1000/,
+  'Stored consent must expire after the same six-month period even if localStorage survives longer.');
 assert.match(productionIndex, /if\(!storefrontAnalyticsConsentGranted\(\)\)return;/,
   'Optional campaign analytics must not run before the customer grants consent.');
 assert.match(productionIndex, /localStorage\.setItem\(WOMPI_CART_KEY,JSON\.stringify\(cart\)\)/,
