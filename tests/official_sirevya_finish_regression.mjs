@@ -77,12 +77,24 @@ assert.match(index, /function confirmCheckout\(/,
   'Existing checkout implementation must remain present');
 assert.match(index, /function openProductDetail\(/,
   'Existing product detail implementation must remain present');
-assert.match(index, /id="sirevya-product-detail-photo-fill-20261211"/,
-  'The mobile product detail photo uses the stable full-frame presentation.');
-assert.match(index, /#productDetailModal \.detailImageWrap\s*\{[\s\S]*?height:min\(57dvh,560px\)!important;/,
-  'The mobile product photo frame keeps the approved larger height.');
-assert.match(index, /#productDetailModal \.detailImage\s*\{[\s\S]*?object-fit:cover!important;[\s\S]*?object-position:50% 28%!important;/,
-  'The product photo fills the complete mobile frame with a consistent upper-biased crop.');
+assert.match(index, /id="sirevya-monochrome-cart-checkout-gallery-20261218"/,
+  'The final storefront refinement must be loaded after the old visual layers.');
+assert.match(index, /#productDetailModal \.detailImageWrap\s*\{[\s\S]*?aspect-ratio:4 \/ 5!important;/,
+  'Every product detail photo uses the same portrait 4:5 frame.');
+assert.match(index, /#productDetailModal \.detailImageWrap > \.detailImage\s*\{[\s\S]*?object-fit:contain!important;/,
+  'Product detail photos remain fully visible inside the uniform frame without cropping.');
+assert.match(index, /#cartBar \.cartShippingFill\s*\{[\s\S]*?linear-gradient\(90deg,#111 0%,#292929 72%,#505050 100%\)!important;/,
+  'The free-shipping progress fill is monochrome black and graphite.');
+assert.match(index, /#cartBar #cartSend,[\s\S]*?#checkoutModal #checkoutConfirmBtn[\s\S]*?linear-gradient\(145deg,#292929 0%,#111 52%,#050505 100%\)!important;/,
+  'Cart and checkout primary actions share the elegant graphite-black finish.');
+assert.match(index, /#checkoutConfirmBtn:not\(:disabled\)::before[\s\S]*?content:"✓"[\s\S]*?color:#fff;/,
+  'The checkout confirmation mark is monochrome rather than green.');
+assert.doesNotMatch(index, /✅ Confirmar pedido/,
+  'The old green check emoji must not reappear in checkout labels.');
+assert.match(index, /checkoutHeadingMark/,
+  'The checkout title uses a monochrome line icon.');
+assert.match(index, /detailShippingHeadline[\\s\\S]*?<svg viewBox="0 0 24 24"/,
+  'The product shipping plane uses a monochrome SVG icon.');
 assert.match(index, /function animateProductDetailImageEntrance[\s\S]*?image\.animate\(\[\{opacity:\.94\},\{opacity:1\}\]/,
   'Opening a product must not zoom or shift the image after it loads.');
 assert.match(index, /function animateGalleryImage[\s\S]*?image\.style\.transform='none'/,
