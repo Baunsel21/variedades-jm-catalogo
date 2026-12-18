@@ -12,7 +12,7 @@ try{
  for(const [name,html] of [['admin',admin],['catalog',catalog]]){
   let i=0;
   for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
-   if(/application\/ld\+json/i.test(match[1])){JSON.parse(match[2]);continue;}
+   if(/application\/(?:ld\+)?json/i.test(match[1])){JSON.parse(match[2]);continue;}
    const file=path.join(temp,`${name}-${i++}.js`);fs.writeFileSync(file,match[2]);
    const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});
    assert.equal(result.status,0,`${name}: ${result.stderr}`);
