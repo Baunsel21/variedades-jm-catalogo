@@ -212,3 +212,17 @@ assert.match(productionIndex, /function handleProductDetailBack\(event\)[\s\S]*?
   assert.equal(officialCategory.value, '');
   assert.equal(officialActiveClasses.has('sirevya-category-view'), false);
 }
+
+const productionBackHandler = extractFunction('handleProductDetailBack');
+assert.match(productionBackHandler, /history\.back\(\)/,
+  'The product header back arrow must let popstate restore the previous category route.');
+assert.match(productionBackHandler, /sirevyaProductReturnUrl/,
+  'Product back navigation must use the saved category/listing return entry.');
+assert.match(productionIndex, /sirevyaProductDetailDirectLink:false/,
+  'Product entries opened from a category must be distinguished from standalone direct links.');
+assert.match(productionIndex, /restoreFromHistory/,
+  'Reloading a product detail must restore its existing history entry instead of treating it as a new direct link.');
+assert.match(productionIndex, /document\.addEventListener\('touchstart',productDetailPullStart,\{passive:true,capture:true\}\)/,
+  'Product detail pull-to-refresh must listen in capture phase so nested gallery controls cannot intermittently swallow it.');
+assert.match(productionIndex, /function productDetailPullCanStart\(target,modal\)/,
+  'Pull-to-refresh must respect the top of nested scroll containers.');
