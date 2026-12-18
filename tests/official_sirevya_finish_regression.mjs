@@ -150,8 +150,12 @@ assert.match(storefrontCss, /@media \(max-width: 760px\)/,
   'Storefront finishing layer must include mobile layout');
 assert.match(storefrontCss, /prefers-reduced-motion/,
   'Storefront finishing layer must respect reduced motion');
-assert.match(storefrontCss, /html body #productDetailModal \.detailPurchaseActions #detailAdd[\s\S]*?background: linear-gradient\(135deg, #5b1024/,
-  'Product detail Add to Cart action must use the ruby/wine palette');
+assert.match(storefrontCss, /html body #productDetailModal \.detailPurchaseActions #detailAdd[\s\S]*?background:#fff!important;[\s\S]*?color:#111!important;/,
+  'Product detail Add to Cart action must match the white button with black outline in the supplied reference');
+assert.match(storefrontCss, /html body #productDetailModal \.detailPurchaseActions #detailBuyNow[\s\S]*?background:#111!important;[\s\S]*?color:#fff!important;/,
+  'Product detail Buy Now action must match the solid black button in the supplied reference');
+assert.match(storefrontCss, /html body #productDetailModal \.detailVariants \.sizeOption[\s\S]*?width:64px!important;[\s\S]*?height:46px!important;/,
+  'Product size selector must retain the compact proportions of the supplied reference');
 assert.match(storefrontCss, /html body #checkoutModal\.checkoutModal[\s\S]*?width: 100vw[\s\S]*?height: 100dvh/,
   'Mobile checkout must fill the viewport edge to edge');
 
