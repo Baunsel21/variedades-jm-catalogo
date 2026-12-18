@@ -8876,8 +8876,10 @@ function createStorefrontCookieBanner(){
 (function initStorefrontCookieConsent(){
  const consent=readStorefrontCookieConsent();
  if(consent){window.__sirevyaCookieConsent=consent;return;}
- const show=()=>{if(!document.getElementById('sirevyaCookieBanner'))document.body.appendChild(createStorefrontCookieBanner());};
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show,{once:true});else show();
+ // No interstitial on first visit. Essential storefront storage keeps working;
+ // optional campaign analytics stay disabled until the visitor opts in from
+ // the privacy policy's "Configurar cookies" control.
+ window.__sirevyaCookieConsent={version:1,essential:true,analytics:false,implicit:true};
 })();
 </script>
 </body></html>
