@@ -3611,10 +3611,40 @@ function animateProductDetailImageEntrance(image,productId,src){
  image.__productDetailEntranceLoadHandler=onLoad;
  image.addEventListener('load',onLoad,{once:true});
 }
+function clearUnavailableProductRoute(productId){
+ try{
+  const id=normalizeDetailId(productId);
+  const currentState=history.state&&typeof history.state==='object'&&!Array.isArray(history.state)?history.state:{};
+  const url=new URL(window.location.href);
+  const queryId=normalizeDetailId(url.searchParams.get('producto'));
+  const stateId=normalizeDetailId(currentState.sirevyaProductDetailId);
+  if(queryId!==id&&!(currentState.sirevyaProductDetailOpen===true&&stateId===id))return false;
+  let targetUrl=url.href,targetState={...currentState};
+  if(currentState.sirevyaProductDetailOpen===true&&stateId===id
+     &&currentState.sirevyaProductDetailDirectLink!==true
+     &&currentState.sirevyaProductReturnUrl){
+   targetUrl=new URL(currentState.sirevyaProductReturnUrl,url.origin).href;
+   targetState=currentState.sirevyaProductReturnState&&typeof currentState.sirevyaProductReturnState==='object'
+    ?{...currentState.sirevyaProductReturnState}:{};
+  }else{
+   url.searchParams.delete('producto');
+   targetUrl=url.href;
+   delete targetState.sirevyaProductDetailOpen;
+   delete targetState.sirevyaProductDetailId;
+   delete targetState.sirevyaProductDetailDirectLink;
+   delete targetState.sirevyaProductReturnUrl;
+   delete targetState.sirevyaProductReturnState;
+  }
+  history.replaceState(targetState,'',targetUrl);
+  productDetailHistoryActive=false;
+  productDetailOpenedFromDirectLink=false;
+  return true;
+ }catch(error){console.debug('No se pudo limpiar la ruta del producto agotado.',error);return false}
+}
 function openProductDetail(id,event,options={}){
  if(event){event.preventDefault();event.stopPropagation()}
  const p=productos.find(x=>String(x.id)===String(id));if(!p)return;
- if(productIsBlockedForThisDevice(p)){showInventoryBlockedMessage();return;}
+ if(productIsBlockedForThisDevice(p)){clearUnavailableProductRoute(p.id);showInventoryBlockedMessage();return;}
  const modal=$('productDetailModal');if(!modal)return;
  const alreadyOpen=modal.classList.contains('open');
  if(!alreadyOpen){
@@ -4811,6 +4841,8 @@ function render(){
  let arr=productos.filter(p=>{
  const text=normalizeText((p.code||'')+' '+(p.name||'')+' '+(p.category||''));
  if(!homepageSectionProductFilterAllows(p.id))return false;
+ // Nunca publicar agotados; una reserva propia sigue visible para su comprador.
+ if(productStockTotal(p)<=0&&!hasOwnActiveReservationForProduct(p.id))return false;
  // El stock por variante prevalece sobre quantity cuando hay combinaciones configuradas.
  if(!catalogProductMatchesAvailability(p,catalogAvailabilityFilter))return false;
  if(!productMatchesCommercialFilters(p))return false;
