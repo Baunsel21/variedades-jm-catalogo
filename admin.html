@@ -4705,23 +4705,65 @@ function uncoloredAdminVariants(list){return parseVariants(list).filter(v=>!Stri
 function uncoloredAdminVariantsHaveDuplicateSizes(list){const sizes=new Set();for(const v of uncoloredAdminVariants(list)){const key=normalizeVariantText(v.size);if(sizes.has(key))return true;sizes.add(key)}return false}
 function adminVariantHasProtectedData(v){return Number(v?.stock)>0||!!String(v?.image_path||'').trim()||!!normalizeVariantHex(v?.color_hex)}
 function adminVariantKeyCollisions(list){const seen=new Set(),duplicates=new Set();for(const v of parseVariants(list)){const key=variantKey(v.color,v.size);if(seen.has(key))duplicates.add(key);else seen.add(key)}return [...duplicates]}
-function adminVariantCollisionMessage(){return 'Se detectaron combinaciones de color/talla duplicadas en los datos guardados. El editor bloqueó la edición para evitar fusionar o perder stock, fotos o HEX. Usa “Resolver duplicadas” para asignar cada fila a un color de forma explícita.'}
- function repairAdminVariantConflicts(){
-  const source=parseVariants(variantMemory.length?variantMemory:variantDraft),colors=readAdminColors();
-  if(!source.length||!colors.length){alert('Selecciona al menos un color antes de resolver las variantes legacy.');return false}
-  const seen=new Set(),repaired=[];
-  for(const original of source){
-   const next={...original},initialKey=variantKey(next.color,next.size);
-   if(!seen.has(initialKey)){seen.add(initialKey);repaired.push(next);continue}
-   const options=colors.filter(color=>!seen.has(variantKey(color,next.size)));
-   if(!options.length){alert(`No hay un color libre para la talla “${next.size||'sin talla'}”. No se modificó ninguna variante.`);return false}
-   const choices=options.map((color,index)=>`${index+1}. ${color}`).join('\n'),answer=prompt(`La fila ${next.size||'sin talla'} está duplicada. Escribe el número del color que corresponde a esta fila:\n\n${choices}`,'1'),choice=Number(answer)-1;
-   if(!Number.isInteger(choice)||!options[choice]){alert('No se asignó la variante. No se modificó ninguna variante.');return false}
-   next.color=options[choice];seen.add(variantKey(next.color,next.size));repaired.push(next);
+function adminVariantCollisionMessage(){return 'Se detectaron variantes sin color o combinaciones color/talla duplicadas. El editor no combinará stock, fotos ni HEX automáticamente. Usa “Resolver duplicadas” para asignar cada fila a un color de forma explícita.'}
+function resolveAdminVariantColors(list,targetColors,chooseColor){
+ const source=parseVariants(list),colors=[...new Set((Array.isArray(targetColors)?targetColors:[]).map(value=>String(value||'').trim()).filter(validAdminProductColorName))];
+ if(!colors.length)return {ok:false,reason:'missing-colors',variants:source};
+ const seen=new Set(),resolved=[];
+ for(let index=0;index<source.length;index++){
+  const original=source[index],next={...original},rawColor=String(original.color||'').trim();
+  const uncolored=!rawColor||normalizeAdminColorName(rawColor)==='sin color';
+  const initialKey=variantKey(original.color,original.size),collision=seen.has(initialKey);
+  if(!uncolored&&!collision){seen.add(initialKey);resolved.push(next);continue}
+  const options=colors.filter(color=>!seen.has(variantKey(color,original.size)));
+  if(!options.length)return {ok:false,reason:'insufficient-colors',size:String(original.size||''),row:index+1,total:source.length,variants:source};
+  let selected=options[0];
+  if(options.length>1){
+   if(typeof chooseColor!=='function')return {ok:false,reason:'choice-required',size:String(original.size||''),row:index+1,total:source.length,options,variants:source};
+   selected=chooseColor({variant:{...original},row:index+1,total:source.length,options:options.slice()});
+   if(!options.includes(selected))return {ok:false,reason:'cancelled',size:String(original.size||''),row:index+1,total:source.length,variants:source};
   }
-  if(adminVariantKeyCollisions(repaired).length){alert('No se pudo resolver la duplicidad sin fusionar datos. No se modificó ninguna variante.');return false}
-  variantMemory=repaired;variantDraft=repaired;variantEditorCollisionError='';renderVariantEditor(repaired);variantDraft=collectVariantDraft();updateAdminVariantTotal();toast('Variantes legacy resueltas sin fusionar stock ni fotos.');return true;
+  next.color=selected;
+  seen.add(variantKey(next.color,next.size));
+  resolved.push(next);
  }
+ if(adminVariantKeyCollisions(resolved).length)return {ok:false,reason:'collision',variants:source};
+ return {ok:true,variants:resolved};
+}
+let adminLegacyVariantAssignmentPending=false;
+let adminLegacyVariantAssignmentConfirmed=false;
+function repairAdminVariantConflicts(targetColors=readAdminColors()){
+ const source=parseVariants(variantMemory.length?variantMemory:variantDraft),colors=[...new Set((Array.isArray(targetColors)?targetColors:[]).map(value=>String(value||'').trim()).filter(Boolean))];
+ if(!source.length){variantEditorCollisionError='';return true}
+ if(!colors.length){alert('Selecciona los colores que corresponden a las variantes existentes antes de resolverlas.');return false}
+ const result=resolveAdminVariantColors(source,colors,({variant,row,total,options})=>{
+  const stock=Math.max(0,Number(variant.stock)||0),photo=String(variant.image_path||'').trim()?'sí':'no',hex=normalizeVariantHex(variant.color_hex)||'sin HEX';
+  const choices=options.map((color,index)=>(index+1)+'. '+color).join('\\n');
+  const answer=prompt('Asigna el color correcto a la variante '+row+' de '+total+'.\\nTalla: '+(variant.size||'Única')+' · Stock: '+stock+' · Foto: '+photo+' · HEX: '+hex+'\\n\\n'+choices+'\\n\\nEscribe el número del color. No se combinarán ni eliminarán datos.','1');
+  const choice=Number(answer)-1;
+  return Number.isInteger(choice)?options[choice]:null;
+ });
+ if(!result.ok){
+  const message=result.reason==='insufficient-colors'
+   ? 'No hay suficientes colores distintos para la talla “'+(result.size||'Única')+'”. Selecciona un color diferente para cada variante repetida de esa talla. No se modificó ningún dato.'
+   : result.reason==='cancelled'
+    ? 'Se canceló la asignación. No se modificó ninguna variante.'
+    : 'No se pudo resolver la duplicidad sin fusionar datos. No se modificó ninguna variante.';
+  variantEditorCollisionError=message;
+  alert(message);
+  return false;
+ }
+ variantMemory=result.variants.map(item=>({...item}));
+ variantDraft=result.variants.map(item=>({...item}));
+ variantEditorCollisionError='';
+ adminLegacyVariantAssignmentPending=false;
+ adminLegacyVariantAssignmentConfirmed=false;
+ renderVariantEditor(variantMemory);
+ variantDraft=collectVariantDraft();
+ updateAdminVariantTotal();
+ toast('Variantes asignadas sin combinar ni perder stock, fotos o HEX.');
+ return true;
+}
 
 function assignUncoloredAdminVariants(list,colorName,sizes,value){const name=String(colorName||'').trim(),hex=normalizeVariantHex(value),mapped=parseVariants(list).map(v=>{if(String(v.color||'').trim()&&normalizeAdminColorName(v.color)!=='sin color')return v;const next={...v,color:name},storedHex=hex||normalizeVariantHex(v.color_hex);if(storedHex)next.color_hex=storedHex;else delete next.color_hex;return next}),assigned=addAdminColorVariants(mapped,name,sizes,hex);return adminVariantKeyCollisions(assigned).length?null:assigned}
 function discardAdminColorVariants(list,colorName){const key=normalizeAdminColorName(colorName);return parseVariants(list).filter(v=>normalizeAdminColorName(v.color)!==key)}
@@ -4759,30 +4801,51 @@ function paintAdminColorButton(button,active){
  button.title=(active?'Quitar ':'Seleccionar ')+(button.dataset.color||'color');
 }
 function applyAdminColorPaletteSelection(){
-	const box=$("colorPalette"),input=$("pColores");if(!box||!input)return;
-	if(variantEditorCollisionError){alert(variantEditorCollisionError);return}
-	// Leer el stock ya escrito antes de regenerar las combinaciones de variantes.
-	variantDraft=collectVariantDraft();
-	const previous=readAdminColors();
-	const selected=[...box.querySelectorAll('.adminColorSwatch[aria-pressed="true"]')].map(b=>b.dataset.color).filter(Boolean);
-	const selectedKeys=new Set(selected.map(normalizeAdminColorName)),removed=previous.filter(name=>!selectedKeys.has(normalizeAdminColorName(name)));
-	const allVariants=[...variantMemory,...variantDraft],blocked=removed.find(name=>adminColorHasStock(allVariants,name));
-	if(blocked){alert(`No puedes quitar “${blocked}” mientras alguna variante —incluso una talla temporalmente oculta— tenga stock. Restablece esa talla o lleva su stock a cero.`);renderAdminColorPalette();return}
-	const photoColors=removed.filter(name=>adminColorHasPhoto(allVariants,name));
-	if(photoColors.length&&!confirm(`Quitar ${photoColors.join(', ')} también desvincula las fotos guardadas en sus variantes. ¿Continuar?`)){renderAdminColorPalette();return}
-	photoColors.forEach(name=>{variantMemory=discardAdminColorVariants(variantMemory,name);variantDraft=discardAdminColorVariants(variantDraft,name)});
-	if(previous.length===0&&selected.length>0){
-	  const source=variantMemory.length?variantMemory:variantDraft,legacy=uncoloredAdminVariants(source),legacyHasData=legacy.some(adminVariantHasProtectedData),duplicateLegacy=uncoloredAdminVariantsHaveDuplicateSizes(source);
-	  if(legacyHasData&&selected.length!==1){alert('Este producto tiene stock/fotos sin color. Selecciona un solo color primero para asignarlos de forma explícita; después podrás agregar más colores.');renderAdminColorPalette();return}
-	  if(legacyHasData&&duplicateLegacy){alert('Hay variantes legacy repetidas sin color. Resuélvelas antes de asignar inventario a un color.');renderAdminColorPalette();return}
-	  if(legacyHasData&&!confirm(`¿Asignar al color “${selected[0]}” las variantes sin color existentes? Se conservarán stock y fotos; solo cambiará su etiqueta de color.`)){renderAdminColorPalette();return}
-	  if(legacy.length&&selected.length===1&&!duplicateLegacy){const assigned=assignUncoloredAdminVariants(source,selected[0],String($('pTallas')?.value||'').split(',').map(value=>value.trim()).filter(Boolean),'');if(!assigned){alert('No se asignó el color: ya existe una combinación color/talla con el mismo identificador. Resuelve los duplicados sin fusionar inventario.');renderAdminColorPalette();return}variantMemory=assigned}
-	}
-	input.value=[...new Set(selected)].join(', ');
-	renderAdminColorPalette();
-	renderVariantEditor(variantMemory.length?variantMemory:variantDraft);
-	variantDraft=collectVariantDraft();
-	updateAdminVariantTotal();
+ const box=$("colorPalette"),input=$("pColores");if(!box||!input)return;
+ // collectVariantDraft fails closed on a duplicate key and returns the original rows;
+ // keep those source rows available so the color palette can resolve them.
+ variantDraft=collectVariantDraft();
+ const source=parseVariants(variantMemory.length?variantMemory:variantDraft);
+ const previous=readAdminColors();
+ const selected=[...box.querySelectorAll('.adminColorSwatch[aria-pressed="true"]')].map(b=>b.dataset.color).filter(Boolean);
+ const selectedKeys=new Set(selected.map(normalizeAdminColorName)),removed=previous.filter(name=>!selectedKeys.has(normalizeAdminColorName(name)));
+ const blocked=removed.find(name=>adminColorHasStock(source,name));
+ if(blocked){alert('No puedes quitar “'+blocked+'” mientras alguna variante —incluso una talla temporalmente oculta— tenga stock. Restablece esa talla o lleva su stock a cero.');renderAdminColorPalette();return}
+ const photoColors=removed.filter(name=>adminColorHasPhoto(source,name));
+ if(photoColors.length&&!confirm('Quitar '+photoColors.join(', ')+' también desvincula las fotos guardadas en sus variantes. ¿Continuar?')){renderAdminColorPalette();return}
+ photoColors.forEach(name=>{variantMemory=discardAdminColorVariants(variantMemory,name);variantDraft=discardAdminColorVariants(variantDraft,name)});
+ const remainingSource=parseVariants(variantMemory.length?variantMemory:variantDraft);
+ const needsLegacyAssignment=selected.length>0&&(
+  adminLegacyVariantAssignmentPending||
+  uncoloredAdminVariants(remainingSource).length>0||
+  adminVariantKeyCollisions(remainingSource).length>0
+ );
+ if(needsLegacyAssignment){
+  const hasProtectedData=remainingSource.some(adminVariantHasProtectedData);
+  if(hasProtectedData&&!adminLegacyVariantAssignmentConfirmed){
+   if(!confirm('Hay variantes legacy sin color o repetidas. Vas a asignar cada fila a un tono. Se conservarán exactamente sus unidades, fotos y HEX; no se combinarán ni eliminarán datos. ¿Continuar?')){
+    renderAdminColorPalette();return
+   }
+   adminLegacyVariantAssignmentConfirmed=true;
+  }
+  input.value=[...new Set(selected)].join(', ');
+  adminLegacyVariantAssignmentPending=true;
+  const resolved=repairAdminVariantConflicts(selected);
+  if(!resolved){
+   // Keep the chosen tones selected so another color can be added when one
+   // repeated size needs more than one distinct color.
+   renderAdminColorPalette();
+   renderVariantEditor(remainingSource);
+   return;
+  }
+  renderAdminColorPalette();
+  return;
+ }
+ input.value=[...new Set(selected)].join(', ');
+ renderAdminColorPalette();
+ renderVariantEditor(variantMemory.length?variantMemory:variantDraft);
+ variantDraft=collectVariantDraft();
+ updateAdminVariantTotal();
 }
 function updateAdminVariantTotal(){const stocks=[...document.querySelectorAll('#variantEditorRows .variantAdminStock')];if($("pCantidad")&&stocks.length)$("pCantidad").value=stocks.reduce((sum,field)=>sum+Math.max(0,Number(field.value)||0),0)}
 function validAdminProductColorName(value){const name=String(value||'').trim();return !!name&&name.length<=40&&!name.includes(',')&&!/[\u0000-\u001f\u007f]/.test(name)}
