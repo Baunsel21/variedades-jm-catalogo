@@ -70,9 +70,9 @@ assert.doesNotMatch(categoryPage, /SIREVYA · MODA FEMENINA|Volver a la tienda/,
 assert.doesNotMatch(categoryPage, /<h1>Prueba sintética<\/h1>/, 'The category name remains semantic but is not displayed as a large title.');
 assert.match(categoryPage, /\.card a:focus-visible/,
   'Category landing links must expose a visible keyboard focus indicator');
-assert.match(categoryPage, /href="\/\?producto=11111111-1111-4111-8111-111111111111&amp;categoria=Prueba%20sint%C3%A9tica"/,
+assert.match(categoryPage, /href="\/\?producto=11111111-1111-4111-8111-111111111111&amp;__sirevya_category_path=prueba-sintetica"/,
   'Selecting a category product must open the store purchase panel directly while preserving its category context.');
-assert.match(categoryPage, /href="\/\?producto=22222222-2222-4222-8222-222222222222&amp;categoria=Prueba%20sint%C3%A9tica"/);
+assert.match(categoryPage, /href="\/\?producto=22222222-2222-4222-8222-222222222222&amp;__sirevya_category_path=prueba-sintetica"/);
 assert.match(categoryPage, /Producto sin imagen/);
 assert.doesNotMatch(categoryPage, /NO_PUBLICAR_CAMPOS_AJENOS|javascript:alert/);
 const productPage = renderProductPage(fixture[0]);
@@ -115,7 +115,7 @@ assert.equal(largeCategorySchema.mainEntity.numberOfItems, 60,
   'The category ItemList schema must match the 60 products shown on the page');
 assert.equal((largeCategoryPage.match(/class="card"/g) || []).length, 60);
 assert.match(largeCategoryPage, /Mostrando 60 de 61 productos/);
-assert.match(largeCategoryPage, /href="\/\?categoria=Prueba%20sint%C3%A9tica"/);
+assert.match(largeCategoryPage, /href="\/\?__sirevya_category_path=prueba-sintetica"/);
 
 const config = readPublicSupabaseConfig(`const SUPABASE_URL='https://project.example.supabase.co';\nconst SUPABASE_KEY='anon-public-test-key';`);
 assert.deepEqual(config, { url: 'https://project.example.supabase.co', anonKey: 'anon-public-test-key' });
