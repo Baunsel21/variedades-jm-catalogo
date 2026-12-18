@@ -70,8 +70,10 @@ assert.match(html, /document\.addEventListener\('keydown',handleProductDetailKey
 const directProductSource = extractFunction('openDirectProductFromLocation');
 const cleanDirectUrlSource = extractFunction('cleanDirectProductUrl');
 assert.match(directProductSource, /new URLSearchParams\(window\.location\.search\)\.get\('producto'\)/);
-assert.match(directProductSource, /openProductDetail\(p\.id,null,\{fromDirectLink:true\}\)/,
-  'A category product deep link must open the existing variant and purchase dialog directly.');
+assert.match(directProductSource, /const restoreFromHistory=state\?\.sirevyaProductDetailOpen===true&&state\?\.sirevyaProductDetailDirectLink!==true/,
+  'A restored product detail must be distinguished from a fresh direct link.');
+assert.match(directProductSource, /openProductDetail\(p\.id,null,\{fromDirectLink:!restoreFromHistory,restoreFromHistory\}\)/,
+  'A category product deep link opens directly, while browser-history restoration preserves the existing detail dialog state.');
 assert.match(html, /requestAnimationFrame\(\(\)=>openDirectProductFromLocation\(\)\)/,
   'The store opens the direct product only after the initial catalog render.');
 assert.match(cleanDirectUrlSource, /u\.searchParams\.delete\('producto'\)/);

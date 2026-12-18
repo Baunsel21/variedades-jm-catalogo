@@ -234,6 +234,12 @@ assert.match(productionIndex, /history\.replaceState\(targetState,'',targetUrl\)
   'Unavailable product navigation must restore the exact saved category/listing URL and history state.');
 assert.match(productionIndex, /if\(productStockTotal\(p\)<=0&&!hasOwnActiveReservationForProduct\(p\.id\)\)return false/,
   'The public catalogue must never list exhausted products unless the current shopper owns an active reservation.');
+assert.match(productionIndex, /data-cookie-all>Aceptar<\/button>/,
+  'The compact cookie banner offers a single Accept action.');
+assert.match(productionIndex, /data-cookie-essential>Rechazar<\/button>/,
+  'The compact cookie banner offers a clear Reject action for optional analytics.');
+assert.match(productionIndex, /data-cookie-config>Configurar<\/button>/,
+  'Detailed cookie settings remain available only when the customer chooses Configure.');
 assert.match(productionIndex, /function saveStorefrontCookieConsent\(\{analytics=false\}=\{\}\)/,
   'Cookie consent must be stored persistently with an explicit analytics choice.');
 assert.match(productionIndex, /Max-Age=15552000; Path=\/; SameSite=Lax/,

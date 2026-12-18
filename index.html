@@ -3395,12 +3395,17 @@ function variantList(p){
 }
 function productStockTotal(p){
  const variants=variantList(p);
- // Para productos con variantes, el stock disponible se calcula por variante.
- // El RPC público debe normalizar a cero las variantes cuando el inventario
- // general físico del administrador está agotado.
- return variants.length
-  ?variants.reduce((sum,v)=>sum+Math.max(0,Number(v.stock)||0),0)
-  :Math.max(0,Number(p?.quantity)||0);
+ const rawAggregate=p?.quantity;
+ const hasAggregate=rawAggregate!==null&&rawAggregate!==undefined&&rawAggregate!==''
+  &&Number.isFinite(Number(rawAggregate));
+ const aggregate=hasAggregate?Math.max(0,Number(rawAggregate)):null;
+ // El stock general confirmado por el administrador es el límite maestro:
+ // si marca cero (Agotado), variantes desactualizadas no reactivan el producto.
+ if(hasAggregate&&aggregate<=0)return 0;
+ if(!variants.length)return Math.max(0,Number(rawAggregate)||0);
+ const variantTotal=variants.reduce((sum,v)=>sum+Math.max(0,Number(v.stock)||0),0);
+ // Cuando ambas fuentes tienen stock, prevalece la menor cantidad disponible.
+ return hasAggregate?Math.min(aggregate,variantTotal):variantTotal;
 }
 function variantStock(p,color,size){
 		 const vs=variantList(p); if(!vs.length)return Number(p.quantity)||0;
@@ -8799,18 +8804,7 @@ function createStorefrontCookieBanner(){
  banner.setAttribute('role','dialog');
  banner.setAttribute('aria-label','Preferencias de cookies');
  banner.setAttribute('aria-live','polite');
- banner.innerHTML=`<h2 class="cookieTitle">Tu privacidad importa</h2>
- <p class="cookieCopy">Usamos almacenamiento esencial para conservar el carrito, proteger el proceso de compra y recordar ajustes necesarios. Si lo autorizas, también registramos métricas anónimas de campañas para mejorar el catálogo. No guardamos datos de identificación, teléfono ni dirección en cookies.</p>
- <div class="cookieActions">
-  <button type="button" data-cookie-essential>Solo necesarias</button>
-  <button type="button" class="cookiePrimary" data-cookie-all>Aceptar todas</button>
-  <button type="button" data-cookie-config>Configurar</button>
- </div>
- <div class="cookieSettings" hidden>
-  <div class="cookieSettingRow"><span><strong>Almacenamiento esencial</strong><small>Carrito, seguridad y estado necesario de compra. Siempre activo.</small></span><input type="checkbox" checked disabled aria-label="Almacenamiento esencial siempre activo"></div>
-  <div class="cookieSettingRow"><span><strong>Medición de campañas</strong><small>Vistas y clics agregados de promociones.</small></span><input type="checkbox" data-cookie-analytics aria-label="Permitir medición de campañas"></div>
-  <div class="cookieActions"><button type="button" class="cookiePrimary" data-cookie-save>Guardar preferencias</button></div>
- </div>`;
+ banner.innerHTML=`<div class="cookieActions"><button type="button" class="cookiePrimary" data-cookie-all>Aceptar</button><button type="button" data-cookie-essential>Rechazar</button><button type="button" data-cookie-config>Configurar</button></div><div class="cookieSettings" hidden><div class="cookieSettingRow"><span><strong>Medición de campañas</strong><small>Permitir métricas anónimas de vistas y clics.</small></span><input type="checkbox" data-cookie-analytics aria-label="Permitir medición de campañas"></div><div class="cookieActions"><button type="button" class="cookiePrimary" data-cookie-save>Guardar</button></div></div>`;
  banner.addEventListener('click',event=>{
   const button=event.target.closest('button');if(!button)return;
   if(button.hasAttribute('data-cookie-essential'))saveStorefrontCookieConsent({analytics:false});
