@@ -1,22 +1,19 @@
 {
-  "generated_from": "production public.products + public.product_images",
-  "project_ref": "hnlbbtnfmbnbkcgegufa",
-  "unique_paths": 207,
   "images": [
     {
       "path": "products/01b5f40c-fd8b-4ab1-9f40-3f3d96de58b6/2d3a16e8-1367-4990-ba24-0536686d0b0a.png",
       "products": [
         {
-          "product_id": "01b5f40c-fd8b-4ab1-9f40-3f3d96de58b6",
           "name": "Body chain espalda",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "01b5f40c-fd8b-4ab1-9f40-3f3d96de58b6"
         },
         {
-          "product_id": "01b5f40c-fd8b-4ab1-9f40-3f3d96de58b6",
           "name": "Body chain espalda",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "01b5f40c-fd8b-4ab1-9f40-3f3d96de58b6"
         }
       ]
     },
@@ -24,16 +21,16 @@
       "path": "products/0333ece7-5544-497f-8fe1-29292dfeb03a/gallery/eeb1d612684dcc42db722e94fe3e950d.jpg",
       "products": [
         {
-          "product_id": "0333ece7-5544-497f-8fe1-29292dfeb03a",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "0333ece7-5544-497f-8fe1-29292dfeb03a"
         },
         {
-          "product_id": "0333ece7-5544-497f-8fe1-29292dfeb03a",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "0333ece7-5544-497f-8fe1-29292dfeb03a"
         }
       ]
     },
@@ -41,10 +38,10 @@
       "path": "products/0333ece7-5544-497f-8fe1-29292dfeb03a/gallery/f18838edd49d64670cf9d5fa95099952.jpg",
       "products": [
         {
-          "product_id": "0333ece7-5544-497f-8fe1-29292dfeb03a",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "0333ece7-5544-497f-8fe1-29292dfeb03a"
         }
       ]
     },
@@ -52,10 +49,10 @@
       "path": "products/0ea90783-3774-4e3e-bddb-f067b075e1b6/42ac60c0-0525-4fba-bb3f-7e696ffa53d3.jpg",
       "products": [
         {
-          "product_id": "0ea90783-3774-4e3e-bddb-f067b075e1b6",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "0ea90783-3774-4e3e-bddb-f067b075e1b6"
         }
       ]
     },
@@ -63,10 +60,10 @@
       "path": "products/0ea90783-3774-4e3e-bddb-f067b075e1b6/4e1f62d3-cab8-4155-a432-bb640826e263.jpg",
       "products": [
         {
-          "product_id": "0ea90783-3774-4e3e-bddb-f067b075e1b6",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "0ea90783-3774-4e3e-bddb-f067b075e1b6"
         }
       ]
     },
@@ -74,10 +71,10 @@
       "path": "products/0ea90783-3774-4e3e-bddb-f067b075e1b6/6d29a4af-b2ce-4d98-9dba-4aba767f8b27.jpg",
       "products": [
         {
-          "product_id": "0ea90783-3774-4e3e-bddb-f067b075e1b6",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "0ea90783-3774-4e3e-bddb-f067b075e1b6"
         }
       ]
     },
@@ -85,16 +82,38 @@
       "path": "products/0ea90783-3774-4e3e-bddb-f067b075e1b6/fc87bb6a-3559-41e7-bc8d-527867044e21.jpg",
       "products": [
         {
-          "product_id": "0ea90783-3774-4e3e-bddb-f067b075e1b6",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "0ea90783-3774-4e3e-bddb-f067b075e1b6"
         },
         {
-          "product_id": "0ea90783-3774-4e3e-bddb-f067b075e1b6",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "0ea90783-3774-4e3e-bddb-f067b075e1b6"
+        }
+      ]
+    },
+    {
+      "path": "products/0ea90783-3774-4e3e-bddb-f067b075e1b6/size-guide/5d96a3ca-89ab-47c3-aaff-23fa494ac4cd.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "0ea90783-3774-4e3e-bddb-f067b075e1b6"
+        }
+      ]
+    },
+    {
+      "path": "products/0ea90783-3774-4e3e-bddb-f067b075e1b6/variants/7b5c0e9c-2833-404e-8294-936ec212d8ab.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "variante",
+          "category": "CORSET",
+          "product_id": "0ea90783-3774-4e3e-bddb-f067b075e1b6"
         }
       ]
     },
@@ -102,10 +121,10 @@
       "path": "products/100d5914-baf6-4b1e-b374-1e73674289f8/0d910042-9aa0-49dd-9335-4fad4c4cb64b.jpg",
       "products": [
         {
-          "product_id": "100d5914-baf6-4b1e-b374-1e73674289f8",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "100d5914-baf6-4b1e-b374-1e73674289f8"
         }
       ]
     },
@@ -113,10 +132,10 @@
       "path": "products/100d5914-baf6-4b1e-b374-1e73674289f8/3747e6aa-9a30-48c7-8d72-5c48b0faaac3.jpg",
       "products": [
         {
-          "product_id": "100d5914-baf6-4b1e-b374-1e73674289f8",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "100d5914-baf6-4b1e-b374-1e73674289f8"
         }
       ]
     },
@@ -124,10 +143,10 @@
       "path": "products/100d5914-baf6-4b1e-b374-1e73674289f8/d630e751-c6b3-4704-9744-bfd52bcb7d23.jpg",
       "products": [
         {
-          "product_id": "100d5914-baf6-4b1e-b374-1e73674289f8",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "100d5914-baf6-4b1e-b374-1e73674289f8"
         }
       ]
     },
@@ -135,10 +154,10 @@
       "path": "products/100d5914-baf6-4b1e-b374-1e73674289f8/d9960f88-18be-4ac8-b5f2-8ab201d61eb9.jpg",
       "products": [
         {
-          "product_id": "100d5914-baf6-4b1e-b374-1e73674289f8",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "100d5914-baf6-4b1e-b374-1e73674289f8"
         }
       ]
     },
@@ -146,16 +165,16 @@
       "path": "products/100d5914-baf6-4b1e-b374-1e73674289f8/e6cf137e-4d3d-48a6-9f26-668f4ae0ce6b.jpg",
       "products": [
         {
-          "product_id": "100d5914-baf6-4b1e-b374-1e73674289f8",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "100d5914-baf6-4b1e-b374-1e73674289f8"
         },
         {
-          "product_id": "100d5914-baf6-4b1e-b374-1e73674289f8",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "100d5914-baf6-4b1e-b374-1e73674289f8"
         }
       ]
     },
@@ -163,10 +182,10 @@
       "path": "products/13cdec7c-d74a-4a12-b201-515fc82da793/gallery/11155d36fc653ca258d403d68a713b8d.jpg",
       "products": [
         {
-          "product_id": "13cdec7c-d74a-4a12-b201-515fc82da793",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "13cdec7c-d74a-4a12-b201-515fc82da793"
         }
       ]
     },
@@ -174,16 +193,27 @@
       "path": "products/13cdec7c-d74a-4a12-b201-515fc82da793/gallery/38baf6e8478900a0090d5226aca5374b.jpg",
       "products": [
         {
-          "product_id": "13cdec7c-d74a-4a12-b201-515fc82da793",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "13cdec7c-d74a-4a12-b201-515fc82da793"
         },
         {
-          "product_id": "13cdec7c-d74a-4a12-b201-515fc82da793",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "13cdec7c-d74a-4a12-b201-515fc82da793"
+        }
+      ]
+    },
+    {
+      "path": "products/13cdec7c-d74a-4a12-b201-515fc82da793/size-guide/d8e15e6643563e659d425d9ff162ee23.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "13cdec7c-d74a-4a12-b201-515fc82da793"
         }
       ]
     },
@@ -191,16 +221,16 @@
       "path": "products/16e5a6f0-df24-4408-ad4c-2e50d567f061/gallery/120d752f9f93e866c475e3a21da6eacf.jpg",
       "products": [
         {
-          "product_id": "16e5a6f0-df24-4408-ad4c-2e50d567f061",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "16e5a6f0-df24-4408-ad4c-2e50d567f061"
         },
         {
-          "product_id": "16e5a6f0-df24-4408-ad4c-2e50d567f061",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "16e5a6f0-df24-4408-ad4c-2e50d567f061"
         }
       ]
     },
@@ -208,10 +238,21 @@
       "path": "products/16e5a6f0-df24-4408-ad4c-2e50d567f061/gallery/138feebed0f2b26bd8c08c0c7a8bf27a.jpg",
       "products": [
         {
-          "product_id": "16e5a6f0-df24-4408-ad4c-2e50d567f061",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "16e5a6f0-df24-4408-ad4c-2e50d567f061"
+        }
+      ]
+    },
+    {
+      "path": "products/16e5a6f0-df24-4408-ad4c-2e50d567f061/size-guide/310a44c3def1fcb690b0aaa26665c5db.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "16e5a6f0-df24-4408-ad4c-2e50d567f061"
         }
       ]
     },
@@ -219,16 +260,16 @@
       "path": "products/1980f3ed-eca4-4c67-a846-9b0aa331c3fe/2e84cf35-42d8-4f77-aadd-9c75c0a6adf8.jpg",
       "products": [
         {
-          "product_id": "1980f3ed-eca4-4c67-a846-9b0aa331c3fe",
           "name": "Cadena del pelo",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "1980f3ed-eca4-4c67-a846-9b0aa331c3fe"
         },
         {
-          "product_id": "1980f3ed-eca4-4c67-a846-9b0aa331c3fe",
           "name": "Cadena del pelo",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "1980f3ed-eca4-4c67-a846-9b0aa331c3fe"
         }
       ]
     },
@@ -236,10 +277,10 @@
       "path": "products/1980f3ed-eca4-4c67-a846-9b0aa331c3fe/c0fc2202-2786-4569-a9ed-3e7c3f54421f.jpg",
       "products": [
         {
-          "product_id": "1980f3ed-eca4-4c67-a846-9b0aa331c3fe",
           "name": "Cadena del pelo",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "1980f3ed-eca4-4c67-a846-9b0aa331c3fe"
         }
       ]
     },
@@ -247,10 +288,10 @@
       "path": "products/1f932a40-f728-4a7e-bad1-493d5da208ec/74dd0c30-4075-4293-b034-de2eec7b9e4b.jpg",
       "products": [
         {
-          "product_id": "1f932a40-f728-4a7e-bad1-493d5da208ec",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "1f932a40-f728-4a7e-bad1-493d5da208ec"
         }
       ]
     },
@@ -258,16 +299,38 @@
       "path": "products/1f932a40-f728-4a7e-bad1-493d5da208ec/a2f28899-4a3c-4c27-af65-121b6bc4817f.jpg",
       "products": [
         {
-          "product_id": "1f932a40-f728-4a7e-bad1-493d5da208ec",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "1f932a40-f728-4a7e-bad1-493d5da208ec"
         },
         {
-          "product_id": "1f932a40-f728-4a7e-bad1-493d5da208ec",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "1f932a40-f728-4a7e-bad1-493d5da208ec"
+        }
+      ]
+    },
+    {
+      "path": "products/1f932a40-f728-4a7e-bad1-493d5da208ec/size-guide/c2e90777-6e61-4d62-a2a0-d9309b24e1c3.png",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "1f932a40-f728-4a7e-bad1-493d5da208ec"
+        }
+      ]
+    },
+    {
+      "path": "products/1f932a40-f728-4a7e-bad1-493d5da208ec/variants/d33fa06d-d8f1-4404-b0dd-12315c290147.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "variante",
+          "category": "CORSET",
+          "product_id": "1f932a40-f728-4a7e-bad1-493d5da208ec"
         }
       ]
     },
@@ -275,16 +338,16 @@
       "path": "products/1fa86d1e-5928-42a9-95ce-3374d891aed2/704adc28-6021-4829-bbfc-4906388bbb10.jpg",
       "products": [
         {
-          "product_id": "1fa86d1e-5928-42a9-95ce-3374d891aed2",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "1fa86d1e-5928-42a9-95ce-3374d891aed2"
         },
         {
-          "product_id": "1fa86d1e-5928-42a9-95ce-3374d891aed2",
           "name": "CINTURILLA",
+          "role": "principal",
           "category": "CINTURILLA",
-          "role": "principal"
+          "product_id": "1fa86d1e-5928-42a9-95ce-3374d891aed2"
         }
       ]
     },
@@ -292,10 +355,10 @@
       "path": "products/1fa86d1e-5928-42a9-95ce-3374d891aed2/76ce58b5-7dae-4090-bd63-b92323ae9899.jpg",
       "products": [
         {
-          "product_id": "1fa86d1e-5928-42a9-95ce-3374d891aed2",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "1fa86d1e-5928-42a9-95ce-3374d891aed2"
         }
       ]
     },
@@ -303,10 +366,10 @@
       "path": "products/1fa86d1e-5928-42a9-95ce-3374d891aed2/gallery/505fdcf9da38b8c7806caa9094ee9d98.jpg",
       "products": [
         {
-          "product_id": "1fa86d1e-5928-42a9-95ce-3374d891aed2",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "1fa86d1e-5928-42a9-95ce-3374d891aed2"
         }
       ]
     },
@@ -314,10 +377,10 @@
       "path": "products/1fa86d1e-5928-42a9-95ce-3374d891aed2/gallery/cccd822181a1e4da9e1ef4550504c825.jpg",
       "products": [
         {
-          "product_id": "1fa86d1e-5928-42a9-95ce-3374d891aed2",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "1fa86d1e-5928-42a9-95ce-3374d891aed2"
         }
       ]
     },
@@ -325,10 +388,21 @@
       "path": "products/1fa86d1e-5928-42a9-95ce-3374d891aed2/gallery/e23c7fda9de75a50ee8b069a1e051958.jpg",
       "products": [
         {
-          "product_id": "1fa86d1e-5928-42a9-95ce-3374d891aed2",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "1fa86d1e-5928-42a9-95ce-3374d891aed2"
+        }
+      ]
+    },
+    {
+      "path": "products/1fa86d1e-5928-42a9-95ce-3374d891aed2/size-guide/18b3a462-2c58-447d-b4a7-0599256c39ad.jpg",
+      "products": [
+        {
+          "name": "CINTURILLA",
+          "role": "guia_tallas",
+          "category": "CINTURILLA",
+          "product_id": "1fa86d1e-5928-42a9-95ce-3374d891aed2"
         }
       ]
     },
@@ -336,10 +410,10 @@
       "path": "products/21fe2ae4-e80f-4772-8626-a38f278a69a5/079dd8c4-11c0-4af8-9600-2448d112701a.jpg",
       "products": [
         {
-          "product_id": "21fe2ae4-e80f-4772-8626-a38f278a69a5",
           "name": "CAMISONES",
+          "role": "galeria",
           "category": "CAMISONES",
-          "role": "galeria"
+          "product_id": "21fe2ae4-e80f-4772-8626-a38f278a69a5"
         }
       ]
     },
@@ -347,16 +421,16 @@
       "path": "products/21fe2ae4-e80f-4772-8626-a38f278a69a5/b9c2d778-6738-4edd-94f1-4abb553305f2.jpg",
       "products": [
         {
-          "product_id": "21fe2ae4-e80f-4772-8626-a38f278a69a5",
           "name": "CAMISONES",
+          "role": "galeria",
           "category": "CAMISONES",
-          "role": "galeria"
+          "product_id": "21fe2ae4-e80f-4772-8626-a38f278a69a5"
         },
         {
-          "product_id": "21fe2ae4-e80f-4772-8626-a38f278a69a5",
           "name": "CAMISONES",
+          "role": "principal",
           "category": "CAMISONES",
-          "role": "principal"
+          "product_id": "21fe2ae4-e80f-4772-8626-a38f278a69a5"
         }
       ]
     },
@@ -364,10 +438,21 @@
       "path": "products/21fe2ae4-e80f-4772-8626-a38f278a69a5/d41f2397-1c7c-4356-965c-f6cab9a112e2.jpg",
       "products": [
         {
-          "product_id": "21fe2ae4-e80f-4772-8626-a38f278a69a5",
           "name": "CAMISONES",
+          "role": "galeria",
           "category": "CAMISONES",
-          "role": "galeria"
+          "product_id": "21fe2ae4-e80f-4772-8626-a38f278a69a5"
+        }
+      ]
+    },
+    {
+      "path": "products/21fe2ae4-e80f-4772-8626-a38f278a69a5/size-guide/359c5d89-c185-4d80-a4c3-40d8f1bca23d.png",
+      "products": [
+        {
+          "name": "CAMISONES",
+          "role": "guia_tallas",
+          "category": "CAMISONES",
+          "product_id": "21fe2ae4-e80f-4772-8626-a38f278a69a5"
         }
       ]
     },
@@ -375,10 +460,10 @@
       "path": "products/2d6c48b6-d367-4b99-80d2-a2847345f134/6707ef35-3965-4b70-93e1-4272e41735cd.jpg",
       "products": [
         {
-          "product_id": "2d6c48b6-d367-4b99-80d2-a2847345f134",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "2d6c48b6-d367-4b99-80d2-a2847345f134"
         }
       ]
     },
@@ -386,16 +471,27 @@
       "path": "products/2d6c48b6-d367-4b99-80d2-a2847345f134/e9d98b26-4616-435b-8f29-3819e4d5e1aa.jpg",
       "products": [
         {
-          "product_id": "2d6c48b6-d367-4b99-80d2-a2847345f134",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "2d6c48b6-d367-4b99-80d2-a2847345f134"
         },
         {
-          "product_id": "2d6c48b6-d367-4b99-80d2-a2847345f134",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "2d6c48b6-d367-4b99-80d2-a2847345f134"
+        }
+      ]
+    },
+    {
+      "path": "products/2d6c48b6-d367-4b99-80d2-a2847345f134/size-guide/d54dffdc-a027-4c12-9d6c-1d733582b0c6.png",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "2d6c48b6-d367-4b99-80d2-a2847345f134"
         }
       ]
     },
@@ -403,16 +499,16 @@
       "path": "products/2e0afddf-6835-47d3-9f10-bc5484931177/2a77ca23-5010-4294-bd38-6f2c0111eeaa.jpg",
       "products": [
         {
-          "product_id": "2e0afddf-6835-47d3-9f10-bc5484931177",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "2e0afddf-6835-47d3-9f10-bc5484931177"
         },
         {
-          "product_id": "2e0afddf-6835-47d3-9f10-bc5484931177",
           "name": "Corset",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "2e0afddf-6835-47d3-9f10-bc5484931177"
         }
       ]
     },
@@ -420,10 +516,10 @@
       "path": "products/2e0afddf-6835-47d3-9f10-bc5484931177/ad3b50bf-c144-4d52-86d3-ebd558144b6a.jpg",
       "products": [
         {
-          "product_id": "2e0afddf-6835-47d3-9f10-bc5484931177",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "2e0afddf-6835-47d3-9f10-bc5484931177"
         }
       ]
     },
@@ -431,10 +527,10 @@
       "path": "products/30f0af7f-52fc-4e09-b021-88f58e2a25cf/gallery/df87e2d4004ee0198440038d4cb27478.jpg",
       "products": [
         {
-          "product_id": "30f0af7f-52fc-4e09-b021-88f58e2a25cf",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "30f0af7f-52fc-4e09-b021-88f58e2a25cf"
         }
       ]
     },
@@ -442,16 +538,27 @@
       "path": "products/30f0af7f-52fc-4e09-b021-88f58e2a25cf/gallery/f55666a7640a3656ae993a0fb3cf31d3.webp",
       "products": [
         {
-          "product_id": "30f0af7f-52fc-4e09-b021-88f58e2a25cf",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "30f0af7f-52fc-4e09-b021-88f58e2a25cf"
         },
         {
-          "product_id": "30f0af7f-52fc-4e09-b021-88f58e2a25cf",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "30f0af7f-52fc-4e09-b021-88f58e2a25cf"
+        }
+      ]
+    },
+    {
+      "path": "products/30f0af7f-52fc-4e09-b021-88f58e2a25cf/size-guide/d8e15e6643563e659d425d9ff162ee23.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "30f0af7f-52fc-4e09-b021-88f58e2a25cf"
         }
       ]
     },
@@ -459,16 +566,16 @@
       "path": "products/312b9fca-dfe4-4247-8f1a-b5a448202e1b/b4ff616c-8d1f-4938-b5a0-1a3cba344893.jpg",
       "products": [
         {
-          "product_id": "312b9fca-dfe4-4247-8f1a-b5a448202e1b",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "312b9fca-dfe4-4247-8f1a-b5a448202e1b"
         },
         {
-          "product_id": "312b9fca-dfe4-4247-8f1a-b5a448202e1b",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "312b9fca-dfe4-4247-8f1a-b5a448202e1b"
         }
       ]
     },
@@ -476,10 +583,10 @@
       "path": "products/32bfc30f-7467-4cc0-866f-c11ca604daf3/0c462e01-1f55-4874-8efc-45009200af9c.jpg",
       "products": [
         {
-          "product_id": "32bfc30f-7467-4cc0-866f-c11ca604daf3",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "32bfc30f-7467-4cc0-866f-c11ca604daf3"
         }
       ]
     },
@@ -487,10 +594,10 @@
       "path": "products/32bfc30f-7467-4cc0-866f-c11ca604daf3/0cad6c94-9254-4020-8560-7222924b045f.jpg",
       "products": [
         {
-          "product_id": "32bfc30f-7467-4cc0-866f-c11ca604daf3",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "32bfc30f-7467-4cc0-866f-c11ca604daf3"
         }
       ]
     },
@@ -498,16 +605,16 @@
       "path": "products/32bfc30f-7467-4cc0-866f-c11ca604daf3/73ae66a8-6dc2-4971-ab9b-5c42f039f642.jpg",
       "products": [
         {
-          "product_id": "32bfc30f-7467-4cc0-866f-c11ca604daf3",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "32bfc30f-7467-4cc0-866f-c11ca604daf3"
         },
         {
-          "product_id": "32bfc30f-7467-4cc0-866f-c11ca604daf3",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "32bfc30f-7467-4cc0-866f-c11ca604daf3"
         }
       ]
     },
@@ -515,10 +622,32 @@
       "path": "products/32bfc30f-7467-4cc0-866f-c11ca604daf3/84d00291-781c-4286-beea-4d4e66d1681d.jpg",
       "products": [
         {
-          "product_id": "32bfc30f-7467-4cc0-866f-c11ca604daf3",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "32bfc30f-7467-4cc0-866f-c11ca604daf3"
+        }
+      ]
+    },
+    {
+      "path": "products/32bfc30f-7467-4cc0-866f-c11ca604daf3/size-guide/b8751ec6-06ff-43a8-a41f-c10f247bbd3d.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "32bfc30f-7467-4cc0-866f-c11ca604daf3"
+        }
+      ]
+    },
+    {
+      "path": "products/32bfc30f-7467-4cc0-866f-c11ca604daf3/variants/b7497365-a2bb-4222-a9ac-fc8419f7a055.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "variante",
+          "category": "CORSET",
+          "product_id": "32bfc30f-7467-4cc0-866f-c11ca604daf3"
         }
       ]
     },
@@ -526,16 +655,16 @@
       "path": "products/330244cb-9613-494c-b647-8a4cbe52370c/gallery/2ba7cb0a943e54fc0a461eaca5fe353d.jpg",
       "products": [
         {
-          "product_id": "330244cb-9613-494c-b647-8a4cbe52370c",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "330244cb-9613-494c-b647-8a4cbe52370c"
         },
         {
-          "product_id": "330244cb-9613-494c-b647-8a4cbe52370c",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "330244cb-9613-494c-b647-8a4cbe52370c"
         }
       ]
     },
@@ -543,10 +672,21 @@
       "path": "products/330244cb-9613-494c-b647-8a4cbe52370c/gallery/cb64cdc1dc1f9526972692a939160ea1.jpg",
       "products": [
         {
-          "product_id": "330244cb-9613-494c-b647-8a4cbe52370c",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "330244cb-9613-494c-b647-8a4cbe52370c"
+        }
+      ]
+    },
+    {
+      "path": "products/330244cb-9613-494c-b647-8a4cbe52370c/size-guide/310a44c3def1fcb690b0aaa26665c5db.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "330244cb-9613-494c-b647-8a4cbe52370c"
         }
       ]
     },
@@ -554,16 +694,16 @@
       "path": "products/3588ddba-e077-4ebd-bde3-a0048668700b/700d7ca0-c527-4f95-a887-ef481b2f91c9.jpg",
       "products": [
         {
-          "product_id": "3588ddba-e077-4ebd-bde3-a0048668700b",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "3588ddba-e077-4ebd-bde3-a0048668700b"
         },
         {
-          "product_id": "3588ddba-e077-4ebd-bde3-a0048668700b",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "3588ddba-e077-4ebd-bde3-a0048668700b"
         }
       ]
     },
@@ -571,10 +711,21 @@
       "path": "products/3588ddba-e077-4ebd-bde3-a0048668700b/dcbacffa-5b8c-491b-a41f-592df042a485.jpg",
       "products": [
         {
-          "product_id": "3588ddba-e077-4ebd-bde3-a0048668700b",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "3588ddba-e077-4ebd-bde3-a0048668700b"
+        }
+      ]
+    },
+    {
+      "path": "products/3588ddba-e077-4ebd-bde3-a0048668700b/size-guide/accf9777-c7ba-478d-9bab-e8f5ad348912.png",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "3588ddba-e077-4ebd-bde3-a0048668700b"
         }
       ]
     },
@@ -582,10 +733,10 @@
       "path": "products/37776692-657c-48ab-a087-59aa8a10bc09/af682aea-520c-4c64-821a-ea5384c2bb08.jpg",
       "products": [
         {
-          "product_id": "37776692-657c-48ab-a087-59aa8a10bc09",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "37776692-657c-48ab-a087-59aa8a10bc09"
         }
       ]
     },
@@ -593,16 +744,27 @@
       "path": "products/37776692-657c-48ab-a087-59aa8a10bc09/d6b73168-901a-4a5d-a8a1-ee50484460dc.jpg",
       "products": [
         {
-          "product_id": "37776692-657c-48ab-a087-59aa8a10bc09",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "37776692-657c-48ab-a087-59aa8a10bc09"
         },
         {
-          "product_id": "37776692-657c-48ab-a087-59aa8a10bc09",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "37776692-657c-48ab-a087-59aa8a10bc09"
+        }
+      ]
+    },
+    {
+      "path": "products/37776692-657c-48ab-a087-59aa8a10bc09/size-guide/bedfa1a1-fe96-4281-b95b-95133cde4d0b.png",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "37776692-657c-48ab-a087-59aa8a10bc09"
         }
       ]
     },
@@ -610,16 +772,16 @@
       "path": "products/39d9af21-29d2-4f60-9e62-e638fb065906/552c31a2-1a5e-446b-8fd4-354aa108a65a.jpg",
       "products": [
         {
-          "product_id": "39d9af21-29d2-4f60-9e62-e638fb065906",
           "name": "Enterizo",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "39d9af21-29d2-4f60-9e62-e638fb065906"
         },
         {
-          "product_id": "39d9af21-29d2-4f60-9e62-e638fb065906",
           "name": "Enterizo",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "39d9af21-29d2-4f60-9e62-e638fb065906"
         }
       ]
     },
@@ -627,16 +789,16 @@
       "path": "products/3e7e8c08-36a7-4754-95d5-e231d4037ae4/0f51348c-41bc-4e49-bfcd-f7143eeb9bd9.png",
       "products": [
         {
-          "product_id": "3e7e8c08-36a7-4754-95d5-e231d4037ae4",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "3e7e8c08-36a7-4754-95d5-e231d4037ae4"
         },
         {
-          "product_id": "3e7e8c08-36a7-4754-95d5-e231d4037ae4",
           "name": "CINTURILLA",
+          "role": "principal",
           "category": "CINTURILLA",
-          "role": "principal"
+          "product_id": "3e7e8c08-36a7-4754-95d5-e231d4037ae4"
         }
       ]
     },
@@ -644,10 +806,21 @@
       "path": "products/3e7e8c08-36a7-4754-95d5-e231d4037ae4/b4f696a4-07fc-4183-b6b9-8f13b557ae36.png",
       "products": [
         {
-          "product_id": "3e7e8c08-36a7-4754-95d5-e231d4037ae4",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "3e7e8c08-36a7-4754-95d5-e231d4037ae4"
+        }
+      ]
+    },
+    {
+      "path": "products/3e7e8c08-36a7-4754-95d5-e231d4037ae4/size-guide/46fe958d-8701-4f11-b9d3-6b94bf93dd1a.jpg",
+      "products": [
+        {
+          "name": "CINTURILLA",
+          "role": "guia_tallas",
+          "category": "CINTURILLA",
+          "product_id": "3e7e8c08-36a7-4754-95d5-e231d4037ae4"
         }
       ]
     },
@@ -655,16 +828,16 @@
       "path": "products/402b1fbd-1b06-4e6c-a408-1fc7790c9a90/80871dca-3756-43c8-8f2e-48307f06ee58.jpg",
       "products": [
         {
-          "product_id": "402b1fbd-1b06-4e6c-a408-1fc7790c9a90",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "402b1fbd-1b06-4e6c-a408-1fc7790c9a90"
         },
         {
-          "product_id": "402b1fbd-1b06-4e6c-a408-1fc7790c9a90",
           "name": "Corset",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "402b1fbd-1b06-4e6c-a408-1fc7790c9a90"
         }
       ]
     },
@@ -672,10 +845,10 @@
       "path": "products/402b1fbd-1b06-4e6c-a408-1fc7790c9a90/9c7906cd-c661-4048-abd8-1c0967e657ca.jpg",
       "products": [
         {
-          "product_id": "402b1fbd-1b06-4e6c-a408-1fc7790c9a90",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "402b1fbd-1b06-4e6c-a408-1fc7790c9a90"
         }
       ]
     },
@@ -683,10 +856,21 @@
       "path": "products/402b1fbd-1b06-4e6c-a408-1fc7790c9a90/cae3309e-01f9-48b7-b925-747644d2ff20.jpg",
       "products": [
         {
-          "product_id": "402b1fbd-1b06-4e6c-a408-1fc7790c9a90",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "402b1fbd-1b06-4e6c-a408-1fc7790c9a90"
+        }
+      ]
+    },
+    {
+      "path": "products/402b1fbd-1b06-4e6c-a408-1fc7790c9a90/size-guide/310a44c3def1fcb690b0aaa26665c5db.webp",
+      "products": [
+        {
+          "name": "Corset",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "402b1fbd-1b06-4e6c-a408-1fc7790c9a90"
         }
       ]
     },
@@ -694,10 +878,10 @@
       "path": "products/431009b8-cadb-4bc5-9202-97f506761305/gallery/89728257cdd386b64854cb4846ec30a3.jpg",
       "products": [
         {
-          "product_id": "431009b8-cadb-4bc5-9202-97f506761305",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "431009b8-cadb-4bc5-9202-97f506761305"
         }
       ]
     },
@@ -705,16 +889,16 @@
       "path": "products/431009b8-cadb-4bc5-9202-97f506761305/gallery/a453c0a0086e39c5a190dcfa43bce474.jpg",
       "products": [
         {
-          "product_id": "431009b8-cadb-4bc5-9202-97f506761305",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "431009b8-cadb-4bc5-9202-97f506761305"
         },
         {
-          "product_id": "431009b8-cadb-4bc5-9202-97f506761305",
           "name": "CINTURILLA",
+          "role": "principal",
           "category": "CINTURILLA",
-          "role": "principal"
+          "product_id": "431009b8-cadb-4bc5-9202-97f506761305"
         }
       ]
     },
@@ -722,10 +906,32 @@
       "path": "products/431009b8-cadb-4bc5-9202-97f506761305/gallery/f3b8439df6e14235b895befc2ec62a1d.jpg",
       "products": [
         {
-          "product_id": "431009b8-cadb-4bc5-9202-97f506761305",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "431009b8-cadb-4bc5-9202-97f506761305"
+        }
+      ]
+    },
+    {
+      "path": "products/431009b8-cadb-4bc5-9202-97f506761305/size-guide/d8e15e6643563e659d425d9ff162ee23.jpg",
+      "products": [
+        {
+          "name": "CINTURILLA",
+          "role": "guia_tallas",
+          "category": "CINTURILLA",
+          "product_id": "431009b8-cadb-4bc5-9202-97f506761305"
+        }
+      ]
+    },
+    {
+      "path": "products/431009b8-cadb-4bc5-9202-97f506761305/variants/negro__m-f3b8439df6e14235b895befc2ec62a1d.jpg",
+      "products": [
+        {
+          "name": "CINTURILLA",
+          "role": "variante",
+          "category": "CINTURILLA",
+          "product_id": "431009b8-cadb-4bc5-9202-97f506761305"
         }
       ]
     },
@@ -733,16 +939,16 @@
       "path": "products/473cf070-b8d9-4d08-8ab2-ce4654674a27/gallery/5ddbdd7039d9ec49ff08cd17b09e9335.jpg",
       "products": [
         {
-          "product_id": "473cf070-b8d9-4d08-8ab2-ce4654674a27",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "473cf070-b8d9-4d08-8ab2-ce4654674a27"
         },
         {
-          "product_id": "473cf070-b8d9-4d08-8ab2-ce4654674a27",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "473cf070-b8d9-4d08-8ab2-ce4654674a27"
         }
       ]
     },
@@ -750,10 +956,10 @@
       "path": "products/473cf070-b8d9-4d08-8ab2-ce4654674a27/gallery/8fecd32484bba4e0b92708e2544871c2.jpg",
       "products": [
         {
-          "product_id": "473cf070-b8d9-4d08-8ab2-ce4654674a27",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "473cf070-b8d9-4d08-8ab2-ce4654674a27"
         }
       ]
     },
@@ -761,16 +967,16 @@
       "path": "products/4a53aa9b-d364-4545-9897-bcf0dbe92fd3/0485923d-3cd1-4ebe-8707-b8b06567860c.jpg",
       "products": [
         {
-          "product_id": "4a53aa9b-d364-4545-9897-bcf0dbe92fd3",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "4a53aa9b-d364-4545-9897-bcf0dbe92fd3"
         },
         {
-          "product_id": "4a53aa9b-d364-4545-9897-bcf0dbe92fd3",
           "name": "CINTURILLA",
+          "role": "principal",
           "category": "CINTURILLA",
-          "role": "principal"
+          "product_id": "4a53aa9b-d364-4545-9897-bcf0dbe92fd3"
         }
       ]
     },
@@ -778,10 +984,21 @@
       "path": "products/4a53aa9b-d364-4545-9897-bcf0dbe92fd3/e6c0fef3-f49a-4816-9385-efba7c763faf.jpg",
       "products": [
         {
-          "product_id": "4a53aa9b-d364-4545-9897-bcf0dbe92fd3",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "4a53aa9b-d364-4545-9897-bcf0dbe92fd3"
+        }
+      ]
+    },
+    {
+      "path": "products/4a53aa9b-d364-4545-9897-bcf0dbe92fd3/size-guide/39266053-9e8b-40db-9529-79b732249519.jpg",
+      "products": [
+        {
+          "name": "CINTURILLA",
+          "role": "guia_tallas",
+          "category": "CINTURILLA",
+          "product_id": "4a53aa9b-d364-4545-9897-bcf0dbe92fd3"
         }
       ]
     },
@@ -789,16 +1006,16 @@
       "path": "products/4b0ffed5-9807-4fe1-840c-931ffed3f832/46ba9571-6b4e-40cb-a1c1-8704971db18c.jpg",
       "products": [
         {
-          "product_id": "4b0ffed5-9807-4fe1-840c-931ffed3f832",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "4b0ffed5-9807-4fe1-840c-931ffed3f832"
         },
         {
-          "product_id": "4b0ffed5-9807-4fe1-840c-931ffed3f832",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "4b0ffed5-9807-4fe1-840c-931ffed3f832"
         }
       ]
     },
@@ -806,16 +1023,66 @@
       "path": "products/4b76f2da-fd35-4904-9501-4f67dd1201f6/gallery/a8d5b4d862b8c30f05abfe0046a98e67.jpg",
       "products": [
         {
-          "product_id": "4b76f2da-fd35-4904-9501-4f67dd1201f6",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "4b76f2da-fd35-4904-9501-4f67dd1201f6"
         },
         {
-          "product_id": "4b76f2da-fd35-4904-9501-4f67dd1201f6",
           "name": "CINTURILLA",
+          "role": "principal",
           "category": "CINTURILLA",
-          "role": "principal"
+          "product_id": "4b76f2da-fd35-4904-9501-4f67dd1201f6"
+        }
+      ]
+    },
+    {
+      "path": "products/4b76f2da-fd35-4904-9501-4f67dd1201f6/size-guide/d8e15e6643563e659d425d9ff162ee23.jpg",
+      "products": [
+        {
+          "name": "CINTURILLA",
+          "role": "guia_tallas",
+          "category": "CINTURILLA",
+          "product_id": "4b76f2da-fd35-4904-9501-4f67dd1201f6"
+        }
+      ]
+    },
+    {
+      "path": "products/4d08321a-6382-4d28-b00c-c47885033982/gallery/75003dc26e3c3c089f6ebf29630a9102.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "galeria",
+          "category": "CORSET",
+          "product_id": "4d08321a-6382-4d28-b00c-c47885033982"
+        }
+      ]
+    },
+    {
+      "path": "products/4d08321a-6382-4d28-b00c-c47885033982/gallery/985a37f6c4720ae7078c56268ce7b02e.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "galeria",
+          "category": "CORSET",
+          "product_id": "4d08321a-6382-4d28-b00c-c47885033982"
+        },
+        {
+          "name": "CORSET",
+          "role": "principal",
+          "category": "CORSET",
+          "product_id": "4d08321a-6382-4d28-b00c-c47885033982"
+        }
+      ]
+    },
+    {
+      "path": "products/4d08321a-6382-4d28-b00c-c47885033982/size-guide/310a44c3def1fcb690b0aaa26665c5db.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "4d08321a-6382-4d28-b00c-c47885033982"
         }
       ]
     },
@@ -823,10 +1090,10 @@
       "path": "products/4da8104f-d187-4f29-916d-85aad261d201/c4d15413-6663-443e-9368-b0db9bd0eae5.jpg",
       "products": [
         {
-          "product_id": "4da8104f-d187-4f29-916d-85aad261d201",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "4da8104f-d187-4f29-916d-85aad261d201"
         }
       ]
     },
@@ -834,16 +1101,16 @@
       "path": "products/4da8104f-d187-4f29-916d-85aad261d201/e2824eec-4033-4703-8f53-1501ead3d9fe.jpg",
       "products": [
         {
-          "product_id": "4da8104f-d187-4f29-916d-85aad261d201",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "4da8104f-d187-4f29-916d-85aad261d201"
         },
         {
-          "product_id": "4da8104f-d187-4f29-916d-85aad261d201",
           "name": "Corset",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "4da8104f-d187-4f29-916d-85aad261d201"
         }
       ]
     },
@@ -851,10 +1118,10 @@
       "path": "products/5229630a-0571-4a61-8072-9a80cba2ccb8/gallery/3a90d6d75bfa3fb0f1c6ad945dc9cab5.jpg",
       "products": [
         {
-          "product_id": "5229630a-0571-4a61-8072-9a80cba2ccb8",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "5229630a-0571-4a61-8072-9a80cba2ccb8"
         }
       ]
     },
@@ -862,16 +1129,27 @@
       "path": "products/5229630a-0571-4a61-8072-9a80cba2ccb8/gallery/45fd4acd6a795605e77d17363a441e08.jpg",
       "products": [
         {
-          "product_id": "5229630a-0571-4a61-8072-9a80cba2ccb8",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "5229630a-0571-4a61-8072-9a80cba2ccb8"
         },
         {
-          "product_id": "5229630a-0571-4a61-8072-9a80cba2ccb8",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "5229630a-0571-4a61-8072-9a80cba2ccb8"
+        }
+      ]
+    },
+    {
+      "path": "products/5229630a-0571-4a61-8072-9a80cba2ccb8/size-guide/310a44c3def1fcb690b0aaa26665c5db.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "5229630a-0571-4a61-8072-9a80cba2ccb8"
         }
       ]
     },
@@ -879,10 +1157,10 @@
       "path": "products/525da014-9c11-4bbb-9dfe-97d85ffdee00/7ee48ad2-1425-41ca-804b-60880aae4feb.jpg",
       "products": [
         {
-          "product_id": "525da014-9c11-4bbb-9dfe-97d85ffdee00",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "525da014-9c11-4bbb-9dfe-97d85ffdee00"
         }
       ]
     },
@@ -890,16 +1168,16 @@
       "path": "products/525da014-9c11-4bbb-9dfe-97d85ffdee00/b9d189f2-746a-4fcf-b634-3f4518964fdc.jpg",
       "products": [
         {
-          "product_id": "525da014-9c11-4bbb-9dfe-97d85ffdee00",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "525da014-9c11-4bbb-9dfe-97d85ffdee00"
         },
         {
-          "product_id": "525da014-9c11-4bbb-9dfe-97d85ffdee00",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "525da014-9c11-4bbb-9dfe-97d85ffdee00"
         }
       ]
     },
@@ -907,10 +1185,10 @@
       "path": "products/537134b7-fc38-43b8-8dfe-1fa15db6db8d/gallery/33a544567e0c20fe4acfdf01a006d11d.jpg",
       "products": [
         {
-          "product_id": "537134b7-fc38-43b8-8dfe-1fa15db6db8d",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "537134b7-fc38-43b8-8dfe-1fa15db6db8d"
         }
       ]
     },
@@ -918,16 +1196,27 @@
       "path": "products/537134b7-fc38-43b8-8dfe-1fa15db6db8d/gallery/d4c5a769f88976856c4f3ca337e23057.jpg",
       "products": [
         {
-          "product_id": "537134b7-fc38-43b8-8dfe-1fa15db6db8d",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "537134b7-fc38-43b8-8dfe-1fa15db6db8d"
         },
         {
-          "product_id": "537134b7-fc38-43b8-8dfe-1fa15db6db8d",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "537134b7-fc38-43b8-8dfe-1fa15db6db8d"
+        }
+      ]
+    },
+    {
+      "path": "products/537134b7-fc38-43b8-8dfe-1fa15db6db8d/size-guide/310a44c3def1fcb690b0aaa26665c5db.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "537134b7-fc38-43b8-8dfe-1fa15db6db8d"
         }
       ]
     },
@@ -935,10 +1224,10 @@
       "path": "products/53f3c3f4-a802-4ccd-af93-7ade1b1dfd9c/0aeca483-cf8e-418e-848a-a4fb65edbaff.jpg",
       "products": [
         {
-          "product_id": "53f3c3f4-a802-4ccd-af93-7ade1b1dfd9c",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "53f3c3f4-a802-4ccd-af93-7ade1b1dfd9c"
         }
       ]
     },
@@ -946,16 +1235,38 @@
       "path": "products/53f3c3f4-a802-4ccd-af93-7ade1b1dfd9c/f962afba-4ecb-4361-b230-7737b3c2c726.jpg",
       "products": [
         {
-          "product_id": "53f3c3f4-a802-4ccd-af93-7ade1b1dfd9c",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "53f3c3f4-a802-4ccd-af93-7ade1b1dfd9c"
         },
         {
-          "product_id": "53f3c3f4-a802-4ccd-af93-7ade1b1dfd9c",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "53f3c3f4-a802-4ccd-af93-7ade1b1dfd9c"
+        }
+      ]
+    },
+    {
+      "path": "products/53f3c3f4-a802-4ccd-af93-7ade1b1dfd9c/size-guide/4676c5f2-47b2-4152-9103-491d208a09db.png",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "53f3c3f4-a802-4ccd-af93-7ade1b1dfd9c"
+        }
+      ]
+    },
+    {
+      "path": "products/53f3c3f4-a802-4ccd-af93-7ade1b1dfd9c/variants/d844d129-a07f-489e-bef8-043c2a383270.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "variante",
+          "category": "CORSET",
+          "product_id": "53f3c3f4-a802-4ccd-af93-7ade1b1dfd9c"
         }
       ]
     },
@@ -963,10 +1274,10 @@
       "path": "products/5672d323-a4cd-47b5-abcb-e6de57ca92b5/0f98a93d-d30d-4ce0-8780-54b3ea95645e.jpg",
       "products": [
         {
-          "product_id": "5672d323-a4cd-47b5-abcb-e6de57ca92b5",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "5672d323-a4cd-47b5-abcb-e6de57ca92b5"
         }
       ]
     },
@@ -974,16 +1285,16 @@
       "path": "products/5672d323-a4cd-47b5-abcb-e6de57ca92b5/4696785b-b78b-4ec1-85aa-032ba4788893.jpg",
       "products": [
         {
-          "product_id": "5672d323-a4cd-47b5-abcb-e6de57ca92b5",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "5672d323-a4cd-47b5-abcb-e6de57ca92b5"
         },
         {
-          "product_id": "5672d323-a4cd-47b5-abcb-e6de57ca92b5",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "5672d323-a4cd-47b5-abcb-e6de57ca92b5"
         }
       ]
     },
@@ -991,16 +1302,16 @@
       "path": "products/585e46f9-2c1b-4746-9835-967ffaeedc6b/gallery/3e4cc86839e879a1684178d60804e983.jpg",
       "products": [
         {
-          "product_id": "585e46f9-2c1b-4746-9835-967ffaeedc6b",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "585e46f9-2c1b-4746-9835-967ffaeedc6b"
         },
         {
-          "product_id": "585e46f9-2c1b-4746-9835-967ffaeedc6b",
           "name": "CINTURILLA",
+          "role": "principal",
           "category": "CINTURILLA",
-          "role": "principal"
+          "product_id": "585e46f9-2c1b-4746-9835-967ffaeedc6b"
         }
       ]
     },
@@ -1008,10 +1319,32 @@
       "path": "products/585e46f9-2c1b-4746-9835-967ffaeedc6b/gallery/b364c6fdec67578ba567da2886573517.jpg",
       "products": [
         {
-          "product_id": "585e46f9-2c1b-4746-9835-967ffaeedc6b",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "585e46f9-2c1b-4746-9835-967ffaeedc6b"
+        }
+      ]
+    },
+    {
+      "path": "products/585e46f9-2c1b-4746-9835-967ffaeedc6b/size-guide/d8e15e6643563e659d425d9ff162ee23.jpg",
+      "products": [
+        {
+          "name": "CINTURILLA",
+          "role": "guia_tallas",
+          "category": "CINTURILLA",
+          "product_id": "585e46f9-2c1b-4746-9835-967ffaeedc6b"
+        }
+      ]
+    },
+    {
+      "path": "products/585e46f9-2c1b-4746-9835-967ffaeedc6b/variants/negro__m-ab022e19cb82921fd153232f1a1b1cb5.png",
+      "products": [
+        {
+          "name": "CINTURILLA",
+          "role": "variante",
+          "category": "CINTURILLA",
+          "product_id": "585e46f9-2c1b-4746-9835-967ffaeedc6b"
         }
       ]
     },
@@ -1019,10 +1352,10 @@
       "path": "products/605bafdd-77bf-4e06-b714-c013492bca48/16391e60-267b-4f50-bbf1-cd41f1262267.jpg",
       "products": [
         {
-          "product_id": "605bafdd-77bf-4e06-b714-c013492bca48",
           "name": "Corset blanco",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "605bafdd-77bf-4e06-b714-c013492bca48"
         }
       ]
     },
@@ -1030,16 +1363,16 @@
       "path": "products/605bafdd-77bf-4e06-b714-c013492bca48/6fc578a0-a4dc-46e0-9676-fb828ab2b7c9.jpg",
       "products": [
         {
-          "product_id": "605bafdd-77bf-4e06-b714-c013492bca48",
           "name": "Corset blanco",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "605bafdd-77bf-4e06-b714-c013492bca48"
         },
         {
-          "product_id": "605bafdd-77bf-4e06-b714-c013492bca48",
           "name": "Corset blanco",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "605bafdd-77bf-4e06-b714-c013492bca48"
         }
       ]
     },
@@ -1047,10 +1380,21 @@
       "path": "products/605bafdd-77bf-4e06-b714-c013492bca48/9d4951bb-655d-44f3-8ab9-a71c6749fa42.jpg",
       "products": [
         {
-          "product_id": "605bafdd-77bf-4e06-b714-c013492bca48",
           "name": "Corset blanco",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "605bafdd-77bf-4e06-b714-c013492bca48"
+        }
+      ]
+    },
+    {
+      "path": "products/605bafdd-77bf-4e06-b714-c013492bca48/size-guide/310a44c3def1fcb690b0aaa26665c5db.webp",
+      "products": [
+        {
+          "name": "Corset blanco",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "605bafdd-77bf-4e06-b714-c013492bca48"
         }
       ]
     },
@@ -1058,16 +1402,16 @@
       "path": "products/646578b8-95da-43e3-ad0c-ff40643ddf76/295fae2f-70af-49e9-94d7-ef8c0563a39a.jpg",
       "products": [
         {
-          "product_id": "646578b8-95da-43e3-ad0c-ff40643ddf76",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "646578b8-95da-43e3-ad0c-ff40643ddf76"
         },
         {
-          "product_id": "646578b8-95da-43e3-ad0c-ff40643ddf76",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "646578b8-95da-43e3-ad0c-ff40643ddf76"
         }
       ]
     },
@@ -1075,10 +1419,10 @@
       "path": "products/6a096e4c-4b63-48eb-8493-8463f563cdd4/gallery/07d509f50bb263ca66768cb325005f30.jpg",
       "products": [
         {
-          "product_id": "6a096e4c-4b63-48eb-8493-8463f563cdd4",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "6a096e4c-4b63-48eb-8493-8463f563cdd4"
         }
       ]
     },
@@ -1086,16 +1430,27 @@
       "path": "products/6a096e4c-4b63-48eb-8493-8463f563cdd4/gallery/7f005636737476b00459f269ab9a4d50.jpg",
       "products": [
         {
-          "product_id": "6a096e4c-4b63-48eb-8493-8463f563cdd4",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "6a096e4c-4b63-48eb-8493-8463f563cdd4"
         },
         {
-          "product_id": "6a096e4c-4b63-48eb-8493-8463f563cdd4",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "6a096e4c-4b63-48eb-8493-8463f563cdd4"
+        }
+      ]
+    },
+    {
+      "path": "products/6a096e4c-4b63-48eb-8493-8463f563cdd4/size-guide/310a44c3def1fcb690b0aaa26665c5db.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "6a096e4c-4b63-48eb-8493-8463f563cdd4"
         }
       ]
     },
@@ -1103,10 +1458,10 @@
       "path": "products/6a4cb867-b93c-4f10-b422-c943b7be65d4/465a3691-be42-498a-a335-ef886b38296d.jpg",
       "products": [
         {
-          "product_id": "6a4cb867-b93c-4f10-b422-c943b7be65d4",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "6a4cb867-b93c-4f10-b422-c943b7be65d4"
         }
       ]
     },
@@ -1114,16 +1469,16 @@
       "path": "products/6a4cb867-b93c-4f10-b422-c943b7be65d4/7b9d875f-2023-4e15-bf0e-341c3b4cc60e.jpg",
       "products": [
         {
-          "product_id": "6a4cb867-b93c-4f10-b422-c943b7be65d4",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "6a4cb867-b93c-4f10-b422-c943b7be65d4"
         },
         {
-          "product_id": "6a4cb867-b93c-4f10-b422-c943b7be65d4",
           "name": "Corset",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "6a4cb867-b93c-4f10-b422-c943b7be65d4"
         }
       ]
     },
@@ -1131,10 +1486,21 @@
       "path": "products/6a4cb867-b93c-4f10-b422-c943b7be65d4/f5ecc41f-7c1c-4762-9528-8d0acf37722b.jpg",
       "products": [
         {
-          "product_id": "6a4cb867-b93c-4f10-b422-c943b7be65d4",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "6a4cb867-b93c-4f10-b422-c943b7be65d4"
+        }
+      ]
+    },
+    {
+      "path": "products/6a4cb867-b93c-4f10-b422-c943b7be65d4/variants/e09b0091-e13f-41cd-81ab-99a570976c99.jpg",
+      "products": [
+        {
+          "name": "Corset",
+          "role": "variante",
+          "category": "CORSET",
+          "product_id": "6a4cb867-b93c-4f10-b422-c943b7be65d4"
         }
       ]
     },
@@ -1142,16 +1508,138 @@
       "path": "products/6caf479d-6618-468d-920c-2e0382e6ffe4/d56de552-722a-439b-a3e2-c0fabd119dea.jpg",
       "products": [
         {
-          "product_id": "6caf479d-6618-468d-920c-2e0382e6ffe4",
           "name": "FAJA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "6caf479d-6618-468d-920c-2e0382e6ffe4"
         },
         {
-          "product_id": "6caf479d-6618-468d-920c-2e0382e6ffe4",
           "name": "FAJA",
+          "role": "principal",
           "category": "CINTURILLA",
-          "role": "principal"
+          "product_id": "6caf479d-6618-468d-920c-2e0382e6ffe4"
+        }
+      ]
+    },
+    {
+      "path": "products/6caf479d-6618-468d-920c-2e0382e6ffe4/size-guide/48027070-afbc-40c4-b206-6cdf7701b6cf.png",
+      "products": [
+        {
+          "name": "FAJA",
+          "role": "guia_tallas",
+          "category": "CINTURILLA",
+          "product_id": "6caf479d-6618-468d-920c-2e0382e6ffe4"
+        }
+      ]
+    },
+    {
+      "path": "products/6fcb0670-170e-4cc5-9a57-a3efe8a55cd0/gallery/3a94f248a18ddc7562505f4b23fdab99.webp",
+      "products": [
+        {
+          "name": "LENCERIA",
+          "role": "galeria",
+          "category": "LENCERIA",
+          "product_id": "6fcb0670-170e-4cc5-9a57-a3efe8a55cd0"
+        },
+        {
+          "name": "LENCERIA",
+          "role": "principal",
+          "category": "LENCERIA",
+          "product_id": "6fcb0670-170e-4cc5-9a57-a3efe8a55cd0"
+        }
+      ]
+    },
+    {
+      "path": "products/6fcb0670-170e-4cc5-9a57-a3efe8a55cd0/gallery/492f2d09b1d0e46c2c733a204fce7154.webp",
+      "products": [
+        {
+          "name": "LENCERIA",
+          "role": "galeria",
+          "category": "LENCERIA",
+          "product_id": "6fcb0670-170e-4cc5-9a57-a3efe8a55cd0"
+        }
+      ]
+    },
+    {
+      "path": "products/6fcb0670-170e-4cc5-9a57-a3efe8a55cd0/gallery/93c906d4bdc613992d276fed36cd222e.webp",
+      "products": [
+        {
+          "name": "LENCERIA",
+          "role": "galeria",
+          "category": "LENCERIA",
+          "product_id": "6fcb0670-170e-4cc5-9a57-a3efe8a55cd0"
+        }
+      ]
+    },
+    {
+      "path": "products/6fcb0670-170e-4cc5-9a57-a3efe8a55cd0/gallery/be03aa4636643c669c0e90572c9a3d80.webp",
+      "products": [
+        {
+          "name": "LENCERIA",
+          "role": "galeria",
+          "category": "LENCERIA",
+          "product_id": "6fcb0670-170e-4cc5-9a57-a3efe8a55cd0"
+        }
+      ]
+    },
+    {
+      "path": "products/6fcb0670-170e-4cc5-9a57-a3efe8a55cd0/size-guide/310a44c3def1fcb690b0aaa26665c5db.webp",
+      "products": [
+        {
+          "name": "LENCERIA",
+          "role": "guia_tallas",
+          "category": "LENCERIA",
+          "product_id": "6fcb0670-170e-4cc5-9a57-a3efe8a55cd0"
+        }
+      ]
+    },
+    {
+      "path": "products/6ff0194c-8f19-4794-b744-bb9d3a0b227e/gallery/484f10f77b4be22a45326c142d7f5b34.webp",
+      "products": [
+        {
+          "name": "LENCERIA DE SECRETARIA",
+          "role": "galeria",
+          "category": "LENCERIA",
+          "product_id": "6ff0194c-8f19-4794-b744-bb9d3a0b227e"
+        }
+      ]
+    },
+    {
+      "path": "products/6ff0194c-8f19-4794-b744-bb9d3a0b227e/gallery/c623623734084995cc5e56042c5aa938.webp",
+      "products": [
+        {
+          "name": "LENCERIA DE SECRETARIA",
+          "role": "galeria",
+          "category": "LENCERIA",
+          "product_id": "6ff0194c-8f19-4794-b744-bb9d3a0b227e"
+        },
+        {
+          "name": "LENCERIA DE SECRETARIA",
+          "role": "principal",
+          "category": "LENCERIA",
+          "product_id": "6ff0194c-8f19-4794-b744-bb9d3a0b227e"
+        }
+      ]
+    },
+    {
+      "path": "products/6ff0194c-8f19-4794-b744-bb9d3a0b227e/gallery/df99a2250a0609e2dfba16b1b46d6f36.webp",
+      "products": [
+        {
+          "name": "LENCERIA DE SECRETARIA",
+          "role": "galeria",
+          "category": "LENCERIA",
+          "product_id": "6ff0194c-8f19-4794-b744-bb9d3a0b227e"
+        }
+      ]
+    },
+    {
+      "path": "products/6ff0194c-8f19-4794-b744-bb9d3a0b227e/size-guide/310a44c3def1fcb690b0aaa26665c5db.webp",
+      "products": [
+        {
+          "name": "LENCERIA DE SECRETARIA",
+          "role": "guia_tallas",
+          "category": "LENCERIA",
+          "product_id": "6ff0194c-8f19-4794-b744-bb9d3a0b227e"
         }
       ]
     },
@@ -1159,16 +1647,16 @@
       "path": "products/7058a241-0c98-43a2-a205-39dd294b205f/3d019356-c15d-4a14-a2a2-82ee4da6e741.jpg",
       "products": [
         {
-          "product_id": "7058a241-0c98-43a2-a205-39dd294b205f",
           "name": "body pierna",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "7058a241-0c98-43a2-a205-39dd294b205f"
         },
         {
-          "product_id": "7058a241-0c98-43a2-a205-39dd294b205f",
           "name": "body pierna",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "7058a241-0c98-43a2-a205-39dd294b205f"
         }
       ]
     },
@@ -1176,16 +1664,16 @@
       "path": "products/70d6700d-b8cb-44fa-9b09-ad7713b8035f/7ce2bb77-7c88-47e6-bbf7-c8a956c0b47a.jpg",
       "products": [
         {
-          "product_id": "70d6700d-b8cb-44fa-9b09-ad7713b8035f",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "70d6700d-b8cb-44fa-9b09-ad7713b8035f"
         },
         {
-          "product_id": "70d6700d-b8cb-44fa-9b09-ad7713b8035f",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "70d6700d-b8cb-44fa-9b09-ad7713b8035f"
         }
       ]
     },
@@ -1193,10 +1681,32 @@
       "path": "products/70d6700d-b8cb-44fa-9b09-ad7713b8035f/9073feba-b5bf-42cf-ac01-aefed69f0d0c.jpg",
       "products": [
         {
-          "product_id": "70d6700d-b8cb-44fa-9b09-ad7713b8035f",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "70d6700d-b8cb-44fa-9b09-ad7713b8035f"
+        }
+      ]
+    },
+    {
+      "path": "products/70d6700d-b8cb-44fa-9b09-ad7713b8035f/size-guide/8b614e34-5004-42bd-885e-bd15c36a1780.png",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "70d6700d-b8cb-44fa-9b09-ad7713b8035f"
+        }
+      ]
+    },
+    {
+      "path": "products/70d6700d-b8cb-44fa-9b09-ad7713b8035f/variants/38aae444-c2d6-43f4-8f82-3b7b3670cf57.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "variante",
+          "category": "CORSET",
+          "product_id": "70d6700d-b8cb-44fa-9b09-ad7713b8035f"
         }
       ]
     },
@@ -1204,16 +1714,16 @@
       "path": "products/77d95eb7-2dff-45cd-8303-53333209c61f/48d66903-d157-4b9e-ab4f-0acd0514b955.jpg",
       "products": [
         {
-          "product_id": "77d95eb7-2dff-45cd-8303-53333209c61f",
           "name": "CAMISONES",
+          "role": "galeria",
           "category": "CAMISONES",
-          "role": "galeria"
+          "product_id": "77d95eb7-2dff-45cd-8303-53333209c61f"
         },
         {
-          "product_id": "77d95eb7-2dff-45cd-8303-53333209c61f",
           "name": "CAMISONES",
+          "role": "principal",
           "category": "CAMISONES",
-          "role": "principal"
+          "product_id": "77d95eb7-2dff-45cd-8303-53333209c61f"
         }
       ]
     },
@@ -1221,10 +1731,21 @@
       "path": "products/77d95eb7-2dff-45cd-8303-53333209c61f/92d9c928-b8c8-4856-b7c5-7330e9b53ea8.jpg",
       "products": [
         {
-          "product_id": "77d95eb7-2dff-45cd-8303-53333209c61f",
           "name": "CAMISONES",
+          "role": "galeria",
           "category": "CAMISONES",
-          "role": "galeria"
+          "product_id": "77d95eb7-2dff-45cd-8303-53333209c61f"
+        }
+      ]
+    },
+    {
+      "path": "products/77d95eb7-2dff-45cd-8303-53333209c61f/size-guide/dffb3e31-fa34-42dd-8fc9-18bb348e3c3a.png",
+      "products": [
+        {
+          "name": "CAMISONES",
+          "role": "guia_tallas",
+          "category": "CAMISONES",
+          "product_id": "77d95eb7-2dff-45cd-8303-53333209c61f"
         }
       ]
     },
@@ -1232,16 +1753,16 @@
       "path": "products/780db472-a9ee-47cd-8e20-ea0c8f219817/2f565b4b-f2db-4a57-82f3-beb2ee61993e.jpg",
       "products": [
         {
-          "product_id": "780db472-a9ee-47cd-8e20-ea0c8f219817",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "780db472-a9ee-47cd-8e20-ea0c8f219817"
         },
         {
-          "product_id": "780db472-a9ee-47cd-8e20-ea0c8f219817",
           "name": "Corset",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "780db472-a9ee-47cd-8e20-ea0c8f219817"
         }
       ]
     },
@@ -1249,10 +1770,21 @@
       "path": "products/780db472-a9ee-47cd-8e20-ea0c8f219817/aa5135e3-aaa1-4baf-85ca-d387fdadcf23.jpg",
       "products": [
         {
-          "product_id": "780db472-a9ee-47cd-8e20-ea0c8f219817",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "780db472-a9ee-47cd-8e20-ea0c8f219817"
+        }
+      ]
+    },
+    {
+      "path": "products/780db472-a9ee-47cd-8e20-ea0c8f219817/size-guide/310a44c3def1fcb690b0aaa26665c5db.webp",
+      "products": [
+        {
+          "name": "Corset",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "780db472-a9ee-47cd-8e20-ea0c8f219817"
         }
       ]
     },
@@ -1260,16 +1792,16 @@
       "path": "products/827f32c7-fc44-4bc6-8e53-91e40bc740c9/686858ad-d194-4458-a474-967209c90a73.jpg",
       "products": [
         {
-          "product_id": "827f32c7-fc44-4bc6-8e53-91e40bc740c9",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "827f32c7-fc44-4bc6-8e53-91e40bc740c9"
         },
         {
-          "product_id": "827f32c7-fc44-4bc6-8e53-91e40bc740c9",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "827f32c7-fc44-4bc6-8e53-91e40bc740c9"
         }
       ]
     },
@@ -1277,16 +1809,38 @@
       "path": "products/893816df-5f62-4761-a273-23dd4e61e56e/gallery/a9ec77b2d69d2dcfa5a728712d81b177.webp",
       "products": [
         {
-          "product_id": "893816df-5f62-4761-a273-23dd4e61e56e",
           "name": "CINTURILLA",
-          "category": "CORSET",
-          "role": "galeria"
+          "role": "galeria",
+          "category": "CINTURILLA",
+          "product_id": "893816df-5f62-4761-a273-23dd4e61e56e"
         },
         {
-          "product_id": "893816df-5f62-4761-a273-23dd4e61e56e",
           "name": "CINTURILLA",
-          "category": "CORSET",
-          "role": "principal"
+          "role": "principal",
+          "category": "CINTURILLA",
+          "product_id": "893816df-5f62-4761-a273-23dd4e61e56e"
+        }
+      ]
+    },
+    {
+      "path": "products/893816df-5f62-4761-a273-23dd4e61e56e/size-guide/d8e15e6643563e659d425d9ff162ee23.jpg",
+      "products": [
+        {
+          "name": "CINTURILLA",
+          "role": "guia_tallas",
+          "category": "CINTURILLA",
+          "product_id": "893816df-5f62-4761-a273-23dd4e61e56e"
+        }
+      ]
+    },
+    {
+      "path": "products/893816df-5f62-4761-a273-23dd4e61e56e/variants/negro__m-fdf7d09ed450f6a69c4e3678d74e308c.jpg",
+      "products": [
+        {
+          "name": "CINTURILLA",
+          "role": "variante",
+          "category": "CINTURILLA",
+          "product_id": "893816df-5f62-4761-a273-23dd4e61e56e"
         }
       ]
     },
@@ -1294,16 +1848,16 @@
       "path": "products/897243c9-80a0-4fdc-8264-9007658f48ec/4f09b3f4-afae-4329-8d90-7d24a92e1e37.jpg",
       "products": [
         {
-          "product_id": "897243c9-80a0-4fdc-8264-9007658f48ec",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "897243c9-80a0-4fdc-8264-9007658f48ec"
         },
         {
-          "product_id": "897243c9-80a0-4fdc-8264-9007658f48ec",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "897243c9-80a0-4fdc-8264-9007658f48ec"
         }
       ]
     },
@@ -1311,16 +1865,16 @@
       "path": "products/8a3832a6-f5d9-4ba1-b58d-1c503d183dfe/7442146c-1ebe-4899-83ad-f743a93a3e65.jpg",
       "products": [
         {
-          "product_id": "8a3832a6-f5d9-4ba1-b58d-1c503d183dfe",
           "name": "Cadena para el cuerpo",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "8a3832a6-f5d9-4ba1-b58d-1c503d183dfe"
         },
         {
-          "product_id": "8a3832a6-f5d9-4ba1-b58d-1c503d183dfe",
           "name": "Cadena para el cuerpo",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "8a3832a6-f5d9-4ba1-b58d-1c503d183dfe"
         }
       ]
     },
@@ -1328,16 +1882,16 @@
       "path": "products/8b5b63cb-6727-48f3-aded-da9c40c200a0/880bceb8-7aca-4cf3-9cad-04f00bc34aae.jpg",
       "products": [
         {
-          "product_id": "8b5b63cb-6727-48f3-aded-da9c40c200a0",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "8b5b63cb-6727-48f3-aded-da9c40c200a0"
         },
         {
-          "product_id": "8b5b63cb-6727-48f3-aded-da9c40c200a0",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "8b5b63cb-6727-48f3-aded-da9c40c200a0"
         }
       ]
     },
@@ -1345,10 +1899,21 @@
       "path": "products/8b5b63cb-6727-48f3-aded-da9c40c200a0/905c895f-9298-4331-b6c0-a19f5e9022d1.jpg",
       "products": [
         {
-          "product_id": "8b5b63cb-6727-48f3-aded-da9c40c200a0",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "8b5b63cb-6727-48f3-aded-da9c40c200a0"
+        }
+      ]
+    },
+    {
+      "path": "products/8b5b63cb-6727-48f3-aded-da9c40c200a0/size-guide/0ed3d8e9-83dd-4dac-9934-67e99c372923.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "8b5b63cb-6727-48f3-aded-da9c40c200a0"
         }
       ]
     },
@@ -1356,10 +1921,10 @@
       "path": "products/8b98f2ac-9a20-45c2-8bf5-020e451d7f19/gallery/01ce595d515c0aadf3fd44ab69a1f5fe.jpg",
       "products": [
         {
-          "product_id": "8b98f2ac-9a20-45c2-8bf5-020e451d7f19",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "8b98f2ac-9a20-45c2-8bf5-020e451d7f19"
         }
       ]
     },
@@ -1367,16 +1932,27 @@
       "path": "products/8b98f2ac-9a20-45c2-8bf5-020e451d7f19/gallery/67a90bdf5ee03b581a05ccf0643ffd7b.jpg",
       "products": [
         {
-          "product_id": "8b98f2ac-9a20-45c2-8bf5-020e451d7f19",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "8b98f2ac-9a20-45c2-8bf5-020e451d7f19"
         },
         {
-          "product_id": "8b98f2ac-9a20-45c2-8bf5-020e451d7f19",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "8b98f2ac-9a20-45c2-8bf5-020e451d7f19"
+        }
+      ]
+    },
+    {
+      "path": "products/8b98f2ac-9a20-45c2-8bf5-020e451d7f19/size-guide/d8e15e6643563e659d425d9ff162ee23.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "8b98f2ac-9a20-45c2-8bf5-020e451d7f19"
         }
       ]
     },
@@ -1384,10 +1960,10 @@
       "path": "products/8e46f505-7ea6-4731-b5d2-633e5c17432e/gallery/55c78434926964f12cc81ffcfe7c3935.jpg",
       "products": [
         {
-          "product_id": "8e46f505-7ea6-4731-b5d2-633e5c17432e",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "8e46f505-7ea6-4731-b5d2-633e5c17432e"
         }
       ]
     },
@@ -1395,10 +1971,10 @@
       "path": "products/8e46f505-7ea6-4731-b5d2-633e5c17432e/gallery/8911ffe9f349f7c8aabd96b7b25a1271.jpg",
       "products": [
         {
-          "product_id": "8e46f505-7ea6-4731-b5d2-633e5c17432e",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "8e46f505-7ea6-4731-b5d2-633e5c17432e"
         }
       ]
     },
@@ -1406,10 +1982,10 @@
       "path": "products/8e46f505-7ea6-4731-b5d2-633e5c17432e/gallery/9ab0df644bc2f9d8e610afb9e9d4a8bb.jpg",
       "products": [
         {
-          "product_id": "8e46f505-7ea6-4731-b5d2-633e5c17432e",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "8e46f505-7ea6-4731-b5d2-633e5c17432e"
         }
       ]
     },
@@ -1417,16 +1993,16 @@
       "path": "products/8e46f505-7ea6-4731-b5d2-633e5c17432e/gallery/a71048b473acfae927484928b3363729.jpg",
       "products": [
         {
-          "product_id": "8e46f505-7ea6-4731-b5d2-633e5c17432e",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "8e46f505-7ea6-4731-b5d2-633e5c17432e"
         },
         {
-          "product_id": "8e46f505-7ea6-4731-b5d2-633e5c17432e",
           "name": "CINTURILLA",
+          "role": "principal",
           "category": "CINTURILLA",
-          "role": "principal"
+          "product_id": "8e46f505-7ea6-4731-b5d2-633e5c17432e"
         }
       ]
     },
@@ -1434,10 +2010,32 @@
       "path": "products/8e46f505-7ea6-4731-b5d2-633e5c17432e/gallery/dc8e0f4d9689c634da5b5615f90f0f62.jpg",
       "products": [
         {
-          "product_id": "8e46f505-7ea6-4731-b5d2-633e5c17432e",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "8e46f505-7ea6-4731-b5d2-633e5c17432e"
+        }
+      ]
+    },
+    {
+      "path": "products/8e46f505-7ea6-4731-b5d2-633e5c17432e/size-guide/d8e15e6643563e659d425d9ff162ee23.jpg",
+      "products": [
+        {
+          "name": "CINTURILLA",
+          "role": "guia_tallas",
+          "category": "CINTURILLA",
+          "product_id": "8e46f505-7ea6-4731-b5d2-633e5c17432e"
+        }
+      ]
+    },
+    {
+      "path": "products/8e46f505-7ea6-4731-b5d2-633e5c17432e/variants/negro__m-a71048b473acfae927484928b3363729.jpg",
+      "products": [
+        {
+          "name": "CINTURILLA",
+          "role": "variante",
+          "category": "CINTURILLA",
+          "product_id": "8e46f505-7ea6-4731-b5d2-633e5c17432e"
         }
       ]
     },
@@ -1445,16 +2043,16 @@
       "path": "products/8e4d4a9d-1292-41f7-901e-c9d8275f87ce/04ece26a-7c68-4fbf-be71-713f57a7492a.jpg",
       "products": [
         {
-          "product_id": "8e4d4a9d-1292-41f7-901e-c9d8275f87ce",
           "name": "cinturilla",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "8e4d4a9d-1292-41f7-901e-c9d8275f87ce"
         },
         {
-          "product_id": "8e4d4a9d-1292-41f7-901e-c9d8275f87ce",
           "name": "cinturilla",
+          "role": "principal",
           "category": "CINTURILLA",
-          "role": "principal"
+          "product_id": "8e4d4a9d-1292-41f7-901e-c9d8275f87ce"
         }
       ]
     },
@@ -1462,10 +2060,21 @@
       "path": "products/8e4d4a9d-1292-41f7-901e-c9d8275f87ce/5e02275c-6e99-44f6-95fc-8a4d2d88966c.jpg",
       "products": [
         {
-          "product_id": "8e4d4a9d-1292-41f7-901e-c9d8275f87ce",
           "name": "cinturilla",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "8e4d4a9d-1292-41f7-901e-c9d8275f87ce"
+        }
+      ]
+    },
+    {
+      "path": "products/8e4d4a9d-1292-41f7-901e-c9d8275f87ce/size-guide/d8c4ce9a-e9f9-4cf1-8e4b-a4218cc60ae6.png",
+      "products": [
+        {
+          "name": "cinturilla",
+          "role": "guia_tallas",
+          "category": "CINTURILLA",
+          "product_id": "8e4d4a9d-1292-41f7-901e-c9d8275f87ce"
         }
       ]
     },
@@ -1473,16 +2082,16 @@
       "path": "products/8e7e5650-b916-47fc-bb7b-e2ec1a2b41b1/cb156d6b-906e-47e5-82ba-070a43ac9ca6.jpg",
       "products": [
         {
-          "product_id": "8e7e5650-b916-47fc-bb7b-e2ec1a2b41b1",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "8e7e5650-b916-47fc-bb7b-e2ec1a2b41b1"
         },
         {
-          "product_id": "8e7e5650-b916-47fc-bb7b-e2ec1a2b41b1",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "8e7e5650-b916-47fc-bb7b-e2ec1a2b41b1"
         }
       ]
     },
@@ -1490,10 +2099,21 @@
       "path": "products/8e7e5650-b916-47fc-bb7b-e2ec1a2b41b1/f44fca2a-4d07-4274-9cdf-906dd2dec48e.jpg",
       "products": [
         {
-          "product_id": "8e7e5650-b916-47fc-bb7b-e2ec1a2b41b1",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "8e7e5650-b916-47fc-bb7b-e2ec1a2b41b1"
+        }
+      ]
+    },
+    {
+      "path": "products/8e7e5650-b916-47fc-bb7b-e2ec1a2b41b1/size-guide/3390afef-cf83-4995-9697-95f2565340b9.png",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "8e7e5650-b916-47fc-bb7b-e2ec1a2b41b1"
         }
       ]
     },
@@ -1501,10 +2121,10 @@
       "path": "products/95a4cc2c-87d9-45fc-a9b5-f8d21285e8dd/1e0345e9-cf8c-4e61-a32e-8622cb22e384.jpg",
       "products": [
         {
-          "product_id": "95a4cc2c-87d9-45fc-a9b5-f8d21285e8dd",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "95a4cc2c-87d9-45fc-a9b5-f8d21285e8dd"
         }
       ]
     },
@@ -1512,16 +2132,16 @@
       "path": "products/95a4cc2c-87d9-45fc-a9b5-f8d21285e8dd/c83372f1-755f-4c3e-875d-ac0069de30cc.jpg",
       "products": [
         {
-          "product_id": "95a4cc2c-87d9-45fc-a9b5-f8d21285e8dd",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "95a4cc2c-87d9-45fc-a9b5-f8d21285e8dd"
         },
         {
-          "product_id": "95a4cc2c-87d9-45fc-a9b5-f8d21285e8dd",
           "name": "Corset",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "95a4cc2c-87d9-45fc-a9b5-f8d21285e8dd"
         }
       ]
     },
@@ -1529,10 +2149,10 @@
       "path": "products/95a4cc2c-87d9-45fc-a9b5-f8d21285e8dd/f22a6b13-03d0-43d3-b8c6-f744a7d50040.jpg",
       "products": [
         {
-          "product_id": "95a4cc2c-87d9-45fc-a9b5-f8d21285e8dd",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "95a4cc2c-87d9-45fc-a9b5-f8d21285e8dd"
         }
       ]
     },
@@ -1540,10 +2160,10 @@
       "path": "products/97330a92-b001-4917-ad19-0e6c28b0783b/4ef8749e-c2c2-4f43-b898-50e3d386b9e5.jpg",
       "products": [
         {
-          "product_id": "97330a92-b001-4917-ad19-0e6c28b0783b",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "97330a92-b001-4917-ad19-0e6c28b0783b"
         }
       ]
     },
@@ -1551,10 +2171,10 @@
       "path": "products/97330a92-b001-4917-ad19-0e6c28b0783b/63b4fe5b-7f37-49a7-87cb-b8a653a1de5a.jpg",
       "products": [
         {
-          "product_id": "97330a92-b001-4917-ad19-0e6c28b0783b",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "97330a92-b001-4917-ad19-0e6c28b0783b"
         }
       ]
     },
@@ -1562,10 +2182,10 @@
       "path": "products/97330a92-b001-4917-ad19-0e6c28b0783b/8570891a-3fe6-46ea-81a0-b415dbf31827.jpg",
       "products": [
         {
-          "product_id": "97330a92-b001-4917-ad19-0e6c28b0783b",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "97330a92-b001-4917-ad19-0e6c28b0783b"
         }
       ]
     },
@@ -1573,16 +2193,27 @@
       "path": "products/97330a92-b001-4917-ad19-0e6c28b0783b/d5aac9b0-22c9-445c-b279-02c547f8dffb.jpg",
       "products": [
         {
-          "product_id": "97330a92-b001-4917-ad19-0e6c28b0783b",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "97330a92-b001-4917-ad19-0e6c28b0783b"
         },
         {
-          "product_id": "97330a92-b001-4917-ad19-0e6c28b0783b",
           "name": "Corset",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "97330a92-b001-4917-ad19-0e6c28b0783b"
+        }
+      ]
+    },
+    {
+      "path": "products/97330a92-b001-4917-ad19-0e6c28b0783b/variants/350c1908-18d5-4fc8-9998-afc0826c06de.jpg",
+      "products": [
+        {
+          "name": "Corset",
+          "role": "variante",
+          "category": "CORSET",
+          "product_id": "97330a92-b001-4917-ad19-0e6c28b0783b"
         }
       ]
     },
@@ -1590,10 +2221,10 @@
       "path": "products/984e4a5a-86c2-4713-ba08-583ec2ea207d/3c42b42e-9a40-48e1-8dcf-24807a46794a.jpg",
       "products": [
         {
-          "product_id": "984e4a5a-86c2-4713-ba08-583ec2ea207d",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "984e4a5a-86c2-4713-ba08-583ec2ea207d"
         }
       ]
     },
@@ -1601,10 +2232,10 @@
       "path": "products/984e4a5a-86c2-4713-ba08-583ec2ea207d/4438ad2d-b6be-4939-8b61-6283a391f6f0.jpg",
       "products": [
         {
-          "product_id": "984e4a5a-86c2-4713-ba08-583ec2ea207d",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "984e4a5a-86c2-4713-ba08-583ec2ea207d"
         }
       ]
     },
@@ -1612,16 +2243,16 @@
       "path": "products/984e4a5a-86c2-4713-ba08-583ec2ea207d/96d3ccb6-4131-4ad8-ad89-5074063bdccb.jpg",
       "products": [
         {
-          "product_id": "984e4a5a-86c2-4713-ba08-583ec2ea207d",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "984e4a5a-86c2-4713-ba08-583ec2ea207d"
         },
         {
-          "product_id": "984e4a5a-86c2-4713-ba08-583ec2ea207d",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "984e4a5a-86c2-4713-ba08-583ec2ea207d"
         }
       ]
     },
@@ -1629,10 +2260,21 @@
       "path": "products/984e4a5a-86c2-4713-ba08-583ec2ea207d/fb053030-ad47-4059-9477-308d4a7a9779.jpg",
       "products": [
         {
-          "product_id": "984e4a5a-86c2-4713-ba08-583ec2ea207d",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "984e4a5a-86c2-4713-ba08-583ec2ea207d"
+        }
+      ]
+    },
+    {
+      "path": "products/984e4a5a-86c2-4713-ba08-583ec2ea207d/size-guide/7c9b7687-5df5-4e58-b611-ff656da8bd96.png",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "984e4a5a-86c2-4713-ba08-583ec2ea207d"
         }
       ]
     },
@@ -1640,55 +2282,16 @@
       "path": "products/98cb5e74-52f8-40b3-b6a3-5fd47da5152c/d0fcc85f-4c8c-447d-8237-7c74e018118b.jpg",
       "products": [
         {
-          "product_id": "98cb5e74-52f8-40b3-b6a3-5fd47da5152c",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "98cb5e74-52f8-40b3-b6a3-5fd47da5152c"
         },
         {
-          "product_id": "98cb5e74-52f8-40b3-b6a3-5fd47da5152c",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
-        }
-      ]
-    },
-    {
-      "path": "products/9cf5f047-dbfe-4446-bfc6-53f3c3410e04/042fd159-197a-44b6-9ed5-9d8f662f129e.jpg",
-      "products": [
-        {
-          "product_id": "9cf5f047-dbfe-4446-bfc6-53f3c3410e04",
-          "name": "Corset",
-          "category": "CORSET",
-          "role": "galeria"
-        }
-      ]
-    },
-    {
-      "path": "products/9cf5f047-dbfe-4446-bfc6-53f3c3410e04/3ae38d40-f6ec-490c-99b9-88dd48b09505.jpg",
-      "products": [
-        {
-          "product_id": "9cf5f047-dbfe-4446-bfc6-53f3c3410e04",
-          "name": "Corset",
-          "category": "CORSET",
-          "role": "galeria"
-        }
-      ]
-    },
-    {
-      "path": "products/9cf5f047-dbfe-4446-bfc6-53f3c3410e04/4cf84f75-f16b-449e-a93b-81536410732a.jpg",
-      "products": [
-        {
-          "product_id": "9cf5f047-dbfe-4446-bfc6-53f3c3410e04",
-          "name": "Corset",
-          "category": "CORSET",
-          "role": "galeria"
-        },
-        {
-          "product_id": "9cf5f047-dbfe-4446-bfc6-53f3c3410e04",
-          "name": "Corset",
-          "category": "CORSET",
-          "role": "principal"
+          "product_id": "98cb5e74-52f8-40b3-b6a3-5fd47da5152c"
         }
       ]
     },
@@ -1696,10 +2299,10 @@
       "path": "products/a267381a-0484-4ac2-ab28-e318beff3510/52947d51-fe8d-4d11-ac78-52e538bb22e9.jpg",
       "products": [
         {
-          "product_id": "a267381a-0484-4ac2-ab28-e318beff3510",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "a267381a-0484-4ac2-ab28-e318beff3510"
         }
       ]
     },
@@ -1707,10 +2310,10 @@
       "path": "products/a267381a-0484-4ac2-ab28-e318beff3510/7caa7d92-4d3b-4ab3-a9e6-9ae3a37e981e.jpg",
       "products": [
         {
-          "product_id": "a267381a-0484-4ac2-ab28-e318beff3510",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "a267381a-0484-4ac2-ab28-e318beff3510"
         }
       ]
     },
@@ -1718,16 +2321,27 @@
       "path": "products/a267381a-0484-4ac2-ab28-e318beff3510/dfb91ca5-2dac-4be2-80df-d919e9f8246c.jpg",
       "products": [
         {
-          "product_id": "a267381a-0484-4ac2-ab28-e318beff3510",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "a267381a-0484-4ac2-ab28-e318beff3510"
         },
         {
-          "product_id": "a267381a-0484-4ac2-ab28-e318beff3510",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "a267381a-0484-4ac2-ab28-e318beff3510"
+        }
+      ]
+    },
+    {
+      "path": "products/a267381a-0484-4ac2-ab28-e318beff3510/size-guide/c0eb9c1d-16ce-4634-b7ec-03177bf948ff.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "a267381a-0484-4ac2-ab28-e318beff3510"
         }
       ]
     },
@@ -1735,16 +2349,16 @@
       "path": "products/a4ab0f59-493b-4937-a34d-9242fbc6f8c4/290d0270-498c-4aed-98bf-f1b0e86bdb81.jpg",
       "products": [
         {
-          "product_id": "a4ab0f59-493b-4937-a34d-9242fbc6f8c4",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "a4ab0f59-493b-4937-a34d-9242fbc6f8c4"
         },
         {
-          "product_id": "a4ab0f59-493b-4937-a34d-9242fbc6f8c4",
           "name": "Corset",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "a4ab0f59-493b-4937-a34d-9242fbc6f8c4"
         }
       ]
     },
@@ -1752,10 +2366,10 @@
       "path": "products/aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5/02699331-e17e-438c-8fdf-931f81a0c6d6.jpg",
       "products": [
         {
-          "product_id": "aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5"
         }
       ]
     },
@@ -1763,10 +2377,10 @@
       "path": "products/aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5/42097b40-4225-4473-8160-2cce3a25fb7a.jpg",
       "products": [
         {
-          "product_id": "aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5"
         }
       ]
     },
@@ -1774,10 +2388,10 @@
       "path": "products/aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5/4299657c-bec4-4bc2-9233-10790230ac87.jpg",
       "products": [
         {
-          "product_id": "aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5"
         }
       ]
     },
@@ -1785,10 +2399,10 @@
       "path": "products/aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5/5be91dfd-0855-4926-a4e5-efa4be0c32c3.jpg",
       "products": [
         {
-          "product_id": "aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5"
         }
       ]
     },
@@ -1796,10 +2410,10 @@
       "path": "products/aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5/82f9ac20-865f-4fc9-98d5-0dcb22d2de0d.jpg",
       "products": [
         {
-          "product_id": "aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5"
         }
       ]
     },
@@ -1807,16 +2421,49 @@
       "path": "products/aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5/b50883f2-4a47-4720-b4b2-c83e88c7fb7d.jpg",
       "products": [
         {
-          "product_id": "aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5"
         },
         {
-          "product_id": "aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5"
+        }
+      ]
+    },
+    {
+      "path": "products/aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5/variants/921f652c-e638-4716-af63-ed225dc606af.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "variante",
+          "category": "CORSET",
+          "product_id": "aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5"
+        }
+      ]
+    },
+    {
+      "path": "products/aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5/variants/a006b087-8241-44c1-bfb5-b707bff216bc.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "variante",
+          "category": "CORSET",
+          "product_id": "aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5"
+        }
+      ]
+    },
+    {
+      "path": "products/aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5/variants/dfaa0b0a-7d77-41e3-92b5-652976c6e7e0.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "variante",
+          "category": "CORSET",
+          "product_id": "aa9e8c0c-8d63-4f9a-9a1a-d60dec52f7c5"
         }
       ]
     },
@@ -1824,16 +2471,16 @@
       "path": "products/b053c4b8-00eb-461a-a9a4-cf62559300c9/4ac21493-de61-4378-9ae0-ea83fca7d2cb.jpg",
       "products": [
         {
-          "product_id": "b053c4b8-00eb-461a-a9a4-cf62559300c9",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "b053c4b8-00eb-461a-a9a4-cf62559300c9"
         },
         {
-          "product_id": "b053c4b8-00eb-461a-a9a4-cf62559300c9",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "b053c4b8-00eb-461a-a9a4-cf62559300c9"
         }
       ]
     },
@@ -1841,16 +2488,38 @@
       "path": "products/b9a8d52a-4115-428b-a6f7-c66a451ada35/gallery/b539fc7508775bcaa7cc9b55dd2c638c.jpg",
       "products": [
         {
-          "product_id": "b9a8d52a-4115-428b-a6f7-c66a451ada35",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "b9a8d52a-4115-428b-a6f7-c66a451ada35"
         },
         {
-          "product_id": "b9a8d52a-4115-428b-a6f7-c66a451ada35",
           "name": "CINTURILLA",
+          "role": "principal",
           "category": "CINTURILLA",
-          "role": "principal"
+          "product_id": "b9a8d52a-4115-428b-a6f7-c66a451ada35"
+        }
+      ]
+    },
+    {
+      "path": "products/b9a8d52a-4115-428b-a6f7-c66a451ada35/size-guide/d8e15e6643563e659d425d9ff162ee23.jpg",
+      "products": [
+        {
+          "name": "CINTURILLA",
+          "role": "guia_tallas",
+          "category": "CINTURILLA",
+          "product_id": "b9a8d52a-4115-428b-a6f7-c66a451ada35"
+        }
+      ]
+    },
+    {
+      "path": "products/b9a8d52a-4115-428b-a6f7-c66a451ada35/variants/negro__m-b539fc7508775bcaa7cc9b55dd2c638c.jpg",
+      "products": [
+        {
+          "name": "CINTURILLA",
+          "role": "variante",
+          "category": "CINTURILLA",
+          "product_id": "b9a8d52a-4115-428b-a6f7-c66a451ada35"
         }
       ]
     },
@@ -1858,10 +2527,10 @@
       "path": "products/b9ae8c46-2c04-4730-b7bf-0056d8d73227/067f4192-7bb5-4897-8171-947a8674baa0.jpg",
       "products": [
         {
-          "product_id": "b9ae8c46-2c04-4730-b7bf-0056d8d73227",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "b9ae8c46-2c04-4730-b7bf-0056d8d73227"
         }
       ]
     },
@@ -1869,10 +2538,10 @@
       "path": "products/b9ae8c46-2c04-4730-b7bf-0056d8d73227/47c1bd3a-418d-4a0d-a2de-21307beacd9f.jpg",
       "products": [
         {
-          "product_id": "b9ae8c46-2c04-4730-b7bf-0056d8d73227",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "b9ae8c46-2c04-4730-b7bf-0056d8d73227"
         }
       ]
     },
@@ -1880,16 +2549,16 @@
       "path": "products/b9ae8c46-2c04-4730-b7bf-0056d8d73227/99fb32d6-9953-400b-99a8-28b98f58b40a.jpg",
       "products": [
         {
-          "product_id": "b9ae8c46-2c04-4730-b7bf-0056d8d73227",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "b9ae8c46-2c04-4730-b7bf-0056d8d73227"
         },
         {
-          "product_id": "b9ae8c46-2c04-4730-b7bf-0056d8d73227",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "b9ae8c46-2c04-4730-b7bf-0056d8d73227"
         }
       ]
     },
@@ -1897,10 +2566,21 @@
       "path": "products/b9ae8c46-2c04-4730-b7bf-0056d8d73227/a1d21287-4682-415c-9aab-7794bb14a6a6.jpg",
       "products": [
         {
-          "product_id": "b9ae8c46-2c04-4730-b7bf-0056d8d73227",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "b9ae8c46-2c04-4730-b7bf-0056d8d73227"
+        }
+      ]
+    },
+    {
+      "path": "products/b9ae8c46-2c04-4730-b7bf-0056d8d73227/size-guide/3b942f12-0c44-4a12-8205-2aa3c8fc26cb.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "b9ae8c46-2c04-4730-b7bf-0056d8d73227"
         }
       ]
     },
@@ -1908,10 +2588,10 @@
       "path": "products/bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9/gallery/46cbb66b94ebf1fbf83583c0d4086ace.jpg",
       "products": [
         {
-          "product_id": "bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9"
         }
       ]
     },
@@ -1919,10 +2599,10 @@
       "path": "products/bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9/gallery/85f931a5d1b90dea2a372315ebdd3656.jpg",
       "products": [
         {
-          "product_id": "bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9"
         }
       ]
     },
@@ -1930,10 +2610,10 @@
       "path": "products/bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9/gallery/c9e1023db29928ec0c913c75e2f7916c.jpg",
       "products": [
         {
-          "product_id": "bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9"
         }
       ]
     },
@@ -1941,16 +2621,16 @@
       "path": "products/bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9/gallery/ccf64d008b3244c926ea9325f9437400.jpg",
       "products": [
         {
-          "product_id": "bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9"
         },
         {
-          "product_id": "bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9"
         }
       ]
     },
@@ -1958,10 +2638,32 @@
       "path": "products/bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9/gallery/ec98c6827a6f01d24346da7153fb737a.jpg",
       "products": [
         {
-          "product_id": "bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9"
+        }
+      ]
+    },
+    {
+      "path": "products/bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9/size-guide/d8e15e6643563e659d425d9ff162ee23.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9"
+        }
+      ]
+    },
+    {
+      "path": "products/bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9/variants/rojo__m-ec98c6827a6f01d24346da7153fb737a.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "variante",
+          "category": "CORSET",
+          "product_id": "bb7b64af-6cf0-43f6-b3e5-9fe9fb4683b9"
         }
       ]
     },
@@ -1969,16 +2671,16 @@
       "path": "products/bec5fa54-5f1f-407b-827b-7ab293c88174/0921c8f1-306b-4780-b683-28149df919f7.jpg",
       "products": [
         {
-          "product_id": "bec5fa54-5f1f-407b-827b-7ab293c88174",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "bec5fa54-5f1f-407b-827b-7ab293c88174"
         },
         {
-          "product_id": "bec5fa54-5f1f-407b-827b-7ab293c88174",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "bec5fa54-5f1f-407b-827b-7ab293c88174"
         }
       ]
     },
@@ -1986,10 +2688,10 @@
       "path": "products/c0fe3a66-b980-4ee3-894e-03e8321b1d4f/gallery/91b87d6c613fa19e3da0c73b24c81f0b.jpg",
       "products": [
         {
-          "product_id": "c0fe3a66-b980-4ee3-894e-03e8321b1d4f",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "c0fe3a66-b980-4ee3-894e-03e8321b1d4f"
         }
       ]
     },
@@ -1997,16 +2699,27 @@
       "path": "products/c0fe3a66-b980-4ee3-894e-03e8321b1d4f/gallery/f34fc7698e2226d3ac971d662795971c.jpg",
       "products": [
         {
-          "product_id": "c0fe3a66-b980-4ee3-894e-03e8321b1d4f",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "c0fe3a66-b980-4ee3-894e-03e8321b1d4f"
         },
         {
-          "product_id": "c0fe3a66-b980-4ee3-894e-03e8321b1d4f",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "c0fe3a66-b980-4ee3-894e-03e8321b1d4f"
+        }
+      ]
+    },
+    {
+      "path": "products/c0fe3a66-b980-4ee3-894e-03e8321b1d4f/size-guide/310a44c3def1fcb690b0aaa26665c5db.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "c0fe3a66-b980-4ee3-894e-03e8321b1d4f"
         }
       ]
     },
@@ -2014,10 +2727,10 @@
       "path": "products/c1f1d97e-0852-4bc9-8766-f9a33bcd81dc/41a24560-bede-473b-b7f6-f54b6d174651.jpg",
       "products": [
         {
-          "product_id": "c1f1d97e-0852-4bc9-8766-f9a33bcd81dc",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "c1f1d97e-0852-4bc9-8766-f9a33bcd81dc"
         }
       ]
     },
@@ -2025,16 +2738,49 @@
       "path": "products/c1f1d97e-0852-4bc9-8766-f9a33bcd81dc/6bb447f6-0b27-4487-8fc7-8fc09f30206a.jpg",
       "products": [
         {
-          "product_id": "c1f1d97e-0852-4bc9-8766-f9a33bcd81dc",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "c1f1d97e-0852-4bc9-8766-f9a33bcd81dc"
         },
         {
-          "product_id": "c1f1d97e-0852-4bc9-8766-f9a33bcd81dc",
           "name": "CORSET",
+          "role": "principal",
           "category": "CINTURILLA",
-          "role": "principal"
+          "product_id": "c1f1d97e-0852-4bc9-8766-f9a33bcd81dc"
+        }
+      ]
+    },
+    {
+      "path": "products/c1f1d97e-0852-4bc9-8766-f9a33bcd81dc/size-guide/83c462bf-bd2c-41ec-8c92-79ba354e239a.png",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CINTURILLA",
+          "product_id": "c1f1d97e-0852-4bc9-8766-f9a33bcd81dc"
+        }
+      ]
+    },
+    {
+      "path": "products/c1f1d97e-0852-4bc9-8766-f9a33bcd81dc/variants/75700728-48f3-486f-8fa2-2f9b8e7f2b0e.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "variante",
+          "category": "CINTURILLA",
+          "product_id": "c1f1d97e-0852-4bc9-8766-f9a33bcd81dc"
+        }
+      ]
+    },
+    {
+      "path": "products/c1f1d97e-0852-4bc9-8766-f9a33bcd81dc/variants/de39c5c6-ceee-4fd2-b177-59320e66bcf7.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "variante",
+          "category": "CINTURILLA",
+          "product_id": "c1f1d97e-0852-4bc9-8766-f9a33bcd81dc"
         }
       ]
     },
@@ -2042,10 +2788,10 @@
       "path": "products/c42fab6d-6579-4963-9602-f378eb99f347/gallery/0a53c749be2a221bc2e2a4d25a97014b.jpg",
       "products": [
         {
-          "product_id": "c42fab6d-6579-4963-9602-f378eb99f347",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "c42fab6d-6579-4963-9602-f378eb99f347"
         }
       ]
     },
@@ -2053,10 +2799,10 @@
       "path": "products/c42fab6d-6579-4963-9602-f378eb99f347/gallery/0b376f587a2decef437f4ee354574d18.jpg",
       "products": [
         {
-          "product_id": "c42fab6d-6579-4963-9602-f378eb99f347",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "c42fab6d-6579-4963-9602-f378eb99f347"
         }
       ]
     },
@@ -2064,16 +2810,16 @@
       "path": "products/c42fab6d-6579-4963-9602-f378eb99f347/gallery/840b51a62ccfc49d1d5052c8edc2d5bd.jpg",
       "products": [
         {
-          "product_id": "c42fab6d-6579-4963-9602-f378eb99f347",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "c42fab6d-6579-4963-9602-f378eb99f347"
         },
         {
-          "product_id": "c42fab6d-6579-4963-9602-f378eb99f347",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "c42fab6d-6579-4963-9602-f378eb99f347"
         }
       ]
     },
@@ -2081,10 +2827,21 @@
       "path": "products/c42fab6d-6579-4963-9602-f378eb99f347/gallery/f6fde36085072f63999351dfed386c71.jpg",
       "products": [
         {
-          "product_id": "c42fab6d-6579-4963-9602-f378eb99f347",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "c42fab6d-6579-4963-9602-f378eb99f347"
+        }
+      ]
+    },
+    {
+      "path": "products/c42fab6d-6579-4963-9602-f378eb99f347/size-guide/310a44c3def1fcb690b0aaa26665c5db.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "c42fab6d-6579-4963-9602-f378eb99f347"
         }
       ]
     },
@@ -2092,16 +2849,16 @@
       "path": "products/c833a428-1374-451d-be36-d8109649e05f/b5c73577-9286-4a2f-b42a-827665e9b3c0.jpg",
       "products": [
         {
-          "product_id": "c833a428-1374-451d-be36-d8109649e05f",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "c833a428-1374-451d-be36-d8109649e05f"
         },
         {
-          "product_id": "c833a428-1374-451d-be36-d8109649e05f",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "c833a428-1374-451d-be36-d8109649e05f"
         }
       ]
     },
@@ -2109,16 +2866,16 @@
       "path": "products/cb292ac9-860f-4222-af26-955a4260b1d4/2ed2ac71-e3f9-4212-b3fa-e9676b503dfe.jpg",
       "products": [
         {
-          "product_id": "cb292ac9-860f-4222-af26-955a4260b1d4",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "cb292ac9-860f-4222-af26-955a4260b1d4"
         },
         {
-          "product_id": "cb292ac9-860f-4222-af26-955a4260b1d4",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "cb292ac9-860f-4222-af26-955a4260b1d4"
         }
       ]
     },
@@ -2126,10 +2883,10 @@
       "path": "products/cb292ac9-860f-4222-af26-955a4260b1d4/e34588d7-2e97-4e72-9894-b664d9c4f8ed.jpg",
       "products": [
         {
-          "product_id": "cb292ac9-860f-4222-af26-955a4260b1d4",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "cb292ac9-860f-4222-af26-955a4260b1d4"
         }
       ]
     },
@@ -2137,16 +2894,16 @@
       "path": "products/cd30553d-ab41-4f8b-ac21-e9e4a075b180/d95cfafe-f47f-4f26-9ca6-b1ba2ed8b177.jpg",
       "products": [
         {
-          "product_id": "cd30553d-ab41-4f8b-ac21-e9e4a075b180",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "cd30553d-ab41-4f8b-ac21-e9e4a075b180"
         },
         {
-          "product_id": "cd30553d-ab41-4f8b-ac21-e9e4a075b180",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "cd30553d-ab41-4f8b-ac21-e9e4a075b180"
         }
       ]
     },
@@ -2154,10 +2911,10 @@
       "path": "products/d454ec3a-b380-4c87-816d-4b8349df523c/gallery/095a5090ff70042190dd174bca9b5977.jpg",
       "products": [
         {
-          "product_id": "d454ec3a-b380-4c87-816d-4b8349df523c",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "d454ec3a-b380-4c87-816d-4b8349df523c"
         }
       ]
     },
@@ -2165,16 +2922,16 @@
       "path": "products/d454ec3a-b380-4c87-816d-4b8349df523c/gallery/17f358e129c72034404cfe0f06ed7e8c.jpg",
       "products": [
         {
-          "product_id": "d454ec3a-b380-4c87-816d-4b8349df523c",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "d454ec3a-b380-4c87-816d-4b8349df523c"
         },
         {
-          "product_id": "d454ec3a-b380-4c87-816d-4b8349df523c",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "d454ec3a-b380-4c87-816d-4b8349df523c"
         }
       ]
     },
@@ -2182,10 +2939,10 @@
       "path": "products/d454ec3a-b380-4c87-816d-4b8349df523c/gallery/77a7e4abe166db22f1b3d93c081d55ff.jpg",
       "products": [
         {
-          "product_id": "d454ec3a-b380-4c87-816d-4b8349df523c",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "d454ec3a-b380-4c87-816d-4b8349df523c"
         }
       ]
     },
@@ -2193,10 +2950,21 @@
       "path": "products/d454ec3a-b380-4c87-816d-4b8349df523c/gallery/f815025342b7b83f09b7e2aad9cf9cd7.jpg",
       "products": [
         {
-          "product_id": "d454ec3a-b380-4c87-816d-4b8349df523c",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "d454ec3a-b380-4c87-816d-4b8349df523c"
+        }
+      ]
+    },
+    {
+      "path": "products/d454ec3a-b380-4c87-816d-4b8349df523c/size-guide/d8e15e6643563e659d425d9ff162ee23.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "d454ec3a-b380-4c87-816d-4b8349df523c"
         }
       ]
     },
@@ -2204,16 +2972,16 @@
       "path": "products/d7237c2d-e9ad-4d22-bc3d-5650d42497a7/gallery/8f75f17695f43a264df39dfd8131d716.jpg",
       "products": [
         {
-          "product_id": "d7237c2d-e9ad-4d22-bc3d-5650d42497a7",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "d7237c2d-e9ad-4d22-bc3d-5650d42497a7"
         },
         {
-          "product_id": "d7237c2d-e9ad-4d22-bc3d-5650d42497a7",
           "name": "CINTURILLA",
+          "role": "principal",
           "category": "CINTURILLA",
-          "role": "principal"
+          "product_id": "d7237c2d-e9ad-4d22-bc3d-5650d42497a7"
         }
       ]
     },
@@ -2221,10 +2989,60 @@
       "path": "products/d7237c2d-e9ad-4d22-bc3d-5650d42497a7/gallery/c4261ac638a17de6334565c41dfe85fa.jpg",
       "products": [
         {
-          "product_id": "d7237c2d-e9ad-4d22-bc3d-5650d42497a7",
           "name": "CINTURILLA",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "d7237c2d-e9ad-4d22-bc3d-5650d42497a7"
+        }
+      ]
+    },
+    {
+      "path": "products/d7237c2d-e9ad-4d22-bc3d-5650d42497a7/size-guide/d8e15e6643563e659d425d9ff162ee23.jpg",
+      "products": [
+        {
+          "name": "CINTURILLA",
+          "role": "guia_tallas",
+          "category": "CINTURILLA",
+          "product_id": "d7237c2d-e9ad-4d22-bc3d-5650d42497a7"
+        }
+      ]
+    },
+    {
+      "path": "products/d91dfe38-6ed1-431f-a5e0-a1d11e8a9906/gallery/1edf6cac46495b8986fece7f3446eba0.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "galeria",
+          "category": "CORSET",
+          "product_id": "d91dfe38-6ed1-431f-a5e0-a1d11e8a9906"
+        },
+        {
+          "name": "CORSET",
+          "role": "principal",
+          "category": "CORSET",
+          "product_id": "d91dfe38-6ed1-431f-a5e0-a1d11e8a9906"
+        }
+      ]
+    },
+    {
+      "path": "products/d91dfe38-6ed1-431f-a5e0-a1d11e8a9906/gallery/8d1d3e5dea7a6115afb6ab91104d90c3.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "galeria",
+          "category": "CORSET",
+          "product_id": "d91dfe38-6ed1-431f-a5e0-a1d11e8a9906"
+        }
+      ]
+    },
+    {
+      "path": "products/d91dfe38-6ed1-431f-a5e0-a1d11e8a9906/size-guide/310a44c3def1fcb690b0aaa26665c5db.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "d91dfe38-6ed1-431f-a5e0-a1d11e8a9906"
         }
       ]
     },
@@ -2232,10 +3050,10 @@
       "path": "products/d9c091cb-32b7-40c0-a75a-b700aa169e26/05fffc3e-f1c1-4b2c-b22a-6f75da713bec.jpg",
       "products": [
         {
-          "product_id": "d9c091cb-32b7-40c0-a75a-b700aa169e26",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "d9c091cb-32b7-40c0-a75a-b700aa169e26"
         }
       ]
     },
@@ -2243,10 +3061,10 @@
       "path": "products/d9c091cb-32b7-40c0-a75a-b700aa169e26/4703b5cc-fe52-4905-98c7-3acb47485505.jpg",
       "products": [
         {
-          "product_id": "d9c091cb-32b7-40c0-a75a-b700aa169e26",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "d9c091cb-32b7-40c0-a75a-b700aa169e26"
         }
       ]
     },
@@ -2254,16 +3072,16 @@
       "path": "products/d9c091cb-32b7-40c0-a75a-b700aa169e26/b5f28d45-bb60-4ebe-b303-8b8385a8b072.jpg",
       "products": [
         {
-          "product_id": "d9c091cb-32b7-40c0-a75a-b700aa169e26",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "d9c091cb-32b7-40c0-a75a-b700aa169e26"
         },
         {
-          "product_id": "d9c091cb-32b7-40c0-a75a-b700aa169e26",
           "name": "Corset",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "d9c091cb-32b7-40c0-a75a-b700aa169e26"
         }
       ]
     },
@@ -2271,10 +3089,10 @@
       "path": "products/da54987b-f024-424d-898d-d15ee84133a0/89c89989-cd3f-4646-a6eb-79400cd604a5.jpg",
       "products": [
         {
-          "product_id": "da54987b-f024-424d-898d-d15ee84133a0",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "da54987b-f024-424d-898d-d15ee84133a0"
         }
       ]
     },
@@ -2282,16 +3100,16 @@
       "path": "products/da54987b-f024-424d-898d-d15ee84133a0/e382e4fb-acd5-4e8c-987f-2b42cc2dc1db.jpg",
       "products": [
         {
-          "product_id": "da54987b-f024-424d-898d-d15ee84133a0",
           "name": "Corset",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "da54987b-f024-424d-898d-d15ee84133a0"
         },
         {
-          "product_id": "da54987b-f024-424d-898d-d15ee84133a0",
           "name": "Corset",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "da54987b-f024-424d-898d-d15ee84133a0"
         }
       ]
     },
@@ -2299,21 +3117,10 @@
       "path": "products/dcd94f84-c278-4847-bac7-585fe3ee714b/4c9b98ac-94bd-4cf0-b64f-bce3b09a4d7b.jpg",
       "products": [
         {
-          "product_id": "dcd94f84-c278-4847-bac7-585fe3ee714b",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
-        }
-      ]
-    },
-    {
-      "path": "products/dcd94f84-c278-4847-bac7-585fe3ee714b/78607fe0-2047-4c48-a2de-cc4f3e31b481.jpg",
-      "products": [
-        {
-          "product_id": "dcd94f84-c278-4847-bac7-585fe3ee714b",
-          "name": "CORSET",
-          "category": "CORSET",
-          "role": "galeria"
+          "product_id": "dcd94f84-c278-4847-bac7-585fe3ee714b"
         }
       ]
     },
@@ -2321,27 +3128,16 @@
       "path": "products/dcd94f84-c278-4847-bac7-585fe3ee714b/b003e37b-66bb-4ef5-a5f7-1c635ec0a646.jpg",
       "products": [
         {
-          "product_id": "dcd94f84-c278-4847-bac7-585fe3ee714b",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "dcd94f84-c278-4847-bac7-585fe3ee714b"
         },
         {
-          "product_id": "dcd94f84-c278-4847-bac7-585fe3ee714b",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
-        }
-      ]
-    },
-    {
-      "path": "products/dcd94f84-c278-4847-bac7-585fe3ee714b/b56f4967-3dd5-4ce2-80cb-d16b24d1b7ec.jpg",
-      "products": [
-        {
-          "product_id": "dcd94f84-c278-4847-bac7-585fe3ee714b",
-          "name": "CORSET",
-          "category": "CORSET",
-          "role": "galeria"
+          "product_id": "dcd94f84-c278-4847-bac7-585fe3ee714b"
         }
       ]
     },
@@ -2349,10 +3145,10 @@
       "path": "products/dcd94f84-c278-4847-bac7-585fe3ee714b/gallery/3e0add9c26366fe5cce3accf33c2675e.jpg",
       "products": [
         {
-          "product_id": "dcd94f84-c278-4847-bac7-585fe3ee714b",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "dcd94f84-c278-4847-bac7-585fe3ee714b"
         }
       ]
     },
@@ -2360,21 +3156,10 @@
       "path": "products/dcd94f84-c278-4847-bac7-585fe3ee714b/gallery/8f9115a8fee00952b4b3581920be3e22.jpg",
       "products": [
         {
-          "product_id": "dcd94f84-c278-4847-bac7-585fe3ee714b",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
-        }
-      ]
-    },
-    {
-      "path": "products/dcd94f84-c278-4847-bac7-585fe3ee714b/gallery/a43d6d9a108ba8c123378a27722ed0e7.jpg",
-      "products": [
-        {
-          "product_id": "dcd94f84-c278-4847-bac7-585fe3ee714b",
-          "name": "CORSET",
-          "category": "CORSET",
-          "role": "galeria"
+          "product_id": "dcd94f84-c278-4847-bac7-585fe3ee714b"
         }
       ]
     },
@@ -2382,10 +3167,10 @@
       "path": "products/dcd94f84-c278-4847-bac7-585fe3ee714b/gallery/b062e92c37e8ccaac63248fad15681b6.jpg",
       "products": [
         {
-          "product_id": "dcd94f84-c278-4847-bac7-585fe3ee714b",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "dcd94f84-c278-4847-bac7-585fe3ee714b"
         }
       ]
     },
@@ -2393,10 +3178,10 @@
       "path": "products/de723749-c400-44b0-ab38-99c80cd72291/3496c72d-eb19-4beb-9305-3e18558bec9d.jpg",
       "products": [
         {
-          "product_id": "de723749-c400-44b0-ab38-99c80cd72291",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "de723749-c400-44b0-ab38-99c80cd72291"
         }
       ]
     },
@@ -2404,10 +3189,10 @@
       "path": "products/de723749-c400-44b0-ab38-99c80cd72291/5ee67b08-6420-4e93-b53e-b28e97560d51.jpg",
       "products": [
         {
-          "product_id": "de723749-c400-44b0-ab38-99c80cd72291",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "de723749-c400-44b0-ab38-99c80cd72291"
         }
       ]
     },
@@ -2415,16 +3200,27 @@
       "path": "products/de723749-c400-44b0-ab38-99c80cd72291/e88b0253-b73d-4bf8-80ac-c82eb4b389a5.jpg",
       "products": [
         {
-          "product_id": "de723749-c400-44b0-ab38-99c80cd72291",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "de723749-c400-44b0-ab38-99c80cd72291"
         },
         {
-          "product_id": "de723749-c400-44b0-ab38-99c80cd72291",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "de723749-c400-44b0-ab38-99c80cd72291"
+        }
+      ]
+    },
+    {
+      "path": "products/de723749-c400-44b0-ab38-99c80cd72291/size-guide/53689353-a0bb-482d-84f4-43277e89ce96.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "de723749-c400-44b0-ab38-99c80cd72291"
         }
       ]
     },
@@ -2432,10 +3228,10 @@
       "path": "products/df192ee1-4d8b-4fce-95d6-851358552597/gallery/6eb886275af51644b27673fe074aa8f3.jpg",
       "products": [
         {
-          "product_id": "df192ee1-4d8b-4fce-95d6-851358552597",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "df192ee1-4d8b-4fce-95d6-851358552597"
         }
       ]
     },
@@ -2443,16 +3239,27 @@
       "path": "products/df192ee1-4d8b-4fce-95d6-851358552597/gallery/f6c8ac428838a63cddb9ddde8a8b848c.jpg",
       "products": [
         {
-          "product_id": "df192ee1-4d8b-4fce-95d6-851358552597",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "df192ee1-4d8b-4fce-95d6-851358552597"
         },
         {
-          "product_id": "df192ee1-4d8b-4fce-95d6-851358552597",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "df192ee1-4d8b-4fce-95d6-851358552597"
+        }
+      ]
+    },
+    {
+      "path": "products/df192ee1-4d8b-4fce-95d6-851358552597/size-guide/310a44c3def1fcb690b0aaa26665c5db.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "df192ee1-4d8b-4fce-95d6-851358552597"
         }
       ]
     },
@@ -2460,10 +3267,10 @@
       "path": "products/e0686640-153d-4fa4-99b7-60b68830c76c/64b7a5e2-e169-4463-9fb2-cafa899daded.jpg",
       "products": [
         {
-          "product_id": "e0686640-153d-4fa4-99b7-60b68830c76c",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "e0686640-153d-4fa4-99b7-60b68830c76c"
         }
       ]
     },
@@ -2471,16 +3278,27 @@
       "path": "products/e0686640-153d-4fa4-99b7-60b68830c76c/825c164b-a5a2-4f18-99a5-80470b813498.jpg",
       "products": [
         {
-          "product_id": "e0686640-153d-4fa4-99b7-60b68830c76c",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "e0686640-153d-4fa4-99b7-60b68830c76c"
         },
         {
-          "product_id": "e0686640-153d-4fa4-99b7-60b68830c76c",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "e0686640-153d-4fa4-99b7-60b68830c76c"
+        }
+      ]
+    },
+    {
+      "path": "products/e0686640-153d-4fa4-99b7-60b68830c76c/size-guide/3f8630d8-e5c2-4b7d-94a1-71926b62056b.png",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "e0686640-153d-4fa4-99b7-60b68830c76c"
         }
       ]
     },
@@ -2488,16 +3306,16 @@
       "path": "products/e20c6689-02ff-45ea-9baf-d22ab59005a2/b36d7545-442c-4ca2-a289-d606566a517c.jpg",
       "products": [
         {
-          "product_id": "e20c6689-02ff-45ea-9baf-d22ab59005a2",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "e20c6689-02ff-45ea-9baf-d22ab59005a2"
         },
         {
-          "product_id": "e20c6689-02ff-45ea-9baf-d22ab59005a2",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "e20c6689-02ff-45ea-9baf-d22ab59005a2"
         }
       ]
     },
@@ -2505,16 +3323,16 @@
       "path": "products/e36db5d8-6529-4b3b-8139-4fd0df900a90/gallery/5318d5d4869016d8a3f88f03aae04113.jpg",
       "products": [
         {
-          "product_id": "e36db5d8-6529-4b3b-8139-4fd0df900a90",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "e36db5d8-6529-4b3b-8139-4fd0df900a90"
         },
         {
-          "product_id": "e36db5d8-6529-4b3b-8139-4fd0df900a90",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "e36db5d8-6529-4b3b-8139-4fd0df900a90"
         }
       ]
     },
@@ -2522,10 +3340,10 @@
       "path": "products/e36db5d8-6529-4b3b-8139-4fd0df900a90/gallery/8810f0a4ab2843fb2edcd889ef6db873.jpg",
       "products": [
         {
-          "product_id": "e36db5d8-6529-4b3b-8139-4fd0df900a90",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "e36db5d8-6529-4b3b-8139-4fd0df900a90"
         }
       ]
     },
@@ -2533,10 +3351,21 @@
       "path": "products/e36db5d8-6529-4b3b-8139-4fd0df900a90/gallery/cd5d4d4c7932527b4c922a9a29a1517c.jpg",
       "products": [
         {
-          "product_id": "e36db5d8-6529-4b3b-8139-4fd0df900a90",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "e36db5d8-6529-4b3b-8139-4fd0df900a90"
+        }
+      ]
+    },
+    {
+      "path": "products/e36db5d8-6529-4b3b-8139-4fd0df900a90/size-guide/ae70890c-e6d4-4a29-ab56-59440447542a.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "e36db5d8-6529-4b3b-8139-4fd0df900a90"
         }
       ]
     },
@@ -2544,10 +3373,10 @@
       "path": "products/e8d6157f-8c5c-43c3-a023-36a1a6fd8065/gallery/11101fd72b2e9d02e69ad5a8588af978.jpg",
       "products": [
         {
-          "product_id": "e8d6157f-8c5c-43c3-a023-36a1a6fd8065",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "e8d6157f-8c5c-43c3-a023-36a1a6fd8065"
         }
       ]
     },
@@ -2555,10 +3384,10 @@
       "path": "products/e8d6157f-8c5c-43c3-a023-36a1a6fd8065/gallery/2c32aaa5ce784641a70806bedb030208.jpg",
       "products": [
         {
-          "product_id": "e8d6157f-8c5c-43c3-a023-36a1a6fd8065",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "e8d6157f-8c5c-43c3-a023-36a1a6fd8065"
         }
       ]
     },
@@ -2566,10 +3395,10 @@
       "path": "products/e8d6157f-8c5c-43c3-a023-36a1a6fd8065/gallery/742be9b1a08c45912ebe3ba79f67f509.jpg",
       "products": [
         {
-          "product_id": "e8d6157f-8c5c-43c3-a023-36a1a6fd8065",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "e8d6157f-8c5c-43c3-a023-36a1a6fd8065"
         }
       ]
     },
@@ -2577,16 +3406,38 @@
       "path": "products/e8d6157f-8c5c-43c3-a023-36a1a6fd8065/gallery/80c8a1d6b248ccdd7f64326df2a3247f.jpg",
       "products": [
         {
-          "product_id": "e8d6157f-8c5c-43c3-a023-36a1a6fd8065",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "e8d6157f-8c5c-43c3-a023-36a1a6fd8065"
         },
         {
-          "product_id": "e8d6157f-8c5c-43c3-a023-36a1a6fd8065",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "e8d6157f-8c5c-43c3-a023-36a1a6fd8065"
+        }
+      ]
+    },
+    {
+      "path": "products/e8d6157f-8c5c-43c3-a023-36a1a6fd8065/size-guide/d8e15e6643563e659d425d9ff162ee23.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "e8d6157f-8c5c-43c3-a023-36a1a6fd8065"
+        }
+      ]
+    },
+    {
+      "path": "products/e8d6157f-8c5c-43c3-a023-36a1a6fd8065/variants/azul__m-80c8a1d6b248ccdd7f64326df2a3247f.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "variante",
+          "category": "CORSET",
+          "product_id": "e8d6157f-8c5c-43c3-a023-36a1a6fd8065"
         }
       ]
     },
@@ -2594,16 +3445,16 @@
       "path": "products/ef2a7417-fb38-4aa4-a154-d66c91f51241/gallery/27f4cd9c3c0e467eeb223cf64cef6a9e.jpg",
       "products": [
         {
-          "product_id": "ef2a7417-fb38-4aa4-a154-d66c91f51241",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "ef2a7417-fb38-4aa4-a154-d66c91f51241"
         },
         {
-          "product_id": "ef2a7417-fb38-4aa4-a154-d66c91f51241",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "ef2a7417-fb38-4aa4-a154-d66c91f51241"
         }
       ]
     },
@@ -2611,10 +3462,10 @@
       "path": "products/ef2a7417-fb38-4aa4-a154-d66c91f51241/gallery/6ce22907bca0253c436771f5b58c9f17.jpg",
       "products": [
         {
-          "product_id": "ef2a7417-fb38-4aa4-a154-d66c91f51241",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "ef2a7417-fb38-4aa4-a154-d66c91f51241"
         }
       ]
     },
@@ -2622,10 +3473,32 @@
       "path": "products/ef2a7417-fb38-4aa4-a154-d66c91f51241/gallery/df67fec67a615a92a21edd4777e1f37c.jpg",
       "products": [
         {
-          "product_id": "ef2a7417-fb38-4aa4-a154-d66c91f51241",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "ef2a7417-fb38-4aa4-a154-d66c91f51241"
+        }
+      ]
+    },
+    {
+      "path": "products/ef2a7417-fb38-4aa4-a154-d66c91f51241/size-guide/d8e15e6643563e659d425d9ff162ee23.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "ef2a7417-fb38-4aa4-a154-d66c91f51241"
+        }
+      ]
+    },
+    {
+      "path": "products/ef2a7417-fb38-4aa4-a154-d66c91f51241/variants/negro__m-df67fec67a615a92a21edd4777e1f37c.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "variante",
+          "category": "CORSET",
+          "product_id": "ef2a7417-fb38-4aa4-a154-d66c91f51241"
         }
       ]
     },
@@ -2633,10 +3506,10 @@
       "path": "products/f084fb4b-e28b-4be2-9667-784706dbc563/gallery/0a3e92a5c3bfcdf50e55a6086986895d.jpg",
       "products": [
         {
-          "product_id": "f084fb4b-e28b-4be2-9667-784706dbc563",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "f084fb4b-e28b-4be2-9667-784706dbc563"
         }
       ]
     },
@@ -2644,16 +3517,27 @@
       "path": "products/f084fb4b-e28b-4be2-9667-784706dbc563/gallery/3864a6aa21aec85079617a9673e911f2.jpg",
       "products": [
         {
-          "product_id": "f084fb4b-e28b-4be2-9667-784706dbc563",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "f084fb4b-e28b-4be2-9667-784706dbc563"
         },
         {
-          "product_id": "f084fb4b-e28b-4be2-9667-784706dbc563",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "f084fb4b-e28b-4be2-9667-784706dbc563"
+        }
+      ]
+    },
+    {
+      "path": "products/f084fb4b-e28b-4be2-9667-784706dbc563/size-guide/310a44c3def1fcb690b0aaa26665c5db.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "f084fb4b-e28b-4be2-9667-784706dbc563"
         }
       ]
     },
@@ -2661,16 +3545,16 @@
       "path": "products/f08c8e1a-4620-4a5c-884e-b3102d5f03e0/gallery/04408706c9a6ffeb0e85b0d2d3459f70.jpg",
       "products": [
         {
-          "product_id": "f08c8e1a-4620-4a5c-884e-b3102d5f03e0",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "f08c8e1a-4620-4a5c-884e-b3102d5f03e0"
         },
         {
-          "product_id": "f08c8e1a-4620-4a5c-884e-b3102d5f03e0",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "f08c8e1a-4620-4a5c-884e-b3102d5f03e0"
         }
       ]
     },
@@ -2678,10 +3562,21 @@
       "path": "products/f08c8e1a-4620-4a5c-884e-b3102d5f03e0/gallery/d2ffc62a2f101a1ff63d11049f7b1f7d.jpg",
       "products": [
         {
-          "product_id": "f08c8e1a-4620-4a5c-884e-b3102d5f03e0",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "f08c8e1a-4620-4a5c-884e-b3102d5f03e0"
+        }
+      ]
+    },
+    {
+      "path": "products/f08c8e1a-4620-4a5c-884e-b3102d5f03e0/size-guide/310a44c3def1fcb690b0aaa26665c5db.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "f08c8e1a-4620-4a5c-884e-b3102d5f03e0"
         }
       ]
     },
@@ -2689,16 +3584,16 @@
       "path": "products/f510dd7c-08f8-4d08-be59-7abe89139b5b/gallery/194f0d7dfeb91d662f3d74f40f4aa633.webp",
       "products": [
         {
-          "product_id": "f510dd7c-08f8-4d08-be59-7abe89139b5b",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "f510dd7c-08f8-4d08-be59-7abe89139b5b"
         },
         {
-          "product_id": "f510dd7c-08f8-4d08-be59-7abe89139b5b",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "f510dd7c-08f8-4d08-be59-7abe89139b5b"
         }
       ]
     },
@@ -2706,10 +3601,32 @@
       "path": "products/f510dd7c-08f8-4d08-be59-7abe89139b5b/gallery/e599ac48a67b484401d88000fd7edc23.jpg",
       "products": [
         {
-          "product_id": "f510dd7c-08f8-4d08-be59-7abe89139b5b",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "f510dd7c-08f8-4d08-be59-7abe89139b5b"
+        }
+      ]
+    },
+    {
+      "path": "products/f510dd7c-08f8-4d08-be59-7abe89139b5b/size-guide/d8e15e6643563e659d425d9ff162ee23.jpg",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "f510dd7c-08f8-4d08-be59-7abe89139b5b"
+        }
+      ]
+    },
+    {
+      "path": "products/f510dd7c-08f8-4d08-be59-7abe89139b5b/variants/gris__m-194f0d7dfeb91d662f3d74f40f4aa633.webp",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "variante",
+          "category": "CORSET",
+          "product_id": "f510dd7c-08f8-4d08-be59-7abe89139b5b"
         }
       ]
     },
@@ -2717,16 +3634,16 @@
       "path": "products/f7b75724-1718-49ee-b6dc-1061ff8559cd/0e5be561-a607-4ad2-8674-3bb21ed4ba23.jpg",
       "products": [
         {
-          "product_id": "f7b75724-1718-49ee-b6dc-1061ff8559cd",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "f7b75724-1718-49ee-b6dc-1061ff8559cd"
         },
         {
-          "product_id": "f7b75724-1718-49ee-b6dc-1061ff8559cd",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "f7b75724-1718-49ee-b6dc-1061ff8559cd"
         }
       ]
     },
@@ -2734,16 +3651,16 @@
       "path": "products/f8fe0d81-9e13-46c9-81b5-1af8b21a5569/7420189e-4858-4701-9bfa-200778d8184c.jpg",
       "products": [
         {
-          "product_id": "f8fe0d81-9e13-46c9-81b5-1af8b21a5569",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "f8fe0d81-9e13-46c9-81b5-1af8b21a5569"
         },
         {
-          "product_id": "f8fe0d81-9e13-46c9-81b5-1af8b21a5569",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "f8fe0d81-9e13-46c9-81b5-1af8b21a5569"
         }
       ]
     },
@@ -2751,10 +3668,10 @@
       "path": "products/fad67c8d-afe9-40f8-8127-baf80189663c/58e27b93-1af0-4e8c-a500-646352487d90.jpg",
       "products": [
         {
-          "product_id": "fad67c8d-afe9-40f8-8127-baf80189663c",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "fad67c8d-afe9-40f8-8127-baf80189663c"
         }
       ]
     },
@@ -2762,16 +3679,27 @@
       "path": "products/fad67c8d-afe9-40f8-8127-baf80189663c/c8285dbe-9a73-444c-8872-341d194cbf4c.jpg",
       "products": [
         {
-          "product_id": "fad67c8d-afe9-40f8-8127-baf80189663c",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CINTURILLA",
-          "role": "galeria"
+          "product_id": "fad67c8d-afe9-40f8-8127-baf80189663c"
         },
         {
-          "product_id": "fad67c8d-afe9-40f8-8127-baf80189663c",
           "name": "CORSET",
+          "role": "principal",
           "category": "CINTURILLA",
-          "role": "principal"
+          "product_id": "fad67c8d-afe9-40f8-8127-baf80189663c"
+        }
+      ]
+    },
+    {
+      "path": "products/fad67c8d-afe9-40f8-8127-baf80189663c/size-guide/63fefc5c-d1f6-4b61-959a-7da6db93f5b4.png",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CINTURILLA",
+          "product_id": "fad67c8d-afe9-40f8-8127-baf80189663c"
         }
       ]
     },
@@ -2779,16 +3707,16 @@
       "path": "products/fd536acc-43f2-4ced-babb-132516bdfcfc/4b520a92-d404-40dc-86a2-72dfd1046242.jpg",
       "products": [
         {
-          "product_id": "fd536acc-43f2-4ced-babb-132516bdfcfc",
           "name": "Body chain",
+          "role": "galeria",
           "category": "CADENA DE CUERPO",
-          "role": "galeria"
+          "product_id": "fd536acc-43f2-4ced-babb-132516bdfcfc"
         },
         {
-          "product_id": "fd536acc-43f2-4ced-babb-132516bdfcfc",
           "name": "Body chain",
+          "role": "principal",
           "category": "CADENA DE CUERPO",
-          "role": "principal"
+          "product_id": "fd536acc-43f2-4ced-babb-132516bdfcfc"
         }
       ]
     },
@@ -2796,10 +3724,10 @@
       "path": "products/fdd8424c-10b4-44c4-802e-5f866118d890/648e05dc-9807-4637-99d2-b9bc1f0dbde5.jpg",
       "products": [
         {
-          "product_id": "fdd8424c-10b4-44c4-802e-5f866118d890",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "fdd8424c-10b4-44c4-802e-5f866118d890"
         }
       ]
     },
@@ -2807,18 +3735,32 @@
       "path": "products/fdd8424c-10b4-44c4-802e-5f866118d890/9bf36218-5277-4621-bb8a-c6f607596963.jpg",
       "products": [
         {
-          "product_id": "fdd8424c-10b4-44c4-802e-5f866118d890",
           "name": "CORSET",
+          "role": "galeria",
           "category": "CORSET",
-          "role": "galeria"
+          "product_id": "fdd8424c-10b4-44c4-802e-5f866118d890"
         },
         {
-          "product_id": "fdd8424c-10b4-44c4-802e-5f866118d890",
           "name": "CORSET",
+          "role": "principal",
           "category": "CORSET",
-          "role": "principal"
+          "product_id": "fdd8424c-10b4-44c4-802e-5f866118d890"
+        }
+      ]
+    },
+    {
+      "path": "products/fdd8424c-10b4-44c4-802e-5f866118d890/size-guide/52deac48-e358-485d-a64c-eda162454270.png",
+      "products": [
+        {
+          "name": "CORSET",
+          "role": "guia_tallas",
+          "category": "CORSET",
+          "product_id": "fdd8424c-10b4-44c4-802e-5f866118d890"
         }
       ]
     }
-  ]
+  ],
+  "project_ref": "hnlbbtnfmbnbkcgegufa",
+  "unique_paths": 291,
+  "generated_from": "Production products.image_url + product_images.image_path + products.variants[].image_path + products.size_guide_image"
 }
