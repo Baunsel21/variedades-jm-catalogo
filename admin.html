@@ -4738,8 +4738,8 @@ function repairAdminVariantConflicts(targetColors=readAdminColors()){
  if(!colors.length){alert('Selecciona los colores que corresponden a las variantes existentes antes de resolverlas.');return false}
  const result=resolveAdminVariantColors(source,colors,({variant,row,total,options})=>{
   const stock=Math.max(0,Number(variant.stock)||0),photo=String(variant.image_path||'').trim()?'sí':'no',hex=normalizeVariantHex(variant.color_hex)||'sin HEX';
-  const choices=options.map((color,index)=>(index+1)+'. '+color).join('\\n');
-  const answer=prompt('Asigna el color correcto a la variante '+row+' de '+total+'.\\nTalla: '+(variant.size||'Única')+' · Stock: '+stock+' · Foto: '+photo+' · HEX: '+hex+'\\n\\n'+choices+'\\n\\nEscribe el número del color. No se combinarán ni eliminarán datos.','1');
+  const choices=options.map((color,index)=>(index+1)+'. '+color).join('\n');
+  const answer=prompt('Asigna el color correcto a la variante '+row+' de '+total+'.\nTalla: '+(variant.size||'Única')+' · Stock: '+stock+' · Foto: '+photo+' · HEX: '+hex+'\n\n'+choices+'\n\nEscribe el número del color. No se combinarán ni eliminarán datos.','1');
   const choice=Number(answer)-1;
   return Number.isInteger(choice)?options[choice]:null;
  });
