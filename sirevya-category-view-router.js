@@ -7,12 +7,58 @@
   const ROUTE_CLASS = 'sirevya-category-view';
   let originalSelectCategory = null;
 
+  function categorySlug(value) {
+    return String(value || '').normalize('NFKD')
+      .replace(/[\\u0300-\\u036f]/g, '')
+      .replace(/&/g, ' y ')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 72)
+      .replace(/-+$/g, '');
+  }
+
+  function categoryFromPathSlug(slug) {
+    const state = history.state && typeof history.state === 'object' ? history.state : null;
+    if (state?.sirevyaView === 'category' && categorySlug(state.category) === slug) {
+      return String(state.category || '').trim();
+    }
+
+    // A refresh creates a new document and may not retain history.state.
+    // Resolve the canonical slug against the real category labels rendered by
+    // the storefront instead of depending on transient navigation metadata.
+    const candidates = [];
+    const select = document.getElementById('category');
+    if (select?.options) {
+      for (const option of Array.from(select.options)) {
+        if (option.value) candidates.push(String(option.value));
+      }
+    }
+    if (typeof document.querySelectorAll === 'function') {
+      for (const node of document.querySelectorAll('.categoryBtn,[data-home-category]')) {
+        const value = node?.dataset?.category || node?.dataset?.homeCategory || '';
+        if (value) candidates.push(String(value));
+      }
+    }
+    const match = candidates.find(value => categorySlug(value) === slug);
+    if (match) return match;
+
+    // The route remains identifiable while the catalog data is still loading.
+    try {
+      return decodeURIComponent(slug).split('-').filter(Boolean)
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+    } catch {
+      return String(slug || '').replace(/-/g, ' ');
+    }
+  }
+
   function currentRoute() {
     const params = new URLSearchParams(window.location.search);
-    const state = history.state && typeof history.state === 'object' ? history.state : null;
-    const pathCategory = /^\/categorias\/[^/]+\/?$/.test(window.location.pathname)
-      && state?.sirevyaView === 'category';
-    const category = String(pathCategory ? state.category || '' : params.get('categoria') || '').trim();
+    const pathMatch = window.location.pathname.match(/^\\/categorias\\/([^/]+)\\/?$/);
+    const pathCategory = !!pathMatch;
+    const category = String(pathCategory
+      ? categoryFromPathSlug(pathMatch[1])
+      : params.get('categoria') || '').trim();
     const collection = !pathCategory ? String(params.get('coleccion') || '').trim() : '';
     const catalog = !pathCategory && (params.get('catalogo') === '1' || !!collection);
     return { category, catalog, collection, pathCategory, active: !!category || catalog };
