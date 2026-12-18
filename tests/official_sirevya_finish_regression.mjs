@@ -102,7 +102,7 @@ assert.match(index, /function animateProductDetailImageEntrance[\s\S]*?image\.an
 assert.match(index, /function animateGalleryImage[\s\S]*?image\.style\.transform='none'/,
   'Changing product thumbnails must preserve the same image framing.');
 
-assert.match(index, /sirevya-category-view-router\.js\?v=20261211-category-header-actions1/, 'Official storefront must load the category action router');
+assert.match(index, /sirevya-category-view-router\.js\?v=20261218-category-spa-handoff1/, 'Official storefront must load the category action router');
 assert.match(index, /<section class="categoryPanel" id="catalogo" tabindex="-1" hidden>/,
   'The legacy category panel must start hidden in HTML to prevent a flash beneath the editorial homepage.');
 assert.match(viewRouter, /function navigateCategory\(category\)/, 'Category cards must navigate to an independent category view');
