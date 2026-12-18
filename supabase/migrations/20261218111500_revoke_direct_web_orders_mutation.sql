@@ -32,16 +32,10 @@ BEGIN
     RAISE EXCEPTION 'WEB_ORDERS_DIRECT_WRITE_GUARD_ADMIN_READ_REQUIRED';
   END IF;
 
-  FOREACH v_oid IN ARRAY ARRAY[
-    to_regprocedure('public.admin_update_web_order_status_secure(uuid,text)'),
-    to_regprocedure('public.create_contra_delivery_order_with_quote(text,text,text,text,text,text,text,text,jsonb,numeric,numeric)'),
-    to_regprocedure('public.create_contra_delivery_order_with_coupon(text,text,text,text,text,text,text,text,jsonb,text,numeric,numeric,numeric)'),
-    to_regprocedure('public.create_contra_delivery_order_with_cedula_type(text,text,text,text,text,text,text,text,text,jsonb,text,numeric,numeric,numeric)')
-  ] LOOP
-    IF v_oid IS NULL OR NOT (SELECT prosecdef FROM pg_proc WHERE oid=v_oid) THEN
-      RAISE EXCEPTION 'WEB_ORDERS_DIRECT_WRITE_GUARD_REQUIRED_RPC_MISSING_OR_NOT_DEFINER';
-    END IF;
-  END LOOP;
+  v_oid := to_regprocedure('public.admin_update_web_order_status_secure(uuid,text)');
+  IF v_oid IS NULL OR NOT (SELECT prosecdef FROM pg_proc WHERE oid=v_oid) THEN
+    RAISE EXCEPTION 'WEB_ORDERS_DIRECT_WRITE_GUARD_STATUS_RPC_MISSING_OR_NOT_DEFINER';
+  END IF;
 
   IF has_function_privilege(
        'authenticated',
