@@ -1882,7 +1882,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
       <button class="filterClear" type="button" onclick="clearCatalogFilters()">Limpiar filtros</button>
     </div>
 </div>
-<section id="cartBar" class="cartBar" aria-hidden="true" onclick="if(event.target===this)hideCart()"><div class="cartPanel" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle"><div class="cartDrawerBody"><div class="cartHead"><div><div id="cartDrawerTitle" class="cartTitle">Tu carrito</div><div id="cartSummary" class="cartSummary">0 productos</div></div><button class="cartDrawerBrand" type="button" onclick="returnToCatalogHome(event)" aria-label="Sirevya, volver al inicio"><strong>Sirevya</strong><small>Tu estilo, nuestra pasión</small></button><button class="cartClose" type="button" onclick="hideCart()" aria-label="Cerrar carrito">×</button></div><div class="cartShippingBox" aria-live="polite"><div id="cartShippingMessage" class="cartShippingMessage">Consultando la tarifa vigente de envío…</div><div class="cartShippingTrack" style="display:none" hidden aria-hidden="true" role="progressbar" aria-label="Progreso para envío gratis fuera de Cali" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="cartShippingFill" class="cartShippingFill"></div><span id="cartShippingTruck" class="cartShippingTruck" aria-hidden="true">🚚</span></div><div class="cartShippingFoot"><span>La tarifa se confirma al seleccionar una ciudad</span><span id="cartShippingPercent">—</span></div><div class="cartShippingLocalNote" hidden>🚚 Envío gratis a Cali también</div></div><div id="cartItems" class="cartItems"></div><div class="cartFooter"><div class="cartFooterTotal"><span>Total estimado</span><strong id="cartDrawerTotal">$0</strong></div><div id="cartDiscountLine" class="cartDiscountSummary" hidden></div><p class="cartFooterNote">El envío se confirma según tu ciudad en el siguiente paso.</p><button id="cartSend" class="cartSend" type="button" onclick="sendCart()">Pagar pedido</button></div></div></div></section>
+<section id="cartBar" class="cartBar" aria-hidden="true" onclick="if(event.target===this)hideCart()"><div class="cartPanel" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle"><div class="cartDrawerBody"><div class="cartHead"><div><div id="cartDrawerTitle" class="cartTitle">Tu carrito</div><div id="cartSummary" class="cartSummary">0 productos</div></div><button class="cartDrawerBrand" type="button" onclick="returnToCatalogHome(event)" aria-label="Sirevya, volver al inicio"><strong>Sirevya</strong><small>Tu estilo, nuestra pasión</small></button><button class="cartClose" type="button" onclick="hideCart()" aria-label="Cerrar carrito">×</button></div><div class="cartShippingBox" aria-live="polite"><div id="cartShippingMessage" class="cartShippingMessage">Consultando la tarifa vigente de envío…</div><div class="cartShippingTrack" style="display:none" hidden aria-hidden="true" role="progressbar" aria-label="Progreso para envío gratis fuera de Cali" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="cartShippingFill" class="cartShippingFill"></div><span id="cartShippingTruck" class="cartShippingTruck" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M2.5 6.5h11v10h-11zM13.5 10h4l4 4v2.5h-8z"/><circle cx="6.5" cy="18.5" r="1.8"/><circle cx="17.5" cy="18.5" r="1.8"/></svg></span></div><div class="cartShippingFoot"><span>La tarifa se confirma al seleccionar una ciudad</span><span id="cartShippingPercent">—</span></div><div class="cartShippingLocalNote" hidden>🚚 Envío gratis a Cali también</div></div><div id="cartItems" class="cartItems"></div><div class="cartFooter"><div class="cartFooterTotal"><span>Total estimado</span><strong id="cartDrawerTotal">$0</strong></div><div id="cartDiscountLine" class="cartDiscountSummary" hidden></div><p class="cartFooterNote">El envío se confirma según tu ciudad en el siguiente paso.</p><button id="cartSend" class="cartSend" type="button" onclick="sendCart()">Pagar pedido</button></div></div></div></section>
 <div id="storefrontComboCatalogStatus" class="storefrontComboCatalogStatus" role="status" aria-live="polite" hidden></div>
 <section id="storefrontComboCatalogSection" class="storefrontComboCatalogSection" hidden aria-labelledby="storefrontComboCatalogTitle">
   <div id="storefrontComboCatalogIntro" class="storefrontComboCatalogIntro">
@@ -1918,7 +1918,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 </div>
 <div id="checkoutModal" class="checkoutModal" onclick="closeCheckout(event)">
   <div class="checkoutBox">
-    <div class="checkoutHead"><div class="checkoutTitle">📦 Finalizar pedido</div><button class="checkoutClose" type="button" onclick="closeCheckout()">×</button></div>
+    <div class="checkoutHead"><div class="checkoutTitle"><span class="checkoutHeadingMark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg></span><span>Finalizar pedido</span></div><button class="checkoutClose" type="button" onclick="closeCheckout()">×</button></div>
     <p id="checkoutPaymentNote" class="checkoutNote">La tarifa se confirma al verificar la configuración vigente y seleccionar tu ciudad. Los pagos en línea se procesan de forma segura con Wompi. Puedes elegir PSE, tarjeta, Nequi o Bancolombia.</p>
     
     <div id="checkoutValidationSummary" class="checkoutValidationSummary" role="alert" aria-live="assertive" hidden></div>
@@ -1965,7 +1965,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
         <div><span>Envío</span><strong id="checkoutShippingTotal">$0</strong></div>
       </div>
 <div class="checkoutTotal"><span>Total</span><span id="checkoutTotal">Por verificar</span></div>
-      <div class="checkoutActions"><button class="checkoutCancel" type="button" onclick="closeCheckout()">Cancelar</button><button id="checkoutConfirmBtn" class="checkoutConfirm" type="button" onclick="confirmCheckout()">✅ Confirmar pedido</button></div>
+      <div class="checkoutActions"><button class="checkoutCancel" type="button" onclick="closeCheckout()">Cancelar</button><button id="checkoutConfirmBtn" class="checkoutConfirm" type="button" onclick="confirmCheckout()">Confirmar pedido</button></div>
     </div>
   </div>
 </div>
@@ -2058,7 +2058,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
         <div id="detailVariants" class="detailVariants"></div>
         <div class="detailPurchaseActions"><button id="detailAdd" class="detailAdd" type="button" onclick="detailAddToCart(event)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 3.5h2.2l2.1 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4l2-7.1H6.1"/><circle cx="9.2" cy="20" r="1.1"/><circle cx="17.2" cy="20" r="1.1"/></svg><span>Agregar al carrito</span></button><button id="detailBuyNow" class="detailBuyNow" type="button" onclick="detailBuyNow(event)">Comprar ahora</button></div>
         <section class="detailShippingBenefits" aria-label="Información de envíos">
-          <div class="detailShippingHeadline"><span aria-hidden="true">✈</span><div><b>Envíos a toda Colombia</b><small>Tu estilo llega hasta tu ciudad.</small></div></div>
+          <div class="detailShippingHeadline"><span aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M21.5 3 14 21l-3.2-7.4L3.5 10.4 21.5 3Z"/><path d="m10.8 13.6 10.7-10.6"/></svg></span><div><b>Envíos a toda Colombia</b><small>Tu estilo llega hasta tu ciudad.</small></div></div>
           <div class="detailShippingRule"><span class="detailShippingIcon" aria-hidden="true">⌖</span><div><b>Tarifa de envío en Cali</b><small>Se confirma al verificar la configuración vigente.</small></div></div>
           <div class="detailShippingRule"><span class="detailShippingIcon" aria-hidden="true">🚚</span><div><b>Envíos según ciudad y compra</b><small>Consulta el valor vigente en el carrito.</small></div></div>
         </section>
@@ -5755,7 +5755,7 @@ function resetWompiButton(){
  const btn=$('checkoutConfirmBtn');if(!btn)return;
  const blocked=wompiRecoveryBlocksPayment();
  btn.disabled=blocked;
- btn.textContent=blocked?(wompiRecoveryState.status==='checking'?'⏳ Verificando pago anterior...':'Pago anterior por verificar'):'✅ Confirmar pedido';
+ btn.textContent=blocked?(wompiRecoveryState.status==='checking'?'⏳ Verificando pago anterior...':'Pago anterior por verificar'):'Confirmar pedido';
 }
 const WOMPI_RETURN_NOTICE_KEY=`${WOMPI_STORAGE_PREFIX}return_notice`;
 const WOMPI_RETURN_NOTICE_MAX_AGE=30*60*1000;
@@ -6656,7 +6656,7 @@ async function saveContraEntregaOrder(payload){
    return false;
  }finally{
  contraEntregaInProgress=false;
-   if(btn){btn.disabled=false;btn.textContent='✅ Confirmar pedido'}
+   if(btn){btn.disabled=false;btn.textContent='Confirmar pedido'}
   }
 }
 const checkoutValidationFieldIds=['customerName','customerCedulaType','customerCedula','customerPhone','customerEmail','customerCity','customerCityOther','customerAddress','customerNeighborhood'];
@@ -8302,6 +8302,277 @@ html body #productDetailModal .detailPurchaseActions #detailAdd svg {
 @media(prefers-reduced-motion:reduce) {
   html body #galleryModal .galleryClose,
   html body #productDetailModal .detailPurchaseActions button {
+    transition:none!important;
+  }
+}
+</style>
+
+
+<style id="sirevya-monochrome-cart-checkout-gallery-20261218">
+/* Fotografías de todos los productos: una sola ventana vertical 4:5.
+   La foto completa se adapta dentro del marco sin recortar ni variar la altura. */
+html body #productDetailModal .detailImageWrap {
+  display:grid!important;
+  place-items:center!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:4 / 5!important;
+  overflow:hidden!important;
+  background:#f7f7f7!important;
+  border:1px solid #ededed!important;
+  border-radius:16px!important;
+}
+html body #productDetailModal .detailImageWrap > .detailImage {
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:none!important;
+  object-fit:contain!important;
+  object-position:center center!important;
+  transform:none!important;
+}
+html body #productDetailModal .detailImageWrap .imageLoadFallback {
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  align-content:center!important;
+}
+
+/* Barra de progreso de envío: negro que avanza sobre una pista blanca/gris. */
+html body #cartBar .cartShippingBox {
+  background:linear-gradient(145deg,#fff 0%,#f8f8f8 100%)!important;
+  border:1px solid #e3e3e3!important;
+  border-radius:17px!important;
+  box-shadow:0 5px 18px rgba(0,0,0,.045)!important;
+}
+html body #cartBar .cartShippingMessage {
+  color:#171717!important;
+  font-weight:800!important;
+}
+html body #cartBar .cartShippingMessage strong {
+  color:#080808!important;
+  font-weight:900!important;
+}
+html body #cartBar .cartShippingTrack {
+  height:10px!important;
+  background:#e9e9e9!important;
+  border:1px solid #dedede!important;
+  border-radius:999px!important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.08)!important;
+}
+html body #cartBar .cartShippingFill {
+  height:100%!important;
+  border-radius:999px!important;
+  background:linear-gradient(90deg,#111 0%,#292929 72%,#505050 100%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18)!important;
+  transition:width .3s ease!important;
+}
+html body #cartBar .cartShippingTruck {
+  display:grid!important;
+  place-items:center!important;
+  width:32px!important;
+  height:32px!important;
+  background:linear-gradient(145deg,#272727,#080808)!important;
+  border:2px solid #fff!important;
+  border-radius:50%!important;
+  color:#fff!important;
+  box-shadow:0 2px 9px rgba(0,0,0,.24)!important;
+  font-size:0!important;
+}
+html body #cartBar .cartShippingTruck svg {
+  display:block!important;
+  width:17px!important;
+  height:17px!important;
+  fill:none!important;
+  stroke:#fff!important;
+  stroke-width:1.55!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+html body #cartBar .cartShippingFoot,
+html body #cartBar .cartShippingLocalNote {
+  color:#686868!important;
+}
+html body #cartBar .cartShippingLocalNote {
+  font-weight:700!important;
+}
+
+/* Acciones del carrito y checkout: negro grafito con relieve sutil, sin rojo ni morado. */
+html body #cartBar #cartSend,
+html body #checkoutModal #checkoutConfirmBtn,
+html body #checkoutModal .checkoutConfirm,
+html body .checkoutConfirm {
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:9px!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-height:58px!important;
+  padding:15px 20px!important;
+  border:1px solid #393939!important;
+  border-radius:15px!important;
+  background:linear-gradient(145deg,#292929 0%,#111 52%,#050505 100%)!important;
+  background-image:linear-gradient(145deg,#292929 0%,#111 52%,#050505 100%)!important;
+  color:#fff!important;
+  font-family:Inter,"Avenir Next",system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  font-size:16px!important;
+  font-weight:800!important;
+  letter-spacing:.005em!important;
+  line-height:1.2!important;
+  text-align:center!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.25)!important;
+  box-shadow:0 7px 17px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.12)!important;
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease!important;
+}
+html body #cartBar #cartSend:hover,
+html body #checkoutModal #checkoutConfirmBtn:hover,
+html body #checkoutModal .checkoutConfirm:hover,
+html body .checkoutConfirm:hover {
+  background:linear-gradient(145deg,#363636 0%,#171717 55%,#080808 100%)!important;
+  background-image:linear-gradient(145deg,#363636 0%,#171717 55%,#080808 100%)!important;
+  border-color:#4b4b4b!important;
+  color:#fff!important;
+  box-shadow:0 9px 21px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.14)!important;
+}
+html body #cartBar #cartSend:active,
+html body #checkoutModal #checkoutConfirmBtn:active {
+  transform:translateY(1px)!important;
+}
+html body #cartBar #cartSend:focus-visible,
+html body #checkoutModal #checkoutConfirmBtn:focus-visible {
+  outline:3px solid #a5a5a5!important;
+  outline-offset:3px!important;
+}
+html body #cartBar #cartSend:disabled,
+html body #checkoutModal #checkoutConfirmBtn:disabled {
+  opacity:.62!important;
+  cursor:not-allowed!important;
+  box-shadow:none!important;
+}
+
+/* Indicador de confirmación monocromático: sustituye el chulo verde por un check blanco. */
+html body #checkoutModal #checkoutConfirmBtn:not(:disabled)::before {
+  content:"✓";
+  display:inline-grid;
+  place-items:center;
+  flex:0 0 21px;
+  width:21px;
+  height:21px;
+  border:1px solid rgba(255,255,255,.68);
+  border-radius:50%;
+  background:rgba(255,255,255,.08);
+  color:#fff;
+  font-size:13px;
+  font-weight:800;
+  line-height:1;
+  text-shadow:none;
+}
+html body #checkoutModal #checkoutConfirmBtn:disabled::before {
+  content:none!important;
+}
+
+/* Encabezado de checkout y envío en producto con iconografía lineal negro/grafito. */
+html body #checkoutModal .checkoutTitle {
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+  color:#141414!important;
+  font-family:Georgia,"Times New Roman",serif!important;
+  font-size:clamp(21px,5.4vw,27px)!important;
+  font-weight:700!important;
+}
+html body #checkoutModal .checkoutHeadingMark {
+  display:grid!important;
+  place-items:center!important;
+  width:29px!important;
+  height:29px!important;
+  flex:0 0 29px!important;
+  border:1px solid #d9d9d9!important;
+  border-radius:9px!important;
+  background:#f5f5f5!important;
+  color:#171717!important;
+}
+html body #checkoutModal .checkoutHeadingMark svg {
+  width:18px!important;
+  height:18px!important;
+  display:block!important;
+  fill:none!important;
+  stroke:currentColor!important;
+  stroke-width:1.55!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+html body #productDetailModal .detailShippingHeadline>span {
+  display:grid!important;
+  place-items:center!important;
+  width:42px!important;
+  height:42px!important;
+  min-width:42px!important;
+  flex:0 0 42px!important;
+  border:1px solid #3d3d3d!important;
+  border-radius:13px!important;
+  background:linear-gradient(145deg,#292929,#090909)!important;
+  color:#fff!important;
+  font-size:0!important;
+  box-shadow:0 5px 12px rgba(0,0,0,.12)!important;
+}
+html body #productDetailModal .detailShippingHeadline>span svg {
+  display:block!important;
+  width:21px!important;
+  height:21px!important;
+  fill:none!important;
+  stroke:#fff!important;
+  stroke-width:1.55!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+html body #productDetailModal .detailShippingIcon {
+  background:#f1f1f1!important;
+  color:#202020!important;
+  border:1px solid #e0e0e0!important;
+}
+html body #productDetailModal .detailShippingBenefits {
+  border-color:#e1e1e1!important;
+  background:linear-gradient(145deg,#fff,#fafafa)!important;
+  box-shadow:0 5px 18px rgba(0,0,0,.035)!important;
+}
+html body #productDetailModal .detailShippingHeadline b,
+html body #productDetailModal .detailShippingRule b {
+  color:#171717!important;
+}
+html body #productDetailModal .detailShippingHeadline small,
+html body #productDetailModal .detailShippingRule small {
+  color:#737373!important;
+}
+@media(max-width:700px) {
+  html body #productDetailModal .detailImageWrap {
+    width:100%!important;
+    height:auto!important;
+    aspect-ratio:4 / 5!important;
+    min-height:0!important;
+  }
+  html body #productDetailModal .detailImageWrap > .detailImage {
+    width:100%!important;
+    height:100%!important;
+    object-fit:contain!important;
+  }
+  html body #cartBar #cartSend,
+  html body #checkoutModal #checkoutConfirmBtn {
+    min-height:56px!important;
+    border-radius:14px!important;
+    font-size:15px!important;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  html body #cartBar .cartShippingFill,
+  html body #cartBar #cartSend,
+  html body #checkoutModal #checkoutConfirmBtn {
     transition:none!important;
   }
 }
