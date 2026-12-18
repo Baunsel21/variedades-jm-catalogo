@@ -213,7 +213,7 @@ assert.match(productionIndex, /function handleProductDetailBack\(event\)[\s\S]*?
   assert.equal(officialActiveClasses.has('sirevya-category-view'), false);
 }
 
-const productionBackHandler = extractFunction('handleProductDetailBack');
+const productionBackHandler = productionIndex.match(/function handleProductDetailBack\(event\)\{[\s\S]*?\n\}/)?.[0] || '';\nassert.ok(productionBackHandler, 'Production product back handler must exist.');
 assert.match(productionBackHandler, /history\.back\(\)/,
   'The product header back arrow must let popstate restore the previous category route.');
 assert.match(productionBackHandler, /sirevyaProductReturnUrl/,
