@@ -143,6 +143,43 @@ function safePublicImage(value) {
   }
 }
 
+function publicAvailableStock(row) {
+  const rawQuantity = row.quantity;
+  if (rawQuantity === null || rawQuantity === undefined || rawQuantity === '') {
+    throw new Error('El catálogo público no devolvió existencias agregadas verificables.');
+  }
+  const aggregate = Number(rawQuantity);
+  if (!Number.isSafeInteger(aggregate) || aggregate < 0) {
+    throw new Error('El catálogo público devolvió existencias agregadas inválidas.');
+  }
+  const variants = Array.isArray(row.variants) ? row.variants : [];
+  if (!variants.length) return aggregate;
+  const variantTotal = variants.reduce((total, variant) => {
+    const stock = Number(variant?.stock);
+    return total + (Number.isSafeInteger(stock) ? Math.max(0, stock) : 0);
+  }, 0);
+  return Math.min(aggregate, variantTotal);
+}
+
+export function readKnownExhaustedProductIds(indexHtml) {
+  const match = String(indexHtml).match(/<script type="application\\/json" id="sirevya-public-catalog-stock-overrides">([\\s\\S]*?)<\\/script>/i);
+  if (!match) throw new Error('Falta la lista segura de exclusión temporal de productos agotados.');
+  let config;
+  try {
+    config = JSON.parse(match[1]);
+  } catch {
+    throw new Error('La lista de exclusión temporal de productos agotados no es JSON válido.');
+  }
+  if (!Array.isArray(config?.knownExhaustedProductIds)) {
+    throw new Error('La lista de exclusión temporal de productos agotados no es válida.');
+  }
+  const ids = config.knownExhaustedProductIds.map(value => String(value ?? '').trim().toLowerCase());
+  if (ids.some(id => !UUID_PATTERN.test(id)) || new Set(ids).size !== ids.length) {
+    throw new Error('La lista de exclusión temporal contiene IDs inválidos o duplicados.');
+  }
+  return new Set(ids);
+}
+
 function normalizeProduct(row) {
   if (!row || typeof row !== 'object' || Array.isArray(row)) {
     throw new Error('El catálogo público contiene una fila inválida.');
@@ -162,6 +199,7 @@ function normalizeProduct(row) {
     code: plainText(row.code ?? row.sku),
     image: safePublicImage(row.image_url),
     price,
+    availableStock: publicAvailableStock(row),
   };
 }
 
@@ -200,12 +238,15 @@ export function categoryPath(category) {
   return CATEGORY_PATH_PREFIX + slug + '/';
 }
 
-export function renderCategoryPage(rawCategory, rawProducts) {
+export function renderCategoryPage(rawCategory, rawProducts, excludedProductIds = []) {
   const category = plainText(rawCategory);
   if (!category) throw new Error('La página de categoría requiere un nombre válido.');
   if (!Array.isArray(rawProducts)) throw new Error('La página de categoría requiere un arreglo de productos.');
+  const excludedIds = new Set((Array.isArray(excludedProductIds) ? excludedProductIds : []).map(value => String(value ?? '').trim().toLowerCase()));
   const wantedKey = categoryKey(category);
-  const products = rawProducts.map(normalizeProduct).filter(product => categoryKey(product.category) === wantedKey);
+  const products = rawProducts.map(normalizeProduct).filter(product =>
+    product.availableStock > 0 && !excludedIds.has(product.id) && categoryKey(product.category) === wantedKey
+  );
   if (!products.length) throw new Error('No se puede generar una página de categoría sin productos públicos.');
   const canonical = new URL(categoryPath(category), SITE_ORIGIN).href;
   const title = truncate(category + ' | Moda femenina en Sirevya', 60);
@@ -585,12 +626,20 @@ export async function buildSite({ root = REPO_ROOT, outDir, products }) {
   if (!Array.isArray(products)) throw new Error('Se requiere el arreglo del catálogo público.');
   if (products.length > MAX_SITEMAP_URLS - 10) throw new Error('El catálogo supera el límite de páginas de sitemap admitido.');
 
-  const normalized = products.map(normalizeProduct);
+  const allNormalized = products.map(normalizeProduct);
   const ids = new Set();
-  for (const product of normalized) {
+  for (const product of allNormalized) {
     if (ids.has(product.id)) throw new Error('El catálogo público contiene IDs duplicados.');
     ids.add(product.id);
   }
+  const indexHtml = await fs.readFile(path.join(resolvedRoot, 'index.html'), 'utf8');
+  const knownExhaustedProductIds = readKnownExhaustedProductIds(indexHtml);
+  const publicProducts = products.filter((row, index) =>
+    allNormalized[index].availableStock > 0 && !knownExhaustedProductIds.has(allNormalized[index].id)
+  );
+  const normalized = allNormalized.filter(product =>
+    product.availableStock > 0 && !knownExhaustedProductIds.has(product.id)
+  );
 
   await copyStaticFiles(resolvedRoot, resolvedOut);
   const urls = [];
@@ -599,12 +648,12 @@ export async function buildSite({ root = REPO_ROOT, outDir, products }) {
     const route = productPath(product);
     const pagePath = path.join(resolvedOut, route.slice(1), 'index.html');
     await fs.mkdir(path.dirname(pagePath), { recursive: true });
-    await fs.writeFile(pagePath, renderProductPage(products[index]), 'utf8');
+    await fs.writeFile(pagePath, renderProductPage(publicProducts[index]), 'utf8');
     urls.push(new URL(route, SITE_ORIGIN).href);
   }
 
   const categoryGroups = new Map();
-  for (const product of products) {
+  for (const product of publicProducts) {
     const normalizedProduct = normalizeProduct(product);
     if (!normalizedProduct.category) continue;
     const key = categoryKey(normalizedProduct.category);
@@ -629,7 +678,7 @@ export async function buildSite({ root = REPO_ROOT, outDir, products }) {
     categorySlugs.set(route, key);
     const pagePath = path.join(resolvedOut, route.slice(1), 'index.html');
     await fs.mkdir(path.dirname(pagePath), { recursive: true });
-    await fs.writeFile(pagePath, renderCategoryPage(group.name, group.products), 'utf8');
+    await fs.writeFile(pagePath, renderCategoryPage(group.name, group.products, knownExhaustedProductIds), 'utf8');
     categoryUrls.push(new URL(route, SITE_ORIGIN).href);
   }
 
@@ -638,6 +687,7 @@ export async function buildSite({ root = REPO_ROOT, outDir, products }) {
   await fs.writeFile(path.join(resolvedOut, 'sitemap.xml'), sitemap, 'utf8');
   return {
     productCount: normalized.length,
+    excludedOutOfStockCount: products.length - normalized.length,
     categoryCount: categoryUrls.length,
     skippedCategoryCount,
     sitemapUrlCount: [...sitemap.matchAll(/<loc>/g)].length,
@@ -669,7 +719,7 @@ async function main() {
   }
   const outDir = path.resolve(REPO_ROOT, options.outDir);
   const result = await buildSite({ root: REPO_ROOT, outDir, products });
-  console.log(`Generadas ${result.productCount} páginas públicas de producto; sitemap con ${result.sitemapUrlCount} URLs.`);
+  console.log(`Generadas ${result.productCount} páginas públicas de producto; ${result.excludedOutOfStockCount} agotados omitidos; sitemap con ${result.sitemapUrlCount} URLs.`);
 }
 
 const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : '';
