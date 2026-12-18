@@ -96,4 +96,3 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.get_public_catalog_readonly() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_public_catalog_readonly() TO anon, authenticated;
-
