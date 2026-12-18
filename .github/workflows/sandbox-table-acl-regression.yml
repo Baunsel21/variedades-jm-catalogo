@@ -10,6 +10,7 @@ on:
       - 'tests/fixtures/sandbox_table_acl_scratch_schema.sql'
       - 'tests/fixtures/sandbox_table_acl_scratch_assertions.sql'
       - 'tests/fixtures/sandbox_pending_migrations.manifest'
+      - 'tests/fixtures/sandbox_migration_history.manifest'
       - 'tests/sandbox_migration_isolation_regression.mjs'
       - '.github/workflows/sandbox-table-acl-regression.yml'
   push:
