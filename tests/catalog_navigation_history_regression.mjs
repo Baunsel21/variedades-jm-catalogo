@@ -246,7 +246,7 @@ assert.match(productionIndex, /localStorage\.setItem\(WOMPI_CART_KEY,JSON\.strin
   'The shopping cart remains persisted across visits using essential browser storage.');
 
 const categoryRouter = fs.readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
-assert.match(categoryRouter, /const pathMatch = window\\.location\\.pathname\\.match/);
+assert.ok(categoryRouter.includes("const pathMatch = window.location.pathname.match("));
 assert.match(categoryRouter, /categoryNameFromPath\(decodeURIComponent\(pathMatch\[1\]\), state\)/,
   'A category route must be restored from its URL slug even when history.state is empty after refresh.');
 assert.match(categoryRouter, /options\.find\(option => categorySlug\(option\.value\) === slug\)/,
