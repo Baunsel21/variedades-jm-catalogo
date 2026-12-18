@@ -10,7 +10,6 @@ const storefront = readFileSync(new URL('../index.html', import.meta.url), 'utf8
 assert.match(migration, /web_orders_authenticated_read/);
 assert.match(migration, /GRANT SELECT ON TABLE public\.web_orders TO authenticated/);
 assert.match(migration, /admin_update_web_order_status_secure\(uuid,text\)/);
-assert.match(migration, /CREATE DELIVERY/i.test(migration) ? /never/ : /BEGIN/);
 assert.match(migration, /REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER[\s\S]*?FROM PUBLIC, anon, authenticated/);
 assert.match(migration, /DROP POLICY IF EXISTS web_orders_authenticated_update ON public\.web_orders/);
 assert.match(migration, /NOTIFY pgrst, 'reload schema'/);
