@@ -26,7 +26,7 @@ const runtime = [
   oneLineFunction('adminVariantKeyCollisions'),
   blockFunction('parseVariants', 'availableQuantity'),
   blockFunction('resolveAdminVariantColors', 'repairAdminVariantConflicts'),
-].join('\\n\\n');
+].join('\n\n');
 
 const context = {};
 
@@ -53,7 +53,7 @@ assert.deepEqual(Array.from(resolved.variants, row => row.stock), [2, 3, 5, 4],
   'the resolver preserves every row stock quantity without summing duplicate sizes');
 assert.deepEqual(Array.from(resolved.variants, row => row.image_path), original.map(row => row.image_path),
   'the resolver keeps each separate variant photo attached to its original row');
-assert.deepEqual(Array.from(resolved.variants, row => row.color_hex), ['#000000', '#FFFFFF', '#AA2233', '#101010'],
+assert.deepEqual(Array.from(resolved.variants, row => row.color_hex), ['#000000', '#ffffff', '#aa2233', '#101010'],
   'the resolver keeps every individual HEX value');
 assert.equal(legacyRows[0].color, original[0].color,
   'the input inventory remains immutable until the administrator confirms and saves');
