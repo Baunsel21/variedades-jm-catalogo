@@ -1707,7 +1707,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 @media(max-width:390px){.footerFeatures{grid-template-columns:1fr!important;width:calc(100% - 24px)}.footerFeature{min-height:86px}.floatingPromoWidget{right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 44px);width:98px}.floatingPromoAction{width:98px;min-width:98px;height:38px;min-height:38px;padding:4px 6px;font-size:10px}.floatingPromoActionIcon{flex-basis:18px;width:18px;font-size:16px}}
 @media(prefers-reduced-motion:reduce){.footerFeature,.floatingPromoWidget,.floatingPromoAction{animation:none!important;transition:none!important}.footerFeature:hover,.floatingPromoAction:hover{transform:none}}
 </style>
-<link rel="stylesheet" href="/sirevya-official-finish.css?v=20261218-monochrome-product-detail1">
+<link rel="stylesheet" href="/sirevya-official-finish.css?v=20261218-monochrome-product-detail2">
 <link rel="stylesheet" href="/storefront-homepage.css?v=20261216-desktop-fullbleed1">
 <link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261211-category-search-reopen1">
 <script src="/storefront-homepage.js?v=20261211-hero-cold-load1" defer></script>
@@ -7967,31 +7967,109 @@ html body #checkoutModal #checkoutConfirmBtn:disabled {
 @media(max-width:700px) {
   html body #productDetailModal .detailPurchaseActions {
     grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
-    gap:12px!important;
-    margin-top:15px!important;
+    gap:14px!important;
+    margin-top:17px!important;
   }
   html body #productDetailModal .detailPurchaseActions .detailAdd,
   html body #productDetailModal .detailPurchaseActions .detailBuyNow {
-    min-height:48px!important;
-    padding:10px 7px!important;
+    min-height:74px!important;
+    padding:12px 9px!important;
     font-size:clamp(12px,3.7vw,16px)!important;
   }
   html body #productDetailModal .detailPurchaseActions .detailAdd svg {
-    width:23px!important;
-    height:23px!important;
-    flex-basis:23px!important;
+    width:25px!important;
+    height:25px!important;
+    flex-basis:25px!important;
     margin-right:8px!important;
   }
 }
 @media(max-width:700px) and (max-height:700px) {
   html body #productDetailModal .detailPurchaseActions { gap:11px!important; margin-top:13px!important; }
   html body #productDetailModal .detailPurchaseActions .detailAdd,
-  html body #productDetailModal .detailPurchaseActions .detailBuyNow { min-height:58px!important; }
+  html body #productDetailModal .detailPurchaseActions .detailBuyNow { min-height:74px!important; }
 }
 @media(prefers-reduced-motion:reduce) {
   html body #productDetailModal .detailPurchaseActions button,
   html body #cartBar #cartSend,
   html body #checkoutModal #checkoutConfirmBtn { transition:none!important; }
+}
+
+/* Final compact variant styling: preserve the Color option, but use black outlines. */
+html body #productDetailModal #detailVariants .colorDots {
+  display:flex!important;
+  align-items:center!important;
+  gap:9px!important;
+}
+html body #productDetailModal #detailVariants .colorChoice {
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:8px!important;
+}
+html body #productDetailModal #detailVariants .colorDot {
+  box-sizing:border-box!important;
+  width:40px!important;
+  height:40px!important;
+  min-width:40px!important;
+  min-height:40px!important;
+  border:1.5px solid #111!important;
+  outline:0!important;
+  box-shadow:none!important;
+}
+html body #productDetailModal #detailVariants .colorDot.active {
+  border:2px solid #111!important;
+  outline:2px solid #111!important;
+  outline-offset:2px!important;
+  box-shadow:none!important;
+}
+html body #productDetailModal #detailVariants .colorName {
+  color:#333!important;
+  font-size:14px!important;
+  font-weight:500!important;
+}
+html body #productDetailModal #detailVariants .variantLabel {
+  font-size:19px!important;
+  font-weight:850!important;
+  letter-spacing:0!important;
+  text-transform:none!important;
+  color:#111!important;
+}
+html body #productDetailModal #detailVariants .sizeOption,
+html body #productDetailModal #detailVariants .sizeOption.active,
+html body #productDetailModal #detailVariants .sizeOption.selected {
+  width:106px!important;
+  min-width:106px!important;
+  max-width:106px!important;
+  height:73px!important;
+  min-height:73px!important;
+  padding:8px 12px!important;
+  border:2px solid #111!important;
+  border-radius:17px!important;
+  background:#111!important;
+  color:#fff!important;
+  font-family:Inter,"Avenir Next",system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  font-size:23px!important;
+  font-weight:800!important;
+  line-height:1!important;
+  outline:0!important;
+  box-shadow:none!important;
+}
+html body #productDetailModal .detailPurchaseActions #detailAdd,
+html body #productDetailModal .detailPurchaseActions #detailBuyNow {
+  min-height:74px!important;
+  border-radius:19px!important;
+  font-size:17px!important;
+}
+html body #productDetailModal .detailPurchaseActions #detailAdd svg {
+  width:25px!important;
+  height:25px!important;
+  flex-basis:25px!important;
+}
+@media(max-width:700px) {
+  html body #productDetailModal .detailPurchaseActions #detailAdd,
+  html body #productDetailModal .detailPurchaseActions #detailBuyNow {
+    min-height:74px!important;
+    font-size:clamp(14px,3.7vw,17px)!important;
+  }
 }
 </style>
 
