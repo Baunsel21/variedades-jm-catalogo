@@ -4873,20 +4873,34 @@ function removeAdminProductColor(button){
 	renderAdminColorPalette();renderVariantEditor(variantMemory.length?variantMemory:variantDraft);variantDraft=collectVariantDraft();updateAdminVariantTotal();
 }
 function addAdminProductColor(){
-	if(variantEditorCollisionError){alert(variantEditorCollisionError);return}
-	const name=String($("adminNewColorName")?.value||'').trim(),hex=normalizeVariantHex($("adminNewColorHex")?.value),colors=readAdminColors();
-	if(!validAdminProductColorName(name)){alert('Escribe un nombre único de hasta 40 caracteres, sin comas.');$("adminNewColorName")?.focus();return}
-	if(colors.some(value=>normalizeAdminColorName(value)===normalizeAdminColorName(name))){alert('Ese nombre ya está seleccionado.');$("adminNewColorName")?.focus();return}
-	if(!hex){const field=$("adminNewColorHex");field?.setCustomValidity('Ingresa un color HEX válido, por ejemplo #3A82C4.');field?.reportValidity();return}
-	const field=$("adminNewColorHex");field?.setCustomValidity('');variantDraft=collectVariantDraft();
-	const source=variantMemory.length?variantMemory:variantDraft,hidden=hiddenAdminVariantsWithData(variantMemory,variantDraft),hiddenStock=hidden.find(v=>Number(v.stock)>0);
-	if(hiddenStock){alert(`Restablece primero la talla ${hiddenStock.size||'sin talla'}: todavía conserva stock aunque esté oculta.`);return}
-	const sizes=String($("pTallas")?.value||'').split(',').map(value=>value.trim()).filter(Boolean),legacy=colors.length===0?uncoloredAdminVariants(source):[];
-	if(legacy.length&&uncoloredAdminVariantsHaveDuplicateSizes(source)&&legacy.some(adminVariantHasProtectedData)){alert('Hay variantes legacy repetidas sin color. Resuélvelas antes de asignar stock o fotos a un color.');return}
-	if(legacy.length&&legacy.some(adminVariantHasProtectedData)&&!confirm(`¿Asignar al nuevo color “${name}” las variantes existentes sin color? Se conservarán sus stocks y fotos; solo cambiará la etiqueta de color.`))return;
-	const nextVariants=legacy.length&&!uncoloredAdminVariantsHaveDuplicateSizes(source)?assignUncoloredAdminVariants(source,name,sizes,hex):addAdminColorVariants(source,name,sizes,hex);if(!nextVariants){alert('No se agregó el color: ya existe una combinación color/talla duplicada. No se fusionaron filas ni se modificó el inventario.');return}variantMemory=nextVariants;$("pColores").value=[...colors,name].join(', ');
-	renderAdminColorPalette();renderVariantEditor(variantMemory);variantDraft=collectVariantDraft();updateAdminVariantTotal();
-	$("adminNewColorName").value='';$("adminNewColorHex").value=hex;$("adminNewColorPicker").value=hex;
+ const name=String($("adminNewColorName")?.value||'').trim(),hex=normalizeVariantHex($("adminNewColorHex")?.value),colors=readAdminColors();
+ if(!validAdminProductColorName(name)){alert('Escribe un nombre único de hasta 40 caracteres, sin comas.');$("adminNewColorName")?.focus();return}
+ if(colors.some(value=>normalizeAdminColorName(value)===normalizeAdminColorName(name))){alert('Ese nombre ya está seleccionado.');$("adminNewColorName")?.focus();return}
+ if(!hex){const field=$("adminNewColorHex");field?.setCustomValidity('Ingresa un color HEX válido, por ejemplo #3A82C4.');field?.reportValidity();return}
+ const field=$("adminNewColorHex");field?.setCustomValidity('');variantDraft=collectVariantDraft();
+ const source=parseVariants(variantMemory.length?variantMemory:variantDraft),hidden=hiddenAdminVariantsWithData(variantMemory,variantDraft),hiddenStock=hidden.find(v=>Number(v.stock)>0);
+ if(hiddenStock){alert('Restablece primero la talla '+(hiddenStock.size||'sin talla')+': todavía conserva stock aunque esté oculta.');return}
+ const targetColors=[...colors,name],legacy=uncoloredAdminVariants(source);
+ if(adminLegacyVariantAssignmentPending||legacy.length||adminVariantKeyCollisions(source).length){
+  const hasProtectedData=source.some(adminVariantHasProtectedData);
+  if(hasProtectedData&&!adminLegacyVariantAssignmentConfirmed){
+   if(!confirm('Hay variantes legacy sin color o repetidas. Se conservarán exactamente sus unidades, fotos y HEX y asignarás cada fila a un tono distinto. ¿Continuar?'))return;
+   adminLegacyVariantAssignmentConfirmed=true;
+  }
+  $("pColores").value=targetColors.join(', ');
+  adminLegacyVariantAssignmentPending=true;
+  const resolved=repairAdminVariantConflicts(targetColors);
+  if(!resolved){renderAdminColorPalette();renderVariantEditor(source);return}
+  renderAdminColorPalette();
+  $("adminNewColorName").value='';$("adminNewColorHex").value=hex;$("adminNewColorPicker").value=hex;
+  return;
+ }
+ const sizes=String($("pTallas")?.value||'').split(',').map(value=>value.trim()).filter(Boolean);
+ const nextVariants=addAdminColorVariants(source,name,sizes,hex);
+ if(!nextVariants){alert('No se agregó el color: ya existe una combinación color/talla duplicada. No se fusionaron filas ni se modificó el inventario.');return}
+ variantMemory=nextVariants;$("pColores").value=targetColors.join(', ');
+ renderAdminColorPalette();renderVariantEditor(variantMemory);variantDraft=collectVariantDraft();updateAdminVariantTotal();
+ $("adminNewColorName").value='';$("adminNewColorHex").value=hex;$("adminNewColorPicker").value=hex;
 }
 function updateAdminProductColorHex(input){
 	const name=input?.dataset?.colorName||'',row=input?.closest?.('.adminColorManagerRow');if(!name||!row)return;
@@ -4955,7 +4969,13 @@ function renderVariantEditor(existing=variantDraft){
  const colors=[...new Set(String($("pColores")?.value||'').split(',').map(x=>x.trim()).filter(Boolean))];
  const sizes=[...new Set(String($("pTallas")?.value||'').split(',').map(x=>x.trim()).filter(Boolean))];
  const prior=parseVariants(existing),collisions=adminVariantKeyCollisions(prior);
- if(collisions.length){variantEditorCollisionError=adminVariantCollisionMessage();box.style.display='block';rows.innerHTML=`<div class="variantCollisionWarning" role="alert">${esc(variantEditorCollisionError)}<br><button type="button" class="action" onclick="repairAdminVariantConflicts()">Resolver duplicadas</button></div>`;return}
+ const legacyUnassigned=colors.length>0&&uncoloredAdminVariants(prior).length>0;
+ if(collisions.length||legacyUnassigned||adminLegacyVariantAssignmentPending){
+  variantEditorCollisionError=adminVariantCollisionMessage();
+  box.style.display='block';
+  rows.innerHTML=`<div class="variantCollisionWarning" role="alert">${esc(variantEditorCollisionError)}<br>Asigna cada variante antigua a un tono distinto cuando comparta talla. El stock, las fotos y los HEX se conservarán.<br><button type="button" class="action" onclick="repairAdminVariantConflicts()">Resolver duplicadas / sin color</button></div>`;
+  return
+ }
  variantEditorCollisionError='';
  if(!colors.length&&!sizes.length){box.style.display='none';rows.innerHTML='';return}
  box.style.display='block';
