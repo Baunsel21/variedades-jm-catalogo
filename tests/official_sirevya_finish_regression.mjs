@@ -93,7 +93,7 @@ assert.doesNotMatch(index, /✅ Confirmar pedido/,
   'The old green check emoji must not reappear in checkout labels.');
 assert.match(index, /checkoutHeadingMark/,
   'The checkout title uses a monochrome line icon.');
-assert.match(index, /detailShippingHeadline[\\s\\S]*?<svg viewBox="0 0 24 24"/,
+assert.match(index, /detailShippingHeadline[\s\S]*?<svg viewBox="0 0 24 24"/,
   'The product shipping plane uses a monochrome SVG icon.');
 assert.match(index, /function animateProductDetailImageEntrance[\s\S]*?image\.animate\(\[\{opacity:\.94\},\{opacity:1\}\]/,
   'Opening a product must not zoom or shift the image after it loads.');
