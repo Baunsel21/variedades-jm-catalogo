@@ -3898,6 +3898,33 @@ function setStorefrontComboAvailability(state){
  const message=storefrontComboAvailabilityMessage(storefrontProductCombosState);
  status.hidden=!message;status.textContent=message;
 }
+const SIREVYA_COOKIE_CONSENT_KEY=`sandbox:sirevya_cookie_consent_v1`;
+const SIREVYA_COOKIE_CONSENT_NAME=`sandbox:sirevya_cookie_consent`;
+function readStorefrontCookieConsent(){
+ try{
+  const local=JSON.parse(localStorage.getItem(SIREVYA_COOKIE_CONSENT_KEY)||'null');
+  if(local&&local.version===1&&typeof local.analytics==='boolean')return local;
+ }catch{}
+ try{
+  const row=document.cookie.split(';').map(x=>x.trim()).find(x=>x.startsWith(SIREVYA_COOKIE_CONSENT_NAME+'='));
+  if(row){const value=JSON.parse(decodeURIComponent(row.slice(SIREVYA_COOKIE_CONSENT_NAME.length+1)));if(value&&value.version===1&&typeof value.analytics==='boolean')return value;}
+ }catch{}
+ return null;
+}
+function saveStorefrontCookieConsent({analytics=false}={}){
+ const value={version:1,essential:true,analytics:analytics===true,updatedAt:new Date().toISOString()};
+ try{localStorage.setItem(SIREVYA_COOKIE_CONSENT_KEY,JSON.stringify(value))}catch{}
+ try{
+  const secure=window.location.protocol==='https:'?'; Secure':'';
+  document.cookie=SIREVYA_COOKIE_CONSENT_NAME+'='+encodeURIComponent(JSON.stringify(value))+'; Max-Age=15552000; Path=/; SameSite=Lax'+secure;
+ }catch{}
+ window.__sirevyaCookieConsent=value;
+ const banner=document.getElementById('sirevyaCookieBanner');
+ if(banner)banner.remove();
+}
+function storefrontAnalyticsConsentGranted(){
+ return readStorefrontCookieConsent()?.analytics===true;
+}
 function getStorefrontMarketingSessionKey(){
  if(storefrontMarketingSessionKey)return storefrontMarketingSessionKey;
  try{
@@ -3908,6 +3935,7 @@ function getStorefrontMarketingSessionKey(){
  return storefrontMarketingSessionKey;
 }
 function trackStorefrontMarketingEvent(campaignType,campaignId,eventType){
+ if(!storefrontAnalyticsConsentGranted())return;
  if(!sb||!['popup','combo'].includes(campaignType)||!['impression','click'].includes(eventType))return;
  const id=String(campaignId||'');if(campaignType==='popup'&&id!=='seasonal')return;
  if(campaignType==='combo'&&!/^[0-9a-f-]{36}$/i.test(id))return;
@@ -7398,4 +7426,63 @@ function runTickerPhysicalDiagnostic(){
 }
 runTickerPhysicalDiagnostic();
 </script>
-</body></html>
+<style id="sirevya-cookie-consent-style">
+#sirevyaCookieBanner{position:fixed;z-index:12000;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto;padding:17px;background:#fff;border:1px solid #e9e2e5;border-radius:18px;box-shadow:0 16px 55px rgba(24,12,18,.2);color:#292329;font-family:inherit}
+#sirevyaCookieBanner[hidden]{display:none}
+#sirevyaCookieBanner .cookieTitle{font-family:Georgia,serif;font-size:19px;font-weight:700;margin:0 0 7px}
+#sirevyaCookieBanner .cookieCopy{font-size:13px;line-height:1.5;color:#625960;margin:0 0 13px}
+#sirevyaCookieBanner .cookieActions{display:flex;flex-wrap:wrap;gap:8px}
+#sirevyaCookieBanner button{min-height:40px;border-radius:10px;padding:9px 13px;font-size:13px;font-weight:650;border:1px solid #e4dce0;background:#fff;color:#43343b}
+#sirevyaCookieBanner button.cookiePrimary{background:#7b1730;color:#fff;border-color:#7b1730}
+#sirevyaCookieBanner .cookieSettings{margin-top:12px;padding-top:12px;border-top:1px solid #eee7ea}
+#sirevyaCookieBanner .cookieSettings[hidden]{display:none}
+#sirevyaCookieBanner .cookieSettingRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;font-size:13px}
+#sirevyaCookieBanner .cookieSettingRow small{display:block;color:#766d73;font-size:11px;margin-top:2px}
+#sirevyaCookieBanner input{accent-color:#7b1730;width:18px;height:18px}
+@media(max-width:420px){#sirevyaCookieBanner .cookieActions button{flex:1 1 calc(50% - 8px)}}
+</style>
+<script id="sirevya-cookie-consent-controller">
+function openCookieSettings(){
+ let banner=document.getElementById('sirevyaCookieBanner');
+ if(!banner){banner=createStorefrontCookieBanner();document.body.appendChild(banner);}
+ banner.hidden=false;
+ const settings=banner.querySelector('.cookieSettings');
+ if(settings)settings.hidden=false;
+ banner.querySelector('[data-cookie-analytics]')?.focus({preventScroll:true});
+}
+function createStorefrontCookieBanner(){
+ const banner=document.createElement('section');
+ banner.id='sirevyaCookieBanner';
+ banner.setAttribute('role','dialog');
+ banner.setAttribute('aria-label','Preferencias de cookies');
+ banner.setAttribute('aria-live','polite');
+ banner.innerHTML=`<h2 class="cookieTitle">Tu privacidad importa</h2>
+ <p class="cookieCopy">Usamos almacenamiento esencial para conservar el carrito, proteger el proceso de compra y recordar ajustes necesarios. Si lo autorizas, también registramos métricas anónimas de campañas para mejorar el catálogo. No guardamos datos de identificación, teléfono ni dirección en cookies.</p>
+ <div class="cookieActions">
+  <button type="button" data-cookie-essential>Solo necesarias</button>
+  <button type="button" class="cookiePrimary" data-cookie-all>Aceptar todas</button>
+  <button type="button" data-cookie-config>Configurar</button>
+ </div>
+ <div class="cookieSettings" hidden>
+  <div class="cookieSettingRow"><span><strong>Almacenamiento esencial</strong><small>Carrito, seguridad y estado necesario de compra. Siempre activo.</small></span><input type="checkbox" checked disabled aria-label="Almacenamiento esencial siempre activo"></div>
+  <div class="cookieSettingRow"><span><strong>Medición de campañas</strong><small>Vistas y clics agregados de promociones.</small></span><input type="checkbox" data-cookie-analytics aria-label="Permitir medición de campañas"></div>
+  <div class="cookieActions"><button type="button" class="cookiePrimary" data-cookie-save>Guardar preferencias</button></div>
+ </div>`;
+ banner.addEventListener('click',event=>{
+  const button=event.target.closest('button');if(!button)return;
+  if(button.hasAttribute('data-cookie-essential'))saveStorefrontCookieConsent({analytics:false});
+  else if(button.hasAttribute('data-cookie-all'))saveStorefrontCookieConsent({analytics:true});
+  else if(button.hasAttribute('data-cookie-config')){const settings=banner.querySelector('.cookieSettings');settings.hidden=!settings.hidden;}
+  else if(button.hasAttribute('data-cookie-save'))saveStorefrontCookieConsent({analytics:banner.querySelector('[data-cookie-analytics]')?.checked===true});
+ });
+ const previous=readStorefrontCookieConsent();
+ if(previous){const toggle=banner.querySelector('[data-cookie-analytics]');if(toggle)toggle.checked=previous.analytics===true;}
+ return banner;
+}
+(function initStorefrontCookieConsent(){
+ const consent=readStorefrontCookieConsent();
+ if(consent){window.__sirevyaCookieConsent=consent;return;}
+ const show=()=>{if(!document.getElementById('sirevyaCookieBanner'))document.body.appendChild(createStorefrontCookieBanner());};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show,{once:true});else show();
+})();
+</script></body></html>
