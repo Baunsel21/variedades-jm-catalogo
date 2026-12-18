@@ -8108,13 +8108,13 @@ html body #productDetailModal .detailImageWrap .imageLoadFallback {
 
 /* Ampliación: cerrar y contador discretos, sin círculos blancos grandes. */
 html body #galleryModal .galleryBox {
-  width:min(96vw,1000px)!important;
-  height:min(92dvh,900px)!important;
+  width:min(98vw,1200px)!important;
+  height:min(96dvh,1100px)!important;
 }
 html body #galleryModal .galleryMain {
   display:block!important;
-  max-width:100%!important;
-  max-height:88dvh!important;
+  max-width:98vw!important;
+  max-height:94dvh!important;
   width:auto!important;
   height:auto!important;
   object-fit:contain!important;
@@ -8309,8 +8309,8 @@ html body #productDetailModal .detailPurchaseActions #detailAdd svg {
 
 
 <style id="sirevya-monochrome-cart-checkout-gallery-20261218">
-/* Fotografías de todos los productos: una sola ventana vertical 4:5.
-   La foto completa se adapta dentro del marco sin recortar ni variar la altura. */
+/* Fotografías de todos los productos: mismo marco vertical 4:5.
+   La imagen llena el marco como en el corset de colores; se editarán originales pequeños si hace falta. */
 html body #productDetailModal .detailImageWrap {
   display:grid!important;
   place-items:center!important;
@@ -8332,8 +8332,8 @@ html body #productDetailModal .detailImageWrap > .detailImage {
   height:100%!important;
   min-height:0!important;
   max-height:none!important;
-  object-fit:contain!important;
-  object-position:center center!important;
+  object-fit:cover!important;
+  object-position:50% 28%!important;
   transform:none!important;
 }
 html body #productDetailModal .detailImageWrap .imageLoadFallback {
@@ -8560,7 +8560,8 @@ html body #productDetailModal .detailShippingRule small {
   html body #productDetailModal .detailImageWrap > .detailImage {
     width:100%!important;
     height:100%!important;
-    object-fit:contain!important;
+    object-fit:cover!important;
+    object-position:50% 28%!important;
   }
   html body #cartBar #cartSend,
   html body #checkoutModal #checkoutConfirmBtn {
