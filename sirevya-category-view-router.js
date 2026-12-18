@@ -437,6 +437,7 @@
     // Product detail opened from a standalone SEO/direct URL can return to the
     // exact canonical category path instead of leaving /?categoria=... at root.
     window.returnSirevyaCategory = returnSirevyaCategory;
+    window.getSirevyaCurrentCategory = function () { return currentRoute().category; };
 
     document.addEventListener('click', function (event) {
       const homeLink = event.target?.closest?.('.brandWordmark[href="#inicio"], .mainNav a[href="#inicio"], #mobileMenu a[href="#inicio"]');
