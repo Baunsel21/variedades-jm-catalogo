@@ -19,7 +19,8 @@ assert.match(router, /const pathCategory = !!pathMatch/,
   'Canonical category paths remain active after a full document reload.');
 assert.doesNotMatch(router, /&& state\?\.sirevyaView === 'category'/,
   'Category recognition must not require transient history state.');
-assert.match(router, /document\.querySelectorAll\('\.categoryBtn,\[data-home-category\]'\)/,
+assert.match(router, /document\\.querySelectorAll\\('\\.categoryBtn,\\[data-home-category\\]'\\)/,
+  'Reloaded routes resolve the exact category label from the storefront category controls.');
 assert.match(router, /new MutationObserver/,
   'A category route refresh also resolves when catalog labels load asynchronously.');
   'Reloaded routes resolve the exact category label from the storefront category controls.');
