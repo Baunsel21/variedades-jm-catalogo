@@ -1965,6 +1965,7 @@ html body:not(.sirevya-category-view):not(.sirevya-editorial-home) #filterPanel:
     <div class="privacyHead"><div class="privacyTitle">🔒 Política de Tratamiento de Datos Personales</div><button class="privacyClose" type="button" onclick="closePrivacy()" aria-label="Cerrar">×</button></div>
     <div class="privacyUpdated">Última actualización: 7 de octubre de 2026</div>
     <p class="privacyPageLink"><a href="/sandbox/politica-privacidad.html">Ver esta política como página independiente</a> · <a href="/sandbox/preguntas-frecuentes.html">Preguntas frecuentes</a></p>
+    <p class="privacyPageLink"><button type="button" onclick="openCookieSettings()" style="padding:0;border:0;background:transparent;color:#8f1630;font-weight:700;text-decoration:underline;text-underline-offset:2px">Configurar cookies</button></p>
     <p>En Sirevya nos comprometemos a proteger los datos personales de nuestros clientes y a utilizarlos únicamente para las finalidades informadas en esta política, de conformidad con la normativa colombiana aplicable sobre protección de datos personales.</p>
 
     <h3>1. Responsable del tratamiento</h3>
@@ -3899,7 +3900,7 @@ function setStorefrontComboAvailability(state){
  status.hidden=!message;status.textContent=message;
 }
 const SIREVYA_COOKIE_CONSENT_KEY=`sandbox:sirevya_cookie_consent_v1`;
-const SIREVYA_COOKIE_CONSENT_NAME=`sandbox:sirevya_cookie_consent`;
+const SIREVYA_COOKIE_CONSENT_NAME='sirevya_cookie_consent_sandbox';
 function readStorefrontCookieConsent(){
  try{
   const local=JSON.parse(localStorage.getItem(SIREVYA_COOKIE_CONSENT_KEY)||'null');
