@@ -3988,13 +3988,20 @@ const SIREVYA_BROWSER_STORAGE_NAMESPACE = (() => {
 const SIREVYA_COOKIE_CONSENT_KEY=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_cookie_consent_v1`;
 const SIREVYA_COOKIE_CONSENT_NAME=`${SIREVYA_BROWSER_STORAGE_NAMESPACE}sirevya_cookie_consent`;
 function readStorefrontCookieConsent(){
+ const valid=value=>{
+  const savedAt=Date.parse(value?.updatedAt||'');
+  return !!value&&value.version===1&&typeof value.analytics==='boolean'
+   &&Number.isFinite(savedAt)&&savedAt<=Date.now()+60000
+   &&Date.now()-savedAt<15552000*1000;
+ };
  try{
   const local=JSON.parse(localStorage.getItem(SIREVYA_COOKIE_CONSENT_KEY)||'null');
-  if(local&&local.version===1&&typeof local.analytics==='boolean')return local;
+  if(valid(local))return local;
+  if(local) localStorage.removeItem(SIREVYA_COOKIE_CONSENT_KEY);
  }catch{}
  try{
   const row=document.cookie.split(';').map(x=>x.trim()).find(x=>x.startsWith(SIREVYA_COOKIE_CONSENT_NAME+'='));
-  if(row){const value=JSON.parse(decodeURIComponent(row.slice(SIREVYA_COOKIE_CONSENT_NAME.length+1)));if(value&&value.version===1&&typeof value.analytics==='boolean')return value;}
+  if(row){const value=JSON.parse(decodeURIComponent(row.slice(SIREVYA_COOKIE_CONSENT_NAME.length+1)));if(valid(value))return value;}
  }catch{}
  return null;
 }
