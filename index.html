@@ -8799,18 +8799,7 @@ function createStorefrontCookieBanner(){
  banner.setAttribute('role','dialog');
  banner.setAttribute('aria-label','Preferencias de cookies');
  banner.setAttribute('aria-live','polite');
- banner.innerHTML=`<h2 class="cookieTitle">Tu privacidad importa</h2>
- <p class="cookieCopy">Usamos almacenamiento esencial para conservar el carrito, proteger el proceso de compra y recordar ajustes necesarios. Si lo autorizas, también registramos métricas anónimas de campañas para mejorar el catálogo. No guardamos datos de identificación, teléfono ni dirección en cookies.</p>
- <div class="cookieActions">
-  <button type="button" data-cookie-essential>Solo necesarias</button>
-  <button type="button" class="cookiePrimary" data-cookie-all>Aceptar todas</button>
-  <button type="button" data-cookie-config>Configurar</button>
- </div>
- <div class="cookieSettings" hidden>
-  <div class="cookieSettingRow"><span><strong>Almacenamiento esencial</strong><small>Carrito, seguridad y estado necesario de compra. Siempre activo.</small></span><input type="checkbox" checked disabled aria-label="Almacenamiento esencial siempre activo"></div>
-  <div class="cookieSettingRow"><span><strong>Medición de campañas</strong><small>Vistas y clics agregados de promociones.</small></span><input type="checkbox" data-cookie-analytics aria-label="Permitir medición de campañas"></div>
-  <div class="cookieActions"><button type="button" class="cookiePrimary" data-cookie-save>Guardar preferencias</button></div>
- </div>`;
+ banner.innerHTML=`<div class="cookieActions" aria-label="Preferencias de cookies">\n  <button type="button" class="cookiePrimary" data-cookie-all>Aceptar</button>\n  <button type="button" data-cookie-essential>Rechazar</button>\n  <button type="button" data-cookie-config>Configurar</button>\n </div>`
  banner.addEventListener('click',event=>{
   const button=event.target.closest('button');if(!button)return;
   if(button.hasAttribute('data-cookie-essential'))saveStorefrontCookieConsent({analytics:false});
