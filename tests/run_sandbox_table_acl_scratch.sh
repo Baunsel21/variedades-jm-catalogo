@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-MIGRATION="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261218141600_sandbox_restrict_direct_table_acl.sql"
+MIGRATION="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261218192836_sandbox_restrict_direct_table_acl.sql"
 FIXTURE="$ROOT/tests/fixtures/sandbox_table_acl_scratch_schema.sql"
 ASSERTIONS="$ROOT/tests/fixtures/sandbox_table_acl_scratch_assertions.sql"
 
