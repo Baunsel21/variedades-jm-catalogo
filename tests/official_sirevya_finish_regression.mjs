@@ -81,8 +81,10 @@ assert.match(index, /id="sirevya-monochrome-cart-checkout-gallery-20261218"/,
   'The final storefront refinement must be loaded after the old visual layers.');
 assert.match(index, /#productDetailModal \.detailImageWrap\s*\{[\s\S]*?aspect-ratio:4 \/ 5!important;/,
   'Every product detail photo uses the same portrait 4:5 frame.');
-assert.match(index, /#productDetailModal \.detailImageWrap > \.detailImage\s*\{[\s\S]*?object-fit:contain!important;/,
-  'Product detail photos remain fully visible inside the uniform frame without cropping.');
+assert.match(index, /#productDetailModal \.detailImageWrap > \.detailImage\s*\{[\s\S]*?object-fit:cover!important;[\s\S]*?object-position:50% 28%!important;/,
+  'All product detail photos fill the same portrait frame like the colorful corset reference.');
+assert.match(index, /#galleryModal \.galleryMain\s*\{[\s\S]*?max-height:94dvh!important;/,
+  'The enlarged product gallery uses a larger image while keeping it fully visible.');
 assert.match(index, /#cartBar \.cartShippingFill\s*\{[\s\S]*?linear-gradient\(90deg,#111 0%,#292929 72%,#505050 100%\)!important;/,
   'The free-shipping progress fill is monochrome black and graphite.');
 assert.match(index, /#cartBar #cartSend,[\s\S]*?#checkoutModal #checkoutConfirmBtn[\s\S]*?linear-gradient\(145deg,#292929 0%,#111 52%,#050505 100%\)!important;/,
