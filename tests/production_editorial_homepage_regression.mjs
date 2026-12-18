@@ -275,8 +275,10 @@ assert.match(index, /class="cartDrawerBrand" type="button" onclick="returnToCata
   'The cart panel provides a centered return-to-home wordmark.');
 assert.doesNotMatch(index, /class="checkoutBrand"/,
   'Checkout must not render the Sirevya wordmark or tagline beside its title.');
-assert.match(index, /<div class="checkoutTitle">📦 Finalizar pedido<\/div>/,
-  'Checkout keeps its title without a competing brand logo.');
+assert.match(index, /<div class="checkoutTitle"><span class="checkoutHeadingMark"[\s\S]*?<span>Finalizar pedido<\/span><\/div>/,
+  'Checkout keeps its title with a compact monochrome line icon and no competing brand logo.');
+assert.doesNotMatch(index, /📦 Finalizar pedido|✅ Confirmar pedido/,
+  'Checkout headings and confirmation must not use colored emoji marks.');
 assert.match(index, /function returnToCatalogHome\(event\)[\s\S]*?if\(fromCheckout\|\|fromCart\)\{window\.location\.assign\('\/'\);return false\}/,
   'The remaining cart wordmark navigates directly to the homepage on the first tap.');
 assert.match(index, /function returnToCatalogHome\(event\)[\s\S]*?closeCheckout\(\)[\s\S]*?hideCart\(false\)/,
