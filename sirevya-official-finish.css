@@ -2116,3 +2116,174 @@ html body .detailPurchaseActions .detailAdd:hover {
   object-position:50% 28%!important;
 }
 #grid .card.is-visible .photo img { animation:none!important; }
+
+
+/* PRODUCT DETAIL — faithfully match the supplied black/white reference.
+   Preserve variant buttons and all existing purchase handlers. */
+html body #productDetailModal .detailPurchaseActions #detailAdd,
+html body #productDetailModal .detailPurchaseActions .detailAdd {
+  box-sizing:border-box!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-width:0!important;
+  min-height:48px!important;
+  padding:9px 10px!important;
+  border:2px solid #111!important;
+  border-radius:17px!important;
+  background:#fff!important;
+  background-image:none!important;
+  color:#111!important;
+  box-shadow:none!important;
+  font-family:Inter,"Avenir Next",system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  font-size:15px!important;
+  font-weight:800!important;
+  letter-spacing:-.01em!important;
+  line-height:1.15!important;
+  white-space:normal!important;
+}
+html body #productDetailModal .detailPurchaseActions #detailAdd svg {
+  display:block!important;
+  flex:0 0 22px!important;
+  width:22px!important;
+  height:22px!important;
+  margin-right:9px!important;
+  fill:none!important;
+  stroke:currentColor!important;
+  stroke-width:1.9!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+html body #productDetailModal .detailPurchaseActions #detailAdd:hover {
+  border-color:#111!important;
+  background:#f5f5f5!important;
+  color:#111!important;
+  box-shadow:none!important;
+}
+html body #productDetailModal .detailPurchaseActions #detailBuyNow,
+html body #productDetailModal .detailPurchaseActions .detailBuyNow {
+  box-sizing:border-box!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-width:0!important;
+  min-height:48px!important;
+  padding:9px 10px!important;
+  border:2px solid #111!important;
+  border-radius:17px!important;
+  background:#111!important;
+  background-image:none!important;
+  color:#fff!important;
+  box-shadow:none!important;
+  font-family:Inter,"Avenir Next",system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  font-size:15px!important;
+  font-weight:800!important;
+  letter-spacing:-.01em!important;
+  line-height:1.15!important;
+  white-space:normal!important;
+}
+html body #productDetailModal .detailPurchaseActions #detailBuyNow:hover {
+  border-color:#292929!important;
+  background:#292929!important;
+  color:#fff!important;
+  box-shadow:none!important;
+}
+html body #productDetailModal .detailPurchaseActions {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  align-items:stretch!important;
+  gap:12px!important;
+  margin-top:15px!important;
+}
+html body #productDetailModal .detailVariants .sizeOptions {
+  display:flex!important;
+  align-items:center!important;
+  gap:9px!important;
+}
+html body #productDetailModal .detailVariants .sizeOption {
+  box-sizing:border-box!important;
+  width:64px!important;
+  min-width:64px!important;
+  max-width:64px!important;
+  height:46px!important;
+  min-height:46px!important;
+  padding:7px 10px!important;
+  border:1.5px solid #111!important;
+  border-radius:12px!important;
+  background:#fff!important;
+  color:#111!important;
+  font-family:Inter,"Avenir Next",system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  font-size:17px!important;
+  font-weight:800!important;
+  line-height:1!important;
+  box-shadow:none!important;
+}
+html body #productDetailModal .detailVariants .sizeOption.active,
+html body #productDetailModal .detailVariants .sizeOption.selected {
+  border:1.5px solid #111!important;
+  outline:0!important;
+  background:#111!important;
+  color:#fff!important;
+  box-shadow:none!important;
+}
+html body #productDetailModal .detailVariants .variantLabel {
+  margin:8px 0 9px!important;
+  color:#111!important;
+  font-family:Inter,"Avenir Next",system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  font-size:18px!important;
+  font-weight:800!important;
+  line-height:1.2!important;
+  letter-spacing:0!important;
+  text-transform:none!important;
+}
+html body #productDetailModal .detailVariants .colorDot {
+  width:42px!important;
+  height:42px!important;
+  min-width:42px!important;
+  min-height:42px!important;
+}
+html body #productDetailModal .detailVariants .colorName {
+  font-size:13px!important;
+  color:#555!important;
+}
+html body #cartBar #cartSend,
+html body #checkoutModal #checkoutConfirmBtn,
+html body #checkoutConfirmBtn,
+html body .checkoutConfirm,
+html body .orderSuccessBox button,
+html body .detailComboButton,
+html body .storefrontComboCatalogAction {
+  border:2px solid #111!important;
+  border-radius:14px!important;
+  background:#111!important;
+  background-image:none!important;
+  color:#fff!important;
+  box-shadow:none!important;
+  font-weight:800!important;
+}
+html body #cartBar #cartSend:hover,
+html body #checkoutModal #checkoutConfirmBtn:hover,
+html body #checkoutConfirmBtn:hover,
+html body .checkoutConfirm:hover,
+html body .orderSuccessBox button:hover,
+html body .detailComboButton:hover,
+html body .storefrontComboCatalogAction:hover {
+  border-color:#292929!important;
+  background:#292929!important;
+  color:#fff!important;
+  box-shadow:none!important;
+}
+@media(max-width:700px) {
+  html body #productDetailModal .detailPurchaseActions {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    gap:12px!important;
+    margin-top:15px!important;
+  }
+  html body #productDetailModal .detailPurchaseActions #detailAdd,
+  html body #productDetailModal .detailPurchaseActions #detailBuyNow {
+    min-height:48px!important;
+    padding:8px 6px!important;
+    font-size:clamp(12px,3.7vw,15px)!important;
+    border-radius:16px!important;
+  }
+}
