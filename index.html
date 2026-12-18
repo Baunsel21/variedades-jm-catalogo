@@ -3390,7 +3390,16 @@ function variantList(p){
 }
 function productStockTotal(p){
  const variants=variantList(p);
- return variants.length?variants.reduce((sum,v)=>sum+Math.max(0,Number(v.stock)||0),0):Math.max(0,Number(p?.quantity)||0);
+ const variantStock=variants.length?variants.reduce((sum,v)=>sum+Math.max(0,Number(v.stock)||0),0):null;
+ const hasAggregateStock=p&&Object.prototype.hasOwnProperty.call(p,'quantity')&&p.quantity!==null&&p.quantity!==undefined&&p.quantity!=='';
+ const aggregateStock=hasAggregateStock?Math.max(0,Number(p.quantity)||0):null;
+ // The public catalog's aggregate quantity is the same value shown as
+ // "Disponible/Agotado" in the administrator. When it disagrees with the
+ // variant JSON, use the lower value so stale variant rows cannot republish
+ // a product the administrator has marked as exhausted.
+ if(variantStock!==null&&aggregateStock!==null)return Math.min(variantStock,aggregateStock);
+ if(variantStock!==null)return variantStock;
+ return aggregateStock??0;
 }
 function variantStock(p,color,size){
 		 const vs=variantList(p); if(!vs.length)return Number(p.quantity)||0;
