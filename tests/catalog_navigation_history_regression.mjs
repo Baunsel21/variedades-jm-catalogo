@@ -244,3 +244,15 @@ assert.match(productionIndex, /if\(!storefrontAnalyticsConsentGranted\(\)\)retur
   'Optional campaign analytics must not run before the customer grants consent.');
 assert.match(productionIndex, /localStorage\.setItem\(WOMPI_CART_KEY,JSON\.stringify\(cart\)\)/,
   'The shopping cart remains persisted across visits using essential browser storage.');
+
+const categoryRouter = fs.readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
+assert.match(categoryRouter, /window\.location\.pathname\.match\(\^\\\/categorias/);
+assert.match(categoryRouter, /categoryNameFromPath\(decodeURIComponent\(pathMatch\[1\]\), state\)/,
+  'A category route must be restored from its URL slug even when history.state is empty after refresh.');
+assert.match(categoryRouter, /options\.find\(option => categorySlug\(option\.value\) === slug\)/,
+  'Category slugs resolve to the exact category label in the catalog selector.');
+assert.match(productionIndex, /data-cookie-all>Aceptar<\/button>/);
+assert.match(productionIndex, /data-cookie-essential>Rechazar<\/button>/);
+assert.match(productionIndex, /data-cookie-config>Configurar<\/button>/);
+assert.doesNotMatch(productionIndex, /Tu privacidad importa|Usamos almacenamiento esencial para conservar el carrito/,
+  'The cookie banner shows only the three requested actions, without the long explanatory copy.');
