@@ -121,6 +121,31 @@
     });
   }
 
+  function restoreSavedRouteScroll(event) {
+    const state = history.state && typeof history.state === 'object' ? history.state : null;
+    const saved = Number(state?.sirevyaSavedScrollY);
+    const isHistoryReturn = event?.type === 'popstate' || event?.type === 'pageshow';
+    if (!isHistoryReturn || !Number.isFinite(saved) || saved < 0) {
+      scrollToViewTop();
+      return false;
+    }
+
+    // Wait until the category selection and product grid are restored, then
+    // return to the exact listing position rather than the top of the page.
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        const root = document.documentElement;
+        const previousBehavior = root?.style?.scrollBehavior ?? '';
+        if (root?.style) root.style.scrollBehavior = 'auto';
+        window.scrollTo({ top: saved, behavior: 'auto' });
+        window.requestAnimationFrame(function () {
+          if (root?.style) root.style.scrollBehavior = previousBehavior;
+        });
+      });
+    });
+    return true;
+  }
+
   function categoryPagePath(category) {
     const slug = String(category || '').normalize('NFKD')
       .replace(/[\u0300-\u036f]/g, '')
@@ -257,7 +282,7 @@
     });
   }
 
-  function syncFromLocation() {
+  function syncFromLocation(event) {
     const route = currentRoute();
     if (route.collection) window.restoreSirevyaEditorialCollection?.();
     else clearEditorialCollectionState();
@@ -269,7 +294,7 @@
       else if (!route.active && selected) applyOriginalSelectCategory('');
       else if (route.collection) window.render?.();
     }
-    scrollToViewTop();
+    restoreSavedRouteScroll(event);
     runRequestedCategoryAction(route);
   }
 
