@@ -34,7 +34,7 @@
     if (state?.sirevyaView === 'category' && categorySlug(state.category) === slug) {
       return String(state.category || '').trim();
     }
-    return slug.replace(/-/g, ' ').replace(/\b\\p{L}/gu, letter => letter.toLocaleUpperCase('es'));
+    return slug.replace(/-/g, ' ').replace(/\b[a-z]/g, letter => letter.toUpperCase());
   }
 
   function currentRoute() {
