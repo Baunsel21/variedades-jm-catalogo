@@ -46,6 +46,11 @@ def run_viewport(browser, base_url, width, height, screenshot_dir=None):
     })();""" % tuple(json.dumps(value) for value in [baseline_cart_key, baseline_cart, baseline_cod_key, baseline_cod]))
     page.set_default_timeout(12000)
     page.goto(base_url.rstrip("/") + "/sandbox/qa/", wait_until="networkidle")
+    # The storefront now asks for cookie consent before optional campaign analytics.
+    # Synthetic QA uses essential storage only so the consent banner does not cover shopping controls.
+    cookie_choice = page.locator("#sirevyaCookieBanner [data-cookie-essential]")
+    if cookie_choice.count():
+        cookie_choice.click()
     assert page.evaluate("window.__SIREVYA_SYNTHETIC_QA === true")
     assert page.evaluate("cart.length") == 0, "QA loaded the real Sandbox local cart"
     expect(page.locator("[data-home-section]")).to_have_count(3)
