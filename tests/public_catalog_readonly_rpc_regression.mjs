@@ -22,7 +22,7 @@ assert.ok(!productionCompatibilityMigration.includes('cleanup_inventory_reservat
 assert.ok(productionCompatibilityMigration.includes('CREATE OR REPLACE FUNCTION public.get_public_product_descriptions()'));
 assert.ok(productionCompatibilityMigration.includes('public.get_public_catalog_readonly()'));
 
-const exhaustedStockMigration = fs.readFileSync(new URL('../supabase/migrations/20261218010000_public_catalog_respect_admin_zero_stock.sql', import.meta.url), 'utf8');
+const exhaustedStockMigration = fs.readFileSync(new URL('../supabase/migrations/20261218103037_public_catalog_respect_admin_zero_stock.sql', import.meta.url), 'utf8');
 assert.match(exhaustedStockMigration, /WHEN GREATEST\(0, COALESCE\(p\.quantity, 0\)\) = 0 THEN 0/,
   'A product with zero aggregate quantity in the administrator must have zero public stock even if old variants contain positive stock.');
 assert.match(exhaustedStockMigration, /jsonb_set\(v\.value, '\{stock\}', '0'::jsonb, true\)/,
