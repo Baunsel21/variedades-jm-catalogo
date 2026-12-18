@@ -7,12 +7,44 @@
   const ROUTE_CLASS = 'sirevya-category-view';
   let originalSelectCategory = null;
 
+  function categorySlug(value) {
+    return String(value || '').normalize('NFKD')
+      .replace(/[\\u0300-\\u036f]/g, '')
+      .replace(/&/g, ' y ')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 72)
+      .replace(/-+$/g, '');
+  }
+
+  function categoryNameFromPath(slug, state) {
+    const select = document.getElementById('category');
+    const options = Array.from(select?.options || []);
+    const match = options.find(option => categorySlug(option.value) === slug);
+    if (match) return String(match.value || '').trim();
+
+    // Some builds expose the category list before the legacy select is filled.
+    const rows = Array.isArray(window.categorias) ? window.categorias : [];
+    const row = rows.find(item => categorySlug(typeof item === 'string' ? item : item?.name || item?.nombre || item?.value) === slug);
+    if (row) return String(typeof row === 'string' ? row : row.name || row.nombre || row.value || '').trim();
+
+    // Keep compatibility with an existing history entry, but never require it:
+    // direct links and refreshed tabs are resolved from the canonical URL slug.
+    if (state?.sirevyaView === 'category' && categorySlug(state.category) === slug) {
+      return String(state.category || '').trim();
+    }
+    return slug.replace(/-/g, ' ').replace(/\\b\\p{L}/gu, letter => letter.toLocaleUpperCase('es'));
+  }
+
   function currentRoute() {
     const params = new URLSearchParams(window.location.search);
     const state = history.state && typeof history.state === 'object' ? history.state : null;
-    const pathCategory = /^\/categorias\/[^/]+\/?$/.test(window.location.pathname)
-      && state?.sirevyaView === 'category';
-    const category = String(pathCategory ? state.category || '' : params.get('categoria') || '').trim();
+    const pathMatch = window.location.pathname.match(/^\\/categorias\\/([^/]+)\\/?$/);
+    const pathCategory = !!pathMatch;
+    const category = String(pathCategory
+      ? categoryNameFromPath(decodeURIComponent(pathMatch[1]), state)
+      : params.get('categoria') || '').trim();
     const collection = !pathCategory ? String(params.get('coleccion') || '').trim() : '';
     const catalog = !pathCategory && (params.get('catalogo') === '1' || !!collection);
     return { category, catalog, collection, pathCategory, active: !!category || catalog };
