@@ -21,3 +21,11 @@ assert.ok(productionCompatibilityMigration.includes('FROM public.get_public_cata
 assert.ok(!productionCompatibilityMigration.includes('cleanup_inventory_reservations'));
 assert.ok(productionCompatibilityMigration.includes('CREATE OR REPLACE FUNCTION public.get_public_product_descriptions()'));
 assert.ok(productionCompatibilityMigration.includes('public.get_public_catalog_readonly()'));
+
+const exhaustedStockMigration = fs.readFileSync(new URL('../supabase/migrations/20261218010000_public_catalog_respect_admin_zero_stock.sql', import.meta.url), 'utf8');
+assert.match(exhaustedStockMigration, /WHEN GREATEST\(0, COALESCE\(p\.quantity, 0\)\) = 0 THEN 0/,
+  'A product with zero aggregate quantity in the administrator must have zero public stock even if old variants contain positive stock.');
+assert.match(exhaustedStockMigration, /jsonb_set\(v\.value, '\{stock\}', '0'::jsonb, true\)/,
+  'When the administrator has exhausted a variant product, the public RPC must zero its variant stocks too.');
+assert.doesNotMatch(exhaustedStockMigration, /^\s*(?:INSERT|UPDATE|DELETE|TRUNCATE)\b/im,
+  'The fix is read-only and does not mutate product or reservation rows.');
