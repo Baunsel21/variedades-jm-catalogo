@@ -7,7 +7,7 @@ const migrationName = "20261218141600_sandbox_restrict_direct_table_acl.sql";
 const migrationPath = resolve(root, "supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations", migrationName);
 const migration = readFileSync(migrationPath, "utf8");
 
-assert.match(migration, /\\bBEGIN;/);
+assert.match(migration, /BEGIN;/);
 assert.match(migration, /REVOKE ALL PRIVILEGES ON TABLE public\.inventory_reservations\s+FROM PUBLIC, anon, authenticated;/i);
 assert.match(migration, /GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public\.inventory_reservations\s+TO service_role;/i);
 assert.match(migration, /REVOKE ALL PRIVILEGES ON TABLE public\.products FROM PUBLIC, anon;/i);
