@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
+<!-- Temporary safety block for COR-038: remove only after the read-only catalog RPC migration is applied and its zero-stock result is verified. -->
 <script type="application/json" id="sirevya-public-catalog-stock-overrides">{"knownExhaustedProductIds":["a4ab0f59-493b-4937-a34d-9242fbc6f8c4"]}</script>
 <script>
 try{
@@ -3407,6 +3408,7 @@ function variantList(p){
   return normalizeVariants(p?.variants);
 }
 function productStockTotal(p){
+ // Keep the verified exhausted SKU blocked while the current public RPC still returns its stale variant quantities.
  const productId=String(p?.id||'').trim().toLowerCase();
  const stockOverrides=typeof window!=='undefined'?window.SIREVYA_PUBLIC_CATALOG_STOCK_OVERRIDES?.knownExhaustedProductIds:null;
  if(Array.isArray(stockOverrides)&&stockOverrides.includes(productId))return 0;
