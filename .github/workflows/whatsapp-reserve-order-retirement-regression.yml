@@ -1,0 +1,29 @@
+name: Legacy WhatsApp reserve endpoint retirement regression
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/functions/whatsapp-reserve-order/**'
+      - 'tests/whatsapp_reserve_order_legacy_endpoint_retired_regression.mjs'
+      - '.github/workflows/whatsapp-reserve-order-retirement-regression.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/whatsapp-reserve-order/**'
+      - 'tests/whatsapp_reserve_order_legacy_endpoint_retired_regression.mjs'
+      - '.github/workflows/whatsapp-reserve-order-retirement-regression.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  retired-endpoint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+      - name: Test retired endpoint response and mutation-free contract
+        run: node tests/whatsapp_reserve_order_legacy_endpoint_retired_regression.mjs
