@@ -26,6 +26,10 @@ def run(browser, base_url, width, height):
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(base_url.rstrip("/") + "/sandbox/qa/", wait_until="networkidle")
+    # Accept essential-only storage in QA so the consent notice does not cover checkout controls.
+    cookie_choice = page.locator("#sirevyaCookieBanner [data-cookie-essential]")
+    if cookie_choice.count():
+        cookie_choice.click()
     assert page.evaluate("window.__SIREVYA_SYNTHETIC_QA === true")
     expect(page.locator("#grid .card")).to_have_count(6)
     for card in page.locator("#grid .card").all():
