@@ -129,6 +129,9 @@ on:
       - 'tests/wompi_sandbox_retry_source_regression.mjs'
       - 'tests/wompi_sandbox_checkout_diagnostics_regression.mjs'
       - 'tests/admin_account_uncovered_races_regression.mjs'
+      - 'tests/admin_inventory_order_rpcs_scratch_regression.sql'
+      - 'tests/run_admin_inventory_order_scratch.sh'
+      - 'tests/fixtures/admin_inventory_order_scratch_setup.sql'
       - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/cart_restore_reconciliation_regression.mjs'
       - 'tests/sirevya_category_route_presentation_regression.mjs'
@@ -300,6 +303,9 @@ on:
       - 'tests/wompi_sandbox_retry_source_regression.mjs'
       - 'tests/wompi_sandbox_checkout_diagnostics_regression.mjs'
       - 'tests/admin_account_uncovered_races_regression.mjs'
+      - 'tests/admin_inventory_order_rpcs_scratch_regression.sql'
+      - 'tests/run_admin_inventory_order_scratch.sh'
+      - 'tests/fixtures/admin_inventory_order_scratch_setup.sql'
       - 'tests/catalog_navigation_history_regression.mjs'
       - 'tests/cart_restore_reconciliation_regression.mjs'
       - 'tests/configurable_home_preview_build_regression.mjs'
@@ -605,6 +611,14 @@ jobs:
           SCRATCH_PGUSER: postgres
           SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_wompi_request_cancellation_scratch.sh
+
+      - name: Run isolated PostgreSQL 17 admin inventory and order RPC regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_admin_inventory_order_scratch.sh
 
       - name: Run Wompi Sandbox original 600-second reservation TTL regression
         env:
