@@ -15,6 +15,34 @@ try{
  window.SIREVYA_PUBLIC_CATALOG_STOCK_OVERRIDES=Object.freeze({knownExhaustedProductIds:Object.freeze([])});
 }
 </script>
+<!-- Rehidratar la ruta de categoría con la tienda real, no con una segunda cuadrícula estática. -->
+<script id="sirevya-category-route-bootstrap">
+(function(){
+ try{
+  const url=new URL(window.location.href);
+  const slug=String(url.searchParams.get('__sirevya_category_path')||'').trim().toLowerCase();
+  if(!slug)return;
+  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)){
+   url.searchParams.delete('__sirevya_category_path');
+   history.replaceState(history.state||null,'',url.pathname+(url.search?url.search:'')+url.hash);
+   return;
+  }
+  url.searchParams.delete('__sirevya_category_path');
+  url.searchParams.delete('categoria');
+  url.searchParams.delete('catalogo');
+  url.searchParams.delete('coleccion');
+  const next='/categorias/'+slug+'/'+(url.search?url.search:'')+url.hash;
+  const state=history.state&&typeof history.state==='object'&&!Array.isArray(history.state)?{...history.state}:{};
+  state.sirevyaView='category';
+  state.sirevyaCategoryRouteBootstrapSlug=slug;
+  document.documentElement.classList.add('sirevya-category-route-bootstrap');
+  history.replaceState(state,'',next);
+ }catch(error){
+  document.documentElement.classList.remove('sirevya-category-route-bootstrap');
+  console.warn('No se pudo recuperar la ruta de categoría.',error);
+ }
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="sirevya-environment" content="production">
@@ -1725,7 +1753,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 <link rel="stylesheet" href="/storefront-homepage.css?v=20261216-desktop-fullbleed1">
 <link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261211-category-search-reopen1">
 <script src="/storefront-homepage.js?v=20261211-hero-cold-load1" defer></script>
-<script src="/sirevya-category-view-router.js?v=20261211-category-header-actions1" defer></script>
+<script src="/sirevya-category-view-router.js?v=20261218-category-spa-handoff1" defer></script>
 
 <style id="sirevya-clean-two-column-catalog-cards">
 /* El catálogo conserva dos productos por fila incluso en móviles estrechos.
@@ -3633,6 +3661,17 @@ function handleProductDetailBack(event){
   productDetailOpenedFromDirectLink=false;
   // Let popstate close the modal and restore the category route/scroll together.
   try{history.back();return}catch(error){console.warn('No se pudo volver a la categoría anterior.',error)}
+ }
+ const directProduct=state?.sirevyaProductDetailDirectLink===true||productDetailOpenedFromDirectLink;
+ if(directProduct&&typeof window.returnSirevyaCategory==='function'){
+  const url=new URL(window.location.href);
+  const category=String(url.searchParams.get('categoria')||window.getSirevyaCurrentCategory?.()||$('category')?.value||'').trim();
+  if(category){
+   // Direct product links from a category SEO route now return to that same
+   // canonical /categorias/<slug>/ path instead of leaving ?categoria=... at /.
+   closeProductDetail(null,{fromPopState:true,restoreFocus:false});
+   if(window.returnSirevyaCategory(category))return;
+  }
  }
  if(state?.sirevyaProductDetailOpen===true&&!productDetailHistoryActive
     &&state?.sirevyaProductDetailDirectLink!==true){

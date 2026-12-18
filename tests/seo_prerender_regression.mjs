@@ -57,6 +57,10 @@ assert.match(categoryPage, /class="site-header"/, 'Reloaded category pages must 
 assert.match(categoryPage, /class="site-brand"/, 'The centered Sirevya wordmark remains visible on category pages.');
 assert.match(categoryPage, /class="site-toolbar"[\s\S]*?class="filter-link"/, 'Category pages show only the product count and compact Filter action above the grid.');
 assert.match(categoryPage, /abrirFiltro=1/, 'Filter on the SEO landing opens the real storefront category filter.');
+assert.match(categoryPage, /sirevya-category-route-handoff/,
+  'Refreshing a generated category landing hands off to the real storefront shell instead of leaving a static duplicate catalog.');
+assert.match(categoryPage, /__sirevya_category_path/,
+  'The category handoff carries the exact category slug into the live storefront router.');
 assert.match(categoryPage, /abrirMenu=1[\s\S]*?abrirBusqueda=1[\s\S]*?abrirCarrito=1/, 'Header actions continue into the real storefront controls.');
 assert.match(categoryPage, /object-fit:cover;object-position:50% 28%/,
   'SEO category product photos use the same full-card crop as the in-app category view.');
@@ -66,9 +70,9 @@ assert.doesNotMatch(categoryPage, /SIREVYA · MODA FEMENINA|Volver a la tienda/,
 assert.doesNotMatch(categoryPage, /<h1>Prueba sintética<\/h1>/, 'The category name remains semantic but is not displayed as a large title.');
 assert.match(categoryPage, /\.card a:focus-visible/,
   'Category landing links must expose a visible keyboard focus indicator');
-assert.match(categoryPage, /href="\/\?producto=11111111-1111-4111-8111-111111111111&amp;categoria=Prueba%20sint%C3%A9tica"/,
+assert.match(categoryPage, /href="\/\?producto=11111111-1111-4111-8111-111111111111&amp;__sirevya_category_path=prueba-sintetica"/,
   'Selecting a category product must open the store purchase panel directly while preserving its category context.');
-assert.match(categoryPage, /href="\/\?producto=22222222-2222-4222-8222-222222222222&amp;categoria=Prueba%20sint%C3%A9tica"/);
+assert.match(categoryPage, /href="\/\?producto=22222222-2222-4222-8222-222222222222&amp;__sirevya_category_path=prueba-sintetica"/);
 assert.match(categoryPage, /Producto sin imagen/);
 assert.doesNotMatch(categoryPage, /NO_PUBLICAR_CAMPOS_AJENOS|javascript:alert/);
 const productPage = renderProductPage(fixture[0]);
@@ -111,7 +115,7 @@ assert.equal(largeCategorySchema.mainEntity.numberOfItems, 60,
   'The category ItemList schema must match the 60 products shown on the page');
 assert.equal((largeCategoryPage.match(/class="card"/g) || []).length, 60);
 assert.match(largeCategoryPage, /Mostrando 60 de 61 productos/);
-assert.match(largeCategoryPage, /href="\/\?categoria=Prueba%20sint%C3%A9tica"/);
+assert.match(largeCategoryPage, /href="\/\?__sirevya_category_path=prueba-sintetica"/);
 
 const config = readPublicSupabaseConfig(`const SUPABASE_URL='https://project.example.supabase.co';\nconst SUPABASE_KEY='anon-public-test-key';`);
 assert.deepEqual(config, { url: 'https://project.example.supabase.co', anonKey: 'anon-public-test-key' });

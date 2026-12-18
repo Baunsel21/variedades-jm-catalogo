@@ -23,6 +23,16 @@ assert.ok(router.includes("document.querySelectorAll('.categoryBtn,[data-home-ca
   'Reloaded routes resolve the exact category label from the storefront category controls.');
 assert.match(router, /new MutationObserver/,
   'A category route refresh also resolves when catalog labels load asynchronously.');
+assert.match(html, /sirevya-category-route-bootstrap/,
+  'A static category URL refresh is handed off to the live storefront app before the category router initializes.');
+assert.match(html, /__sirevya_category_path/,
+  'The bootstrap restores the canonical category slug without leaving the shopper at the home route.');
+assert.match(html, /20261218-category-spa-handoff1/,
+  'The category router cache key changes with the refreshed route handoff implementation.');
+assert.match(router, /function returnSirevyaCategory\(category\)/,
+  'Product Back from a direct category product link returns to the same category path.');
+assert.match(router, /window\.getSirevyaCurrentCategory = function/,
+  'The live category router exposes its resolved category to direct-product Back handling.');
 assert.match(router, /window\.selectCategory = function \(category\)/);
 assert.match(router, /setRoute\(\{ active: true, category: clean, catalog: false, collection: '' \}\)/);
 assert.match(router, /function goHome\(\)/);

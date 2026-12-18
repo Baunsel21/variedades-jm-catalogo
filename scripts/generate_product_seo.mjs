@@ -255,6 +255,7 @@ export function renderCategoryPage(rawCategory, rawProducts, excludedProductIds 
   );
   if (!products.length) throw new Error('No se puede generar una página de categoría sin productos públicos.');
   const canonical = new URL(categoryPath(category), SITE_ORIGIN).href;
+  const categorySlugValue = categoryPath(category).split('/').filter(Boolean).at(-1);
   const title = truncate(category + ' | Moda femenina en Sirevya', 60);
   const description = truncate('Explora ' + products.length + ' productos de ' + category + ' en Sirevya. Consulta fotografías, detalles y precios vigentes en nuestra tienda.', 160);
   const firstImage = products.find(product => product.image)?.image || '';
@@ -299,7 +300,7 @@ export function renderCategoryPage(rawCategory, rawProducts, excludedProductIds 
   };
   const cards = products.slice(0, 60).map((product, index) => {
     const route = productPath(product);
-    const purchaseUrl = '/?producto=' + encodeURIComponent(product.id) + '&categoria=' + encodeURIComponent(category);
+    const purchaseUrl = '/?producto=' + encodeURIComponent(product.id) + '&__sirevya_category_path=' + encodeURIComponent(categorySlugValue);
     const image = product.image
       ? '<img src="' + escapeHtml(product.image) + '" alt="' + escapeHtml(product.name) + '" width="640" height="800" loading="' + (index < 4 ? 'eager' : 'lazy') + '" decoding="async">'
       : '<span class="placeholder" aria-hidden="true">Sirevya</span>';
@@ -309,14 +310,17 @@ export function renderCategoryPage(rawCategory, rawProducts, excludedProductIds 
     return '<li class="card"><a href="' + escapeHtml(purchaseUrl) + '"><span class="visual">' + image + '</span><span class="card-body"><strong>' + escapeHtml(product.name) + '</strong>' + price + '</span></a></li>';
   }).join('\n');
   const moreMarkup = products.length > 60
-    ? '<p class="more">Mostrando 60 de ' + products.length + ' productos. <a href="/?categoria=' + encodeURIComponent(category) + '">Ver todos en la tienda</a></p>'
+    ? '<p class="more">Mostrando 60 de ' + products.length + ' productos. <a href="/?__sirevya_category_path=' + encodeURIComponent(categorySlugValue) + '">Ver todos en la tienda</a></p>'
     : '';
-  const categoryViewUrl = '/?categoria=' + encodeURIComponent(category);
+  // Static GitHub Pages category URLs hand off to the real storefront route.
+  // The root shell immediately restores the canonical path before its router runs.
+  const categoryViewUrl = '/?__sirevya_category_path=' + encodeURIComponent(categorySlugValue);
   const categoryActionUrl = action => categoryViewUrl + '&' + action + '=1';
 
   const html = [
     '<!doctype html><html lang="es"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
+    '<script id="sirevya-category-route-handoff">(function(){try{const current=new URL(window.location.href);const target=new URL("/",current.origin);current.searchParams.forEach((value,key)=>target.searchParams.append(key,value));target.searchParams.delete("categoria");target.searchParams.delete("catalogo");target.searchParams.delete("coleccion");target.searchParams.set("__sirevya_category_path",' + JSON.stringify(categorySlugValue) + ');target.hash=current.hash;if(current.pathname!==target.pathname){window.location.replace(target.pathname+target.search+target.hash)}}catch(error){console.warn("No se pudo abrir la vista viva de la categoría.",error)}})();</script>',
     '<link rel="prefetch" href="/">',
     '<meta name="robots" content="index,follow,max-image-preview:large">',
     '<title>' + escapeHtml(title) + '</title>',

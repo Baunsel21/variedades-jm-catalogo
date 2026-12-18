@@ -120,6 +120,11 @@
 
   function setRoute(route) {
     document.body.classList.toggle(ROUTE_CLASS, !!route.active);
+    // A category-page refresh first hands off to the storefront shell. Remove
+    // the bootstrap guard only after the real URL-backed category view is live.
+    if (route.pathCategory && document.documentElement?.classList) {
+      document.documentElement.classList.remove('sirevya-category-route-bootstrap');
+    }
     // The old category panel is intentionally hidden on every view.
     const catalogPanel = document.getElementById('catalogo');
     if (catalogPanel) catalogPanel.hidden = true;
@@ -212,6 +217,7 @@
     url.searchParams.delete('catalogo');
     url.searchParams.delete('producto');
     url.searchParams.delete('coleccion');
+    url.searchParams.delete('__sirevya_category_path');
     url.hash = '';
     return url.pathname + (url.search ? url.search : '');
   }
@@ -305,6 +311,30 @@
     setRoute({ active: false, category: '', catalog: false });
     applyOriginalSelectCategory('');
     scrollToViewTop();
+  }
+
+  function returnSirevyaCategory(category) {
+    const clean = String(category || '').trim();
+    if (!clean) return false;
+    const next = makeCategoryRouteUrl(clean);
+    const currentState = history.state && typeof history.state === 'object' && !Array.isArray(history.state)
+      ? { ...history.state }
+      : {};
+    delete currentState.sirevyaProductDetailOpen;
+    delete currentState.sirevyaProductDetailId;
+    delete currentState.sirevyaProductDetailDirectLink;
+    delete currentState.sirevyaProductReturnUrl;
+    delete currentState.sirevyaProductReturnState;
+    currentState.sirevyaView = 'category';
+    currentState.category = clean;
+    history.replaceState(currentState, '', next);
+    clearEditorialCollectionState();
+    const route = { active: true, category: clean, catalog: false, collection: '', pathCategory: true };
+    setRoute(route);
+    applyOriginalSelectCategory(clean, true);
+    restoreSavedRouteScroll({ type: 'popstate' });
+    runRequestedCategoryAction(route);
+    return true;
   }
 
   function runRequestedCategoryAction(route) {
@@ -404,6 +434,10 @@
       window.showAllCatalog = navigateCatalog;
     }
     window.returnSirevyaHome = goHome;
+    // Product detail opened from a standalone SEO/direct URL can return to the
+    // exact canonical category path instead of leaving /?categoria=... at root.
+    window.returnSirevyaCategory = returnSirevyaCategory;
+    window.getSirevyaCurrentCategory = function () { return currentRoute().category; };
 
     document.addEventListener('click', function (event) {
       const homeLink = event.target?.closest?.('.brandWordmark[href="#inicio"], .mainNav a[href="#inicio"], #mobileMenu a[href="#inicio"]');
