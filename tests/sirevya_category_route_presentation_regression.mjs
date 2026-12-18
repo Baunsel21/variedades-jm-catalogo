@@ -20,6 +20,8 @@ assert.match(router, /const pathCategory = !!pathMatch/,
 assert.doesNotMatch(router, /&& state\?\.sirevyaView === 'category'/,
   'Category recognition must not require transient history state.');
 assert.match(router, /document\.querySelectorAll\('\.categoryBtn,\[data-home-category\]'\)/,
+assert.match(router, /new MutationObserver/,
+  'A category route refresh also resolves when catalog labels load asynchronously.');
   'Reloaded routes resolve the exact category label from the storefront category controls.');
 assert.match(router, /window\.selectCategory = function \(category\)/);
 assert.match(router, /setRoute\(\{ active: true, category: clean, catalog: false, collection: '' \}\)/);
