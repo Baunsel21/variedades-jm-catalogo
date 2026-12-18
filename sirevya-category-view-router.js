@@ -54,7 +54,7 @@
 
   function currentRoute() {
     const params = new URLSearchParams(window.location.search);
-    const pathMatch = window.location.pathname.match(/^\\/categorias\\/([^/]+)\\/?$/);
+    const pathMatch = window.location.pathname.match(/^\/categorias\/([^/]+)\/?$/);
     const pathCategory = !!pathMatch;
     const category = String(pathCategory
       ? categoryFromPathSlug(pathMatch[1])
