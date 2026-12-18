@@ -63,6 +63,8 @@ for migration in \
   echo "-- applying $migration to disposable PostgreSQL 17 database $DB --"
   psql -X -v ON_ERROR_STOP=1 -d "$DB" -f "supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/$migration"
 done
+echo "-- applying production web_orders direct-write ACL migration to disposable PostgreSQL 17 database $DB --"
+psql -X -v ON_ERROR_STOP=1 -d "$DB" -f supabase/migrations/20261218111500_revoke_direct_web_orders_mutation.sql
 psql -X -v ON_ERROR_STOP=1 -d "$DB" -f tests/admin_inventory_order_rpcs_scratch_regression.sql
 
 # Race two authenticated RPC requests against one synthetic order. Both target
