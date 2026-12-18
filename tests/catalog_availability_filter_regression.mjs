@@ -59,8 +59,11 @@ assert.equal(select.value, 'available');
 assert.equal(renderCalls, 2, 'Cambiar el selector solo vuelve a renderizar el catálogo.');
 assert.doesNotMatch(setter, /\b(?:fetch|XMLHttpRequest|sendBeacon|\.rpc\s*\(|\.from\s*\()/, 'El filtro no hace solicitudes ni consultas remotas.');
 
-assert.match(html, /id="sirevya-public-catalog-stock-overrides" type="application\\/json"/);
-assert.match(html, /"knownExhaustedProductIds":\\["a4ab0f59-493b-4937-a34d-9242fbc6f8c4"\\]/);
+assert.ok(html.includes('<script type="application/json" id="sirevya-public-catalog-stock-overrides">'),
+  'The storefront exposes the shared exhausted-product safeguard to its stock calculation.');
+assert.ok(html.includes('"knownExhaustedProductIds":["a4ab0f59-493b-4937-a34d-9242fbc6f8c4"]'),
+  'The known exhausted production SKU remains in the explicit override list.');
+assert.equal(context.catalogProductMatchesAvailability(knownExhaustedProduct, 'available'), false);
 assert.match(html, /<select id="catalogAvailabilityFilter"[^>]*aria-label="Filtrar por disponibilidad"/);
 assert.match(html, /<option value="available" selected>Disponibles<\/option>/);
 assert.match(html, /<option value="sold_out">Agotados<\/option>/);
