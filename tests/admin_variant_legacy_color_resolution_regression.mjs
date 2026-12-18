@@ -57,8 +57,11 @@ assert.deepEqual(Array.from(resolved.variants, row => row.color_hex), ['#000000'
   'the resolver keeps every individual HEX value');
 assert.equal(legacyRows[0].color, original[0].color,
   'the input inventory remains immutable until the administrator confirms and saves');
-assert.ok(assignedColors.some(row => row.row === 2 && row.options.length === 1),
-  'two uncolored rows with the same size are assigned to different selected colors');
+assert.equal(resolved.variants[0].color, 'Negro');
+assert.equal(resolved.variants[1].color, 'Blanco',
+  'the second uncolored row of the same size automatically takes the only remaining non-colliding selected color');
+assert.deepEqual(assignedColors.map(row => row.row), [1, 3],
+  'the administrator is prompted only where multiple valid color choices remain');
 
 const coloredDuplicateRows = [
   { color: 'Negro', size: 'S', stock: 1, image_path: 'one.webp' },
