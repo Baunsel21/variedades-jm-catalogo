@@ -396,7 +396,7 @@
     // Browsers may restore a tab from the back-forward cache without a reload.
     // Reapply the URL-backed view when that happens.
     window.addEventListener('pageshow', function (event) {
-      if (event && event.persisted) syncFromLocation();
+      if (event && event.persisted) syncFromLocation(event);
     });
     syncFromLocation();
   }
