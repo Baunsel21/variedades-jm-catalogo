@@ -7,7 +7,9 @@
     "code": "SKU-SEO-001",
     "sale_price": 69900,
     "image_url": "https://images.example.test/cinturilla.webp?width=900&format=webp",
-    "private_marker": "NO_PUBLICAR_CAMPOS_AJENOS"
+    "private_marker": "NO_PUBLICAR_CAMPOS_AJENOS",
+    "quantity": 5,
+    "variants": []
   },
   {
     "id": "22222222-2222-4222-8222-222222222222",
@@ -17,6 +19,52 @@
     "code": "",
     "sale_price": null,
     "image_url": "javascript:alert(1)",
-    "private_marker": "NO_PUBLICAR_CAMPOS_AJENOS"
+    "private_marker": "NO_PUBLICAR_CAMPOS_AJENOS",
+    "quantity": 4,
+    "variants": []
+  },
+  {
+    "id": "a4ab0f59-493b-4937-a34d-9242fbc6f8c4",
+    "name": "Corset",
+    "description": "Producto agotado temporalmente.",
+    "category": "Prueba sintética",
+    "code": "COR-038",
+    "sale_price": 2000,
+    "image_url": "https://images.example.test/corset-agotado.webp",
+    "quantity": 3,
+    "variants": [
+      {
+        "color": "Negro",
+        "size": "S",
+        "stock": 2
+      },
+      {
+        "color": "Negro",
+        "size": "M",
+        "stock": 1
+      }
+    ]
+  },
+  {
+    "id": "33333333-3333-4333-8333-333333333333",
+    "name": "Producto agotado con variantes antiguas",
+    "description": "Fila de prueba con stock general cero y stock antiguo en variantes.",
+    "category": "Prueba sintética",
+    "code": "SKU-SEO-EXHAUSTED",
+    "sale_price": 50000,
+    "image_url": "https://images.example.test/agotado.webp",
+    "quantity": 0,
+    "variants": [
+      {
+        "color": "Rojo",
+        "size": "S",
+        "stock": 2
+      },
+      {
+        "color": "Rojo",
+        "size": "M",
+        "stock": 1
+      }
+    ]
   }
 ]
