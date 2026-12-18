@@ -57,6 +57,10 @@ assert.match(categoryPage, /class="site-header"/, 'Reloaded category pages must 
 assert.match(categoryPage, /class="site-brand"/, 'The centered Sirevya wordmark remains visible on category pages.');
 assert.match(categoryPage, /class="site-toolbar"[\s\S]*?class="filter-link"/, 'Category pages show only the product count and compact Filter action above the grid.');
 assert.match(categoryPage, /abrirFiltro=1/, 'Filter on the SEO landing opens the real storefront category filter.');
+assert.match(categoryPage, /sirevya-category-route-handoff/,
+  'Refreshing a generated category landing hands off to the real storefront shell instead of leaving a static duplicate catalog.');
+assert.match(categoryPage, /__sirevya_category_path/,
+  'The category handoff carries the exact category slug into the live storefront router.');
 assert.match(categoryPage, /abrirMenu=1[\s\S]*?abrirBusqueda=1[\s\S]*?abrirCarrito=1/, 'Header actions continue into the real storefront controls.');
 assert.match(categoryPage, /object-fit:cover;object-position:50% 28%/,
   'SEO category product photos use the same full-card crop as the in-app category view.');
