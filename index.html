@@ -8073,4 +8073,238 @@ html body #productDetailModal .detailPurchaseActions #detailAdd svg {
 }
 </style>
 
+
+<style id="sirevya-product-photo-gallery-controls-20261218">
+/* Foto principal: mostrar el archivo completo usando su proporción natural.
+   Así se elimina el recorte de object-fit:cover y la imagen gana altura real. */
+html body #productDetailModal .detailImageWrap {
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:auto!important;
+  overflow:hidden!important;
+  background:#fff!important;
+  border:0!important;
+  border-radius:16px!important;
+}
+html body #productDetailModal .detailImageWrap > .detailImage {
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  transform:none!important;
+}
+html body #productDetailModal .detailImageWrap .imageLoadFallback {
+  min-height:260px!important;
+}
+
+/* Ampliación: cerrar y contador discretos, sin círculos blancos grandes. */
+html body #galleryModal .galleryBox {
+  width:min(96vw,1000px)!important;
+  height:min(92dvh,900px)!important;
+}
+html body #galleryModal .galleryMain {
+  display:block!important;
+  max-width:100%!important;
+  max-height:88dvh!important;
+  width:auto!important;
+  height:auto!important;
+  object-fit:contain!important;
+  border-radius:12px!important;
+}
+html body #galleryModal .galleryClose {
+  position:absolute!important;
+  top:10px!important;
+  right:10px!important;
+  display:grid!important;
+  place-items:center!important;
+  box-sizing:border-box!important;
+  width:34px!important;
+  min-width:34px!important;
+  height:34px!important;
+  min-height:34px!important;
+  padding:0!important;
+  border:1px solid rgba(255,255,255,.28)!important;
+  border-radius:10px!important;
+  background:rgba(18,18,18,.78)!important;
+  color:#fff!important;
+  font-size:21px!important;
+  font-weight:400!important;
+  line-height:1!important;
+  box-shadow:none!important;
+  backdrop-filter:blur(8px)!important;
+}
+html body #galleryModal .galleryInfo {
+  bottom:12px!important;
+  left:50%!important;
+  transform:translateX(-50%)!important;
+  min-width:54px!important;
+  padding:6px 12px!important;
+  border:1px solid rgba(255,255,255,.2)!important;
+  border-radius:999px!important;
+  background:rgba(18,18,18,.76)!important;
+  color:#fff!important;
+  font-size:12px!important;
+  font-weight:650!important;
+  line-height:1.2!important;
+  text-align:center!important;
+  box-shadow:none!important;
+  backdrop-filter:blur(8px)!important;
+}
+html body #galleryModal .galleryNav {
+  width:26px!important;
+  min-width:26px!important;
+  height:38px!important;
+  padding:0!important;
+  font-size:28px!important;
+}
+html body #galleryModal .galleryPrev { left:8px!important; }
+html body #galleryModal .galleryNext { right:8px!important; }
+
+/* Controles de variantes: muestra de color pequeña y contorno negro. */
+html body #productDetailModal #detailVariants .colorChoice {
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:7px!important;
+}
+html body #productDetailModal #detailVariants .colorDot,
+html body #productDetailModal #detailVariants .colorDot.active {
+  box-sizing:border-box!important;
+  width:24px!important;
+  min-width:24px!important;
+  height:24px!important;
+  min-height:24px!important;
+  padding:0!important;
+  border:1px solid #111!important;
+  border-radius:50%!important;
+  outline:0!important;
+  outline-offset:0!important;
+  box-shadow:none!important;
+}
+html body #productDetailModal #detailVariants .colorName {
+  color:#333!important;
+  font-size:13px!important;
+  font-weight:500!important;
+}
+
+/* Talla M compacta y botones con iconos proporcionados a la referencia. */
+html body #productDetailModal #detailVariants .sizeOption,
+html body #productDetailModal #detailVariants .sizeOption.active,
+html body #productDetailModal #detailVariants .sizeOption.selected {
+  box-sizing:border-box!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:64px!important;
+  min-width:64px!important;
+  max-width:64px!important;
+  height:46px!important;
+  min-height:46px!important;
+  padding:6px 8px!important;
+  border:1.5px solid #111!important;
+  border-radius:12px!important;
+  background:#111!important;
+  color:#fff!important;
+  font-size:17px!important;
+  font-weight:800!important;
+  line-height:1!important;
+  outline:0!important;
+  box-shadow:none!important;
+}
+html body #productDetailModal .detailPurchaseActions {
+  gap:12px!important;
+  margin-top:14px!important;
+}
+html body #productDetailModal .detailPurchaseActions #detailAdd,
+html body #productDetailModal .detailPurchaseActions #detailBuyNow {
+  box-sizing:border-box!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:49px!important;
+  height:auto!important;
+  padding:8px 8px!important;
+  border-radius:15px!important;
+  font-size:14px!important;
+  font-weight:800!important;
+  line-height:1.15!important;
+}
+html body #productDetailModal .detailPurchaseActions #detailAdd {
+  border:1.5px solid #111!important;
+  background:#fff!important;
+  color:#111!important;
+  box-shadow:none!important;
+}
+html body #productDetailModal .detailPurchaseActions #detailBuyNow {
+  border:1.5px solid #111!important;
+  background:#111!important;
+  color:#fff!important;
+  box-shadow:none!important;
+}
+html body #productDetailModal .detailPurchaseActions #detailAdd svg {
+  display:block!important;
+  flex:0 0 17px!important;
+  width:17px!important;
+  min-width:17px!important;
+  height:17px!important;
+  margin:0 7px 0 0!important;
+  fill:none!important;
+  stroke:currentColor!important;
+  stroke-width:1.8!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+@media(max-width:700px) {
+  html body #productDetailModal .detailPurchaseActions {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    gap:10px!important;
+    margin-top:13px!important;
+  }
+  html body #productDetailModal .detailPurchaseActions #detailAdd,
+  html body #productDetailModal .detailPurchaseActions #detailBuyNow {
+    min-height:48px!important;
+    padding:7px 5px!important;
+    font-size:clamp(12px,3.6vw,14px)!important;
+    border-radius:14px!important;
+  }
+  html body #productDetailModal .detailPurchaseActions #detailAdd svg {
+    flex-basis:16px!important;
+    width:16px!important;
+    height:16px!important;
+    margin-right:6px!important;
+  }
+  html body #galleryModal .galleryClose {
+    top:8px!important;
+    right:8px!important;
+    width:32px!important;
+    min-width:32px!important;
+    height:32px!important;
+    min-height:32px!important;
+    font-size:20px!important;
+    border-radius:9px!important;
+  }
+  html body #galleryModal .galleryInfo {
+    bottom:10px!important;
+    padding:5px 11px!important;
+    font-size:11px!important;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  html body #galleryModal .galleryClose,
+  html body #productDetailModal .detailPurchaseActions button {
+    transition:none!important;
+  }
+}
+</style>
+
 </body></html>
