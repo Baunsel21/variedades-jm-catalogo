@@ -4,9 +4,9 @@ import vm from 'node:vm';
 
 const admin = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 const oneLineFunction = name => {
-  const match = admin.match(new RegExp('function ' + name + '\\([^\\n]*?\\}'));
-  assert.ok(match, 'missing admin helper: ' + name);
-  return match[0];
+  const line = admin.split('\\n').find(value => value.startsWith('function ' + name + '('));
+  assert.ok(line, 'missing admin helper: ' + name);
+  return line;
 };
 const blockFunction = (name, nextName) => {
   const start = admin.indexOf('function ' + name + '(');
