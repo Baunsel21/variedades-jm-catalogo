@@ -445,6 +445,18 @@
       if (event && event.persisted) syncFromLocation(event);
     });
     syncFromLocation();
+
+    // If category labels arrive after the first storefront render, resolve the
+    // same canonical URL again once the hidden selector/category buttons exist.
+    if (typeof MutationObserver === 'function') {
+      const routeObserver = new MutationObserver(function () {
+        if (currentRoute().pathCategory) syncFromLocation();
+      });
+      const categorySelect = document.getElementById('category');
+      const categoryButtons = document.getElementById('categoryButtons');
+      if (categorySelect) routeObserver.observe(categorySelect, { childList: true, subtree: true });
+      if (categoryButtons) routeObserver.observe(categoryButtons, { childList: true, subtree: true });
+    }
   }
 
   if (document.readyState === 'loading') {
