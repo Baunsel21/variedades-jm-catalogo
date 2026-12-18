@@ -1,0 +1,68 @@
+name: Sandbox table ACL regression
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/**'
+      - 'tests/sandbox_table_acl_regression.mjs'
+      - 'tests/run_sandbox_table_acl_scratch.sh'
+      - 'tests/fixtures/sandbox_table_acl_scratch_schema.sql'
+      - 'tests/fixtures/sandbox_table_acl_scratch_assertions.sql'
+      - 'tests/fixtures/sandbox_pending_migrations.manifest'
+      - 'tests/sandbox_migration_isolation_regression.mjs'
+      - '.github/workflows/sandbox-table-acl-regression.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/**'
+      - 'tests/sandbox_table_acl_regression.mjs'
+      - 'tests/run_sandbox_table_acl_scratch.sh'
+      - 'tests/fixtures/sandbox_table_acl_scratch_schema.sql'
+      - 'tests/fixtures/sandbox_table_acl_scratch_assertions.sql'
+      - 'tests/fixtures/sandbox_pending_migrations.manifest'
+      - 'tests/sandbox_migration_isolation_regression.mjs'
+      - '.github/workflows/sandbox-table-acl-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sandbox-table-acl:
+    name: Sandbox table ACL PostgreSQL 17 regression
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sandbox_acl_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Verify Sandbox-only migration contract
+        run: node tests/sandbox_table_acl_regression.mjs
+      - name: Verify isolated Sandbox migration history
+        run: node tests/sandbox_migration_isolation_regression.mjs
+      - name: Apply migration to PostgreSQL 17 scratch and assert ACLs
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sandbox_acl_scratch_only
+        run: bash tests/run_sandbox_table_acl_scratch.sh
