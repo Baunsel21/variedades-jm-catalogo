@@ -162,11 +162,17 @@ function publicAvailableStock(row) {
 }
 
 export function readKnownExhaustedProductIds(indexHtml) {
-  const match = String(indexHtml).match(/<script type="application\\/json" id="sirevya-public-catalog-stock-overrides">([\\s\\S]*?)<\\/script>/i);
-  if (!match) throw new Error('Falta la lista segura de exclusión temporal de productos agotados.');
+  const source = String(indexHtml);
+  const openingTag = '<script type="application/json" id="sirevya-public-catalog-stock-overrides">';
+  const contentStart = source.indexOf(openingTag);
+  if (contentStart < 0) throw new Error('Falta la lista segura de exclusión temporal de productos agotados.');
+  const jsonStart = contentStart + openingTag.length;
+  const closingTag = '</script>';
+  const jsonEnd = source.indexOf(closingTag, jsonStart);
+  if (jsonEnd < 0) throw new Error('La lista de exclusión temporal de productos agotados no se cerró correctamente.');
   let config;
   try {
-    config = JSON.parse(match[1]);
+    config = JSON.parse(source.slice(jsonStart, jsonEnd));
   } catch {
     throw new Error('La lista de exclusión temporal de productos agotados no es JSON válido.');
   }
