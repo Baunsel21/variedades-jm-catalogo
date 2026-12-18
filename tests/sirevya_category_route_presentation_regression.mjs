@@ -13,6 +13,14 @@ const catalogFilterCss = read('sirevya-catalog-filter.css');
 assert.match(html, /sirevya-category-view-router\.js/);
 assert.match(html, /storefront-homepage\.css\?v=[a-zA-Z0-9-]+/);
 assert.match(router, /history\.pushState\(\{ sirevyaView: 'category', category: clean \}/);
+assert.match(router, /function categoryFromPathSlug\(slug\)/,
+  'A refreshed category URL must resolve its slug without depending on history.state.');
+assert.match(router, /const pathCategory = !!pathMatch/,
+  'Canonical category paths remain active after a full document reload.');
+assert.doesNotMatch(router, /&& state\?\.sirevyaView === 'category'/,
+  'Category recognition must not require transient history state.');
+assert.match(router, /document\.querySelectorAll\('\.categoryBtn,\[data-home-category\]'\)/,
+  'Reloaded routes resolve the exact category label from the storefront category controls.');
 assert.match(router, /window\.selectCategory = function \(category\)/);
 assert.match(router, /setRoute\(\{ active: true, category: clean, catalog: false, collection: '' \}\)/);
 assert.match(router, /function goHome\(\)/);
