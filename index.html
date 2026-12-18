@@ -7730,4 +7730,162 @@ runTickerPhysicalDiagnostic();
   applyHiddenOffset();
 })();
 </script>
+
+<style id="sirevya-purchase-style-unification-20261217">
+/* Ajuste visual aislado: ficha, carrito y confirmación comparten el mismo CTA vino.
+   No modifica textos dinámicos, disponibilidad, variantes ni manejadores de compra. */
+html body #productDetailModal .detailName {
+  color:#24191d!important;
+  font-family:Inter,"Avenir Next",system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  font-size:clamp(25px,6vw,30px)!important;
+  font-weight:900!important;
+  line-height:1.12!important;
+  letter-spacing:-.03em!important;
+  margin:0 0 6px!important;
+}
+html body #productDetailModal .detailPrice {
+  color:#7b1730!important;
+  font-weight:900!important;
+  line-height:1.12!important;
+  margin:0 0 9px!important;
+}
+html body #productDetailModal .detailStockNotice {
+  display:flex;
+  align-items:center;
+  min-height:44px;
+  box-sizing:border-box!important;
+  padding:9px 12px!important;
+  margin:0 0 9px!important;
+  border:1px solid #e6e3e5!important;
+  border-radius:13px!important;
+  background:#f3f2f3!important;
+  color:#302a2d!important;
+  font-size:13px!important;
+  font-weight:850!important;
+  line-height:1.3!important;
+}
+html body #productDetailModal .detailVariants .variantLabel {
+  margin:3px 0 7px!important;
+  color:#30262b!important;
+  font-size:14px!important;
+  font-weight:850!important;
+  line-height:1.2!important;
+  letter-spacing:0!important;
+}
+html body #productDetailModal .detailVariants .sizeOption {
+  box-sizing:border-box!important;
+  min-width:60px!important;
+  min-height:46px!important;
+  padding:10px 17px!important;
+  border:1.5px solid #d9c5cc!important;
+  border-radius:12px!important;
+  background:#fff!important;
+  color:#6e1730!important;
+  font-size:15px!important;
+  font-weight:850!important;
+  line-height:1.15!important;
+}
+html body #productDetailModal .detailVariants .sizeOption.active,
+html body #productDetailModal .detailVariants .sizeOption.selected {
+  border-color:#7b1730!important;
+  background:linear-gradient(135deg,#5b1024 0%,#7b1730 58%,#9b3954 100%)!important;
+  color:#fff!important;
+}
+
+/* Una sola apariencia para agregar, comprar, pagar el carrito y confirmar pedido. */
+html body #productDetailModal .detailPurchaseActions .detailAdd,
+html body #productDetailModal .detailPurchaseActions .detailBuyNow,
+html body #productDetailModal .detailComboButton,
+html body #cartBar #cartSend,
+html body #checkoutModal #checkoutConfirmBtn,
+html body .checkoutConfirm,
+html body .storefrontComboCatalogAction {
+  box-sizing:border-box!important;
+  min-height:50px!important;
+  border:1px solid #7b1730!important;
+  border-radius:13px!important;
+  background:linear-gradient(135deg,#5b1024 0%,#7b1730 58%,#9b3954 100%)!important;
+  background-image:linear-gradient(135deg,#5b1024 0%,#7b1730 58%,#9b3954 100%)!important;
+  color:#fff!important;
+  box-shadow:0 7px 18px rgba(123,23,48,.17)!important;
+  font-family:inherit!important;
+  font-weight:850!important;
+  letter-spacing:0!important;
+  text-decoration:none!important;
+}
+html body #productDetailModal .detailPurchaseActions .detailAdd,
+html body #productDetailModal .detailPurchaseActions .detailBuyNow {
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  min-width:0!important;
+  padding:10px 7px!important;
+  text-align:center!important;
+  line-height:1.15!important;
+  white-space:normal!important;
+}
+html body #cartBar #cartSend {
+  width:100%!important;
+  padding:12px 18px!important;
+}
+html body #checkoutModal #checkoutConfirmBtn,
+html body .checkoutConfirm {
+  padding:12px 18px!important;
+}
+html body #productDetailModal .detailPurchaseActions .detailAdd:hover,
+html body #productDetailModal .detailPurchaseActions .detailBuyNow:hover,
+html body #productDetailModal .detailComboButton:hover,
+html body #cartBar #cartSend:hover,
+html body #checkoutModal #checkoutConfirmBtn:hover,
+html body .checkoutConfirm:hover,
+html body .storefrontComboCatalogAction:hover {
+  border-color:#5b1024!important;
+  background:linear-gradient(135deg,#4d0c1e 0%,#6e142b 100%)!important;
+  background-image:linear-gradient(135deg,#4d0c1e 0%,#6e142b 100%)!important;
+  color:#fff!important;
+  box-shadow:0 9px 21px rgba(91,16,36,.22)!important;
+}
+html body #productDetailModal .detailPurchaseActions .detailAdd:focus-visible,
+html body #productDetailModal .detailPurchaseActions .detailBuyNow:focus-visible,
+html body #cartBar #cartSend:focus-visible,
+html body #checkoutModal #checkoutConfirmBtn:focus-visible {
+  outline:3px solid #c88d9e!important;
+  outline-offset:3px!important;
+}
+html body #productDetailModal .detailPurchaseActions .detailAdd:disabled,
+html body #productDetailModal .detailPurchaseActions .detailBuyNow:disabled,
+html body #cartBar #cartSend:disabled,
+html body #checkoutModal #checkoutConfirmBtn:disabled {
+  opacity:.58!important;
+  cursor:not-allowed!important;
+  box-shadow:none!important;
+}
+@media(max-width:700px) {
+  html body #productDetailModal .detailPurchaseActions {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    gap:10px!important;
+    margin-top:9px!important;
+  }
+  html body #productDetailModal .detailPurchaseActions .detailAdd,
+  html body #productDetailModal .detailPurchaseActions .detailBuyNow {
+    min-height:49px!important;
+    padding:9px 6px!important;
+    font-size:clamp(12px,3.2vw,14px)!important;
+    border-radius:12px!important;
+  }
+}
+@media(max-width:700px) and (max-height:700px) {
+  html body #productDetailModal .detailPurchaseActions { gap:8px!important; margin-top:7px!important; }
+  html body #productDetailModal .detailPurchaseActions .detailAdd,
+  html body #productDetailModal .detailPurchaseActions .detailBuyNow { min-height:44px!important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  html body #productDetailModal .detailPurchaseActions .detailAdd,
+  html body #productDetailModal .detailPurchaseActions .detailBuyNow,
+  html body #cartBar #cartSend,
+  html body #checkoutModal #checkoutConfirmBtn { transition:none!important; }
+}
+</style>
+
 </body></html>
