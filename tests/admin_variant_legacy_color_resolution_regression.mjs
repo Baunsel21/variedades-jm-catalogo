@@ -102,5 +102,9 @@ assert.match(admin, /adminLegacyVariantAssignmentConfirmed/,
   'the repair flow confirms before relabeling protected variant rows');
 assert.match(admin, /Se conservarán exactamente sus unidades, fotos y HEX/,
   'the administrator is told that each variant keeps its stock, photos and HEX');
+assert.ok(admin.includes(".join('\\n')"),
+  'the legacy assignment prompt renders each color choice on its own readable line.');
+assert.ok(admin.includes("'.\\nTalla:"),
+  'the legacy assignment prompt separates the row number from its stock/photo/HEX details with real line breaks.');
 
 console.log('admin_variant_legacy_color_resolution_regression: PASS (distinct legacy rows assigned to selected colors; stock, photos and HEX preserved; insufficient colors and cancel fail closed; palette remains usable).');
