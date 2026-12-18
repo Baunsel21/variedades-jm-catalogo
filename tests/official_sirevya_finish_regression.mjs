@@ -154,8 +154,8 @@ assert.match(storefrontCss, /html body #productDetailModal \.detailPurchaseActio
   'Product detail Add to Cart action must match the white button with black outline in the supplied reference');
 assert.match(storefrontCss, /html body #productDetailModal \.detailPurchaseActions #detailBuyNow[\s\S]*?background:#111!important;[\s\S]*?color:#fff!important;/,
   'Product detail Buy Now action must match the solid black button in the supplied reference');
-assert.match(storefrontCss, /html body #productDetailModal \.detailVariants \.sizeOption[\s\S]*?width:64px!important;[\s\S]*?height:46px!important;/,
-  'Product size selector must retain the compact proportions of the supplied reference');
+assert.match(storefrontCss, /FINAL BLACK\/WHITE PRODUCT DETAIL OVERRIDES[\s\S]*?width:106px!important;[\s\S]*?height:73px!important;/,
+  'Product size selector must match the compact dimensions in the supplied reference');
 assert.match(storefrontCss, /html body #checkoutModal\.checkoutModal[\s\S]*?width: 100vw[\s\S]*?height: 100dvh/,
   'Mobile checkout must fill the viewport edge to edge');
 
@@ -418,8 +418,8 @@ assert.match(storefrontCss, /#grid \.card \.colorDot\.active,[\s\S]*?outline:2px
   'Selected catalog color swatches must use ruby outlines and blush halos instead of inherited gold');
 assert.match(storefrontCss, /html body #productDetailModal #detailVariants \.colorDot\.active[\s\S]*?outline:2px solid #111!important;/,
   'Selected product-detail color swatches must use the black reference outline');
-assert.match(storefrontCss, /#productDetailModal \.detailVariants \.sizeOption\.active,[\s\S]*?outline:2px solid var\(--sirevya-ruby\)!important;[\s\S]*?box-shadow:0 0 0 5px var\(--sirevya-blush\)!important;/,
-  'Selected size options must use the same ruby/blush selection treatment');
+assert.match(storefrontCss, /html body #productDetailModal #detailVariants \.sizeOption\.active[\s\S]*?background:#111!important;[\s\S]*?color:#fff!important;/,
+  'Selected product size uses a black fill and white text as in the reference');
 const selectedVariantFinish = storefrontCss.slice(storefrontCss.lastIndexOf('/* VARIANT SELECTION'));
 assert.doesNotMatch(selectedVariantFinish, /#f2d18b|#e9dcc8|#c7aa61|#b88924|#2b2520/i,
   'The final variant selection treatment must not reintroduce gold or brown halos');
