@@ -4,7 +4,7 @@ import vm from 'node:vm';
 
 const admin = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 const oneLineFunction = name => {
-  const line = admin.split('\\n').find(value => value.startsWith('function ' + name + '('));
+  const line = admin.split('\n').find(value => value.startsWith('function ' + name + '('));
   assert.ok(line, 'missing admin helper: ' + name);
   return line;
 };
