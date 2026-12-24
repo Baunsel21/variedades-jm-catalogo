@@ -293,37 +293,93 @@ try {
   assert.ok(scrollState.y > 0, `El gesto vertical permite scroll nativo (scrollY=${scrollState.y}).`);
   assert.equal(scrollState.index, '1', 'El producto bajo el dedo también cambia de foto durante el scroll.');
 
-  // As the document scrolls under a stationary finger, the active second photo follows A -> B -> C.
+  // A touch that crosses horizontally over A -> B -> C remains owned by A.
+  await openFixture({ width: 900, height: 600, mobile: true });
+  await evaluate(`(() => {
+    const grid=document.querySelector('#grid');grid.style.display='flex';grid.style.gap='0';
+    for(const item of grid.querySelectorAll('.card')){item.style.width='220px';item.style.flex='0 0 220px';item.style.margin='0'}
+  })()`);
+  await touch('touchStart', 100, 150, 71);
+  await touch('touchMove', 310, 150, 71);
+  assert.equal((await card('A')).index, '1', 'A conserva el contacto al cruzar por primera vez sobre B.');
+  assert.equal((await card('B')).index, '0', 'B no cambia cuando el mismo contacto cruza desde A.');
+  await touch('touchMove', 550, 150, 71);
+  await touch('touchEnd', 550, 150, 71);
+  assert.equal((await card('A')).index, '1', 'A conserva la foto secundaria como primer producto del contacto.');
+  assert.equal((await card('B')).index, '0', 'B no se apropia del contacto iniciado en A.');
+  assert.equal((await card('C')).index, '0', 'C tampoco se apropia del mismo contacto.');
+  assert.deepEqual(await previewCalls(), ['A'], 'El contacto horizontal solo previsualiza el primer producto detectado.');
+  assert.equal((await state()).filter(item => item.index === '1').length, 1, 'Como máximo una tarjeta queda en la foto secundaria.');
+
+  // After release, a new gesture on B restores A smoothly and can preview B.
+  await touch('touchStart', 310, 150, 72);
+  assert.equal((await card('A')).index, '0', 'El nuevo contacto en B restaura A a la foto principal.');
+  await waitFor("document.querySelector('#grid [data-product-id=A] img').getAnimations().some(animation => animation.effect.getTiming().duration === 720)", 'smooth restoration of the previous card');
+  await touch('touchMove', 315, 150, 72);
+  await touch('touchEnd', 315, 150, 72);
+  assert.equal((await card('B')).index, '1', 'Un contacto independiente en B puede mostrar la segunda foto.');
+  assert.equal((await state()).filter(item => item.index === '1').length, 1, 'El cambio de propietario conserva una sola tarjeta secundaria.');
+  assert.deepEqual(await previewCalls(), ['A', 'B'], 'La tarjeta nueva solo se activa después de terminar el contacto previo.');
+  await tap(310, 150, 73);
+  assert.deepEqual(await opened(), ['B'], 'Un toque normal abre B al primer intento aunque ya muestre su segunda foto.');
+  assert.equal((await card('B')).index, '1', 'El toque de apertura no cambia la foto secundaria.');
+
+  // Native page scrolling under a stationary contact cannot transfer ownership from A to B or C.
   await openFixture();
-  await evaluate("window.__testTouch('touchstart',100,150,71)");
-  await evaluate("window.__testTouch('touchmove',100,155,71)");
-  assert.equal((await card('A')).index, '1', 'El primer producto bajo el dedo activa la segunda foto.');
+  await evaluate("window.__testTouch('touchstart',100,150,74)");
+  await evaluate("window.__testTouch('touchmove',100,155,74)");
+  assert.equal((await card('A')).index, '1', 'El primer producto detectado activa su segunda foto.');
   await evaluate('window.scrollTo(0,240)');
   await sleep(40);
-  await evaluate("window.__testTouch('touchmove',100,155,71)");
-  assert.equal((await card('A')).index, '0', 'A vuelve a la primera al pasar a B.');
-  assert.equal((await card('B')).index, '1', 'B activa su segunda foto aunque el dedo mantenga casi la misma coordenada.');
+  await evaluate("window.__testTouch('touchmove',100,155,74)");
+  assert.equal((await card('A')).index, '1', 'A conserva la propiedad mientras B pasa bajo el dedo.');
+  assert.equal((await card('B')).index, '0', 'El scroll no transfiere el mismo contacto a B.');
   await evaluate('window.scrollTo(0,480)');
   await sleep(40);
-  await evaluate("window.__testTouch('touchmove',100,155,71)");
-  assert.equal((await card('B')).index, '0', 'B vuelve a la primera al pasar a C.');
-  assert.equal((await card('C')).index, '1', 'C activa su segunda foto.');
-  assert.deepEqual(await previewCalls(), ['A', 'B', 'C'], 'Cada tarjeta se activa una sola vez en el recorrido vertical.');
-  await evaluate("window.__testTouch('touchend',100,155,71)");
+  await evaluate("window.__testTouch('touchmove',100,155,74)");
+  assert.equal((await card('A')).index, '1', 'A sigue siendo el único producto del contacto al pasar C.');
+  assert.equal((await card('C')).index, '0', 'C no se apropia del contacto al aparecer bajo el dedo.');
+  assert.deepEqual(await previewCalls(), ['A'], 'El hit-testing y scroll repetidos no cambian el propietario.');
+  assert.equal((await state()).filter(item => item.index === '1').length, 1, 'El recorrido vertical mantiene como máximo una foto secundaria.');
+  await evaluate("window.__testTouch('touchend',100,155,74)");
   await evaluate("document.elementFromPoint(100,155).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}))");
-  assert.equal((await opened()).length, 0, 'El click de la secuencia de scroll queda asociado al gesto, no a una apertura accidental.');
+  assert.equal((await opened()).length, 0, 'El click sintético asociado al swipe no abre otro producto.');
 
-  // It also tracks cards when contact starts outside the grid and page scroll moves cards underneath.
+  // If the contact starts outside the grid, the first card entering under it captures the gesture.
   await openFixture();
-  await evaluate("window.__testTouch('touchstart',100,20,72)");
+  await evaluate("window.__testTouch('touchstart',100,20,75)");
   await evaluate('window.scrollTo(0,100)');
   await sleep(40);
-  assert.equal((await card('A')).index, '1', 'A se detecta cuando entra bajo el dedo desde fuera del catálogo.');
+  assert.equal((await card('A')).index, '1', 'A captura el contacto cuando es la primera tarjeta detectada.');
   await evaluate('window.scrollTo(0,340)');
   await sleep(40);
-  assert.equal((await card('A')).index, '0');
-  assert.equal((await card('B')).index, '1', 'B se detecta sucesivamente durante el scroll.');
-  await evaluate("window.__testTouch('touchend',100,20,72)");
+  assert.equal((await card('A')).index, '1', 'El propietario capturado desde fuera no se reasigna durante el scroll.');
+  assert.equal((await card('B')).index, '0', 'B permanece intacta aunque aparezca bajo el dedo.');
+  await evaluate("window.__testTouch('touchend',100,20,75)");
+
+  // The desktop pointermove path uses the same fixed product owner.
+  await openFixture({ width: 900, height: 600, mobile: false });
+  await evaluate(`(() => {
+    const grid=document.querySelector('#grid');grid.style.display='flex';grid.style.gap='0';
+    for(const item of grid.querySelectorAll('.card')){item.style.width='220px';item.style.flex='0 0 220px';item.style.margin='0'}
+  })()`);
+  await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 100, y: 150, button: 'left', buttons: 1, clickCount: 1 });
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 310, y: 150, button: 'left', buttons: 1 });
+  assert.equal((await card('A')).index, '1', 'pointermove mantiene A como propietario al cruzar B.');
+  assert.equal((await card('B')).index, '0', 'pointermove no activa B dentro del gesto de A.');
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 550, y: 150, button: 'left', buttons: 1 });
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 550, y: 150, button: 'left', buttons: 0, clickCount: 1 });
+  assert.equal((await card('C')).index, '0', 'pointermove no activa C dentro del mismo gesto.');
+  assert.deepEqual(await previewCalls(), ['A'], 'pointermove previsualiza una sola tarjeta durante el contacto.');
+  await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 310, y: 150, button: 'left', buttons: 1, clickCount: 1 });
+  assert.equal((await card('A')).index, '0', 'El pointerdown independiente en B restaura suavemente A.');
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 315, y: 150, button: 'left', buttons: 1 });
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 315, y: 150, button: 'left', buttons: 0, clickCount: 1 });
+  assert.equal((await card('B')).index, '1', 'Un pointermove posterior al release puede activar B.');
+  assert.equal((await state()).filter(item => item.index === '1').length, 1, 'El camino pointer también mantiene una sola tarjeta secundaria.');
+  await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 310, y: 150, button: 'left', buttons: 1, clickCount: 1 });
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 310, y: 150, button: 'left', buttons: 0, clickCount: 1 });
+  assert.deepEqual(await opened(), ['B'], 'Un click independiente abre B en su segunda foto.');
 
   // Desktop pointer/click path: single-click opens; a drag previews; the click after a drag is suppressed once.
   await openFixture({ width: 1280, height: 900, mobile: false });
@@ -369,7 +425,7 @@ try {
     { filter: 'blur(0px)', transform: 'scale(1)' },
   ]);
 
-  console.log('PASS catalog_card_image_preview_regression: Android-style touch, short tap/hold, minimal horizontal/vertical gesture, page-scroll hit testing A→B→C, outside-grid entry, one secondary image, one-tap open after swipe, pointercancel, desktop click/drag, native scroll and original 720-ms animation.');
+  console.log('PASS catalog_card_image_preview_regression: Android-style touch, short tap/hold, minimal horizontal/vertical gesture, A→B→C ownership lock, scroll/outside-grid capture, new gesture after release, smooth 720-ms restore, one secondary image, one-tap open on photo 1/2, pointercancel, desktop click/drag and native scroll.');
 } finally {
   try { socket?.close(); } catch {}
   const exited = new Promise(resolve => browser.once('exit', resolve));
