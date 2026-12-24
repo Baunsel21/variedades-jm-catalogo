@@ -18,6 +18,6 @@ assert.match(flow,/admin_save_storefront_combo_flow_v1/);
 for (const constraint of ['product_cost_profiles_finite_amounts_check','product_cost_history_finite_amounts_check','storefront_product_combos_finite_amounts_check']) {
   assert.ok(patch.includes(constraint), constraint + ' protects persisted values');
 }
-assert.equal((patch.match(/NOT VALID/g) ?? []).length,3,'Existing rows are not scanned or rewritten by this migration');
+assert.equal((patch.match(/NOT VALID;/g) ?? []).length,3,'Existing rows are not scanned or rewritten by this migration');
 
 console.log('PASS non-finite administrative amount guards');
