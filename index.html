@@ -3106,6 +3106,8 @@ function installCatalogCardGestureController(){
  window.__sirevyaCatalogCardGesturesInstalled=true;
  const MOVE_THRESHOLD=4;
  const HOLD_DELAY=180;
+ // La foto secundaria no puede avanzar: tolera solo deriva mínima; desde 6 px se conserva el bloqueo de gesto.
+ const SECONDARY_PHOTO_TAP_MAX_DRAG=6;
  let activeGesture=null;
  let suppressNextCardClick=false;
 
@@ -3134,13 +3136,16 @@ function installCatalogCardGestureController(){
   const scrollY=Number(window.scrollY||window.pageYOffset||0);
   activeGesture={
    kind,pointerId:source==='pointer'?id:null,touchId:source==='touch'?id:null,touchStartSeen:source==='touch',
-   startedAt:Date.now(),startX:x,startY:y,lastX:x,lastY:y,productId:String(card?.dataset?.productId||''),
-   lastScrollY:scrollY,pointerType,moved:false,held:false,holdTimer:null
+   startedAt:Date.now(),startX:x,startY:y,lastX:x,lastY:y,productId:String(card?.dataset.productId||''),
+   startPhotoIndex:String(card?.querySelector('.photo')?.dataset.index||'0'),
+   lastScrollY:scrollY,pointerType,moved:false,held:false,scrolled:false,maxDistance:0,holdTimer:null
   };
   if(kind==='touch'&&card){
    const gesture=activeGesture;
    gesture.holdTimer=setTimeout(()=>{
     if(activeGesture!==gesture||gesture.moved)return;
+    const photo=findCatalogCardPhoto(gesture.productId);
+    if(photo?.dataset.index==='1')return;
     gesture.held=true;
     suppressNextCardClick=true;
     previewCardUnderGesture(gesture,gesture.lastX,gesture.lastY);
@@ -3166,7 +3171,9 @@ function installCatalogCardGestureController(){
  function moveGesture(gesture,x,y){
   if(!gesture||activeGesture!==gesture||!Number.isFinite(x)||!Number.isFinite(y))return;
   gesture.lastX=x;gesture.lastY=y;
-  if(Math.hypot(x-gesture.startX,y-gesture.startY)>=MOVE_THRESHOLD){gesture.moved=true;clearHold(gesture);}
+  const distance=Math.hypot(x-gesture.startX,y-gesture.startY);
+  gesture.maxDistance=Math.max(gesture.maxDistance,distance);
+  if(distance>=MOVE_THRESHOLD){gesture.moved=true;clearHold(gesture);}
   const scrollY=Number(window.scrollY||window.pageYOffset||0);
   if(scrollY!==gesture.lastScrollY){gesture.moved=true;clearHold(gesture);gesture.lastScrollY=scrollY;}
   previewCardUnderGesture(gesture,x,y);
@@ -3175,7 +3182,8 @@ function installCatalogCardGestureController(){
   if(!gesture||activeGesture!==gesture)return;
   clearHold(gesture);
   activeGesture=null;
-  suppressNextCardClick=!cancelled&&(gesture.moved||gesture.held);
+  const secondaryPhotoTap=gesture.startPhotoIndex==='1'&&!gesture.scrolled&&gesture.maxDistance<SECONDARY_PHOTO_TAP_MAX_DRAG;
+  suppressNextCardClick=!cancelled&&(gesture.moved||gesture.held)&&!secondaryPhotoTap;
  }
  function sameContactStart(gesture,x,y){
   return gesture?.kind==='touch'&&Date.now()-gesture.startedAt<160&&Math.hypot(x-gesture.startX,y-gesture.startY)<=12;
@@ -3256,6 +3264,7 @@ function installCatalogCardGestureController(){
   if(scrollY===gesture.lastScrollY)return;
   gesture.lastScrollY=scrollY;
   gesture.moved=true;
+  gesture.scrolled=true;
   clearHold(gesture);
   previewCardUnderGesture(gesture,gesture.lastX,gesture.lastY);
  }
