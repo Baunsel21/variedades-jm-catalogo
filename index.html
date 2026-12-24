@@ -3185,6 +3185,38 @@ function photoClickGuard(event){
  const photo=event.currentTarget;
  if(photo?.__blockClickUntil&&Date.now()<photo.__blockClickUntil){event.preventDefault();event.stopPropagation();}
 }
+// Al desplazar la página, el touchmove sigue perteneciendo al elemento donde empezó
+// el dedo. Consultamos el elemento que queda bajo el dedo para detectar tarjetas
+// que el usuario va recorriendo verticalmente sin iniciar el gesto sobre ellas.
+let catalogPageScrollPreviewTouchId=null;
+let catalogPageScrollPreviewPhoto=null;
+function previewCatalogPhotoUnderFinger(event){
+ const touch=event.changedTouches?.[0]||event.touches?.[0];
+ if(!touch||typeof document.elementFromPoint!=='function')return;
+ const target=document.elementFromPoint(touch.clientX,touch.clientY);
+ const photo=target?.closest?.('#grid .photo[data-photo]');
+ if(!photo){
+  if(catalogPageScrollPreviewTouchId===touch.identifier)catalogPageScrollPreviewPhoto=null;
+  return;
+ }
+ if(catalogPageScrollPreviewTouchId===touch.identifier&&catalogPageScrollPreviewPhoto===photo)return;
+ catalogPageScrollPreviewTouchId=touch.identifier;
+ catalogPageScrollPreviewPhoto=photo;
+ advancePhotoFromElement(photo);
+}
+function clearCatalogPageScrollPreview(event){
+ const touches=event.changedTouches||[];
+ if(!touches.length||Array.from(touches).some(t=>t.identifier===catalogPageScrollPreviewTouchId)){
+  catalogPageScrollPreviewTouchId=null;
+  catalogPageScrollPreviewPhoto=null;
+ }
+}
+if(typeof document!=='undefined'&&!window.__sirevyaCatalogScrollPreviewInstalled){
+ window.__sirevyaCatalogScrollPreviewInstalled=true;
+ document.addEventListener('touchmove',previewCatalogPhotoUnderFinger,{passive:true,capture:true});
+ document.addEventListener('touchend',clearCatalogPageScrollPreview,{passive:true,capture:true});
+ document.addEventListener('touchcancel',clearCatalogPageScrollPreview,{passive:true,capture:true});
+}
 function updateWaHelpCollisionState(button,blockers){
  if(!button)return false;
  const buttonRect=button.getBoundingClientRect();
