@@ -3074,13 +3074,13 @@ function clearPhotoTouchTimer(photo){
 function photoTouchStart(event){
  const photo=event.currentTarget;
  if(!photo)return;
- if(photo.__hoverTimer){clearTimeout(photo.__hoverTimer);photo.__hoverTimer=null;}
  clearPhotoTouchTimer(photo);
  photo.__gestureActive=true;
  photo.__pointerId=event.pointerId;
  photo.__startX=event.clientX;
  photo.__startY=event.clientY;
- photo.__horizontalMoved=false;photo.__verticalMoved=false;photo.__moved=false;
+ photo.__lastX=event.clientX;
+ photo.__lastY=event.clientY;
  // Un toque nunca cambia la fotografía: deja que el click de la tarjeta abra el producto.
  if(event.pointerType==='touch')photo.__blockClickUntil=0;
 }
@@ -3089,30 +3089,27 @@ function photoTouchMove(event){
  if(!photo||!photo.__gestureActive||event.pointerId!==photo.__pointerId)return;
  const dx=event.clientX-photo.__startX;
  const dy=event.clientY-photo.__startY;
- const ax=Math.abs(dx),ay=Math.abs(dy);
- if(ax>8||ay>8){
-  photo.__moved=true;
-  clearPhotoTouchTimer(photo);
- }
- if(ay>=12&&ay>=ax*.9)photo.__verticalMoved=true;
- if(ax>=10&&ax>=ay*1.15){
-  photo.__horizontalMoved=true;
-  photo.__swipeDirection=dx<0?1:-1;
- }
+ if(Math.abs(dx)>8||Math.abs(dy)>8)clearPhotoTouchTimer(photo);
+ photo.__lastX=event.clientX;
+ photo.__lastY=event.clientY;
 }
 function photoTouchEnd(event){
  const photo=event.currentTarget;
  if(!photo)return;
  if(photo.__pointerId!=null&&event.pointerId!==photo.__pointerId)return;
- const wasHorizontalSwipe=photo.__horizontalMoved===true;
- const direction=photo.__swipeDirection||1;
+ const endX=Number.isFinite(event.clientX)?event.clientX:photo.__lastX;
+ const endY=Number.isFinite(event.clientY)?event.clientY:photo.__lastY;
+ const dx=Number.isFinite(endX)&&Number.isFinite(photo.__startX)?endX-photo.__startX:0;
+ const dy=Number.isFinite(endY)&&Number.isFinite(photo.__startY)?endY-photo.__startY:0;
+ const wasHorizontalSwipe=event.type!=='pointercancel'&&Math.abs(dx)>=14&&Math.abs(dx)>=Math.abs(dy)*1.2;
+ const direction=dx<0?1:-1;
  clearPhotoTouchTimer(photo);
  photo.__gestureActive=false;
  photo.__pointerId=null;
  photo.__startX=null;
  photo.__startY=null;
- photo.__horizontalMoved=false;photo.__verticalMoved=false;photo.__moved=false;
- photo.__swipeDirection=0;
+ photo.__lastX=null;
+ photo.__lastY=null;
  if(wasHorizontalSwipe){
   photo.__blockClickUntil=Date.now()+450;
   advancePhotoFromElement(photo,direction);
