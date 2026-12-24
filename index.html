@@ -3072,13 +3072,18 @@ function restoreCardMainPhoto(photo){
  if(selectedCatalogCardImageProductId===String(id))selectedCatalogCardImageProductId='';
  return true;
 }
+function restoreOtherCatalogCardPhotos(exceptProductId=''){
+ document.querySelectorAll('#grid .photo[data-photo]').forEach(photo=>{
+  const id=String(photo.closest('.card')?.dataset.productId||'');
+  if(id&&id!==String(exceptProductId))restoreCardMainPhoto(photo);
+ });
+ selectedCatalogCardImageProductId=exceptProductId&&findCatalogCardPhoto(exceptProductId)?.dataset.index!=='0'?String(exceptProductId):'';
+}
 function resetActiveCatalogCardPhotoForCard(event){
  const card=event.currentTarget.closest('.card')||event.currentTarget;
  const id=String(card?.dataset?.productId||'');
- if(!id||!selectedCatalogCardImageProductId||selectedCatalogCardImageProductId===id)return;
- const previous=findCatalogCardPhoto(selectedCatalogCardImageProductId);
- if(previous)restoreCardMainPhoto(previous);
- selectedCatalogCardImageProductId='';
+ if(!id)return;
+ restoreOtherCatalogCardPhotos(id);
 }
 function advancePhotoFromElement(el,d=1){
  const id=el?.closest('.card')?.dataset.productId;
@@ -3087,10 +3092,7 @@ function advancePhotoFromElement(el,d=1){
  if(!product)return;
  const images=productImages(product);
  if(images.length<2)return;
- if(selectedCatalogCardImageProductId&&selectedCatalogCardImageProductId!==String(id)){
-  const previous=findCatalogCardPhoto(selectedCatalogCardImageProductId);
-  if(previous)restoreCardMainPhoto(previous);
- }
+ restoreOtherCatalogCardPhotos(id);
  let next=Number(el.dataset.index||0);
  next=(next+d+images.length)%images.length;
  el.dataset.index=String(next);
