@@ -3116,12 +3116,11 @@ function photoTouchStart(event){
  if(!photo)return;
  // En móviles usamos Touch Events para que el gesto vertical sobreviva al scroll nativo.
  const eventType=String(event.type||'pointerdown');
- if(eventType.startsWith('pointer')&&event.pointerType==='touch')return;
  const point=photoGesturePoint(event);
  if(!Number.isFinite(point.x)||!Number.isFinite(point.y))return;
  clearPhotoTouchTimer(photo);
  photo.__gestureActive=true;
- photo.__gestureKind=event.type.startsWith('touch')?'touch':'pointer';
+ photo.__gestureKind=eventType.startsWith('touch')?'touch':'pointer';
  photo.__pointerId=point.id??'pointer';
  photo.__startX=point.x;
  photo.__startY=point.y;
@@ -3133,7 +3132,6 @@ function photoTouchMove(event){
  const photo=event.currentTarget;
  if(!photo||!photo.__gestureActive)return;
  const eventType=String(event.type||'pointermove');
- if(eventType.startsWith('pointer')&&event.pointerType==='touch')return;
  const point=photoGesturePoint(event);
  const kind=eventType.startsWith('touch')?'touch':'pointer';
  if(kind!==photo.__gestureKind||point.id!=null&&photo.__pointerId!==point.id)return;
@@ -3141,7 +3139,7 @@ function photoTouchMove(event){
  if(Number.isFinite(point.y))photo.__lastY=point.y;
  // Detecta el arrastre táctil en cuanto supera el umbral, antes de que el navegador
  // pueda cancelar el gesto para continuar el desplazamiento vertical de la página.
- if(kind==='touch'&&!photo.__gestureChanged&&Math.hypot(photo.__lastX-photo.__startX,photo.__lastY-photo.__startY)>=9){
+ if((kind==='touch'||event.pointerType==='touch')&&!photo.__gestureChanged&&Math.hypot(photo.__lastX-photo.__startX,photo.__lastY-photo.__startY)>=9){
   photo.__gestureChanged=true;
   photo.__blockClickUntil=Date.now()+450;
   advancePhotoFromElement(photo);
@@ -3151,7 +3149,6 @@ function photoTouchEnd(event){
  const photo=event.currentTarget;
  if(!photo||!photo.__gestureActive)return;
  const eventType=String(event.type||'pointerup');
- if(eventType.startsWith('pointer')&&event.pointerType==='touch')return;
  const kind=eventType.startsWith('touch')?'touch':'pointer';
  if(kind!==photo.__gestureKind)return;
  if(eventType==='pointercancel'||eventType==='touchcancel'){
