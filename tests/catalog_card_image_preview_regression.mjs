@@ -19,44 +19,33 @@ function extractFunction(name) {
   assert.fail(`unclosed function ${name}`);
 }
 
-assert.match(source, /onpointerenter="photoHover\(event\)" onpointerleave="photoHoverLeave\(event\)"/,
-  'Las tarjetas mantienen handlers de puntero sin cambiar la galería interna.');
-assert.match(source, /onpointerdown="photoTouchStart\(event\)" onpointermove="photoTouchMove\(event\)" onpointerup="photoTouchEnd\(event\)" onpointercancel="photoTouchEnd\(event\)"/,
+assert.doesNotMatch(source, /onpointerenter="photoHover\\(event\\)"|onpointerleave="photoHoverLeave\\(event\\)"/,
+  'Las tarjetas no deben cambiar la imagen al entrar el puntero.');
+assert.doesNotMatch(source, /restoreSelectedCatalogCardImage\\(\\);/,
+  'El render del catálogo no debe reactivar una imagen alternativa por selección previa.');
+assert.match(source, /onpointerdown="photoTouchStart\\(event\\)" onpointermove="photoTouchMove\\(event\\)" onpointerup="photoTouchEnd\\(event\\)" onpointercancel="photoTouchEnd\\(event\\)"/,
   'Los gestos táctiles permanecen ligados a la tarjeta.');
+assert.ok(source.includes(`onclick="openProductDetail('${esc(p.id)}',event)"`),
+  'El toque normal de una tarjeta debe abrir directamente su ficha.');
 
-let photoNodes = [];
 const context = {
   productos: [
     { id: 'A', image_paths: ['main-A.webp', 'second-A.webp'] },
     { id: 'B', image_paths: ['main-B.webp', 'second-B.webp'] },
-    { id: 'C', image_paths: ['main-C.webp'] },
   ],
-  document: {
-    querySelectorAll(selector) {
-      assert.equal(selector, '.photo[data-photo]');
-      return photoNodes;
-    },
-  },
   productImages(product) { return product.image_paths; },
   setPhotoImage(photo, src) { photo.querySelector('img').src = src; },
   clearTimeout() {},
   Date,
 };
 vm.runInNewContext([
-  "let selectedCatalogCardImageProductId='';",
-  extractFunction('restoreCardMainPhoto'),
-  extractFunction('findCatalogCardPhoto'),
-  extractFunction('selectCatalogCardAlternative'),
   extractFunction('advancePhotoFromElement'),
-  extractFunction('restoreSelectedCatalogCardImage'),
   extractFunction('clearPhotoTouchTimer'),
   extractFunction('photoTouchStart'),
   extractFunction('photoTouchMove'),
   extractFunction('photoTouchEnd'),
   extractFunction('photoClickGuard'),
-  extractFunction('photoHover'),
-  extractFunction('photoHoverLeave'),
-].join('\n'), context);
+].join('\\n'), context);
 
 function makeCard(id) {
   const card = { dataset: { productId: id } };
@@ -72,80 +61,55 @@ function makeCard(id) {
       return image;
     },
   };
-  card.querySelector = selector => selector === '.photo' ? photo : null;
   return { card, photo, image };
+}
+
+function clickGuard(photo) {
+  let prevented = 0;
+  let stopped = 0;
+  context.photoClickGuard({
+    currentTarget: photo,
+    preventDefault() { prevented += 1; },
+    stopPropagation() { stopped += 1; },
+  });
+  return { prevented, stopped };
 }
 
 const cardA = makeCard('A');
 const cardB = makeCard('B');
-const cardC = makeCard('C');
-photoNodes = [cardA.photo, cardB.photo, cardC.photo];
 
-context.photoHover({ currentTarget: cardA.photo, pointerType: 'mouse' });
-assert.equal(cardA.image.src, 'second-A.webp', 'El hover muestra la foto alternativa.');
-context.photoHoverLeave({ currentTarget: cardA.photo });
-assert.equal(cardA.image.src, 'second-A.webp', 'La alternativa permanece al retirar el cursor.');
+// Un toque normal en A abre la ficha; no cambia la foto.
+context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 11, clientX: 10, clientY: 12, pointerType: 'touch' });
+context.photoTouchEnd({ currentTarget: cardA.photo, pointerId: 11, clientX: 10, clientY: 12, pointerType: 'touch' });
+assert.equal(cardA.image.src, 'main-A.webp');
+assert.deepEqual(clickGuard(cardA.photo), { prevented: 0, stopped: 0 },
+  'Un toque normal permite que el click llegue inmediatamente a la tarjeta.');
 
-context.photoHover({ currentTarget: cardB.photo, pointerType: 'mouse' });
-assert.equal(cardA.image.src, 'main-A.webp', 'Al seleccionar B, A vuelve a su imagen principal.');
-assert.equal(cardB.image.src, 'second-B.webp', 'Solo la tarjeta activa muestra su alternativa.');
+// La única acción que cambia la foto es deslizar horizontalmente.
+context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 12, clientX: 30, clientY: 12, pointerType: 'touch' });
+context.photoTouchMove({ currentTarget: cardA.photo, pointerId: 12, clientX: 12, clientY: 12 });
+context.photoTouchEnd({ currentTarget: cardA.photo, pointerId: 12, clientX: 12, clientY: 12, pointerType: 'touch' });
+assert.equal(cardA.image.src, 'second-A.webp', 'El swipe horizontal cambia a la segunda imagen.');
+assert.deepEqual(clickGuard(cardA.photo), { prevented: 1, stopped: 1 },
+  'El swipe no debe abrir accidentalmente el producto.');
 
-const cardBAfterRender = makeCard('B');
-photoNodes = [cardBAfterRender.photo];
-assert.equal(context.restoreSelectedCatalogCardImage(), true, 'Una reconstrucción de tarjetas conserva la selección visible.');
-assert.equal(cardBAfterRender.image.src, 'second-B.webp');
+// Aunque A siga mostrando su segunda imagen, tocar B debe abrir B al primer toque.
+context.photoTouchStart({ currentTarget: cardB.photo, pointerId: 13, clientX: 10, clientY: 12, pointerType: 'touch' });
+context.photoTouchEnd({ currentTarget: cardB.photo, pointerId: 13, clientX: 10, clientY: 12, pointerType: 'touch' });
+assert.equal(cardA.image.src, 'second-A.webp', 'La tarjeta A conserva su imagen deslizada sin afectar a B.');
+assert.equal(cardB.image.src, 'main-B.webp', 'Tocar B no activa su segunda imagen.');
+assert.deepEqual(clickGuard(cardB.photo), { prevented: 0, stopped: 0 },
+  'La tarjeta B abre de inmediato aunque A permanezca en su segunda imagen.');
 
-const touchCardA = makeCard('A');
-photoNodes = [cardBAfterRender.photo, touchCardA.photo];
-context.photoTouchStart({ currentTarget: touchCardA.photo, pointerId: 11, clientX: 10, clientY: 12, pointerType: 'touch' });
-assert.equal(touchCardA.image.src, 'main-A.webp', 'Un toque no cambia la imagen.');
-assert.equal(cardBAfterRender.image.src, 'second-B.webp', 'Un toque no altera otra tarjeta.');
-context.photoTouchEnd({ currentTarget: touchCardA.photo, pointerId: 11, clientX: 10, clientY: 12, pointerType: 'touch' });
+// También debe abrirse A de inmediato mientras A está en su segunda imagen.
+context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 14, clientX: 10, clientY: 12, pointerType: 'touch' });
+context.photoTouchEnd({ currentTarget: cardA.photo, pointerId: 14, clientX: 10, clientY: 12, pointerType: 'touch' });
+assert.equal(cardA.image.src, 'second-A.webp', 'Un toque sobre la segunda foto no la modifica.');
+assert.deepEqual(clickGuard(cardA.photo), { prevented: 0, stopped: 0 },
+  'La ficha abre al primer toque incluso cuando la tarjeta muestra su segunda imagen.');
 
-let prevented = 0;
-let stopped = 0;
-context.photoClickGuard({
-  currentTarget: touchCardA.photo,
-  preventDefault() { prevented += 1; },
-  stopPropagation() { stopped += 1; },
-});
-assert.equal(prevented, 0, 'El primer toque permite abrir la ficha inmediatamente.');
-assert.equal(stopped, 0);
-
-context.photoTouchStart({ currentTarget: touchCardA.photo, pointerId: 12, clientX: 30, clientY: 12, pointerType: 'touch' });
-context.photoTouchMove({ currentTarget: touchCardA.photo, pointerId: 12, clientX: 12, clientY: 12 });
-context.photoTouchEnd({ currentTarget: touchCardA.photo, pointerId: 12, clientX: 12, clientY: 12, pointerType: 'touch' });
-assert.equal(touchCardA.image.src, 'second-A.webp', 'El deslizamiento horizontal cambia a la siguiente imagen.');
-prevented = 0;
-stopped = 0;
-context.photoClickGuard({
-  currentTarget: touchCardA.photo,
-  preventDefault() { prevented += 1; },
-  stopPropagation() { stopped += 1; },
-});
-assert.equal(prevented, 1, 'El swipe cambia la foto sin abrir accidentalmente el producto.');
-assert.equal(stopped, 1);
-
-context.photoTouchStart({ currentTarget: touchCardA.photo, pointerId: 13, clientX: 10, clientY: 12, pointerType: 'touch' });
-context.photoTouchEnd({ currentTarget: touchCardA.photo, pointerId: 13, clientX: 10, clientY: 12, pointerType: 'touch' });
-prevented = 0;
-stopped = 0;
-context.photoClickGuard({
-  currentTarget: touchCardA.photo,
-  preventDefault() { prevented += 1; },
-  stopPropagation() { stopped += 1; },
-});
-assert.equal(prevented, 0, 'Un toque posterior al swipe abre la ficha inmediatamente.');
-assert.equal(stopped, 0);
-
-context.photoHover({ currentTarget: cardC.photo, pointerType: 'mouse' });
-assert.equal(touchCardA.image.src, 'main-A.webp', 'Seleccionar C restaura la tarjeta activa anterior.');
-assert.equal(cardC.image.src, 'main-C.webp', 'Un producto sin alternativa conserva su foto principal.');
-assert.equal(vm.runInNewContext('selectedCatalogCardImageProductId', context), 'C', 'Solo el último producto interactuado queda seleccionado.');
-assert.deepEqual(context.productos[0].image_paths, ['main-A.webp', 'second-A.webp'], 'La interacción no guarda ni reordena las imágenes.');
-
-const touchEndBody = extractFunction('photoTouchEnd');
-assert.doesNotMatch(touchEndBody, /restoreCardMainPhoto\(/, 'Levantar el dedo no restaura la alternativa seleccionada.');
+assert.deepEqual(context.productImages(context.productos[0]), ['main-A.webp', 'second-A.webp'],
+  'La interacción no guarda ni reordena las imágenes.');
 
 async function exerciseSetPhotoImage(reducedMotion) {
   const animations = [];
