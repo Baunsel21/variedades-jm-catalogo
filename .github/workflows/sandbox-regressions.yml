@@ -582,6 +582,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
+      - name: Run non-finite admin amounts PostgreSQL 17 scratch regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_non_finite_admin_amounts_scratch.sh
       - name: Run storefront city shipping PostgreSQL 17 scratch regression
         env:
           SCRATCH_PGHOST: 127.0.0.1
