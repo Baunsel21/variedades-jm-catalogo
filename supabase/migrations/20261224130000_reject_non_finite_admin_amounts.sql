@@ -181,4 +181,50 @@ BEGIN
  RETURN jsonb_build_object('id',v_id,'enabled',p_enabled,'rule_type','flow_steps');
 END $function$;
 
+CREATE OR REPLACE FUNCTION public.admin_save_storefront_product_combo_v2(
+ p_combo_id uuid,p_rule_type text,p_product_a_id uuid,p_product_b_id uuid,
+ p_category_a text,p_category_b text,p_title text,p_message text,p_button_label text,
+ p_enabled boolean,p_start_at timestamptz,p_end_at timestamptz,p_discount_type text,
+ p_discount_value numeric,p_combo_price numeric,p_display_location text,p_display_category text,
+ p_priority integer,p_time_zone text
+)
+RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path TO 'public','pg_temp'
+AS $function$
+DECLARE v_admin_user_id uuid;v_id uuid;v_enabled boolean;
+BEGIN
+ SELECT s.admin_user_id INTO v_admin_user_id FROM public.store_settings s WHERE s.id=1;
+ IF auth.uid() IS NULL OR v_admin_user_id IS NULL OR auth.uid() IS DISTINCT FROM v_admin_user_id THEN
+   RAISE EXCEPTION 'Este usuario no está autorizado para guardar promociones combinadas.' USING ERRCODE='42501';
+ END IF;
+ IF (p_discount_value IS NOT NULL AND p_discount_value::text IN ('NaN','Infinity','-Infinity'))
+    OR (p_combo_price IS NOT NULL AND p_combo_price::text IN ('NaN','Infinity','-Infinity')) THEN
+   RAISE EXCEPTION 'Los importes de la promoción deben ser números finitos.' USING ERRCODE='22023';
+ END IF;
+ IF p_priority IS NULL OR p_priority NOT BETWEEN 0 AND 1000 THEN
+   RAISE EXCEPTION 'La prioridad debe ser un entero entre 0 y 1000.' USING ERRCODE='22023';
+ END IF;
+ IF p_time_zone IS DISTINCT FROM 'America/Bogota' THEN
+   RAISE EXCEPTION 'La zona horaria de la tienda debe ser America/Bogota.' USING ERRCODE='22023';
+ END IF;
+ SELECT saved.id,saved.enabled INTO v_id,v_enabled
+ FROM public.admin_save_storefront_product_combo(
+   p_combo_id,p_rule_type,p_product_a_id,p_product_b_id,p_category_a,p_category_b,
+   p_title,p_message,p_button_label,p_enabled,p_start_at,p_end_at,p_discount_type,
+   p_discount_value,p_combo_price,p_display_location,p_display_category
+ ) AS saved;
+ IF NOT FOUND OR v_id IS NULL THEN
+   RAISE EXCEPTION 'No se pudo guardar la combinación base; se revirtió la prioridad.';
+ END IF;
+ UPDATE public.storefront_product_combos
+    SET priority=p_priority,time_zone=p_time_zone,updated_at=now(),updated_by=auth.uid()
+  WHERE id=v_id;
+ IF NOT FOUND THEN RAISE EXCEPTION 'No se encontró el combo guardado; la transacción se revirtió.'; END IF;
+ RETURN jsonb_build_object('id',v_id,'enabled',v_enabled,'priority',p_priority,'time_zone',p_time_zone);
+END $function$;
+
+REVOKE ALL ON FUNCTION public.admin_save_storefront_product_combo_v2(uuid,text,uuid,uuid,text,text,text,text,text,boolean,timestamptz,timestamptz,text,numeric,numeric,text,text,integer,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.admin_save_storefront_product_combo_v2(uuid,text,uuid,uuid,text,text,text,text,text,boolean,timestamptz,timestamptz,text,numeric,numeric,text,text,integer,text) TO authenticated,service_role;
+
 COMMIT;
