@@ -3195,7 +3195,8 @@ function previewCatalogPhotoUnderFinger(event){
  const touch=event.changedTouches?.[0]||event.touches?.[0];
  if(!touch||typeof document.elementFromPoint!=='function')return;
  const target=document.elementFromPoint(touch.clientX,touch.clientY);
- const photo=target?.closest?.('#grid .photo[data-photo]');
+ const card=target?.closest?.('#grid .card[data-product-id]');
+ const photo=card?.querySelector?.('.photo[data-photo]')||target?.closest?.('#grid .photo[data-photo]');
  if(!photo){
   if(catalogPageScrollPreviewTouchId===touch.identifier)catalogPageScrollPreviewPhoto=null;
   return;
