@@ -19,13 +19,14 @@ function extractFunction(name) {
   assert.fail(`unclosed function ${name}`);
 }
 
-assert.doesNotMatch(source, /onpointerenter="photoHover\\(event\\)"|onpointerleave="photoHoverLeave\\(event\\)"/,
+assert.ok(!source.includes('onpointerenter="photoHover(event)"') &&
+  !source.includes('onpointerleave="photoHoverLeave(event)"'),
   'Las tarjetas no deben cambiar la imagen al entrar el puntero.');
-assert.doesNotMatch(source, /restoreSelectedCatalogCardImage\\(\\);/,
+assert.ok(!source.includes('restoreSelectedCatalogCardImage();'),
   'El render del catálogo no debe reactivar una imagen alternativa por selección previa.');
-assert.match(source, /onpointerdown="photoTouchStart\\(event\\)" onpointermove="photoTouchMove\\(event\\)" onpointerup="photoTouchEnd\\(event\\)" onpointercancel="photoTouchEnd\\(event\\)"/,
+assert.ok(source.includes('onpointerdown="photoTouchStart(event)" onpointermove="photoTouchMove(event)" onpointerup="photoTouchEnd(event)" onpointercancel="photoTouchEnd(event)"'),
   'Los gestos táctiles permanecen ligados a la tarjeta.');
-assert.ok(source.includes(`onclick="openProductDetail('${esc(p.id)}',event)"`),
+assert.ok(source.includes("onclick=\"openProductDetail('${esc(p.id)}',event)\""),
   'El toque normal de una tarjeta debe abrir directamente su ficha.');
 
 const context = {
@@ -45,7 +46,7 @@ vm.runInNewContext([
   extractFunction('photoTouchMove'),
   extractFunction('photoTouchEnd'),
   extractFunction('photoClickGuard'),
-].join('\\n'), context);
+].join('\n'), context);
 
 function makeCard(id) {
   const card = { dataset: { productId: id } };
