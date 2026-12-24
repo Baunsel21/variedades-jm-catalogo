@@ -26,24 +26,13 @@
   {
     "id": "a4ab0f59-493b-4937-a34d-9242fbc6f8c4",
     "name": "Corset",
-    "description": "Producto agotado temporalmente.",
+    "description": "Producto agotado en el catálogo público.",
     "category": "Prueba sintética",
     "code": "COR-038",
     "sale_price": 2000,
     "image_url": "https://images.example.test/corset-agotado.webp",
-    "quantity": 3,
-    "variants": [
-      {
-        "color": "Negro",
-        "size": "S",
-        "stock": 2
-      },
-      {
-        "color": "Negro",
-        "size": "M",
-        "stock": 1
-      }
-    ]
+    "quantity": 0,
+    "variants": []
   },
   {
     "id": "33333333-3333-4333-8333-333333333333",

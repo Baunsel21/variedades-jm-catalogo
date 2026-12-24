@@ -161,31 +161,6 @@ function publicAvailableStock(row) {
   return Math.min(aggregate, variantTotal);
 }
 
-export function readKnownExhaustedProductIds(indexHtml) {
-  const source = String(indexHtml);
-  const openingTag = '<script type="application/json" id="sirevya-public-catalog-stock-overrides">';
-  const contentStart = source.indexOf(openingTag);
-  if (contentStart < 0) throw new Error('Falta la lista segura de exclusión temporal de productos agotados.');
-  const jsonStart = contentStart + openingTag.length;
-  const closingTag = '</script>';
-  const jsonEnd = source.indexOf(closingTag, jsonStart);
-  if (jsonEnd < 0) throw new Error('La lista de exclusión temporal de productos agotados no se cerró correctamente.');
-  let config;
-  try {
-    config = JSON.parse(source.slice(jsonStart, jsonEnd));
-  } catch {
-    throw new Error('La lista de exclusión temporal de productos agotados no es JSON válido.');
-  }
-  if (!Array.isArray(config?.knownExhaustedProductIds)) {
-    throw new Error('La lista de exclusión temporal de productos agotados no es válida.');
-  }
-  const ids = config.knownExhaustedProductIds.map(value => String(value ?? '').trim().toLowerCase());
-  if (ids.some(id => !UUID_PATTERN.test(id)) || new Set(ids).size !== ids.length) {
-    throw new Error('La lista de exclusión temporal contiene IDs inválidos o duplicados.');
-  }
-  return new Set(ids);
-}
-
 function normalizeProduct(row) {
   if (!row || typeof row !== 'object' || Array.isArray(row)) {
     throw new Error('El catálogo público contiene una fila inválida.');
@@ -244,14 +219,13 @@ export function categoryPath(category) {
   return CATEGORY_PATH_PREFIX + slug + '/';
 }
 
-export function renderCategoryPage(rawCategory, rawProducts, excludedProductIds = []) {
+export function renderCategoryPage(rawCategory, rawProducts) {
   const category = plainText(rawCategory);
   if (!category) throw new Error('La página de categoría requiere un nombre válido.');
   if (!Array.isArray(rawProducts)) throw new Error('La página de categoría requiere un arreglo de productos.');
-  const excludedIds = new Set((Array.isArray(excludedProductIds) ? excludedProductIds : []).map(value => String(value ?? '').trim().toLowerCase()));
   const wantedKey = categoryKey(category);
   const products = rawProducts.map(normalizeProduct).filter(product =>
-    product.availableStock > 0 && !excludedIds.has(product.id) && categoryKey(product.category) === wantedKey
+    product.availableStock > 0 && categoryKey(product.category) === wantedKey
   );
   if (!products.length) throw new Error('No se puede generar una página de categoría sin productos públicos.');
   const canonical = new URL(categoryPath(category), SITE_ORIGIN).href;
@@ -642,13 +616,11 @@ export async function buildSite({ root = REPO_ROOT, outDir, products }) {
     if (ids.has(product.id)) throw new Error('El catálogo público contiene IDs duplicados.');
     ids.add(product.id);
   }
-  const indexHtml = await fs.readFile(path.join(resolvedRoot, 'index.html'), 'utf8');
-  const knownExhaustedProductIds = readKnownExhaustedProductIds(indexHtml);
   const publicProducts = products.filter((row, index) =>
-    allNormalized[index].availableStock > 0 && !knownExhaustedProductIds.has(allNormalized[index].id)
+    allNormalized[index].availableStock > 0
   );
   const normalized = allNormalized.filter(product =>
-    product.availableStock > 0 && !knownExhaustedProductIds.has(product.id)
+    product.availableStock > 0
   );
 
   await copyStaticFiles(resolvedRoot, resolvedOut);
@@ -688,7 +660,7 @@ export async function buildSite({ root = REPO_ROOT, outDir, products }) {
     categorySlugs.set(route, key);
     const pagePath = path.join(resolvedOut, route.slice(1), 'index.html');
     await fs.mkdir(path.dirname(pagePath), { recursive: true });
-    await fs.writeFile(pagePath, renderCategoryPage(group.name, group.products, knownExhaustedProductIds), 'utf8');
+    await fs.writeFile(pagePath, renderCategoryPage(group.name, group.products), 'utf8');
     categoryUrls.push(new URL(route, SITE_ORIGIN).href);
   }
 
