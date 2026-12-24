@@ -3115,7 +3115,8 @@ function photoTouchStart(event){
  const photo=event.currentTarget;
  if(!photo)return;
  // En móviles usamos Touch Events para que el gesto vertical sobreviva al scroll nativo.
- if(event.type.startsWith('pointer')&&event.pointerType==='touch')return;
+ const eventType=String(event.type||'pointerdown');
+ if(eventType.startsWith('pointer')&&event.pointerType==='touch')return;
  const point=photoGesturePoint(event);
  if(!Number.isFinite(point.x)||!Number.isFinite(point.y))return;
  clearPhotoTouchTimer(photo);
@@ -3131,9 +3132,10 @@ function photoTouchStart(event){
 function photoTouchMove(event){
  const photo=event.currentTarget;
  if(!photo||!photo.__gestureActive)return;
- if(event.type.startsWith('pointer')&&event.pointerType==='touch')return;
+ const eventType=String(event.type||'pointermove');
+ if(eventType.startsWith('pointer')&&event.pointerType==='touch')return;
  const point=photoGesturePoint(event);
- const kind=event.type.startsWith('touch')?'touch':'pointer';
+ const kind=eventType.startsWith('touch')?'touch':'pointer';
  if(kind!==photo.__gestureKind||point.id!=null&&photo.__pointerId!==point.id)return;
  if(Number.isFinite(point.x))photo.__lastX=point.x;
  if(Number.isFinite(point.y))photo.__lastY=point.y;
@@ -3148,10 +3150,11 @@ function photoTouchMove(event){
 function photoTouchEnd(event){
  const photo=event.currentTarget;
  if(!photo||!photo.__gestureActive)return;
- if(event.type.startsWith('pointer')&&event.pointerType==='touch')return;
- const kind=event.type.startsWith('touch')?'touch':'pointer';
+ const eventType=String(event.type||'pointerup');
+ if(eventType.startsWith('pointer')&&event.pointerType==='touch')return;
+ const kind=eventType.startsWith('touch')?'touch':'pointer';
  if(kind!==photo.__gestureKind)return;
- if(event.type==='pointercancel'||event.type==='touchcancel'){
+ if(eventType==='pointercancel'||eventType==='touchcancel'){
   photo.__gestureActive=false;
   photo.__pointerId=null;
   photo.__gestureKind='';
