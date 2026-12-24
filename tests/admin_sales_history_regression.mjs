@@ -49,7 +49,7 @@ const ids = [
   'buscarVenta', 'salesHistoryDate', 'salesHistoryFrom', 'salesHistoryTo', 'salesHistorySource',
   'salesHistoryStatus', 'salesHistoryPayment', 'salesHistoryProduct', 'salesHistoryCategory',
   'salesHistoryClient', 'salesHistoryReference', 'salesCount', 'salesHistorySourceStatus',
-  'listaVentas', 'ventasPagination',
+  'listaVentas', 'ventasPagination', 'refreshSalesHistoryBtn',
 ];
 const elements = Object.fromEntries(ids.map(id => [id, { value: '', textContent: '', innerHTML: '', dataset: {} }]));
 function dateKeyColombia(raw) {
@@ -68,6 +68,12 @@ context = vm.createContext({
   salesHistoryPage: 1, salesHistoryQuery: null, salesHistoryExpandedAll: false,
   salesHistoryExpandedByKey: new Map(), salesHistoryPosLoaded: true,
   salesHistoryPosLoadError: '', salesHistoryProductsLoadError: '',
+  salesHistoryPageEntries: [], salesHistoryTotalRows: 0, salesHistorySourceCounts: { pos: 0, cod: 0, wompi: 0 },
+  salesHistoryFilterOptions: null, salesHistoryLoaded: false, salesHistoryLoading: false, salesHistoryLoadError: '',
+  salesHistoryRequestToken: 0, salesHistoryInFlight: new Map(), salesHistorySearchTimer: null,
+  adminSessionUserId: 'admin-1', adminAuthEpoch: 1, adminAuthOperationStillCurrent: () => true,
+  assertCurrentAdminAuthorization: async () => true, lockAdminPanel: () => {},
+  setTimeout: () => 1, clearTimeout: () => {}, console: { error: () => {}, warn: () => {} },
   expensesHistoryPage: 1, inventoryMovementLogPage: 1, inventoryMovementLogFilterKey: null,
   ventas: fixtures.sales, productos: fixtures.products, clientes: fixtures.clients,
   pedidos: fixtures.cod, pedidosLoadError: '', wompiAdminOrders: fixtures.wompi,
@@ -93,6 +99,10 @@ context = vm.createContext({
   getImageUrl: path => path ? `https://img.test/${String(path)}` : '',
 });
 vm.runInContext(historySource, context);
+context.salesHistoryPageEntries = Array.from(context.getSalesHistoryEntries());
+context.salesHistoryTotalRows = context.salesHistoryPageEntries.length;
+context.salesHistorySourceCounts = { pos: 1, cod: 1, wompi: 1 };
+context.salesHistoryLoaded = true;
 
 const before = JSON.stringify({ products: fixtures.products, clients: fixtures.clients, sales: fixtures.sales, cod: fixtures.cod, wompi: fixtures.wompi });
 context.renderVentas();
@@ -173,23 +183,20 @@ for (const id of ['buscarVenta', 'salesHistoryDate', 'salesHistoryFrom', 'salesH
 context.clearSalesHistoryFilters();
 for (const id of ['buscarVenta', 'salesHistoryDate', 'salesHistoryFrom', 'salesHistoryTo', 'salesHistorySource', 'salesHistoryStatus', 'salesHistoryPayment', 'salesHistoryProduct', 'salesHistoryCategory', 'salesHistoryClient', 'salesHistoryReference']) assert.equal(elements[id].value, '', `${id} is cleared.`);
 
-context.ventas = []; context.salesHistoryPosLoaded = false; context.salesHistoryPosLoadError = 'permission denied';
-context.pedidos = []; context.pedidosLoadError = 'permission denied'; context.adminDeferredModuleLoaded.orders = false;
-context.wompiAdminOrders = []; context.wompiAdminOrdersLoaded = true; context.wompiAdminOrdersLoadError = 'permission denied';
+context.salesHistoryPageEntries = []; context.salesHistoryTotalRows = 0; context.salesHistoryLoaded = false;
+context.salesHistoryLoading = false; context.salesHistoryLoadError = 'permission denied';
 context.renderVentas();
 assert.equal(elements.salesCount.textContent, 'No disponible');
 assert.match(elements.listaVentas.innerHTML, /No se pudo consultar el historial/);
 assert.doesNotMatch(elements.listaVentas.innerHTML, /No hay ventas ni pedidos que coincidan/);
-context.adminDeferredModuleLoaded.orders = true; context.pedidosLoadError = '';
-context.renderVentas();
-assert.match(elements.salesCount.textContent, /parcial/);
-assert.match(elements.listaVentas.innerHTML, /No se puede confirmar que el historial esté vacío/);
-assert.doesNotMatch(elements.listaVentas.innerHTML, /No hay ventas ni pedidos que coincidan/);
-context.salesHistoryPosLoaded = true; context.salesHistoryPosLoadError = ''; context.pedidosLoadError = '';
-context.adminDeferredModuleLoaded.orders = false; context.wompiAdminOrdersLoaded = false; context.wompiAdminOrdersLoadError = '';
+context.salesHistoryLoadError = ''; context.salesHistoryLoading = true;
 context.renderVentas();
 assert.match(elements.listaVentas.innerHTML, /Cargando las fuentes disponibles/);
 assert.doesNotMatch(elements.listaVentas.innerHTML, /No hay ventas ni pedidos que coincidan/);
+context.salesHistoryLoading = false; context.salesHistoryLoaded = true; context.salesHistoryTotalRows = 0;
+context.renderVentas();
+assert.match(elements.listaVentas.innerHTML, /No hay ventas ni pedidos que coincidan/);
+assert.equal(elements.salesCount.textContent, '0 resultados', 'A truly empty successful RPC is distinguished from an error.');
 
 assert.equal(JSON.stringify({ products: fixtures.products, clients: fixtures.clients, sales: fixtures.sales, cod: fixtures.cod, wompi: fixtures.wompi }), before, 'Rendering/filtering does not mutate products, clients, sales, or orders.');
 assert.equal(JSON.stringify(fixtures), sourceSnapshot, 'All frozen synthetic input fixtures remain unchanged.');

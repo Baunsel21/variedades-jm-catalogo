@@ -29,22 +29,41 @@ const ids = [
   'buscarVenta', 'salesHistoryDate', 'salesHistoryFrom', 'salesHistoryTo', 'salesHistorySource',
   'salesHistoryStatus', 'salesHistoryPayment', 'salesHistoryProduct', 'salesHistoryCategory',
   'salesHistoryClient', 'salesHistoryReference', 'salesCount', 'salesHistorySourceStatus',
-  'listaVentas', 'ventasPagination', 'gastoTotal', 'listaGastos', 'gastosPagination',
+  'listaVentas', 'ventasPagination', 'refreshSalesHistoryBtn', 'gastoTotal', 'listaGastos', 'gastosPagination',
   'movementLogSearch', 'movementLogType', 'movementLogFrom', 'movementLogTo',
   'movementLogStatus', 'listaMovimientos', 'movimientosPagination',
 ];
 const elements = Object.fromEntries(ids.map(id => [id, { value: '', textContent: '', innerHTML: '', dataset: {} }]));
+const saleRows = Array.from({ length: 205 }, (_, i) => ({
+  id: `sale-${i}`, product_code: `V-${String(i).padStart(3, '0')}`, product_name: `Venta fila ${i}`,
+  sale_date: '2026-11-10', created_at: `2026-11-10T12:${String(i % 60).padStart(2, '0')}:00Z`, quantity: 1, sale_price: 100, cost_price: 40, client_id: null,
+}));
+const salesRpcCalls = [];
 const context = vm.createContext({
   ADMIN_HISTORY_PAGE_SIZE: 100,
   SALES_HISTORY_TIME_ZONE: 'America/Bogota',
   salesHistoryPage: 1, salesHistoryQuery: null, salesHistoryExpandedAll: false,
   salesHistoryExpandedByKey: new Map(), salesHistoryPosLoaded: true,
   salesHistoryPosLoadError: '', salesHistoryProductsLoadError: '',
+  salesHistoryPageEntries: [], salesHistoryTotalRows: 0, salesHistorySourceCounts: { pos: 0, cod: 0, wompi: 0 },
+  salesHistoryFilterOptions: null, salesHistoryLoaded: false, salesHistoryLoading: false, salesHistoryLoadError: '',
+  salesHistoryRequestToken: 0, salesHistoryInFlight: new Map(), salesHistorySearchTimer: null,
+  adminSessionUserId: 'admin-1', adminAuthEpoch: 1, adminAuthOperationStillCurrent: () => true,
+  assertCurrentAdminAuthorization: async () => true, lockAdminPanel: () => {},
+  setTimeout: () => 1, clearTimeout: () => {}, console: { error: () => {}, warn: () => {} },
+  sb: { rpc: async (name, args) => {
+    salesRpcCalls.push({ name, args });
+    const query = String(args.p_search || '').toLowerCase();
+    const rows = saleRows.filter(row => !query || `${row.product_name} ${row.product_code}`.toLowerCase().includes(query));
+    return { error: null, data: {
+      total_count: rows.length, limit: 100, offset: args.p_offset,
+      rows: rows.slice(args.p_offset, args.p_offset + 100).map(row => ({ source: 'pos', row })),
+      source_counts: { pos: saleRows.length, cod: 0, wompi: 0 },
+      filter_options: { sources: [{ value: 'pos', label: 'Venta POS' }], statuses: [], payments: [], products: [], categories: [] },
+    } };
+  } },
   expensesHistoryPage: 1, inventoryMovementLogPage: 1, inventoryMovementLogFilterKey: null,
-  ventas: Array.from({ length: 205 }, (_, i) => ({
-    id: `sale-${i}`, product_code: `V-${String(i).padStart(3, '0')}`, product_name: `Venta fila ${i}`,
-    sale_date: '2026-11-10', quantity: 1, sale_price: 100, cost_price: 40, client_id: null,
-  })),
+  ventas: saleRows,
   productos: [], clientes: [], pedidos: [], pedidosLoadError: '',
   wompiAdminOrders: [], wompiAdminOrdersLoadError: '', wompiAdminOrdersLoaded: true,
   adminDeferredModuleLoaded: { clients: false, suppliers: false, expenses: false, movements: false, orders: true },
@@ -80,25 +99,62 @@ const names = [
 ];
 vm.runInContext(html.slice(historyStart, historyEnd) + '\n' + names.map(extractFunction).join('\n'), context);
 
-// Ventas: todas las páginas son accesibles y la búsqueda vuelve al primer resultado.
-context.renderVentas();
+// Ventas: cada página consulta solo su bloque remoto; renderizar no vuelve a consultar.
+await context.loadSalesHistoryPage(1);
 assert.equal(listItemCount(elements.listaVentas.innerHTML), 100);
 assert.match(elements.listaVentas.innerHTML, /V-000/);
 assert.doesNotMatch(elements.listaVentas.innerHTML, /V-100/);
 assert.match(elements.ventasPagination.innerHTML, /Mostrando 1–100 de 205/);
 assert.match(elements.ventasPagination.innerHTML, /Página 1 de 3/);
 assert.match(elements.ventasPagination.innerHTML, /disabled/);
-context.setSalesHistoryPage(2);
+assert.equal(salesRpcCalls.length, 1, 'Opening the history requests only one page from the origin.');
+assert.equal(salesRpcCalls[0].name, 'admin_list_sales_history');
+assert.equal(salesRpcCalls[0].args.p_limit, 100);
+assert.equal(salesRpcCalls[0].args.p_offset, 0);
+const callsBeforeRerender = salesRpcCalls.length;
+context.renderVentas();
+assert.equal(salesRpcCalls.length, callsBeforeRerender, 'Rendering and local expansion do not make another request.');
+await context.setSalesHistoryPage(2);
 assert.match(elements.listaVentas.innerHTML, /V-100/);
 assert.doesNotMatch(elements.listaVentas.innerHTML, /V-000/);
-context.setSalesHistoryPage(3);
+assert.equal(salesRpcCalls.at(-1).args.p_offset, 100, 'Page two requests offset 100 from the origin.');
+await context.setSalesHistoryPage(3);
 assert.match(elements.listaVentas.innerHTML, /V-200/);
 assert.match(elements.ventasPagination.innerHTML, /Mostrando 201–205 de 205/);
+assert.equal(salesRpcCalls.at(-1).args.p_offset, 200, 'Page three requests offset 200 from the origin.');
 elements.buscarVenta.value = 'venta fila 1';
-context.renderVentas();
+await context.loadSalesHistoryPage(3);
 assert.match(elements.ventasPagination.innerHTML, /Página 1 de 2/, 'A changed search resets page to 1.');
 assert.match(elements.listaVentas.innerHTML, /V-001/);
 assert.match(elements.listaVentas.innerHTML, /class="salesHistoryCard"/, 'POS rows render with the new card layout.');
+assert.equal(salesRpcCalls.at(-1).args.p_offset, 0, 'A changed search returns to origin offset zero.');
+assert.equal(salesRpcCalls.at(-1).args.p_search, 'venta fila 1', 'Search is sent to the server, not applied after a full client download.');
+
+// A prior response is discarded when the user changes filters, even if they quickly return to the original filter.
+const stableSearch = elements.buscarVenta.value;
+const deferredSalesCalls = [];
+const originalSalesRpc = context.sb.rpc;
+context.sb.rpc = (name, args) => new Promise(resolve => deferredSalesCalls.push({ name, args, resolve }));
+const makeSalesResponse = offset => ({ error: null, data: {
+  total_count: 1, limit: 100, offset, rows: [{ source: 'pos', row: saleRows[1] }],
+  source_counts: { pos: saleRows.length, cod: 0, wompi: 0 },
+  filter_options: { sources: [{ value: 'pos', label: 'Venta POS' }], statuses: [], payments: [], products: [], categories: [] },
+} });
+const obsoleteSearchLoad = context.loadSalesHistoryPage(1);
+assert.equal(deferredSalesCalls.length, 1);
+elements.buscarVenta.value = 'filtro intermedio';
+context.changeSalesHistoryFilters();
+elements.buscarVenta.value = stableSearch;
+context.changeSalesHistoryFilters();
+const latestSearchLoad = context.setSalesHistoryPage(1);
+assert.equal(deferredSalesCalls.length, 2, 'Returning to an in-flight filter issues a fresh page query instead of reusing its invalidated promise.');
+deferredSalesCalls[0].resolve(makeSalesResponse(0));
+assert.equal(await obsoleteSearchLoad, false, 'A response from the old filter is ignored.');
+assert.equal(context.salesHistoryLoaded, false, 'The obsolete response cannot mark the new filter as loaded.');
+deferredSalesCalls[1].resolve(makeSalesResponse(0));
+assert.equal(await latestSearchLoad, true);
+assert.equal(context.salesHistoryLoaded, true, 'Only the response for the current filter populates the page.');
+context.sb.rpc = originalSalesRpc;
 
 // Gastos: el total es global y el cambio de tamaño del dataset limita la página vigente.
 context.renderGastos();
