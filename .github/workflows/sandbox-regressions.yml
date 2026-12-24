@@ -379,6 +379,7 @@ on:
       - 'tests/run_wompi_sandbox_reservation_600s_scratch.sh'
       - 'tests/wompi_sandbox_reservation_600s_regression.sql'
 
+      - 'tests/catalog_card_image_preview_regression.mjs'
 permissions:
   contents: read
 
@@ -415,6 +416,8 @@ jobs:
         run: node tests/catalog_favorites_regression.mjs
       - name: Sandbox product-card visual contract
         run: node tests/sandbox_catalog_card_visual_regression.mjs
+      - name: Product-card tap and swipe regression
+        run: node tests/catalog_card_image_preview_regression.mjs
       - name: Sandbox checkout policy footer regression
         run: node tests/sandbox_checkout_policy_footer_regression.mjs
       - name: Synthetic variant stock and cart rejection regression
