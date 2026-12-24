@@ -184,6 +184,7 @@ on:
       - 'tests/fixtures/wompi_sandbox_pr136_scratch_schema.sql'
       - 'tests/run_wompi_sandbox_reservation_600s_scratch.sh'
       - 'tests/wompi_sandbox_reservation_600s_regression.sql'
+      - 'tests/catalog_card_image_preview_regression.mjs'
   push:
     branches: [main]
     paths:
