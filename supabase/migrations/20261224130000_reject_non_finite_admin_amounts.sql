@@ -21,7 +21,8 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.products p WHERE p.id = p_product_id AND p.user_id = auth.uid()) THEN
     RAISE EXCEPTION 'PRODUCT_NOT_OWNED';
   END IF;
-  IF p_purchase_cost::text IN ('NaN','Infinity','-Infinity')
+  IF p_purchase_cost IS NULL OR p_import_cost IS NULL OR p_other_cost IS NULL
+     OR p_purchase_cost::text IN ('NaN','Infinity','-Infinity')
      OR p_import_cost::text IN ('NaN','Infinity','-Infinity')
      OR p_other_cost::text IN ('NaN','Infinity','-Infinity') THEN
     RAISE EXCEPTION 'COST_MUST_BE_FINITE';
