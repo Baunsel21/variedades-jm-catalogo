@@ -3055,8 +3055,19 @@ function setPhotoImage(el,src){
   img.src=nextSrc;
  }
 }
+let activeCatalogCardPhoto=null;
+function resetActiveCatalogCardPhotoForCard(event){
+ const card=event.currentTarget.closest('.card')||event.currentTarget;
+ const active=activeCatalogCardPhoto;
+ if(!card||!active||active.closest('.card')===card)return;
+ const activeId=active.closest('.card').dataset.productId;
+ const product=productos.find(item=>String(item.id)===String(activeId));
+ const images=product?productImages(product):[];
+ if(images.length){active.dataset.index='0';setPhotoImage(active,images[0]);}
+ activeCatalogCardPhoto=null;
+}
 function advancePhotoFromElement(el,d=1){
- const id=el?.closest('.card')?.dataset.productId;
+ const id=el.closest('.card').dataset.productId;
  if(!id)return;
  const p=productos.find(x=>String(x.id)===String(id));
  if(!p)return;
@@ -3064,8 +3075,16 @@ function advancePhotoFromElement(el,d=1){
  if(imgs.length<2)return;
  let n=Number(el.dataset.index||0);
  n=(n+d+imgs.length)%imgs.length;
+ if(activeCatalogCardPhoto&&activeCatalogCardPhoto!==el){
+  const previous=activeCatalogCardPhoto;
+  const previousId=previous.closest('.card').dataset.productId;
+  const previousProduct=productos.find(x=>String(x.id)===String(previousId));
+  const previousImages=previousProduct?productImages(previousProduct):[];
+  if(previousImages.length){previous.dataset.index='0';setPhotoImage(previous,previousImages[0]);}
+ }
  el.dataset.index=n;
  setPhotoImage(el,imgs[n]);
+ activeCatalogCardPhoto=n===0?null:el;
 }
 function clearPhotoTouchTimer(photo){
  if(photo?.__quickChangeTimer){clearTimeout(photo.__quickChangeTimer);photo.__quickChangeTimer=null;}
@@ -5165,7 +5184,7 @@ function render(){
    const ok=variantTotal>0 || reservedForThisSession;
    const blocked=!ok && !hasOwnActiveReservationForProduct(p.id);
    const key='photo_'+p.id;
-return `<article class="card ${blocked?'inventoryUnavailable':''}" data-product-id="${esc(p.id)}" aria-disabled="${blocked?'true':'false'}" onclick="openProductDetail('${esc(p.id)}',event)">${blocked?'<div class="inventoryLock">🔒 RESERVADO / AGOTADO</div>':''}<div class="photo photoSwipe" data-photo="${esc(key)}" data-index="0" onpointerdown="photoTouchStart(event)" onpointermove="photoTouchMove(event)" onpointerup="photoTouchEnd(event)" onpointercancel="photoTouchEnd(event)" onclick="photoClickGuard(event)">${imgs.length?`<img data-src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="showCardImageFallback(this)" onload="clearCardImageFallback(this)">${imgs.length>1?``:''}`:'<div class="noimg">📦</div>'}</div><div class="body"><div class="catalogCardTitle"><div class="name">${esc(elegantProductTitle(p.name))}</div></div><div class="price">${money(p.sale_price)}</div>${renderVariantOptions(p)}</div></article>`
+return `<article class="card ${blocked?'inventoryUnavailable':''}" data-product-id="${esc(p.id)}" aria-disabled="${blocked?'true':'false'}" onpointerdown="resetActiveCatalogCardPhotoForCard(event)" onclick="openProductDetail('${esc(p.id)}',event)">${blocked?'<div class="inventoryLock">🔒 RESERVADO / AGOTADO</div>':''}<div class="photo photoSwipe" data-photo="${esc(key)}" data-index="0" onpointerdown="photoTouchStart(event)" onpointermove="photoTouchMove(event)" onpointerup="photoTouchEnd(event)" onpointercancel="photoTouchEnd(event)" onclick="photoClickGuard(event)">${imgs.length?`<img data-src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="showCardImageFallback(this)" onload="clearCardImageFallback(this)">${imgs.length>1?``:''}`:'<div class="noimg">📦</div>'}</div><div class="body"><div class="catalogCardTitle"><div class="name">${esc(elegantProductTitle(p.name))}</div></div><div class="price">${money(p.sale_price)}</div>${renderVariantOptions(p)}</div></article>`
  }).join(''):'<div class="empty">No encontramos productos con esos filtros.</div>';
  activateFirstCatalogImage();
  document.querySelectorAll('#grid .card').forEach(card=>{const p=productos.find(x=>String(x.id)===String(card.dataset.productId));if(p)updateVariantAvailability(card,p)});
