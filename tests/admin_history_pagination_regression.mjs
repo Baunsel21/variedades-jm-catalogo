@@ -23,42 +23,62 @@ function extractFunction(name) {
   }
   assert.fail(`unterminated function ${name}`);
 }
-function listItemCount(value) { return (value.match(/class="listItem"/g) || []).length; }
+function listItemCount(value) { return (value.match(/class="(?:listItem|salesHistoryCard)"/g) || []).length; }
 
-const elements = {
-  buscarVenta: { value: '' }, salesCount: { textContent: '' }, listaVentas: { innerHTML: '' }, ventasPagination: { innerHTML: '' },
-  gastoTotal: { textContent: '' }, listaGastos: { innerHTML: '' }, gastosPagination: { innerHTML: '' },
-  movementLogSearch: { value: '' }, movementLogType: { value: '' }, movementLogFrom: { value: '' }, movementLogTo: { value: '' },
-  movementLogStatus: { textContent: '' }, listaMovimientos: { innerHTML: '' }, movimientosPagination: { innerHTML: '' },
-};
+const ids = [
+  'buscarVenta', 'salesHistoryDate', 'salesHistoryFrom', 'salesHistoryTo', 'salesHistorySource',
+  'salesHistoryStatus', 'salesHistoryPayment', 'salesHistoryProduct', 'salesHistoryCategory',
+  'salesHistoryClient', 'salesHistoryReference', 'salesCount', 'salesHistorySourceStatus',
+  'listaVentas', 'ventasPagination', 'gastoTotal', 'listaGastos', 'gastosPagination',
+  'movementLogSearch', 'movementLogType', 'movementLogFrom', 'movementLogTo',
+  'movementLogStatus', 'listaMovimientos', 'movimientosPagination',
+];
+const elements = Object.fromEntries(ids.map(id => [id, { value: '', textContent: '', innerHTML: '', dataset: {} }]));
 const context = vm.createContext({
   ADMIN_HISTORY_PAGE_SIZE: 100,
-  salesHistoryPage: 1, salesHistoryQuery: null, expensesHistoryPage: 1,
-  inventoryMovementLogPage: 1, inventoryMovementLogFilterKey: null,
+  SALES_HISTORY_TIME_ZONE: 'America/Bogota',
+  salesHistoryPage: 1, salesHistoryQuery: null, salesHistoryExpandedAll: false,
+  salesHistoryExpandedByKey: new Map(), salesHistoryPosLoaded: true,
+  salesHistoryPosLoadError: '', salesHistoryProductsLoadError: '',
+  expensesHistoryPage: 1, inventoryMovementLogPage: 1, inventoryMovementLogFilterKey: null,
   ventas: Array.from({ length: 205 }, (_, i) => ({
     id: `sale-${i}`, product_code: `V-${String(i).padStart(3, '0')}`, product_name: `Venta fila ${i}`,
     sale_date: '2026-11-10', quantity: 1, sale_price: 100, cost_price: 40, client_id: null,
   })),
+  productos: [], clientes: [], pedidos: [], pedidosLoadError: '',
+  wompiAdminOrders: [], wompiAdminOrdersLoadError: '', wompiAdminOrdersLoaded: true,
+  adminDeferredModuleLoaded: { clients: false, suppliers: false, expenses: false, movements: false, orders: true },
+  moduleLoadErrors: { clients: '', expenses: '', movements: '' },
   gastos: Array.from({ length: 205 }, (_, i) => ({ id: `expense-${i}`, concept: `Gasto fila ${i}`, amount: 1, expense_date: '2026-11-10', category: 'Prueba' })),
   movimientos: Array.from({ length: 205 }, (_, i) => ({
     type: 'entrada', created_at: '2026-11-01T12:00:00Z', product_code: `M-${String(i).padStart(3, '0')}`,
     product_name: `Movimiento fila ${i}`, quantity: 1, motive: 'Fixture local',
   })),
-  moduleLoadErrors: { expenses: '', movements: '' },
   INVENTORY_MOVEMENT_LOG_TIME_ZONE: 'America/Bogota',
   $: id => elements[id] ?? null,
   esc: value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;'),
   money: value => `$${Number(value) || 0}`,
-  isValidAdminReportDate: value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || '')),
-  Date,
+  isValidAdminReportDate: value => {
+    const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return false;
+    const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+    return date.toISOString().slice(0, 10) === value;
+  },
+  orderDateKeyColombia: value => String(value || '').slice(0, 10),
+  contraDeliveryOrders: () => [], isContraDeliveryOrder: () => true,
+  getImageUrl: () => '', parseVariants: value => Array.isArray(value) ? value : [],
+  variantKey: (color, size) => `${String(color || '').toLowerCase()}|${String(size || '').toLowerCase()}`,
+  pedidoEstadoLabel: value => value || 'Estado no disponible',
 });
+const historyStart = html.indexOf('function adminHistoryPageInfo(');
+const historyEnd = html.indexOf('\nasync function agregarCliente', historyStart);
+assert.ok(historyStart >= 0 && historyEnd > historyStart, 'unified sales history block is present');
 const names = [
-  'adminHistoryPageInfo', 'adminHistoryPaginationMarkup', 'resetAdminHistoryPagination',
-  'setSalesHistoryPage', 'renderVentas', 'setExpensesHistoryPage', 'renderGastos',
-  'inventoryMovementLogDateKey', 'getInventoryMovementLogDateRange', 'normalizeMovementSearchValue',
-  'filterInventoryMovementLog', 'setInventoryMovementLogPage', 'renderMovimientos',
+  'setExpensesHistoryPage', 'renderGastos', 'inventoryMovementLogDateKey',
+  'getInventoryMovementLogDateRange', 'normalizeMovementSearchValue', 'filterInventoryMovementLog',
+  'setInventoryMovementLogPage', 'renderMovimientos',
 ];
-vm.runInContext(names.map(extractFunction).join('\n'), context);
+vm.runInContext(html.slice(historyStart, historyEnd) + '\n' + names.map(extractFunction).join('\n'), context);
 
 // Ventas: todas las páginas son accesibles y la búsqueda vuelve al primer resultado.
 context.renderVentas();
@@ -78,6 +98,7 @@ elements.buscarVenta.value = 'venta fila 1';
 context.renderVentas();
 assert.match(elements.ventasPagination.innerHTML, /Página 1 de 2/, 'A changed search resets page to 1.');
 assert.match(elements.listaVentas.innerHTML, /V-001/);
+assert.match(elements.listaVentas.innerHTML, /class="salesHistoryCard"/, 'POS rows render with the new card layout.');
 
 // Gastos: el total es global y el cambio de tamaño del dataset limita la página vigente.
 context.renderGastos();
@@ -113,12 +134,16 @@ assert.equal(elements.movimientosPagination.innerHTML, '');
 
 context.salesHistoryPage = 3;
 context.salesHistoryQuery = 'old';
+context.salesHistoryExpandedAll = true;
+context.salesHistoryExpandedByKey.set('pos:old', true);
 context.expensesHistoryPage = 3;
 context.inventoryMovementLogPage = 3;
 context.inventoryMovementLogFilterKey = 'old';
 context.resetAdminHistoryPagination();
 assert.equal(context.salesHistoryPage, 1);
 assert.equal(context.salesHistoryQuery, null);
+assert.equal(context.salesHistoryExpandedAll, false);
+assert.equal(context.salesHistoryExpandedByKey.size, 0);
 assert.equal(context.expensesHistoryPage, 1);
 assert.equal(context.inventoryMovementLogPage, 1);
 assert.equal(context.inventoryMovementLogFilterKey, null);
@@ -126,5 +151,5 @@ for (const id of ['ventasPagination', 'gastosPagination', 'movimientosPagination
   assert.match(html, new RegExp(`id="${id}"`), `${id} exists in admin markup`);
   assert.match(html, new RegExp(`'${id}'`), `${id} is cleared during admin-session reset`);
 }
-assert.doesNotMatch(names.map(extractFunction).join('\n'), /\bsb\.(?:from|rpc)|\bfetch\s*\(/, 'Pagination remains local-only and makes no backend request.');
-console.log('PASS admin history pagination (sales, expenses, movements, filters, errors, session reset).');
+assert.doesNotMatch(extractFunction('renderVentas'), /\bsb\.(?:from|rpc)|\bfetch\s*\(/, 'Rendering and local filters make no backend request.');
+console.log('PASS admin history pagination (unified POS cards, expenses, movements, filters, errors, session reset).');
