@@ -33,8 +33,8 @@ let catalogPhotos = [];
 const context = {
   document: { querySelectorAll(selector) { assert.equal(selector, '#grid .photo[data-photo]'); return catalogPhotos; } },
   productos: [
-    { id: 'A', image_paths: ['main-A.webp', 'second-A.webp'] },
-    { id: 'B', image_paths: ['main-B.webp', 'second-B.webp'] },
+    { id: 'A', image_paths: ['main-A.webp', 'second-A.webp', 'third-A.webp'] },
+    { id: 'B', image_paths: ['main-B.webp', 'second-B.webp', 'third-B.webp'] },
   ],
   productImages(product) { return product.image_paths; },
   setPhotoImage(photo, src) { photo.querySelector('img').src = src; },
@@ -45,8 +45,8 @@ vm.runInNewContext([
   'let selectedCatalogCardImageProductId="";',
   extractFunction('findCatalogCardPhoto'),
   extractFunction('restoreCardMainPhoto'),
-  extractFunction('restoreOtherCatalogCardPhotos'),
   extractFunction('resetActiveCatalogCardPhotoForCard'),
+  extractFunction('selectCatalogCardAlternative'),
   extractFunction('advancePhotoFromElement'),
   extractFunction('clearPhotoTouchTimer'),
   extractFunction('photoTouchStart'),
@@ -110,6 +110,13 @@ assert.equal(cardA.image.src, 'second-A.webp', 'El swipe horizontal cambia a la 
 assert.deepEqual(clickGuard(cardA.photo), { prevented: 1, stopped: 1 },
   'El swipe no debe abrir accidentalmente el producto.');
 
+// Los siguientes deslizamientos no recorren la tercera, cuarta ni más fotos.
+context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 21, clientX: 30, clientY: 12, pointerType: 'touch' });
+context.photoTouchMove({ currentTarget: cardA.photo, pointerId: 21, clientX: 12, clientY: 12 });
+context.photoTouchEnd({ currentTarget: cardA.photo, pointerId: 21, clientX: 12, clientY: 12, pointerType: 'touch' });
+assert.equal(cardA.image.src, 'second-A.webp', 'Los swipes repetidos conservan siempre la segunda foto.');
+assert.equal(cardA.photo.dataset.index, '1', 'La tarjeta nunca avanza a la tercera foto.');
+
 // Al tocar otra publicación, la anterior vuelve a su primera foto antes de abrir la nueva.
 context.resetActiveCatalogCardPhotoForCard({ currentTarget: cardB.card });
 assert.equal(cardA.image.src, 'main-A.webp', 'Al tocar B, A vuelve inmediatamente a la primera foto.');
@@ -145,7 +152,7 @@ assert.equal(cardA.image.src, 'second-A.webp', 'Un toque sobre la segunda foto n
 assert.deepEqual(clickGuard(cardA.photo), { prevented: 0, stopped: 0 },
   'La ficha abre al primer toque incluso cuando la tarjeta muestra su segunda imagen.');
 
-assert.deepEqual(context.productImages(context.productos[0]), ['main-A.webp', 'second-A.webp'],
+assert.deepEqual(context.productImages(context.productos[0]), ['main-A.webp', 'second-A.webp', 'third-A.webp'],
   'La interacción no guarda ni reordena las imágenes.');
 
 async function exerciseSetPhotoImage(reducedMotion) {
