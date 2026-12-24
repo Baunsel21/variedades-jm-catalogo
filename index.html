@@ -3070,6 +3070,7 @@ function advancePhotoFromElement(el,d=1){
 function clearPhotoTouchTimer(photo){
  if(photo?.__quickChangeTimer){clearTimeout(photo.__quickChangeTimer);photo.__quickChangeTimer=null;}
 }
+// Las fotos de tarjetas solo cambian con swipe horizontal; tocar debe abrir el producto al primer intento.
 function photoTouchStart(event){
  const photo=event.currentTarget;
  if(!photo)return;
