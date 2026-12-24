@@ -3128,6 +3128,16 @@ function photoTouchStart(event){
  photo.__lastX=point.x;
  photo.__lastY=point.y;
  photo.__blockClickUntil=0;
+ photo.__gestureChanged=false;
+ // Una presión breve también activa la vista secundaria; un toque rápido sigue abriendo.
+ if(eventType.startsWith('touch')||event.pointerType==='touch'){
+  photo.__quickChangeTimer=setTimeout(()=>{
+   if(!photo.__gestureActive||photo.__gestureChanged)return;
+   photo.__gestureChanged=true;
+   photo.__blockClickUntil=Date.now()+450;
+   advancePhotoFromElement(photo);
+  },140);
+ }
 }
 function photoTouchMove(event){
  const photo=event.currentTarget;
@@ -3138,6 +3148,7 @@ function photoTouchMove(event){
  if(kind!==photo.__gestureKind||point.id!=null&&photo.__pointerId!==point.id)return;
  if(Number.isFinite(point.x))photo.__lastX=point.x;
  if(Number.isFinite(point.y))photo.__lastY=point.y;
+ if(Math.hypot(photo.__lastX-photo.__startX,photo.__lastY-photo.__startY)>=3)clearPhotoTouchTimer(photo);
  // Detecta el arrastre táctil en cuanto supera el umbral, antes de que el navegador
  // pueda cancelar el gesto para continuar el desplazamiento vertical de la página.
  if((kind==='touch'||photo.__gesturePointerType==='touch'||event.pointerType==='touch')&&!photo.__gestureChanged&&Math.hypot(photo.__lastX-photo.__startX,photo.__lastY-photo.__startY)>=4){
@@ -3192,7 +3203,9 @@ function photoClickGuard(event){
 let catalogPageScrollPreviewTouchId=null;
 let catalogPageScrollPreviewPhoto=null;
 function previewCatalogPhotoUnderFinger(event){
- const touch=event.changedTouches?.[0]||event.touches?.[0];
+ // En touchmove, touches es la lista estable del dedo que sigue apoyado;
+ // changedTouches puede no estar poblada igual en todos los navegadores móviles.
+ const touch=event.touches?.[0]||event.changedTouches?.[0];
  if(!touch||typeof document.elementFromPoint!=='function')return;
  previewCatalogPhotoAtPoint(touch.clientX,touch.clientY,touch.identifier);
 }
@@ -3209,8 +3222,11 @@ function previewCatalogPhotoAtPoint(clientX,clientY,gestureId){
  // anterior: otro gesto puede haber restaurado su foto principal entre eventos.
  catalogPageScrollPreviewTouchId=gestureId;
  catalogPageScrollPreviewPhoto=photo;
- if(String(photo.closest('.card')?.dataset.productId||'')!==String(selectedCatalogCardImageProductId||'')||
-    photo.dataset.index!=='1'||photo.dataset.cardPreview!=='true'){
+ const productId=String(photo.closest('.card')?.dataset.productId||'');
+ if(productId&&(
+    productId!==String(selectedCatalogCardImageProductId||'')||
+    photo.dataset.index!=='1'
+  )){
   advancePhotoFromElement(photo);
  }
 }
