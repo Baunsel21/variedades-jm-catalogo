@@ -3137,6 +3137,13 @@ function photoTouchMove(event){
  if(kind!==photo.__gestureKind||point.id!=null&&photo.__pointerId!==point.id)return;
  if(Number.isFinite(point.x))photo.__lastX=point.x;
  if(Number.isFinite(point.y))photo.__lastY=point.y;
+ // Detecta el arrastre táctil en cuanto supera el umbral, antes de que el navegador
+ // pueda cancelar el gesto para continuar el desplazamiento vertical de la página.
+ if(kind==='touch'&&!photo.__gestureChanged&&Math.hypot(photo.__lastX-photo.__startX,photo.__lastY-photo.__startY)>=9){
+  photo.__gestureChanged=true;
+  photo.__blockClickUntil=Date.now()+450;
+  advancePhotoFromElement(photo);
+ }
 }
 function photoTouchEnd(event){
  const photo=event.currentTarget;
@@ -3148,6 +3155,7 @@ function photoTouchEnd(event){
   photo.__gestureActive=false;
   photo.__pointerId=null;
   photo.__gestureKind='';
+  photo.__gestureChanged=false;
   return;
  }
  const point=photoGesturePoint(event);
@@ -3159,14 +3167,16 @@ function photoTouchEnd(event){
  // Se acepta desplazamiento horizontal o vertical; el umbral evita confundirlo con un toque.
  const wasSwipe=Math.hypot(dx,dy)>=9;
  clearPhotoTouchTimer(photo);
+ const alreadyChanged=photo.__gestureChanged===true;
  photo.__gestureActive=false;
  photo.__pointerId=null;
  photo.__gestureKind='';
+ photo.__gestureChanged=false;
  photo.__startX=null;
  photo.__startY=null;
  photo.__lastX=null;
  photo.__lastY=null;
- if(wasSwipe){
+ if(wasSwipe&&!alreadyChanged){
   photo.__blockClickUntil=Date.now()+450;
   advancePhotoFromElement(photo);
  }
