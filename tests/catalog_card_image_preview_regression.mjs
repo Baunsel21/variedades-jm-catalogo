@@ -40,6 +40,7 @@ const context = {
   Date,
 };
 vm.runInNewContext([
+  extractFunction('resetActiveCatalogCardPhotoForCard'),
   extractFunction('advancePhotoFromElement'),
   extractFunction('clearPhotoTouchTimer'),
   extractFunction('photoTouchStart'),
@@ -49,7 +50,7 @@ vm.runInNewContext([
 ].join('\n'), context);
 
 function makeCard(id) {
-  const card = { dataset: { productId: id } };
+  const card = { dataset: { productId: id }, closest(selector) { assert.equal(selector, '.card'); return this; } };
   const image = { src: `main-${id}.webp` };
   const photo = {
     dataset: { photo: `photo-${id}`, index: '0' },
@@ -102,14 +103,28 @@ assert.equal(cardA.image.src, 'second-A.webp', 'El swipe horizontal cambia a la 
 assert.deepEqual(clickGuard(cardA.photo), { prevented: 1, stopped: 1 },
   'El swipe no debe abrir accidentalmente el producto.');
 
-// Aunque A siga mostrando su segunda imagen, tocar B debe abrir B al primer toque.
+// Al tocar otra publicación, la anterior vuelve a su primera foto antes de abrir la nueva.
+context.resetActiveCatalogCardPhotoForCard({ currentTarget: cardB.card });
+assert.equal(cardA.image.src, 'main-A.webp', 'Al tocar B, A vuelve inmediatamente a la primera foto.');
+assert.equal(cardA.photo.dataset.index, '0');
+assert.equal(cardB.image.src, 'main-B.webp', 'B permanece en su primera foto.');
 context.photoTouchStart({ currentTarget: cardB.photo, pointerId: 13, clientX: 10, clientY: 12, pointerType: 'touch' });
 context.photoTouchEnd({ currentTarget: cardB.photo, pointerId: 13, clientX: 10, clientY: 12, pointerType: 'touch' });
-assert.equal(cardA.image.src, 'second-A.webp', 'La tarjeta A conserva su imagen deslizada sin afectar a B.');
-assert.equal(cardB.image.src, 'main-B.webp', 'Tocar B no activa su segunda imagen.');
 assert.deepEqual(clickGuard(cardB.photo), { prevented: 0, stopped: 0 },
-  'La tarjeta B abre de inmediato aunque A permanezca en su segunda imagen.');
+  'B abre de inmediato al primer toque.');
 
+// Solo puede existir una tarjeta en segunda foto: deslizar B devuelve A a primera.
+context.photoTouchStart({ currentTarget: cardB.photo, pointerId: 16, clientX: 30, clientY: 12, pointerType: 'touch' });
+context.photoTouchMove({ currentTarget: cardB.photo, pointerId: 16, clientX: 12, clientY: 12 });
+context.photoTouchEnd({ currentTarget: cardB.photo, pointerId: 16, clientX: 12, clientY: 12, pointerType: 'touch' });
+assert.equal(cardB.image.src, 'second-B.webp', 'El swipe de B muestra su segunda foto.');
+assert.equal(cardA.image.src, 'main-A.webp', 'A permanece en primera foto; nunca quedan dos segundas fotos.');
+
+// Tocar de nuevo A resetea B y permite abrir A directamente.
+context.resetActiveCatalogCardPhotoForCard({ currentTarget: cardA.card });
+assert.equal(cardB.image.src, 'main-B.webp', 'Al tocar A, B vuelve a primera foto.');
+assert.deepEqual(clickGuard(cardA.photo), { prevented: 0, stopped: 0 },
+  'A abre con un solo toque aunque antes estuviera en segunda foto.');
 // También debe abrirse A de inmediato mientras A está en su segunda imagen.
 context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 14, clientX: 10, clientY: 12, pointerType: 'touch' });
 context.photoTouchEnd({ currentTarget: cardA.photo, pointerId: 14, clientX: 10, clientY: 12, pointerType: 'touch' });
