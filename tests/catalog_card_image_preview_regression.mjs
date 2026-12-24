@@ -57,11 +57,18 @@ const fixtureBootstrap = `
 const productos = ${JSON.stringify(fixtureProducts)};
 function productImages(product) { return product?.photos || []; }
 function clearCardImageFallback(image) { if (image) image.hidden = false; }
-function openProductDetail(id, event) { window.__opened.push(String(id)); if (event) { event.preventDefault(); event.stopPropagation(); } }
+function openProductDetail(id, event) { window.__opened.push(String(id)); window.__interactionEvents.push('open:'+String(id)); if (event) { event.preventDefault(); event.stopPropagation(); } }
 window.__opened = [];
 window.__previewCalls = [];
+window.__interactionEvents = [];
 ${setPhotoImageSource}
 ${gestureSource}
+const originalSetPhotoImage=setPhotoImage;
+setPhotoImage=function(photo,url){
+  const id=String(photo?.closest('.card')?.dataset.productId||'');
+  window.__interactionEvents.push('photo:'+id+':'+String(photo?.dataset?.index||''));
+  return originalSetPhotoImage(photo,url);
+};
 const originalAdvanceCardPhoto = advancePhotoFromElement;
 advancePhotoFromElement = function(photo) {
   window.__previewCalls.push(String(photo?.closest('.card')?.dataset.productId || ''));
@@ -264,6 +271,49 @@ try {
   assert.deepEqual(await opened(), ['A'], 'El primer toque posterior al swipe abre A.');
   assert.equal((await card('A')).index, '1', 'El toque de apertura no recorre la foto secundaria.');
 
+  // Repeated direct taps on B must open immediately while A's secondary photo is restoring.
+  await evaluate('window.__opened=[]');
+  for (let repetition = 0; repetition < 12; repetition += 1) {
+    const swipeId = 100 + repetition * 2;
+    const tapId = swipeId + 1;
+    const dx = repetition % 2 === 0 ? 5 : 0;
+    const dy = repetition % 2 === 0 ? 0 : 5;
+    await touch('touchStart', 100, 150, swipeId);
+    await touch('touchMove', 100 + dx, 150 + dy, swipeId);
+    await touch('touchEnd', 100 + dx, 150 + dy, swipeId);
+    assert.equal((await card('A')).index, '1', `Repetición ${repetition + 1}: A queda en foto 2 antes del toque directo.`);
+    assert.equal((await card('B')).index, '0', `Repetición ${repetition + 1}: B inicia en foto 1.`);
+    await evaluate('window.__opened=[];window.__interactionEvents=[]');
+    await touch('touchStart', 100, 400, tapId);
+    assert.deepEqual(await evaluate('window.__interactionEvents.slice()'), [], `Repetición ${repetition + 1}: el pointer/touch down en B no restaura A antes del click.`);
+    await sleep(55);
+    await touch('touchEnd', 100, 400, tapId);
+    assert.deepEqual(await opened(), ['B'], `Repetición ${repetition + 1}: B abre con un solo toque desde la foto 1.`);
+    assert.equal((await card('A')).index, '0', `Repetición ${repetition + 1}: A vuelve a la foto 1 sin consumir la apertura de B.`);
+    assert.deepEqual(await evaluate('window.__interactionEvents.slice()'), ['open:B', 'photo:A:0'], `Repetición ${repetition + 1}: se abre B antes de restaurar A.`);
+    await evaluate('window.__opened=[]');
+  }
+
+  // A card already displaying photo #2 also opens on its first direct tap.
+  await touch('touchStart', 100, 400, 3001);
+  await touch('touchMove', 105, 400, 3001);
+  await touch('touchEnd', 105, 400, 3001);
+  assert.equal((await card('B')).index, '1', 'B muestra la segunda foto antes del toque directo.');
+  await tap(100, 400, 3002);
+  assert.deepEqual(await opened(), ['B'], 'B abre al primer toque mientras muestra su segunda foto.');
+  assert.equal((await card('B')).index, '1', 'El toque de apertura no cambia la foto que se muestra.');
+
+  // A tap on another card (C) is not consumed while the previous card restores.
+  await openFixture();
+  await touch('touchStart', 100, 150, 3003);
+  await touch('touchMove', 105, 150, 3003);
+  await touch('touchEnd', 105, 150, 3003);
+  await evaluate('window.scrollTo(0,500)');
+  await sleep(40);
+  await tap(100, 150, 3004);
+  assert.deepEqual(await opened(), ['C'], 'C abre con un solo toque después de restaurar A.');
+  assert.equal((await card('A')).index, '0', 'La apertura de C deja A restaurada.');
+
   // The short hold changes photo #1 to #2; releasing the hold does not open, and the following tap does.
   await openFixture();
   await touch('touchStart', 100, 150, 7);
@@ -313,9 +363,10 @@ try {
 
   // After release, a new gesture on B restores A smoothly and can preview B.
   await touch('touchStart', 310, 150, 72);
-  assert.equal((await card('A')).index, '0', 'El nuevo contacto en B restaura A a la foto principal.');
-  await waitFor("document.querySelector('#grid [data-product-id=A] img').getAnimations().some(animation => animation.effect.getTiming().duration === 720)", 'smooth restoration of the previous card');
+  assert.equal((await card('A')).index, '1', 'El simple pointer/touch down en B no consume el contacto como swipe.');
   await touch('touchMove', 315, 150, 72);
+  assert.equal((await card('A')).index, '0', 'Al confirmar el swipe en B, A vuelve a la foto principal.');
+  await waitFor("document.querySelector('#grid [data-product-id=A] img').getAnimations().some(animation => animation.effect.getTiming().duration === 720)", 'smooth restoration of the previous card');
   await touch('touchEnd', 315, 150, 72);
   assert.equal((await card('B')).index, '1', 'Un contacto independiente en B puede mostrar la segunda foto.');
   assert.equal((await state()).filter(item => item.index === '1').length, 1, 'El cambio de propietario conserva una sola tarjeta secundaria.');
@@ -372,8 +423,10 @@ try {
   assert.equal((await card('C')).index, '0', 'pointermove no activa C dentro del mismo gesto.');
   assert.deepEqual(await previewCalls(), ['A'], 'pointermove previsualiza una sola tarjeta durante el contacto.');
   await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 310, y: 150, button: 'left', buttons: 1, clickCount: 1 });
-  assert.equal((await card('A')).index, '0', 'El pointerdown independiente en B restaura suavemente A.');
+  assert.equal((await card('A')).index, '1', 'El pointerdown en B no inicia la restauración antes del movimiento.');
   await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 315, y: 150, button: 'left', buttons: 1 });
+  assert.equal((await card('A')).index, '0', 'El pointermove que confirma el swipe restaura suavemente A.');
+  await waitFor("document.querySelector('#grid [data-product-id=A] img').getAnimations().some(animation => animation.effect.getTiming().duration === 720)", 'smooth pointer restoration of the previous card');
   await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 315, y: 150, button: 'left', buttons: 0, clickCount: 1 });
   assert.equal((await card('B')).index, '1', 'Un pointermove posterior al release puede activar B.');
   assert.equal((await state()).filter(item => item.index === '1').length, 1, 'El camino pointer también mantiene una sola tarjeta secundaria.');
