@@ -47,6 +47,7 @@ vm.runInNewContext([
   extractFunction('restoreCardMainPhoto'),
   extractFunction('findCatalogCardPhoto'),
   extractFunction('selectCatalogCardAlternative'),
+  extractFunction('advancePhotoFromElement'),
   extractFunction('restoreSelectedCatalogCardImage'),
   extractFunction('clearPhotoTouchTimer'),
   extractFunction('photoTouchStart'),
@@ -97,11 +98,9 @@ assert.equal(cardBAfterRender.image.src, 'second-B.webp');
 const touchCardA = makeCard('A');
 photoNodes = [cardBAfterRender.photo, touchCardA.photo];
 context.photoTouchStart({ currentTarget: touchCardA.photo, pointerId: 11, clientX: 10, clientY: 12, pointerType: 'touch' });
-assert.equal(touchCardA.image.src, 'second-A.webp', 'El primer toque muestra la alternativa.');
-assert.equal(cardBAfterRender.image.src, 'main-B.webp', 'El toque restaura la tarjeta seleccionada anterior.');
-context.photoTouchEnd({ currentTarget: touchCardA.photo, pointerId: 11, pointerType: 'touch' });
-context.photoHoverLeave({ currentTarget: touchCardA.photo });
-assert.equal(touchCardA.image.src, 'second-A.webp', 'La alternativa permanece al retirar el dedo.');
+assert.equal(touchCardA.image.src, 'main-A.webp', 'Un toque no cambia la imagen.');
+assert.equal(cardBAfterRender.image.src, 'second-B.webp', 'Un toque no altera otra tarjeta.');
+context.photoTouchEnd({ currentTarget: touchCardA.photo, pointerId: 11, clientX: 10, clientY: 12, pointerType: 'touch' });
 
 let prevented = 0;
 let stopped = 0;
@@ -110,12 +109,13 @@ context.photoClickGuard({
   preventDefault() { prevented += 1; },
   stopPropagation() { stopped += 1; },
 });
-assert.equal(prevented, 0, 'El primer toque selecciona la foto y permite abrir la ficha de inmediato.');
+assert.equal(prevented, 0, 'El primer toque permite abrir la ficha inmediatamente.');
 assert.equal(stopped, 0);
 
-context.photoTouchStart({ currentTarget: touchCardA.photo, pointerId: 12, clientX: 10, clientY: 12, pointerType: 'touch' });
-context.photoTouchMove({ currentTarget: touchCardA.photo, pointerId: 12, clientX: 24, clientY: 12 });
-context.photoTouchEnd({ currentTarget: touchCardA.photo, pointerId: 12, pointerType: 'touch' });
+context.photoTouchStart({ currentTarget: touchCardA.photo, pointerId: 12, clientX: 30, clientY: 12, pointerType: 'touch' });
+context.photoTouchMove({ currentTarget: touchCardA.photo, pointerId: 12, clientX: 12, clientY: 12 });
+context.photoTouchEnd({ currentTarget: touchCardA.photo, pointerId: 12, clientX: 12, clientY: 12, pointerType: 'touch' });
+assert.equal(touchCardA.image.src, 'second-A.webp', 'El deslizamiento horizontal cambia a la siguiente imagen.');
 prevented = 0;
 stopped = 0;
 context.photoClickGuard({
@@ -123,11 +123,11 @@ context.photoClickGuard({
   preventDefault() { prevented += 1; },
   stopPropagation() { stopped += 1; },
 });
-assert.equal(prevented, 1, 'Un swipe horizontal intencional cambia la foto y no abre la ficha accidentalmente.');
+assert.equal(prevented, 1, 'El swipe cambia la foto sin abrir accidentalmente el producto.');
 assert.equal(stopped, 1);
 
 context.photoTouchStart({ currentTarget: touchCardA.photo, pointerId: 13, clientX: 10, clientY: 12, pointerType: 'touch' });
-context.photoTouchEnd({ currentTarget: touchCardA.photo, pointerId: 13, pointerType: 'touch' });
+context.photoTouchEnd({ currentTarget: touchCardA.photo, pointerId: 13, clientX: 10, clientY: 12, pointerType: 'touch' });
 prevented = 0;
 stopped = 0;
 context.photoClickGuard({
@@ -135,7 +135,7 @@ context.photoClickGuard({
   preventDefault() { prevented += 1; },
   stopPropagation() { stopped += 1; },
 });
-assert.equal(prevented, 0, 'Un toque normal posterior al swipe abre la ficha sin esperar a que venza un temporizador.');
+assert.equal(prevented, 0, 'Un toque posterior al swipe abre la ficha inmediatamente.');
 assert.equal(stopped, 0);
 
 context.photoHover({ currentTarget: cardC.photo, pointerType: 'mouse' });
