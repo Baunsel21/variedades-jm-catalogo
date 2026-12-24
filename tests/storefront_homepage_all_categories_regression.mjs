@@ -54,7 +54,7 @@ const products = [
   { id: 'chain-available', code: 'CAD-001', name: 'Cadena', category: 'CADENA DE CUERPO', sale_price: 20000, quantity: 1, variants: [], image_url: 'https://images.example/product-chain.webp' }
 ];
 const categoryContext = {
-  window: { __sirevyaHomepageCategoryOrder: ['CORSET', 'CINTURILLA', 'CAMISONES', 'CADENA DE CUERPO'], SIREVYA_PUBLIC_CATALOG_STOCK_OVERRIDES: { knownExhaustedProductIds: [] } },
+  window: { __sirevyaHomepageCategoryOrder: ['CORSET', 'CINTURILLA', 'CAMISONES', 'CADENA DE CUERPO'] },
   NON_COMMERCIAL_PRODUCT_CODES: new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']),
   isSandboxStorefrontPage: () => false,
   isLocalHomepagePreview: () => false,

@@ -1,4 +1,6 @@
-# Sirevya · Continuación de PR #234
+# Archivo histórico de seguimiento de PR #234
+
+> Este archivo conserva un handoff de una fase anterior. Sus checks abiertos describen aquel trabajo y no son el backlog actual de `main`. El estado vigente de infraestructura, pruebas y pendientes se entrega en el informe de cierre de Fase B. La arquitectura vigente es GitHub Actions/Pages, Supabase y Cloudflare R2; Vercel no forma parte de ella.
 
 ## Tarjetas, portada y navegación
 

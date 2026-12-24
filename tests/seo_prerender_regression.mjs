@@ -12,7 +12,6 @@ import {
   mergeSitemap,
   productPath,
   PUBLIC_CATALOG_RPC,
-  readKnownExhaustedProductIds,
   readPublicSupabaseConfig,
   renderCategoryPage,
   renderProductPage,
@@ -22,7 +21,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fixture = JSON.parse(await fs.readFile(path.join(root, 'tests/fixtures/seo_public_catalog.json'), 'utf8'));
 const firstId = fixture[0].id;
 const secondId = fixture[1].id;
-const knownExhaustedId = fixture[2].id;
+const zeroStockRpcProductId = fixture[2].id;
 const aggregateZeroId = fixture[3].id;
 const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'sirevya-seo-prerender-'));
 const output = path.join(tempRoot, 'site');
@@ -44,10 +43,9 @@ assert.match(invalidCategoryProductPage, /<p class="category">🔥<\/p>/,
 assert.doesNotMatch(invalidCategoryProductPage, /href="\/categorias\//,
   'An invalid category label must not create a broken category link');
 
-const stockOverrideIds = readKnownExhaustedProductIds(await fs.readFile(path.join(root, 'index.html'), 'utf8'));
-assert.ok(stockOverrideIds.has(knownExhaustedId),
-  'The one known exhausted production SKU is kept in the storefront/SEO shared override list.');
-const categoryPage = renderCategoryPage('Prueba sintética', fixture, [...stockOverrideIds]);
+assert.equal(fixture[2].quantity, 0, 'The fixture mirrors COR-038 public aggregate stock confirmed at zero.');
+assert.deepEqual(fixture[2].variants, [], 'The fixture mirrors the empty variants array returned by the current read-only RPC.');
+const categoryPage = renderCategoryPage('Prueba sintética', fixture);
 assert.match(categoryPage, /<title>Prueba sintética \| Moda femenina en Sirevya<\/title>/);
 assert.match(categoryPage, /<link rel="prefetch" href="\/">/,
   'Standalone category pages should prefetch the storefront root for a faster one-tap return to Sirevya.');
@@ -265,8 +263,8 @@ assert.throws(() => mergeSitemap(baseSitemap, [], ['https://outside.example.test
 const built = await buildSite({ root, outDir: output, products: fixture });
 assert.equal(built.productCount, 2);
 assert.equal(built.excludedOutOfStockCount, 2,
-  'The SEO build excludes the known exhausted production SKU and any row whose aggregate stock is zero.');
-await assert.rejects(fs.stat(path.join(output, 'productos', knownExhaustedId, 'index.html')), error => error.code === 'ENOENT');
+  'The SEO build excludes rows with zero aggregate stock or zero available variant stock.');
+await assert.rejects(fs.stat(path.join(output, 'productos', zeroStockRpcProductId, 'index.html')), error => error.code === 'ENOENT');
 await assert.rejects(fs.stat(path.join(output, 'productos', aggregateZeroId, 'index.html')), error => error.code === 'ENOENT');
 assert.equal(built.categoryCount, 1);
 assert.equal(built.skippedCategoryCount, 0);
@@ -277,7 +275,7 @@ const builtCategoryPage = await fs.readFile(builtCategoryPath, 'utf8');
 assert.equal(builtCategoryPage, categoryPage);
 assert.doesNotMatch(builtCategoryPage, /COR-038|SKU-SEO-EXHAUSTED/);
 const builtSitemap = await fs.readFile(path.join(output, 'sitemap.xml'), 'utf8');
-assert.doesNotMatch(builtSitemap, new RegExp(knownExhaustedId));
+assert.doesNotMatch(builtSitemap, new RegExp(zeroStockRpcProductId));
 assert.doesNotMatch(builtSitemap, new RegExp(aggregateZeroId));
 
 const emojiOutput = path.join(tempRoot, 'emoji-category-output');

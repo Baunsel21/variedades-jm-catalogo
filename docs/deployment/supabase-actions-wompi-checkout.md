@@ -1,6 +1,6 @@
 # Despliegue manual de `wompi-create-checkout`
 
-El workflow `.github/workflows/deploy-wompi-create-checkout.yml` está preparado para ejecutarse solo manualmente desde `main`, después de marcar la confirmación explícita y aprobar el environment `sirevya-supabase-production`. Despliega únicamente `wompi-create-checkout`, conserva `verify_jwt=false` y no aplica migraciones ni despliega el webhook u otras funciones. **No se ha hecho commit ni push; el workflow aún no está publicado ni ejecutado.**
+El workflow `.github/workflows/deploy-wompi-create-checkout.yml` está publicado en `main` y solo se inicia manualmente. El historial registra dos ejecuciones manuales exitosas: [43803288495](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/43803288495) y [43796455923](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/43796455923). Ambas ejecutaron desde `main` y solo despliegan `wompi-create-checkout`, con `verify_jwt=false`; no aplican migraciones ni despliegan el webhook u otras funciones. Production se observó `ACTIVE`, v50. Durante Fase B no se ejecutó el workflow ni se desplegaron funciones o migraciones.
 
 ## Environment GitHub ya preparado
 

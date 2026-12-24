@@ -2,29 +2,29 @@
 
 ## Qué genera
 
-`scripts/generate_product_seo.mjs` consume la misma RPC pública `get_public_catalog` que usa el storefront, pagina la lectura sin usar service-role y proyecta únicamente los campos públicos permitidos. Construye `/productos/<uuid>/index.html` para cada fila devuelta y combina esas rutas con las páginas informativas presentes en el sitemap base. La salida incluye título y descripción por producto, canonical absoluto, Open Graph, Twitter metadata, JSON-LD `Product`, una imagen HTTPS cuando existe y un enlace de compra a `/?producto=<uuid>`, que conserva el mecanismo de ficha compartida actual.
+`scripts/generate_product_seo.mjs` consume la RPC pública `get_public_catalog_readonly()`, pagina la lectura sin usar service-role y proyecta únicamente los campos públicos permitidos. Construye `/productos/<uuid>/index.html` para cada producto disponible y agrega páginas estáticas `/categorias/<slug>/` con los productos disponibles de cada categoría. La salida incluye título y descripción, canonical absoluto, Open Graph, Twitter metadata, JSON-LD, imagen HTTPS cuando existe y enlace al storefront actual. El generador limita la disponibilidad al menor valor entre el agregado y el stock de variantes; respeta `quantity=0` aunque sobrevivan variantes antiguas positivas.
 
 Las rutas existentes —incluida `/?producto=<uuid>`— no se eliminan ni se redirigen. Las páginas generadas se prueban con fixture sintético; el generador no incorpora campos arbitrarios de la RPC, ni credenciales privadas, ni cambia `sitemap.xml` en la raíz del repositorio durante las pruebas.
 
 ## Estado de publicación y dependencia
 
-El repositorio está publicado actualmente por GitHub Pages desde `main` en `/` (`build_type=legacy`). Esa fuente publica archivos ya existentes, pero no ejecuta un generador que consulte Supabase. Para que las páginas nuevas y el sitemap se actualicen con el catálogo, hace falta desplegar el artefacto construido por GitHub Actions. No es posible obtener páginas HTML individualizadas dinámicamente manteniendo el modo actual de publicación desde rama sin generar y versionar cada salida tras cada cambio de catálogo.
+La API de GitHub Pages informa `build_type=workflow`, dominio `sirevya.com.co` y HTTPS forzado. El run [51524548805](https://github.com/Baunsel21/variedades-jm-catalogo/actions/runs/51524548805), ejecutado sobre `main` en `b9971449d94f42e1a75518db07273d405bbe71f2`, terminó con build y deploy exitosos. La portada oficial respondió HTTP 200 y su contenido fue byte por byte igual a `main:index.html`. El sitemap publicado contenía 86 URLs y todas respondieron HTTP 200.
 
-El workflow `.github/workflows/seo-pages.yml` está preparado, pero su despliegue queda cerrado hasta que se cumplan ambos gates: cambiar en GitHub `Settings → Pages → Build and deployment → Source` a `GitHub Actions`, y definir la variable de repositorio `SIREVYA_PAGES_ACTIONS_ENABLED=true`. Consulta únicamente la RPC pública del catálogo; no requiere service-role ni secretos nuevos. Actualiza las páginas a diario y también puede iniciarse manualmente.
+`.github/workflows/seo-pages.yml` crea un artifact con la RPC readonly pública y no necesita service-role ni secretos nuevos. Los eventos `pull_request` solo generan páginas con fixture y no despliegan. El schedule diario a las 08:23 UTC genera un artifact, pero no publica por sí solo. El deploy se ejecuta en un `push` a `main` o en `workflow_dispatch`, si `SIREVYA_PAGES_ACTIONS_ENABLED=true` y la API de Pages confirma `build_type=workflow`.
 
-No se modificó la configuración de Pages, DNS, Cloudflare, Supabase ni el sitio publicado. Sin esos dos gates y la fusión posterior de la PR, la producción seguirá sirviendo el sitemap estático actual y no se debe afirmar que las rutas individuales están publicadas.
+El intento de leer la variable de Actions devolvió HTTP 403; su valor no fue expuesto. El deploy exitoso de `push` confirma que las condiciones del workflow se cumplieron en ese run. Durante Fase B no se cambiaron Pages, DNS, Cloudflare, Supabase ni recursos externos.
 
 ## Revisión previa del workflow y artifact
 
-La PR #129 se ejecutó en modo `pull_request`: el job `build` terminó `success` y `deploy` quedó `skipped`. El artifact `github-pages` se subió correctamente; se descargó y verificó sin desplegarlo. Contiene dos páginas sintéticas de prueba, `.nojekyll`, `CNAME` y los recursos raíz incluidos en la lista allowlist. Los archivos existentes (incluidos `index.html`, `admin.html`, PWA y páginas informativas) son byte-idénticos a `main`; el sitemap conserva sus cuatro URLs existentes y agrega las de los fixtures. La ruta actual `/?producto=<id>` continúa en el `index.html` original.
+La comprobación histórica de la PR #129 verificó el build de `pull_request`: el job `build` terminó `success`, `deploy` quedó `skipped` y el artifact utilizó productos sintéticos. Ese comportamiento de revisión se conserva. La publicación actual se comprobó por separado con el run de `push` indicado arriba.
 
-El workflow tiene permiso global `contents: read`; solo el job de despliegue solicita `pages: write` e `id-token: write`. El job requiere `main`, variable habilitada y que la API de Pages confirme `build_type=workflow`. El environment `github-pages` existente restringe ramas a `main`, pero permite bypass de administradores y no muestra aprobación obligatoria de un revisor. No se modificó esa protección; si se desea un gate humano adicional, debe configurarse antes de habilitar la variable.
+El workflow tiene permiso global `contents: read`; solo el job de despliegue solicita `pages: write` e `id-token: write`. El environment `github-pages` restringe ramas a `main`, permite bypass administrativo y no exige aprobación de revisor en los metadatos consultados. No se modificó esa protección.
 
-La fuente actual, leída del API de Pages, sigue siendo `build_type=legacy`, rama `main`, ruta `/`. Por ello el artifact de la PR no está publicado ni cambia rutas actuales.
+El run de `push` construyó el catálogo SEO y desplegó Pages. El runbook no asume que el schedule publique cambios de catálogo por sí solo.
 
 ## Reversión
 
-Antes de activar Actions, registrar la fuente actual (`Deploy from a branch → main → /(root)`) y confirmar que el dominio personalizado continúa asociado al `CNAME` del repositorio. Para revertir una activación: primero cambiar `SIREVYA_PAGES_ACTIONS_ENABLED` a `false` o eliminar la variable; si hay un deploy en curso, cancelarlo desde Actions; luego volver a `Settings → Pages → Build and deployment → Source → Deploy from a branch`, con `main` y `/(root)`. Esto vuelve a servir los archivos existentes de la raíz del repositorio; no requiere cambiar DNS, Cloudflare ni borrar el workflow o el `CNAME`. Verificar `GET`/`HEAD` de `/`, `/admin.html`, `/robots.txt`, `/sitemap.xml` y una URL existente `/?producto=<id>`. Las rutas SEO nuevas `/productos/<uuid>/` dejarían de publicarse al revertir, pero las URL actuales con `?producto=` permanecen.
+Si se requiere revertir Pages a publicación desde rama, primero deshabilitar el gate `SIREVYA_PAGES_ACTIONS_ENABLED` con una cuenta autorizada y cancelar cualquier deploy en curso. Luego cambiar Pages a `Deploy from a branch → main → /(root)`. Mantener el `CNAME` y el dominio; no hace falta tocar DNS, Cloudflare ni eliminar el workflow. Comprobar `/`, `/admin.html`, `/robots.txt`, `/sitemap.xml` y una URL `/?producto=<id>`. Las rutas estáticas `/productos/<uuid>/` y `/categorias/<slug>/` ya no se servirían desde el artifact tras la reversión.
 
 ## Pruebas
 
