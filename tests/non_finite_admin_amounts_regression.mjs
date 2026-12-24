@@ -11,8 +11,8 @@ for (const field of ['p_purchase_cost','p_import_cost','p_other_cost','p_discoun
 }
 assert.match(patch,/COST_MUST_BE_FINITE/);
 assert.match(patch,/Los importes del combo deben ser números finitos/);
-assert.match(patch,/Los importes de la promoción deben ser números finitos/);
+assert.ok((patch.match(/Los importes de la promoción deben ser números finitos/g) ?? []).length >= 2,'pair combos and flow combos reject non-finite amounts');
 assert.match(cost,/IF p_purchase_cost < 0 OR p_import_cost < 0 OR p_other_cost < 0/);
-assert.match(combo,/admin_save_storefront_product_combo_v2/);
+assert.ok(patch.includes('CREATE OR REPLACE FUNCTION public.admin_save_storefront_product_combo_v2'),'pair combo save RPC is redefined with finite amount guards');
 assert.match(flow,/admin_save_storefront_combo_flow_v1/);
 console.log('PASS non-finite administrative amount guards');
