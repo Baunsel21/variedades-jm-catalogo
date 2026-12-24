@@ -157,8 +157,11 @@ try {
   let navigationSequence = 0;
   const pending = new Map();
   const eventWaiters = new Map();
+  const browserErrors = [];
   socket.addEventListener('message', event => {
     const message = JSON.parse(event.data);
+    if (message.method === 'Runtime.exceptionThrown') browserErrors.push(message.params?.exceptionDetails?.text || 'Unhandled browser exception');
+    if (message.method === 'Runtime.consoleAPICalled' && message.params?.type === 'error') browserErrors.push(message.params.args?.map(argument => argument.value || argument.description || '').join(' '));
     if (message.id && pending.has(message.id)) {
       const { resolve, reject, timer } = pending.get(message.id);
       clearTimeout(timer);
@@ -197,6 +200,9 @@ try {
     }
     throw new Error(`Timed out waiting for ${label}: ${expression}`);
   };
+  async function waitForPhotoTransition(productId, label = `${productId} running photo transition`) {
+    await waitFor(`document.querySelector('#grid [data-product-id=${productId}] img').getAnimations().some(animation => animation.effect.getTiming().duration === 720 && animation.playState === 'running')`, label);
+  }
 
   await cdp('Page.enable');
   await cdp('Runtime.enable');
@@ -251,6 +257,14 @@ try {
   const opened = () => evaluate('window.__opened.slice()');
   const previewCalls = () => evaluate('window.__previewCalls.slice()');
   const card = async id => (await state()).find(item => item.id === id);
+  async function startRestorationOfA(baseId) {
+    await swipeToSecondary('A', 100, 150, baseId, 5, 0);
+    const restoreId = baseId + 1;
+    await touch('touchStart', 100, 400, restoreId);
+    await touch('touchMove', 105, 400, restoreId);
+    await waitForPhotoTransition('A', 'A restoring while B changes');
+    await touch('touchEnd', 105, 400, restoreId);
+  }
 
   // Android-style touch emulation: every product starts with its first photo.
   let initial = await openFixture();
@@ -421,8 +435,8 @@ try {
   assert.equal((await card('B')).index, '0', 'B permanece intacta aunque aparezca bajo el dedo.');
   await evaluate("window.__testTouch('touchend',100,20,75)");
 
-  // Repeat every requested one-touch scenario 20 times using independent Android-style sessions.
-  const repeatedScenarioCount = 20;
+  // Repeat the core one-touch and state scenarios 50 times using independent Android-style sessions.
+  const repeatedScenarioCount = 50;
   for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
     await openFixture();
     await tapWithMovement(100, 150, 5000 + repetition);
@@ -495,6 +509,100 @@ try {
     assert.deepEqual(await opened(), ['A'], `Scroll→A foto 2, repetición ${repetition + 1}: abre al primer toque.`);
   }
 
+  // Cubrir repetidamente las transiciones de ida y vuelta y los dos productos
+  // involucrados: A→foto 2, A al restaurarse mientras B cambia, y B mientras
+  // su propia imagen está revirtiéndose por la apertura de A.
+  for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
+    await openFixture();
+    const baseId = 5700 + repetition * 10;
+    await swipeToSecondary('A', 100, 150, baseId, 5, 0);
+    await waitForPhotoTransition('A', 'A transitioning from photo 1 to photo 2');
+    await evaluate('window.__opened=[]');
+    await tapWithMovement(100, 150, baseId + 1, { dx: 5 });
+    assert.deepEqual(await opened(), ['A'], `A 1→2 y deriva pequeña, repetición ${repetition + 1}: abre A al primer toque.`);
+
+    await evaluate('window.__opened=[]');
+    const restoreId = baseId + 2;
+    await touch('touchStart', 100, 400, restoreId);
+    await touch('touchMove', 105, 400, restoreId);
+    assert.equal((await card('A')).index, '0', `Repetición ${repetition + 1}: A inicia la restauración lógica.`);
+    assert.equal((await card('B')).index, '1', `Repetición ${repetition + 1}: B inicia 1→2.`);
+    await waitForPhotoTransition('A', 'A running restoration');
+    await touch('touchEnd', 105, 400, restoreId);
+    await evaluate('window.__opened=[]');
+    await tapWithMovement(100, 150, baseId + 3, { dx: 5 });
+    assert.deepEqual(await opened(), ['A'], `A 2→1 mientras B cambia, repetición ${repetition + 1}: no se pierde el primer toque.`);
+
+    await evaluate('window.__opened=[]');
+    await waitForPhotoTransition('B', 'B restoring while A opens');
+    await tapWithMovement(100, 400, baseId + 4, { dx: 5 });
+    assert.deepEqual(await opened(), ['B'], `B durante su restauración, repetición ${repetition + 1}: abre el producto correcto al primer toque.`);
+    assert.equal((await state()).filter(item => item.index === '1').length <= 1, true, `Repetición ${repetition + 1}: no quedan varias fotos secundarias.`);
+  }
+
+  // Toque a principios, en el medio y cerca del final de la restauración: 50
+  // contactos válidos por punto temporal, siempre antes de completar 720 ms.
+  for (const [label, delay] of [['inicio', 0], ['medio', 260], ['final', 480]]) {
+    for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
+      await openFixture();
+      await startRestorationOfA(6300 + repetition * 3);
+      await sleep(delay);
+      assert.equal(await evaluate("document.querySelector('#grid [data-product-id=A] img').getAnimations().some(animation => animation.effect.getTiming().duration === 720 && animation.playState === 'running')"), true, `${label}, repetición ${repetition + 1}: A sigue animándose al iniciar el toque.`);
+      await evaluate('window.__opened=[]');
+      await tapWithMovement(100, 150, 6302 + repetition * 3, { dx: 5 });
+      assert.deepEqual(await opened(), ['A'], `${label}, repetición ${repetition + 1}: A abre durante la restauración.`);
+    }
+  }
+
+  // El objeto puede seguir presente justo después de llegar a finished y antes
+  // de que su callback lo limpie: ese borde también acepta deriva pequeña.
+  for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
+    await openFixture();
+    await evaluate("document.querySelector('#grid [data-product-id=A] img').__catalogPhotoTransition={playState:'finished'};window.__opened=[]");
+    const id = 6450 + repetition;
+    await touch('touchStart', 100, 150, id);
+    await touch('touchMove', 105, 150, id);
+    await touch('touchEnd', 105, 150, id);
+    assert.deepEqual(await opened(), ['A'], `Transición finished pendiente de limpiar, repetición ${repetition + 1}: A abre con el primer toque.`);
+  }
+
+  // Secuencia rápida A→B→C: 50 repeticiones con dos restauraciones solapadas.
+  for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
+    await openFixture({ width: 900, height: 600, mobile: true });
+    await evaluate(`(() => { const grid=document.querySelector('#grid');grid.style.display='flex';grid.style.gap='0';for(const item of grid.querySelectorAll('.card')){item.style.width='220px';item.style.flex='0 0 220px';item.style.margin='0'} })()`);
+    const baseId = 6500 + repetition * 5;
+    await swipeToSecondary('A', 100, 150, baseId, 5, 0);
+    await swipeToSecondary('B', 310, 150, baseId + 1, 5, 0);
+    await waitForPhotoTransition('A', 'A restoration during A→B→C');
+    await swipeToSecondary('C', 550, 150, baseId + 2, 5, 0);
+    await waitForPhotoTransition('A', 'A still restoring during A→B→C tap');
+    await evaluate('window.__opened=[]');
+    await tapWithMovement(100, 150, baseId + 3, { dx: 5 });
+    assert.deepEqual(await opened(), ['A'], `A→B→C, repetición ${repetition + 1}: el primer toque abre A, no B ni C.`);
+  }
+
+  // Dos toques consecutivos en productos distintos no se consumen ni duplican.
+  await openFixture();
+  for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
+    await evaluate('window.__opened=[]');
+    await tap(100, 150, 6800 + repetition * 2);
+    await tap(100, 400, 6801 + repetition * 2);
+    assert.deepEqual(await opened(), ['A', 'B'], `Toques consecutivos, repetición ${repetition + 1}: abre cada producto una sola vez.`);
+  }
+
+  // Los arrastres reales siguen sin abrir por accidente y no bloquean el toque siguiente.
+  await openFixture();
+  for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
+    const id = 7000 + repetition * 2;
+    await evaluate('window.__opened=[]');
+    await touch('touchStart', 100, 150, id);
+    await touch('touchMove', 110, 150, id);
+    await touch('touchEnd', 110, 150, id);
+    assert.deepEqual(await opened(), [], `Arrastre real, repetición ${repetition + 1}: no abre el producto.`);
+    await tap(100, 150, id + 1);
+    assert.deepEqual(await opened(), ['A'], `Arrastre real, repetición ${repetition + 1}: el toque posterior no queda bloqueado.`);
+  }
+
   // The desktop pointermove path uses the same fixed product owner.
   await openFixture({ width: 900, height: 600, mobile: false });
   await evaluate(`(() => {
@@ -523,9 +631,12 @@ try {
 
   // Desktop pointer/click path: single-click opens; a drag previews; the click after a drag is suppressed once.
   await openFixture({ width: 1280, height: 900, mobile: false });
-  await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 100, y: 150, button: 'left', buttons: 1, clickCount: 1 });
-  await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 100, y: 150, button: 'left', buttons: 0, clickCount: 1 });
-  assert.deepEqual(await opened(), ['A'], 'En escritorio un click abre A.');
+  for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
+    await evaluate('window.__opened=[]');
+    await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 100, y: 150, button: 'left', buttons: 1, clickCount: 1 });
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 100, y: 150, button: 'left', buttons: 0, clickCount: 1 });
+    assert.deepEqual(await opened(), ['A'], `Mouse, repetición ${repetition + 1}: un click abre A una sola vez.`);
+  }
   await openFixture({ width: 1280, height: 900, mobile: false });
   await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 100, y: 150, button: 'left', buttons: 1, clickCount: 1 });
   await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 107, y: 155, button: 'left', buttons: 1 });
@@ -536,16 +647,32 @@ try {
   await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 100, y: 150, button: 'left', buttons: 0, clickCount: 1 });
   assert.deepEqual(await opened(), ['A'], 'El click siguiente al swipe abre al primer intento.');
 
-  // pointercancel clears only the current gesture and cannot poison the following click.
+  // pointercancel clears only the current gesture and cannot poison the following click (50 trials).
   await openFixture({ width: 1280, height: 900, mobile: false });
-  await evaluate(`(() => {
-    const common={bubbles:true,pointerId:77,pointerType:'mouse',button:0,buttons:1,clientX:100,clientY:150};
-    document.dispatchEvent(new PointerEvent('pointerdown',common));
-    document.dispatchEvent(new PointerEvent('pointermove',{...common,clientX:107,clientY:155}));
-    document.dispatchEvent(new PointerEvent('pointercancel',{...common,buttons:0}));
-    document.elementFromPoint(100,150).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}));
-  })()`);
-  assert.deepEqual(await opened(), ['A'], 'pointercancel no bloquea el siguiente click independiente.');
+  for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
+    await evaluate('window.__opened=[]');
+    await evaluate(`(() => {
+      const common={bubbles:true,pointerId:${77 + repetition},pointerType:'mouse',button:0,buttons:1,clientX:100,clientY:150};
+      document.dispatchEvent(new PointerEvent('pointerdown',common));
+      document.dispatchEvent(new PointerEvent('pointermove',{...common,clientX:107,clientY:155}));
+      document.dispatchEvent(new PointerEvent('pointercancel',{...common,buttons:0}));
+      document.elementFromPoint(100,150).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}));
+    })()`);
+    assert.deepEqual(await opened(), ['A'], `pointercancel, repetición ${repetition + 1}: no bloquea el siguiente click independiente.`);
+  }
+
+  // 50 arrastres de mouse reales suprimen la apertura accidental y permiten el siguiente click.
+  await openFixture({ width: 1280, height: 900, mobile: false });
+  for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
+    await evaluate('window.__opened=[]');
+    await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 100, y: 150, button: 'left', buttons: 1, clickCount: 1 });
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 110, y: 150, button: 'left', buttons: 1 });
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 110, y: 150, button: 'left', buttons: 0, clickCount: 1 });
+    assert.deepEqual(await opened(), [], `Arrastre de mouse, repetición ${repetition + 1}: no abre accidentalmente.`);
+    await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 100, y: 150, button: 'left', buttons: 1, clickCount: 1 });
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 100, y: 150, button: 'left', buttons: 0, clickCount: 1 });
+    assert.deepEqual(await opened(), ['A'], `Arrastre de mouse, repetición ${repetition + 1}: el click posterior se acepta.`);
+  }
 
   // Exercise the production animation function in Chromium after a real image change.
   await openFixture({ width: 1280, height: 900, mobile: false });
@@ -564,8 +691,9 @@ try {
     { filter: 'blur(2px)', transform: 'scale(1.025)' },
     { filter: 'blur(0px)', transform: 'scale(1)' },
   ]);
+  assert.deepEqual(browserErrors, [], `No aparecen errores nuevos en consola: ${browserErrors.join(' | ')}`);
 
-  console.log('PASS catalog_card_image_preview_regression: Android-style touch, 20 repetitions per scenario for first/second-photo taps, post-swipe A/B opening, horizontal/vertical/scroll sequences, secondary-photo drift/hold, plus A→B→C ownership lock, smooth 720-ms restore, pointercancel, desktop click/drag and native scroll.');
+  console.log('PASS catalog_card_image_preview_regression: 50 repetitions per critical one-touch, photo-transition, restoration, A→B→C, timing, pointercancel, drag, scroll, and mouse scenario; 720-ms animation unchanged; zero console errors.');
 } finally {
   try { socket?.close(); } catch {}
   const exited = new Promise(resolve => browser.once('exit', resolve));

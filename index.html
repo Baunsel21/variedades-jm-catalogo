@@ -3118,6 +3118,10 @@ function installCatalogCardGestureController(){
   const target=typeof document.elementFromPoint==='function'?document.elementFromPoint(x,y):fallbackTarget;
   return cardForTarget(target||fallbackTarget);
  }
+ function cardPhotoIsTransitioning(card){
+  const image=card?.querySelector('.photo img');
+  return !!image&&(!!image.__catalogPhotoRequest||!!image.__catalogPhotoTransition);
+ }
  function clearHold(gesture){
   if(gesture?.holdTimer){clearTimeout(gesture.holdTimer);gesture.holdTimer=null;}
  }
@@ -3133,11 +3137,12 @@ function installCatalogCardGestureController(){
   clearHold(activeGesture);
   suppressNextCardClick=false;
   const card=cardAtPoint(x,y,target);
+  const photoTransitionAtStart=cardPhotoIsTransitioning(card);
   const scrollY=Number(window.scrollY||window.pageYOffset||0);
   activeGesture={
    kind,pointerId:source==='pointer'?id:null,touchId:source==='touch'?id:null,touchStartSeen:source==='touch',
    startedAt:Date.now(),startX:x,startY:y,lastX:x,lastY:y,productId:String(card?.dataset.productId||''),
-   startPhotoIndex:String(card?.querySelector('.photo')?.dataset.index||'0'),
+   startPhotoIndex:String(card?.querySelector('.photo')?.dataset.index||'0'),photoTransitionAtStart,
    lastScrollY:scrollY,pointerType,moved:false,held:false,scrolled:false,maxDistance:0,holdTimer:null
   };
   if(kind==='touch'&&card){
@@ -3183,7 +3188,8 @@ function installCatalogCardGestureController(){
   clearHold(gesture);
   activeGesture=null;
   const secondaryPhotoTap=gesture.startPhotoIndex==='1'&&!gesture.scrolled&&gesture.maxDistance<SECONDARY_PHOTO_TAP_MAX_DRAG;
-  suppressNextCardClick=!cancelled&&(gesture.moved||gesture.held)&&!secondaryPhotoTap;
+  const transitionPhotoTap=gesture.photoTransitionAtStart&&!gesture.scrolled&&!gesture.held&&gesture.maxDistance<SECONDARY_PHOTO_TAP_MAX_DRAG;
+  suppressNextCardClick=!cancelled&&(gesture.moved||gesture.held)&&!(secondaryPhotoTap||transitionPhotoTap);
  }
  function sameContactStart(gesture,x,y){
   return gesture?.kind==='touch'&&Date.now()-gesture.startedAt<160&&Math.hypot(x-gesture.startX,y-gesture.startY)<=12;
