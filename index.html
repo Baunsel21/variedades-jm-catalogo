@@ -3055,44 +3055,6 @@ function setPhotoImage(el,src){
   img.src=nextSrc;
  }
 }
-let selectedCatalogCardImageProductId='';
-function restoreCardMainPhoto(el){
- if(!el)return false;
- const id=el.closest('.card')?.dataset.productId;
- if(!id)return false;
- const p=productos.find(x=>String(x.id)===String(id));
- if(!p)return false;
- const imgs=productImages(p);
- if(!imgs.length)return false;
- if(el.dataset.cardPreview!=='true'&&Number(el.dataset.index||0)===0)return false;
- delete el.dataset.cardPreview;
- el.dataset.index=0;
- setPhotoImage(el,imgs[0]);
- if(selectedCatalogCardImageProductId===String(id))selectedCatalogCardImageProductId='';
- return true;
-}
-function findCatalogCardPhoto(productId){return [...document.querySelectorAll('.photo[data-photo]')].find(el=>String(el.closest('.card')?.dataset.productId||'')===String(productId))||null}
-function selectCatalogCardAlternative(photo){
- const id=photo?.closest('.card')?.dataset.productId;
- if(!id)return false;
- if(selectedCatalogCardImageProductId&&selectedCatalogCardImageProductId!==String(id)){
-  const previous=findCatalogCardPhoto(selectedCatalogCardImageProductId);
-  if(previous)restoreCardMainPhoto(previous);
- }
- const product=productos.find(row=>String(row.id)===String(id));
- const images=product?productImages(product):[];
- selectedCatalogCardImageProductId=String(id);
- if(images.length<2){delete photo.dataset.cardPreview;if(images[0])setPhotoImage(photo,images[0]);return false;}
- photo.dataset.cardPreview='true';
- photo.dataset.index=1;
- setPhotoImage(photo,images[1]);
- return true;
-}
-function restoreSelectedCatalogCardImage(){
- if(!selectedCatalogCardImageProductId)return false;
- const photo=findCatalogCardPhoto(selectedCatalogCardImageProductId);
- return photo?selectCatalogCardAlternative(photo):false;
-}
 function advancePhotoFromElement(el,d=1){
  const id=el?.closest('.card')?.dataset.productId;
  if(!id)return;
@@ -3132,7 +3094,7 @@ function photoTouchMove(event){
   clearPhotoTouchTimer(photo);
  }
  if(ay>=12&&ay>=ax*.9)photo.__verticalMoved=true;
- if(ax>=12&&ax>=ay*1.1){
+ if(ax>=10&&ax>=ay*1.15){
   photo.__horizontalMoved=true;
   photo.__swipeDirection=dx<0?1:-1;
  }
@@ -3159,17 +3121,6 @@ function photoClickGuard(event){
  const photo=event.currentTarget;
  if(photo?.__blockClickUntil&&Date.now()<photo.__blockClickUntil){event.preventDefault();event.stopPropagation();}
 }
-function photoHover(event){
- const photo=event.currentTarget;
- if(!photo||event.pointerType!=='mouse')return;
- selectCatalogCardAlternative(photo);
-}
-function photoHoverLeave(event){
- const photo=event.currentTarget;
- if(!photo)return;
- if(photo.__hoverTimer){clearTimeout(photo.__hoverTimer);photo.__hoverTimer=null;}
-}
-
 function updateWaHelpCollisionState(button,blockers){
  if(!button)return false;
  const buttonRect=button.getBoundingClientRect();
@@ -5216,10 +5167,9 @@ function render(){
    const ok=variantTotal>0 || reservedForThisSession;
    const blocked=!ok && !hasOwnActiveReservationForProduct(p.id);
    const key='photo_'+p.id;
-return `<article class="card ${blocked?'inventoryUnavailable':''}" data-product-id="${esc(p.id)}" aria-disabled="${blocked?'true':'false'}" onclick="openProductDetail('${esc(p.id)}',event)">${blocked?'<div class="inventoryLock">🔒 RESERVADO / AGOTADO</div>':''}<div class="photo photoSwipe" data-photo="${esc(key)}" data-index="0" onpointerdown="photoTouchStart(event)" onpointermove="photoTouchMove(event)" onpointerup="photoTouchEnd(event)" onpointercancel="photoTouchEnd(event)" onclick="photoClickGuard(event)" onpointerenter="photoHover(event)" onpointerleave="photoHoverLeave(event)">${imgs.length?`<img data-src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="showCardImageFallback(this)" onload="clearCardImageFallback(this)">${imgs.length>1?``:''}`:'<div class="noimg">📦</div>'}</div><div class="body"><div class="catalogCardTitle"><div class="name">${esc(elegantProductTitle(p.name))}</div></div><div class="price">${money(p.sale_price)}</div>${renderVariantOptions(p)}</div></article>`
+return `<article class="card ${blocked?'inventoryUnavailable':''}" data-product-id="${esc(p.id)}" aria-disabled="${blocked?'true':'false'}" onclick="openProductDetail('${esc(p.id)}',event)">${blocked?'<div class="inventoryLock">🔒 RESERVADO / AGOTADO</div>':''}<div class="photo photoSwipe" data-photo="${esc(key)}" data-index="0" onpointerdown="photoTouchStart(event)" onpointermove="photoTouchMove(event)" onpointerup="photoTouchEnd(event)" onpointercancel="photoTouchEnd(event)" onclick="photoClickGuard(event)">${imgs.length?`<img data-src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="showCardImageFallback(this)" onload="clearCardImageFallback(this)">${imgs.length>1?``:''}`:'<div class="noimg">📦</div>'}</div><div class="body"><div class="catalogCardTitle"><div class="name">${esc(elegantProductTitle(p.name))}</div></div><div class="price">${money(p.sale_price)}</div>${renderVariantOptions(p)}</div></article>`
  }).join(''):'<div class="empty">No encontramos productos con esos filtros.</div>';
  activateFirstCatalogImage();
- restoreSelectedCatalogCardImage();
  document.querySelectorAll('#grid .card').forEach(card=>{const p=productos.find(x=>String(x.id)===String(card.dataset.productId));if(p)updateVariantAvailability(card,p)});
  activateCatalogLazyImages();
  animateCatalogCardsOnScroll();
