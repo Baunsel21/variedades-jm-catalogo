@@ -6,11 +6,9 @@ const combo = fs.readFileSync('supabase/migrations/20261108090000_storefront_com
 const flow = fs.readFileSync('supabase/migrations/20261212010000_storefront_combo_flow_steps.sql','utf8');
 const patch = fs.readFileSync('supabase/migrations/20261224130000_reject_non_finite_admin_amounts.sql','utf8');
 
-assert.match(patch,/p_purchase_cost::text IN \\('NaN','Infinity','-Infinity'\\)/);
-assert.match(patch,/p_import_cost::text IN \\('NaN','Infinity','-Infinity'\\)/);
-assert.match(patch,/p_other_cost::text IN \\('NaN','Infinity','-Infinity'\\)/);
-assert.match(patch,/p_discount_value::text IN \\('NaN','Infinity','-Infinity'\\)/);
-assert.match(patch,/p_combo_price::text IN \\('NaN','Infinity','-Infinity'\\)/);
+for (const field of ['p_purchase_cost','p_import_cost','p_other_cost','p_discount_value','p_combo_price']) {
+  assert.ok(patch.includes(field + "::text IN ('NaN','Infinity','-Infinity')"), field + ' rejects non-finite values');
+}
 assert.match(patch,/COST_MUST_BE_FINITE/);
 assert.match(patch,/Los importes del combo deben ser números finitos/);
 assert.match(patch,/Los importes de la promoción deben ser números finitos/);
