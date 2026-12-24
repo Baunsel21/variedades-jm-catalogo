@@ -3131,7 +3131,6 @@ function installCatalogCardGestureController(){
   clearHold(activeGesture);
   suppressNextCardClick=false;
   const card=cardAtPoint(x,y,target);
-  restoreOtherCard(card);
   const scrollY=Number(window.scrollY||window.pageYOffset||0);
   activeGesture={
    kind,pointerId:source==='pointer'?id:null,touchId:source==='touch'?id:null,touchStartSeen:source==='touch',
@@ -3272,8 +3271,11 @@ function installCatalogCardGestureController(){
   }
   suppressNextCardClick=false;
   const id=String(card.dataset.productId||'');
-  restoreOtherCard(card);
-  if(id)openProductDetail(id,event);
+  if(id){
+   openProductDetail(id,event);
+   // El tap abre el producto nuevo antes de restablecer visualmente la tarjeta anterior.
+   restoreOtherCard(card);
+  }
  }
 
  document.addEventListener('touchstart',onTouchStart,{capture:true,passive:true});
