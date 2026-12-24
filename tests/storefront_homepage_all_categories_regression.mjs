@@ -45,20 +45,32 @@ const categoryRows = [
   { category_id: '40', category_name: 'CINTURILLA', display_name: 'Cinturillas', active: true, is_featured: true, image_url: 'https://images.example/cinturillas.webp', sort_order: 2 }
 ];
 const products = [
-  { category: 'CORSET', image_url: 'https://images.example/product-corset.webp' },
-  { category: 'CINTURILLA', image_url: 'https://images.example/product-cinturilla.webp' },
-  { category: 'CAMISONES', image_url: 'https://images.example/camisones.webp' },
-  { category: 'CADENA DE CUERPO', image_url: 'https://images.example/product-chain.webp' }
+  { id: 'corset-available', code: 'COR-001', name: 'Corset', category: 'CORSET', sale_price: 30000, quantity: 1, variants: [], image_url: 'https://images.example/product-corset.webp' },
+  { id: 'cinturilla-available', code: 'CIN-001', name: 'Cinturilla', category: 'CINTURILLA', sale_price: 30000, quantity: 1, variants: [], image_url: 'https://images.example/product-cinturilla.webp' },
+  { id: 'camison-available', code: 'CAM-001', name: 'Camisón disponible', category: 'CAMISONES', sale_price: 60000, quantity: 1, variants: [{ size: 'M', color: 'Blanco', stock: 1 }], image_url: 'https://images.example/camisones.webp' },
+  { id: 'camison-sold-out', code: 'CAM-002', name: 'Camisón agotado', category: 'CAMISONES', sale_price: 60000, quantity: 0, variants: [{ size: 'M', color: 'Blanco', stock: 0 }], image_url: 'https://images.example/camisones-sold-out.webp' },
+  { id: 'camison-stale-variant', code: 'CAM-003', name: 'Camisón variante agotada', category: 'CAMISONES', sale_price: 60000, quantity: 5, variants: [{ size: 'M', color: 'Blanco', stock: 0 }], image_url: 'https://images.example/camisones-stale.webp' },
+  { id: 'camison-no-price', code: 'CAM-004', name: 'Camisón sin precio', category: 'CAMISONES', sale_price: 0, quantity: 2, variants: [], image_url: 'https://images.example/camisones-unpriced.webp' },
+  { id: 'chain-available', code: 'CAD-001', name: 'Cadena', category: 'CADENA DE CUERPO', sale_price: 20000, quantity: 1, variants: [], image_url: 'https://images.example/product-chain.webp' }
 ];
 const categoryContext = {
-  window: { __sirevyaHomepageCategoryOrder: ['CORSET', 'CINTURILLA', 'CAMISONES', 'CADENA DE CUERPO'] },
+  window: { __sirevyaHomepageCategoryOrder: ['CORSET', 'CINTURILLA', 'CAMISONES', 'CADENA DE CUERPO'], SIREVYA_PUBLIC_CATALOG_STOCK_OVERRIDES: { knownExhaustedProductIds: [] } },
+  NON_COMMERCIAL_PRODUCT_CODES: new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']),
+  isSandboxStorefrontPage: () => false,
+  isLocalHomepagePreview: () => false,
   homepageConfig: { categories: categoryRows },
   homepageCatalogProducts: () => products,
   sortRows: rows => [...rows].sort((a, b) => Number(a.sort_order) - Number(b.sort_order)),
   productImages: product => [product.image_url],
   safeHttpsUrl: value => /^https:\/\//.test(String(value || '')) ? String(value) : ''
 };
-const helpers = `${extractFunction(runtime, 'categoryDirectoryKey')}
+const stockHelpers = `${extractFunction(index, 'normalizeVariants')}
+${extractFunction(index, 'variantList')}
+${extractFunction(index, 'productStockTotal')}`;
+const helpers = `${stockHelpers}
+${extractFunction(runtime, 'isCommercialHomepageProduct')}
+${extractFunction(runtime, 'isHomepageProductAvailableForPurchase')}
+${extractFunction(runtime, 'categoryDirectoryKey')}
 ${extractFunction(runtime, 'allCatalogCategoryRows')}
 allCatalogCategoryRows();`;
 const directory = vm.runInNewContext(helpers, categoryContext);
@@ -70,7 +82,8 @@ assert.deepEqual(Array.from(directory, row => row.displayName),
   'configured editorial labels are retained and missing labels are presented cleanly');
 assert.equal(directory[2].image, 'https://images.example/camisones.webp',
   'a category without a configured homepage tile uses a real catalog product photo');
-assert.equal(directory[2].productsCount, 1);
+assert.equal(directory[2].productsCount, 1,
+  'Camisones cuenta solo su producto con precio y stock vendible, no el agotado, el stock de variante obsoleto ni el que no tiene precio');
 
 const mosaicStart = runtime.indexOf('function renderFeaturedCategories()');
 const mosaicEnd = runtime.indexOf('\n  function ', mosaicStart + 10);
@@ -89,6 +102,6 @@ assert.match(css, /#homepageFeaturedCategories\s*\{\s*margin-bottom:\s*28px;/s, 
 assert.match(css, /\.homepage-collections-directory\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s);
 assert.match(css, /#homepageCategoryTiles\s*>\s*\.homepage-category-tile:first-child\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/s,
   'the one-large/two-small mosaic remains unchanged');
-assert.match(index, /storefront-homepage\.js\?v=20261211-hero-cold-load1/);
+assert.match(index, /storefront-homepage\.js\?v=20261224-collection-availability1/);
 assert.match(index, /storefront-homepage\.css\?v=20261216-desktop-fullbleed1/);
 console.log('PASS full ordered category directory, actual product image fallback, existing category routing, and preserved 1+2 homepage mosaic.');

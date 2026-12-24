@@ -24,9 +24,11 @@ function fixture({ sandbox = true, local = false, framed = true, search = '?edit
   if (!framed) win.parent = win;
   const fn = vm.runInNewContext(`(() => {
     let connectedDraftConfig = null, homepageConfig = null;
-    let bannerSignature = 'before', categorySignature = 'before', sectionSignature = 'before';
+    let bannerMediaSignature = 'before', bannerCopySignature = 'before', bannerPresentationSignature = 'before';
+    let bannerIntervalSignature = 'before', bannerCatalogSignature = 'before', activeBannerId = 'before';
+    let categorySignature = 'before', sectionSignature = 'before';
     ${messageFunction}
-    return { handle: handleConnectedDraftMessage, get: () => ({ connectedDraftConfig, homepageConfig, bannerSignature, categorySignature, sectionSignature }) };
+    return { handle: handleConnectedDraftMessage, get: () => ({ connectedDraftConfig, homepageConfig, bannerMediaSignature, bannerCopySignature, bannerPresentationSignature, bannerIntervalSignature, bannerCatalogSignature, activeBannerId, categorySignature, sectionSignature }) };
   })()`, {
     window: win,
     URLSearchParams,
@@ -52,7 +54,10 @@ const valid = fixture(); valid.handle(valid.event);
 assert.equal(valid.get().connectedDraftConfig, valid.event.data.config);
 assert.equal(valid.get().homepageConfig, valid.event.data.config);
 assert.equal(valid.get().homepageConfig.categories[0].category_name, 'Sandbox', 'editor preview resolves the real category name by numeric ID');
-assert.equal(valid.get().bannerSignature, null);
+for (const key of ['bannerMediaSignature', 'bannerCopySignature', 'bannerPresentationSignature', 'bannerIntervalSignature', 'bannerCatalogSignature', 'categorySignature', 'sectionSignature']) {
+  assert.equal(valid.get()[key], null, `${key} is invalidated so the connected draft rerenders`);
+}
+assert.equal(valid.get().activeBannerId, '');
 assert.deepEqual(valid.writes, ['render']);
 assert.match(valid.nodes.get('homepageConnectedDraftNotice').textContent, /todavía no está guardado en Sandbox/);
 valid.handle(valid.event); assert.equal(valid.nodes.size, 1, 'one persistent draft notice');

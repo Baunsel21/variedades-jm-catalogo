@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../sandbox/index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../sandbox/storefront-experience.css', import.meta.url), 'utf8');
 
-assert.match(html, /href="\/sandbox\/storefront-experience\.css"/, 'Sandbox loads its isolated experience stylesheet');
+assert.match(html, /href="\/sandbox\/storefront-experience\.css(?:\?[^\"]*)?"/, 'Sandbox loads its isolated experience stylesheet');
 assert.doesNotMatch(html, /id="favoritesOnlyToggle"|class="productFavoriteButton"|data-favorite-id|function toggleCatalogFavorite/, 'personal favorite UI/actions are absent from catalog');
 assert.match(html, /return Number\.isSafeInteger\(stock\)&&stock>0;/, 'homepage bridge uses actual stocked products, not demo-name/code exclusions');
 assert.doesNotMatch(html, /SBX-WOMPI-001|SBX-WOMPI-002|producto sandbox \[ab\]/, 'Sandbox catalog products are not excluded from homepage bridge');

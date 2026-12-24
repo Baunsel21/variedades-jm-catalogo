@@ -828,7 +828,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
           </div>
           <div class="box" style="grid-column:1/-1" id="telegramAutomaticBox">
             <div class="rowBetween" style="align-items:flex-start;gap:16px;flex-wrap:wrap">
-              <div style="flex:1;min-width:220px"><h3 style="margin-bottom:7px">🔔 Notificaciones automáticas de Telegram</h3><p class="muted" style="margin-top:0">Notifica pedidos, estados de pago y cambios relevantes de inventario. Para activarlas, el scheduler y el worker deben estar verificados por el despliegue. Al apagar, un lote ya reclamado puede terminar; no se envían datos personales.</p></div>
+              <div style="flex:1;min-width:220px"><h3 style="margin-bottom:7px">🔔 Notificaciones automáticas de Telegram</h3><p class="muted" style="margin-top:0">Los avisos de pedido nuevo pueden incluir nombre, teléfono, ciudad, dirección y productos; los avisos de pago o cambio de estado omiten teléfono y dirección. Restringe el chat a personal autorizado. Para activarlas, el scheduler y el worker deben estar verificados por el despliegue. Al apagar, un lote ya reclamado puede terminar.</p></div>
               <label class="paymentSwitch" for="telegramAutomaticToggle" aria-label="Activar notificaciones automáticas de Telegram"><input id="telegramAutomaticToggle" type="checkbox" onchange="updateTelegramAutomaticControls()" disabled><span class="paymentSwitchTrack" aria-hidden="true"></span></label>
             </div>
             <div id="telegramAutomaticStatus" class="status" role="status" aria-live="polite">Disponible solo desde sirevya.com.co, con sesión admin y backend de notificaciones instalado.</div>
@@ -4605,8 +4605,8 @@ async function eliminarFotoProducto(index){
 }
 
 async function uploadSizeGuidePhoto(productId,file,isCurrent=()=>true){
- ensureAdminOperationCurrent(isCurrent);
- if(!productId||!file)return "";
+	ensureAdminOperationCurrent(isCurrent);
+	if(!productId||!file)return "";
  const fingerprint=await uploadFileFingerprint(file);
  ensureAdminOperationCurrent(isCurrent);
  const ext=(file.name.split('.').pop()||'jpg').toLowerCase();
@@ -4617,8 +4617,31 @@ async function uploadSizeGuidePhoto(productId,file,isCurrent=()=>true){
  ensureAdminOperationCurrent(isCurrent);
  if(error)throw new Error("La foto se subió, pero no se pudo guardar su referencia en el producto: "+error.message);
  if(!data?.id)throw new Error("La guía se subió a R2, pero Supabase no confirmó que guardó la referencia en el producto.");
- editingSizeGuideImagePath=key;sizeGuideImageRemoveRequested=false;
- return key;
+	editingSizeGuideImagePath=key;sizeGuideImageRemoveRequested=false;
+	return key;
+}
+async function deleteOrphanedAdminProductImageIfUnreferenced(productId,imagePath,isCurrent=()=>true){
+ const key=imageObjectKey(imagePath);
+ if(!key||/^https?:\/\//i.test(key)||!key.startsWith(`products/${productId}/`))return {skipped:true,reason:'outside-managed-product'};
+ if(!isCurrent())return {skipped:true,reason:'stale-operation'};
+ let productsResult,galleryResult;
+ try{
+  [productsResult,galleryResult]=await Promise.all([
+   sb.from("products").select("image_url,size_guide_image,variants").limit(1000),
+   sb.from("product_images").select("image_path").limit(1000)
+  ]);
+ }catch(error){return {skipped:true,reason:'reference-check-failed',error}}
+ if(!isCurrent())return {skipped:true,reason:'stale-operation'};
+ const productRows=Array.isArray(productsResult?.data)?productsResult.data:null;
+ const galleryRows=Array.isArray(galleryResult?.data)?galleryResult.data:null;
+ if(productsResult?.error||galleryResult?.error||!productRows||!galleryRows||productRows.length>=1000||galleryRows.length>=1000)
+  return {skipped:true,reason:'reference-check-failed',error:productsResult?.error||galleryResult?.error||null};
+ const matches=value=>imageObjectKey(value)===key;
+ const productReference=productRows.some(product=>matches(product.image_url)||matches(product.size_guide_image)
+  ||parseVariants(product.variants).some(variant=>matches(variant.image_path)));
+ const galleryReference=galleryRows.some(row=>matches(row.image_path));
+ if(productReference||galleryReference)return {skipped:true,reason:'still-referenced'};
+ return await deleteSingleProductImageFromR2(productId,key,isCurrent);
 }
 async function getProductImages(productId, primary){
  const paths=[];if(primary)paths.push(primary);
@@ -5144,7 +5167,7 @@ function notifyPublicCatalogChanged(type='catalog',details={}){
  const invalidHex=hexFields.find(field=>{const raw=String(field.value||'').trim(),invalid=!!raw&&!normalizeVariantHex(raw);field.setCustomValidity?.(invalid?'Usa un HEX válido de seis dígitos, por ejemplo #3A82C4.':'');return invalid});
  if(invalidHex){invalidHex.reportValidity();return false}
  const originalProductId=editingId||null,isEditing=!!originalProductId;
- let savedProductId=originalProductId;
+ let savedProductId=originalProductId,guideCleanupNotice='';
  const nombre=$("pNombre").value.trim();if(!nombre)return alert("Escribe el nombre del producto.");
  const salePrice=Number($("pVenta").value);
  if(!Number.isFinite(salePrice)||salePrice<=0){alert("El precio de venta debe ser mayor que cero.");$("pVenta").focus?.();return false;}
@@ -5156,10 +5179,11 @@ function notifyPublicCatalogChanged(type='catalog',details={}){
  let existingGuideImage=isEditing?(editingSizeGuideImagePath||productos.find(x=>String(x.id)===String(originalProductId))?.size_guide_image||""):"";
  // If a previous photo upload failed after creating the product, the new row
  // may not yet exist in the local products array. Preserve its saved main photo.
- if(isEditing&&!productos.some(x=>String(x.id)===String(originalProductId))){
-   try{const existing=await sb.from("products").select("image_url,size_guide_image").eq("id",originalProductId).maybeSingle();if(!isCurrent())return false;if(!existing.error){fotoUrl=existing.data?.image_url||null;existingGuideImage=existing.data?.size_guide_image||existingGuideImage;editingSizeGuideImagePath=existingGuideImage}}catch(error){if(!isCurrent())return false}
- }
- const splitList=v=>[...new Set(String(v||'').split(',').map(x=>x.trim()).filter(Boolean))];
+	 if(isEditing&&!productos.some(x=>String(x.id)===String(originalProductId))){
+	   try{const existing=await sb.from("products").select("image_url,size_guide_image").eq("id",originalProductId).maybeSingle();if(!isCurrent())return false;if(!existing.error){fotoUrl=existing.data?.image_url||null;existingGuideImage=existing.data?.size_guide_image||existingGuideImage;editingSizeGuideImagePath=existingGuideImage}}catch(error){if(!isCurrent())return false}
+	 }
+	 const previousGuideImage=existingGuideImage;
+	 const splitList=v=>[...new Set(String(v||'').split(',').map(x=>x.trim()).filter(Boolean))];
 	if(!document.querySelector('#variantEditorRows .variantAdminStock') && (String($("pColores").value||'').trim()||String($("pTallas").value||'').trim())) renderVariantEditor(variantDraft);
 	variantDraft=collectVariantDraft();
 	if(variantEditorCollisionError){alert(variantEditorCollisionError);return false}
@@ -5194,8 +5218,16 @@ function notifyPublicCatalogChanged(type='catalog',details={}){
      const savedProduct=await sb.from("products").update(obj).eq("id",originalProductId).select("id,category").maybeSingle();if(!isCurrent())return false;if(savedProduct.error)throw savedProduct.error;if(!savedProduct.data?.id)throw new Error("Supabase no confirmó la actualización del producto. No se mostrará como guardado.");if(String(savedProduct.data.category||"").trim()!==String(obj.category||"").trim())throw new Error("La categoría confirmada por Supabase no coincide con la seleccionada. El producto no se marcará como guardado.");productos=productos.map(item=>String(item.id)===String(originalProductId)?{...item,...obj,id:originalProductId}:item);
      if(files.length){const added=await uploadProductImages(originalProductId,files,user.id,isCurrent);if(!isCurrent())return false;if(!fotoUrl&&added[0]){const updatePhoto=await sb.from("products").update({image_url:added[0].image_path}).eq("id",originalProductId).select("id").maybeSingle();if(!isCurrent())return false;if(updatePhoto.error)throw new Error("Las fotos se subieron, pero no se pudo actualizar la foto principal: "+updatePhoto.error.message);if(!updatePhoto.data?.id)throw new Error("Las fotos se subieron a R2, pero Supabase no confirmó la referencia de la foto principal.")}}
      if(Object.keys(variantFiles).length){const updatedVariants=await uploadVariantPhotos(originalProductId,variantDraft,variantFiles,isCurrent);if(!isCurrent())return false;const updateVariants=await sb.from("products").update({variants:updatedVariants,quantity:totalVariantStock(updatedVariants)}).eq("id",originalProductId).select("id").maybeSingle();if(!isCurrent())return false;if(updateVariants.error)throw new Error("Las fotos de variantes se subieron, pero no se pudo guardar su inventario: "+updateVariants.error.message);if(!updateVariants.data?.id)throw new Error("Supabase no confirmó el guardado de las variantes. No se marcaron como guardadas.");await verifyVariantPhotoReferences(originalProductId,updatedVariants,variantFiles,isCurrent)}
-     if(sizeGuideFile){await uploadSizeGuidePhoto(originalProductId,sizeGuideFile,isCurrent);if(!isCurrent())return false}
-     toast("Producto actualizado correctamente");
+	     if(sizeGuideFile){await uploadSizeGuidePhoto(originalProductId,sizeGuideFile,isCurrent);if(!isCurrent())return false}
+	     if((sizeGuideFile||sizeGuideImageRemoveRequested)&&previousGuideImage
+	       &&imageObjectKey(previousGuideImage)!==imageObjectKey(editingSizeGuideImagePath)){
+	      try{
+	       const cleanup=await deleteOrphanedAdminProductImageIfUnreferenced(originalProductId,previousGuideImage,isCurrent);
+	       if(!isCurrent())return false;
+	       if(cleanup?.reason==='reference-check-failed')guideCleanupNotice='La foto anterior de la guía se conservó porque no se pudo comprobar si seguía referenciada.';
+	      }catch(cleanupError){if(!isCurrent())return false;console.warn('La guía se guardó, pero no se pudo limpiar la imagen anterior:',cleanupError);guideCleanupNotice='La foto anterior de la guía se conservó porque no se pudo confirmar su limpieza.'}
+	     }
+	     toast(guideCleanupNotice||"Producto actualizado correctamente");
    }else{
      let code=await nextCode(obj.category),error=null,data=null;if(!isCurrent())return false;
      for(let intento=0;intento<100;intento++){if(!isCurrent())return false;obj.code=code;const r=await sb.from("products").insert(obj).select().single();if(!isCurrent())return false;data=r.data;error=r.error;if(!error)break;if(!esErrorCodigoDuplicado(error))break;const numero=(parseInt(code.split("-")[1])||0)+1;code=categoryPrefix(obj.category)+"-"+String(numero).padStart(3,"0")}
@@ -5589,25 +5621,37 @@ function refreshSalePreview(){
  $("salePreview").innerHTML=`<div class="kpi">Precio unitario<b>${money(p.sale_price)}</b></div><div class="kpi">Total venta<b>${money(total)}</b></div><div class="kpi">Ganancia estimada<b>${money(gain)}</b></div>${variants.length?`<div class="kpi saleVariantPreview">✓ Variante seleccionada<b>${esc(variantLabel||'Selecciona una variante')}</b><small>${stock} disponible(s)</small></div>`:''}`;
 }
 async function registrarVenta(){
- const pid=$("vProducto").value,q=Number($("vCantidad").value)||0,p=productos.find(x=>String(x.id)===String(pid));
- if(!p||q<1)return alert("Selecciona un producto y una cantidad válida.");
- let color="",size="";
- const variants=parseVariants(p.variants);
- if(variants.length){
-   const chosen=availableVariants(p).find(v=>variantKey(v.color,v.size)===$("vVariant")?.value);
-   if(!chosen||availableVariantStock(p,chosen.color,chosen.size)<q)return alert("La cantidad de esa variante no está disponible o está reservada temporalmente.");
-   color=chosen.color;size=chosen.size;
- }else if(availableQuantity(p)<q){
-   return alert("La cantidad no está disponible o está reservada temporalmente.");
- }
- const {data,error}=await sb.rpc("admin_register_inventory_sale_secure",{
-   p_product_id:p.id,p_quantity:q,p_sale_date:$("vFecha").value||new Date().toISOString().slice(0,10),p_color:color,p_size:size
- });
- if(error)return alert("No se pudo registrar la venta: "+error.message);
- const result=Array.isArray(data)?data[0]:data;
- if(!result?.success)return alert(result?.message||"No se pudo registrar la venta.");
- notifyPublicCatalogChanged();
- toast("Venta registrada y stock actualizado correctamente");$("vCantidad").value=1;void cargarTodo().catch(error=>console.error('No se pudo actualizar el resumen del administrador tras registrar venta:',error));
+	const state=registrarVenta._sirevyaSaveState||(registrarVenta._sirevyaSaveState={inFlight:false});
+	if(state.inFlight){if(typeof toast==='function')toast('La venta ya se está registrando. Espera a que termine.');return false}
+	state.inFlight=true;
+	const controls=[...(typeof document!=='undefined'&&typeof document.querySelectorAll==='function'?document.querySelectorAll('button[onclick^="registrarVenta("]'):[]),$('vProducto'),$('vCantidad'),$('vFecha'),$('vVariant')].filter(Boolean);
+	const controlStates=controls.map(control=>({control,disabled:!!control.disabled}));controls.forEach(control=>{control.disabled=true});
+	try{
+	 const pid=$("vProducto").value,q=Number($("vCantidad").value)||0,p=productos.find(x=>String(x.id)===String(pid));
+	 if(!p||q<1)return alert("Selecciona un producto y una cantidad válida.");
+	 let color="",size="";
+	 const variants=parseVariants(p.variants);
+	 if(variants.length){
+	   const chosen=availableVariants(p).find(v=>variantKey(v.color,v.size)===$("vVariant")?.value);
+	   if(!chosen||availableVariantStock(p,chosen.color,chosen.size)<q)return alert("La cantidad de esa variante no está disponible o está reservada temporalmente.");
+	   color=chosen.color;size=chosen.size;
+	 }else if(availableQuantity(p)<q){
+	   return alert("La cantidad no está disponible o está reservada temporalmente.");
+	 }
+	 let response;
+	 try{response=await sb.rpc("admin_register_inventory_sale_secure",{
+	   p_product_id:p.id,p_quantity:q,p_sale_date:$("vFecha").value||new Date().toISOString().slice(0,10),p_color:color,p_size:size
+	 })}catch(error){return alert("No se pudo confirmar la venta: "+(error?.message||error))}
+	 const {data,error}=response||{};
+	 if(error)return alert("No se pudo registrar la venta: "+error.message);
+	 const result=Array.isArray(data)?data[0]:data;
+	 if(!result?.success)return alert(result?.message||"No se pudo registrar la venta.");
+	 notifyPublicCatalogChanged();
+	 toast("Venta registrada y stock actualizado correctamente");$("vCantidad").value=1;void cargarTodo().catch(error=>console.error('No se pudo actualizar el resumen del administrador tras registrar venta:',error));
+	 return true;
+	}finally{
+	 state.inFlight=false;controlStates.forEach(({control,disabled})=>{control.disabled=disabled});
+	}
 }
 function adminHistoryPageInfo(total,requestedPage){
  const totalRows=Math.max(0,Math.trunc(Number(total)||0)),totalPages=Math.max(1,Math.ceil(totalRows/ADMIN_HISTORY_PAGE_SIZE));
@@ -5674,18 +5718,29 @@ function refrescarSelectoresGastos(){
 async function borrarProveedor(id){if(!confirm("¿Eliminar este proveedor?"))return;const {error}=await sb.from("suppliers").delete().eq("id",id);if(error)alert(error.message);else{toast("Proveedor eliminado");await cargarTodo()}}
 let editingExpenseId=null;
 function cancelarEdicionGasto(){editingExpenseId=null;['gConcepto','gValor','gFecha'].forEach(id=>{const el=$(id);if(el)el.value=id==='gValor'?0:''});if($('gProveedor'))$('gProveedor').value='';const btn=$('guardarGastoBtn');if(btn)btn.textContent='＋ Guardar gasto';const cancel=$('cancelarEdicionGastoBtn');if(cancel)cancel.hidden=true;}
-function editarGasto(id){const row=gastos.find(g=>String(g.id)===String(id));if(!row)return;editingExpenseId=row.id;$('gConcepto').value=row.concept||'';$('gValor').value=Number(row.amount)||0;$('gFecha').value=row.expense_date||'';$('gCategoria').value=row.category||'Otros';if($('gProveedor'))$('gProveedor').value=row.supplier_id||'';const btn=$('guardarGastoBtn');if(btn)btn.textContent='💾 Actualizar gasto';const cancel=$('cancelarEdicionGastoBtn');if(cancel)cancel.hidden=false;$('gConcepto').focus();}
+function editarGasto(id){if(agregarGasto._sirevyaSaveState?.inFlight)return;const row=gastos.find(g=>String(g.id)===String(id));if(!row)return;editingExpenseId=row.id;$('gConcepto').value=row.concept||'';$('gValor').value=Number(row.amount)||0;$('gFecha').value=row.expense_date||'';$('gCategoria').value=row.category||'Otros';if($('gProveedor'))$('gProveedor').value=row.supplier_id||'';const btn=$('guardarGastoBtn');if(btn)btn.textContent='💾 Actualizar gasto';const cancel=$('cancelarEdicionGastoBtn');if(cancel)cancel.hidden=false;$('gConcepto').focus();}
 async function agregarGasto(){
- const concepto=$("gConcepto").value.trim(),valor=Number($("gValor").value)||0;
- if(!concepto||valor<=0)return alert("Escribe el concepto y un valor válido.");
- const {data:{user}}=await sb.auth.getUser();if(!user?.id)return alert("La sesión administrativa no pudo confirmarse. Vuelve a iniciar sesión.");
- const wasEditing=Boolean(editingExpenseId);
- const supplierId=$("gProveedor")?.value||'';
- const payload={concept:concepto,amount:valor,expense_date:$("gFecha").value||new Date().toISOString().slice(0,10),category:$("gCategoria").value,...(supplierId?{supplier_id:supplierId}:{})};
- const query=editingExpenseId?sb.from("expenses").update(payload).eq('id',editingExpenseId).eq('user_id',user.id):sb.from("expenses").insert({user_id:user.id,concept:payload.concept,amount:payload.amount,expense_date:payload.expense_date,category:payload.category,...(supplierId?{supplier_id:supplierId}:{})});
- const {error}=await query;
- if(error){alert(error.message);return}
- cancelarEdicionGasto();toast(wasEditing?"Gasto actualizado":"Gasto guardado");await cargarTodo();
+	const state=agregarGasto._sirevyaSaveState||(agregarGasto._sirevyaSaveState={inFlight:false});
+	if(state.inFlight){if(typeof toast==='function')toast('El gasto ya se está guardando. Espera a que termine.');return false}
+	state.inFlight=true;
+	const controls=[$('guardarGastoBtn'),$('cancelarEdicionGastoBtn'),$('gConcepto'),$('gValor'),$('gFecha'),$('gCategoria'),$('gProveedor'),...(typeof document!=='undefined'&&typeof document.querySelectorAll==='function'?document.querySelectorAll('#listaGastos button[onclick^="editarGasto("]'):[])].filter(Boolean);
+	const controlStates=controls.map(control=>({control,disabled:!!control.disabled}));controls.forEach(control=>{control.disabled=true});
+	const submittedEditingExpenseId=editingExpenseId;
+	try{
+	 const concepto=$("gConcepto").value.trim(),valor=Number($("gValor").value)||0;
+	 if(!concepto||valor<=0)return alert("Escribe el concepto y un valor válido.");
+	 if(!sb||typeof sb.auth?.getUser!=='function')return alert("La conexión administrativa no está disponible. Vuelve a iniciar sesión.");
+	 const {data:{user}={}}=await sb.auth.getUser();if(!user?.id)return alert("La sesión administrativa no pudo confirmarse. Vuelve a iniciar sesión.");
+	 const wasEditing=Boolean(submittedEditingExpenseId);
+	 const supplierId=$("gProveedor")?.value||'';
+	 const payload={concept:concepto,amount:valor,expense_date:$("gFecha").value||new Date().toISOString().slice(0,10),category:$("gCategoria").value,...(supplierId?{supplier_id:supplierId}:{})};
+	 const query=submittedEditingExpenseId?sb.from("expenses").update(payload).eq('id',submittedEditingExpenseId).eq('user_id',user.id):sb.from("expenses").insert({user_id:user.id,concept:payload.concept,amount:payload.amount,expense_date:payload.expense_date,category:payload.category,...(supplierId?{supplier_id:supplierId}:{})});
+	 const {error}=await query;
+	 if(error){alert(error.message);return false}
+	 cancelarEdicionGasto();toast(wasEditing?"Gasto actualizado":"Gasto guardado");await cargarTodo();
+	 return true;
+	}catch(error){alert("No se pudo guardar el gasto: "+(error?.message||error));return false}
+	finally{state.inFlight=false;controlStates.forEach(({control,disabled})=>{control.disabled=disabled})}
 }
 function setExpensesHistoryPage(page){expensesHistoryPage=page;renderGastos();}
 function renderGastos(){

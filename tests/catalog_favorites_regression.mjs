@@ -32,8 +32,8 @@ for (const [file, value] of [['portada', homepage], ['estilos de portada', homep
   }
 }
 
-assert.match(source, /catalogProductMatchesAvailability\(p,catalogAvailabilityFilter\)/,
-  'El filtro de disponibilidad sigue conectado al catálogo.');
+assert.match(source, /catalogProductPassesAvailability\(p,catalogAvailabilityFilter,hasOwnActiveReservationForProduct\(p\.id\)\)/,
+  'El filtro de disponibilidad controla el render y mantiene visible una reserva propia para reanudar el checkout.');
 assert.match(source, /money\(p\.sale_price\)/, 'Las tarjetas conservan su precio público.');
 assert.match(source, /renderVariantOptions\(p\)/, 'Las variantes continúan disponibles.');
 assert.match(source, /renderStorefrontComboCatalog\(\)/, 'El catálogo de combos continúa disponible.');

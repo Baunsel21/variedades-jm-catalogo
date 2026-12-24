@@ -178,8 +178,12 @@ assert.match(admin, /adminColorHasStock\(allVariants,name\)/, 'La eliminación a
 assert.match(admin, /hiddenAdminVariantsWithData\(variantMemory,variantDraft\)/, 'El guardado protege variantes con stock/fotos temporalmente ocultas.');
 assert.match(admin, /hiddenHexOnly=.*normalizeVariantHex\(v\.color_hex\)/, 'El guardado solicita confirmación antes de descartar HEX oculto.');
 assert.match(admin, /adminVariantKeyCollisions\(prior\)/, 'El editor bloquea alias normalizados antes de colapsar el JSONB.');
-assert.match(admin, /assignUncoloredAdminVariants\(source,name,sizes,hex\)/, 'La primera variante con color asigna datos legacy solo tras consentimiento.');
-assert.match(admin, /assignUncoloredAdminVariants\(source,selected\[0\]/, 'La selección de paleta reasigna variante legacy explícitamente.');
+const addColorStart = admin.indexOf('function addAdminProductColor()');
+const addColorEnd = admin.indexOf('function updateAdminProductColorHex', addColorStart);
+assert.ok(addColorStart >= 0 && addColorEnd > addColorStart, 'Existe el manejador de alta de colores.');
+const addColorSource = admin.slice(addColorStart, addColorEnd);
+assert.match(addColorSource, /repairAdminVariantConflicts\(targetColors\)/, 'El alta resuelve variantes legacy por la ruta actual sin combinarlas.');
+assert.match(addColorSource, /if\(hasProtectedData&&!adminLegacyVariantAssignmentConfirmed\)/, 'La reasignación de filas con stock/foto/HEX requiere confirmación explícita.');
 assert.match(admin, /#adminColorManager \.adminColorHexText/, 'El guardado valida HEX antes de Supabase.');
 assert.match(admin, /return \{\.\.\.v,image_path:updates\[key\]\|\|v\.image_path\|\|''\}/, 'La subida de fotos conserva metadata HEX existente.');
 
@@ -189,7 +193,7 @@ const uiDependencies = [
   'renameAdminColorVariants', 'adminVariantKeyCollisions', 'adminVariantCollisionMessage',
   'adminColorHasStock', 'adminColorHasPhoto', 'adminColorHasHex', 'adminVariantHasProtectedData',
   'hiddenAdminVariantsWithData', 'uncoloredAdminVariants', 'uncoloredAdminVariantsHaveDuplicateSizes',
-  'assignUncoloredAdminVariants', 'addAdminColorVariants', 'discardAdminColorVariants', 'collectVariantDraft',
+  'addAdminColorVariants', 'discardAdminColorVariants', 'collectVariantDraft',
 ];
 function runAdminUi(handler, initial) {
   let rows = initial.rows.map(row => ({ dataset: { ...row.dataset }, value: String(row.value) }));
@@ -219,11 +223,12 @@ const renderFields = { variantEditor: { style: {} }, variantEditorRows: { innerH
 const collisionRender = vm.createContext({
   document: { querySelectorAll() { return []; } },
   variantDraft: [], variantMemory: aliasCollision, variantEditorCollisionError: '',
+  adminLegacyVariantAssignmentPending: false,
 });
 collisionRender.$ = id => renderFields[id] || null;
 collisionRender.esc = value => String(value);
 vm.runInContext([
-  ...['variantKey', 'normalizeVariantText', 'normalizeAdminColorName', 'normalizeVariantHex', 'parseVariants', 'adminVariantKeyCollisions', 'adminVariantCollisionMessage', 'defaultAdminColorVariant', 'adminColorFallbackCss'].map(name => extractFunction(admin, name)),
+  ...['variantKey', 'normalizeVariantText', 'normalizeAdminColorName', 'normalizeVariantHex', 'parseVariants', 'uncoloredAdminVariants', 'adminVariantKeyCollisions', 'adminVariantCollisionMessage', 'defaultAdminColorVariant', 'adminColorFallbackCss'].map(name => extractFunction(admin, name)),
   extractFunction(admin, 'renderVariantEditor'),
 ].join('\n'), collisionRender);
 collisionRender.renderVariantEditor(collisionRender.variantMemory);
@@ -279,52 +284,7 @@ assert.equal(renameInput.value, 'Azul', 'Renombrar alias colisionados restaura e
 assert.ok(renameCollision.alerts.some(message => message.includes('duplicada')));
 assert.equal(renameCollision.context.variantMemory.length, 2);
 
-function makeLegacyColorFields() {
-  return {
-    pColores: { value: '' }, pTallas: { value: 'M' }, pCantidad: { value: '4' },
-    adminNewColorName: { value: 'Azul petróleo', focus() {} },
-    adminNewColorHex: { value: '#2468AC', setCustomValidity() {}, reportValidity() {} },
-    adminNewColorPicker: { value: '#2468ac' },
-  };
-}
-const legacyPhoto = 'products/synthetic/legacy-m.jpg';
-const legacyAdd = runAdminUi('addAdminProductColor', {
-  fields: makeLegacyColorFields(),
-  rows: [{ dataset: { varColor: '', varSize: 'M' }, value: '4' }],
-  variantMemory: [{ color: '', size: 'M', stock: 4, image_path: legacyPhoto }],
-});
-assert.equal(legacyAdd.fields.pColores.value, 'Azul petróleo');
-assert.deepEqual(JSON.parse(JSON.stringify(legacyAdd.context.variantDraft)), [
-  { color: 'Azul petróleo', size: 'M', stock: 4, image_path: legacyPhoto, color_hex: '#2468ac' },
-]);
-assert.equal(legacyAdd.confirmations.length, 1, 'La reasignación de legacy requiere confirmación explícita.');
+assert.match(admin, /function resolveAdminVariantColors\(list,targetColors,chooseColor\)/,
+  'La resolución legacy con conservación completa se valida también en admin_variant_legacy_color_resolution_regression.mjs.');
 
-const legacyAddCancelled = runAdminUi('addAdminProductColor', {
-  fields: makeLegacyColorFields(),
-  rows: [{ dataset: { varColor: '', varSize: 'M' }, value: '4' }],
-  variantMemory: [{ color: '', size: 'M', stock: 4, image_path: legacyPhoto }],
-  confirmResult: false,
-});
-assert.equal(legacyAddCancelled.fields.pColores.value, '', 'Cancelar no añade color ni modifica el registro legacy.');
-assert.ok(legacyAddCancelled.context.variantMemory.some(v => v.color === '' && v.size === 'M' && v.stock === 4 && v.image_path === legacyPhoto));
-
-const legacyAddCollisionFields = makeLegacyColorFields();
-const legacyAddCollision = runAdminUi('addAdminProductColor', {
-  fields: legacyAddCollisionFields,
-  rows: [
-    { dataset: { varColor: '', varSize: 'M' }, value: '4' },
-    { dataset: { varColor: 'Azul petróleo', varSize: 'M' }, value: '3' },
-  ],
-  variantMemory: [
-    { color: '', size: 'M', stock: 4, image_path: legacyPhoto },
-    { color: 'Azul petróleo', size: 'M', stock: 3, image_path: 'products/synthetic/blue-m.jpg', color_hex: '#778899' },
-  ],
-});
-assert.equal(legacyAddCollision.fields.pColores.value, '', 'El remapeo legacy que chocaría no agrega ni renombra colores.');
-assert.equal(legacyAddCollision.context.variantMemory.length, 2);
-assert.deepEqual(JSON.parse(JSON.stringify(legacyAddCollision.context.variantMemory.map(v => [v.color, v.size, v.stock, v.image_path]))), [
-  ['', 'M', 4, legacyPhoto], ['Azul petróleo', 'M', 3, 'products/synthetic/blue-m.jpg'],
-]);
-assert.ok(legacyAddCollision.alerts.some(message => message.includes('combinación color/talla duplicada')));
-
-console.log('PASS variant HEX regression: collision guards, no Map data loss, legacy mapping, stock/photo protection, HEX validation, and public swatch.');
+console.log('PASS variant HEX regression: collision guards, no Map data loss, confirmed repair routing, stock/photo protection, HEX validation, and public swatch.');
