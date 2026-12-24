@@ -86,6 +86,14 @@ assert.equal(cardA.image.src, 'main-A.webp');
 assert.deepEqual(clickGuard(cardA.photo), { prevented: 0, stopped: 0 },
   'Un toque normal permite que el click llegue inmediatamente a la tarjeta.');
 
+// Un toque con un pequeño desplazamiento involuntario sigue siendo un toque.
+context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 15, clientX: 10, clientY: 12, pointerType: 'touch' });
+context.photoTouchMove({ currentTarget: cardA.photo, pointerId: 15, clientX: 19, clientY: 13 });
+context.photoTouchEnd({ currentTarget: cardA.photo, pointerId: 15, clientX: 19, clientY: 13, pointerType: 'touch' });
+assert.equal(cardA.image.src, 'main-A.webp', 'Un movimiento leve durante el toque no cambia la foto.');
+assert.deepEqual(clickGuard(cardA.photo), { prevented: 0, stopped: 0 },
+  'Un toque con movimiento leve todavía debe abrir al primer intento.');
+
 // La única acción que cambia la foto es deslizar horizontalmente.
 context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 12, clientX: 30, clientY: 12, pointerType: 'touch' });
 context.photoTouchMove({ currentTarget: cardA.photo, pointerId: 12, clientX: 12, clientY: 12 });
