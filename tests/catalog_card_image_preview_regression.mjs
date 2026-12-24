@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import vm from 'node:vm';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import net from 'node:net';
+import { spawn, spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 
-const source = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const source = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const gestureStart = source.indexOf('/* SIREVYA_CATALOG_CARD_GESTURES_START */');
+const gestureEnd = source.indexOf('/* SIREVYA_CATALOG_CARD_GESTURES_END */', gestureStart);
+assert.ok(gestureStart >= 0 && gestureEnd > gestureStart, 'El controlador real de gestos tiene marcadores de prueba.');
+const gestureSource = source.slice(gestureStart, gestureEnd + '/* SIREVYA_CATALOG_CARD_GESTURES_END */'.length);
 
 function extractFunction(name) {
   const start = source.indexOf(`function ${name}(`);
@@ -19,220 +27,354 @@ function extractFunction(name) {
   assert.fail(`unclosed function ${name}`);
 }
 
-assert.ok(!source.includes('onpointerenter="photoHover(event)"') &&
-  !source.includes('onpointerleave="photoHoverLeave(event)"'),
-  'Las tarjetas no deben cambiar la imagen al entrar el puntero.');
-assert.ok(!source.includes('restoreSelectedCatalogCardImage();'),
-  'El render del catálogo no debe reactivar una imagen alternativa por selección previa.');
-assert.ok(source.includes('onpointerdown="photoTouchStart(event)" onpointermove="photoTouchMove(event)" onpointerup="photoTouchEnd(event)" onpointercancel="photoTouchEnd(event)"'),
-  'Los gestos táctiles permanecen ligados a la tarjeta.');
-assert.ok(source.includes("onclick=\"openProductDetail('${esc(p.id)}',event)\""),
-  'El toque normal de una tarjeta debe abrir directamente su ficha.');
+const setPhotoImageSource = extractFunction('setPhotoImage');
+assert.ok(setPhotoImageSource.includes('duration:720'), 'La transición sigue durando 720 ms.');
+assert.ok(setPhotoImageSource.includes("easing:'cubic-bezier(.22,.61,.36,1)'"), 'Se conserva la curva histórica suave.');
+assert.ok(setPhotoImageSource.includes("{filter:'blur(2px)',transform:'scale(1.025)'}"), 'Se conserva el keyframe inicial original.');
+assert.ok(setPhotoImageSource.includes("{filter:'blur(0px)',transform:'scale(1)'}"), 'Se conserva el keyframe final original.');
+assert.ok(/\.photoSwipe\{touch-action:pan-y(?:\s|;|})/.test(source), 'La tarjeta conserva scroll vertical nativo.');
+assert.ok(gestureSource.includes("document.addEventListener('touchmove',onTouchMove,{capture:true,passive:true})"), 'El touchmove se procesa en captura y de forma pasiva.');
+assert.ok(gestureSource.includes("window.addEventListener('scroll',onDocumentScroll,{passive:true})"), 'El hit-testing también sigue el desplazamiento de la página.');
 
-let catalogPhotos = [];
-const context = {
-  document: { querySelectorAll(selector) { assert.equal(selector, '#grid .photo[data-photo]'); return catalogPhotos; } },
-  productos: [
-    { id: 'A', image_paths: ['main-A.webp', 'second-A.webp', 'third-A.webp'] },
-    { id: 'B', image_paths: ['main-B.webp', 'second-B.webp', 'third-B.webp'] },
-  ],
-  productImages(product) { return product.image_paths; },
-  setPhotoImage(photo, src) { photo.querySelector('img').src = src; },
-  clearTimeout() {},
-  Date,
+const renderStart = source.indexOf('return `<article class="card ', source.indexOf('function render(){'));
+const renderEnd = source.indexOf('</article>`', renderStart);
+assert.ok(renderStart >= 0 && renderEnd > renderStart, 'Se encontró el template real de la tarjeta de catálogo.');
+const cardTemplate = source.slice(renderStart, renderEnd + '</article>`'.length);
+assert.ok(cardTemplate.includes('data-index="0"'), 'Cada tarjeta nueva empieza en su primera foto.');
+assert.doesNotMatch(cardTemplate, /\bon(?:pointerdown|pointermove|pointerup|pointercancel|touchstart|touchmove|touchend|touchcancel|click)=/i,
+  'El markup no conserva handlers táctiles o de click duplicados por tarjeta.');
+assert.ok(gestureSource.includes("document.addEventListener('pointercancel',onPointerCancel,{capture:true,passive:true})"), 'pointercancel finaliza el gesto de escritorio.');
+
+const svgData = (color, label) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="${color}"/><text x="2" y="18" font-size="8" fill="white">${label}</text></svg>`)}`;
+const fixtureProducts = [
+  { id: 'A', photos: Array.from({ length: 10 }, (_, index) => svgData(`hsl(${index * 31},60%,45%)`, `A${index + 1}`)) },
+  { id: 'B', photos: [svgData('#235', 'B1'), svgData('#357', 'B2'), svgData('#579', 'B3')] },
+  { id: 'C', photos: [svgData('#462', 'C1'), svgData('#684', 'C2'), svgData('#8a6', 'C3')] },
+];
+const productById = Object.fromEntries(fixtureProducts.map(product => [product.id, product]));
+const cards = fixtureProducts.map(product => `<article class="card" data-product-id="${product.id}" aria-disabled="false"><div class="photo photoSwipe" data-photo="photo_${product.id}" data-index="0"><img src="${product.photos[0]}" alt="Producto ${product.id}"></div><div class="body">Producto ${product.id}</div></article>`).join('');
+const fixtureBootstrap = `
+const productos = ${JSON.stringify(fixtureProducts)};
+function productImages(product) { return product?.photos || []; }
+function clearCardImageFallback(image) { if (image) image.hidden = false; }
+function openProductDetail(id, event) { window.__opened.push(String(id)); if (event) { event.preventDefault(); event.stopPropagation(); } }
+window.__opened = [];
+window.__previewCalls = [];
+${setPhotoImageSource}
+${gestureSource}
+const originalAdvanceCardPhoto = advancePhotoFromElement;
+advancePhotoFromElement = function(photo) {
+  window.__previewCalls.push(String(photo?.closest('.card')?.dataset.productId || ''));
+  return originalAdvanceCardPhoto(photo);
 };
-vm.runInNewContext([
-  'let selectedCatalogCardImageProductId="";',
-  extractFunction('findCatalogCardPhoto'),
-  extractFunction('restoreCardMainPhoto'),
-  extractFunction('resetActiveCatalogCardPhotoForCard'),
-  extractFunction('selectCatalogCardAlternative'),
-  extractFunction('advancePhotoFromElement'),
-  extractFunction('clearPhotoTouchTimer'),
-  extractFunction('photoTouchStart'),
-  extractFunction('photoTouchMove'),
-  extractFunction('photoTouchEnd'),
-  extractFunction('photoClickGuard'),
-].join('\n'), context);
+window.__testTouch = function(type, x, y, identifier) {
+  const target = document.elementFromPoint(x, y) || document.body;
+  const touch = new Touch({identifier, target, clientX:x, clientY:y, pageX:x+window.scrollX, pageY:y+window.scrollY, screenX:x, screenY:y, radiusX:1, radiusY:1, rotationAngle:0, force:1});
+  const ending = type === 'touchend' || type === 'touchcancel';
+  const active = ending ? [] : [touch];
+  const event = new TouchEvent(type, {bubbles:true, cancelable:true, touches:active, targetTouches:active, changedTouches:[touch]});
+  target.dispatchEvent(event);
+};
+window.__cardState = function() {
+  return Array.from(document.querySelectorAll('#grid .card')).map(card => ({
+    id:card.dataset.productId,
+    index:card.querySelector('.photo').dataset.index,
+    src:card.querySelector('img')?.getAttribute('src') || '',
+  }));
+};
+`;
+const fixtureHtml = `<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0}body{font:16px sans-serif;min-height:1200px;background:#fff}
+#outside{height:60px;background:#eee}#grid{padding:20px 12px 80px}
+.card{height:220px;margin:20px 0;background:#fff;overflow:hidden}
+.photo{height:160px;width:100%;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.photo img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none}
+.body{height:60px;padding:10px}
+</style></head><body><header id="outside">Área anterior al catálogo</header><main id="grid">${cards}</main><script>${fixtureBootstrap}</script></body></html>`;
 
-function makeCard(id) {
-  const card = { dataset: { productId: id }, closest(selector) { assert.equal(selector, '.card'); return this; } };
-  const image = { src: `main-${id}.webp` };
-  const photo = {
-    dataset: { photo: `photo-${id}`, index: '0' },
-    closest(selector) {
-      assert.equal(selector, '.card');
-      return card;
-    },
-    querySelector(selector) {
-      assert.equal(selector, 'img');
-      return image;
-    },
-  };
-  return { card, photo, image };
-}
+const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sirevya-card-gesture-cdp-'));
+const fixturePath = path.join(tempDir, 'catalog.html');
+fs.writeFileSync(fixturePath, fixtureHtml);
 
-function clickGuard(photo) {
-  let prevented = 0;
-  let stopped = 0;
-  context.photoClickGuard({
-    currentTarget: photo,
-    preventDefault() { prevented += 1; },
-    stopPropagation() { stopped += 1; },
+const playwrightBrowser = spawnSync('python', [
+  '-c',
+  'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()',
+], { encoding: 'utf8' });
+const systemChromium = spawnSync('which', ['chromium'], { encoding: 'utf8' }).stdout || '';
+const chromiumCandidates = [
+  process.env.CHROMIUM_BIN,
+  playwrightBrowser.status === 0 ? playwrightBrowser.stdout.trim() : '',
+  systemChromium.trim(),
+].filter(Boolean);
+const chromium = chromiumCandidates.find(candidate => fs.existsSync(candidate));
+assert.ok(chromium, 'Chromium es obligatorio para comprobar los eventos reales del navegador.');
+
+function reservePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const port = server.address().port;
+      server.close(error => error ? reject(error) : resolve(port));
+    });
   });
-  return { prevented, stopped };
 }
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const port = await reservePort();
+const browser = spawn(chromium, [
+  '--headless=new', '--no-sandbox', '--disable-setuid-sandbox', '--no-zygote', '--disable-gpu', '--disable-dev-shm-usage',
+  `--remote-debugging-port=${port}`, '--remote-debugging-address=127.0.0.1', '--remote-allow-origins=*',
+  `--user-data-dir=${path.join(tempDir, 'profile')}`, 'about:blank',
+], { stdio: 'ignore' });
+let socket;
 
-const cardA = makeCard('A');
-const cardB = makeCard('B');
-catalogPhotos = [cardA.photo, cardB.photo];
-
-// Un toque normal en A abre la ficha; no cambia la foto.
-context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 11, clientX: 10, clientY: 12, pointerType: 'touch' });
-context.photoTouchEnd({ currentTarget: cardA.photo, pointerId: 11, clientX: 10, clientY: 12, pointerType: 'touch' });
-assert.equal(cardA.image.src, 'main-A.webp');
-assert.deepEqual(clickGuard(cardA.photo), { prevented: 0, stopped: 0 },
-  'Un toque normal permite que el click llegue inmediatamente a la tarjeta.');
-
-// Un toque con un pequeño desplazamiento involuntario sigue siendo un toque.
-context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 15, clientX: 10, clientY: 12, pointerType: 'touch' });
-context.photoTouchMove({ currentTarget: cardA.photo, pointerId: 15, clientX: 19, clientY: 13 });
-context.photoTouchEnd({ currentTarget: cardA.photo, pointerId: 15, clientX: 19, clientY: 13, pointerType: 'touch' });
-assert.equal(cardA.image.src, 'main-A.webp', 'Un movimiento leve durante el toque no cambia la foto.');
-assert.deepEqual(clickGuard(cardA.photo), { prevented: 0, stopped: 0 },
-  'Un toque con movimiento leve todavía debe abrir al primer intento.');
-
-// La única acción que cambia la foto es deslizar horizontalmente.
-context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 12, clientX: 30, clientY: 12, pointerType: 'touch' });
-context.photoTouchMove({ currentTarget: cardA.photo, pointerId: 12, clientX: 12, clientY: 12 });
-context.photoTouchEnd({ currentTarget: cardA.photo, pointerId: 12, clientX: 12, clientY: 12, pointerType: 'touch' });
-assert.equal(cardA.image.src, 'second-A.webp', 'El swipe horizontal cambia a la segunda imagen.');
-assert.deepEqual(clickGuard(cardA.photo), { prevented: 1, stopped: 1 },
-  'El swipe no debe abrir accidentalmente el producto.');
-
-// Los siguientes deslizamientos no recorren la tercera, cuarta ni más fotos.
-context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 21, clientX: 30, clientY: 12, pointerType: 'touch' });
-context.photoTouchMove({ currentTarget: cardA.photo, pointerId: 21, clientX: 12, clientY: 12 });
-context.photoTouchEnd({ currentTarget: cardA.photo, pointerId: 21, clientX: 12, clientY: 12, pointerType: 'touch' });
-assert.equal(cardA.image.src, 'second-A.webp', 'Los swipes repetidos conservan siempre la segunda foto.');
-assert.equal(cardA.photo.dataset.index, '1', 'La tarjeta nunca avanza a la tercera foto.');
-
-// Al tocar otra publicación, la anterior vuelve a su primera foto antes de abrir la nueva.
-context.resetActiveCatalogCardPhotoForCard({ currentTarget: cardB.card });
-assert.equal(cardA.image.src, 'main-A.webp', 'Al tocar B, A vuelve inmediatamente a la primera foto.');
-assert.equal(cardA.photo.dataset.index, '0');
-assert.equal(cardB.image.src, 'main-B.webp', 'B permanece en su primera foto.');
-context.photoTouchStart({ currentTarget: cardB.photo, pointerId: 13, clientX: 10, clientY: 12, pointerType: 'touch' });
-context.photoTouchEnd({ currentTarget: cardB.photo, pointerId: 13, clientX: 10, clientY: 12, pointerType: 'touch' });
-assert.deepEqual(clickGuard(cardB.photo), { prevented: 0, stopped: 0 },
-  'B abre de inmediato al primer toque.');
-
-// Solo puede existir una tarjeta en segunda foto: deslizar B devuelve A a primera.
-context.photoTouchStart({ currentTarget: cardB.photo, pointerId: 16, clientX: 30, clientY: 12, pointerType: 'touch' });
-context.photoTouchMove({ currentTarget: cardB.photo, pointerId: 16, clientX: 12, clientY: 12 });
-context.photoTouchEnd({ currentTarget: cardB.photo, pointerId: 16, clientX: 12, clientY: 12, pointerType: 'touch' });
-assert.equal(cardB.image.src, 'second-B.webp', 'El swipe de B muestra su segunda foto.');
-assert.equal(cardA.image.src, 'main-A.webp', 'A permanece en primera foto; nunca quedan dos segundas fotos.');
-
-// Tocar de nuevo A resetea B y permite abrir A directamente.
-context.resetActiveCatalogCardPhotoForCard({ currentTarget: cardA.card });
-assert.equal(cardB.image.src, 'main-B.webp', 'Al tocar A, B vuelve a primera foto.');
-context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 14, clientX: 10, clientY: 12, pointerType: 'touch' });
-context.photoTouchEnd({ currentTarget: cardA.photo, pointerId: 14, clientX: 10, clientY: 12, pointerType: 'touch' });
-assert.deepEqual(clickGuard(cardA.photo), { prevented: 0, stopped: 0 },
-  'A abre con un solo toque aunque antes estuviera en segunda foto.');
-// También debe abrirse A de inmediato mientras A está en su segunda imagen.
-context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 17, clientX: 30, clientY: 12, pointerType: 'touch' });
-context.photoTouchMove({ currentTarget: cardA.photo, pointerId: 17, clientX: 12, clientY: 12 });
-context.photoTouchEnd({ currentTarget: cardA.photo, pointerId: 17, clientX: 12, clientY: 12, pointerType: 'touch' });
-assert.equal(cardA.image.src, 'second-A.webp', 'A está en segunda foto antes del toque.');
-context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 18, clientX: 10, clientY: 12, pointerType: 'touch' });
-context.photoTouchEnd({ currentTarget: cardA.photo, pointerId: 18, clientX: 10, clientY: 12, pointerType: 'touch' });
-assert.equal(cardA.image.src, 'second-A.webp', 'Un toque sobre la segunda foto no la modifica.');
-assert.deepEqual(clickGuard(cardA.photo), { prevented: 0, stopped: 0 },
-  'La ficha abre al primer toque incluso cuando la tarjeta muestra su segunda imagen.');
-
-assert.deepEqual(context.productImages(context.productos[0]), ['main-A.webp', 'second-A.webp', 'third-A.webp'],
-  'La interacción no guarda ni reordena las imágenes.');
-
-async function exerciseSetPhotoImage(reducedMotion) {
-  const animations = [];
-  let cancelledAnimations = 0;
-  let clearedFallbacks = 0;
-  const image = {
-    src: 'main-A.webp', isConnected: true,
-    get currentSrc() { return this.src; },
-    getAttribute(name) { assert.equal(name, 'src'); return this.src; },
-    removeAttribute(name) { assert.equal(name, 'data-src'); },
-    animate(frames, options) {
-      const animation = { frames, options, onfinish: null, cancel() { cancelledAnimations += 1; } };
-      animations.push(animation);
-      return animation;
-    },
-  };
-  class FakeImage {
-    constructor() { this.complete = true; this.naturalWidth = 100; this.decoding = ''; }
-    set src(value) { this._src = value; }
-    get src() { return this._src; }
-    decode() { return Promise.resolve(); }
+try {
+  let version;
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    try {
+      version = await fetch(`http://127.0.0.1:${port}/json/version`).then(response => response.json());
+      break;
+    } catch { await sleep(100); }
   }
-  const photo = { querySelector(selector) { assert.equal(selector, 'img'); return image; } };
-  const imageContext = vm.createContext({
-    window: { matchMedia(query) { assert.equal(query, '(prefers-reduced-motion: reduce)'); return { matches: reducedMotion }; } },
-    Image: FakeImage,
-    clearCardImageFallback(node) { assert.equal(node, image); clearedFallbacks += 1; },
+  assert.ok(version?.webSocketDebuggerUrl, 'Chromium DevTools endpoint starts.');
+  const target = await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' }).then(response => response.json());
+  socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    socket.addEventListener('open', resolve, { once: true });
+    socket.addEventListener('error', reject, { once: true });
   });
-  vm.runInContext(extractFunction('setPhotoImage'), imageContext);
-  imageContext.setPhotoImage(photo, 'second-A.webp');
-  await Promise.resolve();
-  imageContext.setPhotoImage(photo, 'main-A.webp');
-  await Promise.resolve();
-  return { image, animations, cancelledAnimations, clearedFallbacks };
+
+  let nextId = 0;
+  let navigationSequence = 0;
+  const pending = new Map();
+  const eventWaiters = new Map();
+  socket.addEventListener('message', event => {
+    const message = JSON.parse(event.data);
+    if (message.id && pending.has(message.id)) {
+      const { resolve, reject, timer } = pending.get(message.id);
+      clearTimeout(timer);
+      pending.delete(message.id);
+      if (message.error) reject(new Error(message.error.message));
+      else resolve(message.result || {});
+      return;
+    }
+    if (message.method && eventWaiters.has(message.method)) {
+      const waiters = eventWaiters.get(message.method);
+      eventWaiters.delete(message.method);
+      waiters.forEach(resolve => resolve(message.params || {}));
+    }
+  });
+  const cdp = (method, params = {}) => new Promise((resolve, reject) => {
+    const id = ++nextId;
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error(`CDP timeout: ${method}`)); }, 10000);
+    pending.set(id, { resolve, reject, timer });
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+  const waitEvent = method => new Promise(resolve => {
+    const waiters = eventWaiters.get(method) || [];
+    waiters.push(resolve);
+    eventWaiters.set(method, waiters);
+  });
+  const evaluate = async expression => {
+    const response = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
+    if (response.exceptionDetails) throw new Error(response.exceptionDetails.exception?.description || response.exceptionDetails.text);
+    return response.result?.value;
+  };
+  const waitFor = async (expression, label, timeout = 2500) => {
+    const until = Date.now() + timeout;
+    while (Date.now() < until) {
+      if (await evaluate(expression)) return;
+      await sleep(25);
+    }
+    throw new Error(`Timed out waiting for ${label}: ${expression}`);
+  };
+
+  await cdp('Page.enable');
+  await cdp('Runtime.enable');
+  const fileUrl = pathToFileURL(fixturePath).href;
+  async function openFixture({ width = 390, height = 600, mobile = true } = {}) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile });
+    await cdp('Emulation.setTouchEmulationEnabled', mobile ? { enabled: true, maxTouchPoints: 1 } : { enabled: false });
+    if (mobile) {
+      await cdp('Emulation.setUserAgentOverride', {
+        userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+        platform: 'Android',
+        mobile: true,
+      });
+    } else {
+      await cdp('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', platform: 'Linux x86_64', mobile: false });
+    }
+    const loaded = waitEvent('Page.loadEventFired');
+    await cdp('Page.navigate', { url: `${fileUrl}?run=${++navigationSequence}` });
+    await loaded;
+    await waitFor('window.__sirevyaCatalogCardGesturesInstalled === true', 'gesture controller installation');
+    await waitFor("document.querySelectorAll('#grid .card img').length === 3", 'all fixture cards');
+    return evaluate('window.__cardState()');
+  }
+  async function touch(type, x, y, id = 1) {
+    const isEnd = type === 'touchEnd' || type === 'touchCancel';
+    await cdp('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: isEnd ? [] : [{ x, y, id, radiusX: 1, radiusY: 1, force: 1 }],
+    });
+    await sleep(18);
+  }
+  async function tap(x = 100, y = 150, id = 1) {
+    await touch('touchStart', x, y, id);
+    await sleep(55);
+    await touch('touchEnd', x, y, id);
+    await sleep(70);
+  }
+  const state = () => evaluate('window.__cardState()');
+  const opened = () => evaluate('window.__opened.slice()');
+  const previewCalls = () => evaluate('window.__previewCalls.slice()');
+  const card = async id => (await state()).find(item => item.id === id);
+
+  // Android-style touch emulation: every product starts with its first photo.
+  let initial = await openFixture();
+  assert.ok(initial.every(item => item.index === '0'), 'Todas las tarjetas empiezan mostrando la primera foto.');
+  const computedTouchAction = await evaluate("getComputedStyle(document.querySelector('.photoSwipe')).touchAction");
+  assert.equal(computedTouchAction, 'pan-y', 'El navegador conserva el desplazamiento vertical nativo.');
+
+  // A quick tap opens the product without changing its image.
+  await tap();
+  assert.deepEqual(await opened(), ['A'], 'Un toque rápido abre A una sola vez.');
+  assert.equal((await card('A')).index, '0', 'El toque rápido no cambia la fotografía.');
+
+  // A five-pixel horizontal movement is enough to preview; ten available images never advance past #2.
+  await openFixture();
+  await touch('touchStart', 100, 150, 2);
+  await touch('touchMove', 105, 150, 2);
+  await touch('touchEnd', 105, 150, 2);
+  await waitFor("document.querySelector('#grid [data-product-id=A] .photo').dataset.index === '1'", 'small horizontal preview');
+  assert.equal((await card('A')).src, fixtureProducts[0].photos[1], 'El gesto selecciona solo la segunda foto.');
+  assert.equal((await opened()).length, 0, 'El click sintético del arrastre no abre el producto.');
+  for (const id of [3, 4, 5]) {
+    await touch('touchStart', 100, 150, id);
+    await touch('touchMove', 106, 150, id);
+    await touch('touchEnd', 106, 150, id);
+  }
+  assert.equal((await card('A')).index, '1', 'Los gestos repetidos nunca avanzan a la tercera foto.');
+  assert.equal((await card('A')).src, fixtureProducts[0].photos[1]);
+
+  // A new, separate tap immediately after the swipe opens on its first click, even with A still on photo #2.
+  await tap(100, 150, 6);
+  assert.deepEqual(await opened(), ['A'], 'El primer toque posterior al swipe abre A.');
+  assert.equal((await card('A')).index, '1', 'El toque de apertura no recorre la foto secundaria.');
+
+  // The short hold changes photo #1 to #2; releasing the hold does not open, and the following tap does.
+  await openFixture();
+  await touch('touchStart', 100, 150, 7);
+  await sleep(225);
+  assert.equal((await card('A')).index, '1', 'Una presión breve muestra la segunda foto.');
+  await touch('touchEnd', 100, 150, 7);
+  await sleep(60);
+  assert.equal((await opened()).length, 0, 'El click que corresponde a la presión no se confunde con apertura.');
+  await tap(100, 150, 8);
+  assert.deepEqual(await opened(), ['A'], 'El toque independiente posterior abre inmediatamente.');
+
+  // Small vertical movement selects the second photo without taking over page scrolling.
+  await openFixture();
+  await touch('touchStart', 100, 150, 9);
+  await touch('touchMove', 100, 155, 9);
+  await touch('touchEnd', 100, 155, 9);
+  assert.equal((await card('A')).index, '1', 'Un desplazamiento vertical mínimo activa la segunda foto.');
+  assert.equal((await opened()).length, 0, 'El gesto vertical no dispara la apertura de producto.');
+
+  // Native vertical page scrolling is still enabled on the product image.
+  await openFixture();
+  await touch('touchStart', 100, 250, 10);
+  await touch('touchMove', 100, 170, 10);
+  await touch('touchMove', 100, 85, 10);
+  await touch('touchEnd', 100, 85, 10);
+  const scrollState = await evaluate('({y:window.scrollY,index:document.querySelector("#grid [data-product-id=A] .photo").dataset.index})');
+  assert.ok(scrollState.y > 0, `El gesto vertical permite scroll nativo (scrollY=${scrollState.y}).`);
+  assert.equal(scrollState.index, '1', 'El producto bajo el dedo también cambia de foto durante el scroll.');
+
+  // As the document scrolls under a stationary finger, the active second photo follows A -> B -> C.
+  await openFixture();
+  await evaluate("window.__testTouch('touchstart',100,150,71)");
+  await evaluate("window.__testTouch('touchmove',100,155,71)");
+  assert.equal((await card('A')).index, '1', 'El primer producto bajo el dedo activa la segunda foto.');
+  await evaluate('window.scrollTo(0,240)');
+  await sleep(40);
+  await evaluate("window.__testTouch('touchmove',100,155,71)");
+  assert.equal((await card('A')).index, '0', 'A vuelve a la primera al pasar a B.');
+  assert.equal((await card('B')).index, '1', 'B activa su segunda foto aunque el dedo mantenga casi la misma coordenada.');
+  await evaluate('window.scrollTo(0,480)');
+  await sleep(40);
+  await evaluate("window.__testTouch('touchmove',100,155,71)");
+  assert.equal((await card('B')).index, '0', 'B vuelve a la primera al pasar a C.');
+  assert.equal((await card('C')).index, '1', 'C activa su segunda foto.');
+  assert.deepEqual(await previewCalls(), ['A', 'B', 'C'], 'Cada tarjeta se activa una sola vez en el recorrido vertical.');
+  await evaluate("window.__testTouch('touchend',100,155,71)");
+  await evaluate("document.elementFromPoint(100,155).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}))");
+  assert.equal((await opened()).length, 0, 'El click de la secuencia de scroll queda asociado al gesto, no a una apertura accidental.');
+
+  // It also tracks cards when contact starts outside the grid and page scroll moves cards underneath.
+  await openFixture();
+  await evaluate("window.__testTouch('touchstart',100,20,72)");
+  await evaluate('window.scrollTo(0,100)');
+  await sleep(40);
+  assert.equal((await card('A')).index, '1', 'A se detecta cuando entra bajo el dedo desde fuera del catálogo.');
+  await evaluate('window.scrollTo(0,340)');
+  await sleep(40);
+  assert.equal((await card('A')).index, '0');
+  assert.equal((await card('B')).index, '1', 'B se detecta sucesivamente durante el scroll.');
+  await evaluate("window.__testTouch('touchend',100,20,72)");
+
+  // Desktop pointer/click path: single-click opens; a drag previews; the click after a drag is suppressed once.
+  await openFixture({ width: 1280, height: 900, mobile: false });
+  await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 100, y: 150, button: 'left', buttons: 1, clickCount: 1 });
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 100, y: 150, button: 'left', buttons: 0, clickCount: 1 });
+  assert.deepEqual(await opened(), ['A'], 'En escritorio un click abre A.');
+  await openFixture({ width: 1280, height: 900, mobile: false });
+  await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 100, y: 150, button: 'left', buttons: 1, clickCount: 1 });
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 107, y: 155, button: 'left', buttons: 1 });
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 107, y: 155, button: 'left', buttons: 0, clickCount: 1 });
+  await waitFor("document.querySelector('#grid [data-product-id=A] .photo').dataset.index === '1'", 'desktop pointer preview');
+  assert.equal((await opened()).length, 0, 'Un swipe de escritorio no abre por su click sintético.');
+  await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 100, y: 150, button: 'left', buttons: 1, clickCount: 1 });
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 100, y: 150, button: 'left', buttons: 0, clickCount: 1 });
+  assert.deepEqual(await opened(), ['A'], 'El click siguiente al swipe abre al primer intento.');
+
+  // pointercancel clears only the current gesture and cannot poison the following click.
+  await openFixture({ width: 1280, height: 900, mobile: false });
+  await evaluate(`(() => {
+    const common={bubbles:true,pointerId:77,pointerType:'mouse',button:0,buttons:1,clientX:100,clientY:150};
+    document.dispatchEvent(new PointerEvent('pointerdown',common));
+    document.dispatchEvent(new PointerEvent('pointermove',{...common,clientX:107,clientY:155}));
+    document.dispatchEvent(new PointerEvent('pointercancel',{...common,buttons:0}));
+    document.elementFromPoint(100,150).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}));
+  })()`);
+  assert.deepEqual(await opened(), ['A'], 'pointercancel no bloquea el siguiente click independiente.');
+
+  // Exercise the production animation function in Chromium after a real image change.
+  await openFixture({ width: 1280, height: 900, mobile: false });
+  await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 100, y: 150, button: 'left', buttons: 1, clickCount: 1 });
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 107, y: 155, button: 'left', buttons: 1 });
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 107, y: 155, button: 'left', buttons: 0, clickCount: 1 });
+  await waitFor("document.querySelector('#grid [data-product-id=A] img').getAnimations().length > 0", 'real 720-ms photo animation');
+  const animation = await evaluate(`(() => {
+    const a=document.querySelector('#grid [data-product-id=A] img').getAnimations()[0];
+    return {timing:a.effect.getTiming(),frames:a.effect.getKeyframes().map(({filter,transform})=>({filter,transform}))};
+  })()`);
+  assert.equal(animation.timing.duration, 720, 'El navegador ejecuta la transición histórica de 720 ms.');
+  assert.equal(animation.timing.fill, 'none');
+  assert.equal(animation.timing.easing.replaceAll(/\s/g,''), 'cubic-bezier(0.22,0.61,0.36,1)');
+  assert.deepEqual(animation.frames, [
+    { filter: 'blur(2px)', transform: 'scale(1.025)' },
+    { filter: 'blur(0px)', transform: 'scale(1)' },
+  ]);
+
+  console.log('PASS catalog_card_image_preview_regression: Android-style touch, short tap/hold, minimal horizontal/vertical gesture, page-scroll hit testing A→B→C, outside-grid entry, one secondary image, one-tap open after swipe, pointercancel, desktop click/drag, native scroll and original 720-ms animation.');
+} finally {
+  try { socket?.close(); } catch {}
+  const exited = new Promise(resolve => browser.once('exit', resolve));
+  browser.kill('SIGTERM');
+  await Promise.race([exited, sleep(3000).then(() => browser.kill('SIGKILL'))]);
+  await sleep(200);
+  fs.rmSync(tempDir, { recursive: true, force: true, maxRetries: 50, retryDelay: 100 });
 }
-
-const animatedImage = await exerciseSetPhotoImage(false);
-assert.equal(animatedImage.image.src, 'main-A.webp');
-assert.equal(animatedImage.animations.length, 2);
-assert.equal(animatedImage.cancelledAnimations, 1, 'Cambios consecutivos cancelan la animación anterior.');
-assert.equal(animatedImage.animations[1].options.duration, 720, 'La entrada es breve, suave y elegante.');
-assert.equal(animatedImage.animations[1].options.easing, 'cubic-bezier(.22,.61,.36,1)');
-assert.equal(animatedImage.animations[1].options.fill, 'none');
-assert.deepEqual(JSON.parse(JSON.stringify(animatedImage.animations[1].frames)), [
-  { filter: 'blur(2px)', transform: 'scale(1.025)' },
-  { filter: 'blur(0px)', transform: 'scale(1)' },
-], 'La nueva imagen gana nitidez y se asienta con un zoom mínimo, sin fundido entre fotografías.');
-
-const reducedMotionImage = await exerciseSetPhotoImage(true);
-assert.equal(reducedMotionImage.animations.length, 0, 'La preferencia de movimiento reducido omite la animación.');
-assert.equal(reducedMotionImage.image.src, 'main-A.webp', 'Movimiento reducido no impide el cambio de foto.');
-
-let resolveColdImage;
-let coldImageApplied = false;
-const coldCardImage = {
-  src: 'main-cold.webp', isConnected: true,
-  currentSrc: 'main-cold.webp',
-  getAttribute() { return 'main-cold.webp'; },
-  removeAttribute() {},
-  animate() { coldImageApplied = true; return { cancel() {}, onfinish: null }; },
-};
-class ColdImage {
-  constructor() { this.complete = false; this.naturalWidth = 0; }
-  set src(value) { this._src = value; }
-  decode() { return new Promise(resolve => { resolveColdImage = () => { this.complete = true; this.naturalWidth = 100; resolve(); }; }); }
-}
-const coldContext = vm.createContext({
-  window: { matchMedia() { return { matches: false }; } },
-  Image: ColdImage,
-  clearCardImageFallback() {},
-});
-vm.runInContext(extractFunction('setPhotoImage'), coldContext);
-coldContext.setPhotoImage({ querySelector() { return coldCardImage; } }, 'secondary-cold.webp');
-await Promise.resolve();
-assert.equal(coldCardImage.src, 'main-cold.webp', 'La foto anterior permanece mientras la secundaria se descarga.');
-assert.equal(coldImageApplied, false, 'La animación no debe consumirse antes de cargar la foto secundaria.');
-resolveColdImage();
-await Promise.resolve();
-await Promise.resolve();
-assert.equal(coldCardImage.src, 'secondary-cold.webp');
-assert.equal(coldImageApplied, true, 'La transición inicia solo después de decodificar la nueva imagen.');
-console.log('catalog_card_image_preview_regression: PASS');
