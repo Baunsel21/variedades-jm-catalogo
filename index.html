@@ -3014,10 +3014,10 @@ function setPhotoImage(el,src){
   try{
    const animation=img.animate(
     [
-     {filter:'blur(2px)',transform:'scale(1.025)'},
-     {filter:'blur(0px)',transform:'scale(1)'}
+     {opacity:.88,filter:'blur(.7px)',transform:'scale(1.012)'},
+     {opacity:1,filter:'blur(0px)',transform:'scale(1)'}
     ],
-    {duration:720,easing:'cubic-bezier(.22,.61,.36,1)',fill:'none'}
+    {duration:720,easing:'cubic-bezier(.16,1,.3,1)',fill:'none'}
    );
    if(animation&&typeof animation.cancel==='function'){
     img.__catalogPhotoTransition=animation;
@@ -3104,44 +3104,69 @@ function advancePhotoFromElement(el){
 function clearPhotoTouchTimer(photo){
  if(photo?.__quickChangeTimer){clearTimeout(photo.__quickChangeTimer);photo.__quickChangeTimer=null;}
 }
-// Las fotos de tarjetas solo cambian con swipe horizontal; tocar debe abrir el producto al primer intento.
+// Un toque abre; un arrastre corto en cualquier dirección muestra solo la segunda foto.
+function photoGesturePoint(event){
+ const touch=event.changedTouches?.[0]||event.touches?.[0];
+ return touch?{x:touch.clientX,y:touch.clientY,id:touch.identifier}:{
+  x:event.clientX,y:event.clientY,id:event.pointerId
+ };
+}
 function photoTouchStart(event){
  const photo=event.currentTarget;
  if(!photo)return;
+ // En móviles usamos Touch Events para que el gesto vertical sobreviva al scroll nativo.
+ if(event.type.startsWith('pointer')&&event.pointerType==='touch')return;
+ const point=photoGesturePoint(event);
+ if(!Number.isFinite(point.x)||!Number.isFinite(point.y))return;
  clearPhotoTouchTimer(photo);
  photo.__gestureActive=true;
- photo.__pointerId=event.pointerId;
- photo.__startX=event.clientX;
- photo.__startY=event.clientY;
- photo.__lastX=event.clientX;
- photo.__lastY=event.clientY;
- // Un toque sin arrastre conserva la imagen y deja que la tarjeta abra al primer toque.
- if(event.pointerType==='touch')photo.__blockClickUntil=0;
+ photo.__gestureKind=event.type.startsWith('touch')?'touch':'pointer';
+ photo.__pointerId=point.id??'pointer';
+ photo.__startX=point.x;
+ photo.__startY=point.y;
+ photo.__lastX=point.x;
+ photo.__lastY=point.y;
+ photo.__blockClickUntil=0;
 }
 function photoTouchMove(event){
  const photo=event.currentTarget;
- if(!photo||!photo.__gestureActive||event.pointerId!==photo.__pointerId)return;
- photo.__lastX=event.clientX;
- photo.__lastY=event.clientY;
+ if(!photo||!photo.__gestureActive)return;
+ if(event.type.startsWith('pointer')&&event.pointerType==='touch')return;
+ const point=photoGesturePoint(event);
+ const kind=event.type.startsWith('touch')?'touch':'pointer';
+ if(kind!==photo.__gestureKind||point.id!=null&&photo.__pointerId!==point.id)return;
+ if(Number.isFinite(point.x))photo.__lastX=point.x;
+ if(Number.isFinite(point.y))photo.__lastY=point.y;
 }
 function photoTouchEnd(event){
  const photo=event.currentTarget;
- if(!photo)return;
- if(photo.__pointerId!=null&&event.pointerId!==photo.__pointerId)return;
- const endX=Number.isFinite(event.clientX)?event.clientX:photo.__lastX;
- const endY=Number.isFinite(event.clientY)?event.clientY:photo.__lastY;
+ if(!photo||!photo.__gestureActive)return;
+ if(event.type.startsWith('pointer')&&event.pointerType==='touch')return;
+ const kind=event.type.startsWith('touch')?'touch':'pointer';
+ if(kind!==photo.__gestureKind)return;
+ if(event.type==='pointercancel'||event.type==='touchcancel'){
+  photo.__gestureActive=false;
+  photo.__pointerId=null;
+  photo.__gestureKind='';
+  return;
+ }
+ const point=photoGesturePoint(event);
+ if(point.id!=null&&photo.__pointerId!==point.id)return;
+ const endX=Number.isFinite(point.x)?point.x:photo.__lastX;
+ const endY=Number.isFinite(point.y)?point.y:photo.__lastY;
  const dx=Number.isFinite(endX)&&Number.isFinite(photo.__startX)?endX-photo.__startX:0;
  const dy=Number.isFinite(endY)&&Number.isFinite(photo.__startY)?endY-photo.__startY:0;
- // Umbral ligero para un deslizamiento suave, distinguiéndolo de un toque o scroll vertical.
- const wasHorizontalSwipe=event.type!=='pointercancel'&&Math.abs(dx)>=10&&Math.abs(dx)>=Math.abs(dy)*1.15;
+ // Se acepta desplazamiento horizontal o vertical; el umbral evita confundirlo con un toque.
+ const wasSwipe=Math.hypot(dx,dy)>=9;
  clearPhotoTouchTimer(photo);
  photo.__gestureActive=false;
  photo.__pointerId=null;
+ photo.__gestureKind='';
  photo.__startX=null;
  photo.__startY=null;
  photo.__lastX=null;
  photo.__lastY=null;
- if(wasHorizontalSwipe){
+ if(wasSwipe){
   photo.__blockClickUntil=Date.now()+450;
   advancePhotoFromElement(photo);
  }
@@ -5196,7 +5221,7 @@ function render(){
    const ok=variantTotal>0 || reservedForThisSession;
    const blocked=!ok && !hasOwnActiveReservationForProduct(p.id);
    const key='photo_'+p.id;
-return `<article class="card ${blocked?'inventoryUnavailable':''}" data-product-id="${esc(p.id)}" aria-disabled="${blocked?'true':'false'}" onpointerdown="resetActiveCatalogCardPhotoForCard(event)" onclick="openProductDetail('${esc(p.id)}',event)">${blocked?'<div class="inventoryLock">🔒 RESERVADO / AGOTADO</div>':''}<div class="photo photoSwipe" data-photo="${esc(key)}" data-index="0" onpointerdown="photoTouchStart(event)" onpointermove="photoTouchMove(event)" onpointerup="photoTouchEnd(event)" onpointercancel="photoTouchEnd(event)" onclick="photoClickGuard(event)">${imgs.length?`<img data-src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="showCardImageFallback(this)" onload="clearCardImageFallback(this)">${imgs.length>1?``:''}`:'<div class="noimg">📦</div>'}</div><div class="body"><div class="catalogCardTitle"><div class="name">${esc(elegantProductTitle(p.name))}</div></div><div class="price">${money(p.sale_price)}</div>${renderVariantOptions(p)}</div></article>`
+return `<article class="card ${blocked?'inventoryUnavailable':''}" data-product-id="${esc(p.id)}" aria-disabled="${blocked?'true':'false'}" onpointerdown="resetActiveCatalogCardPhotoForCard(event)" onclick="openProductDetail('${esc(p.id)}',event)">${blocked?'<div class="inventoryLock">🔒 RESERVADO / AGOTADO</div>':''}<div class="photo photoSwipe" data-photo="${esc(key)}" data-index="0" onpointerdown="photoTouchStart(event)" onpointermove="photoTouchMove(event)" onpointerup="photoTouchEnd(event)" onpointercancel="photoTouchEnd(event)" ontouchstart="photoTouchStart(event)" ontouchmove="photoTouchMove(event)" ontouchend="photoTouchEnd(event)" ontouchcancel="photoTouchEnd(event)" onclick="photoClickGuard(event)">${imgs.length?`<img data-src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="showCardImageFallback(this)" onload="clearCardImageFallback(this)">${imgs.length>1?``:''}`:'<div class="noimg">📦</div>'}</div><div class="body"><div class="catalogCardTitle"><div class="name">${esc(elegantProductTitle(p.name))}</div></div><div class="price">${money(p.sale_price)}</div>${renderVariantOptions(p)}</div></article>`
  }).join(''):'<div class="empty">No encontramos productos con esos filtros.</div>';
  activateFirstCatalogImage();
  document.querySelectorAll('#grid .card').forEach(card=>{const p=productos.find(x=>String(x.id)===String(card.dataset.productId));if(p)updateVariantAvailability(card,p)});
