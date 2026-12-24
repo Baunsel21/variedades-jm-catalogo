@@ -234,6 +234,19 @@ try {
     await touch('touchEnd', x, y, id);
     await sleep(70);
   }
+  async function tapWithMovement(x, y, id, { duration = 55, dx = 0, dy = 0 } = {}) {
+    await touch('touchStart', x, y, id);
+    if (dx || dy) await touch('touchMove', x + dx, y + dy, id);
+    await sleep(duration);
+    await touch('touchEnd', x + dx, y + dy, id);
+    await sleep(70);
+  }
+  async function swipeToSecondary(productId, x, y, id, dx, dy) {
+    await touch('touchStart', x, y, id);
+    await touch('touchMove', x + dx, y + dy, id);
+    await touch('touchEnd', x + dx, y + dy, id);
+    await waitFor(`document.querySelector('#grid [data-product-id=${productId}] .photo').dataset.index === '1'`, `${productId} secondary photo`);
+  }
   const state = () => evaluate('window.__cardState()');
   const opened = () => evaluate('window.__opened.slice()');
   const previewCalls = () => evaluate('window.__previewCalls.slice()');
@@ -408,6 +421,80 @@ try {
   assert.equal((await card('B')).index, '0', 'B permanece intacta aunque aparezca bajo el dedo.');
   await evaluate("window.__testTouch('touchend',100,20,75)");
 
+  // Repeat every requested one-touch scenario 20 times using independent Android-style sessions.
+  const repeatedScenarioCount = 20;
+  for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
+    await openFixture();
+    await tapWithMovement(100, 150, 5000 + repetition);
+    assert.deepEqual(await opened(), ['A'], `Foto 1, repetición ${repetition + 1}: A abre con un toque.`);
+    assert.equal((await card('A')).index, '0', `Foto 1, repetición ${repetition + 1}: no cambia la imagen.`);
+  }
+
+  // Photo 2 tap tolerates 5 px of natural drift; a 6 px drag still suppresses opening.
+  for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
+    await openFixture();
+    const swipeId = 5100 + repetition * 2;
+    await swipeToSecondary('B', 100, 400, swipeId, 5, 0);
+    await evaluate('window.__opened=[]');
+    await tapWithMovement(100, 400, swipeId + 1, { dx: 5 });
+    assert.deepEqual(await opened(), ['B'], `Foto 2, repetición ${repetition + 1}: B abre al primer toque con leve deriva.`);
+    assert.equal((await card('B')).index, '1', `Foto 2, repetición ${repetition + 1}: la imagen no cambia al abrir.`);
+  }
+
+  // A normal 225-ms contact on an already-secondary photo is not a photo-change hold and must still open once.
+  for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
+    await openFixture();
+    const swipeId = 5200 + repetition * 2;
+    await swipeToSecondary('B', 100, 400, swipeId, 5, 0);
+    await evaluate('window.__opened=[]');
+    await tapWithMovement(100, 400, swipeId + 1, { duration: 225 });
+    assert.deepEqual(await opened(), ['B'], `Foto 2 y contacto de 225 ms, repetición ${repetition + 1}: B abre una vez.`);
+  }
+
+  // Swipe A to photo 2, release, then open A with one touch: 20 independent repetitions.
+  for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
+    await openFixture();
+    const swipeId = 5300 + repetition * 2;
+    await swipeToSecondary('A', 100, 150, swipeId, 5, 0);
+    await evaluate('window.__opened=[]');
+    await tap(100, 150, swipeId + 1);
+    assert.deepEqual(await opened(), ['A'], `A→foto 2→A, repetición ${repetition + 1}: abre al primer toque.`);
+  }
+
+  // Swipe A to photo 2, release, then open B; restoration must not consume B's one click.
+  for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
+    await openFixture();
+    const swipeId = 5400 + repetition * 2;
+    await swipeToSecondary('A', 100, 150, swipeId, 5, 0);
+    await evaluate('window.__opened=[]');
+    await tap(100, 400, swipeId + 1);
+    assert.deepEqual(await opened(), ['B'], `A→foto 2→B, repetición ${repetition + 1}: B abre al primer toque.`);
+    assert.equal((await card('A')).index, '0', `A→foto 2→B, repetición ${repetition + 1}: A se restaura.`);
+  }
+
+  // Repeat opening A from photo 2 after vertical movements and native scroll.
+  for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
+    await openFixture();
+    const swipeId = 5500 + repetition * 2;
+    await swipeToSecondary('A', 100, 150, swipeId, 0, 5);
+    await evaluate('window.__opened=[]');
+    await tap(100, 150, swipeId + 1);
+    assert.deepEqual(await opened(), ['A'], `Gesto vertical→A, repetición ${repetition + 1}: abre al primer toque.`);
+  }
+  for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
+    await openFixture();
+    const touchId = 5600 + repetition;
+    await touch('touchStart', 100, 250, touchId);
+    await touch('touchMove', 100, 170, touchId);
+    await touch('touchMove', 100, 85, touchId);
+    await touch('touchEnd', 100, 85, touchId);
+    await waitFor("document.querySelector('#grid [data-product-id=A] .photo').dataset.index === '1'", 'A secondary after native scroll');
+    await evaluate('window.scrollTo(0,0);window.__opened=[]');
+    await sleep(40);
+    await tap(100, 150, touchId + 100);
+    assert.deepEqual(await opened(), ['A'], `Scroll→A foto 2, repetición ${repetition + 1}: abre al primer toque.`);
+  }
+
   // The desktop pointermove path uses the same fixed product owner.
   await openFixture({ width: 900, height: 600, mobile: false });
   await evaluate(`(() => {
@@ -478,7 +565,7 @@ try {
     { filter: 'blur(0px)', transform: 'scale(1)' },
   ]);
 
-  console.log('PASS catalog_card_image_preview_regression: Android-style touch, short tap/hold, minimal horizontal/vertical gesture, A→B→C ownership lock, scroll/outside-grid capture, new gesture after release, smooth 720-ms restore, one secondary image, one-tap open on photo 1/2, pointercancel, desktop click/drag and native scroll.');
+  console.log('PASS catalog_card_image_preview_regression: Android-style touch, 20 repetitions per scenario for first/second-photo taps, post-swipe A/B opening, horizontal/vertical/scroll sequences, secondary-photo drift/hold, plus A→B→C ownership lock, smooth 720-ms restore, pointercancel, desktop click/drag and native scroll.');
 } finally {
   try { socket?.close(); } catch {}
   const exited = new Promise(resolve => browser.once('exit', resolve));
