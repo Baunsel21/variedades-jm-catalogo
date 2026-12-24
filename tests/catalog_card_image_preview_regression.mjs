@@ -29,7 +29,9 @@ assert.ok(source.includes('onpointerdown="photoTouchStart(event)" onpointermove=
 assert.ok(source.includes("onclick=\"openProductDetail('${esc(p.id)}',event)\""),
   'El toque normal de una tarjeta debe abrir directamente su ficha.');
 
+let catalogPhotos = [];
 const context = {
+  document: { querySelectorAll(selector) { assert.equal(selector, '#grid .photo[data-photo]'); return catalogPhotos; } },
   productos: [
     { id: 'A', image_paths: ['main-A.webp', 'second-A.webp'] },
     { id: 'B', image_paths: ['main-B.webp', 'second-B.webp'] },
@@ -40,6 +42,9 @@ const context = {
   Date,
 };
 vm.runInNewContext([
+  'let selectedCatalogCardImageProductId="";',
+  extractFunction('findCatalogCardPhoto'),
+  extractFunction('restoreCardMainPhoto'),
   extractFunction('resetActiveCatalogCardPhotoForCard'),
   extractFunction('advancePhotoFromElement'),
   extractFunction('clearPhotoTouchTimer'),
@@ -79,6 +84,7 @@ function clickGuard(photo) {
 
 const cardA = makeCard('A');
 const cardB = makeCard('B');
+catalogPhotos = [cardA.photo, cardB.photo];
 
 // Un toque normal en A abre la ficha; no cambia la foto.
 context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 11, clientX: 10, clientY: 12, pointerType: 'touch' });
