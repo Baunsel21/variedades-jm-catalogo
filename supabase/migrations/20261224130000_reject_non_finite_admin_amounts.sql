@@ -227,31 +227,5 @@ REVOKE ALL ON FUNCTION public.admin_save_storefront_product_combo_v2(uuid,text,u
 GRANT EXECUTE ON FUNCTION public.admin_save_storefront_product_combo_v2(uuid,text,uuid,uuid,text,text,text,text,text,boolean,timestamptz,timestamptz,text,numeric,numeric,text,text,integer,text) TO authenticated,service_role;
 
 
--- Defense in depth: NOT VALID avoids scanning or changing existing financial rows.
--- PostgreSQL still enforces these checks for every new or updated row.
-DO $finite_amount_constraints$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='product_cost_profiles_finite_amounts_check' AND conrelid='public.product_cost_profiles'::regclass) THEN
-    ALTER TABLE public.product_cost_profiles
-      ADD CONSTRAINT product_cost_profiles_finite_amounts_check
-      CHECK (purchase_cost::text NOT IN ('NaN','Infinity','-Infinity')
-         AND import_cost::text NOT IN ('NaN','Infinity','-Infinity')
-         AND other_cost::text NOT IN ('NaN','Infinity','-Infinity')) NOT VALID;
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='product_cost_history_finite_amounts_check' AND conrelid='public.product_cost_history'::regclass) THEN
-    ALTER TABLE public.product_cost_history
-      ADD CONSTRAINT product_cost_history_finite_amounts_check
-      CHECK (purchase_cost::text NOT IN ('NaN','Infinity','-Infinity')
-         AND import_cost::text NOT IN ('NaN','Infinity','-Infinity')
-         AND other_cost::text NOT IN ('NaN','Infinity','-Infinity')) NOT VALID;
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='storefront_product_combos_finite_amounts_check' AND conrelid='public.storefront_product_combos'::regclass) THEN
-    ALTER TABLE public.storefront_product_combos
-      ADD CONSTRAINT storefront_product_combos_finite_amounts_check
-      CHECK ((discount_value IS NULL OR discount_value::text NOT IN ('NaN','Infinity','-Infinity'))
-         AND (combo_price IS NULL OR combo_price::text NOT IN ('NaN','Infinity','-Infinity'))) NOT VALID;
-  END IF;
-END;
-$finite_amount_constraints$;
 
 COMMIT;
