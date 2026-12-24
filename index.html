@@ -3194,17 +3194,29 @@ let catalogPageScrollPreviewPhoto=null;
 function previewCatalogPhotoUnderFinger(event){
  const touch=event.changedTouches?.[0]||event.touches?.[0];
  if(!touch||typeof document.elementFromPoint!=='function')return;
- const target=document.elementFromPoint(touch.clientX,touch.clientY);
+ previewCatalogPhotoAtPoint(touch.clientX,touch.clientY,touch.identifier);
+}
+function previewCatalogPhotoAtPoint(clientX,clientY,gestureId){
+ if(!Number.isFinite(clientX)||!Number.isFinite(clientY)||typeof document.elementFromPoint!=='function')return;
+ const target=document.elementFromPoint(clientX,clientY);
  const card=target?.closest?.('#grid .card[data-product-id]');
  const photo=card?.querySelector?.('.photo[data-photo]')||target?.closest?.('#grid .photo[data-photo]');
  if(!photo){
-  if(catalogPageScrollPreviewTouchId===touch.identifier)catalogPageScrollPreviewPhoto=null;
+  if(catalogPageScrollPreviewTouchId===gestureId)catalogPageScrollPreviewPhoto=null;
   return;
  }
- if(catalogPageScrollPreviewTouchId===touch.identifier&&catalogPageScrollPreviewPhoto===photo)return;
- catalogPageScrollPreviewTouchId=touch.identifier;
+ // No omitir el cambio solo porque esta tarjeta ya fue detectada en un evento
+ // anterior: otro gesto puede haber restaurado su foto principal entre eventos.
+ catalogPageScrollPreviewTouchId=gestureId;
  catalogPageScrollPreviewPhoto=photo;
- advancePhotoFromElement(photo);
+ if(String(photo.closest('.card')?.dataset.productId||'')!==String(selectedCatalogCardImageProductId||'')||
+    photo.dataset.index!=='1'||photo.dataset.cardPreview!=='true'){
+  advancePhotoFromElement(photo);
+ }
+}
+function previewCatalogPhotoOnPointerMove(event){
+ if(event.pointerType!=='touch')return;
+ previewCatalogPhotoAtPoint(event.clientX,event.clientY,event.pointerId);
 }
 function clearCatalogPageScrollPreview(event){
  const touches=event.changedTouches||[];
@@ -3216,8 +3228,11 @@ function clearCatalogPageScrollPreview(event){
 if(typeof document!=='undefined'&&!window.__sirevyaCatalogScrollPreviewInstalled){
  window.__sirevyaCatalogScrollPreviewInstalled=true;
  document.addEventListener('touchmove',previewCatalogPhotoUnderFinger,{passive:true,capture:true});
+ document.addEventListener('pointermove',previewCatalogPhotoOnPointerMove,{passive:true,capture:true});
  document.addEventListener('touchend',clearCatalogPageScrollPreview,{passive:true,capture:true});
  document.addEventListener('touchcancel',clearCatalogPageScrollPreview,{passive:true,capture:true});
+ document.addEventListener('pointerup',clearCatalogPageScrollPreview,{passive:true,capture:true});
+ document.addEventListener('pointercancel',clearCatalogPageScrollPreview,{passive:true,capture:true});
 }
 function updateWaHelpCollisionState(button,blockers){
  if(!button)return false;
