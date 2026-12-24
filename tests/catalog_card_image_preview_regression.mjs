@@ -45,6 +45,7 @@ vm.runInNewContext([
   'let selectedCatalogCardImageProductId="";',
   extractFunction('findCatalogCardPhoto'),
   extractFunction('restoreCardMainPhoto'),
+  extractFunction('restoreOtherCatalogCardPhotos'),
   extractFunction('resetActiveCatalogCardPhotoForCard'),
   extractFunction('advancePhotoFromElement'),
   extractFunction('clearPhotoTouchTimer'),
@@ -129,11 +130,17 @@ assert.equal(cardA.image.src, 'main-A.webp', 'A permanece en primera foto; nunca
 // Tocar de nuevo A resetea B y permite abrir A directamente.
 context.resetActiveCatalogCardPhotoForCard({ currentTarget: cardA.card });
 assert.equal(cardB.image.src, 'main-B.webp', 'Al tocar A, B vuelve a primera foto.');
+context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 14, clientX: 10, clientY: 12, pointerType: 'touch' });
+context.photoTouchEnd({ currentTarget: cardA.photo, pointerId: 14, clientX: 10, clientY: 12, pointerType: 'touch' });
 assert.deepEqual(clickGuard(cardA.photo), { prevented: 0, stopped: 0 },
   'A abre con un solo toque aunque antes estuviera en segunda foto.');
 // También debe abrirse A de inmediato mientras A está en su segunda imagen.
-context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 14, clientX: 10, clientY: 12, pointerType: 'touch' });
-context.photoTouchEnd({ currentTarget: cardA.photo, pointerId: 14, clientX: 10, clientY: 12, pointerType: 'touch' });
+context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 17, clientX: 30, clientY: 12, pointerType: 'touch' });
+context.photoTouchMove({ currentTarget: cardA.photo, pointerId: 17, clientX: 12, clientY: 12 });
+context.photoTouchEnd({ currentTarget: cardA.photo, pointerId: 17, clientX: 12, clientY: 12, pointerType: 'touch' });
+assert.equal(cardA.image.src, 'second-A.webp', 'A está en segunda foto antes del toque.');
+context.photoTouchStart({ currentTarget: cardA.photo, pointerId: 18, clientX: 10, clientY: 12, pointerType: 'touch' });
+context.photoTouchEnd({ currentTarget: cardA.photo, pointerId: 18, clientX: 10, clientY: 12, pointerType: 'touch' });
 assert.equal(cardA.image.src, 'second-A.webp', 'Un toque sobre la segunda foto no la modifica.');
 assert.deepEqual(clickGuard(cardA.photo), { prevented: 0, stopped: 0 },
   'La ficha abre al primer toque incluso cuando la tarjeta muestra su segunda imagen.');
