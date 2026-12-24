@@ -23,7 +23,7 @@ const localStorage = {
   removeItem(key) { values.delete(key); },
 };
 vmContext = vm.createContext({
-  brandName: 'Variedades JM', brandIcon: '', brandIconPath: '', localStorage,
+  brandName: 'Sirevya', brandIcon: '', brandIconPath: '', localStorage,
   publicWorkerImage: path => `preview-asset:${path}`,
   applyBrand() { applied.push([vmContext.brandName, vmContext.brandIcon, vmContext.brandIconPath]); },
 });
@@ -40,7 +40,7 @@ assert.ok(!values.has('jm_brand_name') && !values.has('jm_brand_icon') && !value
 
 // B no tiene metadata ni caché: recibe defaults, no la marca que dejó A.
 const brandBWithoutMetadata = vmContext.loadAdminBrandForUser({ id: 'B', user_metadata: {} });
-assert.equal(brandBWithoutMetadata.name, 'Variedades JM');
+assert.equal(brandBWithoutMetadata.name, 'Sirevya');
 assert.equal(brandBWithoutMetadata.icon, '');
 assert.equal(brandBWithoutMetadata.iconPath, '');
 assert.equal(values.get(vmContext.adminBrandCacheKey('A', 'name')), 'Marca privada de A', 'La caché namespaced de A se conserva sin mostrarse a B.');
@@ -60,7 +60,7 @@ values.set(vmContext.adminBrandCacheKey('B', 'icon_path'), 'branding/b-old.png')
 const brandBWithEmptyMetadata = vmContext.loadAdminBrandForUser({
   id: 'B', user_metadata: { jm_brand_name: '', jm_brand_icon_path: '' },
 });
-assert.equal(brandBWithEmptyMetadata.name, 'Variedades JM');
+assert.equal(brandBWithEmptyMetadata.name, 'Sirevya');
 assert.equal(brandBWithEmptyMetadata.icon, '');
 assert.equal(brandBWithEmptyMetadata.iconPath, '');
 
@@ -77,6 +77,6 @@ const startApp = admin.match(/async function startApp\(\)\{[\s\S]*?\n\}/)?.[0] |
 assert.match(startApp, /adminSessionAuthorized=true;adminSessionUserId=user\.id;[\s\S]*?loadAdminBrandForUser\(user\)/, 'La marca se hidrata solo después de validar e identificar la sesión.');
 assert.match(source('saveBrand'), /storeAdminBrandCache\(userId,brandName,brandIcon,brandIconPath\)/);
 assert.match(source('resetBrand'), /clearAdminBrandCache\(userId\)/);
-assert.match(source('lockAdminPanel'), /brandName='Variedades JM';brandIcon='';brandIconPath=''/);
+assert.match(source('lockAdminPanel'), /brandName='Sirevya';brandIcon='';brandIconPath=''/);
 
 console.log('OK admin_brand_account_isolation_regression: caché namespaced, metadata vacía/ausente, lock y aislamiento A→B.');

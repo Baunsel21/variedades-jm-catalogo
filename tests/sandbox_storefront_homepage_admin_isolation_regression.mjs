@@ -23,8 +23,8 @@ assert.ok(path.relative(repoRoot, scriptPath).includes(`${path.sep}_assets${path
   'the editor script must remain in an underscore-prefixed private directory');
 assert.ok(path.relative(repoRoot, cssPath).includes(`${path.sep}_assets${path.sep}`),
   'the editor CSS must remain in an underscore-prefixed private directory');
-assert.match(editorHtml, /href="\.\/\_assets\/\_storefront-homepage-admin\.css"/);
-assert.match(editorHtml, /src="\.\/\_assets\/\_storefront-homepage-admin\.js"/);
+assert.match(editorHtml, /href="\.\/_assets\/_storefront-homepage-admin\.css(?:\?[^\"]*)?"/);
+assert.match(editorHtml, /src="\.\/_assets\/_storefront-homepage-admin\.js(?:\?[^\"]*)?"/);
 assert.doesNotMatch(editorHtml, /(?:src|href)="[^"]*\/admin\.html/i,
   'the preview editor must not reuse the Production admin entrypoint');
 assert.doesNotMatch(editorHtml, /storefront-homepage-admin\.js"><\/script>/,

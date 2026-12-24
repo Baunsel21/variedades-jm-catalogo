@@ -62,7 +62,7 @@ globalThis.fetch = async (input, init = {}) => {
     } });
   }
   if (url.origin !== env.SUPABASE_URL) throw new Error(`Blocked unexpected origin ${url.origin}`);
-  if (url.pathname === '/auth/v1/user') return response({ id: 'synthetic-admin-uuid' });
+  if (url.pathname === '/auth/v1/user') return response({ id: '11111111-1111-4111-8111-111111111111' });
   if (url.pathname === '/rest/v1/rpc/is_store_admin') return response(scenario.admin);
   if (url.pathname === '/rest/v1/orders' && method === 'GET') return response([{
     reference, total: 15000, payment_method: 'wompi', payment_status: 'PENDING', transaction_id: null,

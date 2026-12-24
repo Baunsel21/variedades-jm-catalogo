@@ -1752,7 +1752,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 <link rel="stylesheet" href="/sirevya-official-finish.css?v=20261218-monochrome-product-detail2">
 <link rel="stylesheet" href="/storefront-homepage.css?v=20261216-desktop-fullbleed1">
 <link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261211-category-search-reopen1">
-<script src="/storefront-homepage.js?v=20261211-hero-cold-load1" defer></script>
+<script src="/storefront-homepage.js?v=20261224-collection-availability1" defer></script>
 <script src="/sirevya-category-view-router.js?v=20261218-category-spa-handoff1" defer></script>
 
 <style id="sirevya-clean-two-column-catalog-cards">
@@ -5163,6 +5163,9 @@ function catalogProductMatchesAvailability(p,filter=catalogAvailabilityFilter){
  if(filter==='sold_out')return stock<=0;
  return stock>0;
 }
+function catalogProductPassesAvailability(p,filter=catalogAvailabilityFilter,hasOwnActiveReservation=false){
+ return catalogProductMatchesAvailability(p,filter)||(filter==='available'&&hasOwnActiveReservation===true);
+}
 function setCatalogAvailabilityFilter(value){
  const next=['available','all','sold_out'].includes(value)?value:'available';
  catalogAvailabilityFilter=next;
@@ -5311,10 +5314,9 @@ function render(){
  if(!Number.isFinite(salePrice)||salePrice<=0)return false;
  if(editorialProductIds&&!editorialProductIds.has(String(p.id??'')))return false;
  const text=normalizeText((p.code||'')+' '+(p.name||'')+' '+(p.category||''));
- // Nunca publicar agotados; una reserva propia sigue visible para su comprador.
- if(productStockTotal(p)<=0&&!hasOwnActiveReservationForProduct(p.id))return false;
- // El stock por variante prevalece sobre quantity cuando hay combinaciones configuradas.
- if(!catalogProductMatchesAvailability(p,catalogAvailabilityFilter))return false;
+ // El selector controla si se excluyen o muestran agotados; la reserva propia
+ // conserva la posibilidad de retomar un checkout ya iniciado.
+ if(!catalogProductPassesAvailability(p,catalogAvailabilityFilter,hasOwnActiveReservationForProduct(p.id)))return false;
  if(!text.includes(q)||(cat&&p.category!==cat))return false;
  if(!productMatchesCatalogVariantFilters(p,chosenColors,chosenSizes))return false;
  return true;

@@ -205,7 +205,7 @@ const productSaver = run(saveProductSource, {
   productos: [{ id: 'A-product', image_url: 'a.jpg', size_guide_image: '' }], variantDraft: [], variantMemory: [], variantEditorCollisionError: '',
   sb: {
     auth: { getUser: async () => ({ data: { user: { id: 'account-A' } }, error: null }) },
-    from: () => ({ update: () => ({ eq: () => { productUpdateStarted.resolve(); return productUpdateA.promise; } }) }),
+    from: () => ({ update: () => ({ eq: () => ({ select: () => ({ maybeSingle: () => { productUpdateStarted.resolve(); return productUpdateA.promise; } }) }) }) }),
   },
   $: id => productFields[id] || (id === 'formTitle' ? { textContent: '' } : null),
   document: { querySelector: () => null }, collectVariantDraft: () => [], hiddenAdminVariantsWithData: () => [], selectedVariantFiles: () => ({}), totalVariantStock: () => 1,
@@ -225,7 +225,7 @@ productSaver.adminSessionUserId = 'account-B';
 productSaver.adminSessionAuthorized = true;
 productSaver.editingId = 'B-product';
 productSaver.productos = [{ id: 'B-product', image_url: 'b.jpg' }];
-productUpdateA.resolve({ error: null });
+productUpdateA.resolve({ data: { id: 'A-product', category: 'Ropa' }, error: null });
 assert.equal(await productSaveA, false);
 assert.equal(productSaver.editingId, 'B-product');
 assert.deepEqual(Array.from(productSaver.productos, row => row.id), ['B-product']);

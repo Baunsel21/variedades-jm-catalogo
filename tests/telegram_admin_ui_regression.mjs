@@ -8,6 +8,10 @@ assert.match(admin, /id="telegramTestBtn"[^>]*disabled/);
 assert.match(admin, /id="telegramTestStatus"[^>]*role="status"/);
 assert.match(admin, /No incluye pedidos, clientes ni datos personales/);
 assert.match(admin, /id="telegramAutomaticBox"/);
+assert.match(admin, /Los avisos de pedido nuevo pueden incluir nombre, teléfono, ciudad, dirección y productos/);
+assert.match(admin, /los avisos de pago o cambio de estado omiten teléfono y dirección/);
+assert.doesNotMatch(admin, /Notificaciones automáticas de Telegram[\s\S]{0,500}no se envían datos personales/,
+  'El panel no debe afirmar que las notificaciones automáticas nunca contienen datos personales.');
 assert.match(admin, /id="telegramAutomaticToggle"[^>]*disabled/);
 assert.match(admin, /id="telegramAutomaticMetrics"[^>]*aria-live="polite"/);
 assert.match(admin, /get_sirevya_telegram_notification_status/);

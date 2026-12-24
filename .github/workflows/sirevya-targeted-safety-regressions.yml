@@ -8,9 +8,22 @@ on:
       - 'supabase/functions/wompi-production-reconciler/index.ts'
       - 'tests/admin_product_save_lock_regression.mjs'
       - 'tests/admin_account_uncovered_races_regression.mjs'
+      - 'tests/admin_account_async_session_regression.mjs'
+      - 'tests/admin_brand_account_isolation_regression.mjs'
+      - 'tests/admin_variant_legacy_color_resolution_regression.mjs'
+      - 'tests/variant_hex_persistence_regression.mjs'
+      - 'tests/sandbox_storefront_homepage_admin_isolation_regression.mjs'
       - 'tests/admin_product_price_validation_regression.mjs'
       - 'tests/admin_product_editor_save_confirmation_regression.mjs'
       - 'tests/wompi_production_inbox_reconciler_regression.mjs'
+      - 'tests/wompi_legacy_recovery_edge_regression.mjs'
+      - 'tests/storefront_support_card_copy_regression.mjs'
+      - 'tests/admin_financial_actions_double_submit_regression.mjs'
+      - 'tests/admin_size_guide_image_cleanup_regression.mjs'
+      - 'tests/admin_wompi_orders_visibility_regression.mjs'
+      - 'tests/deploy_wompi_webhook_production_job_guard_regression.mjs'
+      - 'supabase/migrations/20261224090000_admin_list_wompi_orders_with_environment.sql'
+      - '.github/workflows/deploy-wompi-webhook-production.yml'
 
 permissions:
   contents: read
@@ -29,7 +42,21 @@ jobs:
         run: |
           node tests/admin_product_save_lock_regression.mjs
           node tests/admin_account_uncovered_races_regression.mjs
+          node tests/admin_account_async_session_regression.mjs
+          node tests/admin_brand_account_isolation_regression.mjs
+          node tests/admin_variant_legacy_color_resolution_regression.mjs
+          node tests/variant_hex_persistence_regression.mjs
+          node tests/sandbox_storefront_homepage_admin_isolation_regression.mjs
           node tests/admin_product_price_validation_regression.mjs
           node tests/admin_product_editor_save_confirmation_regression.mjs
       - name: Production Wompi reconciler contract regression
-        run: node tests/wompi_production_inbox_reconciler_regression.mjs
+        run: |
+          node tests/wompi_production_inbox_reconciler_regression.mjs
+          node tests/wompi_legacy_recovery_edge_regression.mjs
+          node tests/storefront_support_card_copy_regression.mjs
+      - name: Admin finance, image cleanup and Wompi source regressions
+        run: |
+          node tests/admin_financial_actions_double_submit_regression.mjs
+          node tests/admin_size_guide_image_cleanup_regression.mjs
+          node tests/admin_wompi_orders_visibility_regression.mjs
+          node tests/deploy_wompi_webhook_production_job_guard_regression.mjs

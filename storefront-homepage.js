@@ -215,6 +215,16 @@
     return !NON_COMMERCIAL_PRODUCT_CODES.has(code) && !/^producto sandbox [ab]$/i.test(name);
   }
 
+  function isHomepageProductAvailableForPurchase(product) {
+    if (!isCommercialHomepageProduct(product)) return false;
+    if (typeof productStockTotal === 'function') {
+      try { return Number(productStockTotal(product)) > 0; } catch (_) { return false; }
+    }
+    return Number(product?.quantity) > 0
+      && (!Array.isArray(product?.variants) || !product.variants.length
+        || product.variants.some((variant) => Number(variant?.stock) > 0));
+  }
+
   function resolveCategoryName(banner) {
     const direct = String(banner?.link_category_name ?? '').trim();
     if (direct) return direct;
@@ -758,7 +768,7 @@ function bannerCopyMarkup(banner) {
       const imageFromProduct = product && typeof productImages === 'function'
         ? productImages(product).map(safeHttpsUrl).find(Boolean) || '' : '';
       const productsCount = homepageCatalogProducts().filter((item) =>
-        categoryDirectoryKey(item?.category) === key).length;
+        categoryDirectoryKey(item?.category) === key && isHomepageProductAvailableForPurchase(item)).length;
       return {
         categoryName,
         displayName: String(configured?.display_name ?? '').trim() || fallbackName,
