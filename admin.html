@@ -564,10 +564,11 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
           <div id="salesHistorySourceStatus" class="salesHistorySourceStatus" role="status" aria-live="polite"></div>
           <div id="listaVentas" class="salesHistoryList"></div>
           <div id="ventasPagination"></div>
-        </div>
-      </section>
+</div>
+</section>
 <section id="pedidos" class="view">
   <div class="rowBetween ordersHeading"><div><h2 style="margin:0">📋 Pedidos</h2><p class="muted">Pedidos separados por método de pago; cada categoría conserva sus estados y acciones.</p></div><div class="ordersTools"><span id="ordersLastUpdated" class="ordersLastUpdated" aria-live="polite">Última actualización: pendiente</span><button id="toggleOrderArchivesBtn" class="softbtn" type="button" onclick="toggleOrderArchiveList()">Ver archivados</button><button id="refreshOrdersBtn" class="softbtn" type="button" onclick="cargarPedidos()">↻ Actualizar pedidos</button></div></div>
+  <div class="ordersTools adminLocalNotificationControls"><button id="adminLocalNotificationToggle" class="softbtn" type="button" aria-pressed="false" onclick="toggleAdminLocalNotifications()">Activar avisos locales</button><span id="adminLocalNotificationStatus" class="ordersLastUpdated" role="status" aria-live="polite">Avisos apagados; solo se pedirán permisos al activarlos.</span></div>
   <div class="ordersCategoryTabs" id="ordersCategoryTabs" role="tablist" aria-label="Categoría de pedidos">
     <button class="ordersCategoryTab" id="ordersCategoryCodTab" type="button" role="tab" aria-selected="true" aria-controls="codOrdersPanel" tabindex="0" onclick="setOrdersCategory('cod')" onkeydown="handleOrdersCategoryTabKeydown(event)">Pedidos contraentrega <span class="ordersCategoryCount" id="ordersCODCount">—</span></button>
     <button class="ordersCategoryTab" id="ordersCategoryWompiTab" type="button" role="tab" aria-selected="false" aria-controls="wompiOrdersPanel" tabindex="-1" onclick="setOrdersCategory('wompi')" onkeydown="handleOrdersCategoryTabKeydown(event)">Pedidos online (Wompi) <span class="ordersCategoryCount" id="ordersWompiCount">—</span></button>
@@ -1042,6 +1043,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
 <div id="productModal" class="modalBack" role="presentation" aria-hidden="true"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"><div class="modalHead"><h2 id="modalTitle">Producto</h2><button type="button" class="iconbtn" data-product-modal-close aria-label="Cerrar detalle del producto" onclick="closeModal()">✕</button></div><div id="modalBody"></div></div></div>
 <div id="toast" class="toast"></div>
 
+<script src="/admin-notifications.js?v=20261225-opt-in"></script>
 <script>
 const SUPABASE_URL="https://hnlbbtnfmbnbkcgegufa.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_p2XJjsFd4Hp7LZ1IgfyVAg_hpXnFSSc";
@@ -2573,8 +2575,11 @@ let adminPasswordRecoveryMode=false;
 let wompiApprovedRecoveryBusy=false;
 const WOMPI_APPROVED_RECOVERY_TARGET=Object.freeze({order_reference:'JMRES-09940D9B-D81C-4C3D-BAEC-39E0FD7C39A9',wompi_reference:'SW-A5AE9363E6F14D4E946F1C4ED0F5A9EA',transaction_id:'1538717-1794948766-44060',checkout_request_id:'15f439d0-a737-4b0d-97db-43c3e20538c1',amount_in_cents:200000});
 let availabilityRefreshBusy=false,availabilityRefreshToken=0,storefrontMarketingMetricsBusy=false,storefrontMarketingMetricsToken=0;
+let adminLocalNotificationController=null,adminLocalNotificationBusy=false;
 function lockAdminPanel(message='Tu sesión terminó. Vuelve a entrar.'){
  adminAuthEpoch++;
+ if(adminLocalNotificationController)adminLocalNotificationController.stop({keepPreference:true});
+ updateAdminLocalNotificationControl('Avisos en pausa: se reanudarán solo con una sesión administrativa autorizada.');
  availabilityRefreshToken++;availabilityRefreshBusy=false;storefrontMarketingMetricsToken++;storefrontMarketingMetricsBusy=false;editingProductImageLoadToken++;floatingPromotionsRequestToken++;
  webOrderTrackingRequestToken++;webOrderHistoryRequestToken++;webOrderTrackingSaveToken++;webOrderTrackingById=Object.create(null);webOrderTrackingRpcState='unknown';orderTrackingReturnFocus=null;
  const trackingModal=$('orderTrackingModal');if(trackingModal){trackingModal.classList.remove('show');trackingModal.setAttribute('aria-hidden','true');trackingModal.removeAttribute('data-order-id');}
@@ -2851,6 +2856,54 @@ async function closeAllAdminSessions(){
   }
  }
 }
+function updateAdminLocalNotificationControl(message='',kind=''){
+ const button=$('adminLocalNotificationToggle'),enabled=Boolean(adminLocalNotificationController?.isEnabled?.());
+ if(button){button.textContent=enabled?'Desactivar avisos locales':'Activar avisos locales';button.setAttribute('aria-pressed',String(enabled));}
+ const status=$('adminLocalNotificationStatus');
+ if(status){status.textContent=message||(enabled?'Avisos locales activados en este navegador.':'Avisos apagados; solo se pedirán permisos al activarlos.');status.dataset.kind=kind||'info';}
+}
+function ensureAdminLocalNotificationController(){
+ if(adminLocalNotificationController||typeof window.createAdminNotificationController!=='function')return adminLocalNotificationController;
+ adminLocalNotificationController=window.createAdminNotificationController({
+  isAuthorized:()=>adminSessionAuthorized&&Boolean(adminSessionUserId),
+  async fetchRecentOrders(){
+   const userId=adminSessionUserId,authEpoch=adminAuthEpoch;
+   if(!sb||!adminAuthOperationStillCurrent(userId,authEpoch))throw new Error('admin session unavailable');
+   await assertCurrentAdminAuthorization(userId,authEpoch);
+   const [codResult,wompiResult]=await Promise.all([
+    sb.rpc('admin_list_active_cod_orders',{p_limit:20,p_offset:0}),
+    sb.rpc('admin_list_wompi_orders_with_environment',{p_limit:20,p_offset:0}),
+   ]);
+   if(!adminAuthOperationStillCurrent(userId,authEpoch))throw new Error('admin session changed');
+   if(codResult?.error||wompiResult?.error)throw new Error('recent orders unavailable');
+   if(!Array.isArray(codResult?.data)||!Array.isArray(wompiResult?.data))throw new Error('invalid recent orders response');
+   const toSummaryRows=(rows,source)=>rows.map(row=>{
+    const id=String(row?.id??'').trim();
+    return id?{id:source+':'+id,source,shortId:id.slice(-8)}:null;
+   }).filter(Boolean);
+   return [...toSummaryRows(codResult.data,'cod'),...toSummaryRows(wompiResult.data,'wompi')];
+  },
+  onStatus(message,kind){updateAdminLocalNotificationControl(message,kind);},
+ });
+ return adminLocalNotificationController;
+}
+async function toggleAdminLocalNotifications(){
+ if(adminLocalNotificationBusy)return;
+ if(!adminSessionAuthorized||!adminSessionUserId){updateAdminLocalNotificationControl('Inicia sesión con una cuenta administradora autorizada para configurar avisos.','err');return;}
+ const controller=ensureAdminLocalNotificationController();
+ if(!controller){updateAdminLocalNotificationControl('Este navegador no pudo cargar el controlador de avisos locales.','err');return;}
+ if(controller.isEnabled()){controller.stop();updateAdminLocalNotificationControl('Avisos locales desactivados en este navegador.');return;}
+ adminLocalNotificationBusy=true;
+ const button=$('adminLocalNotificationToggle');if(button)button.disabled=true;
+ try{
+  const result=await controller.enableFromUserGesture();
+  if(!result.ok){
+   const message=result.reason==='unsupported'?'Este navegador no admite avisos locales.':result.reason==='denied'?'Chrome bloqueó el permiso; revisa la configuración del sitio y vuelve a activarlos aquí.':'No se concedió el permiso; los avisos siguen apagados.';
+   updateAdminLocalNotificationControl(message,'err');
+  }
+ }catch(error){updateAdminLocalNotificationControl('No se pudo activar el permiso de avisos. Inténtalo de nuevo desde este botón.','err');}
+ finally{adminLocalNotificationBusy=false;if(button)button.disabled=false;}
+}
 async function startApp(){
  if(adminStartBusy){adminStartPending=true;return}adminStartBusy=true;const authEpoch=adminAuthEpoch;
  try{
@@ -2865,6 +2918,10 @@ async function startApp(){
   if(confirmedUserError||!confirmedUser||confirmedUser.id!==user.id){lockAdminPanel('La cuenta cambió durante la validación. Inicia sesión nuevamente.');await sb.auth.signOut({scope:'local'});return}
   $('retryLogout').classList.add('hidden');
   adminSessionAuthorized=true;adminSessionUserId=user.id;
+  const localNotifications=ensureAdminLocalNotificationController();
+  const notificationResumed=localNotifications?.resumePriorOptIn()===true;
+  if(!notificationResumed&&localNotifications?.isEnabled())updateAdminLocalNotificationControl('Avisos en pausa: revisa el permiso de Chrome y vuelve a activarlos desde este botón.','err');
+  else if(!notificationResumed)updateAdminLocalNotificationControl();
   updateWompiApprovedRecoveryControl();
   refreshTelegramTestButton();
   $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");

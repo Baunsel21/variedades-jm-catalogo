@@ -44,6 +44,11 @@ let networkFailures = false;
 let networkFetches = 0;
 let skippedWaiting = false;
 let claimedClients = false;
+const shownPushNotifications = [];
+const openedWindowUrls = [];
+let focusedAdminWindow = false;
+let matchedWindowClients = [];
+const existingAdminWindow = { url: 'https://sirevya.test/admin.html', async focus() { focusedAdminWindow = true; } };
 
 const cache = {
   async addAll(urls) { precached = [...urls]; },
@@ -79,7 +84,12 @@ const sandbox = {
     location: { origin: 'https://sirevya.test' },
     addEventListener(name, callback) { handlers[name] = callback; },
     async skipWaiting() { skippedWaiting = true; },
-    clients: { async claim() { claimedClients = true; } },
+    registration: { async showNotification(title, options) { shownPushNotifications.push({ title, options }); } },
+    clients: {
+      async claim() { claimedClients = true; },
+      async matchAll(options) { assert.equal(options.type, 'window'); assert.equal(options.includeUncontrolled, true); return matchedWindowClients; },
+      async openWindow(url) { openedWindowUrls.push(url); return {}; },
+    },
   },
 };
 
@@ -87,6 +97,31 @@ vm.runInNewContext(workerSource, sandbox, { filename: 'sw.js' });
 assert.equal(typeof handlers.install, 'function');
 assert.equal(typeof handlers.activate, 'function');
 assert.equal(typeof handlers.fetch, 'function');
+assert.equal(typeof handlers.push, 'function');
+assert.equal(typeof handlers.notificationclick, 'function');
+assert.doesNotMatch(workerSource, /pushManager\.subscribe|Notification\.requestPermission|vapidPrivateKey/i,
+  'Push remains inactive: no subscription, permission prompt, or private VAPID key');
+
+let pushWork;
+handlers.push({
+  data: { json() { return { type: 'sirevya-admin-order', customer_email: 'private@example.test', customer_phone: '5551234567' }; } },
+  waitUntil(promise) { pushWork = promise; },
+});
+await pushWork;
+assert.equal(shownPushNotifications.length, 1);
+assert.equal(shownPushNotifications[0].title, 'Sirevya · Pedido nuevo');
+assert.equal(shownPushNotifications[0].options.body, 'Hay un pedido nuevo. Abre el administrador para revisarlo.');
+assert.equal(shownPushNotifications[0].options.data.url, '/admin.html');
+assert.doesNotMatch(JSON.stringify(shownPushNotifications), /private@example|5551234567/);
+let clickWork, closedNotification = false;
+handlers.notificationclick({ notification: { close() { closedNotification = true; } }, waitUntil(promise) { clickWork = promise; } });
+await clickWork;
+assert.equal(closedNotification, true);
+assert.equal(openedWindowUrls[0], 'https://sirevya.test/admin.html');
+matchedWindowClients = [existingAdminWindow];
+handlers.notificationclick({ notification: { close() {} }, waitUntil(promise) { clickWork = promise; } });
+await clickWork;
+assert.equal(focusedAdminWindow, true, 'un clic reutiliza/focaliza una pestaña administrativa del mismo origen');
 
 let installWork;
 handlers.install({ waitUntil(promise) { installWork = promise; } });
