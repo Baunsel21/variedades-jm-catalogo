@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+const root = path.resolve(new URL('..', import.meta.url).pathname);
+const webhook = fs.readFileSync(path.join(root, 'supabase/functions/whatsapp-ai-webhook/index.ts'), 'utf8');
+const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261225010000_whatsapp_ai_inbox_outbox_base.sql'), 'utf8');
+assert.match(webhook, /x-hub-signature-256/);
+assert.match(webhook, /WHATSAPP_APP_SECRET/);
+assert.match(webhook, /provider_event_id/);
+assert.match(migration, /unique/);
+assert.match(migration, /enable row level security/);
+assert.doesNotMatch(webhook, /products|inventory_reservations|create_contra_delivery/i);
+assert.doesNotMatch(webhook, /573\d{8,}/);
+console.log('PASS whatsapp_ai_base_contract_regression');
