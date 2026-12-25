@@ -34,6 +34,10 @@ assert.deepEqual(sitemapUrls, [
   'https://sirevya.com.co/politica-privacidad.html',
   'https://sirevya.com.co/preguntas-frecuentes.html',
   'https://sirevya.com.co/cambios-devoluciones.html',
+  'https://sirevya.com.co/condiciones-compra.html',
+  'https://sirevya.com.co/envios-entregas.html',
+  'https://sirevya.com.co/informacion-pagos.html',
+  'https://sirevya.com.co/cuidado-prendas.html',
 ], 'El sitemap incluye solo la portada y páginas estáticas públicas confirmadas.');
 assert.equal((sitemapXml.match(/<url>/g) || []).length, sitemapUrls.length);
 
