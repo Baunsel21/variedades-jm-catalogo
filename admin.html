@@ -4815,6 +4815,7 @@ function assignUncoloredAdminVariants(list,colorName,sizes,value){const name=Str
 function discardAdminColorVariants(list,colorName){const key=normalizeAdminColorName(colorName);return parseVariants(list).filter(v=>normalizeAdminColorName(v.color)!==key)}
 function discardHiddenAdminVariants(list,hidden){const keys=new Set(parseVariants(hidden).map(v=>variantKey(v.color,v.size)));return parseVariants(list).filter(v=>!keys.has(variantKey(v.color,v.size)))}
 function restoreProtectedAdminVariants(current,hidden){const out=parseVariants(current),keys=new Set(out.map(v=>variantKey(v.color,v.size)));for(const variant of parseVariants(hidden)){const key=variantKey(variant.color,variant.size);if(keys.has(key))continue;out.push({...variant});keys.add(key)}return out}
+function reassignLegacyAdminVariants(current,hidden){const out=parseVariants(current),remapped=[];for(const legacy of parseVariants(hidden)){const legacySize=normalizeVariantText(legacy.size);if(legacySize&&legacySize!=='unica')continue;const candidates=out.map((variant,index)=>({variant,index})).filter(({variant})=>normalizeVariantText(variant.color)===normalizeVariantText(legacy.color)&&normalizeVariantText(variant.size)&&normalizeVariantText(variant.size)!=='unica'&&Number(variant.stock)===Number(legacy.stock));if(candidates.length!==1)continue;const {variant,index}=candidates[0],next={...variant};if(!String(next.image_path||'').trim()&&String(legacy.image_path||'').trim())next.image_path=legacy.image_path;const legacyHex=normalizeVariantHex(legacy.color_hex);if(!normalizeVariantHex(next.color_hex)&&legacyHex)next.color_hex=legacyHex;out[index]=next;remapped.push({from:{...legacy},to:{...next}})}return {variants:out,remapped}}
 function renderAdminColorManager(){
 	const box=$("adminColorManager");if(!box)return;
 	const colors=readAdminColors(),variants=parseVariants(variantMemory.length?variantMemory:variantDraft);
@@ -5212,6 +5213,15 @@ function notifyPublicCatalogChanged(type='catalog',details={}){
 	variantDraft=collectVariantDraft();
 	if(variantEditorCollisionError){alert(variantEditorCollisionError);return false}
 	let hiddenData=hiddenAdminVariantsWithData(variantMemory,variantDraft),hiddenStock=hiddenData.find(v=>Number(v.stock)>0);
+	const legacyReassignment=typeof reassignLegacyAdminVariants==='function'?reassignLegacyAdminVariants(variantDraft,hiddenData):{variants:variantDraft,remapped:[]};
+	if(legacyReassignment.remapped.length){
+		const reassignedKeys=new Set(legacyReassignment.remapped.map(item=>variantKey(item.from.color,item.from.size)));
+		variantDraft=legacyReassignment.variants;
+		variantMemory=restoreProtectedAdminVariants(variantMemory.filter(v=>!reassignedKeys.has(variantKey(v.color,v.size))),variantDraft);
+		hiddenData=hiddenAdminVariantsWithData(variantMemory,variantDraft);
+		hiddenStock=hiddenData.find(v=>Number(v.stock)>0);
+		toast(`Se reasignó el stock existente a ${legacyReassignment.remapped[0].to.size}. Se conservaron las mismas unidades, sin sumarlas.`);
+	}
 	if(hiddenStock){
 		variantDraft=restoreProtectedAdminVariants(variantDraft,hiddenData);
 		const preservedSizes=[...new Set([...splitList($("pTallas").value),...hiddenData.map(v=>String(v.size||'').trim()).filter(Boolean)])];
