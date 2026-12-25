@@ -1,37 +1,80 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { constantTimeEqual, encryptWhatsappValue, hmacSha256Hex } from "../_shared/whatsapp-crypto.ts";
+import { extractWhatsAppMessages, parseMetaSignature } from "../whatsapp-ai/webhook-core.mjs";
 
 const encoder = new TextEncoder();
-const timingSafeEqual = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((value, index) => value === b[index]);
-const hex = (bytes: Uint8Array) => [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
-
 async function signatureIsValid(body: string, header: string | null, secret: string) {
-  if (!header?.startsWith('sha256=') || !secret) return false;
+  const supplied = parseMetaSignature(header);
+  if (!supplied || !secret) return false;
   const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const expected = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(body)));
-  return timingSafeEqual(expected, Uint8Array.from((header.slice(7).match(/.{1,2}/g) || []).map(part => Number.parseInt(part, 16))));
+  return constantTimeEqual(expected, supplied);
+}
+function constantTimeStringEqual(left: string, right: string): boolean {
+  return constantTimeEqual(encoder.encode(left), encoder.encode(right));
 }
 
 Deno.serve(async request => {
   const url = new URL(request.url);
   if (request.method === 'GET') {
-    const mode = url.searchParams.get('hub.mode');
-    const token = url.searchParams.get('hub.verify_token');
-    const challenge = url.searchParams.get('hub.challenge');
-    if (mode === 'subscribe' && token && challenge && token === Deno.env.get('WHATSAPP_VERIFY_TOKEN')) return new Response(challenge);
+    const mode = url.searchParams.get('hub.mode') || '';
+    const token = url.searchParams.get('hub.verify_token') || '';
+    const challenge = url.searchParams.get('hub.challenge') || '';
+    const expected = Deno.env.get('WHATSAPP_VERIFY_TOKEN') || '';
+    if (mode === 'subscribe' && token && challenge && expected && constantTimeStringEqual(token, expected)) return new Response(challenge);
     return new Response('verification failed', { status: 403 });
   }
   if (request.method !== 'POST') return new Response('method not allowed', { status: 405 });
+  const contentLength = Number(request.headers.get('content-length') || 0);
+  if (contentLength > 1_000_000) return new Response('payload too large', { status: 413 });
   const body = await request.text();
-  if (!(await signatureIsValid(body, request.headers.get('x-hub-signature-256'), Deno.env.get('WHATSAPP_APP_SECRET') || ''))) return new Response('unauthorized', { status: 401 });
+  if (new TextEncoder().encode(body).length > 1_000_000) return new Response('payload too large', { status: 413 });
+  try {
+    if (!(await signatureIsValid(body, request.headers.get('x-hub-signature-256'), Deno.env.get('WHATSAPP_APP_SECRET') || ''))) {
+      return new Response('unauthorized', { status: 401 });
+    }
+  } catch (_) { return new Response('unauthorized', { status: 401 }); }
   let payload: unknown;
   try { payload = JSON.parse(body); } catch (_) { return new Response('invalid json', { status: 400 }); }
-  const providerEventId = String((payload as any)?.entry?.[0]?.id || (payload as any)?.id || '').trim();
-  if (!providerEventId) return new Response('accepted without event id', { status: 202 });
-  const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const sender = String((payload as any)?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.from || '');
-  const senderHash = await crypto.subtle.digest('SHA-256', encoder.encode(sender));
-  const { error } = await supabase.from('whatsapp_ai_inbox').insert({ provider_event_id: providerEventId, sender_hash: hex(new Uint8Array(senderHash)), payload });
-  if (error && !/duplicate|unique/i.test(error.message)) return new Response('temporarily unavailable', { status: 503 });
-  return new Response('EVENT_RECEIVED', { status: 200 });
+  const messages = extractWhatsAppMessages(payload);
+  if (!messages.length) return new Response('EVENT_RECEIVED', { status: 200 });
+
+  const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+  const encryptionKey = Deno.env.get('WHATSAPP_DATA_ENCRYPTION_KEY') || '';
+  const pseudonymKey = Deno.env.get('WHATSAPP_PSEUDONYM_KEY') || '';
+  if (!supabaseUrl || !serviceRoleKey || !encryptionKey || !pseudonymKey) return new Response('temporarily unavailable', { status: 503 });
+
+  try {
+    const records = [];
+    for (const message of messages) {
+      if (!/^\d{7,20}$/.test(message.sender)) continue;
+      const senderHash = await hmacSha256Hex(message.sender, pseudonymKey);
+      const encryptedPayload = await encryptWhatsappValue({
+        sender: message.sender,
+        text: message.text,
+        selectedId: message.selectedId,
+        messageType: message.type,
+        timestamp: message.timestamp,
+      }, encryptionKey);
+      records.push({
+        provider_event_id: message.providerEventId,
+        sender_hash: senderHash,
+        message_type: message.type,
+        payload: encryptedPayload,
+      });
+    }
+    if (!records.length) return new Response('EVENT_RECEIVED', { status: 200 });
+    const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { error } = await supabase.from('whatsapp_ai_inbox').upsert(records, {
+      onConflict: 'provider_event_id',
+      ignoreDuplicates: true,
+    });
+    if (error) return new Response('temporarily unavailable', { status: 503 });
+    return new Response('EVENT_RECEIVED', { status: 200 });
+  } catch (_) {
+    // No registrar el contenido, número, identificador de evento ni claves.
+    return new Response('temporarily unavailable', { status: 503 });
+  }
 });

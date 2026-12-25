@@ -1,42 +1,45 @@
-# Base del bot oficial de WhatsApp con IA
+# Preparación local del asistente de WhatsApp
 
 ## Estado
 
-Esta rama prepara contratos y código aislado; **WhatsApp no está conectado**. No se han solicitado ni guardado número, token, phone-number-id, business-account-id, VAPID ni credenciales de modelo. El endpoint heredado `whatsapp-reserve-order` permanece retirado y no debe restaurarse.
+Esta rama prepara contratos y código aislado; **WhatsApp no está conectado**. No se solicitaron ni guardaron número, token, `phone-number-id`, `business-account-id`, VAPID ni credenciales de modelo. El endpoint heredado `whatsapp-reserve-order` permanece retirado y no debe restaurarse.
 
-## Flujo previsto
+El motor actual es determinista y responde mediante reglas y FAQ verificadas. No invoca un modelo de IA. Las Edge Functions, migraciones y cambios de este trabajo siguen locales; no se desplegaron ni aplicaron. No se enviaron mensajes.
 
-1. Meta Cloud API entrega el webhook a una Edge Function.
-2. La función valida `X-Hub-Signature-256` con un secreto externo y responde el challenge únicamente con el token configurado fuera del repositorio.
-3. El evento se registra en inbox con una clave única del proveedor; reintentos del proveedor no duplican conversaciones.
-4. Un worker toma mensajes con lease y escribe respuestas en outbox, también con deduplicación.
-5. El clasificador IA opera en modo fail-closed: catálogo, disponibilidad y políticas se consultan desde fuentes autorizadas; si hay incertidumbre, se deriva a atención humana.
-6. El envío a Meta solo se habilita cuando existan aprobación de Meta, número verificado, secretos y una prueba autorizada.
+## Componentes preparados
 
-## Intenciones mínimas
+1. La Edge Function `whatsapp-ai-webhook` verifica la firma `X-Hub-Signature-256` y el challenge GET con un secreto externo. Limita el cuerpo y procesa mensajes individualmente.
+2. El evento se registra en una inbox con ID del proveedor para deduplicar reintentos. El contenido y el remitente se cifran con AES-GCM. El identificador interno del remitente se pseudonimiza con HMAC.
+3. El worker toma mensajes con lease, consulta `get_public_catalog()` solo cuando la intención requiere catálogo y pide detalles/guía de talla bajo demanda.
+4. El worker escribe la respuesta y destinatario cifrados en una outbox. Su respuesta declara `sender: disabled, model: disabled`; no existe dispatcher para enviar la outbox a Meta.
+5. Las migraciones locales preparan cola, reintentos, expiración y consulta pública acotada de detalles. No se ejecutaron. La existencia y permisos remotos de `get_public_product_details_for_product` no se inspeccionaron.
 
-- bienvenida y horario de atención;
-- catálogo, variantes y disponibilidad real;
-- precios y métodos de pago ya soportados por Wompi/COD;
-- envíos, cambios, devoluciones y cuidado de prendas;
-- estado de una solicitud sin exponer PII innecesaria;
-- transferencia a humano.
+## Intenciones y límites del motor
 
-El bot no debe confirmar inventario, precio, plazo, composición, dirección legal ni pedido si la fuente no lo respalda. No debe crear reservas ni pedidos desde esta base.
+El motor puede saludar, recomendar productos disponibles, consultar precio, variante, existencia y guía de talla, responder preguntas generales de pago, envío, cuidado, cambios y privacidad, y abstenerse cuando no puede verificar una respuesta. Las preguntas de estado de pedido no consultan datos de clientes. El motor no confirma pagos ni crea pedidos, reservas, cobros o cambios de inventario.
 
-## Alternativas y costos futuros
+La transferencia actual no crea una cola de operadores ni una tarea en el administrador. Solo informa el correo de atención y conserva una marca mínima de derivación. Antes de ofrecer atención humana se debe definir y verificar quién recibe y responde esos casos.
 
-- **Meta WhatsApp Cloud API:** normalmente no exige un servidor de pago propio, pero requiere Business Manager, número/verificación, plantillas y tarifas de conversación según país/categoría.
-- **Proveedor BSP:** simplifica operación, pero añade suscripción o margen y no se activa en esta etapa.
-- **Modelo IA:** se puede usar un modelo económico compatible con API, un modelo local o reglas/FAQ sin IA. Cualquiera requiere decisión, límites de presupuesto y protección de datos antes de activarse.
+El catálogo se filtra por disponibilidad y sus datos pueden cambiar antes del checkout. Para pagos, el motor informa que el checkout Web de Wompi muestra los medios habilitados y que seleccionar PSE en el storefront no fuerza un pago PSE separado.
 
-No se contrata ni activa ninguna alternativa aquí. Antes de producción se deben comparar precios vigentes, retención de datos, región, DPA, límites y mecanismo de salida.
+## Requisitos para una conexión real
 
-## Pendientes de autorización
+1. Una cuenta WhatsApp Business, un número autorizado, una app Meta, el webhook verificado y las plantillas aprobadas que se necesiten.
+2. Secretos configurados fuera del repositorio: `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_WORKER_TOKEN`, `WHATSAPP_DATA_ENCRYPTION_KEY` y `WHATSAPP_PSEUDONYM_KEY`, además de los secretos normales de Supabase. No compartirlos por chat ni ponerlos en frontend o Git.
+3. Revisar los contratos y permisos reales, aplicar primero las migraciones a un entorno de prueba aislado y validar la consulta de detalles antes de conectar el webhook.
+4. Configurar scheduler/worker y construir un dispatcher de salida que valide ventana de atención, plantillas, idempotencia, consentimiento, límites de gasto y respuestas de Meta.
+5. Programar la purga. La función local de purga no tiene scheduler configurado. Definir también plazos de retención, aviso de privacidad, proceso de borrado y cola humana.
+6. Usar mensajes sintéticos o un número de prueba autorizado. No enviar conversaciones reales ni plantillas pagadas sin aprobación.
 
-1. Cuenta Meta Business y aprobación de la app.
-2. Número oficial y verificaciones.
-3. Secretos en Vault/secret manager, nunca en frontend o Git.
-4. Proveedor/modelo IA y presupuesto máximo.
-5. Política de retención y consentimiento.
-6. Chat de prueba autorizado y runbook de apagado.
+## Costos
+
+Las tarifas publicadas de Meta en COP, los cambios para Colombia desde el 1 de enero de 2027 y un ejemplo comparable de modelos están documentados en [Wompi, WhatsApp y costos de modelos](sirevya-external-research-20261225.md). No se seleccionó un proveedor, BSP o modelo y no se fijó ni comprometió presupuesto. Las tarifas deben reconfirmarse antes de activar.
+
+## Pruebas sintéticas locales
+
+```bash
+node tests/whatsapp_ai_conversation_regression.mjs
+node tests/whatsapp_ai_integration_contract_regression.mjs
+```
+
+Las pruebas cubren catálogo, stock por variante, preguntas de talla, FAQ, transferencia, firma, extracción por mensaje, cifrado y deduplicación. No prueban Meta real, entrega de mensajes, plantillas aprobadas, una cola humana, RPC remoto, migraciones aplicadas ni un modelo externo.
