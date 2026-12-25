@@ -1,0 +1,37 @@
+name: Admin sales history PostgreSQL 17 scratch regression
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/fixtures/admin_sales_history_rpc_scratch_setup.sql'
+      - 'supabase/migrations/20261224143300_admin_list_sales_history_paged.sql'
+      - 'tests/admin_sales_history_rpc_scratch_regression.sql'
+      - 'tests/run_admin_sales_history_rpc_scratch.sh'
+      - '.github/workflows/admin-sales-history-pg17-scratch.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  sales-history-pg17-scratch:
+    name: Sales history SQL on isolated native PostgreSQL 17
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run isolated scratch cluster with no network access
+        run: |
+          docker run --rm --network none --user postgres \
+            --mount "type=bind,src=${GITHUB_WORKSPACE},dst=/workspace,readonly" \
+            --workdir /workspace \
+            postgres:17 bash -Eeuo pipefail -c '
+              printf "PostgreSQL binaries: "
+              pg_config --version
+              printf "Available locales:\n"
+              locale -a
+              bash tests/run_admin_sales_history_rpc_scratch.sh
+            '
