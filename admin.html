@@ -547,17 +547,18 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
           <div class="salesHistoryHeader"><div><h3>🧾 Historial de ventas</h3><p class="muted">Consulta de solo lectura: ventas POS, contraentrega y pedidos Wompi. Fecha y hora usan los registros disponibles, sin estimaciones.</p></div><div class="salesHistoryToolbar"><span class="muted" id="salesCount" aria-live="polite">0 registros</span><button id="refreshSalesHistoryBtn" class="softbtn" type="button" onclick="refreshSalesHistory()">↻ Actualizar historial</button><button class="softbtn" type="button" onclick="setSalesHistoryExpanded(true)">Expandir todo</button><button class="softbtn" type="button" onclick="setSalesHistoryExpanded(false)">Comprimir todo</button></div></div>
           <div class="salesHistoryNotice">La fecha de las ventas POS conserva <code>sale_date</code>; su hora se muestra únicamente si existe <code>created_at</code>. Referencias, estados, métodos y categorías aparecen solo cuando el registro o el producto relacionado los proporciona.</div>
           <div class="salesHistoryFilters" aria-label="Filtros del historial de ventas">
-            <label class="salesHistoryFilterWide">Búsqueda general<input id="buscarVenta" type="search" placeholder="Producto, código, cliente, teléfono, referencia o transacción" oninput="changeSalesHistoryFilters()"></label>
+            <label class="salesHistoryFilterWide">Producto / código (pospuesto)<input id="buscarVenta" type="search" placeholder="Búsqueda avanzada pospuesta por rendimiento" disabled aria-describedby="salesHistoryDeferredNotice"></label>
             <label>Fecha específica<input id="salesHistoryDate" type="date" onchange="changeSalesHistoryFilters()"></label>
             <label>Desde<input id="salesHistoryFrom" type="date" onchange="changeSalesHistoryFilters()"></label>
             <label>Hasta<input id="salesHistoryTo" type="date" onchange="changeSalesHistoryFilters()"></label>
             <label>Tipo de registro<select id="salesHistorySource" onchange="changeSalesHistoryFilters()"><option value="">Todos los tipos</option></select></label>
-            <label>Estado<select id="salesHistoryStatus" onchange="changeSalesHistoryFilters()"><option value="">Todos los estados disponibles</option></select></label>
-            <label>Método de pago<select id="salesHistoryPayment" onchange="changeSalesHistoryFilters()"><option value="">Todos los métodos disponibles</option></select></label>
-            <label>Producto<select id="salesHistoryProduct" onchange="changeSalesHistoryFilters()"><option value="">Todos los productos</option></select></label>
-            <label>Categoría actual<select id="salesHistoryCategory" onchange="changeSalesHistoryFilters()"><option value="">Todas las categorías disponibles</option></select></label>
+            <label>Estado exacto<input id="salesHistoryStatus" type="search" placeholder="Con fuente: valor guardado exacto" oninput="changeSalesHistoryFilters()" aria-describedby="salesHistoryStatusHelp"><small id="salesHistoryStatusHelp">Sin fuente, usa prefijo:valor exacto, por ejemplo wompi:approved. El rótulo traducido puede diferir del valor almacenado.</small></label>
+            <label>Método de pago exacto<input id="salesHistoryPayment" type="search" placeholder="Valor guardado, ej. Contraentrega" oninput="changeSalesHistoryFilters()"><small>Coincidencia exacta del valor almacenado; ignora mayúsculas y tildes.</small></label>
+            <label>Producto (pospuesto)<select id="salesHistoryProduct" disabled aria-describedby="salesHistoryDeferredNotice"><option value="">Pospuesto por rendimiento</option></select></label>
+            <label>Categoría (pospuesta)<select id="salesHistoryCategory" disabled aria-describedby="salesHistoryDeferredNotice"><option value="">Pospuesta por rendimiento</option></select></label>
             <label>Cliente<input id="salesHistoryClient" type="search" placeholder="Nombre, teléfono o ID" oninput="changeSalesHistoryFilters()"></label>
             <label>Pedido / referencia<input id="salesHistoryReference" type="search" placeholder="Referencia, ID o transacción" oninput="changeSalesHistoryFilters()"></label>
+            <div id="salesHistoryDeferredNotice" class="salesHistoryFilterWide salesHistoryNotice" style="grid-column:1/-1" role="note">La búsqueda general y los filtros por producto/categoría se posponen: pueden recorrer todo el historial y expandir muchos artículos JSONB durante varios segundos. Los filtros de fecha, fuente, estado, pago, cliente y referencia siguen disponibles; las líneas y fotos se conservan al expandir cada venta.</div>
             <button class="softbtn" type="button" onclick="clearSalesHistoryFilters()">Limpiar filtros</button>
           </div>
           <div id="salesHistorySourceStatus" class="salesHistorySourceStatus" role="status" aria-live="polite"></div>
@@ -1069,7 +1070,8 @@ let editingSizeGuideImagePath="",sizeGuideImageRemoveRequested=false,sizeGuidePr
 let proveedores=[],gastos=[],movimientos=[];
 const ADMIN_HISTORY_PAGE_SIZE=100;let salesHistoryPage=1,salesHistoryQuery=null,expensesHistoryPage=1,inventoryMovementLogPage=1,inventoryMovementLogFilterKey=null;
 const SALES_HISTORY_TIME_ZONE='America/Bogota';let salesHistoryPosLoaded=false,salesHistoryPosLoadError='',salesHistoryProductsLoadError='',salesHistoryExpandedAll=false,salesHistoryExpandedByKey=new Map();
-let salesHistoryPageEntries=[],salesHistoryTotalRows=0,salesHistorySourceCounts={pos:0,cod:0,wompi:0},salesHistoryFilterOptions=null,salesHistoryLoaded=false,salesHistoryLoading=false,salesHistoryLoadError='',salesHistoryRequestToken=0,salesHistoryInFlight=new Map(),salesHistorySearchTimer=null;
+let salesHistoryPageEntries=[],salesHistoryTotalRows=0,salesHistoryLoaded=false,salesHistoryPageLoaded=false,salesHistoryMetadataLoaded=false,salesHistoryLoading=false,salesHistoryLoadError='',salesHistoryPageHasMore=false,salesHistoryRequestToken=0,salesHistoryInFlight=new Map(),salesHistorySearchTimer=null;
+let salesHistoryPageCache=new Map(),salesHistoryCursorByPage=new Map([[1,null]]),salesHistoryCountCache=new Map();
 // Mantiene el error de carga por módulo para no mostrar como vacío un dato que falló al consultarse.
 let moduleLoadErrors={};
 let adminDeferredModuleLoaded={clients:false,suppliers:false,expenses:false,movements:false,orders:false};
@@ -5667,8 +5669,8 @@ async function registrarVenta(){
 	 if(error)return alert("No se pudo registrar la venta: "+error.message);
 	 const result=Array.isArray(data)?data[0]:data;
 	 if(!result?.success)return alert(result?.message||"No se pudo registrar la venta.");
-	 notifyPublicCatalogChanged();
-	 toast("Venta registrada y stock actualizado correctamente");$("vCantidad").value=1;void cargarTodo().catch(error=>console.error('No se pudo actualizar el resumen del administrador tras registrar venta:',error));
+		 notifyPublicCatalogChanged();
+		 toast("Venta registrada y stock actualizado correctamente");$("vCantidad").value=1;void cargarTodo().catch(error=>console.error('No se pudo actualizar el resumen del administrador tras registrar venta:',error));if(salesHistoryLoaded)void refreshSalesHistory().catch(error=>console.error('No se pudo invalidar/actualizar el historial tras registrar venta POS:',error));
 	 return true;
 	}finally{
 	 state.inFlight=false;controlStates.forEach(({control,disabled})=>{control.disabled=disabled});
@@ -5745,22 +5747,27 @@ function salesHistorySyncSelect(id,placeholder,options){
  select.innerHTML=`<option value="">${esc(placeholder)}</option>`+[...unique.entries()].sort((a,b)=>a[1].localeCompare(b[1],'es')).map(([value,label])=>`<option value="${esc(value)}">${esc(label)}</option>`).join('');
  select.value=unique.has(selected)?selected:'';return select.value;
 }
-function syncSalesHistoryFilterOptions(entries,facets=salesHistoryFilterOptions){
- const sourceOptions=Array.isArray(facets?.sources)?facets.sources:[...new Set(entries.map(entry=>entry.source))].map(source=>({value:source,label:salesHistorySourceLabel(source)}));
- const statusOptions=Array.isArray(facets?.statuses)?facets.statuses.map(option=>({value:option.value,label:salesHistoryStatusLabel({source:option.source,statusRaw:option.status})+' · '+salesHistorySourceLabel(option.source)})):entries.map(entry=>({value:entry.statusKey,label:salesHistoryStatusLabel(entry)+' · '+salesHistorySourceLabel(entry.source)}));
- const paymentOptions=Array.isArray(facets?.payments)?facets.payments.map(option=>({value:option.value,label:salesHistoryPaymentLabel({source:option.source,paymentMethod:option.payment_method})+(option.source==='pos'?' · Venta POS':'')})):entries.map(entry=>({value:entry.paymentKey,label:salesHistoryPaymentLabel(entry)+(entry.source==='pos'?' · Venta POS':'')}));
- const productOptions=Array.isArray(facets?.products)?facets.products:entries.flatMap(entry=>entry.items.map(item=>({value:item.productKey,label:(item.code?item.code+' — ':'')+item.name})));
- const categoryOptions=Array.isArray(facets?.categories)?facets.categories:entries.flatMap(entry=>entry.items.filter(item=>item.categoryKey).map(item=>({value:item.categoryKey,label:item.category})));
- return {source:salesHistorySyncSelect('salesHistorySource','Todos los tipos',sourceOptions),status:salesHistorySyncSelect('salesHistoryStatus','Todos los estados disponibles',statusOptions),payment:salesHistorySyncSelect('salesHistoryPayment','Todos los métodos disponibles',paymentOptions),product:salesHistorySyncSelect('salesHistoryProduct','Todos los productos',productOptions),category:salesHistorySyncSelect('salesHistoryCategory','Todas las categorías disponibles',categoryOptions)};
+function syncSalesHistoryFilterOptions(){
+	 const sourceOptions=[{value:'pos',label:'Venta POS'},{value:'cod',label:'Contraentrega'},{value:'wompi',label:'Pedido Wompi'}];
+	 for(const id of ['buscarVenta','salesHistoryProduct','salesHistoryCategory']){const input=$(id);if(input)input.disabled=true}
+	 return {source:salesHistorySyncSelect('salesHistorySource','Todos los tipos',sourceOptions)};
+}
+function salesHistoryStatusFilterValue(raw,source){
+	 const normalized=normalizeSalesHistoryText(raw);if(!normalized)return '';
+	 const namespaced=normalized.match(/^(pos|cod|wompi):(.+)$/);if(namespaced)return namespaced[1]+':'+namespaced[2];
+	 if(normalized.includes(':'))return '';
+	 return source?source+':'+normalized:'';
 }
 function getSalesHistoryFilters(){
  const value=id=>String($(id)?.value||'').trim();
- const filters={search:value('buscarVenta'),date:value('salesHistoryDate'),fromDate:value('salesHistoryFrom'),toDate:value('salesHistoryTo'),source:value('salesHistorySource'),status:value('salesHistoryStatus'),payment:value('salesHistoryPayment'),product:value('salesHistoryProduct'),category:value('salesHistoryCategory'),client:value('salesHistoryClient'),reference:value('salesHistoryReference')};
+	 const source=value('salesHistorySource'),rawStatus=value('salesHistoryStatus'),status=salesHistoryStatusFilterValue(rawStatus,source);
+	 const filters={search:'',date:value('salesHistoryDate'),fromDate:value('salesHistoryFrom'),toDate:value('salesHistoryTo'),source,status,payment:normalizeSalesHistoryText(value('salesHistoryPayment')),product:'',category:'',client:value('salesHistoryClient'),reference:value('salesHistoryReference')};
+		 filters.validationError=rawStatus&&!status?'Para filtrar por estado, selecciona una fuente o escribe pos:, cod: o wompi: seguido del valor exacto almacenado.':'';
  const validDate=key=>!key||(typeof isValidAdminReportDate==='function'&&isValidAdminReportDate(key));
  filters.rangeValid=validDate(filters.date)&&validDate(filters.fromDate)&&validDate(filters.toDate)&&(!filters.fromDate||!filters.toDate||filters.fromDate<=filters.toDate);return filters;
 }
 function filterSalesHistoryEntries(entries,filters){
- if(!filters?.rangeValid)return [];
+	 if(!filters?.rangeValid||filters?.validationError)return [];
  const query=normalizeSalesHistoryText(filters.search),clientQuery=normalizeSalesHistoryText(filters.client),referenceQuery=normalizeSalesHistoryText(filters.reference);
  return (Array.isArray(entries)?entries:[]).filter(entry=>{
   if(filters.source&&entry.source!==filters.source)return false;
@@ -5816,53 +5823,60 @@ function salesHistoryEntryMarkup(entry){
  const photo=first?salesHistoryPhotoMarkup(entry,first):'<div class="salesHistoryPhoto is-empty" aria-label="Foto no disponible"><span class="salesHistoryPhotoFallback">Foto no disponible</span></div>';
  return `<article class="salesHistoryCard" data-sales-history-source="${esc(entry.source)}"><div class="salesHistoryCardHead"><div class="salesHistoryCardMain">${photo}<div class="salesHistoryCardCopy"><strong>${esc(summary)}</strong><div class="salesHistoryMeta"><span>${esc(salesHistorySourceLabel(entry.source))}</span><span>${esc(reference)}</span><span class="salesHistoryDateTime"><span>${esc(date)}</span><span>${esc(timeLabel)}: <time datetime="${esc(entry.createdAt)}" title="${esc(entry.createdAt||'')}">${esc(time)}</time> · ${SALES_HISTORY_TIME_ZONE}</span></span>${entry.items.length?`<span>${entry.items.length} línea(s)</span>`:''}</div></div></div><span class="salesHistoryBadge">${esc(status)}</span></div><div class="salesHistorySummary"><span class="salesHistorySummaryText">${esc(method)}${customer!=='Cliente no registrado'?' · '+esc(customer):''}</span><span class="salesHistoryTotal">${esc(total)}</span></div><div class="salesHistoryActions"><button type="button" class="softbtn" data-sales-history-key="${esc(entry.key)}" aria-expanded="${String(!!expanded)}" onclick="toggleSalesHistoryEntry(this)">${expanded?'Comprimir detalles':'Expandir detalles'}</button>${receipt}</div>${details}</article>`;
 }
-function getSalesHistoryFilterSignature(){return JSON.stringify(['buscarVenta','salesHistoryDate','salesHistoryFrom','salesHistoryTo','salesHistorySource','salesHistoryStatus','salesHistoryPayment','salesHistoryProduct','salesHistoryCategory','salesHistoryClient','salesHistoryReference'].map(id=>String($(id)?.value||'')))}
-function normalizeSalesHistoryRpcPayload(data,expectedLimit,expectedOffset){
- let payload=data;if(typeof payload==='string'){try{payload=JSON.parse(payload)}catch{throw new Error('La RPC devolvió un JSON inválido.')}}
- if(!payload||typeof payload!=='object'||!Array.isArray(payload.rows))throw new Error('La RPC no devolvió la estructura esperada del historial.');
- const total=Number(payload.total_count),limit=Number(payload.limit),offset=Number(payload.offset);
- if(!Number.isSafeInteger(total)||total<0||limit!==expectedLimit||offset!==expectedOffset)throw new Error('La RPC devolvió conteo, límite u offset inválidos.');
- if(payload.rows.length>expectedLimit)throw new Error('La RPC excedió el tamaño máximo solicitado para una página.');
- const entries=payload.rows.map(record=>{
-  if(!record||!['pos','cod','wompi'].includes(String(record.source||''))||!record.row||typeof record.row!=='object')throw new Error('La RPC devolvió un registro sin fuente o fila válida.');
-  const entry=salesHistoryEntry(record.source,record.row);if(!entry)throw new Error('La RPC devolvió un registro sin identidad estable.');return entry;
- });
- const expectedRows=Math.max(0,Math.min(expectedLimit,total-expectedOffset));
- if(entries.length!==expectedRows)throw new Error('La página recibida no coincide con el conteo total del historial.');
- const sourceCounts=payload.source_counts&&typeof payload.source_counts==='object'?Object.fromEntries(['pos','cod','wompi'].map(source=>[source,Math.max(0,Number(payload.source_counts[source])||0)])):{pos:0,cod:0,wompi:0};
- const options=payload.filter_options&&typeof payload.filter_options==='object'?payload.filter_options:null;
- return {total,entries,sourceCounts,options};
+function getSalesHistoryFilterSignature(){return JSON.stringify(['salesHistoryDate','salesHistoryFrom','salesHistoryTo','salesHistorySource','salesHistoryStatus','salesHistoryPayment','salesHistoryClient','salesHistoryReference'].map(id=>String($(id)?.value||'')))}
+function parseSalesHistoryRpcPayload(data){let payload=data;if(typeof payload==='string'){try{payload=JSON.parse(payload)}catch{throw new Error('La RPC devolvió un JSON inválido.')}}if(!payload||typeof payload!=='object')throw new Error('La RPC no devolvió un objeto JSON válido.');return payload}
+function normalizeSalesHistoryPagePayload(data,expectedLimit){
+ const payload=parseSalesHistoryRpcPayload(data);if(!Array.isArray(payload.rows))throw new Error('La RPC de página no devolvió filas en el formato esperado.');
+ const limit=Number(payload.limit);if(limit!==expectedLimit||payload.rows.length>expectedLimit)throw new Error('La RPC de página devolvió un límite inválido o excedió 100 filas.');
+ if(typeof payload.has_more!=='boolean')throw new Error('La RPC de página no confirmó si hay más resultados.');
+ const nextCursor=payload.next_cursor??null;if(nextCursor!==null&&(!nextCursor||typeof nextCursor!=='object'||!['pos','cod','wompi'].includes(String(nextCursor.source||''))||!String(nextCursor.source_id||'')||!Object.prototype.hasOwnProperty.call(nextCursor,'sort_at')))throw new Error('La RPC devolvió un cursor global inválido.');
+ if(payload.has_more&&(!nextCursor||!payload.rows.length))throw new Error('La RPC indicó más resultados sin entregar un cursor seguro.');
+ const seen=new Set(),entries=payload.rows.map(record=>{if(!record||!['pos','cod','wompi'].includes(String(record.source||''))||!record.row||typeof record.row!=='object')throw new Error('La RPC devolvió un registro sin fuente o fila válida.');const entry=salesHistoryEntry(record.source,record.row);if(!entry)throw new Error('La RPC devolvió un registro sin identidad estable.');if(seen.has(entry.key))throw new Error('La página contiene una identidad fuente+ID duplicada.');seen.add(entry.key);return entry});
+ return {entries,hasMore:payload.has_more,nextCursor};
 }
+function normalizeSalesHistoryCountPayload(data){const total=Number(parseSalesHistoryRpcPayload(data).total_count);if(!Number.isSafeInteger(total)||total<0)throw new Error('La RPC de conteo devolvió un total inválido.');return total}
 function salesHistoryRpcErrorMessage(error){
  const code=String(error?.code||''),raw=String(error?.message||error||'Error desconocido');
- if(code==='PGRST202'||/admin_list_sales_history.*not found|could not find the function/i.test(raw))return 'La paginación del historial requiere la migración admin_list_sales_history. Detalle: '+raw;
+	 if(code==='PGRST202'||/admin_(?:list_sales_history_page|count_sales_history).*not found|could not find the function/i.test(raw))return 'El historial requiere las RPC paginadas y de metadatos. Detalle: '+raw;
  if(code==='42501'||/permission denied|administrator authorization|admin_required/i.test(raw))return 'Supabase rechazó la consulta del historial por autorización. Detalle: '+raw;
  if(/failed to fetch|networkerror|load failed/i.test(raw))return 'No se pudo conectar con Supabase para consultar el historial. Revisa la red y vuelve a intentarlo.';
  return 'No se pudo consultar el historial'+(code?' ('+code+')':'')+': '+raw;
 }
-async function loadSalesHistoryPage(page=salesHistoryPage){
+function salesHistoryRpcArgs(filters){return {p_search:null,p_date:filters.date||null,p_from_date:filters.fromDate||null,p_to_date:filters.toDate||null,p_source:filters.source||null,p_status:filters.status||null,p_payment:filters.payment||null,p_product:null,p_category:null,p_client:filters.client||null,p_reference:filters.reference||null}}
+async function callSalesHistoryRpc(name,args){try{return await Promise.resolve(sb.rpc(name,args))}catch(error){return {data:null,error}}}
+async function loadSalesHistoryPage(page=salesHistoryPage,options={}){
  const userId=String(adminSessionUserId||''),authEpoch=adminAuthEpoch,signature=getSalesHistoryFilterSignature();
  if(!sb||!userId||!adminAuthOperationStillCurrent(userId,authEpoch)){salesHistoryLoadError='No hay una sesión administrativa válida para consultar el historial.';salesHistoryLoaded=false;salesHistoryLoading=false;renderVentas();return false}
- if(signature!==salesHistoryQuery){salesHistoryQuery=signature;page=1}
-	const targetPage=Math.max(1,Math.trunc(Number(page)||1)),filters=getSalesHistoryFilters();salesHistoryPage=targetPage;
-	if(!filters.rangeValid){salesHistoryPageEntries=[];salesHistoryTotalRows=0;salesHistoryLoaded=false;salesHistoryLoading=false;salesHistoryLoadError='';renderVentas();return false}
-	const requestKey=JSON.stringify([userId,authEpoch,signature,targetPage]),existing=salesHistoryInFlight.get(requestKey);if(existing)return existing;
-	salesHistoryInFlight.clear();
-	const token=++salesHistoryRequestToken,isCurrent=()=>token===salesHistoryRequestToken&&adminAuthOperationStillCurrent(userId,authEpoch),offset=(targetPage-1)*ADMIN_HISTORY_PAGE_SIZE;
- const rpcArgs={p_limit:ADMIN_HISTORY_PAGE_SIZE,p_offset:offset,p_search:filters.search||null,p_date:filters.date||null,p_from_date:filters.fromDate||null,p_to_date:filters.toDate||null,p_source:filters.source||null,p_status:filters.status||null,p_payment:filters.payment||null,p_product:filters.product||null,p_category:filters.category||null,p_client:filters.client||null,p_reference:filters.reference||null};
- salesHistoryPageEntries=[];salesHistoryTotalRows=0;salesHistorySourceCounts={pos:0,cod:0,wompi:0};salesHistoryFilterOptions=null;salesHistoryLoaded=false;salesHistoryLoading=true;salesHistoryLoadError='';renderVentas();
+		const force=!!options?.force,signatureChanged=signature!==salesHistoryQuery;if(force||signatureChanged){salesHistoryRequestToken++;salesHistoryInFlight.clear()}if(force){salesHistoryCountCache.clear();salesHistoryPageCache.clear();salesHistoryCursorByPage=new Map([[1,null]]);page=1}if(signatureChanged){salesHistoryQuery=signature;page=1;salesHistoryPageCache.clear();salesHistoryCursorByPage=new Map([[1,null]])}
+		const targetPage=Math.max(1,Math.trunc(Number(page)||1)),filters=getSalesHistoryFilters();
+	if(!filters.rangeValid||filters.validationError){salesHistoryPageEntries=[];salesHistoryTotalRows=0;salesHistoryLoaded=false;salesHistoryPageLoaded=false;salesHistoryMetadataLoaded=false;salesHistoryLoading=false;salesHistoryLoadError='';renderVentas();return false}
+		const requestKey=JSON.stringify([userId,authEpoch,signature,targetPage]),existing=salesHistoryInFlight.get(requestKey);if(existing)return existing;
+	if(!force&&salesHistoryPageCache.has(targetPage)&&salesHistoryCountCache.has(signature)){
+	 salesHistoryRequestToken++;salesHistoryInFlight.clear();salesHistoryLoading=false;
+	 const cached=salesHistoryPageCache.get(targetPage);salesHistoryPage=targetPage;salesHistoryPageEntries=cached.entries;salesHistoryPageHasMore=cached.hasMore;salesHistoryPageLoaded=true;salesHistoryLoadError='';
+	 salesHistoryTotalRows=salesHistoryCountCache.get(signature);salesHistoryMetadataLoaded=true;salesHistoryLoaded=true;
+	 const refreshButton=$('refreshSalesHistoryBtn');if(refreshButton){refreshButton.disabled=false;refreshButton.textContent='↻ Actualizar historial'}renderVentas();return salesHistoryLoaded;
+	}
+		const cursor=targetPage===1?null:salesHistoryCursorByPage.get(targetPage);if(targetPage>1&&!cursor){if(!salesHistoryLoading){salesHistoryLoadError='No se conserva un cursor de esta página. Vuelve al historial y avanza con “Siguiente”.';salesHistoryLoaded=false;salesHistoryPageLoaded=false;renderVentas()}return false}
+		const token=++salesHistoryRequestToken; salesHistoryInFlight.clear(); salesHistoryPage=targetPage;
+		const isCurrent=()=>token===salesHistoryRequestToken&&adminAuthOperationStillCurrent(userId,authEpoch),cachedCount=!force&&salesHistoryCountCache.has(signature)?salesHistoryCountCache.get(signature):null;
+	const filterArgs=salesHistoryRpcArgs(filters),pageArgs={p_limit:ADMIN_HISTORY_PAGE_SIZE,p_cursor:cursor,...filterArgs};
+		salesHistoryPageEntries=[];salesHistoryPageLoaded=false;salesHistoryMetadataLoaded=cachedCount!==null;salesHistoryTotalRows=cachedCount??0;salesHistoryLoaded=false;salesHistoryLoading=true;salesHistoryLoadError='';salesHistoryPageHasMore=false;renderVentas();
  const refreshButton=$('refreshSalesHistoryBtn');if(refreshButton){refreshButton.disabled=true;refreshButton.textContent='⏳ Consultando…'}
+	const pagePromise=callSalesHistoryRpc('admin_list_sales_history_page',pageArgs);
+	const countPromiseRaw=cachedCount!==null?Promise.resolve(cachedCount):callSalesHistoryRpc('admin_count_sales_history',filterArgs).then(response=>{if(response?.error)throw response.error;const total=normalizeSalesHistoryCountPayload(response?.data);if(isCurrent()){salesHistoryCountCache.set(signature,total);salesHistoryTotalRows=total;salesHistoryMetadataLoaded=true;salesHistoryLoaded=salesHistoryPageLoaded;renderVentas()}return total}),countPromise=countPromiseRaw.catch(error=>({salesHistoryCountError:error}));
  const loadPromise=(async()=>{
   try{
-   let response;try{response=await Promise.resolve(sb.rpc('admin_list_sales_history',rpcArgs))}catch(error){response={data:null,error}}
-   if(!isCurrent())return false;if(response?.error)throw response.error;
+   const response=await pagePromise;if(!isCurrent())return false;if(response?.error)throw response.error;
    try{if(typeof assertCurrentAdminAuthorization==='function')await assertCurrentAdminAuthorization(userId,authEpoch)}catch(authError){if(!isCurrent())return false;lockAdminPanel('No se pudo volver a confirmar la autorización administrativa. Vuelve a entrar.');if(authError?.code==='ADMIN_AUTH_INVALID')void sb.auth.signOut({scope:'local'}).catch(()=>{});return false}
    if(!isCurrent())return false;
-   const parsed=normalizeSalesHistoryRpcPayload(response?.data,ADMIN_HISTORY_PAGE_SIZE,offset),pageInfo=adminHistoryPageInfo(parsed.total,targetPage);
-   if(targetPage>pageInfo.totalPages){salesHistoryPage=pageInfo.totalPages;return await loadSalesHistoryPage(pageInfo.totalPages)}
-   salesHistoryPageEntries=parsed.entries;salesHistoryTotalRows=parsed.total;salesHistorySourceCounts=parsed.sourceCounts;salesHistoryFilterOptions=parsed.options;salesHistoryLoaded=true;salesHistoryLoadError='';return true;
+   const parsed=normalizeSalesHistoryPagePayload(response?.data,ADMIN_HISTORY_PAGE_SIZE);salesHistoryPageEntries=parsed.entries;salesHistoryPageHasMore=parsed.hasMore;salesHistoryPageLoaded=true;salesHistoryPageCache.set(targetPage,parsed);if(parsed.hasMore&&parsed.nextCursor)salesHistoryCursorByPage.set(targetPage+1,parsed.nextCursor);else salesHistoryCursorByPage.delete(targetPage+1);salesHistoryLoadError='';renderVentas();
+	   if(cachedCount!==null){salesHistoryTotalRows=cachedCount;salesHistoryMetadataLoaded=true;salesHistoryLoaded=true}else{const countResult=await countPromise;if(!isCurrent())return false;if(countResult?.salesHistoryCountError)throw countResult.salesHistoryCountError;salesHistoryTotalRows=countResult;salesHistoryMetadataLoaded=true;salesHistoryLoaded=true}
+   const pageInfo=adminHistoryPageInfo(salesHistoryTotalRows,targetPage);if(targetPage>pageInfo.totalPages){salesHistoryLoadError='El total cambió mientras se consultaba la página. Actualiza el historial para iniciar una navegación nueva.';salesHistoryLoaded=false;return false}
+   if((salesHistoryTotalRows===0&&salesHistoryPageEntries.length>0)||(salesHistoryTotalRows>0&&!salesHistoryPageEntries.length)){salesHistoryLoadError='La página recibida no coincide con el conteo total del historial. Actualiza el historial.';salesHistoryLoaded=false;return false}
+   return true;
   }catch(error){
-   if(!isCurrent())return false;salesHistoryPageEntries=[];salesHistoryTotalRows=0;salesHistoryLoaded=false;salesHistoryLoadError=salesHistoryRpcErrorMessage(error);console.error('Error consultando historial paginado:',error);return false;
+   if(!isCurrent())return false;salesHistoryPageEntries=[];salesHistoryPageLoaded=false;salesHistoryMetadataLoaded=false;salesHistoryTotalRows=0;salesHistoryLoaded=false;salesHistoryLoadError=salesHistoryRpcErrorMessage(error);console.error('Error consultando historial paginado:',error);return false;
   }finally{
    if(isCurrent()){salesHistoryLoading=false;if(refreshButton){refreshButton.disabled=false;refreshButton.textContent='↻ Actualizar historial'}renderVentas()}
   }
@@ -5871,38 +5885,38 @@ async function loadSalesHistoryPage(page=salesHistoryPage){
  try{return await loadPromise}finally{if(salesHistoryInFlight.get(requestKey)===loadPromise)salesHistoryInFlight.delete(requestKey)}
 }
 function changeSalesHistoryFilters(){
-	salesHistoryRequestToken++;salesHistoryInFlight.clear();salesHistoryPage=1;salesHistoryQuery=getSalesHistoryFilterSignature();salesHistoryPageEntries=[];salesHistoryTotalRows=0;salesHistoryLoaded=false;salesHistoryLoadError='';
+	 salesHistoryRequestToken++;salesHistoryInFlight.clear();salesHistoryPage=1;salesHistoryQuery=getSalesHistoryFilterSignature();salesHistoryPageCache.clear();salesHistoryCursorByPage=new Map([[1,null]]);salesHistoryPageEntries=[];salesHistoryPageHasMore=false;salesHistoryTotalRows=0;salesHistoryLoaded=false;salesHistoryPageLoaded=false;salesHistoryMetadataLoaded=false;salesHistoryLoading=false;salesHistoryLoadError='';
  if(salesHistorySearchTimer){clearTimeout(salesHistorySearchTimer);salesHistorySearchTimer=null}
  salesHistorySearchTimer=setTimeout(()=>{salesHistorySearchTimer=null;void loadSalesHistoryPage(1)},250);renderVentas();
 }
-function clearSalesHistoryFilters(){['buscarVenta','salesHistoryDate','salesHistoryFrom','salesHistoryTo','salesHistorySource','salesHistoryStatus','salesHistoryPayment','salesHistoryProduct','salesHistoryCategory','salesHistoryClient','salesHistoryReference'].forEach(id=>{const input=$(id);if(input)input.value=''});changeSalesHistoryFilters()}
+function clearSalesHistoryFilters(){['salesHistoryDate','salesHistoryFrom','salesHistoryTo','salesHistorySource','salesHistoryStatus','salesHistoryPayment','salesHistoryClient','salesHistoryReference'].forEach(id=>{const input=$(id);if(input)input.value=''});changeSalesHistoryFilters()}
 function setSalesHistoryExpanded(expanded){salesHistoryExpandedAll=!!expanded;salesHistoryExpandedByKey.clear();renderVentas()}
 function toggleSalesHistoryEntry(button){const key=String(button?.dataset?.salesHistoryKey||'');if(!key)return;const current=salesHistoryExpandedByKey.has(key)?salesHistoryExpandedByKey.get(key):salesHistoryExpandedAll;salesHistoryExpandedByKey.set(key,!current);renderVentas()}
 async function ensureSalesHistorySources(force=false){
- const signature=getSalesHistoryFilterSignature();if(signature!==salesHistoryQuery){salesHistoryQuery=signature;salesHistoryPage=1}
- if(!force&&salesHistoryLoaded)return true;
- return loadSalesHistoryPage(salesHistoryPage);
+	 const signature=getSalesHistoryFilterSignature();if(!force&&signature===salesHistoryQuery&&salesHistoryLoaded)return true;
+		return loadSalesHistoryPage(signature===salesHistoryQuery?salesHistoryPage:1,{force});
 }
 function refreshSalesHistory(){return ensureSalesHistorySources(true)}
-function resetAdminHistoryPagination(){salesHistoryRequestToken++;salesHistoryInFlight.clear();if(salesHistorySearchTimer){clearTimeout(salesHistorySearchTimer);salesHistorySearchTimer=null}salesHistoryPage=1;salesHistoryQuery=null;salesHistoryPageEntries=[];salesHistoryTotalRows=0;salesHistorySourceCounts={pos:0,cod:0,wompi:0};salesHistoryFilterOptions=null;salesHistoryLoaded=false;salesHistoryLoading=false;salesHistoryLoadError='';salesHistoryExpandedAll=false;salesHistoryExpandedByKey.clear();['buscarVenta','salesHistoryDate','salesHistoryFrom','salesHistoryTo','salesHistorySource','salesHistoryStatus','salesHistoryPayment','salesHistoryProduct','salesHistoryCategory','salesHistoryClient','salesHistoryReference'].forEach(id=>{const field=$(id);if(field)field.value=''});expensesHistoryPage=1;inventoryMovementLogPage=1;inventoryMovementLogFilterKey=null;}
-function setSalesHistoryPage(page){if(salesHistorySearchTimer){clearTimeout(salesHistorySearchTimer);salesHistorySearchTimer=null}salesHistoryPage=Math.max(1,Math.trunc(Number(page)||1));return loadSalesHistoryPage(salesHistoryPage)}
+function resetAdminHistoryPagination(){salesHistoryRequestToken++;salesHistoryInFlight.clear();if(salesHistorySearchTimer){clearTimeout(salesHistorySearchTimer);salesHistorySearchTimer=null}salesHistoryPage=1;salesHistoryQuery=null;salesHistoryPageEntries=[];salesHistoryTotalRows=0;salesHistoryPageCache.clear();salesHistoryCursorByPage=new Map([[1,null]]);salesHistoryCountCache.clear();salesHistoryPageHasMore=false;salesHistoryPageLoaded=false;salesHistoryMetadataLoaded=false;salesHistoryLoaded=false;salesHistoryLoading=false;salesHistoryLoadError='';salesHistoryExpandedAll=false;salesHistoryExpandedByKey.clear();['salesHistoryDate','salesHistoryFrom','salesHistoryTo','salesHistorySource','salesHistoryStatus','salesHistoryPayment','salesHistoryClient','salesHistoryReference'].forEach(id=>{const field=$(id);if(field)field.value=''});expensesHistoryPage=1;inventoryMovementLogPage=1;inventoryMovementLogFilterKey=null;}
+function setSalesHistoryPage(page){if(salesHistorySearchTimer){clearTimeout(salesHistorySearchTimer);salesHistorySearchTimer=null}return loadSalesHistoryPage(Math.max(1,Math.trunc(Number(page)||1)))}
 function renderVentas(){
  const host=$('listaVentas');if(!host)return;
- const entries=Array.isArray(salesHistoryPageEntries)?salesHistoryPageEntries:[];syncSalesHistoryFilterOptions(entries,salesHistoryFilterOptions);
- const filters=getSalesHistoryFilters(),page=salesHistoryLoaded?adminHistoryPageInfo(salesHistoryTotalRows,salesHistoryPage):adminHistoryPageInfo(0,1);if(salesHistoryLoaded)salesHistoryPage=page.page;
- const count=$('salesCount'),status=$('salesHistorySourceStatus'),pagination=$('ventasPagination');
- if(count)count.textContent=salesHistoryLoadError?'No disponible':salesHistoryLoading?'Consultando historial…':salesHistoryLoaded?`${page.totalRows} resultado${page.totalRows===1?'':'s'}`:'Historial pendiente';
- if(status){
-  const sourceLabel=(source,label,unit)=>salesHistoryLoaded?`${label}: ${salesHistorySourceCounts[source]} ${unit}`:salesHistoryLoadError?`${label}: no disponible`:salesHistoryLoading?`${label}: consultando`:`${label}: pendiente`;
-  const warnings=[salesHistoryLoadError,salesHistoryProductsLoadError].filter(Boolean).map(value=>esc(value));
-  status.innerHTML=`Estado de fuentes: ${esc(sourceLabel('pos','POS','registro(s)'))} · ${esc(sourceLabel('cod','Contraentrega','pedido(s)'))} · ${esc(sourceLabel('wompi','Wompi','pedido(s)'))}.${warnings.length?`<div class="status err" role="status">${salesHistoryLoadError?'No se pudo confirmar el historial; no se presenta como vacío.':'La consulta de productos/imágenes del panel tuvo un error.'}<br>${warnings.join('<br>')}</div>`:''}`;
- }
- if(pagination)pagination.innerHTML=salesHistoryLoaded&&!salesHistoryLoadError&&filters.rangeValid?adminHistoryPaginationMarkup(page,'setSalesHistoryPage','Paginación del historial de ventas'):'';
- if(!filters.rangeValid){host.innerHTML='<div class="salesHistoryEmpty">Revisa las fechas: el día debe existir y “Desde” no puede ser posterior a “Hasta”.</div>';return}
- if(salesHistoryLoadError){host.innerHTML=`<div class="status err" role="status">No se pudo consultar el historial. No se interpreta como una lista vacía. ${esc(salesHistoryLoadError)} Pulsa “Actualizar historial” para volver a intentarlo.</div>`;return}
- if(!salesHistoryLoaded){host.innerHTML='<div class="salesHistoryEmpty">Cargando las fuentes disponibles del historial…</div>';return}
- if(page.totalRows>0&&!entries.length){if(count)count.textContent='No disponible';if(pagination)pagination.innerHTML='';host.innerHTML='<div class="status err" role="status">La página solicitada no devolvió filas aunque el servidor indicó registros. No se interpreta como una lista vacía. Actualiza el historial.</div>';return}
- host.innerHTML=page.totalRows?entries.map(salesHistoryEntryMarkup).join(''):'<div class="salesHistoryEmpty">No hay ventas ni pedidos que coincidan con los filtros.</div>';
+		const entries=Array.isArray(salesHistoryPageEntries)?salesHistoryPageEntries:[];syncSalesHistoryFilterOptions();
+		const filters=getSalesHistoryFilters(),page=salesHistoryMetadataLoaded?adminHistoryPageInfo(salesHistoryTotalRows,salesHistoryPage):adminHistoryPageInfo(0,1);if(salesHistoryMetadataLoaded)salesHistoryPage=page.page;
+	 const count=$('salesCount'),status=$('salesHistorySourceStatus'),pagination=$('ventasPagination');
+		if(count)count.textContent=salesHistoryLoadError?'No disponible':salesHistoryMetadataLoaded?`${page.totalRows} resultado${page.totalRows===1?'':'s'}`:salesHistoryLoading?'Consultando historial…':'Historial pendiente';
+	if(status){
+		  const warnings=[salesHistoryLoadError&&'No se pudo confirmar el historial; no se presenta como vacío.',salesHistoryProductsLoadError&&'La consulta de productos/imágenes del panel tuvo un error.'].filter(Boolean),details=[salesHistoryLoadError,salesHistoryProductsLoadError].filter(Boolean).map(value=>esc(value));
+		  status.innerHTML=`Historial unificado POS, contraentrega y Wompi. La página se consulta por lotes de hasta ${ADMIN_HISTORY_PAGE_SIZE} registros; no se cargan facetas completas.${warnings.length?`<div class="status err" role="status">${warnings.join('<br>')}${details.length?`<br>${details.join('<br>')}`:''}</div>`:''}`;
+	 }
+	if(pagination)pagination.innerHTML=salesHistoryLoaded&&!salesHistoryLoadError&&filters.rangeValid&&!filters.validationError?adminHistoryPaginationMarkup(page,'setSalesHistoryPage','Paginación del historial de ventas'):'';
+	if(!filters.rangeValid){host.innerHTML='<div class="salesHistoryEmpty">Revisa las fechas: el día debe existir y “Desde” no puede ser posterior a “Hasta”.</div>';return}
+	if(filters.validationError){host.innerHTML=`<div class="salesHistoryEmpty" role="alert">${esc(filters.validationError)}</div>`;return}
+	if(salesHistoryLoadError){host.innerHTML=`<div class="status err" role="status">No se pudo consultar el historial. No se interpreta como una lista vacía. ${esc(salesHistoryLoadError)} Pulsa “Actualizar historial” para volver a intentarlo.</div>`;return}
+	if(!salesHistoryPageLoaded){host.innerHTML='<div class="salesHistoryEmpty">Consultando la primera página del historial…</div>';return}
+	if(!salesHistoryMetadataLoaded){host.innerHTML=entries.length?entries.map(salesHistoryEntryMarkup).join('')+'<div class="salesHistoryEmpty" role="status">Consultando el conteo del historial…</div>':'<div class="salesHistoryEmpty" role="status">Consultando el total del historial; el resultado vacío aún no está confirmado.</div>';return}
+	if((page.totalRows===0&&entries.length>0)||(page.totalRows>0&&!entries.length)){if(count)count.textContent='No disponible';if(pagination)pagination.innerHTML='';host.innerHTML='<div class="status err" role="status">La página recibida no coincide con el conteo del historial. No se interpreta como una lista vacía. Actualiza el historial.</div>';return}
+	host.innerHTML=page.totalRows?entries.map(salesHistoryEntryMarkup).join(''):'<div class="salesHistoryEmpty">No hay ventas ni pedidos que coincidan con los filtros.</div>';
 }
 async function agregarCliente(){
  const n=$("cNombre").value.trim();if(!n)return alert("Escribe el nombre.");

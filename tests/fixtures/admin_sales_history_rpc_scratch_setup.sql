@@ -37,11 +37,12 @@ CREATE TABLE public.sales(
   sale_price numeric(14,2) NOT NULL,
   cost_price numeric(14,2) NOT NULL,
   sale_date date NOT NULL,
+  created_at timestamptz NOT NULL,
   color text NOT NULL DEFAULT '',
   size text NOT NULL DEFAULT '',
-  operation_key uuid,
   archived_at timestamptz,
-  created_at timestamptz NOT NULL
+  archived_by uuid,
+  archive_batch_id uuid
 );
 CREATE TABLE public.web_orders(
   id uuid PRIMARY KEY,
@@ -58,8 +59,7 @@ CREATE TABLE public.web_orders(
   status text NOT NULL,
   created_at timestamptz NOT NULL,
   client_reference text,
-  inventory_reference text,
-  archived_at timestamptz
+  inventory_reference text
 );
 CREATE TABLE public.orders(
   id uuid PRIMARY KEY,
@@ -80,8 +80,7 @@ CREATE TABLE public.orders(
   wompi_reconciliation_required boolean NOT NULL DEFAULT false,
   coupon_reconciliation_required boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL,
-  updated_at timestamptz,
-  archived_at timestamptz
+  updated_at timestamptz
 );
 CREATE TABLE public.admin_order_archive_entries(
   source text NOT NULL,
@@ -90,5 +89,5 @@ CREATE TABLE public.admin_order_archive_entries(
 );
 CREATE OR REPLACE FUNCTION public._admin_order_archive_wompi_safe(
   p_reference text,p_payment_method text,p_payment_status text,p_transaction_id text,
-  p_total bigint,p_wompi_reconciliation_required boolean,p_coupon_reconciliation_required boolean
+  p_total numeric,p_wompi_reconciliation_required boolean,p_coupon_reconciliation_required boolean
 ) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT true $$;

@@ -19,7 +19,7 @@ const fixtures = {
     id: 'sale-pos-1', product_id: 'prod-1', product_code: 'PJM-01', product_name: 'Pijama Luna',
     sale_date: '2026-12-24', created_at: '2026-12-25T04:30:12.000Z', quantity: 1,
     sale_price: 60000, cost_price: 35000, color: 'Rojo', size: 'M', client_id: 'client-1',
-    operation_key: 'OP-POS-1', archived_at: null,
+    archived_at: null,
   }],
   cod: [{
     id: 'cod-1', reference: 'COD-REF-1', payment_method: 'Contraentrega', status: 'PENDING',
@@ -68,8 +68,8 @@ context = vm.createContext({
   salesHistoryPage: 1, salesHistoryQuery: null, salesHistoryExpandedAll: false,
   salesHistoryExpandedByKey: new Map(), salesHistoryPosLoaded: true,
   salesHistoryPosLoadError: '', salesHistoryProductsLoadError: '',
-  salesHistoryPageEntries: [], salesHistoryTotalRows: 0, salesHistorySourceCounts: { pos: 0, cod: 0, wompi: 0 },
-  salesHistoryFilterOptions: null, salesHistoryLoaded: false, salesHistoryLoading: false, salesHistoryLoadError: '',
+  salesHistoryPageEntries: [], salesHistoryTotalRows: 0, salesHistoryPageLoaded: false, salesHistoryMetadataLoaded: false, salesHistoryLoaded: false, salesHistoryLoading: false, salesHistoryLoadError: '',
+  salesHistoryPageHasMore: false, salesHistoryPageCache: new Map(), salesHistoryCursorByPage: new Map([[1, null]]), salesHistoryCountCache: new Map(),
   salesHistoryRequestToken: 0, salesHistoryInFlight: new Map(), salesHistorySearchTimer: null,
   adminSessionUserId: 'admin-1', adminAuthEpoch: 1, adminAuthOperationStillCurrent: () => true,
   assertCurrentAdminAuthorization: async () => true, lockAdminPanel: () => {},
@@ -101,7 +101,8 @@ context = vm.createContext({
 vm.runInContext(historySource, context);
 context.salesHistoryPageEntries = Array.from(context.getSalesHistoryEntries());
 context.salesHistoryTotalRows = context.salesHistoryPageEntries.length;
-context.salesHistorySourceCounts = { pos: 1, cod: 1, wompi: 1 };
+context.salesHistoryPageLoaded = true;
+context.salesHistoryMetadataLoaded = true;
 context.salesHistoryLoaded = true;
 
 const before = JSON.stringify({ products: fixtures.products, clients: fixtures.clients, sales: fixtures.sales, cod: fixtures.cod, wompi: fixtures.wompi });
@@ -130,20 +131,45 @@ assert.match(elements.listaVentas.innerHTML, /23:30:12/);
 assert.match(elements.listaVentas.innerHTML, /23:45:00/);
 assert.match(elements.listaVentas.innerHTML, /00:00:00/);
 assert.match(elements.listaVentas.innerHTML, /America\/Bogota/);
-assert.match(elements.salesHistoryPayment.innerHTML, /PSE/, 'Dynamic method options include the PSE value actually present.');
-assert.match(elements.salesHistoryPayment.innerHTML, /Contraentrega/, 'Dynamic method options include COD actually present.');
 assert.match(elements.salesHistorySource.innerHTML, /Venta POS/);
 assert.match(elements.salesHistorySource.innerHTML, /Pedido Wompi/);
-assert.match(elements.salesHistorySourceStatus.innerHTML, /POS: 1 registro/);
-assert.match(elements.salesHistorySourceStatus.innerHTML, /Contraentrega: 1 pedido/);
-assert.match(elements.salesHistorySourceStatus.innerHTML, /Wompi: 1 pedido/);
+assert.match(elements.salesHistorySourceStatus.innerHTML, /Historial unificado POS, contraentrega y Wompi/);
+assert.match(elements.salesHistorySourceStatus.innerHTML, /no se cargan facetas completas/);
+assert.match(html, /id="salesHistoryStatus" type="search"/);
+assert.match(html, /id="salesHistoryPayment" type="search"/);
+assert.match(html, /id="buscarVenta" type="search"[^>]*disabled/);
+assert.match(html, /id="salesHistoryProduct" disabled/);
+assert.match(html, /id="salesHistoryCategory" disabled/);
+assert.match(html, /se posponen[\s\S]*?varios segundos/);
+assert.doesNotMatch(html, /loadSalesHistoryOptionsBtn|loadSalesHistoryFilterOptions|callSalesHistoryRpc\('admin_get_sales_history_filter_options'/);
 
-// AND combination across date, source, state, real payment value, product, category, client, reference and global search.
+elements.salesHistorySource.value = 'cod';
+elements.salesHistoryStatus.value = 'Pendiente';
+elements.salesHistoryPayment.value = 'Contraentrega';
+const activeFilters = context.getSalesHistoryFilters();
+assert.equal(activeFilters.status, 'cod:pendiente', 'A selected source scopes the typed state to the fast scalar filter.');
+assert.equal(activeFilters.payment, 'contraentrega');
+const activeRpcArgs = context.salesHistoryRpcArgs(activeFilters);
+assert.equal(activeRpcArgs.p_search, null);
+assert.equal(activeRpcArgs.p_product, null);
+assert.equal(activeRpcArgs.p_category, null);
+assert.equal(activeRpcArgs.p_status, 'cod:pendiente');
+assert.equal(activeRpcArgs.p_payment, 'contraentrega');
+elements.salesHistorySource.value = '';
+elements.salesHistoryStatus.value = 'pending';
+assert.match(context.getSalesHistoryFilters().validationError, /selecciona una fuente o escribe pos:/);
+elements.salesHistoryStatus.value = 'wompi:approved';
+assert.equal(context.getSalesHistoryFilters().status, 'wompi:approved', 'A namespaced exact state remains usable without selecting a source.');
+elements.salesHistorySource.value = '';
+elements.salesHistoryStatus.value = '';
+elements.salesHistoryPayment.value = '';
+
+// AND combination across date, source, state, payment, client and reference stays exact.
 const codEntry = entries.find(entry => entry.source === 'cod');
 const combined = {
-  search: 'pijama', date: '2026-12-24', fromDate: '2026-12-24', toDate: '2026-12-24',
+  search: '', date: '2026-12-24', fromDate: '2026-12-24', toDate: '2026-12-24',
   source: 'cod', status: codEntry.statusKey, payment: codEntry.paymentKey,
-  product: 'id:prod-1', category: 'pijamas', client: 'ana maria', reference: 'cod-ref-1', rangeValid: true,
+  product: '', category: '', client: 'ana maria', reference: 'cod-ref-1', rangeValid: true,
 };
 assert.deepEqual(Array.from(context.filterSalesHistoryEntries(entries, combined), entry => entry.key), ['cod:cod-1']);
 assert.deepEqual(Array.from(context.filterSalesHistoryEntries(entries, { ...combined, reference: 'no-match' })), [], 'One failed condition excludes the row.');
@@ -179,11 +205,12 @@ context.setSalesHistoryExpanded(true);
 assert.equal(context.salesHistoryExpandedAll, true, 'Global expand control applies to visible rows.');
 context.setSalesHistoryExpanded(false);
 assert.equal(context.salesHistoryExpandedAll, false, 'Global collapse control applies to visible rows.');
-for (const id of ['buscarVenta', 'salesHistoryDate', 'salesHistoryFrom', 'salesHistoryTo', 'salesHistorySource', 'salesHistoryStatus', 'salesHistoryPayment', 'salesHistoryProduct', 'salesHistoryCategory', 'salesHistoryClient', 'salesHistoryReference']) elements[id].value = 'clear me';
+for (const id of ['salesHistoryDate', 'salesHistoryFrom', 'salesHistoryTo', 'salesHistorySource', 'salesHistoryStatus', 'salesHistoryPayment', 'salesHistoryClient', 'salesHistoryReference']) elements[id].value = 'clear me';
 context.clearSalesHistoryFilters();
-for (const id of ['buscarVenta', 'salesHistoryDate', 'salesHistoryFrom', 'salesHistoryTo', 'salesHistorySource', 'salesHistoryStatus', 'salesHistoryPayment', 'salesHistoryProduct', 'salesHistoryCategory', 'salesHistoryClient', 'salesHistoryReference']) assert.equal(elements[id].value, '', `${id} is cleared.`);
+for (const id of ['salesHistoryDate', 'salesHistoryFrom', 'salesHistoryTo', 'salesHistorySource', 'salesHistoryStatus', 'salesHistoryPayment', 'salesHistoryClient', 'salesHistoryReference']) assert.equal(elements[id].value, '', `${id} is cleared.`);
 
 context.salesHistoryPageEntries = []; context.salesHistoryTotalRows = 0; context.salesHistoryLoaded = false;
+context.salesHistoryPageLoaded = false; context.salesHistoryMetadataLoaded = false;
 context.salesHistoryLoading = false; context.salesHistoryLoadError = 'permission denied';
 context.renderVentas();
 assert.equal(elements.salesCount.textContent, 'No disponible');
@@ -191,9 +218,9 @@ assert.match(elements.listaVentas.innerHTML, /No se pudo consultar el historial/
 assert.doesNotMatch(elements.listaVentas.innerHTML, /No hay ventas ni pedidos que coincidan/);
 context.salesHistoryLoadError = ''; context.salesHistoryLoading = true;
 context.renderVentas();
-assert.match(elements.listaVentas.innerHTML, /Cargando las fuentes disponibles/);
+assert.match(elements.listaVentas.innerHTML, /Consultando la primera página/);
 assert.doesNotMatch(elements.listaVentas.innerHTML, /No hay ventas ni pedidos que coincidan/);
-context.salesHistoryLoading = false; context.salesHistoryLoaded = true; context.salesHistoryTotalRows = 0;
+context.salesHistoryLoading = false; context.salesHistoryPageLoaded = true; context.salesHistoryMetadataLoaded = true; context.salesHistoryLoaded = true; context.salesHistoryTotalRows = 0;
 context.renderVentas();
 assert.match(elements.listaVentas.innerHTML, /No hay ventas ni pedidos que coincidan/);
 assert.equal(elements.salesCount.textContent, '0 resultados', 'A truly empty successful RPC is distinguished from an error.');
