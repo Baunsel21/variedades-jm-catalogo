@@ -4814,6 +4814,7 @@ function repairAdminVariantConflicts(targetColors=readAdminColors()){
 function assignUncoloredAdminVariants(list,colorName,sizes,value){const name=String(colorName||'').trim(),hex=normalizeVariantHex(value),mapped=parseVariants(list).map(v=>{if(String(v.color||'').trim()&&normalizeAdminColorName(v.color)!=='sin color')return v;const next={...v,color:name},storedHex=hex||normalizeVariantHex(v.color_hex);if(storedHex)next.color_hex=storedHex;else delete next.color_hex;return next}),assigned=addAdminColorVariants(mapped,name,sizes,hex);return adminVariantKeyCollisions(assigned).length?null:assigned}
 function discardAdminColorVariants(list,colorName){const key=normalizeAdminColorName(colorName);return parseVariants(list).filter(v=>normalizeAdminColorName(v.color)!==key)}
 function discardHiddenAdminVariants(list,hidden){const keys=new Set(parseVariants(hidden).map(v=>variantKey(v.color,v.size)));return parseVariants(list).filter(v=>!keys.has(variantKey(v.color,v.size)))}
+function restoreProtectedAdminVariants(current,hidden){const out=parseVariants(current),keys=new Set(out.map(v=>variantKey(v.color,v.size)));for(const variant of parseVariants(hidden)){const key=variantKey(variant.color,variant.size);if(keys.has(key))continue;out.push({...variant});keys.add(key)}return out}
 function renderAdminColorManager(){
 	const box=$("adminColorManager");if(!box)return;
 	const colors=readAdminColors(),variants=parseVariants(variantMemory.length?variantMemory:variantDraft);
@@ -5210,8 +5211,17 @@ function notifyPublicCatalogChanged(type='catalog',details={}){
 	if(!document.querySelector('#variantEditorRows .variantAdminStock') && (String($("pColores").value||'').trim()||String($("pTallas").value||'').trim())) renderVariantEditor(variantDraft);
 	variantDraft=collectVariantDraft();
 	if(variantEditorCollisionError){alert(variantEditorCollisionError);return false}
-	const hiddenData=hiddenAdminVariantsWithData(variantMemory,variantDraft),hiddenStock=hiddenData.find(v=>Number(v.stock)>0);
-	if(hiddenStock){alert(`No se guardó: la variante ${hiddenStock.color||'sin color'} / ${hiddenStock.size||'sin talla'} aún tiene stock. Restablece esa talla/color o lleva su stock a cero primero.`);return false}
+	let hiddenData=hiddenAdminVariantsWithData(variantMemory,variantDraft),hiddenStock=hiddenData.find(v=>Number(v.stock)>0);
+	if(hiddenStock){
+		variantDraft=restoreProtectedAdminVariants(variantDraft,hiddenData);
+		const preservedSizes=[...new Set([...splitList($("pTallas").value),...hiddenData.map(v=>String(v.size||'').trim()).filter(Boolean)])];
+		const preservedColors=[...new Set([...splitList($("pColores").value),...hiddenData.map(v=>String(v.color||'').trim()).filter(Boolean)])];
+		$("pTallas").value=preservedSizes.join(', ');
+		$("pColores").value=preservedColors.join(', ');
+		variantMemory=restoreProtectedAdminVariants(variantMemory,hiddenData);
+		hiddenData=hiddenAdminVariantsWithData(variantMemory,variantDraft);
+		toast(`Se conservaron ${hiddenStock.color||'sin color'} / ${hiddenStock.size||'sin talla'} porque todavía tiene stock. La edición continuará sin perder unidades.`);
+	}
 	const hiddenPhotos=hiddenData.filter(v=>String(v.image_path||'').trim());
 	if(hiddenPhotos.length&&!confirm(`${hiddenPhotos.length} variante(s) que vas a ocultar tienen fotos asignadas. ¿Desvincularlas del producto? Los archivos de imagen no se borrarán.`))return false;
 	const hiddenHexOnly=hiddenData.filter(v=>normalizeVariantHex(v.color_hex)&&!String(v.image_path||'').trim());
