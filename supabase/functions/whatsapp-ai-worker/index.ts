@@ -2,6 +2,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { decryptWhatsappValue, encryptWhatsappValue, constantTimeEqual } from "../_shared/whatsapp-crypto.ts";
 import { buildConversationContext, detectBotIntent, rankCatalogProducts, replyToSirevyaMessage, sanitizePublicCatalog } from "../whatsapp-ai/core.mjs";
+import { createJsonModelProvider } from "../whatsapp-ai/provider.mjs";
+import { buildWhatsAppRecommendationRequest, validateWhatsAppRecommendationOutput } from "../whatsapp-ai/recommendation.mjs";
 
 const encoder = new TextEncoder();
 const CATALOG_INTENTS = new Set(['price','availability','color','size','recommendation']);
@@ -15,11 +17,20 @@ function asSingle(row: unknown): any {
 }
 function messageTime(timestamp: string): number {
   const seconds = Number(timestamp);
-  if (!Number.isFinite(seconds) || seconds <= 0) return Date.now();
+  if (!Number.isSafeInteger(seconds) || seconds <= 0) return 0;
   const value = seconds * 1000;
-  return value > Date.now() + 5 * 60_000 ? Date.now() : value;
+  return !Number.isSafeInteger(value) || value > Date.now() + 5 * 60_000 ? 0 : value;
 }
 function needsCatalog(intent: string): boolean { return CATALOG_INTENTS.has(intent); }
+const configuredAIProvider = Deno.env.get('WHATSAPP_AI_PROVIDER') || 'disabled';
+const configuredAIKey = configuredAIProvider === 'openai' ? Deno.env.get('OPENAI_API_KEY') || '' : configuredAIProvider === 'anthropic' ? Deno.env.get('ANTHROPIC_API_KEY') || '' : '';
+const recommendationProvider = createJsonModelProvider({
+  provider: configuredAIProvider,
+  model: Deno.env.get('WHATSAPP_AI_MODEL') || '',
+  apiKey: configuredAIKey,
+  enabled: Deno.env.get('WHATSAPP_AI_ENABLED') === 'true',
+  timeoutMs: 4_000,
+});
 
 Deno.serve(async request => {
   if (request.method !== 'POST') return new Response('method not allowed', { status: 405 });
@@ -57,7 +68,7 @@ Deno.serve(async request => {
       const incoming = await decryptWhatsappValue<any>(row.payload, encryptionKey);
       const originalTime = messageTime(String(incoming?.timestamp || ''));
       const expiresAt = originalTime + 24 * 60 * 60_000;
-      if (expiresAt <= Date.now()) {
+      if (!originalTime || expiresAt <= Date.now()) {
         await supabase.rpc('whatsapp_ai_retry_inbox', { p_id: id, p_delay_seconds: 60, p_quarantine: true });
         quarantined++;
         continue;
@@ -96,7 +107,30 @@ Deno.serve(async request => {
       if (conversationError) throw new Error('conversation read failed');
       const activePrior = prior && new Date(prior.expires_at).getTime() > Date.now() ? prior : null;
       const state = activePrior?.human_handoff ? { ...(activePrior.state || {}), humanHandoff: true } : (activePrior?.state || {});
-      const result = replyToSirevyaMessage({ message: effectiveText, catalog, catalogAvailable, state, productDetails });
+      let result = replyToSirevyaMessage({ message: effectiveText, catalog, catalogAvailable, state, productDetails });
+      if (intent === 'recommendation' && catalogAvailable && !state?.humanHandoff && recommendationProvider.enabled) {
+        try {
+          const candidates = rankCatalogProducts(effectiveText, catalog, state?.lastProductId || '').map(item => item.product);
+          const aiRequest = buildWhatsAppRecommendationRequest({ message: effectiveText, state, candidates });
+          if (aiRequest) {
+            const aiResult = await recommendationProvider.generateStructured(aiRequest);
+            const selection = aiResult.ok ? validateWhatsAppRecommendationOutput(aiResult.output, candidates) : null;
+            if (selection) {
+              result = replyToSirevyaMessage({
+                message: effectiveText,
+                catalog,
+                catalogAvailable,
+                state,
+                productDetails,
+                preferredProductIds: selection.recommendedProductIds,
+                responseTone: selection.tone,
+              });
+            }
+          }
+        } catch (_) {
+          // Fail closed to the deterministic response; never log model input/output or retry an uncertain request.
+        }
+      }
       const conversationState = buildConversationContext(state, result);
       const updatedAt = new Date().toISOString();
       const { error: upsertConversationError } = await supabase.from('whatsapp_ai_conversations').upsert({
@@ -111,6 +145,19 @@ Deno.serve(async request => {
 
       const encryptedBody = await encryptWhatsappValue(result.reply, encryptionKey);
       const encryptedRecipient = await encryptWhatsappValue(String(incoming?.sender || ''), encryptionKey);
+      if (result.handoff === true) {
+        const encryptedHandoffMessage = await encryptWhatsappValue(effectiveText.slice(0,4000), encryptionKey);
+        const { error: handoffError } = await supabase.from('whatsapp_ai_human_handoff_queue').insert({
+          inbox_id: id,
+          sender_hash: String(row.sender_hash),
+          recipient_ciphertext: encryptedRecipient,
+          message_ciphertext: encryptedHandoffMessage,
+          intent: String(result.intent || 'human').slice(0,40),
+          reason: String(result.handoffReason || 'not_verifiable').slice(0,80),
+          expires_at: new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString(),
+        });
+        if (handoffError && !/23505|duplicate|unique/i.test(`${handoffError.code || ''} ${handoffError.message || ''}`)) throw new Error('human handoff queue write failed');
+      }
       const { error: outboxError } = await supabase.from('whatsapp_ai_outbox').insert({
         inbox_id: id,
         dedupe_key: `wa:${String(row.provider_event_id).slice(0,256)}`,
@@ -120,8 +167,8 @@ Deno.serve(async request => {
         expires_at: new Date(expiresAt).toISOString(),
       });
       if (outboxError && !/23505|duplicate|unique/i.test(`${outboxError.code || ''} ${outboxError.message || ''}`)) throw new Error('outbox write failed');
-      const { error: finishError } = await supabase.rpc('whatsapp_ai_finish_inbox', { p_id: id, p_intent: result.intent });
-      if (finishError) throw new Error('inbox finish failed');
+      const { data: finished, error: finishError } = await supabase.rpc('whatsapp_ai_finish_inbox', { p_id: id, p_intent: result.intent });
+      if (finishError || finished !== true) throw new Error('inbox finish failed');
       processed++;
     } catch (_) {
       // Reintento acotado con cuarentena automática a ocho intentos; no registrar PII.
@@ -130,5 +177,5 @@ Deno.serve(async request => {
       else retryable++;
     }
   }
-  return Response.json({ claimed: rows.length, processed, retryable, quarantined, sender: 'disabled', model: 'disabled' });
+  return Response.json({ claimed: rows.length, processed, retryable, quarantined, sender: 'disabled', model: recommendationProvider.enabled ? 'enabled' : 'disabled' });
 });

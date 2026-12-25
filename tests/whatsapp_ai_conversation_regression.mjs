@@ -25,6 +25,16 @@ assert.match(result.reply, /Camisola Luna/);
 assert.doesNotMatch(result.reply, /Camisón agotado/);
 state = buildConversationContext(state, result);
 
+const aiRanked = replyToSirevyaMessage({ message: '¿Tienes camisones?', catalog, state: {}, preferredProductIds: ['sku-accesorio'], responseTone: 'concise' });
+assert.match(aiRanked.reply, /Opciones disponibles en el catálogo/);
+assert.match(aiRanked.reply, /Bolsa Nube/);
+assert.match(aiRanked.reply, /29\.900/);
+assert.doesNotMatch(aiRanked.reply, /Camisón agotado|precio inventado/,
+  'La IA solo ordena IDs del catálogo disponible; las fichas y precios se componen desde el snapshot verificado.');
+const invalidAIId = replyToSirevyaMessage({ message: '¿Tienes camisones?', catalog, state: {}, preferredProductIds: ['sku-agotado'] });
+assert.doesNotMatch(invalidAIId.reply, /Camisón agotado/,
+  'Un ID agotado o no incluido en el snapshot disponible no entra en la recomendación.');
+
 result = replyToSirevyaMessage({ message: '¿Cuánto cuesta la Camisola Luna?', catalog, state });
 assert.equal(result.intent, 'price');
 assert.match(result.reply, /79\.900/);

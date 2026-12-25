@@ -7,6 +7,8 @@ const worker = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai-worker
 const migration = fs.readFileSync(new URL('../supabase/migrations/20261225010000_whatsapp_ai_inbox_outbox_base.sql', import.meta.url), 'utf8');
 const detailsMigration = fs.readFileSync(new URL('../supabase/migrations/20261225010500_whatsapp_public_product_details.sql', import.meta.url), 'utf8');
 const cryptoSource = fs.readFileSync(new URL('../supabase/functions/_shared/whatsapp-crypto.ts', import.meta.url), 'utf8');
+const provider = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai/provider.mjs', import.meta.url), 'utf8');
+const recommendation = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai/recommendation.mjs', import.meta.url), 'utf8');
 
 const webhookPayload = {
   entry: [{ changes: [
@@ -60,7 +62,19 @@ assert.match(worker, /whatsapp_ai_claim_inbox/);
 assert.match(worker, /get_public_catalog/);
 assert.match(worker, /get_public_product_details_for_product/);
 assert.match(worker, /WHATSAPP_WORKER_TOKEN/);
-assert.match(worker, /sender: 'disabled', model: 'disabled'/);
+assert.match(worker, /WHATSAPP_AI_ENABLED/);
+assert.match(worker, /if \(!originalTime \|\| expiresAt <= Date\.now\(\)\)/, 'timestamp inválido o expirado no habilita un envío dentro de la ventana de atención');
+assert.match(worker, /whatsapp_ai_finish_inbox[\s\S]{0,160}finished !== true/, 'un finish_inbox false no se marca como procesado');
+assert.match(worker, /createJsonModelProvider/);
+assert.match(worker, /validateWhatsAppRecommendationOutput/);
+assert.match(worker, /model: recommendationProvider\.enabled \? 'enabled' : 'disabled'/);
+assert.match(provider, /api\.openai\.com\/v1\/responses/);
+assert.match(provider, /api\.anthropic\.com\/v1\/messages/);
+assert.match(provider, /store: false/);
+assert.match(provider, /timeout_unknown_outcome/);
+assert.match(recommendation, /additionalProperties: false/);
+assert.match(recommendation, /containsSensitiveText/);
+assert.doesNotMatch(recommendation, /reply\s*:/, 'El modelo no produce texto libre que pueda inventar precios o condiciones.');
 assert.doesNotMatch(worker, /api\.openai\.com|generativelanguage\.googleapis\.com|api\.anthropic\.com|graph\.facebook\.com/);
 assert.match(detailsMigration, /get_public_product_details_for_product/);
 assert.match(detailsMigration, /c\.quantity>0/);

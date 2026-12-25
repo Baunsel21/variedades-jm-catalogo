@@ -4,6 +4,10 @@ const CATALOG_QUERY_VERBS = new Set(['tienen','vendes','venden','manejas','manej
 const PUBLIC_EMAIL = 'sirevya99@gmail.com';
 const STOREFRONT = 'https://sirevya.com.co';
 
+/** @typedef {{id:string,code:string,name:string,category:string,sale_price:number|null,quantity:number,colors:string[],sizes:string[],variants:{color:string,size:string,stock:number}[],description:string,size_guide:string}} CatalogProduct */
+/** @typedef {Record<string, any>} BotState */
+/** @typedef {{reply:string,intent:string,handoff:boolean,state:BotState,handoffReason?:string}} BotReply */
+
 export const SIREVYA_BOT_SYSTEM_INSTRUCTIONS = `Eres el asistente virtual de ventas de Sirevya, una tienda colombiana de moda y accesorios. Responde en español cálido, claro y breve. Usa solo el catálogo público consultado y los datos comerciales explícitos entregados en el contexto. Nunca inventes nombres, códigos, precios, tallas, colores, existencias, composición, medidas, descuentos, tarifas, plazos, cobertura, horarios, condiciones legales, estados de pedido o pagos. Disponibilidad y precio son una consulta puntual y pueden cambiar antes del checkout. Si un dato no está confirmado, dilo y ofrece atención humana. No pidas ni aceptes números completos de tarjeta, contraseñas, códigos de verificación ni datos financieros sensibles por el chat. No crees pedidos, reservas de inventario ni cobros, y no confirmes compras o pagos. Para medios de pago, indica que el checkout Wompi muestra las opciones realmente habilitadas; la tienda no puede forzar tarjeta, PSE o Nequi con su formulario actual. La tarifa y cobertura de envío se verifican en el checkout. Para talla, usa únicamente la guía del producto cargada bajo demanda; si no existe, no adivines equivalencias ni medidas. No publiques horarios, dirección física o punto de recogida sin fuente confirmada. Si la persona solicita atención humana o el tema no puede resolverse con datos verificados, deriva la consulta sin insistir en una respuesta automática.`;
 
 export function normalizeBotText(value) {
@@ -17,6 +21,7 @@ function asArray(value) {
   return [];
 }
 
+/** @param {unknown} rows @returns {CatalogProduct[]} */
 export function sanitizePublicCatalog(rows) {
   if (!Array.isArray(rows)) return [];
   return rows.map(row => {
@@ -71,6 +76,7 @@ export function detectBotIntent(message) {
 function wordsForProductSearch(message) {
   return normalizeBotText(message).split(' ').filter(token => token.length > 1 && !STOP_WORDS.has(token) && !INTENT_WORDS.has(token) && !CATALOG_QUERY_VERBS.has(token));
 }
+/** @param {string} message @param {CatalogProduct[]} catalog @param {string} [lastProductId] @returns {{product:CatalogProduct,score:number}[]} */
 export function rankCatalogProducts(message, catalog, lastProductId = '') {
   const words = wordsForProductSearch(message);
   const normalized = normalizeBotText(message);
@@ -115,7 +121,7 @@ function handoffReply(reason = '') {
 }
 function faqReply(intent) {
   const replies = {
-    payments: 'Los pagos en línea se procesan en el checkout de Wompi. Allí aparecen los medios habilitados para la compra; la selección PSE que muestra la tienda no fuerza un medio separado. No puedo garantizar desde aquí que PSE, Nequi o tarjeta estén disponibles. La contraentrega depende de la ciudad que confirme el checkout. No envíes datos completos de tarjeta, contraseñas ni códigos por este chat.',
+    payments: 'Los pagos en línea se procesan en el checkout de Wompi, que mostrará los medios realmente habilitados para esta compra. La tienda no puede forzar PSE, Nequi o tarjeta con el formulario actual. La contraentrega depende de la ciudad que confirme el checkout. No envíes datos completos de tarjeta, contraseñas ni códigos por este chat.',
     shipping: 'El checkout calcula y muestra la tarifa según la ciudad seleccionada antes de confirmar. La entrega, transportadora y disponibilidad de contraentrega pueden depender del destino; no tengo una tarifa fija ni un plazo confirmado para prometerte por chat.',
     care: `Sigue primero la etiqueta específica de la prenda. Como orientación general, prefiere lavado delicado con agua fría y jabón suave; evita blanqueadores, retorcer y aplicar calor directo. Lee más en ${STOREFRONT}/cuidado-prendas.html.`,
     returns: `Los cambios, devoluciones, garantías y retracto se revisan según el motivo y las condiciones aplicables. Consulta ${STOREFRONT}/cambios-devoluciones.html o solicita atención humana; no puedo aprobar un reembolso desde este chat.`,
@@ -129,7 +135,11 @@ function faqReply(intent) {
   return replies[intent] || '';
 }
 
-export function replyToSirevyaMessage({ message, catalog = [], catalogAvailable = true, state = {}, productDetails = null } = {}) {
+/**
+ * @param {{message?:string,catalog?:CatalogProduct[],catalogAvailable?:boolean,state?:BotState,productDetails?:{id?:string,size_guide?:string}|null,preferredProductIds?:string[],responseTone?:'warm'|'neutral'|'concise'}} [options]
+ * @returns {BotReply}
+ */
+export function replyToSirevyaMessage({ message, catalog = [], catalogAvailable = true, state = {}, productDetails = null, preferredProductIds = [], responseTone = 'warm' } = {}) {
   const text = String(message ?? '').trim().slice(0,4000);
   const intent = detectBotIntent(text);
   if (state?.humanHandoff === true) return { ...handoffReply('already_transferred'), state: { ...state, humanHandoff: true } };
@@ -142,6 +152,11 @@ export function replyToSirevyaMessage({ message, catalog = [], catalogAvailable 
   if (!catalogAvailable) return { reply: 'En este momento no puedo verificar el catálogo en vivo, así que prefiero no confirmar precios ni existencias. Intenta de nuevo más tarde o escribe a atención humana.', intent, handoff: false, state: { ...state, lastIntent: intent, catalogUnavailable: true } };
 
   let ranked = rankCatalogProducts(text, catalog, state?.lastProductId || '');
+  if (intent === 'recommendation' && Array.isArray(preferredProductIds)) {
+    const availableById = new Map((Array.isArray(catalog) ? catalog : []).filter(row => Number(row?.quantity) > 0).map(product => [String(product.id),product]));
+    const preferred = preferredProductIds.slice(0,3).map(id => availableById.get(String(id))).filter(Boolean);
+    if (preferred.length) ranked = preferred.map(product => ({ product, score: 100 }));
+  }
   if (!ranked.length && intent === 'recommendation' && /recomiend|que tienes|algo|sugerenc/i.test(normalizeBotText(text))) {
     ranked = (Array.isArray(catalog) ? catalog : []).filter(row => Number(row.quantity) > 0).slice(0,3).map(product => ({product,score:0}));
   }
@@ -149,7 +164,8 @@ export function replyToSirevyaMessage({ message, catalog = [], catalogAvailable 
 
   if (intent === 'recommendation') {
     const lines = ranked.slice(0,3).map(({product}) => `• ${productLine(product)}`);
-    return { reply: `Encontré estas opciones disponibles en el catálogo${wordsForProductSearch(text).length ? ' que coinciden con tu consulta' : ''}:\n${lines.join('\n')}\nLa disponibilidad se confirma nuevamente al comprar.`, intent, handoff: false, state: { ...state, lastIntent: intent, lastProductId: ranked[0].product.id } };
+    const opening=responseTone==='concise'?'Opciones disponibles en el catálogo':responseTone==='neutral'?'Revisé el catálogo y estas opciones aparecen disponibles':'Encontré estas opciones disponibles en el catálogo';
+    return { reply: `${opening}${wordsForProductSearch(text).length ? ' que coinciden con tu consulta' : ''}:\n${lines.join('\n')}\nLa disponibilidad se confirma nuevamente al comprar.`, intent, handoff: false, state: { ...state, lastIntent: intent, lastProductId: ranked[0].product.id } };
   }
 
   const product = ranked[0].product;
