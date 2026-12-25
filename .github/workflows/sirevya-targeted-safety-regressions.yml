@@ -7,6 +7,7 @@ on:
       - 'admin.html'
       - 'supabase/functions/wompi-production-reconciler/index.ts'
       - 'tests/admin_product_save_lock_regression.mjs'
+      - 'tests/admin_variant_stock_edit_regression.mjs'
       - 'tests/admin_account_uncovered_races_regression.mjs'
       - 'tests/admin_account_async_session_regression.mjs'
       - 'tests/admin_brand_account_isolation_regression.mjs'
@@ -41,6 +42,7 @@ jobs:
       - name: Product save, session and cost regressions
         run: |
           node tests/admin_product_save_lock_regression.mjs
+          node tests/admin_variant_stock_edit_regression.mjs
           node tests/admin_account_uncovered_races_regression.mjs
           node tests/admin_account_async_session_regression.mjs
           node tests/admin_brand_account_isolation_regression.mjs
