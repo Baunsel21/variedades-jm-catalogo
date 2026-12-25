@@ -94,7 +94,8 @@ assert.match(html, /const liveHomepageProducts=productos\.filter\(p=>\{/);
 assert.doesNotMatch(html, /liveHomepageProducts[\s\S]{0,400}(?:NON_COMMERCIAL_PRODUCT_CODES|SBX-WOMPI-001|Producto Sandbox A)/, 'connected Sandbox forwards its actual catalog rows instead of filtering its real test catalog');
 assert.match(html, /function homepageSectionProductFilterAllows\(productId\)/);
 assert.match(html, /if\(!homepageSectionProductFilterAllows\(p\.id\)\)return false/);
-assert.match(html, /catalogProductMatchesAvailability\(p,catalogAvailabilityFilter\)/);
+assert.doesNotMatch(html, /catalogProductMatchesAvailability\(p,catalogAvailabilityFilter\)/);
+assert.match(html, /return Number\.isSafeInteger\(stock\)&&stock>0;/, 'The homepage bridge remains limited to products with positive stock; only the catalog filter was removed.');
 assert.match(html, /productMatchesCommercialFilters\(p\)/);
 assert.match(html, /productMatchesCatalogVariantFilters\(p,chosenColors,chosenSizes\)/);
 

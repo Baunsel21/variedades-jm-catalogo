@@ -591,7 +591,6 @@ body{background:linear-gradient(180deg,#fffaf0 0%,#fff6e6 55%,#f8ecd7 100%);colo
 .filterField select{min-width:0;width:100%;background:#fff;color:#393138;border:1px solid #e5dce1;border-radius:8px;padding:9px;font-size:12px}
 .filterCategoryField{grid-column:1/-1;min-width:0}
 .filterPriceOrderField{grid-column:1;min-width:0}
-.filterAvailabilityField{grid-column:1;min-width:0}
 .filterColorField{grid-column:2;min-width:0}
 .filterSizeField{grid-column:2;min-width:0}
 .filterFieldTitle{font-size:11px;font-weight:800;color:#766a71}
@@ -1876,13 +1875,6 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
           <option value="stock_desc">Mayor stock</option>
         </select>
       </label>
-      <label class="filterField filterAvailabilityField" for="catalogAvailabilityFilter">Disponibilidad
-        <select id="catalogAvailabilityFilter" onchange="setCatalogAvailabilityFilter(this.value)" aria-label="Filtrar por disponibilidad">
-          <option value="available" selected>Disponibles</option>
-          <option value="all">Todos</option>
-          <option value="sold_out">Agotados</option>
-        </select>
-      </label>
       <div class="filterField filterColorField">
         <span class="filterFieldTitle">Filtrar por color</span>
         <button id="filterColorToggle" class="filterColorDropdown" type="button" aria-expanded="false" aria-controls="filterColorDropdownPanel" onclick="toggleColorFilterOptions()">
@@ -1947,7 +1939,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 <div id="checkoutModal" class="checkoutModal" onclick="closeCheckout(event)">
   <div class="checkoutBox">
     <div class="checkoutHead"><div class="checkoutTitle"><span class="checkoutHeadingMark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg></span><span>Finalizar pedido</span></div><button class="checkoutClose" type="button" onclick="closeCheckout()">×</button></div>
-    <p id="checkoutPaymentNote" class="checkoutNote">La tarifa se confirma al verificar la configuración vigente y seleccionar tu ciudad. Los pagos en línea se procesan de forma segura con Wompi. Puedes elegir PSE, tarjeta, Nequi o Bancolombia.</p>
+    <p id="checkoutPaymentNote" class="checkoutNote">La tarifa se confirma al verificar la configuración vigente y seleccionar tu ciudad. Wompi mostrará los medios de pago realmente habilitados para esta compra.</p>
     
     <div id="checkoutValidationSummary" class="checkoutValidationSummary" role="alert" aria-live="assertive" hidden></div>
     <div class="checkoutGrid">
@@ -1966,8 +1958,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
       <div class="shippingBox"><div class="shippingLine"><span>🚚 Envío</span><span id="shippingValue">Selecciona una ciudad</span></div><div id="shippingNote" class="shippingSmall">La tarifa se confirma al verificar la configuración vigente.</div></div>
       <label>Forma de pago</label>
       <div class="paymentOptions">
-        <label class="paymentOption onlinePaymentOption" data-payment-method="online"><input type="radio" name="paymentMethod" value="Wompi" checked> <span><b>Pago en línea con Wompi</b><small>Tarjeta, Nequi y otros medios que Wompi muestre.</small></span></label>
-        <label class="paymentOption onlinePaymentOption" data-payment-method="pse"><input type="radio" name="paymentMethod" value="PSE"> <span><b>Pago PSE</b><small>Ingresa a tu banco mediante el checkout de Wompi.</small></span></label>
+        <label class="paymentOption onlinePaymentOption" data-payment-method="online"><input type="radio" name="paymentMethod" value="Wompi" checked> <span><b>Pago en línea con Wompi</b><small>Wompi mostrará los medios realmente habilitados para esta compra.</small></span></label>
         <label class="paymentOption paymentContraEntrega" data-payment-method="cod"><input type="radio" name="paymentMethod" value="Contra entrega" disabled> 💵 <span><b>Pago contraentrega</b><small id="contraEntregaNote">Disponible según las ciudades habilitadas por la tienda.</small></span></label>
       </div>
       <div class="checkoutCouponTriggerWrap" id="checkoutCouponTriggerWrap" hidden><button id="checkoutCouponToggle" class="checkoutCouponTrigger" type="button" aria-expanded="false" aria-controls="checkoutCouponBox" onclick="toggleCheckoutCouponPanel()" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3.4 13.4V4h9.4l7.8 7.8a1.2 1.2 0 0 1 0 1.6Z"/><circle cx="7.5" cy="7.5" r="1.1"/></svg><span>Agregar descuento</span></button></div>
@@ -2636,7 +2627,7 @@ function updateStorefrontShippingCopy(){
   if(foot)foot.textContent='El costo exacto se confirma al seleccionar la ciudad';
   if(rules[0]){const h=rules[0].querySelector('b'),c=rules[0].querySelector('small');if(h)h.textContent=caliIsFree?'Envío gratis en Cali':'Tarifa de Cali';if(c)c.textContent=caliIsFree?'Sin costo de envío en Cali.':'El costo se determina con la regla activa para Cali.';}
   if(rules[1]){const h=rules[1].querySelector('b'),c=rules[1].querySelector('small');if(h)h.textContent='Tarifa por destino';if(c)c.textContent='El costo y el mínimo dependen de la ciudad o zona.';}
-  if(paymentNote)paymentNote.textContent=`${policy} Los pagos en línea se procesan de forma segura con Wompi. Puedes elegir PSE, tarjeta, Nequi o Bancolombia.`;
+  if(paymentNote)paymentNote.textContent=`${policy} Wompi mostrará los medios de pago realmente habilitados para esta compra.`;
   if(track)track.setAttribute('aria-valuemax','1');
   if(caliNote){caliNote.hidden=false;caliNote.textContent=caliIsFree?'🚚 Envío gratis a Cali también':'🚚 Cali tiene tarifa propia; consulta el costo al elegir la ciudad';}
   return;
@@ -2654,7 +2645,7 @@ function updateStorefrontShippingCopy(){
   if(detailHeading)detailHeading.textContent=threshold===null?'Tarifa fuera de Cali':'Envío gratis a otras ciudades';
   if(detailCopy)detailCopy.textContent=threshold===null?`Envío nacional: ${money(storefrontShippingSettings.national_shipping_cost)}.`:`En compras desde ${money(threshold)} después de descuentos.`;
  }
- if(paymentNote)paymentNote.textContent=`${policy} Los pagos en línea se procesan de forma segura con Wompi. Puedes elegir PSE, tarjeta, Nequi o Bancolombia.`;
+ if(paymentNote)paymentNote.textContent=`${policy} Wompi mostrará los medios de pago realmente habilitados para esta compra.`;
  if(track)track.setAttribute('aria-valuemax',threshold===null?'1':String(threshold));
  if(caliNote){caliNote.hidden=false;caliNote.textContent=caliIsFree?'🚚 Envío gratis a Cali también':'🚚 Consulta la tarifa de Cali al seleccionar la ciudad';}
 }
@@ -4987,7 +4978,6 @@ function populateFilterCategory(cats){
  f.innerHTML='<option value="">Todas las categorías</option>'+(cats||[]).map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
  f.value=current;
 }
-let catalogAvailabilityFilter='available';
 let selectedCatalogColors=new Set();
 let selectedCatalogColorNames=new Map();
 let filterColorOptionsSignature='';
@@ -5154,21 +5144,6 @@ function productMatchesCatalogVariantFilters(p,colors,sizes){
  if(chosenSizes.size)return availableCatalogSizesForProduct(p).some(size=>chosenSizes.has(catalogSizeFilterKey(size)));
  return true;
 }
-function catalogProductMatchesAvailability(p,filter=catalogAvailabilityFilter){
- const stock=productStockTotal(p);
- if(filter==='all')return true;
- if(filter==='sold_out')return stock<=0;
- return stock>0;
-}
-function catalogProductPassesAvailability(p,filter=catalogAvailabilityFilter,hasOwnActiveReservation=false){
- return catalogProductMatchesAvailability(p,filter)||(filter==='available'&&hasOwnActiveReservation===true);
-}
-function setCatalogAvailabilityFilter(value){
- const next=['available','all','sold_out'].includes(value)?value:'available';
- catalogAvailabilityFilter=next;
- const select=$('catalogAvailabilityFilter');if(select&&select.value!==next)select.value=next;
- render();
-}
 
 function toggleFilterPanel(force){
  const panel=$('filterPanel');
@@ -5216,8 +5191,6 @@ function clearCatalogFilters(){
  $('category').value='';
  if($('filterCategory'))$('filterCategory').value='';
  if($('sort'))$('sort').value='recent';
- catalogAvailabilityFilter='available';
- if($('catalogAvailabilityFilter'))$('catalogAvailabilityFilter').value='available';
  $('search').value='';
  selectedCatalogColors.clear();
  selectedCatalogColorNames.clear();
@@ -5311,9 +5284,7 @@ function render(){
  if(!Number.isFinite(salePrice)||salePrice<=0)return false;
  if(editorialProductIds&&!editorialProductIds.has(String(p.id??'')))return false;
  const text=normalizeText((p.code||'')+' '+(p.name||'')+' '+(p.category||''));
- // El selector controla si se excluyen o muestran agotados; la reserva propia
- // conserva la posibilidad de retomar un checkout ya iniciado.
- if(!catalogProductPassesAvailability(p,catalogAvailabilityFilter,hasOwnActiveReservationForProduct(p.id)))return false;
+ // El stock no filtra el listado; las tarjetas mantienen bloqueada la compra sin existencias.
  if(!text.includes(q)||(cat&&p.category!==cat))return false;
  if(!productMatchesCatalogVariantFilters(p,chosenColors,chosenSizes))return false;
  return true;
@@ -5386,16 +5357,23 @@ function syncCatalogPublicFilterParams(url){
  return true;
 }
 function catalogShareSortValue(value){return ['recent','best_selling','name_asc','price_asc','price_desc','stock_desc'].includes(value)?value:null}
+function removeLegacyCatalogAvailabilityParam(){
+ try{
+  const url=new URL(window.location.href);
+  if(!url.searchParams.has('availability'))return false;
+  url.searchParams.delete('availability');
+  const next=url.pathname+(url.search?url.search:'')+(url.hash||'');
+  window.history.replaceState(window.history.state??null,'',next);
+  return true;
+ }catch{return false}
+}
+window.addEventListener?.('popstate',removeLegacyCatalogAvailabilityParam);
 function restoreCatalogPublicFiltersFromUrl(){
  try{
+  removeLegacyCatalogAvailabilityParam();
   const params=new URLSearchParams(window.location.search);
   selectedCatalogColors.clear();selectedCatalogColorNames.clear();
   selectedCatalogSizes.clear();selectedCatalogSizeNames.clear();
-  const availability=params.get('availability');
-  if(['available','all','sold_out'].includes(availability)){
-   catalogAvailabilityFilter=availability;
-   const select=$('catalogAvailabilityFilter');if(select)select.value=availability;
-  }
   const sort=catalogShareSortValue(params.get('sort'));
   if(sort){const select=$('sort');if(select)select.value=sort}
  }catch{}
@@ -5404,8 +5382,7 @@ function syncCatalogPublicFilterUrlState(){
  try{
   const url=new URL(window.location.href);
   url.searchParams.delete('min_price');url.searchParams.delete('max_price');
-  if(['all','sold_out'].includes(catalogAvailabilityFilter))url.searchParams.set('availability',catalogAvailabilityFilter);
-  else url.searchParams.delete('availability');
+  url.searchParams.delete('availability');
   const sort=catalogShareSortValue($('sort')?.value||'recent');
   if(sort&&sort!=='recent')url.searchParams.set('sort',sort);
   else url.searchParams.delete('sort');
@@ -5947,7 +5924,7 @@ function syncPaymentOptions(){
   return;
  }
  // If the selected choice became invalid after changing city or enabling online payments,
- // fall back to the original checkout default (PSE).
+ // fall back to the single online checkout method (Wompi).
  const selected=radios.find(r=>r.checked&&!r.disabled&&!r.closest('.paymentOption')?.hidden);
  if(!selected){
   const wompi=document.querySelector('input[name="paymentMethod"][value="Wompi"]');
@@ -7183,7 +7160,7 @@ async function confirmCheckout(){
 	 if(!onlinePaymentsEnabled&&payment!=='Contra entrega'){showToast('Los pagos en línea están desactivados. Selecciona pago contraentrega en una ciudad habilitada.');syncPaymentOptions();return;}
 	 if(payment!=='Contra entrega'&&(!confirmedPayload||!inputSnapshot)){showToast('La forma de pago cambió durante la verificación. Revisa el checkout y confirma nuevamente; no se inició el pago.');return;}
 	 if(payment==='Contra entrega'&&!isLocalCODCity(checkoutCityValue())){
-   if(onlinePaymentsEnabled){const online=document.querySelector('input[name="paymentMethod"][value="PSE"]');if(online)online.checked=true;}
+	   if(onlinePaymentsEnabled){const online=document.querySelector('input[name="paymentMethod"][value="Wompi"]');if(online)online.checked=true;}
    else {const cod=document.querySelector('input[name="paymentMethod"][value="Contra entrega"]');if(cod)cod.checked=false;}
    showToast(onlinePaymentsEnabled?'La tienda no habilitó contraentrega para esa ciudad. Selecciona un pago en línea.':'Los pagos en línea están desactivados. La ciudad elegida no está habilitada para contraentrega.');
 	   updateContraEntregaAvailability(checkoutCityValue());updateShipping();return;

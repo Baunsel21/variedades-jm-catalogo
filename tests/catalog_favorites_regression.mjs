@@ -32,8 +32,6 @@ for (const [file, value] of [['portada', homepage], ['estilos de portada', homep
   }
 }
 
-assert.match(source, /catalogProductPassesAvailability\(p,catalogAvailabilityFilter,hasOwnActiveReservationForProduct\(p\.id\)\)/,
-  'El filtro de disponibilidad controla el render y mantiene visible una reserva propia para reanudar el checkout.');
 assert.match(source, /money\(p\.sale_price\)/, 'Las tarjetas conservan su precio público.');
 assert.match(source, /renderVariantOptions\(p\)/, 'Las variantes continúan disponibles.');
 assert.match(source, /renderStorefrontComboCatalog\(\)/, 'El catálogo de combos continúa disponible.');
@@ -47,5 +45,10 @@ for (const [name, entry] of [
 ]) {
   assert.ok(source.includes(entry), `Se conserva el punto de entrada de ${name}.`);
 }
+
+assert.doesNotMatch(source, /catalogAvailabilityFilter|catalogProductMatchesAvailability/,
+  'El filtro de disponibilidad se retiró sin reintroducir estado de catálogo.');
+assert.match(source, /blocked\?'inventoryUnavailable'/,
+  'Los productos sin stock siguen apareciendo con su tarjeta bloqueada.');
 
 console.log('PASS catalog_favorites_regression: sin estado ni controles de favoritos personales; catálogo, variantes, combos, carrito y checkout conservados.');

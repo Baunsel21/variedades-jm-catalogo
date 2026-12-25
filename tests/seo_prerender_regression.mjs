@@ -247,7 +247,7 @@ const combinedSitemap = mergeSitemap(baseSitemap, [
   `https://sirevya.com.co/productos/${secondId}/`,
 ]);
 const sitemapUrls = [...combinedSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-assert.equal(sitemapUrls.length, 6);
+assert.equal(sitemapUrls.length, [...baseSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].length + 2);
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length);
 assert.ok(sitemapUrls.includes(`https://sirevya.com.co/productos/${firstId}/`));
 assert.ok(sitemapUrls.includes('https://sirevya.com.co/'));
@@ -268,7 +268,8 @@ await assert.rejects(fs.stat(path.join(output, 'productos', zeroStockRpcProductI
 await assert.rejects(fs.stat(path.join(output, 'productos', aggregateZeroId, 'index.html')), error => error.code === 'ENOENT');
 assert.equal(built.categoryCount, 1);
 assert.equal(built.skippedCategoryCount, 0);
-assert.equal(built.sitemapUrlCount, 7);
+assert.equal(built.sitemapUrlCount,
+  [...baseSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].length + built.productCount + built.categoryCount);
 assert.equal(await fs.readFile(path.join(output, `productos/${firstId}/index.html`), 'utf8'), rendered);
 const builtCategoryPath = path.join(output, 'categorias', 'prueba-sintetica', 'index.html');
 const builtCategoryPage = await fs.readFile(builtCategoryPath, 'utf8');
