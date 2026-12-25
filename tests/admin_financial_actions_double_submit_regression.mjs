@@ -40,11 +40,13 @@ const saleSource = extractFunction(admin, 'registrarVenta');
 const expenseSource = extractFunction(admin, 'agregarGasto');
 assert.match(saleSource, /if\(state\.inFlight\)/);
 assert.match(saleSource, /controlStates\.forEach/);
+assert.match(saleSource, /if\(salesHistoryLoaded\)void refreshSalesHistory\(\)\.catch/);
 assert.match(expenseSource, /if\(state\.inFlight\)/);
 assert.match(expenseSource, /controlStates\.forEach/);
 
 let finishSale;
 let saleRpcCalls = 0;
+let historyRefreshCalls = 0;
 const saleButton = { disabled: false };
 const saleControls = {
   vProducto: { value: 'product-1', disabled: false },
@@ -61,6 +63,8 @@ const saleContext = {
   sb: { rpc: async () => { saleRpcCalls += 1; return new Promise(resolve => { finishSale = resolve; }); } },
   notifyPublicCatalogChanged() {},
   toast() {},
+  salesHistoryLoaded: true,
+  refreshSalesHistory: async () => { historyRefreshCalls += 1; },
   alert: message => { throw new Error(message); },
   cargarTodo: async () => {},
   console: { error() {} },
@@ -73,6 +77,7 @@ assert.equal(await saleContext.submitSale(), false, 'Un segundo envío simultán
 assert.equal(saleRpcCalls, 1, 'Solo se envía una RPC de venta.');
 finishSale({ data: { success: true }, error: null });
 assert.equal(await saleFirst, true);
+assert.equal(historyRefreshCalls, 1, 'El historial ya cargado se actualiza una vez después de la venta exitosa.');
 assert.equal(saleButton.disabled, false, 'El botón se restaura después de responder la RPC.');
 assert.equal(saleControls.vCantidad.disabled, false);
 
