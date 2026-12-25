@@ -5383,11 +5383,7 @@ function syncCatalogPublicFilterParams(url){
  if(category&&category.length<=96&&!/[\u0000-\u001f\u007f]/.test(category))url.searchParams.set('categoria',category);
  else url.searchParams.delete('categoria');
  url.searchParams.delete('color');url.searchParams.delete('size');
- const colors=catalogShareSelectedValues(selectedCatalogColors,selectedCatalogColorNames);
- const sizes=catalogShareSelectedValues(selectedCatalogSizes,selectedCatalogSizeNames);
- if(colors)colors.forEach(value=>url.searchParams.append('color',value));
- if(sizes)sizes.forEach(value=>url.searchParams.append('size',value));
- return !!colors&&!!sizes;
+ return true;
 }
 function catalogShareSortValue(value){return ['recent','best_selling','name_asc','price_asc','price_desc','stock_desc'].includes(value)?value:null}
 function restoreCatalogPublicFiltersFromUrl(){
@@ -5395,14 +5391,6 @@ function restoreCatalogPublicFiltersFromUrl(){
   const params=new URLSearchParams(window.location.search);
   selectedCatalogColors.clear();selectedCatalogColorNames.clear();
   selectedCatalogSizes.clear();selectedCatalogSizeNames.clear();
-  for(const color of catalogShareVariantValues(params,'color')){
-   const key=normalizeText(color);
-   if(key&&key!=='sin color'){selectedCatalogColors.add(key);selectedCatalogColorNames.set(key,color)}
-  }
-  for(const size of catalogShareVariantValues(params,'size')){
-   const key=catalogSizeFilterKey(size);
-   if(key){selectedCatalogSizes.add(key);selectedCatalogSizeNames.set(key,size)}
-  }
   const availability=params.get('availability');
   if(['available','all','sold_out'].includes(availability)){
    catalogAvailabilityFilter=availability;
@@ -6446,6 +6434,13 @@ async function recoverWompiCheckoutState(options={}){
  wompiRecoveryPromise=task;return await task;
 }
 window.addEventListener('pageshow',event=>{
+ if(event.persisted){
+  selectedCatalogColors.clear();selectedCatalogColorNames.clear();
+  selectedCatalogSizes.clear();selectedCatalogSizeNames.clear();
+  filterColorOptionsSignature='';
+  filterSizeOptionsSignature='';
+  if(typeof render==='function')render();
+ }
  const redirectCaptured=captureWompiRedirectTransactionId();
  const returned=consumeWompiReturnNotice();
  if(returned)wompiReturnSignalSeen=true;

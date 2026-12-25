@@ -61,10 +61,8 @@ context.restoreCatalogPublicFiltersFromUrl();
 assert.equal(vm.runInContext('catalogAvailabilityFilter', context), 'sold_out');
 assert.equal(nodes.catalogAvailabilityFilter.value, 'sold_out');
 assert.equal(nodes.sort.value, 'price_desc');
-assert.deepEqual([...context.selectedCatalogColors].sort(), ['azul claro', 'negro']);
-assert.deepEqual([...context.selectedCatalogSizes].sort(), ['m', 'xl']);
-assert.equal(context.selectedCatalogColorNames.get('azul claro'), 'Azul claro');
-assert.equal(context.selectedCatalogSizeNames.get('xl'), 'XL');
+assert.deepEqual([...context.selectedCatalogColors], [], 'El filtro de color no se restaura desde una URL anterior.');
+assert.deepEqual([...context.selectedCatalogSizes], [], 'El filtro de talla no se restaura desde una URL anterior.');
 
 nodes.category.value = 'Ropa';
 context.syncCatalogPublicFilterUrlState();
@@ -75,8 +73,8 @@ assert.equal(currentUrl.searchParams.has('max_price'), false, 'El rango antiguo 
 assert.equal(currentUrl.searchParams.get('availability'), 'sold_out');
 assert.equal(currentUrl.searchParams.get('sort'), 'price_desc');
 assert.equal(currentUrl.searchParams.get('categoria'), 'Ropa');
-assert.deepEqual(currentUrl.searchParams.getAll('color'), ['Azul claro', 'Negro']);
-assert.deepEqual(currentUrl.searchParams.getAll('size'), ['M', 'XL']);
+assert.deepEqual(currentUrl.searchParams.getAll('color'), [], 'La sincronización elimina el filtro de color heredado.');
+assert.deepEqual(currentUrl.searchParams.getAll('size'), [], 'La sincronización elimina el filtro de talla heredado.');
 assert.equal(replaceCalls, 1, 'La sincronización usa replaceState y no agrega entradas de historial.');
 
 for (const sort of ['recent', 'best_selling', 'name_asc', 'price_asc', 'price_desc', 'stock_desc']) {
@@ -93,9 +91,9 @@ for (let index = 0; index < 13; index += 1) {
   context.selectedCatalogColors.add(key);
   context.selectedCatalogColorNames.set(key, key);
 }
-assert.equal(context.syncCatalogPublicFilterParams(invalidUrl), false, 'Se conserva el límite de 12 variantes compartibles.');
+assert.equal(context.syncCatalogPublicFilterParams(invalidUrl), true, 'Los filtros de color y talla se descartan sin afectar los demás parámetros.');
 assert.equal(invalidUrl.searchParams.has('color'), false, 'No genera un URL parcial si excede el límite.');
-assert.deepEqual(invalidUrl.searchParams.getAll('size'), ['M', 'XL'], 'No descarta las tallas válidas al rechazar demasiados colores.');
+assert.deepEqual(invalidUrl.searchParams.getAll('size'), [], 'No conserva tallas heredadas en la URL.');
 
 assert.match(source, /function categoryFromUrl\(cats\)/, 'La categoría sigue restaurándose tras cargar el catálogo.');
 assert.doesNotMatch(source, /id="detailShare"|shareCurrentProductLink|Copiar enlace de este producto/, 'La acción Compartir producto permanece retirada del diseño.');
@@ -109,4 +107,9 @@ assert.ok(restoreCallIndex >= 0 && initialLoadCallIndex > restoreCallIndex,
   'Los filtros públicos restantes se restauran antes de cargar productos.');
 assert.doesNotMatch(helpers.join('\n'), /\.rpc\(|fetch\(/i, 'La sincronización URL no llama al backend.');
 
-console.log('catalog_price_share_url_regression: OK (categoría/color/talla/disponibilidad/orden; sin filtro de precio ni PII nuevo)');
+assert.match(source, /if\(event\.persisted\)\{[\s\S]*?selectedCatalogColors\.clear\(\)/,
+  'El retorno desde BFCache limpia el filtro de color.');
+assert.match(source, /if\(event\.persisted\)\{[\s\S]*?selectedCatalogSizes\.clear\(\)/,
+  'El retorno desde BFCache limpia el filtro de talla.');
+
+console.log('catalog_price_share_url_regression: OK (color y talla no persisten; disponibilidad/orden y carrito quedan fuera del cambio)');
