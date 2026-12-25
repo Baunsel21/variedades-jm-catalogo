@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { classifyWebPushResult, pushDispatcherIsEnabled, pushRetryDelaySeconds } from '../supabase/functions/admin-push-dispatcher/core.mjs';
+assert.equal(pushDispatcherIsEnabled({}),false,'Push queda apagado sin configuración explícita.');
+const fake={ADMIN_PUSH_ENABLED:'true',ADMIN_PUSH_WORKER_TOKEN:'synthetic',ADMIN_PUSH_VAPID_PUBLIC_KEY:'synthetic',ADMIN_PUSH_VAPID_PRIVATE_KEY:'synthetic',ADMIN_PUSH_VAPID_SUBJECT:'mailto:test@example.invalid',ADMIN_PUSH_DATA_ENCRYPTION_KEY:'synthetic',SUPABASE_URL:'local',SUPABASE_SERVICE_ROLE_KEY:'local'};
+assert.equal(pushDispatcherIsEnabled(fake),true);
+assert.equal(pushDispatcherIsEnabled({...fake,ADMIN_PUSH_ENABLED:'false'}),false);
+assert.deepEqual(classifyWebPushResult({statusCode:201}),{kind:'accepted',retryable:false,revokeSubscription:false,errorCode:null});
+assert.equal(classifyWebPushResult({statusCode:410}).revokeSubscription,true);
+assert.equal(classifyWebPushResult({statusCode:429}).retryable,true);
+assert.equal(classifyWebPushResult({statusCode:503}).retryable,true);
+assert.equal(classifyWebPushResult({statusCode:401}).kind,'permanent_error');
+assert.equal(pushRetryDelaySeconds(1),10);
+assert.equal(pushRetryDelaySeconds(3),40);
+assert.equal(pushRetryDelaySeconds(4,'17'),17);
+assert.equal(pushRetryDelaySeconds(4,'99999'),3600);
+console.log('PASS admin_push_dispatch_core_regression: flags apagados, aceptación, endpoint vencido, reintentos y backoff; sin servicios ni credenciales reales.');

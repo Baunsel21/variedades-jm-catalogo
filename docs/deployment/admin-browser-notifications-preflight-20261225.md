@@ -10,11 +10,11 @@ La notificación y la deduplicación usan únicamente el origen (Wompi o contrae
 
 Es una función **best-effort**, no un canal garantizado: la página debe permanecer abierta y autorizada. Cada consulta solo revisa las primeras 20 filas por fuente; una ráfaga mayor entre sondeos puede superar lo que este mecanismo detecta. Con Chrome cerrado, no llega una notificación local. Si el navegador no concede permisos o no dispone de `crypto.subtle`, el aviso se desactiva o falla de forma cerrada.
 
-## Push: solo preparación, no activo
+## Push: código preparado localmente, no disponible en el sitio
 
-El service worker contiene handlers para un futuro Push que solo mostrarían un aviso genérico y abrirían `/admin.html`. El código no crea una suscripción con `pushManager.subscribe`, no solicita permiso para Push y no envía eventos. La migración `20261225011000_admin_push_subscriptions_encrypted.sql` propone una tabla privada para suscripciones cifradas, pero permanece local y sin ejecutar.
+El service worker contiene handlers para Push que solo muestran un aviso genérico y abren `/admin.html`. El código local puede iniciar el consentimiento y crear una suscripción con `pushManager.subscribe` únicamente tras una acción explícita del administrador, autorización y una respuesta de configuración válida de la Edge Function. En el estado actual de esta rama, el gate `ADMIN_PUSH_ENABLED` está apagado/no configurado, no hay claves VAPID ni suscripciones reales y la migración `20261225011000_admin_push_subscriptions_encrypted.sql`, la migración `20261225013000_admin_push_dispatch.sql` y las Edge Functions siguen siendo cambios locales no desplegados.
 
-Para Push real todavía se necesitarían HTTPS y el registro correcto del service worker, consentimiento y suscripción por dispositivo, llaves VAPID guardadas fuera del repositorio, una Edge Function/dispatcher autenticado, control de expiración/revocación y pruebas de entrega. Nada de esto está configurado. Por tanto, **Push no funciona actualmente**, en particular con Chrome cerrado.
+Para disponibilidad real todavía se requieren publicar/aplicar con autorización, HTTPS y registro correcto del service worker, secretos VAPID y de cifrado, scheduler para invocar el dispatcher y pruebas de entrega. El código local conserva la revocación y el control de expiración, pero no se configuró un scheduler ni se hicieron pruebas contra un push service. Por tanto, **Push no está disponible para administradores en el sitio actual**. La entrega con Chrome cerrado dependería además del navegador, el sistema operativo y el servicio Push; no se garantiza.
 
 ## Validación
 

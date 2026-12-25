@@ -58,7 +58,7 @@ function showAdminLocalNotification({ id, title = 'Sirevya', body = 'Hay una act
   } catch (_) { return false; }
 }
 
-function createAdminNotificationController({ isAuthorized, fetchRecentOrders, onStatus, pollMs = SIREVYA_ADMIN_NOTIFICATION_POLL_MS } = {}) {
+function createAdminNotificationController({ isAuthorized, isPushActive = () => false, fetchRecentOrders, onStatus, pollMs = SIREVYA_ADMIN_NOTIFICATION_POLL_MS } = {}) {
   let timer = null;
   let inFlight = false;
   let baselineInitialized = false;
@@ -80,6 +80,9 @@ function createAdminNotificationController({ isAuthorized, fetchRecentOrders, on
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
       stop({ keepPreference: true }); status('Avisos no disponibles: Chrome no concedió el permiso.'); return false;
     }
+    try {
+      if (await isPushActive?.()) { status('Push está activo; el sondeo local de pedidos se pausa para no duplicar avisos.', 'ok'); return true; }
+    } catch (_) { /* Si no se puede leer la suscripción local, se conserva el comportamiento anterior. */ }
     inFlight = true;
     try {
       const orders = await fetchRecentOrders?.();
