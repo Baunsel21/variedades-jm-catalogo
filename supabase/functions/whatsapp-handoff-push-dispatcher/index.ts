@@ -47,6 +47,7 @@ Deno.serve(async request=>{
   catch{return json({error:'invalid_request'},400)}
   const limit=Math.min(Math.max(Math.floor(Number(body?.limit)||10),1),25);
   const supabase=createClient(env.SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+  await supabase.rpc('whatsapp_handoff_push_purge_expired',{p_limit:200}).catch(()=>({error:true}));
   const webPush:any=(webpush as any)?.default||(webpush as any);
   try{webPush.setVapidDetails(env.ADMIN_PUSH_VAPID_SUBJECT,env.ADMIN_PUSH_VAPID_PUBLIC_KEY,env.ADMIN_PUSH_VAPID_PRIVATE_KEY)}
   catch{return json({error:'vapid_configuration_invalid'},503)}
