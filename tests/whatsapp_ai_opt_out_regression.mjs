@@ -61,7 +61,13 @@ assert.match(migration, /allow_opt_out_confirmation boolean NOT NULL DEFAULT fal
 assert.match(migration, /CREATE TRIGGER whatsapp_ai_outbox_opt_out_guard/);
 assert.match(migration, /customer has opted out; outbound message rejected/i);
 assert.match(migration, /CREATE OR REPLACE FUNCTION public\.whatsapp_ai_complete_opt_out_inbox/);
-assert.match(migration, /ON CONFLICT \(sender_hash\) DO NOTHING/);
+assert.match(migration, /ON CONFLICT \(sender_hash\) DO UPDATE/);
+assert.match(migration, /public\.whatsapp_ai_opt_outs\.opted_out_at < EXCLUDED\.opted_out_at/,
+  'a newer STOP/BAJA advances the durable opt-out timestamp without allowing an older event to overwrite it');
+assert.match(migration, /v_latest_recorded_at >= p_opted_out_at/,
+  'a delayed older STOP cannot reverse a more recent consent event');
+assert.match(migration, /v_latest_recorded_at >= p_consented_at/,
+  'a delayed older START cannot reverse a more recent consent event');
 assert.match(migration, /CREATE OR REPLACE FUNCTION public\.whatsapp_ai_complete_suppressed_inbox/);
 assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.whatsapp_ai_consent_events/);
 assert.match(migration, /consent_category text NOT NULL CHECK \(consent_category = 'customer_initiated_support'\)/);
