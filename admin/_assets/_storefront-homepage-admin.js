@@ -6,6 +6,7 @@
   const STORAGE_BUCKET = 'product-images';
   const VIDEO_STORAGE_BUCKET = 'homepage-media';
   const LOCAL_STORAGE_KEY = 'sirevya-homepage-preview-v1';
+  const REMOTE_DRAFT_STORAGE_PREFIX = `sirevya-homepage-production-draft-v1:${PROJECT_REF}:`;
   const SECTION_KEYS = ['best_sellers', 'promotions', 'discounts', 'special_offers'];
   const VISIBLE_SECTION_KEYS = ['best_sellers', 'promotions', 'discounts', 'special_offers'];
   const CATEGORY_OPTIONS_RPC = 'admin_get_homepage_category_options';
@@ -82,6 +83,10 @@
     uploading: 0,
     dirty: false,
     localDraftPersisted: false,
+    remoteDraftRecord: null,
+    remoteDraftBackupCurrent: false,
+    remoteDraftPendingRestore: false,
+    remoteDraftBackupError: '',
     revision: 0
   };
   let previewSendTimer = 0;
@@ -399,8 +404,137 @@
       else sendConnectedPreview();
     }
     state.revision += 1;
+    if (!state.localMode && !state.remoteDraftPendingRestore && !persistRemoteDraft(false)) {
+      setStatus(`${state.remoteDraftBackupError || 'No se pudo respaldar el borrador en este navegador.'} No cierres esta página; descarga el borrador actual antes de salir. Producción no se ha modificado.`, 'error');
+    }
     updateButtons();
     if (state.localMode) updateLocalDirtyLabel();
+  }
+
+  function remoteDraftStorageKey(userId = state.userId) {
+    const id = String(userId || '');
+    return UUID_RE.test(id) ? `${REMOTE_DRAFT_STORAGE_PREFIX}${id}` : '';
+  }
+
+  function readRemoteDraftRecord() {
+    const key = remoteDraftStorageKey();
+    if (!key) return null;
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return null;
+      const record = JSON.parse(raw);
+      if (!record || record.schema_version !== 1 || record.project_ref !== PROJECT_REF
+          || record.user_id !== state.userId || typeof record.saved_at !== 'string'
+          || !record.config || typeof record.config !== 'object' || Array.isArray(record.config)) return null;
+      return record;
+    } catch (error) {
+      state.remoteDraftBackupError = `No se pudo leer el respaldo local del borrador: ${String(error?.message || error)}.`;
+      return null;
+    }
+  }
+
+  function persistRemoteDraft(serverSaved = false) {
+    const key = remoteDraftStorageKey();
+    if (state.localMode || !state.loaded || !state.data || !key) return false;
+    try {
+      const record = {
+        schema_version: 1,
+        project_ref: PROJECT_REF,
+        user_id: state.userId,
+        saved_at: new Date().toISOString(),
+        server_saved: serverSaved === true,
+        config: JSON.parse(JSON.stringify(state.data))
+      };
+      window.localStorage.setItem(key, JSON.stringify(record));
+      state.remoteDraftRecord = record;
+      state.remoteDraftBackupCurrent = true;
+      state.remoteDraftBackupError = '';
+      return true;
+    } catch (error) {
+      state.remoteDraftBackupCurrent = false;
+      state.remoteDraftBackupError = `No se pudo respaldar el borrador en este navegador: ${String(error?.message || error)}.`;
+      return false;
+    }
+  }
+
+  function remoteDraftNeedsRestore(record = state.remoteDraftRecord) {
+    if (!record || record.server_saved === true || !state.data) return false;
+    try {
+      return JSON.stringify(normalizeRemoteConfig(record.config)) !== JSON.stringify(state.data);
+    } catch {
+      return true;
+    }
+  }
+
+  function downloadRemoteDraft(record = null) {
+    const target = record || {
+      schema_version: 1,
+      project_ref: PROJECT_REF,
+      user_id: state.userId,
+      saved_at: new Date().toISOString(),
+      server_saved: false,
+      config: state.data
+    };
+    if (!target?.config || !state.userId) return setStatus('No hay un borrador autenticado para descargar.', 'error');
+    const blob = new Blob([JSON.stringify(target, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'sirevya-portada-borrador.json';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    setStatus('Se descargó una copia JSON del borrador. No se modificó Producción.', '');
+  }
+
+  function restoreRemoteDraft() {
+    const record = state.remoteDraftRecord || readRemoteDraftRecord();
+    if (!record) return setStatus('No se encontró un respaldo local de esta sesión administrativa.', 'error');
+    if (state.dirty && !window.confirm('¿Reemplazar el borrador actual en pantalla con el respaldo local? No se enviará nada a Producción hasta pulsar Guardar.')) return;
+    try {
+      state.data = normalizeRemoteConfig(record.config);
+      state.remoteDraftPendingRestore = false;
+      state.dirty = true;
+      markDirty();
+      renderEditors();
+      setStatus('Respaldo local reaplicado en pantalla. No se envió a Producción; revisa las referencias señaladas y pulsa Guardar solo cuando estés conforme.', 'working');
+    } catch (error) {
+      setStatus(`No se pudo validar el respaldo; no se aplicó: ${String(error?.message || error)}.`, 'error');
+    }
+  }
+
+  function keepLoadedConfigAndReplaceRemoteDraft() {
+    if (!state.remoteDraftPendingRestore) return;
+    if (!window.confirm('¿Conservar la configuración cargada de Producción y reemplazar únicamente el respaldo local con el borrador que está en pantalla? Esto no guarda nada en Producción.')) return;
+    state.remoteDraftPendingRestore = false;
+    if (persistRemoteDraft(false)) {
+      updateButtons();
+      renderEditors();
+      setStatus('Se conservó el respaldo anterior hasta tu confirmación; ahora el borrador visible tiene una copia local nueva. Producción no cambió.', 'working');
+    } else {
+      state.remoteDraftPendingRestore = true;
+      updateButtons();
+      setStatus(state.remoteDraftBackupError || 'No se reemplazó el respaldo local.', 'error');
+    }
+  }
+
+  function connectedDraftPanel() {
+    if (state.localMode || !state.loaded) return null;
+    const panel = create('section', 'editor-card');
+    panel.append(create('h2', '', 'Respaldo del borrador'));
+    panel.append(create('p', 'group-help', 'Los cambios se respaldan en este navegador y quedan separados de Producción. Solo se escriben en la tienda cuando pulsas “Guardar Producción”. El respaldo no contiene credenciales ni datos de clientes.'));
+    const actions = create('div', 'row-actions');
+    actions.append(makeButton('Descargar borrador actual', 'download-remote-draft'));
+    if (state.remoteDraftPendingRestore) {
+      const savedAt = String(state.remoteDraftRecord?.saved_at || 'fecha no disponible');
+      panel.append(create('p', 'empty-state', `Hay un respaldo local anterior (${savedAt}). No se aplicó automáticamente ni se reemplazará hasta que elijas una acción.`));
+      actions.append(makeButton('Reaplicar respaldo anterior', 'restore-remote-draft'));
+      actions.append(makeButton('Usar lo cargado y renovar respaldo', 'keep-loaded-config-replace-draft', 'danger'));
+      actions.append(makeButton('Descargar respaldo anterior', 'download-saved-remote-draft'));
+    }
+    panel.append(actions);
+    if (state.remoteDraftBackupError) panel.append(create('p', 'group-help', state.remoteDraftBackupError));
+    else if (state.remoteDraftPendingRestore) panel.append(create('p', 'group-help', 'El guardado está deshabilitado hasta que conserves o reapliques el respaldo pendiente.'));
+    return panel;
   }
 
   function connectedPreviewCatalog() {
@@ -465,7 +599,7 @@
   }
 
   function updateButtons() {
-    const remoteReady = !state.localMode && state.serverAuthorized && state.loaded && !state.saving && state.uploading === 0 && !!state.session;
+    const remoteReady = !state.localMode && state.serverAuthorized && state.loaded && !state.saving && state.uploading === 0 && !!state.session && !state.remoteDraftPendingRestore;
     saveButton.hidden = state.localMode;
     saveButton.disabled = !remoteReady || !state.dirty;
     localSaveButton.hidden = !state.localMode;
@@ -738,8 +872,9 @@
 
   function productIdsControl(row, index) {
     if (state.localProducts.length > 0) {
-      const label = create('label', 'field full');
-      label.append(create('span', '', state.localMode
+      const field = create('div', 'field full');
+      const authoritativeProductionCatalog = !state.localMode && state.productCatalogSource === 'production-public-catalog';
+      field.append(create('span', '', state.localMode
         ? 'Productos de muestra (snapshot local de solo lectura)'
         : 'Productos reales del catálogo Producción (get_public_catalog_readonly)'));
       const select = create('select');
@@ -753,21 +888,37 @@
       for (const product of state.localProducts) {
         const option = create('option', '', `${product.name}${product.code ? ` · ${product.code}` : ''}${product.category ? ` · ${product.category}` : ''}`);
         option.value = product.id;
-        option.selected = chosen.has(product.id);
+        option.selected = [...chosen].some(id => id.toLowerCase() === String(product.id).toLowerCase());
         select.append(option);
       }
-      for (const id of chosen) {
-        if (!state.localProducts.some(product => product.id === id)) {
-          const option = create('option', '', `ID conservado; no aparece en el catálogo cargado · ${id}`);
-          option.value = id;
-          option.selected = true;
-          select.append(option);
-        }
+      const missingIds = [...chosen].filter(id => !state.localProducts.some(product => String(product.id).toLowerCase() === id.toLowerCase()));
+      for (const id of missingIds) {
+        const message = authoritativeProductionCatalog
+          ? `Referencia no encontrada; la RPC la rechazará · ${id}`
+          : `ID conservado; no aparece en el catálogo cargado · ${id}`;
+        const option = create('option', '', message);
+        option.value = id;
+        option.selected = true;
+        select.append(option);
       }
-      label.append(select, create('small', '', state.localMode
+      field.append(select, create('small', '', state.localMode
         ? 'Muestra local de solo lectura: estos productos no se envían al modo conectado.'
-        : 'Marca los productos que quieres incluir en este bloque. El límite define cuántos se ven en la portada; “Ver más” abre el resto de los seleccionados. Los UUID conservados fuera del catálogo siguen visibles.'));
-      return label;
+        : 'Marca los productos que quieres incluir en este bloque. El límite define cuántos se ven en la portada; “Ver más” abre el resto de los seleccionados.'));
+      if (authoritativeProductionCatalog && missingIds.length) {
+        const warning = create('div', 'empty-state');
+        warning.append(create('small', 'group-help', 'El catálogo de Producción enumera todos los registros de public.products. Estas referencias no corresponden a una fila existente; el servidor las seguirá rechazando. Quita únicamente una referencia que confirmes obsoleta.'));
+        for (const id of missingIds) {
+          const actions = create('div', 'row-actions');
+          actions.append(create('small', '', `Referencia huérfana · ${id}`));
+          const remove = makeButton('Quitar del borrador', 'remove-stale-section-product', 'danger', 'Quita solo este UUID del borrador; no cambia Producción hasta Guardar.');
+          remove.dataset.index = String(index);
+          remove.dataset.productId = id;
+          actions.append(remove);
+          warning.append(actions);
+        }
+        field.append(warning);
+      }
+      return field;
     }
     return makeField('UUID de productos (uno por línea)', row.product_ids, {
       collection: 'sections', index, field: 'product_ids', type: 'textarea', full: true,
@@ -880,6 +1031,8 @@
   function renderEditors() {
     if (!state.data) return;
     const content = document.createDocumentFragment();
+    const draftPanel = connectedDraftPanel();
+    if (draftPanel) content.append(draftPanel);
     state.data.ticker ||= { enabled: true, messages: ['✦ Envío gratis a todo Cali', '✦ Envío gratis a otras ciudades desde $130.000', '✦ Pago contra entrega en Cali', '✦ Compra segura', '♛ La mejor calidad, tu estilo, nuestra pasión', '♛ Productos en tendencia'] };
     const tickerGroup = create('section', 'editor-card');
     tickerGroup.append(create('h2', '', 'Franja animada de Inicio'), create('p', 'group-help', 'Edita cada mensaje por separado. Usa Agregar, las flechas para cambiar el orden y Quitar para eliminarlo. Admite hasta 10 mensajes de 120 caracteres. La animación continua se conserva y la franja solo aparece en Inicio.'));
@@ -1264,6 +1417,10 @@
     state.productCatalogSource = '';
     state.categoryCatalogSource = '';
     state.catalogLoadWarning = '';
+    state.remoteDraftRecord = null;
+    state.remoteDraftBackupCurrent = false;
+    state.remoteDraftPendingRestore = false;
+    state.remoteDraftBackupError = '';
     state.userId = '';
     state.session = null;
     state.serverAuthorized = false;
@@ -1307,6 +1464,9 @@
       state.loaded = true;
       state.serverAuthorized = true;
       state.dirty = false;
+      state.remoteDraftRecord = readRemoteDraftRecord();
+      state.remoteDraftBackupCurrent = !!state.remoteDraftRecord;
+      state.remoteDraftPendingRestore = remoteDraftNeedsRestore(state.remoteDraftRecord);
       const catalogLoaded = await loadRemoteCatalogOptions(generation, expectedUser);
       if (!catalogLoaded) return;
       renderEditors();
@@ -1372,10 +1532,22 @@
       }
       state.data = persisted;
       state.dirty = false;
+      state.remoteDraftPendingRestore = false;
+      persistRemoteDraft(true);
       renderEditors();
       setStatus('Portada guardada y verificada mediante RPC administrativas de Producción.', '');
     } catch (error) {
-      if (generation === state.generation) setStatus(`No se confirmó el guardado: ${String(error?.message || error)}. El borrador permanece en pantalla.`, 'error');
+      if (generation === state.generation) {
+        const detail = String(error?.message || error);
+        const invalidReference = /STORE_?FRONT_HOMEPAGE_SECTION_PRODUCT_REFERENCE_INVALID/i.test(detail);
+        const guidance = invalidReference
+          ? ' La validación de seguridad se mantiene; revisa las referencias marcadas y quita solo la que confirmes obsoleta.'
+          : '';
+        const backup = state.remoteDraftBackupCurrent && !state.remoteDraftPendingRestore
+          ? ' El borrador también quedó respaldado en este navegador.'
+          : ' No hay una copia local vigente confirmada; descarga el borrador visible antes de cerrar la página.';
+        setStatus(`No se confirmó el guardado: ${detail}${guidance}${backup}. El borrador permanece en pantalla.`, 'error');
+      }
     } finally {
       if (generation === state.generation) {
         state.saving = false;
@@ -1578,6 +1750,21 @@
     return Array.isArray(value) ? value.map(String) : String(value || '').split(/[\s,;]+/).map(item => item.trim()).filter(Boolean);
   }
 
+  function removeStaleSectionProduct(index, productId) {
+    const row = state.data?.sections?.[index];
+    const id = String(productId || '');
+    if (state.localMode || state.productCatalogSource !== 'production-public-catalog'
+        || !row || !UUID_RE.test(id) || !Array.isArray(row.product_ids) || !row.product_ids.includes(id)
+        || state.localProducts.some(product => String(product.id).toLowerCase() === id.toLowerCase())) return false;
+    if (!window.confirm(`¿Quitar únicamente la referencia ${id} de ${SECTION_LABELS[row.key] || row.key}? Solo se quitará del borrador; Producción no cambiará hasta que pulses Guardar.`)) return false;
+    row.product_ids = row.product_ids.filter(value => value !== id);
+    if (row.compare_prices && Object.hasOwn(row.compare_prices, id)) delete row.compare_prices[id];
+    markDirty();
+    renderEditors();
+    setStatus(`Se quitó ${id} únicamente del borrador de ${SECTION_LABELS[row.key] || row.key}. Revisa los demás cambios; nada se envió a Producción.`, 'working');
+    return true;
+  }
+
   function refreshDependentBannerCard(input) {
     const collection = input.dataset.collection;
     const field = input.dataset.field;
@@ -1669,6 +1856,11 @@
     const action = button.dataset.action;
     const collection = button.dataset.collection;
     const index = Number(button.dataset.index);
+    if (action === 'download-remote-draft') return downloadRemoteDraft();
+    if (action === 'download-saved-remote-draft') return downloadRemoteDraft(state.remoteDraftRecord);
+    if (action === 'restore-remote-draft') return restoreRemoteDraft();
+    if (action === 'keep-loaded-config-replace-draft') return keepLoadedConfigAndReplaceRemoteDraft();
+    if (action === 'remove-stale-section-product') return removeStaleSectionProduct(index, button.dataset.productId);
     if (action === 'add-ticker-message') {
       state.data.ticker ||= { enabled: true, messages: [] };
       if (state.data.ticker.messages.length >= 10) return setStatus('La franja admite hasta 10 mensajes.', 'error');
