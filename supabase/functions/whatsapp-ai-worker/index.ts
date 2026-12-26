@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { decryptWhatsappValue, encryptWhatsappValue, constantTimeEqual } from "../_shared/whatsapp-crypto.ts";
-import { buildConversationContext, detectBotIntent, rankCatalogProducts, replyToSirevyaMessage, sanitizePublicCatalog, selectSizeFollowupProduct } from "../whatsapp-ai/core.mjs";
+import { buildConversationContext, detectBotIntent, detectWhatsAppOptOutRequest, rankCatalogProducts, replyToSirevyaMessage, sanitizePublicCatalog, selectSizeFollowupProduct } from "../whatsapp-ai/core.mjs";
 import { createJsonModelProvider } from "../whatsapp-ai/provider.mjs";
 import { buildWhatsAppRecommendationRequest, validateWhatsAppRecommendationOutput } from "../whatsapp-ai/recommendation.mjs";
 import { buildUnsupportedMediaHandoff } from "../whatsapp-ai/media-core.mjs";
@@ -126,6 +126,52 @@ Deno.serve(async request => {
       }
 
       const text = String(incoming?.text || '').slice(0,4000);
+
+      // El consentimiento de baja prevalece sobre la intención comercial. La consulta
+      // usa únicamente el HMAC del remitente; nunca se persiste el número en claro.
+      const { data: priorOptOut, error: optOutReadError } = await supabase
+        .from('whatsapp_ai_opt_outs')
+        .select('sender_hash')
+        .eq('sender_hash', senderHash)
+        .maybeSingle();
+      if (optOutReadError) throw new Error('opt-out state read failed');
+      if (priorOptOut) {
+        const { data: suppressed, error: suppressError } = await supabase.rpc('whatsapp_ai_complete_suppressed_inbox', {
+          p_id: id, p_sender_hash: senderHash, p_lease_token: senderLeaseToken,
+        });
+        if (suppressError || suppressed !== true) throw new Error('opt-out suppression failed');
+        processed++;
+        continue;
+      }
+
+      const optOutSource = detectWhatsAppOptOutRequest(text);
+      if (optOutSource) {
+        const confirmation = 'Registramos tu solicitud para dejar de recibir mensajes automáticos de Sirevya por WhatsApp. No enviaremos más mensajes por este canal. Si más adelante deseas volver a contactarnos, puedes hacerlo desde sirevya.com.co.';
+        const encryptedConfirmation = await encryptWhatsappValue(confirmation, encryptionKey);
+        const encryptedRecipient = await encryptWhatsappValue(String(incoming?.sender || ''), encryptionKey);
+        const optOutOutbox = {
+          inbox_id: id,
+          dedupe_key: `wa:${String(row.provider_event_id).slice(0,256)}`,
+          recipient_hash: senderHash,
+          recipient_ciphertext: JSON.stringify(encryptedRecipient),
+          payload: encryptedConfirmation,
+          expires_at: new Date(expiresAt).toISOString(),
+          allow_opt_out_confirmation: true,
+        };
+        await assertSenderLease();
+        const { data: optedOut, error: optOutError } = await supabase.rpc('whatsapp_ai_complete_opt_out_inbox', {
+          p_id: id,
+          p_sender_hash: senderHash,
+          p_lease_token: senderLeaseToken,
+          p_source: optOutSource,
+          p_opted_out_at: new Date(originalTime).toISOString(),
+          p_outbox: optOutOutbox,
+        });
+        if (optOutError || optedOut !== true) throw new Error('opt-out completion failed');
+        processed++;
+        continue;
+      }
+
       const messageType = String(incoming?.messageType || row.message_type || 'unknown').slice(0,32).toLowerCase();
       const mediaHandoff = buildUnsupportedMediaHandoff(messageType, text);
       const effectiveText = mediaHandoff?.safeText || text || (messageType === 'text' ? '' : 'tipo de mensaje no compatible');
