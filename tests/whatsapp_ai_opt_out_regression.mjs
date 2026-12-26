@@ -54,7 +54,7 @@ assert.match(migration, /CHECK \(sender_hash ~ '\^\[0-9a-f\]\{64\}\$'\)/);
 assert.doesNotMatch(migration, /CREATE TABLE[^;]*\b(phone|recipient|sender_number)\b/i,
   'la tabla de bajas no conserva números en claro');
 assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
-assert.ok(migration.includes('REVOKE ALL ON public.whatsapp_ai_opt_outs, public.whatsapp_ai_consent_events FROM PUBLIC, anon, authenticated'));
+assert.match(migration, /REVOKE ALL ON public\\.whatsapp_ai_opt_outs, public\\.whatsapp_ai_consent_events\\s+FROM PUBLIC, anon, authenticated/);
 assert.match(migration, /GRANT SELECT, INSERT, UPDATE, DELETE ON public\.whatsapp_ai_opt_outs TO service_role/);
 assert.match(migration, /allow_opt_out_confirmation boolean NOT NULL DEFAULT false/);
 assert.match(migration, /CREATE TRIGGER whatsapp_ai_outbox_opt_out_guard/);
