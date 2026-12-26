@@ -1,5 +1,6 @@
 name: Sirevya private WhatsApp PostgreSQL 17 validation
 # Scratch fixture correction: unique provider_event_id values are supplied for every inbound event.
+# Retry: wait for native scroll restoration before the independent gallery tap regression.
 
 on:
   pull_request:
