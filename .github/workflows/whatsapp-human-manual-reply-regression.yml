@@ -1,6 +1,14 @@
 name: WhatsApp human manual reply isolated regression
 
 on:
+  push:
+    branches:
+      - assist/sirevya-test-harness-fixes-20261226
+    paths:
+      - '.github/workflows/whatsapp-human-manual-reply-regression.yml'
+      - 'tests/whatsapp_ai_human_manual_reply_regression.mjs'
+      - 'scripts/validate.mjs'
+      - 'scripts/validate-contracts.mjs'
   pull_request:
     paths:
       - 'admin.html'
@@ -17,11 +25,19 @@ permissions:
 jobs:
   human-manual-reply:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run isolated manual reply contract regression
-        run: node tests/whatsapp_ai_human_manual_reply_regression.mjs
+      - name: Set up Python for browser and integration contracts
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Chromium regression dependencies
+        run: |
+          python -m pip install --upgrade pip playwright
+          python -m playwright install --with-deps chromium
+      - name: Run full repository contract and infrastructure suites
+        run: node scripts/validate.mjs --suite=all
