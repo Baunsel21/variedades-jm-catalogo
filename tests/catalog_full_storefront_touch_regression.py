@@ -299,6 +299,7 @@ def main():
                 timeout=15000,
             )
 
+            print("[storefront] real index.html loaded with synthetic products and both gallery images", flush=True)
             card_selector = f'#grid .card[data-product-id="{PRODUCT_A}"]'
             photo = page.locator(card_selector + " .photo")
             page.evaluate("window.scrollTo({top:0,left:0,behavior:'instant'})")
@@ -322,6 +323,7 @@ def main():
             )
             if not page.locator("#productDetailModal .detailName").inner_text().strip():
                 raise AssertionError("El primer toque abrió el modal, pero no mostró información de producto.")
+            print("[storefront] first tap on primary image opened the real product detail", flush=True)
             page.evaluate("closeProductDetail(null)")
             page.wait_for_function("() => !document.getElementById('productDetailModal')?.classList.contains('open')")
 
@@ -333,6 +335,7 @@ def main():
             )
             if page.locator("#productDetailModal").evaluate("(el) => el.classList.contains('open')"):
                 raise AssertionError("El swipe abrió el modal en lugar de cambiar la foto.")
+            print("[storefront] horizontal swipe changed to secondary image without opening the modal", flush=True)
 
             # El primer toque sobre la segunda foto también abre la ficha sin necesitar otro toque.
             box = photo.bounding_box()
@@ -345,6 +348,7 @@ def main():
             photo_index = photo.get_attribute("data-index")
             if photo_index != "1":
                 raise AssertionError(f"Al abrir la segunda foto, la tarjeta cambió a índice {photo_index!r}.")
+            print("[storefront] first tap on secondary image opened detail without changing its photo", flush=True)
             page.evaluate("closeProductDetail(null)")
             page.wait_for_function("() => !document.getElementById('productDetailModal')?.classList.contains('open')")
 
@@ -356,6 +360,7 @@ def main():
             )
             if page.locator("#productDetailModal").evaluate("(el) => el.classList.contains('open')"):
                 raise AssertionError("El swipe de regreso abrió el producto accidentalmente.")
+            print("[storefront] reverse swipe restored the primary image without opening detail", flush=True)
 
             # Scroll vertical nativo en la tarjeta conserva la foto y el siguiente toque funciona.
             box = photo.bounding_box()
@@ -370,6 +375,7 @@ def main():
                 raise AssertionError("El scroll vertical cambió la fotografía.")
             if page.locator("#productDetailModal").evaluate("(el) => el.classList.contains('open')"):
                 raise AssertionError("El scroll vertical abrió el producto.")
+            print("[storefront] native vertical scroll preserved the image and did not open detail", flush=True)
 
             # Deja terminar la inercia, vuelve arriba y comprueba la apertura al primer toque.
             page.wait_for_function(
@@ -391,6 +397,7 @@ def main():
                 "() => document.getElementById('productDetailModal')?.classList.contains('open')",
                 timeout=5000,
             )
+            print("[storefront] first tap after stable scroll restoration opened detail", flush=True)
 
             # Verifica que se utilizaron las tarjetas, modal, CSS y listeners reales del index.html.
             if not page.locator("#grid .card[data-product-id]").count() >= 2:
