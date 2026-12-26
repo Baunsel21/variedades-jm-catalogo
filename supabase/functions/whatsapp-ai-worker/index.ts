@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { decryptWhatsappValue, encryptWhatsappValue, constantTimeEqual } from "../_shared/whatsapp-crypto.ts";
-import { buildConversationContext, detectBotIntent, detectWhatsAppOptOutRequest, rankCatalogProducts, replyToSirevyaMessage, sanitizePublicCatalog, selectSizeFollowupProduct } from "../whatsapp-ai/core.mjs";
+import { buildConversationContext, detectBotIntent, detectWhatsAppOptInRequest, detectWhatsAppOptOutRequest, rankCatalogProducts, replyToSirevyaMessage, sanitizePublicCatalog, selectSizeFollowupProduct } from "../whatsapp-ai/core.mjs";
 import { createJsonModelProvider } from "../whatsapp-ai/provider.mjs";
 import { buildWhatsAppRecommendationRequest, validateWhatsAppRecommendationOutput } from "../whatsapp-ai/recommendation.mjs";
 import { buildUnsupportedMediaHandoff } from "../whatsapp-ai/media-core.mjs";
@@ -136,6 +136,34 @@ Deno.serve(async request => {
         .maybeSingle();
       if (optOutReadError) throw new Error('opt-out state read failed');
       if (priorOptOut) {
+        const optInSource = detectWhatsAppOptInRequest(text);
+        if (optInSource) {
+          const confirmation = 'Registramos tu solicitud para reactivar el asistente de Sirevya. Solo responderá las consultas que tú inicies durante la ventana de atención de WhatsApp; no enviaremos publicidad ni mensajes proactivos.';
+          const encryptedConfirmation = await encryptWhatsappValue(confirmation, encryptionKey);
+          const encryptedRecipient = await encryptWhatsappValue(String(incoming?.sender || ''), encryptionKey);
+          const optInOutbox = {
+            inbox_id: id,
+            dedupe_key: `wa:${String(row.provider_event_id).slice(0,256)}`,
+            recipient_hash: senderHash,
+            recipient_ciphertext: JSON.stringify(encryptedRecipient),
+            payload: encryptedConfirmation,
+            expires_at: new Date(expiresAt).toISOString(),
+            allow_opt_out_confirmation: false,
+          };
+          await assertSenderLease();
+          const { data: optedIn, error: optInError } = await supabase.rpc('whatsapp_ai_complete_opt_in_inbox', {
+            p_id: id,
+            p_sender_hash: senderHash,
+            p_lease_token: senderLeaseToken,
+            p_source: optInSource,
+            p_consented_at: new Date(originalTime).toISOString(),
+            p_outbox: optInOutbox,
+          });
+          if (optInError || optedIn !== true) throw new Error('opt-in completion failed');
+          processed++;
+          continue;
+        }
+
         const { data: suppressed, error: suppressError } = await supabase.rpc('whatsapp_ai_complete_suppressed_inbox', {
           p_id: id, p_sender_hash: senderHash, p_lease_token: senderLeaseToken,
         });
