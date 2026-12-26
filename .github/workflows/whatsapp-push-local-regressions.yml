@@ -121,3 +121,36 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # actions/checkout v6.0.2 (SHA already pinned in repo)
       - name: Run opt-out migrations and synthetic PostgreSQL regression
         run: bash tests/run_whatsapp_ai_opt_out_scratch.sh
+
+
+  whatsapp-handoff-push-postgres17-scratch:
+    name: WhatsApp handoff Push PostgreSQL 17 scratch (isolated)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sirevya_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: sirevya_scratch_only
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # actions/checkout v6.0.2 (SHA already pinned in repo)
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Run isolated handoff Push migration and regression
+        run: bash tests/run_whatsapp_handoff_push_scratch.sh
