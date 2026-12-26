@@ -49,10 +49,10 @@ assert.doesNotMatch(migration, /^\)\s*OR p_payload/m,
 assert.match(outboxSchema, /status IN \('pending','processing','sent','retryable','quarantined'\)/,
   'los estados reconocidos coinciden con la restricción real de la outbox');
 assert.match(migration, /FOR UPDATE/, 'la respuesta manual bloquea la solicitud y conversación');
-assert.match(migration, /status\\s*=\\s*'assigned'/);
-assert.match(migration, /assigned_to\\s*=\\s*p_admin_user_id/);
-assert.match(migration, /human_handoff\\s*=\\s*true/);
-assert.match(migration, /last_activity_at\\s*>\\s*clock_timestamp\\(\\)\\s*-\\s*interval '24 hours'/);
+assert.ok(migration.includes("status = 'assigned'"));
+assert.ok(migration.includes('assigned_to = p_admin_user_id'));
+assert.ok(migration.includes('human_handoff = true'));
+assert.ok(migration.includes("last_activity_at > clock_timestamp() - interval '24 hours'"));
 assert.match(migration, /last_activity_at \+ interval '24 hours'/);
 assert.match(migration, /INSERT INTO public\.whatsapp_ai_outbox/);
 assert.match(migration, /ON CONFLICT \(dedupe_key\) DO NOTHING/,
