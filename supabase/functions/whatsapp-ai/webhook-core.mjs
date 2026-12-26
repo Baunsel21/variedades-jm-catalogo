@@ -85,3 +85,13 @@ export function parseMetaSignature(header) {
   const value = header.slice(7);
   return Uint8Array.from(value.match(/.{2}/g), part => Number.parseInt(part,16));
 }
+
+export function chunkWhatsAppInboxRecords(records, batchSize = 100) {
+  const size = Number.isSafeInteger(batchSize) && batchSize > 0 ? batchSize : 100;
+  if (!Array.isArray(records) || records.length === 0) return [];
+  const batches = [];
+  for (let offset = 0; offset < records.length; offset += size) {
+    batches.push(records.slice(offset, offset + size));
+  }
+  return batches;
+}
