@@ -1,0 +1,25 @@
+name: Sirevya Pages deep-link fallback regression
+
+on:
+  pull_request:
+    paths:
+      - '404.html'
+      - 'tests/seo_404_route_fallback_regression.mjs'
+      - '.github/workflows/seo-404-route-fallback-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  route-fallback:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify category and product deep-link recovery
+        run: node tests/seo_404_route_fallback_regression.mjs
