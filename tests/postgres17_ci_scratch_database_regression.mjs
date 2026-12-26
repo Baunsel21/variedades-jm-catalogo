@@ -130,6 +130,24 @@ try {
   });
   assert.equal(registeredScratchPsql.status, 0,
     `psql debe aceptar una base sirevya_ registrada usando el validador declarado: ${registeredScratchPsql.stderr}`);
+  const registeredScratchDrop = spawnSync('bash', ['-c', [
+    'source tests/postgres17_ci_scratch_guard.sh',
+    'SCRATCH_PGPASSWORD=sirevya_scratch_only',
+    'SCRATCH_PG_CI_DATABASES=(sirevya_active_probe sirevya_cleanup_probe)',
+    'SCRATCH_PG_DATABASE=sirevya_active_probe',
+    'sirevya_ci_assert_target(){ return 0; }',
+    'sirevya_ci_drop_database sirevya_cleanup_probe',
+    'printf "ACTIVE=%s|REGISTERED=%s\\n" "$SCRATCH_PG_DATABASE" "${SCRATCH_PG_CI_DATABASES[*]}"',
+  ].join('; ')], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...cleanEnvironment, PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}`,
+      MOCK_PG_CLIENT_LOG: clientLog, MOCK_PSQL_EXIT: '0' },
+  });
+  assert.equal(registeredScratchDrop.status, 0,
+    `Eliminar una base scratch registrada que no es la activa debe finalizar correctamente: ${registeredScratchDrop.stderr}`);
+  assert.ok(registeredScratchDrop.stdout.includes('ACTIVE=sirevya_active_probe|REGISTERED=sirevya_active_probe'),
+    'La limpieza elimina solo el registro de la base borrada y conserva intacta la conexión scratch activa.');
   const clientInvocations = fs.readFileSync(clientLog, 'utf8');
   assert.ok(clientInvocations.includes(`client=${path.join(bin, 'psql')}\n`));
   assert.ok(clientInvocations.includes(`client=${path.join(bin, 'createdb')}\n`));

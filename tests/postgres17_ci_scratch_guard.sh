@@ -114,7 +114,10 @@ sirevya_ci_drop_database() {
     [[ "$name" == "$database" ]] || remaining+=("$name")
   done
   SCRATCH_PG_CI_DATABASES=("${remaining[@]}")
-  [[ "${SCRATCH_PG_DATABASE:-}" == "$database" ]] && SCRATCH_PG_DATABASE=''
+  if [[ "${SCRATCH_PG_DATABASE:-}" == "$database" ]]; then
+    SCRATCH_PG_DATABASE=''
+  fi
+  return 0
 }
 
 # These command wrappers prevent raw clients from using connection strings,
