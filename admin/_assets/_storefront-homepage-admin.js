@@ -85,10 +85,13 @@
     localDraftPersisted: false,
     remoteDraftRecord: null,
     remoteDraftBackupCurrent: false,
+    remoteDraftBackupPersistent: false,
+    remoteDraftBackupStorage: '',
     remoteDraftPendingRestore: false,
     remoteDraftBackupError: '',
     revision: 0
   };
+  const remoteDraftMemory = new Map();
   let previewSendTimer = 0;
   let lastConnectedPreviewSignature = '';
 
@@ -404,8 +407,10 @@
       else sendConnectedPreview();
     }
     state.revision += 1;
-    if (!state.localMode && !state.remoteDraftPendingRestore && !persistRemoteDraft(false)) {
-      setStatus(`${state.remoteDraftBackupError || 'No se pudo respaldar el borrador en este navegador.'} No cierres esta página; descarga el borrador actual antes de salir. Producción no se ha modificado.`, 'error');
+    if (!state.localMode && !state.remoteDraftPendingRestore) {
+      const persisted = persistRemoteDraft(false);
+      if (!persisted) setStatus(`${state.remoteDraftBackupError || 'No se pudo respaldar el borrador en este navegador.'} No cierres esta página; descarga el borrador actual antes de salir. Producción no se ha modificado.`, 'error');
+      else if (state.remoteDraftBackupStorage === 'sessionStorage') setStatus(`${state.remoteDraftBackupError} Producción no se ha modificado.`, 'working');
     }
     updateButtons();
     if (state.localMode) updateLocalDirtyLabel();
@@ -416,45 +421,110 @@
     return UUID_RE.test(id) ? `${REMOTE_DRAFT_STORAGE_PREFIX}${id}` : '';
   }
 
-  function readRemoteDraftRecord() {
-    const key = remoteDraftStorageKey();
+  function validRemoteDraftRecord(record, userId) {
+    return !!record && record.schema_version === 1 && record.project_ref === PROJECT_REF
+      && record.user_id === userId && typeof record.saved_at === 'string'
+      && !!record.config && typeof record.config === 'object' && !Array.isArray(record.config);
+  }
+
+  function readRemoteDraftRecord(userId = state.userId) {
+    const id = String(userId || '');
+    const key = remoteDraftStorageKey(id);
     if (!key) return null;
-    try {
-      const raw = window.localStorage.getItem(key);
-      if (!raw) return null;
-      const record = JSON.parse(raw);
-      if (!record || record.schema_version !== 1 || record.project_ref !== PROJECT_REF
-          || record.user_id !== state.userId || typeof record.saved_at !== 'string'
-          || !record.config || typeof record.config !== 'object' || Array.isArray(record.config)) return null;
-      return record;
-    } catch (error) {
-      state.remoteDraftBackupError = `No se pudo leer el respaldo local del borrador: ${String(error?.message || error)}.`;
-      return null;
+    const candidates = [];
+    const errors = [];
+    const memoryRecord = remoteDraftMemory.get(id);
+    if (validRemoteDraftRecord(memoryRecord, id)) candidates.push({ record: memoryRecord, storage: 'memory', persistent: false });
+    for (const storageName of ['localStorage', 'sessionStorage']) {
+      try {
+        const storage = window[storageName];
+        if (!storage || typeof storage.getItem !== 'function') continue;
+        const raw = storage.getItem(key);
+        if (!raw) continue;
+        const record = JSON.parse(raw);
+        if (validRemoteDraftRecord(record, id)) candidates.push({ record, storage: storageName, persistent: true });
+      } catch (error) {
+        errors.push(`${storageName}: ${String(error?.message || error)}`);
+      }
     }
+    candidates.sort((a, b) => {
+      const byTime = (Date.parse(b.record.saved_at) || 0) - (Date.parse(a.record.saved_at) || 0);
+      if (byTime) return byTime;
+      if (a.persistent !== b.persistent) return a.persistent ? -1 : 1;
+      if (a.storage === 'localStorage') return -1;
+      if (b.storage === 'localStorage') return 1;
+      return 0;
+    });
+    const latest = candidates[0] || null;
+    state.remoteDraftRecord = latest?.record || null;
+    state.remoteDraftBackupCurrent = latest?.persistent === true;
+    state.remoteDraftBackupPersistent = latest?.persistent === true;
+    state.remoteDraftBackupStorage = latest?.storage || '';
+    if (latest?.storage === 'sessionStorage') {
+      state.remoteDraftBackupError = 'localStorage no está disponible; el respaldo está en sessionStorage y se conserva mientras esta pestaña siga abierta. Descárgalo antes de cerrarla.';
+    } else if (latest?.storage === 'memory') {
+      state.remoteDraftBackupError = 'El respaldo más reciente solo está en memoria de esta pestaña; descarga el borrador antes de salir.';
+    } else {
+      state.remoteDraftBackupError = errors.length && !latest ? `No se pudo leer el respaldo del borrador: ${errors.join('; ')}.` : '';
+    }
+    return latest?.record || null;
   }
 
   function persistRemoteDraft(serverSaved = false) {
     const key = remoteDraftStorageKey();
     if (state.localMode || !state.loaded || !state.data || !key) return false;
+    let record;
     try {
-      const record = {
+      const previousSavedAt = Math.max(
+        Date.parse(state.remoteDraftRecord?.saved_at || '') || 0,
+        Date.parse(remoteDraftMemory.get(String(state.userId || ''))?.saved_at || '') || 0
+      );
+      record = {
         schema_version: 1,
         project_ref: PROJECT_REF,
         user_id: state.userId,
-        saved_at: new Date().toISOString(),
+        saved_at: new Date(Math.max(Date.now(), previousSavedAt + 1)).toISOString(),
         server_saved: serverSaved === true,
         config: JSON.parse(JSON.stringify(state.data))
       };
-      window.localStorage.setItem(key, JSON.stringify(record));
-      state.remoteDraftRecord = record;
-      state.remoteDraftBackupCurrent = true;
-      state.remoteDraftBackupError = '';
-      return true;
     } catch (error) {
       state.remoteDraftBackupCurrent = false;
-      state.remoteDraftBackupError = `No se pudo respaldar el borrador en este navegador: ${String(error?.message || error)}.`;
+      state.remoteDraftBackupPersistent = false;
+      state.remoteDraftBackupStorage = '';
+      state.remoteDraftBackupError = `No se pudo preparar el respaldo local del borrador: ${String(error?.message || error)}.`;
       return false;
     }
+    remoteDraftMemory.set(state.userId, record);
+    state.remoteDraftRecord = record;
+    try {
+      window.localStorage.setItem(key, JSON.stringify(record));
+      state.remoteDraftBackupCurrent = true;
+      state.remoteDraftBackupPersistent = true;
+      state.remoteDraftBackupStorage = 'localStorage';
+      state.remoteDraftBackupError = '';
+      return true;
+    } catch (localError) {
+      try {
+        window.sessionStorage.setItem(key, JSON.stringify(record));
+        state.remoteDraftBackupCurrent = true;
+        state.remoteDraftBackupPersistent = true;
+        state.remoteDraftBackupStorage = 'sessionStorage';
+        state.remoteDraftBackupError = `No se pudo escribir localStorage (${String(localError?.message || localError)}); el borrador está respaldado en sessionStorage y se conserva mientras esta pestaña siga abierta. Descárgalo antes de cerrarla.`;
+        return true;
+      } catch (sessionError) {
+        state.remoteDraftBackupCurrent = false;
+        state.remoteDraftBackupPersistent = false;
+        state.remoteDraftBackupStorage = 'memory';
+        state.remoteDraftBackupError = `No se pudo escribir localStorage (${String(localError?.message || localError)}) ni sessionStorage (${String(sessionError?.message || sessionError)}); el borrador solo está en memoria.`;
+        return false;
+      }
+    }
+  }
+
+  function blockLogoutWithoutDraftBackup() {
+    if (!state.dirty || state.remoteDraftBackupPersistent) return false;
+    setStatus(`${state.remoteDraftBackupError || 'El cambio más reciente no tiene un respaldo persistente.'} Cierre de sesión bloqueado; descarga el borrador antes de salir. Producción no se ha modificado.`, 'error');
+    return true;
   }
 
   function remoteDraftNeedsRestore(record = state.remoteDraftRecord) {
@@ -1486,6 +1556,8 @@
     state.catalogLoadWarning = '';
     state.remoteDraftRecord = null;
     state.remoteDraftBackupCurrent = false;
+    state.remoteDraftBackupPersistent = false;
+    state.remoteDraftBackupStorage = '';
     state.remoteDraftPendingRestore = false;
     state.remoteDraftBackupError = '';
     state.userId = '';
@@ -1532,7 +1604,6 @@
       state.serverAuthorized = true;
       state.dirty = false;
       state.remoteDraftRecord = readRemoteDraftRecord();
-      state.remoteDraftBackupCurrent = !!state.remoteDraftRecord;
       state.remoteDraftPendingRestore = remoteDraftNeedsRestore(state.remoteDraftRecord);
       const catalogLoaded = await loadRemoteCatalogOptions(generation, expectedUser);
       if (!catalogLoaded) return;
@@ -2033,6 +2104,7 @@
     });
     logoutButton.addEventListener('click', async () => {
       if (state.localMode) return;
+      if (blockLogoutWithoutDraftBackup()) return;
       try {
         assertProductionTarget();
         await state.client.auth.signOut({ scope: 'local' });

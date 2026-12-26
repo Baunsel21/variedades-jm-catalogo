@@ -148,6 +148,7 @@ const storageHarness = vm.runInNewContext(`(() => {
   const REMOTE_DRAFT_STORAGE_PREFIX = 'sirevya-homepage-production-draft-v1:' + PROJECT_REF + ':';
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const saved = new Map();
+  const remoteDraftMemory = new Map();
   let clearCalls = 0;
   const window = { localStorage: {
     getItem(key) { return saved.get(key) ?? null; },
@@ -157,6 +158,7 @@ const storageHarness = vm.runInNewContext(`(() => {
   const state = { localMode: false, loaded: true, userId: '${ids.admin}', data: { version: 1, sections: [] }, remoteDraftRecord: null, remoteDraftBackupError: '' };
   function normalizeRemoteConfig(value) { return value; }
   ${extractFunction(runtime, 'remoteDraftStorageKey')}
+  ${extractFunction(runtime, 'validRemoteDraftRecord')}
   ${extractFunction(runtime, 'persistRemoteDraft')}
   ${extractFunction(runtime, 'readRemoteDraftRecord')}
   ${extractFunction(runtime, 'remoteDraftNeedsRestore')}
@@ -166,10 +168,11 @@ const storageHarness = vm.runInNewContext(`(() => {
   const matchesLoaded = remoteDraftNeedsRestore(record);
   state.data = { version: 1, sections: [{ key: 'discounts', product_ids: ['${ids.orphan}'] }] };
   const differs = remoteDraftNeedsRestore(record);
+  const foreignRecord = readRemoteDraftRecord('${ids.orphan}');
   const beforeLocalMode = saved.size;
   state.localMode = true;
   const localModePersisted = persistRemoteDraft(false);
-  return { key, persisted, record, matchesLoaded, differs, beforeLocalMode, localModePersisted, finalSize: saved.size, clearCalls };
+  return { key, persisted, record, matchesLoaded, differs, foreignRecord, beforeLocalMode, localModePersisted, finalSize: saved.size, clearCalls };
 })()`, { Date, JSON, Map, String, Error });
 const storage = JSON.parse(JSON.stringify(storageHarness));
 assert.match(storage.key, new RegExp(`${ids.admin}$`), 'the local backup key is scoped to the authenticated user');
@@ -179,38 +182,113 @@ assert.equal(storage.record.user_id, ids.admin);
 assert.equal(storage.record.server_saved, false);
 assert.equal(storage.matchesLoaded, false, 'a matching backup does not prompt restoration');
 assert.equal(storage.differs, true, 'a divergent unsaved backup is detected without automatic restoration');
+assert.equal(storage.foreignRecord, null, 'a draft is never read under another user ID');
 assert.equal(storage.localModePersisted, false, 'the remote draft key is not used in local preview mode');
 assert.equal(storage.finalSize, storage.beforeLocalMode, 'no other storage values are cleared or changed');
 assert.equal(storage.clearCalls, 0, 'localStorage.clear is never called');
 
+const storageFailureFixedTimestamp = Date.parse('2026-12-26T00:00:00.000Z');
+const StorageFailureDate = class extends Date {
+  constructor(...args) { super(...(args.length ? args : [storageFailureFixedTimestamp])); }
+  static now() { return storageFailureFixedTimestamp; }
+};
 const storageFailureHarness = vm.runInNewContext(`(() => {
   const PROJECT_REF = 'hnlbbtnfmbnbkcgegufa';
   const REMOTE_DRAFT_STORAGE_PREFIX = 'sirevya-homepage-production-draft-v1:' + PROJECT_REF + ':';
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  const state = {
-    localMode: false, loaded: true, userId: '${ids.admin}', data: { version: 1, marker: 'new-visible-edit' },
-    remoteDraftRecord: { schema_version: 1, server_saved: false, config: { version: 1, marker: 'older-backup' } },
-    remoteDraftBackupCurrent: true, remoteDraftBackupError: '', remoteDraftPendingRestore: false, dirty: false, revision: 0
+  const remoteDraftMemory = new Map();
+  const key = REMOTE_DRAFT_STORAGE_PREFIX + '${ids.admin}';
+  const oldRecord = { schema_version: 1, project_ref: PROJECT_REF, user_id: '${ids.admin}', saved_at: '2026-12-26T00:00:00.000Z', server_saved: false, config: { version: 1, marker: 'older-backup' } };
+  const local = new Map([[key, JSON.stringify(oldRecord)]]);
+  const session = new Map();
+  const state = { localMode: false, loaded: true, userId: '${ids.admin}', data: { version: 1, marker: 'new-visible-edit' }, remoteDraftRecord: oldRecord,
+    remoteDraftBackupCurrent: true, remoteDraftBackupPersistent: true, remoteDraftBackupStorage: 'localStorage', remoteDraftBackupError: '',
+    remoteDraftPendingRestore: false, dirty: false, revision: 0 };
+  const window = {
+    localStorage: { getItem(key) { return local.get(key) ?? null; }, setItem() { throw new Error('QuotaExceededError'); } },
+    sessionStorage: { getItem(key) { return session.get(key) ?? null; }, setItem(key, value) { session.set(key, value); } }
   };
-  const window = { localStorage: { setItem() { throw new Error('QuotaExceededError'); } } };
   let status = '', tone = '';
   function scheduleConnectedPreview() {}
   function updateButtons() {}
   function updateLocalDirtyLabel() {}
   function setStatus(message, nextTone = '') { status = String(message); tone = nextTone; }
   ${extractFunction(runtime, 'remoteDraftStorageKey')}
+  ${extractFunction(runtime, 'validRemoteDraftRecord')}
   ${extractFunction(runtime, 'persistRemoteDraft')}
+  ${extractFunction(runtime, 'readRemoteDraftRecord')}
+  ${extractFunction(runtime, 'blockLogoutWithoutDraftBackup')}
   ${extractFunction(runtime, 'markDirty')}
   markDirty();
-  return { status, tone, backupCurrent: state.remoteDraftBackupCurrent, visibleMarker: state.data.marker, oldBackup: state.remoteDraftRecord.config.marker };
-})()`, { Date, JSON, String, Error });
+  const recovered = readRemoteDraftRecord();
+  const logoutBlocked = blockLogoutWithoutDraftBackup();
+  return { status, tone, backupCurrent: state.remoteDraftBackupCurrent, backupPersistent: state.remoteDraftBackupPersistent,
+    backupStorage: state.remoteDraftBackupStorage, visibleMarker: state.data.marker, recoveredMarker: recovered?.config?.marker,
+    oldBackup: JSON.parse(local.get(key)).config.marker, sessionMarker: JSON.parse(session.get(key)).config.marker,
+    oldSavedAt: oldRecord.saved_at, sessionSavedAt: JSON.parse(session.get(key)).saved_at, recoveredSavedAt: recovered?.saved_at, logoutBlocked };
+})()`, { Date: StorageFailureDate, JSON, Map, String, Error });
 const storageFailure = JSON.parse(JSON.stringify(storageFailureHarness));
-assert.equal(storageFailure.tone, 'error', 'storage failure is shown as an actionable error');
-assert.match(storageFailure.status, /No cierres esta página/);
+assert.equal(storageFailure.tone, 'working', 'sessionStorage fallback is disclosed as temporary but recoverable');
+assert.match(storageFailure.status, /sessionStorage/);
 assert.match(storageFailure.status, /Producción no se ha modificado/);
-assert.equal(storageFailure.backupCurrent, false, 'a previous backup is no longer reported as current after a failed write');
+assert.equal(storageFailure.backupCurrent, true, 'the fallback contains the current draft');
+assert.equal(storageFailure.backupPersistent, true, 'sessionStorage is treated as persisted while this tab remains open');
+assert.equal(storageFailure.backupStorage, 'sessionStorage');
 assert.equal(storageFailure.visibleMarker, 'new-visible-edit', 'the unsaved in-memory editor content stays intact');
-assert.equal(storageFailure.oldBackup, 'older-backup', 'a failed write does not overwrite the older local backup');
+assert.equal(storageFailure.oldBackup, 'older-backup', 'a failed localStorage write does not overwrite the older local backup');
+assert.equal(storageFailure.sessionMarker, 'new-visible-edit', 'the latest draft is persisted in the same user-scoped sessionStorage key');
+assert.equal(storageFailure.recoveredMarker, 'new-visible-edit', 'the newest session fallback wins over an older local backup');
+assert.equal(Date.parse(storageFailure.sessionSavedAt), storageFailureFixedTimestamp + 1, 'a fallback saved in the same millisecond is assigned a strictly newer timestamp');
+assert.equal(storageFailure.recoveredSavedAt, storageFailure.sessionSavedAt, 'the equal-millisecond collision recovers the new session draft, not the older local record');
+assert.equal(storageFailure.logoutBlocked, false, 'manual logout is allowed when sessionStorage holds the latest draft');
+
+const memoryFailureHarness = vm.runInNewContext(`(() => {
+  const PROJECT_REF = 'hnlbbtnfmbnbkcgegufa';
+  const REMOTE_DRAFT_STORAGE_PREFIX = 'sirevya-homepage-production-draft-v1:' + PROJECT_REF + ':';
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const remoteDraftMemory = new Map();
+  const key = REMOTE_DRAFT_STORAGE_PREFIX + '${ids.admin}';
+  const oldRecord = { schema_version: 1, project_ref: PROJECT_REF, user_id: '${ids.admin}', saved_at: '2026-12-26T00:00:00.000Z', server_saved: false, config: { version: 1, marker: 'older-backup' } };
+  const local = new Map([[key, JSON.stringify(oldRecord)]]);
+  const state = { localMode: false, loaded: true, userId: '${ids.admin}', data: { marker: 'new-visible-edit' }, remoteDraftRecord: oldRecord,
+    remoteDraftBackupCurrent: true, remoteDraftBackupPersistent: true, remoteDraftBackupStorage: 'localStorage', remoteDraftBackupError: '',
+    remoteDraftPendingRestore: false, dirty: false, revision: 0 };
+  const window = {
+    localStorage: { getItem(key) { return local.get(key) ?? null; }, setItem() { throw new Error('QuotaExceededError'); } },
+    sessionStorage: { getItem() { return null; }, setItem() { throw new Error('SecurityError'); } }
+  };
+  let status = '', tone = '';
+  function scheduleConnectedPreview() {}
+  function updateButtons() {}
+  function updateLocalDirtyLabel() {}
+  function setStatus(message, nextTone = '') { status = String(message); tone = nextTone; }
+  ${extractFunction(runtime, 'remoteDraftStorageKey')}
+  ${extractFunction(runtime, 'validRemoteDraftRecord')}
+  ${extractFunction(runtime, 'persistRemoteDraft')}
+  ${extractFunction(runtime, 'readRemoteDraftRecord')}
+  ${extractFunction(runtime, 'blockLogoutWithoutDraftBackup')}
+  ${extractFunction(runtime, 'markDirty')}
+  markDirty();
+  const recovered = readRemoteDraftRecord();
+  const logoutBlocked = blockLogoutWithoutDraftBackup();
+  const backupCurrent = state.remoteDraftBackupCurrent;
+  const backupPersistent = state.remoteDraftBackupPersistent;
+  const backupStorage = state.remoteDraftBackupStorage;
+  const foreignRecord = readRemoteDraftRecord('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+  return { status, tone, backupCurrent, backupPersistent, backupStorage, visibleMarker: state.data.marker, recoveredMarker: recovered?.config?.marker,
+    oldBackup: JSON.parse(local.get(key)).config.marker, logoutBlocked, foreignRecord };
+})()`, { Date, JSON, Map, String, Error });
+const memoryFailure = JSON.parse(JSON.stringify(memoryFailureHarness));
+assert.equal(memoryFailure.tone, 'error', 'memory-only backup is shown as an actionable error');
+assert.match(memoryFailure.status, /Cierre de sesión bloqueado/);
+assert.equal(memoryFailure.backupCurrent, false, 'no persistent storage is reported as a current persisted backup');
+assert.equal(memoryFailure.backupPersistent, false);
+assert.equal(memoryFailure.backupStorage, 'memory');
+assert.equal(memoryFailure.visibleMarker, 'new-visible-edit', 'the visible in-memory edit remains recoverable');
+assert.equal(memoryFailure.recoveredMarker, 'new-visible-edit', 'same-user in-memory fallback can be recovered');
+assert.equal(memoryFailure.oldBackup, 'older-backup', 'neither failed write overwrites the prior local backup');
+assert.equal(memoryFailure.logoutBlocked, true, 'manual logout is blocked if no persistent backup exists');
+assert.equal(memoryFailure.foreignRecord, null, 'memory backup is never returned for another user ID');
 
 async function importHarness({ record, confirmed = true, fileSize } = {}) {
   const raw = JSON.stringify(record);
