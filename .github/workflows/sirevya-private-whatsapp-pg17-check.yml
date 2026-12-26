@@ -5,6 +5,7 @@ name: Sirevya private WhatsApp PostgreSQL 17 validation
 # Rerun candidate includes timestamp-ordered consent ledger and idempotent shared PG17 fixtures.
 # Python Playwright setup also runs after earlier browser-test failure so full-storefront can execute independently.
 # Final candidate also corrects the consent optional-outbox contract assertion and Push claim CTE qualification.
+# Full storefront synthetic variants now use the production-normalized stock field and log diagnostics if cards do not render.
 # Scratch fixture correction: unique provider_event_id values are supplied for every inbound event.
 # Retry: wait for native scroll restoration before the independent gallery tap regression.
 
