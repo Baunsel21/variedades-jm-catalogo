@@ -22,6 +22,7 @@ Deno.serve(async request=>{
   const db=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
   const action=String(body?.action||'');
   if(action==='list'){
+    // La UI actual no pagina; se conserva el límite contractual de 50 solicitudes.
     const {data,error}=await db.from('whatsapp_ai_human_handoff_queue').select('id,sender_hash,recipient_ciphertext,message_ciphertext,intent,reason,status,created_at,assigned_at').in('status',['open','assigned']).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:true}).limit(50);
     if(error||!Array.isArray(data))return json({error:'queue_unavailable'},503);
     const items=[];
@@ -36,7 +37,7 @@ Deno.serve(async request=>{
   const id=Number(body?.id);
   if(!Number.isSafeInteger(id)||id<=0)return json({error:'invalid_item_id'},400);
   if(action==='assign'){
-    const {data,error}=await db.from('whatsapp_ai_human_handoff_queue').update({status:'assigned',assigned_to:userData.user.id,assigned_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',id).in('status',['open','assigned']).gt('expires_at',new Date().toISOString()).select('id,status').maybeSingle();
+    const {data,error}=await db.from('whatsapp_ai_human_handoff_queue').update({status:'assigned',assigned_to:userData.user.id,assigned_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',id).eq('status','open').gt('expires_at',new Date().toISOString()).select('id,status').maybeSingle();
     if(error)return json({error:'queue_update_failed'},503);
     if(!data)return json({error:'item_unavailable'},409);
     return json({ok:true,status:data.status});

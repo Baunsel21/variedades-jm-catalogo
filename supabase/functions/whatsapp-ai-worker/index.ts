@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { decryptWhatsappValue, encryptWhatsappValue, constantTimeEqual } from "../_shared/whatsapp-crypto.ts";
-import { buildConversationContext, detectBotIntent, rankCatalogProducts, replyToSirevyaMessage, sanitizePublicCatalog } from "../whatsapp-ai/core.mjs";
+import { buildConversationContext, detectBotIntent, rankCatalogProducts, replyToSirevyaMessage, sanitizePublicCatalog, selectSizeFollowupProduct } from "../whatsapp-ai/core.mjs";
 import { createJsonModelProvider } from "../whatsapp-ai/provider.mjs";
 import { buildWhatsAppRecommendationRequest, validateWhatsAppRecommendationOutput } from "../whatsapp-ai/recommendation.mjs";
 
@@ -124,9 +124,15 @@ Deno.serve(async request => {
         catalog = snapshot.rows;
       }
 
+      const { data: prior, error: conversationError } = await supabase.from('whatsapp_ai_conversations')
+        .select('state,human_handoff,expires_at').eq('sender_hash', String(row.sender_hash)).maybeSingle();
+      if (conversationError) throw new Error('conversation read failed');
+      const activePrior = prior && new Date(prior.expires_at).getTime() > Date.now() ? prior : null;
+      const state = activePrior?.human_handoff ? { ...(activePrior.state || {}), humanHandoff: true } : (activePrior?.state || {});
+
       let productDetails: any = null;
       if (intent === 'size' && catalogAvailable) {
-        const candidate = rankCatalogProducts(effectiveText, catalog, '')[0]?.product;
+        const candidate = selectSizeFollowupProduct(effectiveText, catalog, state?.lastProductId || '');
         if (candidate?.id) {
           try {
             const detailResult = await supabase.rpc('get_public_product_details_for_product', { p_product_id: candidate.id });
@@ -141,11 +147,6 @@ Deno.serve(async request => {
         }
       }
 
-      const { data: prior, error: conversationError } = await supabase.from('whatsapp_ai_conversations')
-        .select('state,human_handoff,expires_at').eq('sender_hash', String(row.sender_hash)).maybeSingle();
-      if (conversationError) throw new Error('conversation read failed');
-      const activePrior = prior && new Date(prior.expires_at).getTime() > Date.now() ? prior : null;
-      const state = activePrior?.human_handoff ? { ...(activePrior.state || {}), humanHandoff: true } : (activePrior?.state || {});
       let result = replyToSirevyaMessage({ message: effectiveText, catalog, catalogAvailable, state, productDetails });
       if (intent === 'recommendation' && catalogAvailable && !state?.humanHandoff && recommendationProvider.enabled) {
         try {

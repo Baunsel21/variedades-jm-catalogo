@@ -99,6 +99,15 @@ export function rankCatalogProducts(message, catalog, lastProductId = '') {
   if (!ranked.length && words.length === 0) return candidates.slice(0,3).map(product => ({product,score:0}));
   return ranked.slice(0,3);
 }
+/** @param {string} message @param {CatalogProduct[]} catalog @param {string} [lastProductId] @returns {CatalogProduct|null} */
+export function selectSizeFollowupProduct(message, catalog, lastProductId = '') {
+  const ranked = rankCatalogProducts(message, catalog, lastProductId);
+  if (ranked.length) return ranked[0].product;
+  if (!lastProductId) return null;
+  return (Array.isArray(catalog) ? catalog : []).find(product =>
+    Number(product?.quantity) > 0 && String(product?.id) === String(lastProductId)
+  ) || null;
+}
 function money(value) {
   if (!Number.isFinite(Number(value))) return '';
   return new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(value));
@@ -152,6 +161,10 @@ export function replyToSirevyaMessage({ message, catalog = [], catalogAvailable 
   if (!catalogAvailable) return { reply: 'En este momento no puedo verificar el catálogo en vivo, así que prefiero no confirmar precios ni existencias. Intenta de nuevo más tarde o escribe a atención humana.', intent, handoff: false, state: { ...state, lastIntent: intent, catalogUnavailable: true } };
 
   let ranked = rankCatalogProducts(text, catalog, state?.lastProductId || '');
+  if (!ranked.length && intent === 'size') {
+    const priorSizeProduct = selectSizeFollowupProduct(text, catalog, state?.lastProductId || '');
+    if (priorSizeProduct) ranked = [{ product: priorSizeProduct, score: 0 }];
+  }
   if (intent === 'recommendation' && Array.isArray(preferredProductIds)) {
     const availableById = new Map((Array.isArray(catalog) ? catalog : []).filter(row => Number(row?.quantity) > 0).map(product => [String(product.id),product]));
     const preferred = preferredProductIds.slice(0,3).map(id => availableById.get(String(id))).filter(Boolean);
