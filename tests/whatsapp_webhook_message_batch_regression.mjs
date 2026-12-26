@@ -71,11 +71,12 @@ const successAck = webhookSource.indexOf("return new Response('EVENT_RECEIVED', 
 assert.ok(failureGuard >= 0 && successAck > failureGuard, 'the handler source places its 503 guard before the success ACK');
 console.log('PASS whatsapp_webhook_message_batch_regression: persistence helper handles partial failure and idempotent redelivery; handler source has 503 guard before ACK.');
 
+const statusTimestamp = String(Math.floor(Date.now() / 1000) - 60);
 const statusEvents = Array.from({ length: 401 }, (_, index) => ({
   id: `wamid.status-${index + 1}`,
   recipient_id: '573000000000',
   status: index % 2 ? 'delivered' : 'read',
-  timestamp: '1800000000',
+  timestamp: statusTimestamp,
 }));
 const statusPayload = { entry: [{ changes: [{ value: { statuses: statusEvents } }] }] };
 const extractedStatuses = extractWhatsAppStatuses(statusPayload);
