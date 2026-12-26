@@ -15,9 +15,12 @@ Este checklist separa pruebas unitarias/sintéticas de pruebas end-to-end. Ejecu
 | Existencia | «¿Está disponible?» | Cantidad/variantes derivadas del catálogo; aclarar que puede cambiar antes de checkout. |
 | Color/talla | «¿En qué colores/tallas está?» | Solo variantes registradas; no inferir por imágenes; enlace a la ficha. |
 | Compra | «Quiero comprar la Camisola Luna» | Guiar a abrir ficha, elegir variante, carrito y checkout oficial. No crear pedido, reserva ni pago por chat. |
-| Producto no identificado | «Quiero comprarlo» sin producto previo | Pedir nombre/código o mostrar catálogo; no elegir arbitrariamente el primer producto. |
+| Producto no identificado | «Quiero comprar» sin producto previo | Pedir nombre/código o mostrar catálogo; no elegir arbitrariamente el primer producto. |
+| Contexto anterior vigente | «Quiero comprar» después de consultar un producto aún disponible | Retomar únicamente ese producto del catálogo vigente. |
+| Contexto anterior vencido | «Quiero comprar» después de consultar un producto agotado/eliminado | Pedir nuevamente nombre/código; no sustituirlo por otro producto. |
 | Producto agotado | Preguntar por un agotado | No recomendarlo ni afirmar disponibilidad; no modificar inventario. |
 | Combo | Preguntar por combo activo | Describir beneficio configurado y enlazar productos de referencia; no calcular ni garantizar precio final. |
+| Precio de combo | «¿Cuánto cuesta el combo X?» | Priorizar la consulta de promociones/combos sobre el precio individual de un producto mencionado; remitir el precio final al checkout. |
 | Descuento vencido | Preguntar por promoción expirada | No ofrecer reglas vencidas ni asegurar beneficio. |
 
 ## 2. Límites de pago, pedido y datos personales
