@@ -77,6 +77,7 @@ try{
   'tests/wompi_checkout_optional_data_regression.mjs',
   'tests/whatsapp_ai_base_contract_regression.mjs',
   'tests/whatsapp_ai_conversation_regression.mjs',
+  'tests/whatsapp_ai_media_handoff_regression.mjs',
   'tests/whatsapp_ai_dispatch_core_regression.mjs',
   'tests/whatsapp_ai_integration_contract_regression.mjs',
   'tests/whatsapp_ai_provider_adapter_regression.mjs',
