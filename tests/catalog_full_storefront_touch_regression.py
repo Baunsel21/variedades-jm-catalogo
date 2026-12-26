@@ -307,7 +307,7 @@ def main():
             card_selector = f'#grid .card[data-product-id="{PRODUCT_A}"]'
             photo = page.locator(card_selector + " .photo")
             # Activa lazy loading antes de exigir que las dos imágenes hayan cargado.
-            page.evaluate("(element) => element.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})", photo.element_handle())
+            photo.evaluate("(element) => element.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
             wait_stable_scroll(page)
             page.wait_for_function(
                 """() => [...document.querySelectorAll('#grid .card[data-product-id] img')]
@@ -318,8 +318,6 @@ def main():
             )
 
             print("[storefront] real index.html loaded with synthetic products and both gallery images", flush=True)
-            page.evaluate("(element) => element.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})", photo.element_handle())
-            wait_stable_scroll(page)
             box = photo.bounding_box()
             if not box:
                 raise AssertionError("La tarjeta real del catálogo no tiene una caja visible.")
