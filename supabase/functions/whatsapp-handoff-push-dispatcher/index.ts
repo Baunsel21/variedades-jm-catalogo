@@ -45,7 +45,7 @@ Deno.serve(async request=>{
   let body:any={};
   try{const raw=await request.text();if(raw.length>2000)return json({error:'payload_too_large'},413);body=raw?JSON.parse(raw):{}}
   catch{return json({error:'invalid_request'},400)}
-  const limit=Math.min(Math.max(Math.floor(Number(body?.limit)||10),1),25);
+  const limit=Math.min(Math.max(Math.floor(Number(body?.limit)||1),1),1);
   const supabase=createClient(env.SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
   await supabase.rpc('whatsapp_handoff_push_purge_expired',{p_limit:200}).catch(()=>({error:true}));
   const webPush:any=(webpush as any)?.default||(webpush as any);
@@ -95,8 +95,14 @@ Deno.serve(async request=>{
       else accepted++;
     }catch(pushError){
       const error=pushError as any;
-      const classified=classifyWebPushResult({statusCode:Number(error?.statusCode||error?.status)||0,errorCode:String(error?.code||'')});
-      await persistRetry(pushRetryDelaySeconds(row.attempts,error?.response?.headers?.get?.('retry-after')||''),!classified.retryable,classified.errorCode||'push_error');
+      const statusCode=Number(error?.statusCode||error?.status)||0;
+      const classified=classifyWebPushResult({statusCode,errorCode:String(error?.code||'')});
+      const outcomeUnknown=statusCode===0;
+      await persistRetry(
+        pushRetryDelaySeconds(row.attempts,error?.response?.headers?.get?.('retry-after')||''),
+        outcomeUnknown||!classified.retryable,
+        outcomeUnknown?'push_outcome_unknown':classified.errorCode||'push_error',
+      );
     }
   }
   return json({claimed:claimed.length,accepted,retryable,quarantined,lease_lost:leaseLost,delivery:'push_service_accepted_not_device_confirmed'});
