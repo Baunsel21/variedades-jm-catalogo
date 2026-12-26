@@ -4,18 +4,27 @@ on:
   push:
     branches:
       - feat/whatsapp-product-links-pr321-20261226
+      - integration/whatsapp-full-stack-20261226
     paths:
       - '.github/workflows/whatsapp-product-links-regression.yml'
       - 'supabase/functions/whatsapp-ai/**'
       - 'tests/whatsapp_ai_*_regression.mjs'
       - 'scripts/validate-contracts.mjs'
+      - 'supabase/functions/whatsapp-ai-webhook/index.ts'
+      - 'supabase/functions/whatsapp-ai/webhook-core.mjs'
+      - 'tests/whatsapp_null_catalog_price_regression.mjs'
+      - 'tests/whatsapp_webhook_message_batch_regression.mjs'
   pull_request:
-    branches: [main]
+    branches: [main, feat/whatsapp-product-links-pr321-20261226]
     paths:
       - '.github/workflows/whatsapp-product-links-regression.yml'
       - 'supabase/functions/whatsapp-ai/**'
       - 'tests/whatsapp_ai_*_regression.mjs'
       - 'scripts/validate-contracts.mjs'
+      - 'supabase/functions/whatsapp-ai-webhook/index.ts'
+      - 'supabase/functions/whatsapp-ai/webhook-core.mjs'
+      - 'tests/whatsapp_null_catalog_price_regression.mjs'
+      - 'tests/whatsapp_webhook_message_batch_regression.mjs'
 
 permissions:
   contents: read
@@ -41,6 +50,8 @@ jobs:
           node tests/whatsapp_ai_integration_contract_regression.mjs
           node tests/whatsapp_ai_provider_adapter_regression.mjs
           node tests/whatsapp_ai_webhook_body_limit_regression.mjs
+          node tests/whatsapp_null_catalog_price_regression.mjs
+          node tests/whatsapp_webhook_message_batch_regression.mjs
       - name: WhatsApp handoff and admin Push contracts
         run: |
           node tests/whatsapp_ai_handoff_push_contract_regression.mjs
