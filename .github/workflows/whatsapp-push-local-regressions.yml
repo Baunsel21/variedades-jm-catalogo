@@ -79,7 +79,6 @@ jobs:
           psql "${DB_ARGS[@]}" -f tests/fixtures/whatsapp_ai_sender_lease_scratch_setup.sql
           psql "${DB_ARGS[@]}" -f supabase/migrations/20261225010000_whatsapp_ai_inbox_outbox_base.sql
           psql "${DB_ARGS[@]}" -f supabase/migrations/20261225012000_whatsapp_ai_handoff_dispatch.sql
-          psql "${DB_ARGS[@]}" -c 'CREATE INDEX whatsapp_ai_inbox_dispatch_idx ON public.whatsapp_ai_inbox(status, available_at, created_at)'
           psql "${DB_ARGS[@]}" -f supabase/migrations/20261225012500_whatsapp_sender_hash_processing_lease.sql
           psql "${DB_ARGS[@]}" -f supabase/migrations/20261225021000_whatsapp_sender_lease_fencing.sql
           psql "${DB_ARGS[@]}" -f supabase/migrations/20261226090000_whatsapp_provider_status_receipts.sql
