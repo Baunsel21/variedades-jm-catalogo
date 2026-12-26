@@ -171,7 +171,7 @@ BEGIN
   INSERT INTO public.whatsapp_ai_inbox(
     id,provider_event_id,sender_hash,status,lease_until,sender_lease_token,payload
   ) VALUES (
-    103,v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_token,
+    103,'wa-scratch-optin-103',v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_token,
     '{"iv":"synthetic","ciphertext":"customer-start-message"}'::jsonb
   );
   UPDATE public.whatsapp_ai_sender_leases
