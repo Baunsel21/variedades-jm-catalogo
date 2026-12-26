@@ -1,0 +1,158 @@
+-- Ejecutar solo en la base efímera creada por el runner PostgreSQL 17.
+BEGIN;
+
+DO $optout_regression$
+DECLARE
+  v_sender_hash text := repeat('a',64);
+  v_token uuid := '11111111-1111-4111-8111-111111111111';
+  v_second_token uuid := '22222222-2222-4222-8222-222222222222';
+  v_third_token uuid := '33333333-3333-4333-8333-333333333333';
+  v_confirmation_id bigint;
+  v_normal_id bigint;
+  v_result boolean;
+  v_rejected boolean := false;
+BEGIN
+  -- Una salida creada antes de STOP debe quedar bloqueada cuando la baja se registre.
+  INSERT INTO public.whatsapp_ai_outbox(
+    inbox_id,dedupe_key,recipient_hash,recipient_ciphertext,payload,expires_at
+  ) VALUES (
+    NULL,'wa:synthetic-before-stop',v_sender_hash,
+    '{"iv":"synthetic","ciphertext":"recipient"}'::text,
+    '{"iv":"synthetic","ciphertext":"message"}'::jsonb,
+    clock_timestamp()+interval '23 hours'
+  ) RETURNING id INTO v_normal_id;
+
+  INSERT INTO public.whatsapp_ai_inbox(
+    id,sender_hash,status,lease_until,sender_lease_token,payload
+  ) VALUES (
+    100,v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_token,
+    '{"iv":"synthetic","ciphertext":"event"}'::jsonb
+  );
+  INSERT INTO public.whatsapp_ai_sender_leases(sender_hash,inbox_id,lease_token,lease_until)
+  VALUES(v_sender_hash,100,v_token,clock_timestamp()+interval '30 minutes');
+
+  SELECT public.whatsapp_ai_complete_opt_out_inbox(
+    100,v_sender_hash,v_token,'stop',clock_timestamp(),
+    jsonb_build_object(
+      'inbox_id',100,
+      'dedupe_key','wa:synthetic-stop-100',
+      'recipient_hash',v_sender_hash,
+      'recipient_ciphertext','{"iv":"synthetic","ciphertext":"recipient"}',
+      'payload',jsonb_build_object('iv','synthetic','ciphertext','confirmation'),
+      'expires_at',(clock_timestamp()+interval '23 hours')::text,
+      'allow_opt_out_confirmation',true
+    )
+  ) INTO v_result;
+  IF v_result IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'FAIL: first STOP event did not complete atomically';
+  END IF;
+  IF (SELECT count(*) FROM public.whatsapp_ai_opt_outs WHERE sender_hash=v_sender_hash)<>1 THEN
+    RAISE EXCEPTION 'FAIL: opt-out row was not persisted exactly once';
+  END IF;
+  IF (SELECT count(*) FROM public.whatsapp_ai_outbox WHERE recipient_hash=v_sender_hash AND allow_opt_out_confirmation)<>1 THEN
+    RAISE EXCEPTION 'FAIL: exactly one STOP acknowledgement must be queued';
+  END IF;
+  IF (SELECT status FROM public.whatsapp_ai_inbox WHERE id=100)<>'processed'
+     OR (SELECT payload FROM public.whatsapp_ai_inbox WHERE id=100)<>'{}'::jsonb THEN
+    RAISE EXCEPTION 'FAIL: STOP inbox payload was not scrubbed';
+  END IF;
+
+  SELECT id INTO v_confirmation_id
+    FROM public.whatsapp_ai_outbox
+   WHERE dedupe_key='wa:synthetic-stop-100';
+
+  -- Una segunda BAJA de otro evento no genera una segunda confirmación.
+  INSERT INTO public.whatsapp_ai_inbox(
+    id,sender_hash,status,lease_until,sender_lease_token,payload
+  ) VALUES (
+    101,v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_second_token,
+    '{"iv":"synthetic","ciphertext":"event"}'::jsonb
+  );
+  UPDATE public.whatsapp_ai_sender_leases
+     SET inbox_id=101,lease_token=v_second_token,lease_until=clock_timestamp()+interval '30 minutes'
+   WHERE sender_hash=v_sender_hash;
+
+  SELECT public.whatsapp_ai_complete_opt_out_inbox(
+    101,v_sender_hash,v_second_token,'baja',clock_timestamp(),
+    jsonb_build_object(
+      'inbox_id',101,
+      'dedupe_key','wa:synthetic-stop-101',
+      'recipient_hash',v_sender_hash,
+      'recipient_ciphertext','{"iv":"synthetic","ciphertext":"recipient"}',
+      'payload',jsonb_build_object('iv','synthetic','ciphertext','duplicate-confirmation'),
+      'expires_at',(clock_timestamp()+interval '23 hours')::text,
+      'allow_opt_out_confirmation',true
+    )
+  ) INTO v_result;
+  IF v_result IS DISTINCT FROM true
+     OR (SELECT count(*) FROM public.whatsapp_ai_outbox WHERE recipient_hash=v_sender_hash AND allow_opt_out_confirmation)<>1 THEN
+    RAISE EXCEPTION 'FAIL: repeated STOP/BAJA created another acknowledgement';
+  END IF;
+
+  -- Las respuestas normales creadas después de la baja son rechazadas por trigger.
+  BEGIN
+    INSERT INTO public.whatsapp_ai_outbox(
+      inbox_id,dedupe_key,recipient_hash,recipient_ciphertext,payload,expires_at
+    ) VALUES (
+      NULL,'wa:synthetic-after-stop',v_sender_hash,
+      '{"iv":"synthetic","ciphertext":"recipient"}',
+      '{"iv":"synthetic","ciphertext":"message"}',
+      clock_timestamp()+interval '23 hours'
+    );
+  EXCEPTION WHEN raise_exception THEN
+    v_rejected := position('opted out' IN SQLERRM)>0;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'FAIL: outbox trigger did not reject a normal outbound message after STOP';
+  END IF;
+
+  -- Incluso una salida normal que estaba pendiente antes de STOP se cuarentena y borra.
+  UPDATE public.whatsapp_ai_outbox
+     SET status='processing',lease_token=v_third_token,lease_until=clock_timestamp()+interval '5 minutes'
+   WHERE id=v_normal_id;
+  SELECT public.whatsapp_ai_begin_outbox_send(v_normal_id,v_third_token) INTO v_result;
+  IF v_result IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'FAIL: normal pending outbox was allowed to send after STOP';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.whatsapp_ai_outbox
+     WHERE id=v_normal_id AND status='quarantined'
+       AND payload='{}'::jsonb AND recipient_ciphertext=''
+       AND last_error_code='customer_opted_out'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: pre-existing normal outbox was not quarantined and scrubbed';
+  END IF;
+
+  -- La única confirmación de baja sí puede iniciar el envío dentro de su ventana.
+  UPDATE public.whatsapp_ai_outbox
+     SET status='processing',lease_token=v_third_token,lease_until=clock_timestamp()+interval '5 minutes'
+   WHERE id=v_confirmation_id;
+  SELECT public.whatsapp_ai_begin_outbox_send(v_confirmation_id,v_third_token) INTO v_result;
+  IF v_result IS DISTINCT FROM true
+     OR (SELECT provider_status FROM public.whatsapp_ai_outbox WHERE id=v_confirmation_id)<>'sending' THEN
+    RAISE EXCEPTION 'FAIL: the single opt-out acknowledgement was blocked';
+  END IF;
+
+  -- Mensajes entrantes posteriores se procesan sin contestar y se elimina su cuerpo.
+  INSERT INTO public.whatsapp_ai_inbox(
+    id,sender_hash,status,lease_until,sender_lease_token,payload
+  ) VALUES (
+    102,v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_second_token,
+    '{"iv":"synthetic","ciphertext":"later-customer-message"}'::jsonb
+  );
+  UPDATE public.whatsapp_ai_sender_leases
+     SET inbox_id=102,lease_token=v_second_token,lease_until=clock_timestamp()+interval '30 minutes'
+   WHERE sender_hash=v_sender_hash;
+  SELECT public.whatsapp_ai_complete_suppressed_inbox(102,v_sender_hash,v_second_token) INTO v_result;
+  IF v_result IS DISTINCT FROM true
+     OR (SELECT status FROM public.whatsapp_ai_inbox WHERE id=102)<>'processed'
+     OR (SELECT payload FROM public.whatsapp_ai_inbox WHERE id=102)<>'{}'::jsonb
+     OR (SELECT count(*) FROM public.whatsapp_ai_outbox WHERE recipient_hash=v_sender_hash)<>2 THEN
+    RAISE EXCEPTION 'FAIL: later inbound message was not silently suppressed';
+  END IF;
+
+  RAISE NOTICE 'PASS whatsapp_ai_opt_out_scratch_regression: one acknowledgement, durable opt-out, outbound trigger, pre-existing outbox cancellation, and silent suppression.';
+END;
+$optout_regression$;
+
+ROLLBACK;
