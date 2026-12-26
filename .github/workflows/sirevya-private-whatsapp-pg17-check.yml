@@ -1,4 +1,5 @@
 name: Sirevya private WhatsApp PostgreSQL 17 validation
+# Scratch fixture correction: unique provider_event_id values are supplied for every inbound event.
 
 on:
   pull_request:
