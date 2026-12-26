@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { decryptWhatsappValue } from "../_shared/whatsapp-crypto.ts";
+import { decryptWhatsappValue, encryptWhatsappValue } from "../_shared/whatsapp-crypto.ts";
 import { decodeHumanQueueCursor, encodeHumanQueueCursor, humanQueueCursorFilter, normalizeHumanQueueId, splitHumanQueuePage, WHATSAPP_HUMAN_QUEUE_PAGE_SIZE } from "../whatsapp-ai/human-queue-core.mjs";
 
 const corsHeaders={'access-control-allow-origin':'https://sirevya.com.co','access-control-allow-headers':'authorization, apikey, content-type, x-client-info','access-control-allow-methods':'POST, OPTIONS','vary':'origin'};
@@ -48,6 +48,21 @@ Deno.serve(async request=>{
     if(error)return json({error:'queue_update_failed'},503);
     if(!data)return json({error:'item_unavailable'},409);
     return json({ok:true,status:data.status});
+  }
+  if(action==='reply'){
+    const message=String(body?.message??'').replace(/\\u0000/g,'').trim();
+    if(!message||message.length>1000)return json({error:'invalid_message'},400);
+    const encrypted=await encryptWhatsappValue(message,encryptionKey);
+    const dedupeKey=`wa-human:${id}:${crypto.randomUUID()}`;
+    const {data,error}=await db.rpc('whatsapp_ai_admin_enqueue_human_reply',{
+      p_queue_id:Number(id),
+      p_admin_user_id:userData.user.id,
+      p_payload:encrypted,
+      p_dedupe_key:dedupeKey,
+    });
+    if(error)return json({error:'reply_queue_failed'},503);
+    if(data!==true)return json({error:'reply_window_closed_or_assignment_lost'},409);
+    return json({ok:true,status:'queued',message:'Respuesta cifrada en cola; el envío depende de que el canal esté autorizado y habilitado.'});
   }
   if(action==='resolve'){
     const {data,error}=await db.from('whatsapp_ai_human_handoff_queue').update({status:'resolved',resolved_at:new Date().toISOString(),updated_at:new Date().toISOString(),recipient_ciphertext:null,message_ciphertext:null}).eq('id',id).in('status',['open','assigned']).select('id,status').maybeSingle();
