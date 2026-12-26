@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const html = fs.readFileSync(new URL('../404.html', import.meta.url), 'utf8');
-const match = html.match(/<script id="sirevya-pages-route-fallback">([\\s\\S]*?)<\\/script>/);
+const match = html.match(/<script id="sirevya-pages-route-fallback">([\s\S]*?)<\/script>/);
 assert.ok(match, '404 page must expose the isolated Sirevya deep-link fallback script');
 
 function redirectFor(href) {
