@@ -2,6 +2,7 @@ name: Sirevya private WhatsApp PostgreSQL 17 validation
 # Candidate hardening refresh: full storefront touch test waits for centered, stable scroll.
 # CDP scroll probe now receives the expected position inside the page evaluation.
 # Full-storefront browser and SQL scratch checks continue independently of earlier browser failure.
+# Rerun candidate includes timestamp-ordered consent ledger and idempotent shared PG17 fixtures.
 # Scratch fixture correction: unique provider_event_id values are supplied for every inbound event.
 # Retry: wait for native scroll restoration before the independent gallery tap regression.
 
