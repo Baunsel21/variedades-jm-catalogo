@@ -279,6 +279,25 @@ def main():
                 }""",
                 timeout=15000,
             )
+            page.wait_for_function(
+                """({a, b}) => {
+                  const pa = productos.find(product => String(product.id) === a);
+                  const pb = productos.find(product => String(product.id) === b);
+                  return typeof productImages === "function"
+                    && pa && pb
+                    && productImages(pa).length >= 2
+                    && productImages(pb).length >= 2;
+                }""",
+                arg={"a": PRODUCT_A, "b": PRODUCT_B},
+                timeout=15000,
+            )
+            page.wait_for_function(
+                """() => [...document.querySelectorAll('#grid .card[data-product-id] img')]
+                  .filter(image => image.closest('.card')?.dataset.productId === "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+                    || image.closest('.card')?.dataset.productId === "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
+                  .every(image => image.complete && image.naturalWidth > 0)""",
+                timeout=15000,
+            )
 
             card_selector = f'#grid .card[data-product-id="{PRODUCT_A}"]'
             photo = page.locator(card_selector + " .photo")
