@@ -14,6 +14,7 @@ name: Sirevya private WhatsApp PostgreSQL 17 validation
 # PostgreSQL opt-out scratch runner now also executes a dedicated manual-human-reply RPC regression.
 # Full WhatsApp product, media, webhook, status receipt, pagination, lease and Push suites run on the isolated hardening head.
 # PostgreSQL status/lease scratch runs only after the client tools are installed.
+# Checked-out candidate is the workspace root so the strict PostgreSQL scratch guard can validate its own checkout path.
 # Conversation follow-ups also validate product context across turns.
 # Scratch fixture correction: unique provider_event_id values are supplied for every inbound event.
 # Retry: wait for native scroll restoration before the independent gallery tap regression.
@@ -48,45 +49,34 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     env:
-      PGHOST: 127.0.0.1
-      PGPORT: 5432
-      PGUSER: postgres
-      PGPASSWORD: sirevya_scratch_only
+      SCRATCH_PGHOST: 127.0.0.1
+      SCRATCH_PGPORT: 5432
+      SCRATCH_PGUSER: postgres
+      SCRATCH_PGPASSWORD: sirevya_scratch_only
     steps:
-      - name: Checkout isolated validation workflow
-        uses: actions/checkout@v4
-        with:
-          path: validation-workflow
-      - name: Checkout candidate code
+      - name: Checkout isolated hardening branch into the workspace root
         uses: actions/checkout@v4
         with:
           ref: assist/sirevya-integral-hardening-20261226
-          path: candidate
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Run isolated WhatsApp opt-out contract
-        working-directory: candidate
         run: node tests/whatsapp_ai_opt_out_regression.mjs
       - name: Run isolated manual human reply contract
-        working-directory: candidate
         run: node tests/whatsapp_ai_human_manual_reply_regression.mjs
       - name: Verify homepage draft recovery and editor preview
-        working-directory: candidate
         run: |
           node tests/storefront_homepage_production_editor_recovery_regression.mjs
           node tests/admin_homepage_preview_and_filter_regression.mjs
           node tests/storefront_homepage_connected_editor_regression.mjs
       - name: Verify direct category and product routes
-        working-directory: candidate
         run: node tests/seo_404_route_fallback_regression.mjs
       - name: Verify WhatsApp purchase intent loads catalog
-        working-directory: candidate
         run: node tests/whatsapp_ai_worker_purchase_catalog_regression.mjs
       - name: Run complete WhatsApp, webhook, media, human-queue and Push contracts
         if: always()
-        working-directory: candidate
         run: |
           node --check supabase/functions/whatsapp-ai/core.mjs
           node --check supabase/functions/whatsapp-ai/webhook-core.mjs
@@ -121,11 +111,9 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Verify product gallery first-tap and horizontal swipe in Chromium
         if: always()
-        working-directory: candidate
         run: node tests/catalog_card_image_preview_regression.mjs
       - name: Verify first-tap and swipe in the complete storefront with mocked Supabase
         if: always()
-        working-directory: candidate
         run: python tests/catalog_full_storefront_touch_regression.py
       - name: Install PostgreSQL client utilities for isolated scratch databases
         if: always()
@@ -134,13 +122,10 @@ jobs:
           sudo apt-get install -y postgresql-client
       - name: Run isolated PostgreSQL 17 provider receipts, sender lease and human queue scratch
         if: always()
-        working-directory: candidate
         run: bash tests/run_whatsapp_status_receipts_scratch.sh
       - name: Run disposable PostgreSQL 17 WhatsApp scratch migrations
         if: always()
-        working-directory: candidate
         run: bash tests/run_whatsapp_ai_opt_out_scratch.sh
       - name: Run isolated PostgreSQL 17 WhatsApp handoff Push scratch
         if: always()
-        working-directory: candidate
         run: bash tests/run_whatsapp_handoff_push_scratch.sh
