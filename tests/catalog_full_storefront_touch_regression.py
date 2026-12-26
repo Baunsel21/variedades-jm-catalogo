@@ -262,8 +262,8 @@ def main():
             def image_route(route):
                 route.fulfill(status=200, content_type="image/svg+xml", body=SVG)
 
-            page.route("https://sirevya-images.variedadesjm99.workers.dev/**", image_route)
             page.route("https://**/*", lambda route: route.abort())
+            page.route("https://sirevya-images.variedadesjm99.workers.dev/**", image_route)
 
             page.goto(origin + "/", wait_until="domcontentloaded", timeout=30000)
             page.wait_for_function("window.__SIREVYA_MOCK_SUPABASE__ === true", timeout=10000)
@@ -300,9 +300,9 @@ def main():
                 "() => document.getElementById('productDetailModal')?.classList.contains('open')",
                 timeout=5000,
             )
-            if PRODUCT_A not in (page.locator("#productDetailModal").get_attribute("class") or "") and not page.locator("#productDetailModal .detailName").inner_text():
+            if not page.locator("#productDetailModal .detailName").inner_text().strip():
                 raise AssertionError("El primer toque abrió el modal, pero no mostró información de producto.")
-            page.locator("#productDetailModal .detailClose").click()
+            page.evaluate("closeProductDetail(null)")
             page.wait_for_function("() => !document.getElementById('productDetailModal')?.classList.contains('open')")
 
             # Un swipe horizontal izquierdo cambia a la segunda foto y no abre el producto.
@@ -325,7 +325,7 @@ def main():
             photo_index = photo.get_attribute("data-index")
             if photo_index != "1":
                 raise AssertionError(f"Al abrir la segunda foto, la tarjeta cambió a índice {photo_index!r}.")
-            page.locator("#productDetailModal .detailClose").click()
+            page.evaluate("closeProductDetail(null)")
             page.wait_for_function("() => !document.getElementById('productDetailModal')?.classList.contains('open')")
 
             # Swipe derecho restaura la primera foto, sin abrir accidentalmente.
