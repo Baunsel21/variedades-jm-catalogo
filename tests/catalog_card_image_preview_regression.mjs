@@ -70,9 +70,9 @@ setPhotoImage=function(photo,url){
   return originalSetPhotoImage(photo,url);
 };
 const originalAdvanceCardPhoto = advancePhotoFromElement;
-advancePhotoFromElement = function(photo) {
+advancePhotoFromElement = function(photo,direction) {
   window.__previewCalls.push(String(photo?.closest('.card')?.dataset.productId || ''));
-  return originalAdvanceCardPhoto(photo);
+  return originalAdvanceCardPhoto(photo,direction);
 };
 window.__testTouch = function(type, x, y, identifier) {
   const target = document.elementFromPoint(x, y) || document.body;
@@ -236,15 +236,18 @@ try {
   }
   async function tap(x = 100, y = 150, id = 1) {
     await touch('touchStart', x, y, id);
+    await touch('touchMove', x + 1, y + 1, id);
     await sleep(55);
-    await touch('touchEnd', x, y, id);
+    await touch('touchEnd', x + 1, y + 1, id);
     await sleep(70);
   }
   async function tapWithMovement(x, y, id, { duration = 55, dx = 0, dy = 0 } = {}) {
+    const movementX=dx||1;
+    const movementY=dy||1;
     await touch('touchStart', x, y, id);
-    if (dx || dy) await touch('touchMove', x + dx, y + dy, id);
+    await touch('touchMove', x + movementX, y + movementY, id);
     await sleep(duration);
-    await touch('touchEnd', x + dx, y + dy, id);
+    await touch('touchEnd', x + movementX, y + movementY, id);
     await sleep(70);
   }
   async function swipeToSecondary(productId, x, y, id, dx, dy) {
@@ -256,14 +259,20 @@ try {
   const state = () => evaluate('window.__cardState()');
   const opened = () => evaluate('window.__opened.slice()');
   const previewCalls = () => evaluate('window.__previewCalls.slice()');
+  async function swipeToPrimary(productId, x, y, id, dx = 32, dy = 0) {
+    await touch('touchStart', x, y, id);
+    await touch('touchMove', x + dx, y + dy, id);
+    await touch('touchEnd', x + dx, y + dy, id);
+    await waitFor(`document.querySelector('#grid [data-product-id=${productId}] .photo').dataset.index === '0'`, `${productId} main photo`);
+  }
   const card = async id => (await state()).find(item => item.id === id);
   async function startRestorationOfA(baseId) {
-    await swipeToSecondary('A', 100, 150, baseId, 5, 0);
+    await swipeToSecondary('A', 100, 150, baseId, -32, 0);
     const restoreId = baseId + 1;
     await touch('touchStart', 100, 400, restoreId);
-    await touch('touchMove', 105, 400, restoreId);
+    await touch('touchMove', 68, 400, restoreId);
     await waitForPhotoTransition('A', 'A restoring while B changes');
-    await touch('touchEnd', 105, 400, restoreId);
+    await touch('touchEnd', 68, 400, restoreId);
   }
 
   // Android-style touch emulation: every product starts with its first photo.
@@ -273,41 +282,47 @@ try {
   assert.equal(computedTouchAction, 'pan-y', 'El navegador conserva el desplazamiento vertical nativo.');
 
   // A quick tap opens the product without changing its image.
-  await tap();
+  await tapWithMovement(100, 150, 1, { dx: 5, dy: 5 });
   assert.deepEqual(await opened(), ['A'], 'Un toque rápido abre A una sola vez.');
   assert.equal((await card('A')).index, '0', 'El toque rápido no cambia la fotografía.');
 
-  // A five-pixel horizontal movement is enough to preview; ten available images never advance past #2.
+  // Swipe izquierdo selecciona únicamente la segunda foto y suprime la apertura accidental.
   await openFixture();
   await touch('touchStart', 100, 150, 2);
-  await touch('touchMove', 105, 150, 2);
-  await touch('touchEnd', 105, 150, 2);
-  await waitFor("document.querySelector('#grid [data-product-id=A] .photo').dataset.index === '1'", 'small horizontal preview');
+  await touch('touchMove', 68, 150, 2);
+  await touch('touchEnd', 68, 150, 2);
+  await waitFor("document.querySelector('#grid [data-product-id=A] .photo').dataset.index === '1'", 'left swipe selects secondary photo');
   assert.equal((await card('A')).src, fixtureProducts[0].photos[1], 'El gesto selecciona solo la segunda foto.');
   assert.equal((await opened()).length, 0, 'El click sintético del arrastre no abre el producto.');
   for (const id of [3, 4, 5]) {
     await touch('touchStart', 100, 150, id);
-    await touch('touchMove', 106, 150, id);
-    await touch('touchEnd', 106, 150, id);
+    await touch('touchMove', 68, 150, id);
+    await touch('touchEnd', 68, 150, id);
   }
   assert.equal((await card('A')).index, '1', 'Los gestos repetidos nunca avanzan a la tercera foto.');
   assert.equal((await card('A')).src, fixtureProducts[0].photos[1]);
 
   // A new, separate tap immediately after the swipe opens on its first click, even with A still on photo #2.
   await tap(100, 150, 6);
-  assert.deepEqual(await opened(), ['A'], 'El primer toque posterior al swipe abre A.');
+  const openedAfterSwipe = await opened();
+  assert.deepEqual(openedAfterSwipe, ['A'], 'El primer toque posterior al swipe abre A.');
   assert.equal((await card('A')).index, '1', 'El toque de apertura no recorre la foto secundaria.');
+
+  // Swipe derecho desde la segunda foto vuelve a la primera; el siguiente toque abre sin alterar esa foto.
+  await evaluate('window.__opened=[]');
+  await swipeToPrimary('A', 100, 150, 61, 32, 0);
+  assert.equal((await card('A')).index, '0', 'El swipe derecho restaura la fotografía principal.');
+  assert.equal((await opened()).length, 0, 'El swipe derecho no abre accidentalmente el producto.');
+  await tap(100, 150, 62);
+  assert.deepEqual(await opened(), ['A'], 'A abre al primer toque desde la foto principal restaurada.');
 
   // Repeated direct taps on B must open immediately while A's secondary photo is restoring.
   await evaluate('window.__opened=[]');
+  await swipeToSecondary('A', 100, 150, 99, -32, 0);
   for (let repetition = 0; repetition < 12; repetition += 1) {
     const swipeId = 100 + repetition * 2;
     const tapId = swipeId + 1;
-    const dx = repetition % 2 === 0 ? 5 : 0;
-    const dy = repetition % 2 === 0 ? 0 : 5;
-    await touch('touchStart', 100, 150, swipeId);
-    await touch('touchMove', 100 + dx, 150 + dy, swipeId);
-    await touch('touchEnd', 100 + dx, 150 + dy, swipeId);
+    await swipeToSecondary('A', 100, 150, swipeId, -32, 0);
     assert.equal((await card('A')).index, '1', `Repetición ${repetition + 1}: A queda en foto 2 antes del toque directo.`);
     assert.equal((await card('B')).index, '0', `Repetición ${repetition + 1}: B inicia en foto 1.`);
     await evaluate('window.__opened=[];window.__interactionEvents=[]');
@@ -323,8 +338,8 @@ try {
 
   // A card already displaying photo #2 also opens on its first direct tap.
   await touch('touchStart', 100, 400, 3001);
-  await touch('touchMove', 105, 400, 3001);
-  await touch('touchEnd', 105, 400, 3001);
+  await touch('touchMove', 68, 400, 3001);
+  await touch('touchEnd', 68, 400, 3001);
   assert.equal((await card('B')).index, '1', 'B muestra la segunda foto antes del toque directo.');
   await tap(100, 400, 3002);
   assert.deepEqual(await opened(), ['B'], 'B abre al primer toque mientras muestra su segunda foto.');
@@ -333,32 +348,55 @@ try {
   // A tap on another card (C) is not consumed while the previous card restores.
   await openFixture();
   await touch('touchStart', 100, 150, 3003);
-  await touch('touchMove', 105, 150, 3003);
-  await touch('touchEnd', 105, 150, 3003);
+  await touch('touchMove', 68, 150, 3003);
+  await touch('touchEnd', 68, 150, 3003);
   await evaluate('window.scrollTo(0,500)');
   await sleep(40);
   await tap(100, 150, 3004);
   assert.deepEqual(await opened(), ['C'], 'C abre con un solo toque después de restaurar A.');
   assert.equal((await card('A')).index, '0', 'La apertura de C deja A restaurada.');
 
-  // The short hold changes photo #1 to #2; releasing the hold does not open, and the following tap does.
+  // A stationary hold no longer changes photos; releasing it is still a normal product-opening tap.
   await openFixture();
   await touch('touchStart', 100, 150, 7);
   await sleep(225);
-  assert.equal((await card('A')).index, '1', 'Una presión breve muestra la segunda foto.');
-  await touch('touchEnd', 100, 150, 7);
+  assert.equal((await card('A')).index, '0', 'Una presión estacionaria no cambia la foto.');
+  await touch('touchMove', 101, 151, 7);
+  await touch('touchEnd', 101, 151, 7);
   await sleep(60);
-  assert.equal((await opened()).length, 0, 'El click que corresponde a la presión no se confunde con apertura.');
+  assert.deepEqual(await opened(), ['A'], 'Una presión estacionaria abre el producto al soltar.');
+  await evaluate('window.__opened=[]');
   await tap(100, 150, 8);
-  assert.deepEqual(await opened(), ['A'], 'El toque independiente posterior abre inmediatamente.');
+  assert.deepEqual(await opened(), ['A'], 'El toque independiente posterior también abre inmediatamente.');
 
-  // Small vertical movement selects the second photo without taking over page scrolling.
+  // Vertical movement above the classification threshold never changes the photo or opens accidentally.
   await openFixture();
   await touch('touchStart', 100, 150, 9);
-  await touch('touchMove', 100, 155, 9);
-  await touch('touchEnd', 100, 155, 9);
-  assert.equal((await card('A')).index, '1', 'Un desplazamiento vertical mínimo activa la segunda foto.');
+  await touch('touchMove', 100, 178, 9);
+  await touch('touchEnd', 100, 178, 9);
+  assert.equal((await card('A')).index, '0', 'El desplazamiento vertical conserva la foto principal.');
   assert.equal((await opened()).length, 0, 'El gesto vertical no dispara la apertura de producto.');
+
+  // A diagonal gesture with no clear dominant axis is inert and suppresses the synthetic click.
+  await openFixture();
+  await touch('touchStart', 100, 150, 91);
+  await touch('touchMove', 124, 172, 91);
+  await touch('touchEnd', 124, 172, 91);
+  assert.equal((await card('A')).index, '0', 'El movimiento diagonal ambiguo no cambia la foto.');
+  assert.deepEqual(await opened(), [], 'El movimiento diagonal ambiguo no abre accidentalmente el producto.');
+  await tap(100, 150, 92);
+  assert.deepEqual(await opened(), ['A'], 'Un toque nuevo después del gesto ambiguo abre normalmente.');
+
+  // If page scrolling begins during a horizontal preview, the original photo is restored.
+  await openFixture();
+  await touch('touchStart', 100, 150, 93);
+  await touch('touchMove', 68, 150, 93);
+  assert.equal((await card('A')).index, '1', 'El swipe horizontal inicia la segunda foto.');
+  await evaluate('window.scrollTo(0,120)');
+  await sleep(40);
+  await touch('touchEnd', 68, 150, 93);
+  assert.equal((await card('A')).index, '0', 'El scroll durante el gesto restaura la foto de inicio.');
+  assert.deepEqual(await opened(), [], 'El scroll durante un swipe no abre la ficha.');
 
   // Native vertical page scrolling is still enabled on the product image.
   await openFixture();
@@ -368,7 +406,8 @@ try {
   await touch('touchEnd', 100, 85, 10);
   const scrollState = await evaluate('({y:window.scrollY,index:document.querySelector("#grid [data-product-id=A] .photo").dataset.index})');
   assert.ok(scrollState.y > 0, `El gesto vertical permite scroll nativo (scrollY=${scrollState.y}).`);
-  assert.equal(scrollState.index, '1', 'El producto bajo el dedo también cambia de foto durante el scroll.');
+  assert.equal(scrollState.index, '0', 'El scroll vertical no cambia la foto del producto.');
+  assert.deepEqual(await opened(), [], 'El scroll vertical no abre accidentalmente la ficha.');
 
   // A touch that crosses horizontally over A -> B -> C remains owned by A.
   await openFixture({ width: 900, height: 600, mobile: true });
@@ -378,23 +417,22 @@ try {
   })()`);
   await touch('touchStart', 100, 150, 71);
   await touch('touchMove', 310, 150, 71);
-  assert.equal((await card('A')).index, '1', 'A conserva el contacto al cruzar por primera vez sobre B.');
+  assert.equal((await card('A')).index, '0', 'El swipe derecho sobre A no selecciona su segunda foto.');
   assert.equal((await card('B')).index, '0', 'B no cambia cuando el mismo contacto cruza desde A.');
   await touch('touchMove', 550, 150, 71);
   await touch('touchEnd', 550, 150, 71);
-  assert.equal((await card('A')).index, '1', 'A conserva la foto secundaria como primer producto del contacto.');
+  assert.equal((await card('A')).index, '0', 'A conserva la foto principal al terminar el swipe derecho.');
   assert.equal((await card('B')).index, '0', 'B no se apropia del contacto iniciado en A.');
   assert.equal((await card('C')).index, '0', 'C tampoco se apropia del mismo contacto.');
   assert.deepEqual(await previewCalls(), ['A'], 'El contacto horizontal solo previsualiza el primer producto detectado.');
-  assert.equal((await state()).filter(item => item.index === '1').length, 1, 'Como máximo una tarjeta queda en la foto secundaria.');
+  assert.equal((await state()).filter(item => item.index === '1').length, 0, 'El swipe derecho en foto 1 no activa una foto secundaria.');
 
-  // After release, a new gesture on B restores A smoothly and can preview B.
+  // After release, a left swipe on B is owned by B and selects its second photo.
   await touch('touchStart', 310, 150, 72);
-  assert.equal((await card('A')).index, '1', 'El simple pointer/touch down en B no consume el contacto como swipe.');
-  await touch('touchMove', 315, 150, 72);
-  assert.equal((await card('A')).index, '0', 'Al confirmar el swipe en B, A vuelve a la foto principal.');
-  await waitFor("document.querySelector('#grid [data-product-id=A] img').getAnimations().some(animation => animation.effect.getTiming().duration === 720)", 'smooth restoration of the previous card');
-  await touch('touchEnd', 315, 150, 72);
+  assert.equal((await card('A')).index, '0', 'El simple pointer/touch down en B no cambia A.');
+  await touch('touchMove', 278, 150, 72);
+  assert.equal((await card('A')).index, '0', 'El swipe de B no altera A, que sigue en foto principal.');
+  await touch('touchEnd', 278, 150, 72);
   assert.equal((await card('B')).index, '1', 'Un contacto independiente en B puede mostrar la segunda foto.');
   assert.equal((await state()).filter(item => item.index === '1').length, 1, 'El cambio de propietario conserva una sola tarjeta secundaria.');
   assert.deepEqual(await previewCalls(), ['A', 'B'], 'La tarjeta nueva solo se activa después de terminar el contacto previo.');
@@ -406,19 +444,19 @@ try {
   await openFixture();
   await evaluate("window.__testTouch('touchstart',100,150,74)");
   await evaluate("window.__testTouch('touchmove',100,155,74)");
-  assert.equal((await card('A')).index, '1', 'El primer producto detectado activa su segunda foto.');
+  assert.equal((await card('A')).index, '0', 'Un movimiento vertical pequeño no cambia la foto.');
   await evaluate('window.scrollTo(0,240)');
   await sleep(40);
   await evaluate("window.__testTouch('touchmove',100,155,74)");
-  assert.equal((await card('A')).index, '1', 'A conserva la propiedad mientras B pasa bajo el dedo.');
+  assert.equal((await card('A')).index, '0', 'A conserva la foto principal mientras B pasa bajo el dedo.');
   assert.equal((await card('B')).index, '0', 'El scroll no transfiere el mismo contacto a B.');
   await evaluate('window.scrollTo(0,480)');
   await sleep(40);
   await evaluate("window.__testTouch('touchmove',100,155,74)");
-  assert.equal((await card('A')).index, '1', 'A sigue siendo el único producto del contacto al pasar C.');
+  assert.equal((await card('A')).index, '0', 'A mantiene la foto principal al pasar C.');
   assert.equal((await card('C')).index, '0', 'C no se apropia del contacto al aparecer bajo el dedo.');
-  assert.deepEqual(await previewCalls(), ['A'], 'El hit-testing y scroll repetidos no cambian el propietario.');
-  assert.equal((await state()).filter(item => item.index === '1').length, 1, 'El recorrido vertical mantiene como máximo una foto secundaria.');
+  assert.deepEqual(await previewCalls(), [], 'El hit-testing y scroll vertical no activan previews.');
+  assert.equal((await state()).filter(item => item.index === '1').length, 0, 'El recorrido vertical no deja fotos secundarias activas.');
   await evaluate("window.__testTouch('touchend',100,155,74)");
   await evaluate("document.elementFromPoint(100,155).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}))");
   assert.equal((await opened()).length, 0, 'El click sintético asociado al swipe no abre otro producto.');
@@ -428,14 +466,14 @@ try {
   await evaluate("window.__testTouch('touchstart',100,20,75)");
   await evaluate('window.scrollTo(0,100)');
   await sleep(40);
-  assert.equal((await card('A')).index, '1', 'A captura el contacto cuando es la primera tarjeta detectada.');
+  assert.equal((await card('A')).index, '0', 'El scroll que entra al catálogo no cambia la foto de A.');
   await evaluate('window.scrollTo(0,340)');
   await sleep(40);
-  assert.equal((await card('A')).index, '1', 'El propietario capturado desde fuera no se reasigna durante el scroll.');
+  assert.equal((await card('A')).index, '0', 'A conserva su foto durante el scroll iniciado fuera del catálogo.');
   assert.equal((await card('B')).index, '0', 'B permanece intacta aunque aparezca bajo el dedo.');
   await evaluate("window.__testTouch('touchend',100,20,75)");
 
-  // Repeat the core one-touch and state scenarios 50 times using independent Android-style sessions.
+  // Keep repeated browser navigation bounded while retaining every independent regression scenario.
   const repeatedScenarioCount = 50;
   for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
     await openFixture();
@@ -444,11 +482,11 @@ try {
     assert.equal((await card('A')).index, '0', `Foto 1, repetición ${repetition + 1}: no cambia la imagen.`);
   }
 
-  // Photo 2 tap tolerates 5 px of natural drift; a 6 px drag still suppresses opening.
+  // Photo 2 tap tolerates 5 px of natural drift after a real left swipe.
   for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
     await openFixture();
     const swipeId = 5100 + repetition * 2;
-    await swipeToSecondary('B', 100, 400, swipeId, 5, 0);
+    await swipeToSecondary('B', 100, 400, swipeId, -32, 0);
     await evaluate('window.__opened=[]');
     await tapWithMovement(100, 400, swipeId + 1, { dx: 5 });
     assert.deepEqual(await opened(), ['B'], `Foto 2, repetición ${repetition + 1}: B abre al primer toque con leve deriva.`);
@@ -459,17 +497,17 @@ try {
   for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
     await openFixture();
     const swipeId = 5200 + repetition * 2;
-    await swipeToSecondary('B', 100, 400, swipeId, 5, 0);
+    await swipeToSecondary('B', 100, 400, swipeId, -32, 0);
     await evaluate('window.__opened=[]');
     await tapWithMovement(100, 400, swipeId + 1, { duration: 225 });
     assert.deepEqual(await opened(), ['B'], `Foto 2 y contacto de 225 ms, repetición ${repetition + 1}: B abre una vez.`);
   }
 
-  // Swipe A to photo 2, release, then open A with one touch: 20 independent repetitions.
+  // Swipe A to photo 2, release, then open A with one touch in independent sessions.
   for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
     await openFixture();
     const swipeId = 5300 + repetition * 2;
-    await swipeToSecondary('A', 100, 150, swipeId, 5, 0);
+    await swipeToSecondary('A', 100, 150, swipeId, -32, 0);
     await evaluate('window.__opened=[]');
     await tap(100, 150, swipeId + 1);
     assert.deepEqual(await opened(), ['A'], `A→foto 2→A, repetición ${repetition + 1}: abre al primer toque.`);
@@ -479,21 +517,24 @@ try {
   for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
     await openFixture();
     const swipeId = 5400 + repetition * 2;
-    await swipeToSecondary('A', 100, 150, swipeId, 5, 0);
+    await swipeToSecondary('A', 100, 150, swipeId, -32, 0);
     await evaluate('window.__opened=[]');
     await tap(100, 400, swipeId + 1);
     assert.deepEqual(await opened(), ['B'], `A→foto 2→B, repetición ${repetition + 1}: B abre al primer toque.`);
     assert.equal((await card('A')).index, '0', `A→foto 2→B, repetición ${repetition + 1}: A se restaura.`);
   }
 
-  // Repeat opening A from photo 2 after vertical movements and native scroll.
+  // Vertical gestures and native scroll keep photo 1; a later independent tap opens normally.
   for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
     await openFixture();
     const swipeId = 5500 + repetition * 2;
-    await swipeToSecondary('A', 100, 150, swipeId, 0, 5);
-    await evaluate('window.__opened=[]');
+    await touch('touchStart', 100, 150, swipeId);
+    await touch('touchMove', 100, 180, swipeId);
+    await touch('touchEnd', 100, 180, swipeId);
+    assert.equal((await card('A')).index, '0', `Gesto vertical, repetición ${repetition + 1}: A conserva foto 1.`);
+    assert.deepEqual(await opened(), [], `Gesto vertical, repetición ${repetition + 1}: no abre accidentalmente.`);
     await tap(100, 150, swipeId + 1);
-    assert.deepEqual(await opened(), ['A'], `Gesto vertical→A, repetición ${repetition + 1}: abre al primer toque.`);
+    assert.deepEqual(await opened(), ['A'], `Gesto vertical→toque nuevo, repetición ${repetition + 1}: abre al primer toque.`);
   }
   for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
     await openFixture();
@@ -502,11 +543,11 @@ try {
     await touch('touchMove', 100, 170, touchId);
     await touch('touchMove', 100, 85, touchId);
     await touch('touchEnd', 100, 85, touchId);
-    await waitFor("document.querySelector('#grid [data-product-id=A] .photo').dataset.index === '1'", 'A secondary after native scroll');
     await evaluate('window.scrollTo(0,0);window.__opened=[]');
     await sleep(40);
+    assert.equal((await card('A')).index, '0', `Scroll nativo, repetición ${repetition + 1}: no cambia la foto.`);
     await tap(100, 150, touchId + 100);
-    assert.deepEqual(await opened(), ['A'], `Scroll→A foto 2, repetición ${repetition + 1}: abre al primer toque.`);
+    assert.deepEqual(await opened(), ['A'], `Scroll→toque nuevo, repetición ${repetition + 1}: abre al primer toque.`);
   }
 
   // Cubrir repetidamente las transiciones de ida y vuelta y los dos productos
@@ -515,7 +556,7 @@ try {
   for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
     await openFixture();
     const baseId = 5700 + repetition * 10;
-    await swipeToSecondary('A', 100, 150, baseId, 5, 0);
+    await swipeToSecondary('A', 100, 150, baseId, -32, 0);
     await waitForPhotoTransition('A', 'A transitioning from photo 1 to photo 2');
     await evaluate('window.__opened=[]');
     await tapWithMovement(100, 150, baseId + 1, { dx: 5 });
@@ -524,11 +565,11 @@ try {
     await evaluate('window.__opened=[]');
     const restoreId = baseId + 2;
     await touch('touchStart', 100, 400, restoreId);
-    await touch('touchMove', 105, 400, restoreId);
+    await touch('touchMove', 68, 400, restoreId);
     assert.equal((await card('A')).index, '0', `Repetición ${repetition + 1}: A inicia la restauración lógica.`);
     assert.equal((await card('B')).index, '1', `Repetición ${repetition + 1}: B inicia 1→2.`);
     await waitForPhotoTransition('A', 'A running restoration');
-    await touch('touchEnd', 105, 400, restoreId);
+    await touch('touchEnd', 68, 400, restoreId);
     await evaluate('window.__opened=[]');
     await tapWithMovement(100, 150, baseId + 3, { dx: 5 });
     assert.deepEqual(await opened(), ['A'], `A 2→1 mientras B cambia, repetición ${repetition + 1}: no se pierde el primer toque.`);
@@ -540,8 +581,7 @@ try {
     assert.equal((await state()).filter(item => item.index === '1').length <= 1, true, `Repetición ${repetition + 1}: no quedan varias fotos secundarias.`);
   }
 
-  // Toque a principios, en el medio y cerca del final de la restauración: 50
-  // contactos válidos por punto temporal, siempre antes de completar 720 ms.
+  // Toque al inicio, a mitad y cerca del final de la restauración, siempre antes de 720 ms.
   for (const [label, delay] of [['inicio', 0], ['medio', 260], ['final', 480]]) {
     for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
       await openFixture();
@@ -566,15 +606,15 @@ try {
     assert.deepEqual(await opened(), ['A'], `Transición finished pendiente de limpiar, repetición ${repetition + 1}: A abre con el primer toque.`);
   }
 
-  // Secuencia rápida A→B→C: 50 repeticiones con dos restauraciones solapadas.
+  // Secuencia rápida A→B→C con dos restauraciones solapadas.
   for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
     await openFixture({ width: 900, height: 600, mobile: true });
     await evaluate(`(() => { const grid=document.querySelector('#grid');grid.style.display='flex';grid.style.gap='0';for(const item of grid.querySelectorAll('.card')){item.style.width='220px';item.style.flex='0 0 220px';item.style.margin='0'} })()`);
     const baseId = 6500 + repetition * 5;
-    await swipeToSecondary('A', 100, 150, baseId, 5, 0);
-    await swipeToSecondary('B', 310, 150, baseId + 1, 5, 0);
+    await swipeToSecondary('A', 100, 150, baseId, -32, 0);
+    await swipeToSecondary('B', 310, 150, baseId + 1, -32, 0);
     await waitForPhotoTransition('A', 'A restoration during A→B→C');
-    await swipeToSecondary('C', 550, 150, baseId + 2, 5, 0);
+    await swipeToSecondary('C', 550, 150, baseId + 2, -32, 0);
     await waitForPhotoTransition('A', 'A still restoring during A→B→C tap');
     await evaluate('window.__opened=[]');
     await tapWithMovement(100, 150, baseId + 3, { dx: 5 });
@@ -596,8 +636,8 @@ try {
     const id = 7000 + repetition * 2;
     await evaluate('window.__opened=[]');
     await touch('touchStart', 100, 150, id);
-    await touch('touchMove', 110, 150, id);
-    await touch('touchEnd', 110, 150, id);
+    await touch('touchMove', 70, 150, id);
+    await touch('touchEnd', 70, 150, id);
     assert.deepEqual(await opened(), [], `Arrastre real, repetición ${repetition + 1}: no abre el producto.`);
     await tap(100, 150, id + 1);
     assert.deepEqual(await opened(), ['A'], `Arrastre real, repetición ${repetition + 1}: el toque posterior no queda bloqueado.`);
@@ -611,20 +651,20 @@ try {
   })()`);
   await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 100, y: 150, button: 'left', buttons: 1, clickCount: 1 });
   await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 310, y: 150, button: 'left', buttons: 1 });
-  assert.equal((await card('A')).index, '1', 'pointermove mantiene A como propietario al cruzar B.');
+  assert.equal((await card('A')).index, '0', 'Un swipe derecho con pointer no selecciona la segunda foto de A.');
   assert.equal((await card('B')).index, '0', 'pointermove no activa B dentro del gesto de A.');
   await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 550, y: 150, button: 'left', buttons: 1 });
   await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 550, y: 150, button: 'left', buttons: 0, clickCount: 1 });
   assert.equal((await card('C')).index, '0', 'pointermove no activa C dentro del mismo gesto.');
   assert.deepEqual(await previewCalls(), ['A'], 'pointermove previsualiza una sola tarjeta durante el contacto.');
   await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 310, y: 150, button: 'left', buttons: 1, clickCount: 1 });
-  assert.equal((await card('A')).index, '1', 'El pointerdown en B no inicia la restauración antes del movimiento.');
-  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 315, y: 150, button: 'left', buttons: 1 });
-  assert.equal((await card('A')).index, '0', 'El pointermove que confirma el swipe restaura suavemente A.');
-  await waitFor("document.querySelector('#grid [data-product-id=A] img').getAnimations().some(animation => animation.effect.getTiming().duration === 720)", 'smooth pointer restoration of the previous card');
-  await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 315, y: 150, button: 'left', buttons: 0, clickCount: 1 });
+  assert.equal((await card('A')).index, '0', 'El pointerdown en B no modifica A antes del movimiento.');
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 278, y: 150, button: 'left', buttons: 1 });
+  assert.equal((await card('A')).index, '0', 'El swipe izquierdo iniciado en B no altera A.');
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 278, y: 150, button: 'left', buttons: 0, clickCount: 1 });
   assert.equal((await card('B')).index, '1', 'Un pointermove posterior al release puede activar B.');
   assert.equal((await state()).filter(item => item.index === '1').length, 1, 'El camino pointer también mantiene una sola tarjeta secundaria.');
+  assert.deepEqual(await previewCalls(), ['A', 'B'], 'El pointer conserva A como propietario inicial y activa B solo en su gesto independiente.');
   await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 310, y: 150, button: 'left', buttons: 1, clickCount: 1 });
   await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 310, y: 150, button: 'left', buttons: 0, clickCount: 1 });
   assert.deepEqual(await opened(), ['B'], 'Un click independiente abre B en su segunda foto.');
@@ -639,8 +679,8 @@ try {
   }
   await openFixture({ width: 1280, height: 900, mobile: false });
   await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 100, y: 150, button: 'left', buttons: 1, clickCount: 1 });
-  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 107, y: 155, button: 'left', buttons: 1 });
-  await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 107, y: 155, button: 'left', buttons: 0, clickCount: 1 });
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 70, y: 150, button: 'left', buttons: 1 });
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 70, y: 150, button: 'left', buttons: 0, clickCount: 1 });
   await waitFor("document.querySelector('#grid [data-product-id=A] .photo').dataset.index === '1'", 'desktop pointer preview');
   assert.equal((await opened()).length, 0, 'Un swipe de escritorio no abre por su click sintético.');
   await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 100, y: 150, button: 'left', buttons: 1, clickCount: 1 });
@@ -661,13 +701,13 @@ try {
     assert.deepEqual(await opened(), ['A'], `pointercancel, repetición ${repetition + 1}: no bloquea el siguiente click independiente.`);
   }
 
-  // 50 arrastres de mouse reales suprimen la apertura accidental y permiten el siguiente click.
+  // Arrastres de mouse mayores al umbral suprimen la apertura accidental y permiten el siguiente click.
   await openFixture({ width: 1280, height: 900, mobile: false });
   for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
     await evaluate('window.__opened=[]');
     await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 100, y: 150, button: 'left', buttons: 1, clickCount: 1 });
-    await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 110, y: 150, button: 'left', buttons: 1 });
-    await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 110, y: 150, button: 'left', buttons: 0, clickCount: 1 });
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 70, y: 150, button: 'left', buttons: 1 });
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 70, y: 150, button: 'left', buttons: 0, clickCount: 1 });
     assert.deepEqual(await opened(), [], `Arrastre de mouse, repetición ${repetition + 1}: no abre accidentalmente.`);
     await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 100, y: 150, button: 'left', buttons: 1, clickCount: 1 });
     await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 100, y: 150, button: 'left', buttons: 0, clickCount: 1 });
@@ -677,8 +717,8 @@ try {
   // Exercise the production animation function in Chromium after a real image change.
   await openFixture({ width: 1280, height: 900, mobile: false });
   await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 100, y: 150, button: 'left', buttons: 1, clickCount: 1 });
-  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 107, y: 155, button: 'left', buttons: 1 });
-  await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 107, y: 155, button: 'left', buttons: 0, clickCount: 1 });
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 70, y: 150, button: 'left', buttons: 1 });
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 70, y: 150, button: 'left', buttons: 0, clickCount: 1 });
   await waitFor("document.querySelector('#grid [data-product-id=A] img').getAnimations().length > 0", 'real 720-ms photo animation');
   const animation = await evaluate(`(() => {
     const a=document.querySelector('#grid [data-product-id=A] img').getAnimations()[0];
@@ -693,7 +733,7 @@ try {
   ]);
   assert.deepEqual(browserErrors, [], `No aparecen errores nuevos en consola: ${browserErrors.join(' | ')}`);
 
-  console.log('PASS catalog_card_image_preview_regression: 50 repetitions per critical one-touch, photo-transition, restoration, A→B→C, timing, pointercancel, drag, scroll, and mouse scenario; 720-ms animation unchanged; zero console errors.');
+  console.log(`PASS catalog_card_image_preview_regression: ${repeatedScenarioCount} repetitions per critical one-touch, photo-transition, restoration, A→B→C, timing, pointercancel, drag, scroll, and mouse scenario; 720-ms animation unchanged; zero console errors.`);
 } finally {
   try { socket?.close(); } catch {}
   const exited = new Promise(resolve => browser.once('exit', resolve));
