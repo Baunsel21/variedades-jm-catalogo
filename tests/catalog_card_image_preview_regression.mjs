@@ -230,7 +230,10 @@ try {
     const isEnd = type === 'touchEnd' || type === 'touchCancel';
     await cdp('Input.dispatchTouchEvent', {
       type,
-      touchPoints: isEnd ? [] : [{ x, y, id, radiusX: 1, radiusY: 1, force: 1 }],
+      // CDP validates TouchPoint.id against its small native ID range. This fixture
+      // emulates one finger at a time, so use one valid physical ID; the caller's
+      // large logical IDs still distinguish scenarios in the test harness.
+      touchPoints: isEnd ? [] : [{ x, y, id: 1, radiusX: 1, radiusY: 1, force: 1 }],
     });
     await sleep(18);
   }
