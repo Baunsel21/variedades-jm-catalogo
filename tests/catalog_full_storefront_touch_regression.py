@@ -109,10 +109,14 @@ MOCK_SUPABASE = r"""
   }
 
   window.__SIREVYA_MOCK_SUPABASE__ = true;
+  window.__SIREVYA_RPC_CALLS = [];
   window.supabase = {
     createClient() {
       return {
-        rpc(name) { return resultFor(String(name)); },
+        rpc(name) {
+          window.__SIREVYA_RPC_CALLS.push(String(name));
+          return resultFor(String(name));
+        },
         channel,
         removeChannel() { return Promise.resolve("ok"); },
         auth: {
@@ -297,18 +301,26 @@ def main():
                 }""",
                 timeout=15000,
             )
-            page.wait_for_function(
-                """({a, b}) => {
-                  const pa = productos.find(product => String(product.id) === a);
-                  const pb = productos.find(product => String(product.id) === b);
-                  return typeof productImages === "function"
-                    && pa && pb
-                    && productImages(pa).length >= 2
-                    && productImages(pb).length >= 2;
-                }""",
-                arg={"a": PRODUCT_A, "b": PRODUCT_B},
-                timeout=15000,
-            )
+            # load() renders the base catalog first and enriches multifotos asynchronously.
+            try:
+                page.wait_for_function(
+                    """() => Array.isArray(productos)
+                      && productos.length >= 2
+                      && productos.every(product => Array.isArray(product.image_paths)
+                        && product.image_paths.length >= 1)""",
+                    timeout=15000,
+                )
+            except Exception:
+                diagnostic = page.evaluate("""() => ({
+                  initialLoading: typeof publicProductDetailsInitialLoading === 'boolean' ? publicProductDetailsInitialLoading : null,
+                  catalogInitialLoadComplete: typeof catalogInitialLoadComplete === 'boolean' ? catalogInitialLoadComplete : null,
+                  products: Array.isArray(productos) ? productos.map(product => ({
+                    id: product.id, image_url: product.image_url, image_paths: product.image_paths,
+                    photos: typeof productImages === 'function' ? productImages(product) : null
+                  })) : null,
+                  rpcCalls: window.__SIREVYA_RPC_CALLS || []
+                })""")
+                raise AssertionError(f"La RPC sintética de multifotos no enriqueció ambos productos; diagnóstico={diagnostic!r}")
             card_selector = f'#grid .card[data-product-id="{PRODUCT_A}"]'
             photo = page.locator(card_selector + " .photo")
             # Activa lazy loading antes de exigir que las dos imágenes hayan cargado.
