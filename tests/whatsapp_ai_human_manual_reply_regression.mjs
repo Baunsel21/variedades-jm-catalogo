@@ -9,6 +9,8 @@ const admin = read('../admin-whatsapp-handoff.js');
 const adminHtml = read('../admin.html');
 const dispatcher = read('../supabase/functions/whatsapp-ai-dispatcher/index.ts');
 const worker = read('../supabase/functions/whatsapp-ai-worker/index.ts');
+const scratch = read('./whatsapp_ai_human_manual_reply_scratch_regression.sql');
+const scratchRunner = read('./run_whatsapp_ai_opt_out_scratch.sh');
 
 const migrationDirectory = new URL('../supabase/migrations/', import.meta.url);
 const migrationFilename = '20261226110000_whatsapp_ai_human_manual_reply.sql';
@@ -82,5 +84,13 @@ assert.match(adminHtml, /admin-whatsapp-handoff\.js\?v=20261226-human-reply/,
 assert.match(dispatcher, /if\s*\(\s*!dispatcherIsEnabled\(env\)\s*\)/);
 assert.ok(dispatcher.indexOf('if (!dispatcherIsEnabled(env))') < dispatcher.indexOf("rpc('whatsapp_ai_claim_outbox_fenced'"),
   'la respuesta queda en outbox si el sender sigue apagado; no se fuerza ningún envío');
+assert.ok(scratchRunner.includes('tests/whatsapp_ai_human_manual_reply_scratch_regression.sql'),
+  'el runner PostgreSQL 17 ejecuta la prueba SQL de respuesta manual');
+assert.ok(scratch.includes('has_function_privilege') && scratch.includes('unassigned administrator'),
+  'el scratch prueba permisos por rol y asignación exclusiva del administrador');
+assert.ok(scratch.includes('25 hours') && scratch.includes('quarantined'),
+  'el scratch prueba la ventana vencida y las salidas en resultado incierto');
+assert.ok(scratch.trimStart().startsWith('BEGIN;') && scratch.trimEnd().endsWith('ROLLBACK;'),
+  'el scratch revierte todos los datos sintéticos al terminar');
 
 console.log('PASS whatsapp_ai_human_manual_reply_regression: valid SQL structure, admin-only encrypted replies, assigned-owner lock, provider 24-hour window, idempotent outbox and sender gate preserved.');
