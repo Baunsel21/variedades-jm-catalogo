@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chunkWhatsAppInboxRecords, extractWhatsAppMessages, persistWhatsAppInboxBatches } from '../supabase/functions/whatsapp-ai/webhook-core.mjs';
+import { chunkWhatsAppInboxRecords, chunkWhatsAppStatuses, extractWhatsAppMessages, extractWhatsAppStatuses, persistWhatsAppInboxBatches } from '../supabase/functions/whatsapp-ai/webhook-core.mjs';
 
 const messages = Array.from({ length: 237 }, (_, index) => ({
   id: `wamid.synthetic-${String(index + 1).padStart(4, '0')}`,
@@ -70,3 +70,23 @@ const failureGuard = webhookSource.indexOf("if (!persisted.ok) return new Respon
 const successAck = webhookSource.indexOf("return new Response('EVENT_RECEIVED', { status: 200 });", failureGuard);
 assert.ok(failureGuard >= 0 && successAck > failureGuard, 'the handler source places its 503 guard before the success ACK');
 console.log('PASS whatsapp_webhook_message_batch_regression: persistence helper handles partial failure and idempotent redelivery; handler source has 503 guard before ACK.');
+
+const statusEvents = Array.from({ length: 401 }, (_, index) => ({
+  id: `wamid.status-${index + 1}`,
+  recipient_id: '573000000000',
+  status: index % 2 ? 'delivered' : 'read',
+  timestamp: '1800000000',
+}));
+const statusPayload = { entry: [{ changes: [{ value: { statuses: statusEvents } }] }] };
+const extractedStatuses = extractWhatsAppStatuses(statusPayload);
+assert.equal(extractedStatuses.length, 401, 'status receipts are extracted independently from inbound messages');
+assert.deepEqual(chunkWhatsAppStatuses(extractedStatuses).map(batch => batch.length), [200, 200, 1], 'status RPC batches remain capped at 200, separate from inbound batches of 100');
+const mixedPayload = { entry: [{ changes: [{ value: { messages: [messages[0]], statuses: [statusEvents[0]] } }] }] };
+assert.equal(extractWhatsAppMessages(mixedPayload).length, 1);
+assert.equal(extractWhatsAppStatuses(mixedPayload).length, 1, 'mixed webhook payload preserves both message and status paths');
+const handlerWithStatuses = webhookSource.includes('extractWhatsAppStatuses(payload)')
+  && webhookSource.includes("whatsapp_ai_record_provider_status_batch")
+  && webhookSource.includes('chunkWhatsAppStatuses(statuses)');
+assert.ok(handlerWithStatuses, 'handler retains the independent statuses[] RPC path');
+console.log('PASS whatsapp_webhook_message_batch_regression: inbound 100-record batches and independent status receipts capped at 200.');
+
