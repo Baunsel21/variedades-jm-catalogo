@@ -131,6 +131,20 @@ BEGIN
   GET DIAGNOSTICS v_optout_rows = ROW_COUNT;
 
   IF v_optout_rows = 1 THEN
+    -- Pending/not-yet-started replies from before the opt-out must never revive later.
+    UPDATE public.whatsapp_ai_outbox
+       SET status = 'quarantined',
+           provider_status = 'failed',
+           last_error_code = 'customer_opted_out',
+           payload = '{}'::jsonb,
+           recipient_ciphertext = '',
+           lease_until = NULL,
+           lease_token = NULL
+     WHERE recipient_hash = p_sender_hash
+       AND status IN ('pending','retryable','processing')
+       AND provider_status IN ('not_sent','failed')
+       AND allow_opt_out_confirmation IS DISTINCT FROM true;
+
     INSERT INTO public.whatsapp_ai_consent_events(
       inbox_id, sender_hash, consent_category, action, source,
       consent_text_version, recorded_at
@@ -407,10 +421,25 @@ SET search_path = pg_catalog, public, pg_temp
 AS $function$
 DECLARE
   v_rows integer;
+  v_sender_hash text;
 BEGIN
   IF p_id IS NULL OR p_lease_token IS NULL THEN
     RETURN false;
   END IF;
+
+  -- Lock order matches inbox completion: sender lease first, then outbox.
+  SELECT recipient_hash INTO v_sender_hash
+    FROM public.whatsapp_ai_outbox
+   WHERE id = p_id AND status = 'processing'
+     AND lease_token = p_lease_token
+     AND lease_until > clock_timestamp()
+     AND expires_at > clock_timestamp();
+  IF NOT FOUND OR v_sender_hash IS NULL THEN
+    RETURN false;
+  END IF;
+  PERFORM 1 FROM public.whatsapp_ai_sender_leases
+   WHERE sender_hash = v_sender_hash
+   FOR UPDATE;
 
   UPDATE public.whatsapp_ai_outbox AS o
      SET provider_status = 'sending',
