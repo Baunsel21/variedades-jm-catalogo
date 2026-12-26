@@ -4,6 +4,9 @@ import vm from 'node:vm';
 
 const html = fs.readFileSync(new URL('../404.html', import.meta.url), 'utf8');
 const serviceWorker = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+const storefront = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+assert.match(storefront, /searchParams\\.get\\('__sirevya_category_path'\\)/, 'the live storefront must consume the category fallback parameter');
+assert.match(storefront, /new URLSearchParams\\(window\\.location\\.search\\)\\.get\\('producto'\\)/, 'the live storefront must open a product from the product fallback parameter');
 const navigationSet = serviceWorker.match(/const STOREFRONT_NAVIGATION_PATHS = new Set\(\[([^\]]*)\]\);/);
 assert.ok(navigationSet, 'service worker must declare its explicit navigation allowlist');
 assert.doesNotMatch(navigationSet[1], /categorias|productos/, 'deep SEO routes must reach GitHub Pages so its 404 fallback can restore them');
