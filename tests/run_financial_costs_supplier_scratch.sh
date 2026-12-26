@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ "${GITHUB_ACTIONS:-}" == 'true' && "${CI:-}" == 'true' ]]; then
+  source "$TESTS_DIR/postgres17_ci_scratch_database.sh"
+else
+  source "$TESTS_DIR/scratch_postgres_isolation.sh"
+  scratch_pg_reject_inherited_database_environment
+fi
+scratch_pg_install_exit_trap
+
 export PAGER=cat
 export PG_PAGER=cat
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}" )/.." && pwd)"
-export PGHOST="${PGHOST:-${SCRATCH_PGHOST:-}}"
-export PGPORT="${PGPORT:-${SCRATCH_PGPORT:-5432}}"
-export PGUSER="${PGUSER:-${SCRATCH_PGUSER:-postgres}}"
-export PGPASSWORD="${PGPASSWORD:-${SCRATCH_PGPASSWORD:-}}"
 DB="sirevya_phase6_financial_scratch_$$_$(date +%s)"
 ADMIN="00000000-0000-0000-0000-000000000001"
 OTHER="00000000-0000-0000-0000-000000000002"
@@ -14,9 +19,12 @@ BASE_MIGRATION_FILE="${SIREVYA_BASE_MIGRATION_FILE:-$ROOT/supabase/migrations/20
 MIGRATION_FILE="${SIREVYA_MIGRATION_FILE:-$ROOT/supabase/migrations/20261116010000_financial_costs_supplier_links.sql}"
 HELPER_ACL_FILE="${SIREVYA_HELPER_ACL_FILE:-$ROOT/supabase/migrations/20261116030000_restrict_financial_trigger_functions.sql}"
 POLICY_CLEANUP_FILE="${SIREVYA_POLICY_CLEANUP_FILE:-$ROOT/supabase/migrations/20261203212000_expenses_supplier_policy_deduplication.sql}"
-cleanup(){ dropdb --if-exists "$DB" >/dev/null 2>&1 || true; }
-trap cleanup EXIT
-createdb "$DB"
+if [[ "${GITHUB_ACTIONS:-}" == 'true' && "${CI:-}" == 'true' ]]; then
+  scratch_pg_initialize 17
+else
+  scratch_pg_initialize system
+fi
+scratch_pg_create_database "$DB"
 psql -X -v ON_ERROR_STOP=1 -d "$DB" <<SQL
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 DO \$\$

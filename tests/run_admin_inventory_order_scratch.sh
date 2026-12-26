@@ -1,49 +1,22 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$TESTS_DIR/.." && pwd)"
 cd "$ROOT"
-DB="sirevya_admin_inventory_scratch_${RANDOM}_$(date +%s)"
-BASE=""
-PGDATA=""
-SOCKET=""
-PGPORT_LOCAL=""
-USE_EXTERNAL=false
-if [[ -n "${SCRATCH_PGHOST:-}" && -n "${SCRATCH_PGUSER:-}" && -n "${SCRATCH_PGPASSWORD:-}" ]]; then
-  USE_EXTERNAL=true
-  export PGHOST="$SCRATCH_PGHOST" PGPORT="${SCRATCH_PGPORT:-5432}" PGUSER="$SCRATCH_PGUSER" PGPASSWORD="$SCRATCH_PGPASSWORD"
+DB="sirevya_admin_inventory_scratch_${GITHUB_RUN_ID:-local}_${GITHUB_RUN_ATTEMPT:-0}_$$"
+if [[ "${GITHUB_ACTIONS:-}" == true && "${CI:-}" == true ]]; then
+  source "$TESTS_DIR/postgres17_ci_scratch_database.sh"
+  scratch_pg_install_exit_trap
+  scratch_pg_initialize 17
+  BASE="$SCRATCH_PG_BASE"
+  scratch_pg_create_database "$DB"
 else
-  PG_BINDIR="$(pg_config --bindir 2>/dev/null || true)"
-  for bin in initdb pg_ctl; do
-    [[ -x "$PG_BINDIR/$bin" ]] || { echo "FAIL: PostgreSQL 17 $bin no está disponible." >&2; exit 2; }
-  done
-  BASE="$(mktemp -d /tmp/sirevya-admin-inventory-scratch.XXXXXX)"
-  PGDATA="$BASE/data"
-  SOCKET="$BASE/socket"
-  mkdir -p "$SOCKET"
-  PGUSER_LOCAL="$(id -un)"
-  PGPORT_LOCAL="$(python3 - <<'PY'
-import socket
-with socket.socket() as sock:
-    sock.bind(('127.0.0.1',0))
-    print(sock.getsockname()[1])
-PY
-)"
-  "$PG_BINDIR/initdb" -D "$PGDATA" --no-locale --auth-local=trust --auth-host=reject --username="$PGUSER_LOCAL" >/dev/null
-  "$PG_BINDIR/pg_ctl" -D "$PGDATA" -o "-F -h '' -k $SOCKET -p $PGPORT_LOCAL" -l "$BASE/postgres.log" -w start >/dev/null
-  export PGHOST="$SOCKET" PGPORT="$PGPORT_LOCAL" PGUSER="$PGUSER_LOCAL"
+  source "$TESTS_DIR/scratch_postgres_isolation.sh"
+  scratch_pg_install_exit_trap
+  scratch_pg_initialize 17
+  BASE="$SCRATCH_PG_BASE"
+  scratch_pg_create_database "$DB"
 fi
-DB_CREATED=false
-cleanup(){
-  if [[ "$USE_EXTERNAL" == true ]]; then
-    if [[ "$DB_CREATED" == true ]]; then dropdb --if-exists "$DB" >/dev/null 2>&1 || true; fi
-  else
-    [[ -n "$PGDATA" ]] && "$(pg_config --bindir)/pg_ctl" -D "$PGDATA" -m fast -w stop >/dev/null 2>&1 || true
-    [[ -n "$BASE" ]] && rm -rf "$BASE"
-  fi
-}
-trap cleanup EXIT
-createdb "$DB"
-DB_CREATED=true
 
 psql -X -v ON_ERROR_STOP=1 -d "$DB" -f tests/fixtures/admin_inventory_order_scratch_setup.sql
 for migration in \
@@ -102,5 +75,4 @@ BEGIN
 END;
 $race$;
 SQL
-rm -f "${BASE:-/tmp}/race_${DB}_1.out" "${BASE:-/tmp}/race_${DB}_2.out"
-printf 'PASS: PostgreSQL 17 scratch temporal; 13 migraciones Sandbox; pruebas funcionales, ACL, RLS, replay, reservas, variantes, archivo, COD y carrera concurrente; base descartable eliminada.\n'
+printf 'PASS: PostgreSQL 17 scratch temporal; 13 migraciones Sandbox; pruebas funcionales, ACL, RLS, replay, reservas, variantes, archivo, COD y carrera concurrente; limpieza de base y archivos en trap EXIT.\n'

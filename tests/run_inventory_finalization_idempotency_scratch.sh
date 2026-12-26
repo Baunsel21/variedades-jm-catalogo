@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$TESTS_DIR/scratch_postgres_isolation.sh"
+scratch_pg_reject_inherited_database_environment
+scratch_pg_install_exit_trap
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DB="sirevya_inventory_finalize_scratch_$$_$(date +%s)"
 MIGRATION_FILE="${SIREVYA_MIGRATION_FILE:-$ROOT/supabase/migrations/20261115020000_fix_inventory_finalization_idempotency.sql}"
-cleanup(){ dropdb --if-exists "$DB" >/dev/null 2>&1 || true; }
-trap cleanup EXIT
-createdb "$DB"
+scratch_pg_initialize system
+scratch_pg_create_database "$DB"
 psql -X -v ON_ERROR_STOP=1 -d "$DB" <<'SQL'
 CREATE EXTENSION pgcrypto;
 CREATE TABLE public.products (

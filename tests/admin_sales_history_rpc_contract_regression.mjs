@@ -5,7 +5,7 @@ const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../supabase/migrations/20261224143300_admin_list_sales_history_paged.sql', import.meta.url), 'utf8');
 const scratch = readFileSync(new URL('./admin_sales_history_rpc_scratch_regression.sql', import.meta.url), 'utf8');
 const fixture = readFileSync(new URL('./fixtures/admin_sales_history_rpc_scratch_setup.sql', import.meta.url), 'utf8');
-const validate = readFileSync(new URL('../scripts/validate.mjs', import.meta.url), 'utf8');
+const validate = readFileSync(new URL('../scripts/validate-contracts.mjs', import.meta.url), 'utf8');
 
 for (const name of ['admin_list_sales_history_page', 'admin_count_sales_history', 'admin_get_sales_history_filter_options']) {
   const start = migration.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);

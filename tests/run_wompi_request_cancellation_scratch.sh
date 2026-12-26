@@ -1,29 +1,14 @@
 #!/usr/bin/env bash
-set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+set -Eeuo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-if ! command -v psql >/dev/null 2>&1; then
-  echo "FAIL: se requiere el cliente psql." >&2
-  exit 2
-fi
-DB="sirevya_wompi_request_scratch_${RANDOM}_$(date +%s)"
-if [[ -n "${SCRATCH_PGHOST:-}" ]]; then
-  PGHOST="$SCRATCH_PGHOST"; PGPORT="${SCRATCH_PGPORT:-5432}"; PGUSER="${SCRATCH_PGUSER:-postgres}"
-  export PGHOST PGPORT PGUSER PGPASSWORD="${SCRATCH_PGPASSWORD:-}"
-  db_psql() { psql -X -v ON_ERROR_STOP=1 "$@"; }
-  db_create() { psql -X -v ON_ERROR_STOP=1 -d postgres -c "CREATE DATABASE \"$DB\""; }
-  db_drop() { psql -X -v ON_ERROR_STOP=1 -d postgres -c "DROP DATABASE IF EXISTS \"$DB\"" >/dev/null 2>&1 || true; }
-else
-  if ! command -v pg_lsclusters >/dev/null 2>&1; then echo "FAIL: se requiere PostgreSQL local 17 o SCRATCH_PGHOST." >&2; exit 2; fi
-  port="$(pg_lsclusters --no-header | awk '$1==17 && $4=="online" { print $3; exit }')"
-  if [[ -z "$port" ]]; then echo "FAIL: no hay clúster PostgreSQL 17 local online." >&2; exit 2; fi
-  db_psql() { sudo -u postgres psql -X -v ON_ERROR_STOP=1 -p "$port" "$@"; }
-  db_create() { sudo -u postgres createdb -p "$port" "$DB"; }
-  db_drop() { sudo -u postgres dropdb -p "$port" --if-exists "$DB" >/dev/null 2>&1 || true; }
-fi
-cleanup() { db_drop; }
-trap cleanup EXIT
-db_create
+source "$ROOT/tests/postgres17_ci_scratch_database.sh"
+scratch_pg_install_exit_trap
+scratch_pg_initialize 17
+DB="sirevya_wompi_request_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}_$$"
+scratch_pg_create_database "$DB"
+db_psql() { psql -X -v ON_ERROR_STOP=1 "$@"; }
+
 db_psql -d "$DB" -f tests/wompi_request_cancellation_scratch_setup.sql >/tmp/sirevya_wompi_prod_rpc_setup.log 2>&1 || { tail -100 /tmp/sirevya_wompi_prod_rpc_setup.log; exit 1; }
 db_psql -d "$DB" -f supabase/migrations/20261116070000_wompi_request_cancellation_manual_recovery.sql >/tmp/sirevya_wompi_candidate_migration.log 2>&1 || { tail -120 /tmp/sirevya_wompi_candidate_migration.log; exit 1; }
 db_psql -d "$DB" -f supabase/migrations/20261128192534_fix_cod_coupon_original_subtotal_column.sql >/tmp/sirevya_cod_coupon_fix.log 2>&1 || { tail -100 /tmp/sirevya_cod_coupon_fix.log; exit 1; }

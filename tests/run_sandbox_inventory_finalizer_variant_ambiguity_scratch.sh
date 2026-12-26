@@ -1,38 +1,14 @@
 #!/usr/bin/env bash
-# Disposable local PostgreSQL 17 regression for the Sandbox-only inventory finalizer.
-# Uses synthetic rows only; it never connects to Supabase or external payment services.
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-MIGRATION="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261203194924_sandbox_finalizer_reject_ambiguous_variant_matches_20261203.sql"
-if ! command -v psql >/dev/null 2>&1; then
-  echo "FAIL: se requiere psql." >&2
-  exit 2
-fi
-DB="sirevya_sbx_finalizer_ambiguity_${RANDOM}_$$_$(date +%s)"
-if [[ -n "${SCRATCH_PGHOST:-}" ]]; then
-  export PGHOST="$SCRATCH_PGHOST" PGPORT="${SCRATCH_PGPORT:-5432}"
-  export PGUSER="${SCRATCH_PGUSER:-postgres}" PGPASSWORD="${SCRATCH_PGPASSWORD:-}"
-  db_psql() { psql -X -v ON_ERROR_STOP=1 "$@"; }
-  db_create() { db_psql -d postgres -c "CREATE DATABASE \"$DB\"" >/dev/null; }
-  db_drop() { db_psql -d postgres -c "DROP DATABASE IF EXISTS \"$DB\"" >/dev/null 2>&1 || true; }
-else
-  if ! command -v pg_lsclusters >/dev/null 2>&1; then
-    echo "FAIL: SCRATCH_PGHOST o un clúster PostgreSQL 17 local es obligatorio." >&2
-    exit 2
-  fi
-  PORT="$(pg_lsclusters --no-header | awk '$1==17 && $4=="online" { print $3; exit }')"
-  if [[ -z "$PORT" ]]; then
-    echo "FAIL: no hay un clúster PostgreSQL 17 local en línea." >&2
-    exit 2
-  fi
-  db_psql() { sudo -u postgres psql -X -v ON_ERROR_STOP=1 -p "$PORT" "$@"; }
-  db_create() { sudo -u postgres createdb -p "$PORT" "$DB"; }
-  db_drop() { sudo -u postgres dropdb -p "$PORT" --if-exists "$DB" >/dev/null 2>&1 || true; }
-fi
-cleanup() { db_drop; }
-trap cleanup EXIT
+cd "$ROOT"
+source "$ROOT/tests/postgres17_ci_scratch_database.sh"
+scratch_pg_install_exit_trap
+scratch_pg_initialize 17
+DB="sirevya_sbx_finalizer_ambiguity_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}_$$"
+scratch_pg_create_database "$DB"
+db_psql() { psql -X -v ON_ERROR_STOP=1 "$@"; }
 
-db_create
 major="$(db_psql -d postgres -A -t -c "SELECT current_setting('server_version_num')::integer / 10000;")"
 if [[ "$major" != 17 ]]; then
   echo "FAIL: PostgreSQL 17 requerido; detectado $major." >&2

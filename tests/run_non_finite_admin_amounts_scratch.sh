@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
+source "$(dirname "${BASH_SOURCE[0]}")/postgres17_ci_scratch_guard.sh"
+sirevya_require_postgres17_ci_scratch
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-export PGHOST="${SCRATCH_PGHOST:-127.0.0.1}"
-export PGPORT="${SCRATCH_PGPORT:-5432}"
-export PGUSER="${SCRATCH_PGUSER:-postgres}"
 export PGPASSWORD="${SCRATCH_PGPASSWORD:-}"
 DB="sirevya_non_finite_amounts_$$_$(date +%s)"
 ADMIN="00000000-0000-0000-0000-000000000001"
