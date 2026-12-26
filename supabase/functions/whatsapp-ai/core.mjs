@@ -263,7 +263,12 @@ export function replyToSirevyaMessage({ message, catalog = [], catalogAvailable 
             : combo.rule_type === 'flow_steps' && combo.steps.some(step => step.is_gift)
               ? `${combo.steps.filter(step => step.is_gift).length} paso${combo.steps.filter(step => step.is_gift).length === 1 ? '' : 's'} marcado${combo.steps.filter(step => step.is_gift).length === 1 ? '' : 's'} como regalo en cada grupo elegible`
             : '';
-      return `• ${combo.title}: ${products}${benefit ? ` — Beneficio configurado: ${benefit}.` : ''}${combo.message ? ` ${combo.message}` : ''}`;
+      const linkedProducts = combo.rule_type === 'flow_steps'
+        ? combo.steps.map(step => step.product)
+        : [combo.productA, combo.productB];
+      const uniqueLinkedProducts = [...new Map(linkedProducts.filter(Boolean).map(item => [String(item.id), item])).values()];
+      const links = uniqueLinkedProducts.map(product => productLink(product)).join(' · ');
+      return `• ${combo.title}: ${products}${benefit ? ` — Beneficio configurado: ${benefit}.` : ''}${combo.message ? ` ${combo.message}` : ''}${links ? `\n  Productos de referencia: ${links}` : ''}`;
     });
     return { reply: `Combinaciones configuradas como activas en el catálogo:\n${lines.join('\n')}\nLa existencia, aplicación del beneficio y precio final se confirman en el catálogo y el checkout; no puedo reservar ni garantizar un descuento por chat.`, intent, handoff: false, state: { ...state, lastIntent: intent } };
   }
