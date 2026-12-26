@@ -34,13 +34,16 @@ export function sanitizePublicCatalog(rows) {
       size: String(variant?.size ?? '').trim(),
       stock: Math.max(0, Math.floor(Number(variant?.stock) || 0)),
     })).filter(variant => variant.stock > 0);
-    const salePrice = Number(row.sale_price);
+    const rawSalePrice = row.sale_price;
+    const salePrice = rawSalePrice == null || (typeof rawSalePrice === 'string' && rawSalePrice.trim() === '')
+      ? null
+      : Number(rawSalePrice);
     const variantProduct = rawVariants.length > 0;
     const available = variantProduct ? variants.reduce((sum, variant) => sum + variant.stock, 0) : quantity;
     return {
       id: String(row.id ?? '').trim(), code: String(row.code ?? '').trim(),
       name: String(row.name ?? '').trim(), category: String(row.category ?? '').trim(),
-      sale_price: Number.isFinite(salePrice) && salePrice >= 0 ? salePrice : null,
+      sale_price: salePrice !== null && Number.isFinite(salePrice) && salePrice >= 0 ? salePrice : null,
       quantity: available,
       colors: Array.isArray(row.colors) ? row.colors.map(value => String(value ?? '').trim()).filter(Boolean) : [],
       sizes: Array.isArray(row.sizes) ? row.sizes.map(value => String(value ?? '').trim()).filter(Boolean) : [],

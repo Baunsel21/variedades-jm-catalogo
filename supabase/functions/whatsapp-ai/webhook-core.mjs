@@ -78,7 +78,11 @@ export function extractWhatsAppMessages(payload) {
       }
     }
   }
-  return results.slice(0,100);
+  return results;
+}
+
+export function isWhatsAppSenderValid(sender) {
+  return typeof sender === 'string' && /^\d{7,20}$/.test(sender);
 }
 
 export function extractWhatsAppStatuses(payload) {
@@ -136,4 +140,57 @@ export function parseMetaSignature(header) {
   if (typeof header !== 'string' || !/^sha256=[a-f0-9]{64}$/i.test(header)) return null;
   const value = header.slice(7);
   return Uint8Array.from(value.match(/.{2}/g), part => Number.parseInt(part,16));
+}
+
+export function chunkWhatsAppInboxRecords(records, batchSize = 100) {
+  const size = Number.isSafeInteger(batchSize) && batchSize > 0 ? batchSize : 100;
+  if (!Array.isArray(records) || records.length === 0) return [];
+  const batches = [];
+  for (let offset = 0; offset < records.length; offset += size) {
+    batches.push(records.slice(offset, offset + size));
+  }
+  return batches;
+}
+
+export async function persistWhatsAppInboxBatches(records, upsertBatch, batchSize = 100) {
+  if (typeof upsertBatch !== 'function') throw new TypeError('upsertBatch must be a function');
+  const batches = chunkWhatsAppInboxRecords(records, batchSize);
+  let completedBatches = 0;
+  for (const batch of batches) {
+    let result;
+    try {
+      result = await upsertBatch(batch);
+    } catch (_) {
+      return { ok: false, completedBatches, failedBatchSize: batch.length };
+    }
+    if (result?.error) return { ok: false, completedBatches, failedBatchSize: batch.length };
+    completedBatches += 1;
+  }
+  return { ok: true, completedBatches, failedBatchSize: 0 };
+}
+
+export async function persistWhatsAppWebhookBatches({ records, statuses, upsertInboxBatch, recordStatusBatch, hashRecipient }) {
+  if (!Array.isArray(records) || !Array.isArray(statuses)) throw new TypeError('records and statuses must be arrays');
+  if (records.length) {
+    const persisted = await persistWhatsAppInboxBatches(records, upsertInboxBatch);
+    if (!persisted.ok) return { ok: false, stage: 'inbox', persisted };
+  }
+
+  let completedStatusBatches = 0;
+  for (const statusBatch of chunkWhatsAppStatuses(statuses)) {
+    const receipts = [];
+    for (const status of statusBatch) {
+      receipts.push({
+        provider_message_id: status.providerMessageId,
+        provider_status: status.providerStatus,
+        provider_status_at: new Date(Number(status.timestamp) * 1000).toISOString(),
+        recipient_hash: await hashRecipient(status.recipient),
+        error_code: status.errorCode,
+      });
+    }
+    const { data, error } = await recordStatusBatch(receipts);
+    if (error || data !== true) return { ok: false, stage: 'statuses', completedStatusBatches };
+    completedStatusBatches += 1;
+  }
+  return { ok: true, completedStatusBatches };
 }
