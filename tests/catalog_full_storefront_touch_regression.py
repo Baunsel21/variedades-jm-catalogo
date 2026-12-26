@@ -346,6 +346,10 @@ def main():
                 f'() => document.querySelector(\'{card_selector} .photo\')?.dataset.index === "1"',
                 timeout=5000,
             )
+            page.wait_for_function(
+                f'() => {{ const image = document.querySelector(\'{card_selector} .photo img\'); return image && image.complete && image.naturalWidth > 0 && (image.currentSrc || image.src).includes("qa-a-second.svg"); }}',
+                timeout=10000,
+            )
             if page.locator("#productDetailModal").evaluate("(el) => el.classList.contains('open')"):
                 raise AssertionError("El swipe abrió el modal en lugar de cambiar la foto.")
             print("[storefront] horizontal swipe changed to secondary image without opening the modal", flush=True)
@@ -361,6 +365,9 @@ def main():
             photo_index = photo.get_attribute("data-index")
             if photo_index != "1":
                 raise AssertionError(f"Al abrir la segunda foto, la tarjeta cambió a índice {photo_index!r}.")
+            displayed_source = page.locator(card_selector + " .photo img").evaluate("(image) => image.currentSrc || image.src")
+            if "qa-a-second.svg" not in displayed_source:
+                raise AssertionError(f"La ficha se abrió, pero la tarjeta no conservó la segunda fotografía: {displayed_source!r}")
             print("[storefront] first tap on secondary image opened detail without changing its photo", flush=True)
             page.evaluate("closeProductDetail(null)")
             page.wait_for_function("() => !document.getElementById('productDetailModal')?.classList.contains('open')")
@@ -370,6 +377,10 @@ def main():
             page.wait_for_function(
                 f'() => document.querySelector(\'{card_selector} .photo\')?.dataset.index === "0"',
                 timeout=5000,
+            )
+            page.wait_for_function(
+                f'() => {{ const image = document.querySelector(\'{card_selector} .photo img\'); return image && image.complete && image.naturalWidth > 0 && (image.currentSrc || image.src).includes("qa-a-main.svg"); }}',
+                timeout=10000,
             )
             if page.locator("#productDetailModal").evaluate("(el) => el.classList.contains('open')"):
                 raise AssertionError("El swipe de regreso abrió el producto accidentalmente.")
