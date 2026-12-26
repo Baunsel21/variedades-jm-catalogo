@@ -13,9 +13,14 @@ const needsCatalog = worker.match(/function needsCatalog\(intent: string\): bool
 assert.ok(needsCatalog, 'the worker must route catalog-dependent intents through one gate');
 
 const catalogGate = worker.indexOf('if (needsCatalog(intent)) {');
+const catalogLoader = worker.indexOf("const loadCatalog = () =>");
 const catalogRpc = worker.indexOf("supabase.rpc('get_public_catalog')");
-assert.ok(catalogGate >= 0 && catalogRpc > catalogGate,
-  'purchase must enter the worker path that loads the current public catalog');
+assert.ok(catalogLoader >= 0 && catalogRpc > catalogLoader,
+  'the worker must expose a loader backed by the public catalog RPC');
+const nextIntentBlock = worker.indexOf("if (intent === 'promotion'", catalogGate);
+const catalogGateBlock = worker.slice(catalogGate, nextIntentBlock);
+assert.ok(catalogGate >= 0 && catalogGateBlock.includes('const snapshot = await loadCatalog();'),
+  'purchase must enter the worker gate that awaits the public catalog snapshot');
 assert.match(worker, /let catalogPromise: Promise<\{ ok: boolean; rows: any\[\] \}> \| null = null;/,
   'catalog snapshot is shared for the processed event, not requested repeatedly');
 
