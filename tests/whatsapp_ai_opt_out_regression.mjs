@@ -37,6 +37,11 @@ assert.ok(worker.indexOf(".from('whatsapp_ai_opt_outs')") < worker.indexOf('dete
   'el estado de baja se consulta antes de clasificar y responder el mensaje');
 assert.match(worker, /whatsapp_ai_complete_suppressed_inbox/);
 assert.match(worker, /whatsapp_ai_complete_opt_out_inbox/);
+const alreadyOptedOutBlock = worker.slice(worker.indexOf('if (priorOptOut) {'), worker.indexOf('const optOutSource = detectWhatsAppOptOutRequest(text)'));
+assert.ok(alreadyOptedOutBlock.indexOf('detectWhatsAppOptOutRequest(text)') < alreadyOptedOutBlock.indexOf('whatsapp_ai_complete_suppressed_inbox'),
+  'a repeated STOP/BAJA while already opted out still advances the timestamped consent ledger before silent suppression');
+assert.match(alreadyOptedOutBlock, /p_outbox:\s*null/,
+  'a repeated STOP/BAJA never queues a duplicate confirmation');
 assert.match(worker, /detectWhatsAppOptInRequest\(text\)/);
 assert.match(worker, /whatsapp_ai_complete_opt_in_inbox/);
 assert.match(worker, /no enviaremos publicidad ni mensajes proactivos/i);
