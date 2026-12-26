@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { extractWhatsAppMessages } from '../supabase/functions/whatsapp-ai/webhook-core.mjs';
+import { chunkWhatsAppInboxRecords, extractWhatsAppMessages } from '../supabase/functions/whatsapp-ai/webhook-core.mjs';
 
 const messages = Array.from({ length: 237 }, (_, index) => ({
   id: `wamid.synthetic-${String(index + 1).padStart(4, '0')}`,
@@ -30,3 +30,12 @@ assert.equal(deduplicated.length, 237, 'deduplicación por ID continúa funciona
 assert.equal(new Set(deduplicated.map(message => message.providerEventId)).size, 237);
 
 console.log('PASS whatsapp_webhook_message_batch_regression: 237 mensajes y deduplicación sin truncamiento.');
+
+const records = Array.from({ length: 237 }, (_, index) => ({ provider_event_id: `event-${index + 1}` }));
+const batches = chunkWhatsAppInboxRecords(records);
+assert.deepEqual(batches.map(batch => batch.length), [100, 100, 37], 'los registros se envían en lotes acotados');
+assert.deepEqual(batches.flat(), records, 'los lotes conservan todos los registros y su orden');
+assert.deepEqual(chunkWhatsAppInboxRecords([], 100), []);
+assert.deepEqual(chunkWhatsAppInboxRecords(records, 0).map(batch => batch.length), [100, 100, 37], 'tamaño inválido vuelve al límite seguro');
+
+console.log('PASS whatsapp_webhook_message_batch_regression: 237 mensajes, deduplicación y upserts por lotes.');
