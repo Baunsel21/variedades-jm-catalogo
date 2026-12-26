@@ -12,7 +12,7 @@ const SYSTEM_INSTRUCTION = `Eres un componente interno de recomendación para Si
 const ALLOWED_INTENTS = new Set([
   'recommendation','price','availability','color','size','shipping','payments','care',
   'returns','hours','location','privacy','order_status','contact','help','greeting',
-  'unknown','human','clarify',
+  'unknown','human','clarify','purchase',
 ]);
 
 function safeId(value) {
