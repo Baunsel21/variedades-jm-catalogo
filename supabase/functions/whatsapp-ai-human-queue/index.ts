@@ -55,7 +55,7 @@ Deno.serve(async request=>{
     const encrypted=await encryptWhatsappValue(message,encryptionKey);
     const dedupeKey=`wa-human:${id}:${crypto.randomUUID()}`;
     const {data,error}=await db.rpc('whatsapp_ai_admin_enqueue_human_reply',{
-      p_queue_id:Number(id),
+      p_queue_id:id,
       p_admin_user_id:userData.user.id,
       p_payload:encrypted,
       p_dedupe_key:dedupeKey,
