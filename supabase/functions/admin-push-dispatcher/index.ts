@@ -153,13 +153,13 @@ Deno.serve(async request=>{
       }
       const subscription=await decryptAdminPushValue<any>(envelopeRow.subscription_envelope,env.ADMIN_PUSH_DATA_ENCRYPTION_KEY);
       const endpoint=new URL(String(subscription?.endpoint||''));
-      if(endpoint.protocol!=='https:'||!subscription?.keys?.p256dh||!subscription?.keys?.auth||row?.payload?.type!=='sirevya-admin-order'){
+      if(endpoint.protocol!=='https:'||!subscription?.keys?.p256dh||!subscription?.keys?.auth||!['sirevya-admin-order','sirevya-whatsapp-handoff'].includes(row?.payload?.type)){
         await persistRetry(60,true,'invalid_encrypted_subscription');continue;
       }
       const topic=b64url(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(String(row.event_key||id))))).slice(0,32);
       if(!heartbeat.ownsLease()||!await heartbeat.renewNow()){noteRecoveryPending();continue}
       try{
-        await webPush.sendNotification(subscription,JSON.stringify({type:'sirevya-admin-order'}),{TTL:86400,urgency:'normal',topic});
+        await webPush.sendNotification(subscription,JSON.stringify({type:row.payload.type}),{TTL:86400,urgency:'normal',topic});
         const {data:finished,error:finishError}=await supabase.rpc('admin_push_finish_outbox',{p_id:id,p_lease_token:leaseToken,p_subscription_generation:leaseGeneration});
         if(finishError||finished!==true){
           await persistRetry(60,true,'provider_accepted_local_state_unknown');
