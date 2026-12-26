@@ -60,3 +60,16 @@ Fuentes oficiales verificadas el 2026-12-26:
 ### Límite de la prueba de guardado de portada en Sandbox
 
 La prueba sintética de esta etapa llamó a la RPC legacy que realmente existe en Sandbox (`admin_save_homepage_config(jsonb)` y `admin_get_homepage_config()`), dentro de `BEGIN`/`ROLLBACK`. Usó los dos productos sintéticos ya existentes y una variante temporal de la portada; verificó usuario no administrador, guardado/relectura, varias secciones y rechazo de un UUID bien formado pero inexistente. La huella JSON y `updated_at` quedaron idénticos tras el rollback. Sandbox no tiene `admin_get_homepage_config_v2()` ni el contrato vigente de Producción; por eso esta prueba no sustituye una ejecución local de la migración/RPC de Producción ni demuestra un guardado de Producción.
+
+
+## Endurecimiento posterior: eventos de consentimiento fuera de orden
+
+La continuación `assist/sirevya-integral-hardening-20261226` mantiene el gate de salida de 24 horas, pero separa la actualización del consentimiento de la posibilidad de responder:
+
+- `STOP`, `BAJA` y `UNSUBSCRIBE` se clasifican antes de la cuarentena por expiración. También se registran cuando el evento original supera 24 horas, pero se pasa `p_outbox = NULL`: no se crea confirmación ni se amplía la ventana.
+- `START`, `INICIAR` y `REANUDAR` explícitos se procesan también fuera de ventana. Pueden reactivar únicamente el soporte que el cliente vuelva a iniciar; no crean respuesta saliente si el evento ya venció.
+- La migración compara `recorded_at` y `opted_out_at` del historial por remitente. Un `STOP` retrasado más antiguo no puede anular un `START` más reciente, ni un `START` retrasado más antiguo puede borrar una baja posterior. Ante timestamps iguales, prevalece el estado ya registrado.
+- Cada nueva solicitud de baja más reciente queda en el historial, pero solo la primera baja activa puede crear una confirmación y solo dentro de las 24 horas.
+- Los eventos obsoletos se consumen y se borran del inbox sin alterar el estado de consentimiento ni generar outbox.
+
+Se añadieron pruebas estáticas y bloques scratch PostgreSQL 17 para STOP/START expirados y eventos retrasados en ambos sentidos. La ejecución de PostgreSQL scratch de la versión anterior pasó las pruebas anteriores; la versión con el orden cronológico y los nuevos casos todavía está pendiente de una ejecución CI satisfactoria. No aplicar esta migración en Supabase remoto ni activar Meta, sender, IA, scheduler o Push antes de reconciliar historiales y autorizar el despliegue.
