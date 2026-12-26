@@ -82,13 +82,13 @@ assert.match(migration, /last_error_code = 'customer_opted_out'/);
 assert.ok(migration.includes("status = 'quarantined'") && migration.includes("WHERE recipient_hash = p_sender_hash"), 'STOP pone en cuarentena las salidas previas');
 assert.match(migration, /payload = '\{\}'::jsonb/);
 assert.match(migration, /recipient_ciphertext = ''/);
-assert.match(orderingMigration,/CREATE OR REPLACE FUNCTION public\\.whatsapp_ai_serialize_inbox_enqueue/);
-assert.match(orderingMigration,/BEFORE INSERT ON public\\.whatsapp_ai_inbox/);
-assert.match(orderingMigration,/INSERT INTO public\\.whatsapp_ai_sender_leases/);
+assert.ok(orderingMigration.includes('CREATE OR REPLACE FUNCTION public.whatsapp_ai_serialize_inbox_enqueue'));
+assert.ok(orderingMigration.includes('BEFORE INSERT ON public.whatsapp_ai_inbox'));
+assert.ok(orderingMigration.includes('INSERT INTO public.whatsapp_ai_sender_leases'));
 assert.match(orderingMigration,/FOR UPDATE/);
-assert.match(orderingMigration,/ON CONFLICT \\(sender_hash\\) DO NOTHING/);
+assert.ok(orderingMigration.includes('ON CONFLICT (sender_hash) DO NOTHING'));
 assert.equal((orderingMigration.match(/CREATE OR REPLACE FUNCTION/g)||[]).length,1);
-assert.equal((orderingMigration.match(/\\bCOMMIT;/g)||[]).length,1);
+assert.equal((orderingMigration.match(/COMMIT;/g)||[]).length,1);
 assert.ok(orderingMigration.trimEnd().endsWith('COMMIT;'));
 
 assert.equal((migration.match(/\bCOMMIT;/g) || []).length, 1);
