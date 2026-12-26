@@ -2,6 +2,8 @@
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+MIGRATION="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129210613_sandbox_wompi_exceptional_approved_recovery_20261129.sql"
+[[ -f "$MIGRATION" ]] || { echo "FAIL: no existe la migración Sandbox esperada: $MIGRATION" >&2; exit 2; }
 source "$ROOT/tests/postgres17_ci_scratch_database.sh"
 scratch_pg_install_exit_trap
 scratch_pg_initialize 17

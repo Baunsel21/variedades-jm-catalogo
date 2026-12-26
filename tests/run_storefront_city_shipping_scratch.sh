@@ -9,12 +9,12 @@ DB="sirevya_city_shipping_scratch_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}_$$"
 PREFLIGHT_DB="${DB}_preflight"
 PREFLIGHT_ERROR="$SCRATCH_PG_BASE/preflight.err"
 db_psql() { psql -X -v ON_ERROR_STOP=1 "$@"; }
-db_psql -d postgres -c "CREATE DATABASE \"$DB\""
+scratch_pg_create_database "$DB"
 db_psql -d "$DB" -f tests/fixtures/storefront_city_shipping_local_setup.sql
 db_psql -d "$DB" -f supabase/migrations/20261108070000_storefront_city_shipping_rules.sql
 db_psql -d "$DB" -f supabase/migrations/20261108070000_storefront_city_shipping_rules.sql
 db_psql -d "$DB" -f tests/storefront_city_shipping_local_regression.sql
-db_psql -d postgres -c "CREATE DATABASE \"$PREFLIGHT_DB\""
+scratch_pg_create_database "$PREFLIGHT_DB"
 if db_psql -d "$PREFLIGHT_DB" -f supabase/migrations/20261108070000_storefront_city_shipping_rules.sql >/dev/null 2>"$PREFLIGHT_ERROR"; then
   echo "FAIL: migration accepted an empty schema." >&2
   exit 1
