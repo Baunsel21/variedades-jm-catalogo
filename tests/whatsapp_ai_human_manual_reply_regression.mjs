@@ -22,6 +22,8 @@ assert.match(endpoint,/auth\.getUser\(\)/);
 assert.match(endpoint,/rpc\('is_store_admin'\)/);
 assert.match(endpoint,/p_admin_user_id:userData\.user\.id/);
 assert.match(endpoint,/rpc\('whatsapp_ai_admin_enqueue_human_reply'/);
+assert.match(endpoint,/request_id/,'cada intento reutiliza una clave estable para impedir duplicados');
+assert.match(endpoint,/^.*wa-human:/m,'la clave incorpora cola y administrador');
 assert.match(endpoint,/p_queue_id:id/,'el bigint del handoff se conserva como cadena sin perder precisión en Number');
 assert.doesNotMatch(endpoint,/p_queue_id:Number\(id\)/);
 assert.doesNotMatch(endpoint,/graph\.facebook\.com|fetch\([^)]*\/messages/,'la cola humana no llama directamente a Meta');
@@ -34,6 +36,9 @@ assert.match(migration,/human_handoff=true/);
 assert.match(migration,/last_activity_at>clock_timestamp\(\)-interval '24 hours'/);
 assert.match(migration,/last_activity_at \+ interval '24 hours'/);
 assert.match(migration,/INSERT INTO public\.whatsapp_ai_outbox/);
+assert.match(migration,/ON CONFLICT \(dedupe_key\) DO NOTHING/,'un reintento idempotente no inserta otra salida');
+assert.match(migration,/v_existing_status IN \('pending','processing','retryable','sent'\)/,'solo una salida ya encolada o aceptada confirma el mismo request_id');
+assert.match(migration,/p_dedupe_key !~ \('\^wa-human:'/,'la RPC liga la clave de deduplicación a la solicitud, cola y administrador');
 assert.match(migration,/recipient_ciphertext::text/);
 assert.match(migration,/p_payload/);
 assert.match(migration,/REVOKE ALL ON FUNCTION public\.whatsapp_ai_admin_enqueue_human_reply/);
@@ -41,6 +46,9 @@ assert.match(migration,/GRANT EXECUTE ON FUNCTION public\.whatsapp_ai_admin_enqu
 
 assert.match(admin,/item\.assigned_to_me===true/,'solo el administrador asignado ve el compositor');
 assert.match(admin,/input\.maxLength=1000/);
+assert.match(admin,/createWhatsAppReplyRequestId/,'la UI crea un ID seguro por contenido de respuesta');
+assert.match(admin,/input\.addEventListener\('input',\(\)=>\{requestId=createWhatsAppReplyRequestId\(\);\}\)/,'editar el contenido cambia la clave idempotente');
+assert.match(admin,/input\.disabled=true/,'el texto no cambia durante el intento de encolado');
 assert.match(admin,/action:'reply'/);
 assert.match(admin,/No se afirma que Meta la haya enviado o entregado/);
 assert.match(adminHtml,/admin-whatsapp-handoff\.js\?v=20261226-human-reply/,'el navegador carga el nuevo código del panel');
