@@ -450,6 +450,18 @@ BEGIN
      WHERE incoming.sender_hash = v_sender_hash
        AND incoming.status IN ('pending','retryable','processing')
   ) THEN
+    -- Release the outbox lease quickly; the scheduler may retry after the worker
+    -- has processed the inbound event instead of waiting for a full lease timeout.
+    UPDATE public.whatsapp_ai_outbox
+       SET status = 'retryable',
+           available_at = clock_timestamp() + interval '5 seconds',
+           lease_until = NULL,
+           lease_token = NULL
+     WHERE id = p_id
+       AND status = 'processing'
+       AND lease_token = p_lease_token
+       AND lease_until > clock_timestamp();
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
     RETURN false;
   END IF;
 
