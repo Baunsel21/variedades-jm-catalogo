@@ -251,6 +251,31 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.whatsapp_handoff_push_purge_expired(p_limit integer DEFAULT 500)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=pg_catalog,private,public,pg_temp
+AS $function$
+DECLARE v_rows integer;
+BEGIN
+  WITH candidates AS (
+    SELECT id
+      FROM private.whatsapp_handoff_push_outbox
+     WHERE expires_at<=clock_timestamp()
+       AND (status<>'processing' OR lease_until IS NULL OR lease_until<=clock_timestamp())
+     ORDER BY expires_at,id
+     LIMIT least(greatest(coalesce(p_limit,500),1),1000)
+     FOR UPDATE SKIP LOCKED
+  )
+  DELETE FROM private.whatsapp_handoff_push_outbox AS o
+   USING candidates AS c
+   WHERE o.id=c.id;
+  GET DIAGNOSTICS v_rows=ROW_COUNT;
+  RETURN v_rows;
+END;
+$function$;
+
 REVOKE ALL ON FUNCTION private.whatsapp_handoff_push_capture()
   FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION public.whatsapp_handoff_push_claim_outbox(integer,integer),
