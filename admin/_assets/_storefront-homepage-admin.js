@@ -486,6 +486,58 @@
     setStatus('Se descargó una copia JSON del borrador. No se modificó Producción.', '');
   }
 
+  function normalizeImportedRemoteDraftRecord(record) {
+    if (!record || typeof record !== 'object' || Array.isArray(record) || record.schema_version !== 1
+        || record.project_ref !== PROJECT_REF || record.user_id !== state.userId
+        || typeof record.saved_at !== 'string' || !record.config || typeof record.config !== 'object' || Array.isArray(record.config)) {
+      throw new Error('El archivo debe ser un respaldo JSON válido del proyecto y usuario autenticados.');
+    }
+    return normalizeRemoteConfig(record.config);
+  }
+
+  async function importRemoteDraftFile(file) {
+    if (state.localMode || !state.loaded || !state.serverAuthorized || !activeRemoteContext()) {
+      setStatus('La importación requiere una sesión administrativa autorizada en Producción.', 'error');
+      return false;
+    }
+    if (state.saving || state.loading || state.uploading > 0) {
+      setStatus('Espera a que termine el guardado o la carga de medios antes de importar un respaldo.', 'error');
+      return false;
+    }
+    if (!file || !Number.isSafeInteger(file.size) || file.size < 1 || file.size > 2 * 1024 * 1024) {
+      setStatus('Selecciona un archivo JSON de respaldo de hasta 2 MiB.', 'error');
+      return false;
+    }
+    const generation = state.generation;
+    const user = state.userId;
+    const epoch = state.sessionEpoch;
+    try {
+      const raw = await file.text();
+      if (typeof raw !== 'string' || raw.length > 2 * 1024 * 1024) throw new Error('El archivo supera el tamaño permitido o no se pudo leer.');
+      const imported = normalizeImportedRemoteDraftRecord(JSON.parse(raw));
+      if (generation !== state.generation || user !== state.userId || epoch !== state.sessionEpoch || !activeRemoteContext()) {
+        throw new Error('La sesión cambió durante la lectura; el respaldo no se aplicó.');
+      }
+      if (!window.confirm('¿Reaplicar este respaldo JSON en el editor? Reemplazará el borrador visible y el respaldo local de este usuario. No se guardará en Producción hasta que pulses “Guardar Producción”.')) {
+        setStatus('Importación cancelada; el borrador visible y el respaldo local no cambiaron.', '');
+        return false;
+      }
+      state.data = imported;
+      state.remoteDraftPendingRestore = false;
+      markDirty();
+      renderEditors();
+      if (!state.remoteDraftBackupCurrent) {
+        setStatus(`${state.remoteDraftBackupError || 'No se pudo guardar el respaldo importado en este navegador.'} El JSON quedó en pantalla; Producción no se modificó. Descárgalo antes de cerrar.`, 'error');
+        return false;
+      }
+      setStatus('Respaldo JSON reaplicado en pantalla y guardado localmente para este proyecto y usuario. Producción no se modificó; pulsa “Guardar Producción” solo después de revisar el contenido.', 'working');
+      return true;
+    } catch (error) {
+      setStatus(`No se pudo reaplicar el JSON: ${String(error?.message || error)}. Producción no se modificó.`, 'error');
+      return false;
+    }
+  }
+
   function restoreRemoteDraft() {
     const record = state.remoteDraftRecord || readRemoteDraftRecord();
     if (!record) return setStatus('No se encontró un respaldo local de esta sesión administrativa.', 'error');
@@ -524,6 +576,21 @@
     panel.append(create('p', 'group-help', 'Los cambios se respaldan en este navegador y quedan separados de Producción. Solo se escriben en la tienda cuando pulsas “Guardar Producción”. El respaldo no contiene credenciales ni datos de clientes.'));
     const actions = create('div', 'row-actions');
     actions.append(makeButton('Descargar borrador actual', 'download-remote-draft'));
+    const importInput = document.createElement('input');
+    importInput.type = 'file';
+    importInput.accept = '.json,application/json';
+    importInput.hidden = true;
+    importInput.setAttribute('aria-label', 'Seleccionar respaldo JSON de portada');
+    importInput.addEventListener('change', () => {
+      const file = importInput.files?.[0] || null;
+      importInput.value = '';
+      if (file) void importRemoteDraftFile(file);
+    });
+    const importButton = create('button', 'button secondary', 'Reaplicar archivo JSON');
+    importButton.type = 'button';
+    importButton.title = 'Importa un respaldo de este proyecto y usuario; no guarda en Producción.';
+    importButton.addEventListener('click', () => importInput.click());
+    actions.append(importButton, importInput);
     if (state.remoteDraftPendingRestore) {
       const savedAt = String(state.remoteDraftRecord?.saved_at || 'fecha no disponible');
       panel.append(create('p', 'empty-state', `Hay un respaldo local anterior (${savedAt}). No se aplicó automáticamente ni se reemplazará hasta que elijas una acción.`));
