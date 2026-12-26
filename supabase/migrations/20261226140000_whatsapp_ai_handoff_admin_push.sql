@@ -96,6 +96,23 @@ SET search_path=pg_catalog,private,public,pg_temp
 AS $function$
 DECLARE v_now timestamptz:=clock_timestamp();
 BEGIN
+  -- A worker que expiró durante una entrega puede haber alcanzado el servicio Push.
+  -- Se pone en cuarentena en vez de reenviar y arriesgar una notificación duplicada.
+  WITH stale AS (
+    SELECT id
+      FROM private.whatsapp_handoff_push_outbox
+     WHERE status='processing'
+       AND (lease_until IS NULL OR lease_until<=v_now)
+     ORDER BY created_at,id
+     LIMIT 500
+     FOR UPDATE SKIP LOCKED
+  )
+  UPDATE private.whatsapp_handoff_push_outbox AS o
+     SET status='quarantined',payload='{}'::jsonb,lease_until=NULL,lease_token=NULL,
+         last_error_code='expired_send_outcome_unknown'
+    FROM stale AS s
+   WHERE o.id=s.id;
+
   RETURN QUERY
   WITH candidates AS (
     SELECT o.id,s.subscription_generation
@@ -103,9 +120,8 @@ BEGIN
       JOIN private.admin_push_subscriptions AS s ON s.id=o.subscription_id
      WHERE s.revoked_at IS NULL
        AND (s.expires_at IS NULL OR s.expires_at>v_now)
-       AND o.status IN ('pending','retryable','processing')
+       AND o.status IN ('pending','retryable')
        AND o.attempts<8 AND o.available_at<=v_now AND o.expires_at>v_now
-       AND (o.status<>'processing' OR o.lease_until IS NULL OR o.lease_until<=v_now)
      ORDER BY o.created_at,o.id
      LIMIT least(greatest(coalesce(p_limit,10),1),25)
      FOR UPDATE OF o SKIP LOCKED
