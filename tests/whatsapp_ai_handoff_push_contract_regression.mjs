@@ -18,6 +18,7 @@ const senderFencingMigration=read('../supabase/migrations/20261225021000_whatsap
 const pushBaseMigration=read('../supabase/migrations/20261225011000_admin_push_subscriptions_encrypted.sql');
 const pushDispatchMigration=read('../supabase/migrations/20261225013000_admin_push_dispatch.sql');
 const handoffPushMigration=read('../supabase/migrations/20261226140000_whatsapp_ai_handoff_admin_push.sql');
+const handoffPushScratch=read('./whatsapp_handoff_push_scratch_regression.sql');
 const pushCaptureFunction=pushDispatchMigration.match(/CREATE OR REPLACE FUNCTION private\.admin_push_capture_order_event\(\)[\s\S]*?\$function\$;/)?.[0]??'';
 
 assert.match(worker,/result\.handoff\s*===\s*true/);
@@ -82,6 +83,9 @@ assert.ok(handoffPushMigration.includes('CREATE OR REPLACE FUNCTION private.what
 assert.ok(handoffPushMigration.includes('AFTER INSERT ON public.whatsapp_ai_human_handoff_queue'));
 assert.ok(handoffPushMigration.includes("'sirevya-whatsapp-handoff'"));
 assert.ok(handoffPushMigration.includes('ON CONFLICT(subscription_id,event_key) DO NOTHING'));
+assert.ok(handoffPushMigration.includes("last_error_code='expired_send_outcome_unknown'"),'Un lease vencido con resultado desconocido se pone en cuarentena, no se reenvía.');
+assert.ok(handoffPushMigration.includes('whatsapp_handoff_push_purge_expired'),'La cola tiene purga acotada de eventos vencidos.');
+assert.ok(handoffPushScratch.includes('expired processing Push lease was reclaimed'),'El scratch cubre la prevención de duplicados tras expirar un lease.');
 assert.doesNotMatch(handoffPushMigration,/admin_push_outbox|wompi/i,'La migración nueva no modifica la outbox ni los contratos de pedidos existentes.');
 assert.match(handoffPushMigration,/EXCEPTION WHEN OTHERS THEN[\s\S]*?RETURN NEW/,'Un fallo Push no revierte el handoff humano.');
 assert.doesNotMatch(handoffPushMigration,/recipient_ciphertext|message_ciphertext|customer_phone|customer_name|NEW\.sender_hash.*payload/i,'La notificación no copia PII ni datos del mensaje al payload.');
@@ -89,6 +93,8 @@ assert.match(pushDispatcher,/row\?\.payload\?\.type!=='sirevya-admin-order'/,'El
 assert.doesNotMatch(pushDispatcher,/sirevya-whatsapp-handoff/,'El dispatcher existente de pedidos no se modifica para handoffs.');
 assert.ok(handoffPushDispatcher.includes("whatsapp_handoff_push_claim_outbox"),'El handoff usa su propia cola y RPC de claim.');
 assert.ok(handoffPushDispatcher.includes("whatsapp_handoff_push_get_delivery_subscription"),'La entrega de handoff usa su propia RPC de autorización.');
+assert.ok(handoffPushDispatcher.includes("statusCode===0"),'Un resultado ambiguo del proveedor no se reintenta a ciegas.');
+assert.ok(handoffPushDispatcher.includes("p_lease_seconds:300"),'La cola usa un lease acotado para un envío por invocación.');
 assert.ok(handoffPushDispatcher.includes("JSON.stringify({type:'sirevya-whatsapp-handoff'})"),'El nuevo dispatcher envía únicamente el tipo genérico permitido.');
 assert.doesNotMatch(handoffPushDispatcher,/wompi|admin_push_claim_outbox|admin_push_finish_outbox/i,'El dispatcher de handoff no invoca el flujo de pedidos/Wompi.');
 assert.ok(serviceWorker.includes("payload?.type === 'sirevya-whatsapp-handoff'"));
