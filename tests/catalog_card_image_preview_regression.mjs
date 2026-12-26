@@ -200,6 +200,27 @@ try {
     }
     throw new Error(`Timed out waiting for ${label}: ${expression}`);
   };
+  async function waitForStableScroll(expectedY = null, label = 'native scroll') {
+    const expected = expectedY === null ? 'null' : String(expectedY);
+    await evaluate(`new Promise((resolve, reject) => {
+      let last = window.scrollY;
+      let stableFrames = 0;
+      const started = performance.now();
+      const sample = () => {
+        const current = window.scrollY;
+        if (current === last && (expected === null || current === expected)) stableFrames += 1;
+        else stableFrames = 0;
+        last = current;
+        if (stableFrames >= 12) { resolve(current); return; }
+        if (performance.now() - started > 4000) {
+          reject(new Error('Timed out waiting for stable ${label}'));
+          return;
+        }
+        requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    })`);
+  }
   async function waitForPhotoTransition(productId, label = `${productId} running photo transition`) {
     await waitFor(`document.querySelector('#grid [data-product-id=${productId}] img').getAnimations().some(animation => animation.effect.getTiming().duration === 720 && animation.playState === 'running')`, label);
   }
@@ -546,10 +567,13 @@ try {
     await touch('touchMove', 100, 170, touchId);
     await touch('touchMove', 100, 85, touchId);
     await touch('touchEnd', 100, 85, touchId);
-    await evaluate("window.scrollTo({top:0,left:0,behavior:'instant'});window.__opened=[]");
-    await waitFor('window.scrollY===0', 'the independent tap returns to the top of the catalog');
-    await sleep(100);
-    assert.equal(await evaluate('window.scrollY'), 0, `Scroll nativo, repetición ${repetition + 1}: el viewport vuelve al inicio antes del toque independiente.`);
+    await evaluate('window.__opened=[]');
+    // Primero deja terminar el desplazamiento inercial del gesto; no observes
+    // scrollY=0 mientras el compositor todavía puede mover el documento.
+    await waitForStableScroll(null, 'native inertial scroll');
+    await evaluate("window.scrollTo({top:0,left:0,behavior:'instant'})");
+    await waitForStableScroll(0, 'scroll restoration to the catalog top');
+    assert.equal(await evaluate('window.scrollY'), 0, `Scroll nativo, repetición ${repetition + 1}: el viewport permanece al inicio antes del toque independiente.`);
     assert.equal((await card('A')).index, '0', `Scroll nativo, repetición ${repetition + 1}: no cambia la foto.`);
     await tap(100, 150, touchId + 100);
     assert.deepEqual(await opened(), ['A'], `Scroll→toque nuevo, repetición ${repetition + 1}: abre al primer toque.`);
