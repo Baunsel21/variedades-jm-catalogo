@@ -304,6 +304,11 @@ def main():
                 arg={"a": PRODUCT_A, "b": PRODUCT_B},
                 timeout=15000,
             )
+            card_selector = f'#grid .card[data-product-id="{PRODUCT_A}"]'
+            photo = page.locator(card_selector + " .photo")
+            # Activa lazy loading antes de exigir que las dos imágenes hayan cargado.
+            page.evaluate("(element) => element.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})", photo.element_handle())
+            wait_stable_scroll(page)
             page.wait_for_function(
                 """() => [...document.querySelectorAll('#grid .card[data-product-id] img')]
                   .filter(image => image.closest('.card')?.dataset.productId === "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
@@ -313,9 +318,6 @@ def main():
             )
 
             print("[storefront] real index.html loaded with synthetic products and both gallery images", flush=True)
-            card_selector = f'#grid .card[data-product-id="{PRODUCT_A}"]'
-            photo = page.locator(card_selector + " .photo")
-            page.evaluate("window.scrollTo({top:0,left:0,behavior:'instant'})")
             page.evaluate("(element) => element.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})", photo.element_handle())
             wait_stable_scroll(page)
             box = photo.bounding_box()
