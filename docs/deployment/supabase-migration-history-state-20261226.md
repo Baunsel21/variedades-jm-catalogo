@@ -1,35 +1,60 @@
-# Estado de historial de migraciones Supabase — 2026-12-26
+# Estado de historiales de migración Supabase — 26-dic-2026
 
-## Resultado de lectura
+Esta revisión consultó los historiales remotos mediante lectura de metadatos y comparó cada entorno con su directorio local correcto. No ejecutó SQL ni reparó historiales.
 
-Consulta realizada en modo de solo lectura mediante el historial de migraciones de Supabase y el directorio `supabase/migrations` de la rama `assist/sirevya-whatsapp-human-reply-20261226`.
+## Proyectos remotos
 
-| Entorno | Estado | PostgreSQL | Filas de historial remoto | Coincidencias exactas entre versión remota y prefijo local |
-|---|---|---:|---:|---:|
-| Producción (`hnlbbtnfmbnbkcgegufa`) | ACTIVE_HEALTHY | 17.6.1 | 101 | 17 |
-| Sandbox (`xfrxvpzmderenmudegqt`) | ACTIVE_HEALTHY | 17.11.0 | 109 | 1 |
+| Entorno | Proyecto | Estado | PostgreSQL | Registros de migración |
+|---|---|---|---:|---:|
+| Producción | `hnlbbtnfmbnbkcgegufa` | ACTIVE_HEALTHY | 17.6.1 | 101 |
+| Sandbox | `xfrxvpzmderenmudegqt` | ACTIVE_HEALTHY | 17.11.0 | 109 |
 
-El directorio local contiene 106 archivos de migración con prefijo de 14 dígitos. En esta rama se encontraron dos grupos de versiones locales duplicadas que ya existían en la base de trabajo anterior:
+## Producción
 
-- `20261114010000`: `admin_suppliers_expenses` y `web_order_tracking_and_change_log`.
-- `20261210180000`: `enable_editorial_homepage_carousel` y `public_catalog_readonly_seo_rpc`.
+Directorio local: `supabase/migrations`.
 
-La nueva migración de respuesta humana se dejó con el prefijo único `20261226110000`; el archivo previo con prefijo repetido `20261226100000` fue retirado de esta rama.
+- Archivos locales con versión: 106.
+- Registros remotos: 101.
+- Coincidencia exacta de prefijo de 14 dígitos: 17.
+- 54 registros remotos tienen un nombre descriptivo equivalente a un archivo local, pero con una versión distinta.
+- Hay dos colisiones de versión dentro del directorio local:
+  - `20261114010000_admin_suppliers_expenses.sql` y `20261114010000_web_order_tracking_and_change_log.sql`.
+  - `20261210180000_enable_editorial_homepage_carousel.sql` y `20261210180000_public_catalog_readonly_seo_rpc.sql`.
 
-## Divergencia de versiones
+No asumir que una migración local con nombre similar sea idéntica a la versión remota. El timestamp es la identidad con la que Supabase compara el historial. Tampoco se debe renombrar una migración ya aplicada sin comprobar su contenido histórico y el estado de cada proyecto.
 
-Las versiones remotas y los prefijos locales no están alineados de forma general. En Producción se identificaron 54 entradas del historial cuyo nombre coincide con un archivo local, pero cuyo número de versión remoto es distinto del prefijo de ese archivo. En Sandbox se encontraron 2 casos de ese tipo. Por tanto, el nombre descriptivo parecido no demuestra que la migración local sea la misma versión registrada por Supabase.
+## Sandbox
 
-La referencia de Supabase CLI explica que `migration list` compara los timestamps locales con las versiones de `supabase_migrations.schema_migrations`, no el nombre descriptivo del archivo: https://supabase.com/docs/reference/cli/supabase-migration-list
+Directorio local correcto: `supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations`. El archivo `supabase/config.toml` de ese workdir fija el project ref de Sandbox.
 
-## Medida de seguridad
+- Archivos locales con versión: 101.
+- Registros remotos: 109.
+- Coincidencia exacta de prefijo de 14 dígitos: 94.
+- Hay 2 registros remotos cuyo nombre coincide con un archivo local, pero el timestamp difiere:
+  - Remoto `20261204211508` / `sandbox_restore_public_coupon_settings_rpc`; archivo local `20261204000400_sandbox_restore_public_coupon_settings_rpc.sql`.
+  - Remoto `20261213195831` / `remove_favorites_from_homepage_default`; archivo local `20261213210000_remove_favorites_from_homepage_default.sql`.
+- Hay 15 versiones remotas sin archivo local con el mismo prefijo y 7 archivos locales cuyo prefijo no aparece en el historial remoto.
+- Los manifiestos del repositorio enumeran 97 archivos como aplicados y 4 como pendientes. Aunque esos manifiestos suman los 101 archivos locales, no coinciden por versión con los 109 registros remotos.
+- Tres entradas incluidas como aplicadas en el manifiesto no aparecen en remoto bajo ese timestamp: presentación de portada, opciones de categorías y eliminación del bloque Favoritos. El historial remoto contiene versiones próximas o con nombres similares, pero deben reconciliarse con el SQL original antes de corregir el manifiesto.
+- Entre las versiones remotas que no tienen archivo local hay migraciones de Wompi, además de cambios de portada, promociones, ACL y backup del administrador. Esas migraciones protegidas no se inspeccionaron ni se modificarán.
 
-**No ejecutar `supabase db push`, `supabase migration up`, `supabase migration repair` ni aplicar el directorio completo a Producción o Sandbox hasta reconciliar cada archivo con su versión remota.** Una migración local que parezca pendiente podría ser una migración ya aplicada bajo otro timestamp. Reaplicarla podría alterar datos o contratos ya operativos.
+## Corrección respecto al informe inicial
 
-No se renombró ninguna migración histórica ni se reparó el historial remoto durante esta consulta. No se ejecutaron SQL remotos, no se aplicaron migraciones, no se desplegaron Edge Functions y no se modificaron secretos, datos, pedidos, inventario ni configuraciones.
+La primera comparación de Sandbox utilizó por error `supabase/migrations`, que es el directorio de Producción. La cifra correcta para Sandbox se calculó después usando su workdir aislado. No es correcto afirmar que Sandbox solo tenía una coincidencia exacta: la cifra correcta es 94 de 109.
+
+## Decisión segura
+
+**No ejecutar `supabase db push`, `supabase migration up`, `supabase migration repair`, ni aplicar el directorio completo en ninguno de los proyectos.** La carpeta de Sandbox también carece de algunos archivos que figuran en su historial remoto; la carpeta de Producción tiene versiones históricas renombradas y dos colisiones.
+
+Antes de desplegar cualquier SQL:
+1. Recuperar cada migración histórica no protegida desde su commit/artefacto original, sin inferir el contenido por el nombre.
+2. Comparar el SHA/contenido de cada archivo con su versión realmente aplicada.
+3. Reconciliar manifiestos y timestamps con un plan explícito por proyecto.
+4. Mantener fuera del alcance todos los cambios y pruebas de Wompi.
+5. Probar las migraciones nuevas en PostgreSQL 17 scratch con fixtures sintéticos, sin datos ni servicios remotos.
 
 ## WhatsApp
 
-El historial remoto consultado no contiene las migraciones locales nuevas de WhatsApp del paquete actual, incluida la cola base y la nueva respuesta humana. Por tanto, esa funcionalidad permanece en preparación en GitHub y no se debe considerar desplegada ni operativa contra Meta.
+La consulta de funciones Edge y tablas no encontró tablas ni funciones `whatsapp-ai` desplegadas en Producción o Sandbox. Las migraciones nuevas de bot permanecen en GitHub, sin aplicación remota. La respuesta humana, el bot, la outbox y el scheduler no deben declararse operativos hasta que su secuencia de migración se valide y despliegue de forma aislada.
 
-Antes de desplegar WhatsApp, preparar una secuencia de migraciones específica para el entorno, reconciliada contra el historial real, y probarla en un PostgreSQL 17 temporal con datos sintéticos. No aplicar la migración de respuesta humana por separado mientras el historial general siga desalineado.
+No se aplicaron migraciones ni SQL remoto, no se desplegaron Edge Functions, no se alteraron datos, pedidos, inventario, secretos, configuración de pagos o buckets.
