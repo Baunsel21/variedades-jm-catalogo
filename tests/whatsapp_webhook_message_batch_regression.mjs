@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chunkWhatsAppInboxRecords, extractWhatsAppMessages } from '../supabase/functions/whatsapp-ai/webhook-core.mjs';
+import { chunkWhatsAppInboxRecords, extractWhatsAppMessages, persistWhatsAppInboxBatches } from '../supabase/functions/whatsapp-ai/webhook-core.mjs';
 
 const messages = Array.from({ length: 237 }, (_, index) => ({
   id: `wamid.synthetic-${String(index + 1).padStart(4, '0')}`,
@@ -39,3 +39,34 @@ assert.deepEqual(chunkWhatsAppInboxRecords([], 100), []);
 assert.deepEqual(chunkWhatsAppInboxRecords(records, 0).map(batch => batch.length), [100, 100, 37], 'tamaño inválido vuelve al límite seguro');
 
 console.log('PASS whatsapp_webhook_message_batch_regression: 237 mensajes, deduplicación y upserts por lotes.');
+
+// Simulate a partial database failure: the webhook must not ACK until every batch is durable.
+const persistedRecords = Array.from({ length: 237 }, (_, index) => ({ provider_event_id: `retry-event-${index + 1}` }));
+const durable = new Map();
+let failSecondBatch = true;
+let upsertCalls = 0;
+const upsert = async batch => {
+  upsertCalls += 1;
+  if (failSecondBatch && batch[0].provider_event_id === 'retry-event-101') return { error: new Error('synthetic database failure') };
+  for (const record of batch) {
+    if (!durable.has(record.provider_event_id)) durable.set(record.provider_event_id, record);
+  }
+  return { error: null };
+};
+const partial = await persistWhatsAppInboxBatches(persistedRecords, upsert);
+assert.deepEqual(partial, { ok: false, completedBatches: 1, failedBatchSize: 100 }, 'a failed later batch is reported as retryable, not successful');
+assert.equal(durable.size, 100, 'the first accepted batch remains durable after a later failure');
+assert.equal(upsertCalls, 2, 'the persistence loop stops at the first failed batch');
+
+failSecondBatch = false;
+const retried = await persistWhatsAppInboxBatches(persistedRecords, upsert);
+assert.deepEqual(retried, { ok: true, completedBatches: 3, failedBatchSize: 0 });
+assert.equal(durable.size, 237, 'redelivery fills the missing batches without duplicating the first accepted batch');
+assert.equal(new Set(durable.keys()).size, 237, 'idempotent provider IDs remain unique after redelivery');
+assert.equal(upsertCalls, 5, 'the retry replays all batches so an uncertain first write is safe');
+
+const webhookSource = (await import('node:fs')).readFileSync(new URL('../supabase/functions/whatsapp-ai-webhook/index.ts', import.meta.url), 'utf8');
+const failureGuard = webhookSource.indexOf("if (!persisted.ok) return new Response('temporarily unavailable', { status: 503 });");
+const successAck = webhookSource.indexOf("return new Response('EVENT_RECEIVED', { status: 200 });", failureGuard);
+assert.ok(failureGuard >= 0 && successAck > failureGuard, 'the handler returns 503 on partial persistence and only ACKs after the guard');
+console.log('PASS whatsapp_webhook_message_batch_regression: partial failure returns retryable status; redelivery is idempotent and ACK follows complete persistence.');
