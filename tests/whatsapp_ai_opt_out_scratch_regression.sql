@@ -444,10 +444,11 @@ DO $stale_start_after_newer_stop$
 DECLARE
   v_sender_hash text := repeat('f',64);
   v_token uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  v_stop_at timestamptz := clock_timestamp()-interval '24 hours';
   v_result boolean;
 BEGIN
   INSERT INTO public.whatsapp_ai_opt_outs(sender_hash,opted_out_at,source)
-  VALUES (v_sender_hash,clock_timestamp()-interval '24 hours','stop');
+  VALUES (v_sender_hash,v_stop_at,'stop');
   INSERT INTO public.whatsapp_ai_inbox(id,provider_event_id,sender_hash,status,payload)
   VALUES (112,'wa-scratch-prior-stop-112',v_sender_hash,'processed','{}'::jsonb);
   INSERT INTO public.whatsapp_ai_consent_events(
@@ -474,7 +475,7 @@ BEGIN
   IF v_result IS DISTINCT FROM true
      OR NOT EXISTS (
        SELECT 1 FROM public.whatsapp_ai_opt_outs
-        WHERE sender_hash=v_sender_hash AND opted_out_at >= clock_timestamp()-interval '24 hours'
+        WHERE sender_hash=v_sender_hash AND opted_out_at=v_stop_at AND source='stop'
      )
      OR (SELECT count(*) FROM public.whatsapp_ai_consent_events WHERE sender_hash=v_sender_hash)<>1
      OR EXISTS (SELECT 1 FROM public.whatsapp_ai_outbox WHERE recipient_hash=v_sender_hash)
