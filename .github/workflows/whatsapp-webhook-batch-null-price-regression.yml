@@ -1,0 +1,47 @@
+name: WhatsApp webhook batch and null-price regressions
+
+on:
+  push:
+    branches:
+      - integration/whatsapp-full-stack-20261226
+    paths:
+      - '.github/workflows/whatsapp-webhook-batch-null-price-regression.yml'
+      - 'supabase/functions/whatsapp-ai/core.mjs'
+      - 'supabase/functions/whatsapp-ai/webhook-core.mjs'
+      - 'scripts/validate-contracts.mjs'
+      - 'supabase/functions/whatsapp-ai-webhook/index.ts'
+      - 'tests/whatsapp_null_catalog_price_regression.mjs'
+      - 'tests/whatsapp_webhook_message_batch_regression.mjs'
+  pull_request:
+    branches: [feat/whatsapp-product-links-pr321-20261226]
+    paths:
+      - 'supabase/functions/whatsapp-ai-webhook/index.ts'
+      - '.github/workflows/whatsapp-webhook-batch-null-price-regression.yml'
+      - 'supabase/functions/whatsapp-ai/core.mjs'
+      - 'supabase/functions/whatsapp-ai/webhook-core.mjs'
+      - 'tests/whatsapp_null_catalog_price_regression.mjs'
+      - 'tests/whatsapp_webhook_message_batch_regression.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: whatsapp-batch-null-price-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  focused-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run focused regressions
+        run: |
+          node --check supabase/functions/whatsapp-ai/core.mjs
+          node --check supabase/functions/whatsapp-ai/webhook-core.mjs
+          node tests/whatsapp_null_catalog_price_regression.mjs
+          node tests/whatsapp_webhook_message_batch_regression.mjs
+          node tests/whatsapp_ai_webhook_body_limit_regression.mjs
