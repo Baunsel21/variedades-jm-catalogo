@@ -248,6 +248,9 @@ def main():
     thread.start()
     origin = f"http://127.0.0.1:{server.server_address[1]}"
     errors = []
+    network_failures = []
+    http_errors = []
+    served_images = []
 
     try:
         with sync_playwright() as p:
@@ -269,8 +272,23 @@ def main():
             )
 
             def image_route(route):
+                served_images.append(route.request.url)
                 route.fulfill(status=200, content_type="image/svg+xml", body=SVG)
 
+            page.on(
+                "requestfailed",
+                lambda request: network_failures.append({
+                    "url": request.url,
+                    "failure": request.failure,
+                }),
+            )
+            page.on(
+                "response",
+                lambda response: http_errors.append({
+                    "url": response.url,
+                    "status": response.status,
+                }) if response.status >= 400 else None,
+            )
             page.route("https://**/*", lambda route: route.abort())
             page.route("https://sirevya-images.variedadesjm99.workers.dev/**", image_route)
 
@@ -331,16 +349,55 @@ def main():
                     "(element) => element.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})"
                 )
                 wait_stable_scroll(page)
-                page.wait_for_function(
-                    """(id) => {
-                      const card = [...document.querySelectorAll('#grid .card[data-product-id]')]
-                        .find(element => element.dataset.productId === id);
-                      const image = card?.querySelector('.photo img');
-                      return Boolean(image && image.complete && image.naturalWidth > 0);
-                    }""",
-                    arg=product_id,
-                    timeout=15000,
-                )
+                try:
+                    page.wait_for_function(
+                        """(id) => {
+                          const card = [...document.querySelectorAll('#grid .card[data-product-id]')]
+                            .find(element => element.dataset.productId === id);
+                          const image = card?.querySelector('.photo img');
+                          return Boolean(image && image.complete && image.naturalWidth > 0);
+                        }""",
+                        arg=product_id,
+                        timeout=15000,
+                    )
+                except Exception as error:
+                    diagnostic = page.evaluate(
+                        """(id) => {
+                          const card = [...document.querySelectorAll('#grid .card[data-product-id]')]
+                            .find(element => element.dataset.productId === id);
+                          const photo = card?.querySelector('.photo');
+                          const image = photo?.querySelector('img');
+                          const rect = element => {
+                            if (!element) return null;
+                            const r = element.getBoundingClientRect();
+                            return {
+                              top: r.top, bottom: r.bottom, left: r.left, right: r.right,
+                              width: r.width, height: r.height,
+                              intersectsViewport: r.bottom > 0 && r.top < innerHeight
+                                && r.right > 0 && r.left < innerWidth
+                            };
+                          };
+                          return {
+                            id, scrollY: window.scrollY, viewport: {width: innerWidth, height: innerHeight},
+                            card: rect(card), photo: rect(photo), image: rect(image),
+                            imageState: image ? {
+                              loading: image.loading, complete: image.complete,
+                              naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight,
+                              srcAttribute: image.getAttribute('src') || '',
+                              currentSrc: image.currentSrc || '',
+                              dataSrc: image.dataset?.src || '',
+                              display: getComputedStyle(image).display,
+                              visibility: getComputedStyle(image).visibility
+                            } : null
+                          };
+                        }""",
+                        arg=product_id,
+                    )
+                    raise AssertionError(
+                        f"Lazy image failed for {product_id}; diagnostic={diagnostic!r}; "
+                        f"served_images={served_images!r}; request_failures={network_failures!r}; "
+                        f"http_errors={http_errors!r}; browser_errors={errors!r}"
+                    ) from error
 
             # Deja la tarjeta A en pantalla para probar sus gestos reales.
             photo.evaluate(
