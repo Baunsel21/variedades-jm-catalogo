@@ -80,6 +80,10 @@ export function extractWhatsAppMessages(payload) {
   return results;
 }
 
+export function isWhatsAppSenderValid(sender) {
+  return typeof sender === 'string' && /^\d{7,20}$/.test(sender);
+}
+
 export function parseMetaSignature(header) {
   if (typeof header !== 'string' || !/^sha256=[a-f0-9]{64}$/i.test(header)) return null;
   const value = header.slice(7);
@@ -146,6 +150,32 @@ export function extractWhatsAppStatuses(payload) {
     }
   }
   return results;
+}
+
+export async function persistWhatsAppWebhookBatches({ records, statuses, upsertInboxBatch, recordStatusBatch, hashRecipient }) {
+  if (!Array.isArray(records) || !Array.isArray(statuses)) throw new TypeError('records and statuses must be arrays');
+  if (records.length) {
+    const persisted = await persistWhatsAppInboxBatches(records, upsertInboxBatch);
+    if (!persisted.ok) return { ok: false, stage: 'inbox', persisted };
+  }
+
+  let completedStatusBatches = 0;
+  for (const statusBatch of chunkWhatsAppStatuses(statuses)) {
+    const receipts = [];
+    for (const status of statusBatch) {
+      receipts.push({
+        provider_message_id: status.providerMessageId,
+        provider_status: status.providerStatus,
+        provider_status_at: new Date(Number(status.timestamp) * 1000).toISOString(),
+        recipient_hash: await hashRecipient(status.recipient),
+        error_code: status.errorCode,
+      });
+    }
+    const { data, error } = await recordStatusBatch(receipts);
+    if (error || data !== true) return { ok: false, stage: 'statuses', completedStatusBatches };
+    completedStatusBatches += 1;
+  }
+  return { ok: true, completedStatusBatches };
 }
 
 export function chunkWhatsAppStatuses(statuses, batchSize = WHATSAPP_STATUS_RECEIPTS_PER_RPC) {

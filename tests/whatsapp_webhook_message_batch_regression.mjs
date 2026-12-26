@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chunkWhatsAppInboxRecords, chunkWhatsAppStatuses, extractWhatsAppMessages, extractWhatsAppStatuses, persistWhatsAppInboxBatches } from '../supabase/functions/whatsapp-ai/webhook-core.mjs';
+import { chunkWhatsAppInboxRecords, chunkWhatsAppStatuses, extractWhatsAppMessages, extractWhatsAppStatuses, isWhatsAppSenderValid, persistWhatsAppInboxBatches, persistWhatsAppWebhookBatches } from '../supabase/functions/whatsapp-ai/webhook-core.mjs';
 
 const messages = Array.from({ length: 237 }, (_, index) => ({
   id: `wamid.synthetic-${String(index + 1).padStart(4, '0')}`,
@@ -88,6 +88,57 @@ assert.equal(extractWhatsAppStatuses(mixedPayload).length, 1, 'mixed webhook pay
 const handlerWithStatuses = webhookSource.includes('extractWhatsAppStatuses(payload)')
   && webhookSource.includes("whatsapp_ai_record_provider_status_batch")
   && webhookSource.includes('chunkWhatsAppStatuses(statuses)');
-assert.ok(handlerWithStatuses, 'handler retains the independent statuses[] RPC path');
-console.log('PASS whatsapp_webhook_message_batch_regression: inbound 100-record batches and independent status receipts capped at 200.');
+assert.ok(handlerWithStatuses || webhookSource.includes('persistWhatsAppWebhookBatches'), 'handler retains the independent statuses[] RPC path');
 
+assert.equal(isWhatsAppSenderValid('573000000000'), true, 'valid Colombian sender numbers pass the eligibility guard');
+assert.equal(isWhatsAppSenderValid('1234567'), true, 'the minimum accepted digit length remains seven');
+assert.equal(isWhatsAppSenderValid('573000000000x'), false, 'non-digit senders remain excluded');
+assert.equal(isWhatsAppSenderValid('\\d1234567'), false, 'a literal backslash is not treated as a valid sender');
+
+let statusOnlyRpcCalls = 0;
+const statusOnly = await persistWhatsAppWebhookBatches({
+  records: [],
+  statuses: [extractedStatuses[0]],
+  upsertInboxBatch: async () => { throw new Error('inbox must not be called without records'); },
+  recordStatusBatch: async receipts => {
+    statusOnlyRpcCalls += 1;
+    assert.deepEqual(receipts, [{
+      provider_message_id: extractedStatuses[0].providerMessageId,
+      provider_status: extractedStatuses[0].providerStatus,
+      provider_status_at: new Date(Number(statusTimestamp) * 1000).toISOString(),
+      recipient_hash: 'synthetic-recipient-hash',
+      error_code: null,
+    }]);
+    return { data: true, error: null };
+  },
+  hashRecipient: async recipient => recipient === '573000000000' ? 'synthetic-recipient-hash' : 'unexpected-recipient',
+});
+assert.deepEqual(statusOnly, { ok: true, completedStatusBatches: 1 }, 'a status-only/mixed payload still persists receipts when inbound filtering yields no rows');
+assert.equal(statusOnlyRpcCalls, 1, 'the status RPC is reached even when records is empty');
+
+const callOrder = [];
+const mixedPersisted = await persistWhatsAppWebhookBatches({
+  records: [{ provider_event_id: 'synthetic-inbound' }],
+  statuses: [extractedStatuses[0]],
+  upsertInboxBatch: async batch => { callOrder.push(`inbox:${batch.length}`); return { error: null }; },
+  recordStatusBatch: async receipts => { callOrder.push(`statuses:${receipts.length}`); return { data: true, error: null }; },
+  hashRecipient: async () => 'synthetic-recipient-hash',
+});
+assert.equal(mixedPersisted.ok, true, 'both event families persist in the same invocation');
+assert.deepEqual(callOrder, ['inbox:1', 'statuses:1'], 'inbound batches remain first and status receipts follow independently');
+
+let skippedStatusesAfterInboundFailure = 0;
+const failedMixedPersisted = await persistWhatsAppWebhookBatches({
+  records: [{ provider_event_id: 'synthetic-inbound-failure' }],
+  statuses: [extractedStatuses[0]],
+  upsertInboxBatch: async () => ({ error: new Error('synthetic persistence failure') }),
+  recordStatusBatch: async () => { skippedStatusesAfterInboundFailure += 1; return { data: true, error: null }; },
+  hashRecipient: async () => 'synthetic-recipient-hash',
+});
+assert.equal(failedMixedPersisted.ok, false, 'a partial inbound persistence failure is retryable');
+assert.equal(failedMixedPersisted.stage, 'inbox');
+assert.equal(skippedStatusesAfterInboundFailure, 0, 'failed inbound persistence never reaches a success ACK path');
+const failureResponse = webhookSource.indexOf("if (!persisted.ok) return new Response('temporarily unavailable', { status: 503 });");
+const successResponse = webhookSource.indexOf("return new Response('EVENT_RECEIVED', { status: 200 });", failureResponse);
+assert.ok(failureResponse >= 0 && successResponse > failureResponse, 'handler converts any batch failure to 503 before the success ACK');
+console.log('PASS whatsapp_webhook_message_batch_regression: valid senders, empty-inbound statuses, mixed persistence order, retries, and 100/200-record limits.');

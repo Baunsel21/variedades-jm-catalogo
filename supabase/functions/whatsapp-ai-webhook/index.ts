@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { constantTimeEqual, encryptWhatsappValue, hmacSha256Hex } from "../_shared/whatsapp-crypto.ts";
-import { chunkWhatsAppStatuses, extractWhatsAppMessages, extractWhatsAppStatuses, persistWhatsAppInboxBatches, parseMetaSignature, readWhatsAppRequestBodyLimited } from "../whatsapp-ai/webhook-core.mjs";
+import { extractWhatsAppMessages, extractWhatsAppStatuses, isWhatsAppSenderValid, parseMetaSignature, persistWhatsAppWebhookBatches, readWhatsAppRequestBodyLimited } from "../whatsapp-ai/webhook-core.mjs";
 
 const encoder = new TextEncoder();
 async function signatureIsValid(body: string, header: string | null, secret: string) {
@@ -32,7 +32,7 @@ Deno.serve(async request => {
       ? new Response('payload too large', { status: 413 })
       : new Response('invalid request body', { status: 400 });
   }
-  const body = bodyRead.text;
+  const body = typeof bodyRead.text === 'string' ? bodyRead.text : '';
   try {
     if (!(await signatureIsValid(body, request.headers.get('x-hub-signature-256'), Deno.env.get('WHATSAPP_APP_SECRET') || ''))) {
       return new Response('unauthorized', { status: 401 });
@@ -48,13 +48,13 @@ Deno.serve(async request => {
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
   const encryptionKey = Deno.env.get('WHATSAPP_DATA_ENCRYPTION_KEY') || '';
   const pseudonymKey = Deno.env.get('WHATSAPP_PSEUDONYM_KEY') || '';
-  const hasValidIncomingMessages = messages.some(message => /^\\d{7,20}$/.test(message.sender));
+  const hasValidIncomingMessages = messages.some(message => isWhatsAppSenderValid(message.sender));
   if (!supabaseUrl || !serviceRoleKey || !pseudonymKey || (hasValidIncomingMessages && !encryptionKey)) return new Response('temporarily unavailable', { status: 503 });
 
   try {
     const records = [];
     for (const message of messages) {
-      if (!/^\d{7,20}$/.test(message.sender)) continue;
+      if (!isWhatsAppSenderValid(message.sender)) continue;
       const senderHash = await hmacSha256Hex(message.sender, pseudonymKey);
       const encryptedPayload = await encryptWhatsappValue({
         sender: message.sender,
@@ -70,36 +70,23 @@ Deno.serve(async request => {
         payload: encryptedPayload,
       });
     }
-    if (!records.length) return new Response('EVENT_RECEIVED', { status: 200 });
+    if (!records.length && !statuses.length) return new Response('EVENT_RECEIVED', { status: 200 });
     const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    if (records.length) {
-      const persisted = await persistWhatsAppInboxBatches(records, batch =>
+    const persisted = await persistWhatsAppWebhookBatches({
+      records,
+      statuses,
+      upsertInboxBatch: (batch: Array<{ provider_event_id: string; sender_hash: string; message_type: string; payload: { iv: string; ciphertext: string } }>) =>
         supabase.from('whatsapp_ai_inbox').upsert(batch, {
           onConflict: 'provider_event_id',
           ignoreDuplicates: true,
         }),
-      );
-      // No confirmar a Meta hasta persistir todos los lotes inbound; los lotes aceptados son idempotentes al reintentar.
-      if (!persisted.ok) return new Response('temporarily unavailable', { status: 503 });
-    }
-
-    // Los recibos statuses[] siguen su RPC independiente, en lotes de hasta 200.
-    for (const statusBatch of chunkWhatsAppStatuses(statuses)) {
-      const receipts = [];
-      for (const status of statusBatch) {
-        receipts.push({
-          provider_message_id: status.providerMessageId,
-          provider_status: status.providerStatus,
-          provider_status_at: new Date(Number(status.timestamp) * 1000).toISOString(),
-          recipient_hash: await hmacSha256Hex(status.recipient, pseudonymKey),
-          error_code: status.errorCode,
-        });
-      }
-      const { data, error } = await supabase.rpc('whatsapp_ai_record_provider_status_batch', {
+      recordStatusBatch: (receipts: Array<{ provider_message_id: string; provider_status: string; provider_status_at: string; recipient_hash: string; error_code: string | null }>) => supabase.rpc('whatsapp_ai_record_provider_status_batch', {
         p_receipts: receipts,
-      });
-      if (error || data !== true) return new Response('temporarily unavailable', { status: 503 });
-    }
+      }),
+      hashRecipient: (recipient: string) => hmacSha256Hex(recipient, pseudonymKey),
+    });
+    // No confirmar a Meta hasta persistir todos los lotes inbound y receipts; la reentrega es idempotente.
+    if (!persisted.ok) return new Response('temporarily unavailable', { status: 503 });
     return new Response('EVENT_RECEIVED', { status: 200 });
   } catch (_) {
     // No registrar el contenido, número, identificador de evento ni claves.
