@@ -381,7 +381,8 @@ def main():
             box = photo.bounding_box()
             x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
             before_scroll = page.evaluate("window.scrollY")
-            swipe(cdp, x, y, 0, 75)
+            # Finger moves up, so the native page scroll advances down the document.
+            swipe(cdp, x, y, 0, -75)
             page.wait_for_function("(before) => window.scrollY > before", arg=before_scroll, timeout=5000)
             after_scroll = page.evaluate("window.scrollY")
             if after_scroll <= before_scroll:
