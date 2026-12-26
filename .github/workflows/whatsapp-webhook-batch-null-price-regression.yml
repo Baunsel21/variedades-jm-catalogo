@@ -8,6 +8,7 @@ on:
       - '.github/workflows/whatsapp-webhook-batch-null-price-regression.yml'
       - 'supabase/functions/whatsapp-ai/core.mjs'
       - 'supabase/functions/whatsapp-ai/webhook-core.mjs'
+      - 'supabase/functions/whatsapp-ai-webhook/index.ts'
       - 'tests/whatsapp_null_catalog_price_regression.mjs'
       - 'tests/whatsapp_webhook_message_batch_regression.mjs'
   pull_request:
