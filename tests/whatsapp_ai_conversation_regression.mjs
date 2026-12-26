@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { buildConversationContext, detectBotIntent, replyToSirevyaMessage, sanitizePublicCatalog, sanitizePublicCombos } from '../supabase/functions/whatsapp-ai/core.mjs';
 
 const rawCatalog = [
-  { id: 'sku-camisola-1', code: 'CAM-01', name: 'Camisola Luna', category: 'Camisones', quantity: 5, sale_price: '79900', colors: ['Negro','Rojo'], sizes: ['S','M'], variants: [
+  { id: '70d6700d-b8cb-44fa-9b09-ad7713b8035f', code: 'CAM-01', name: 'Camisola Luna', category: 'Camisones', quantity: 5, sale_price: '79900', colors: ['Negro','Rojo'], sizes: ['S','M'], variants: [
     { color: 'Negro', size: 'S', stock: 2 }, { color: 'Rojo', size: 'M', stock: 3 }, { color: 'Rojo', size: 'S', stock: 0 },
   ] },
   { id: 'sku-agotado', code: 'CAM-00', name: 'Camisón agotado', category: 'Camisones', quantity: 0, sale_price: 50000, variants: [{ color: 'Azul', size: 'M', stock: 8 }] },
@@ -15,11 +15,11 @@ assert.deepEqual(catalog[0].variants.map(v => `${v.color}/${v.size}:${v.stock}`)
 assert.equal(catalog[0].description, '', 'la lista pública no inventa/despliega descripciones');
 
 const comboRows = [
-  { id: 'combo-active', rule_type: 'product_pair', product_a_id: 'sku-camisola-1', product_b_id: 'sku-accesorio', title: 'Combo Luna y Nube', message: '10% de descuento configurado en el catálogo.', discount_type: 'percent', discount_value: 10 },
-  { id: 'combo-sold-out', rule_type: 'product_pair', product_a_id: 'sku-camisola-1', product_b_id: 'sku-agotado', title: 'No recomendar agotados' },
-  { id: 'combo-ended', rule_type: 'product_pair', product_a_id: 'sku-camisola-1', product_b_id: 'sku-accesorio', end_at: new Date(Date.now() - 1000).toISOString(), title: 'Promoción vencida' },
+  { id: 'combo-active', rule_type: 'product_pair', product_a_id: '70d6700d-b8cb-44fa-9b09-ad7713b8035f', product_b_id: 'sku-accesorio', title: 'Combo Luna y Nube', message: '10% de descuento configurado en el catálogo.', discount_type: 'percent', discount_value: 10 },
+  { id: 'combo-sold-out', rule_type: 'product_pair', product_a_id: '70d6700d-b8cb-44fa-9b09-ad7713b8035f', product_b_id: 'sku-agotado', title: 'No recomendar agotados' },
+  { id: 'combo-ended', rule_type: 'product_pair', product_a_id: '70d6700d-b8cb-44fa-9b09-ad7713b8035f', product_b_id: 'sku-accesorio', end_at: new Date(Date.now() - 1000).toISOString(), title: 'Promoción vencida' },
   { id: 'combo-category', rule_type: 'category_pair', category_a: 'Camisones', category_b: 'Accesorios', title: 'Dos categorías', discount_type: 'fixed_amount', discount_value: 5000 },
-  { id: 'combo-price', rule_type: 'product_pair', product_a_id: 'sku-camisola-1', product_b_id: 'sku-accesorio', title: 'Precio especial de pareja', discount_type: 'combo_price', combo_price: 60000 },
+  { id: 'combo-price', rule_type: 'product_pair', product_a_id: '70d6700d-b8cb-44fa-9b09-ad7713b8035f', product_b_id: 'sku-accesorio', title: 'Precio especial de pareja', discount_type: 'combo_price', combo_price: 60000 },
 ];
 const publicCombos = sanitizePublicCombos(comboRows, catalog);
 assert.deepEqual(publicCombos.map(combo => combo.id), ['combo-active','combo-category','combo-price'], 'solo combos activos con productos/categorías disponibles se pueden recomendar');
@@ -32,13 +32,26 @@ state = buildConversationContext(state, result);
 result = replyToSirevyaMessage({ message: '¿Tienes camisones?', catalog, state });
 assert.equal(result.intent, 'recommendation');
 assert.match(result.reply, /Camisola Luna/);
+assert.match(result.reply, /https:\/\/sirevya\.com\.co\/productos\/70d6700d-b8cb-44fa-9b09-ad7713b8035f\//);
 assert.doesNotMatch(result.reply, /Camisón agotado/);
 state = buildConversationContext(state, result);
+
+result = replyToSirevyaMessage({ message: 'Quiero comprar la Camisola Luna', catalog, state: {} });
+assert.equal(result.intent, 'purchase');
+assert.match(result.reply, /elige el color y la talla disponibles/);
+assert.match(result.reply, /agrégalo al carrito y continúa al checkout/);
+assert.match(result.reply, /Ver producto: https:\/\/sirevya\.com\.co\/productos\/70d6700d-b8cb-44fa-9b09-ad7713b8035f\//);
+assert.match(result.reply, /No compartas datos de pago por este chat/);
+const purchaseFromPriorContext = replyToSirevyaMessage({ message: 'Quiero comprar', catalog, state: { lastProductId: '70d6700d-b8cb-44fa-9b09-ad7713b8035f' } });
+assert.equal(purchaseFromPriorContext.intent, 'purchase');
+assert.match(purchaseFromPriorContext.reply, /comprar Camisola Luna/);
 
 const aiRanked = replyToSirevyaMessage({ message: '¿Tienes camisones?', catalog, state: {}, preferredProductIds: ['sku-accesorio'], responseTone: 'concise' });
 assert.match(aiRanked.reply, /Opciones disponibles en el catálogo/);
 assert.match(aiRanked.reply, /Bolsa Nube/);
 assert.match(aiRanked.reply, /29\.900/);
+assert.match(aiRanked.reply, /Ver producto: https:\/\/sirevya\.com\.co/);
+assert.doesNotMatch(aiRanked.reply, /productos\/sku-accesorio/);
 assert.doesNotMatch(aiRanked.reply, /Camisón agotado|precio inventado/,
   'La IA solo ordena IDs del catálogo disponible; las fichas y precios se componen desde el snapshot verificado.');
 const invalidAIId = replyToSirevyaMessage({ message: '¿Tienes camisones?', catalog, state: {}, preferredProductIds: ['sku-agotado'] });
@@ -49,23 +62,27 @@ result = replyToSirevyaMessage({ message: '¿Cuánto cuesta la Camisola Luna?', 
 assert.equal(result.intent, 'price');
 assert.match(result.reply, /79\.900/);
 assert.match(result.reply, /checkout confirma el valor vigente/);
+assert.match(result.reply, /Ver producto: https:\/\/sirevya\.com\.co\/productos\/70d6700d-b8cb-44fa-9b09-ad7713b8035f\//);
 state = buildConversationContext(state, result);
 
 result = replyToSirevyaMessage({ message: '¿Qué colores tiene?', catalog, state });
 assert.equal(result.intent, 'color');
 assert.match(result.reply, /Negro, Rojo/);
 assert.match(result.reply, /elegirla en el catálogo/);
+assert.match(result.reply, /Ver producto: https:\/\/sirevya\.com\.co\/productos\/70d6700d-b8cb-44fa-9b09-ad7713b8035f\//);
 state = buildConversationContext(state, result);
 
-result = replyToSirevyaMessage({ message: '¿Hay talla M de la Camisola Luna?', catalog, state, productDetails: { id: 'sku-camisola-1', size_guide: 'Pecho: 88–94 cm; largo: 82 cm.' } });
+result = replyToSirevyaMessage({ message: '¿Hay talla M de la Camisola Luna?', catalog, state, productDetails: { id: '70d6700d-b8cb-44fa-9b09-ad7713b8035f', size_guide: 'Pecho: 88–94 cm; largo: 82 cm.' } });
 assert.equal(result.intent, 'size');
 assert.match(result.reply, /88–94 cm/);
+assert.match(result.reply, /Ver producto: https:\/\/sirevya\.com\.co\/productos\/70d6700d-b8cb-44fa-9b09-ad7713b8035f\//);
 assert.doesNotMatch(result.reply, /M equivale a/);
 state = buildConversationContext(state, result);
 
 result = replyToSirevyaMessage({ message: '¿Qué talla me recomiendas para la Camisola Luna?', catalog, state });
 assert.equal(result.intent, 'size');
 assert.match(result.reply, /tallas con existencia: S, M/);
+assert.match(result.reply, /Ver producto: https:\/\/sirevya\.com\.co\/productos\/70d6700d-b8cb-44fa-9b09-ad7713b8035f\//);
 assert.match(result.reply, /No puedo recomendar una talla exacta/);
 state = buildConversationContext(state, result);
 
@@ -76,6 +93,7 @@ assert.match(result.reply, /Beneficio configurado: hasta 10% por pareja elegible
 assert.match(result.reply, /hasta \$[\s\u00a0]*5\.000 de descuento por pareja elegible/);
 assert.match(result.reply, /precio configurado de \$[\s\u00a0]*60\.000 por pareja, sujeto a elegibilidad/);
 assert.match(result.reply, /10% de descuento configurado/);
+assert.match(result.reply, /Productos de referencia: Ver producto: https:\/\/sirevya\.com\.co\/productos\/70d6700d-b8cb-44fa-9b09-ad7713b8035f\//);
 assert.match(result.reply, /precio final se confirman en el catálogo y el checkout/);
 assert.doesNotMatch(result.reply, /70\.000/, 'no calcula un precio de combo que debe confirmar el checkout');
 const comboPriceQuestion = replyToSirevyaMessage({ message: '¿Cuánto cuesta el combo de Camisola Luna y Bolsa Nube?', catalog, state: {}, activeCombos: publicCombos });
@@ -87,7 +105,7 @@ assert.doesNotMatch(comboPriceQuestion.reply, /El precio mostrado actualmente pa
 const flowRows = [{
   id: 'combo-flow', rule_type: 'flow_steps', title: 'Arma tu combo', message: 'Completa los dos pasos.',
   discount_type: 'none', steps: [
-    { selection_type: 'product', product_id: 'sku-camisola-1' },
+    { selection_type: 'product', product_id: '70d6700d-b8cb-44fa-9b09-ad7713b8035f' },
     { selection_type: 'category', category: 'Accesorios', is_gift: true },
   ],
 }];
@@ -96,6 +114,7 @@ assert.equal(flowCombos.length, 1, 'flow_steps survives only when every configur
 const flowPromotion = replyToSirevyaMessage({ message: '¿Qué ofertas tienes?', catalog, state: {}, activeCombos: flowCombos });
 assert.match(flowPromotion.reply, /paso 1: Camisola Luna; paso 2: un producto de Accesorios \(regalo configurado\)/);
 assert.match(flowPromotion.reply, /1 paso marcado como regalo en cada grupo elegible/);
+assert.match(flowPromotion.reply, /Productos de referencia: Ver producto: https:\/\/sirevya\.com\.co\/productos\/70d6700d-b8cb-44fa-9b09-ad7713b8035f\//);
 assert.doesNotMatch(flowPromotion.reply, /\$/, 'flow_steps explanation does not calculate a cart price');
 const unavailableFlow = sanitizePublicCombos([{
   id: 'flow-unavailable', rule_type: 'flow_steps', discount_type: 'percent', discount_value: 15,
@@ -142,4 +161,12 @@ assert.equal(detectBotIntent('¿Vendes camisones?'), 'recommendation');
 assert.equal(detectBotIntent('¿Tienes talla M?'), 'size', 'la pregunta de talla específica conserva prioridad sobre el catálogo genérico');
 assert.equal(detectBotIntent('¿Tienes PSE?'), 'payments', 'la pregunta de pago conserva prioridad sobre el catálogo genérico');
 assert.equal(detectBotIntent('¿Tienen promociones o combos?'), 'promotion');
+assert.equal(detectBotIntent('Quiero comprar una camisola'), 'purchase');
+assert.equal(detectBotIntent('¿Dónde está mi pedido?'), 'order_status');
+const purchaseWithoutProduct = replyToSirevyaMessage({ message: 'Quiero comprar', catalog, state: {} });
+assert.equal(purchaseWithoutProduct.intent, 'clarify');
+assert.match(purchaseWithoutProduct.reply, /¿Qué producto quieres comprar\?/);
+assert.match(purchaseWithoutProduct.reply, /https:\/\/sirevya\.com\.co/);
+const purchaseWithStaleContext = replyToSirevyaMessage({ message: 'Quiero comprar', catalog, state: { lastProductId: 'sku-agotado' } });
+assert.equal(purchaseWithStaleContext.intent, 'clarify');
 console.log('PASS whatsapp_ai_conversation_regression: catálogo/variantes/stock, combos públicos activos, contexto, guía bajo demanda, FAQs y fail-closed.');
