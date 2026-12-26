@@ -450,6 +450,17 @@ BEGIN
      WHERE incoming.sender_hash = v_sender_hash
        AND incoming.status IN ('pending','retryable','processing')
   ) THEN
+    -- Free the lease quickly; retry after the inbound worker has processed STOP/BAJA.
+    UPDATE public.whatsapp_ai_outbox
+       SET status = 'retryable',
+           available_at = clock_timestamp() + interval '5 seconds',
+           lease_until = NULL,
+           lease_token = NULL
+     WHERE id = p_id
+       AND status = 'processing'
+       AND lease_token = p_lease_token
+       AND lease_until > clock_timestamp();
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
     RETURN false;
   END IF;
 
