@@ -52,6 +52,7 @@ assert.match(webhook, /WHATSAPP_PSEUDONYM_KEY/);
 assert.match(webhook, /onConflict: 'provider_event_id'/);
 assert.match(webhook, /extractWhatsAppStatuses\(payload\)/, 'el webhook extrae también los recibos Meta');
 assert.match(webhook, /chunkWhatsAppStatuses\(statuses\)/, 'el webhook recorre todos los recibos en lotes acotados');
+assert.match(webhook, /persistWhatsAppWebhookBatches\(/, 'el handler delega el recorrido durable a un único helper común');
 assert.match(webhook, /whatsapp_ai_record_provider_status_batch/, 'el webhook persiste estados mediante RPC batch, no DML REST');
 assert.doesNotMatch(webhook, /rpc\('whatsapp_ai_record_provider_status'/, 'el handler ya no genera una llamada RPC por cada estado');
 assert.match(statusMigration, /whatsapp_ai_provider_status_receipts/);
