@@ -118,3 +118,11 @@ Esta sección **prevalece sobre los estados de pruebas anteriores** de este docu
 - No hubo merge ni despliegue. Wompi productivo permanece fuera del alcance de la modificación.
 
 **Estado actualizado:** correcciones de harness preparadas; scratch de editor de portada y tres grupos scratch de WhatsApp aprobados; suite general y Chromium integral pendientes de conclusión en Actions. No declarar tienda ni bot 100 % operativos en Producción.
+
+### Revisión de Actions posterior — 26-dic-2026, 23:38 UTC
+
+- HEAD de #328: `1ac55969e0bbb8f4163170cbf6bf532cd69de0f4`; PR sigue Draft, abierto y mergeable, base `assist/sirevya-integral-hardening-20261226` en `dbaa2989ecac7d3b968f91f8ddbc9f185a2369c0`.
+- Runs del HEAD de PR #328: `52025950737` (suite de contratos/infrastructure) y `52025950722` (fixture Chromium más prueba completa de storefront) seguían `in_progress`. Sus pasos iniciales e instalación de navegador terminaron correctamente; el paso de prueba principal seguía activo.
+- `52025769798` fue cancelado por la concurrencia de Actions; no se cuenta como PASS ni como fallo funcional. Los intentos anteriores de la aserción SQL defectuosa tampoco se usan como evidencia.
+- El resultado PASS del scratch del editor de portada sigue siendo `52025399103`; los tres grupos scratch WhatsApp PASS siguen siendo los del run candidato `52021127155`.
+- No se ha fusionado ningún PR ni desplegado. La rama principal continúa como base `c2f1df8a8a1cbbd34c2745d8697c737a498d5490` según PR #321. Wompi productivo, pagos y checkout no se modificaron ni recibieron llamadas externas.
