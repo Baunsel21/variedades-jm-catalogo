@@ -96,20 +96,6 @@ SET search_path=pg_catalog,private,public,pg_temp
 AS $function$
 DECLARE v_now timestamptz:=clock_timestamp();
 BEGIN
-  UPDATE private.whatsapp_handoff_push_outbox
-     SET status='quarantined',payload='{}'::jsonb,lease_until=NULL,lease_token=NULL,
-         last_error_code='expired'
-   WHERE expires_at<=v_now
-     AND (status<>'processing' OR lease_until IS NULL OR lease_until<=v_now)
-     AND status IN ('pending','retryable','processing');
-
-  UPDATE private.whatsapp_handoff_push_outbox
-     SET status='quarantined',payload='{}'::jsonb,lease_until=NULL,lease_token=NULL,
-         last_error_code='attempt_limit_reached'
-   WHERE attempts>=8
-     AND (status<>'processing' OR lease_until IS NULL OR lease_until<=v_now)
-     AND status IN ('pending','retryable','processing');
-
   RETURN QUERY
   WITH candidates AS (
     SELECT o.id,s.subscription_generation
