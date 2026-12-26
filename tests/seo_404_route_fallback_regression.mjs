@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const html = fs.readFileSync(new URL('../404.html', import.meta.url), 'utf8');
+const match = html.match(/<script id="sirevya-pages-route-fallback">([\\s\\S]*?)<\\/script>/);
+assert.ok(match, '404 page must expose the isolated Sirevya deep-link fallback script');
+
+function redirectFor(href) {
+  let destination = '';
+  const location = { href, replace(value) { destination = String(value); } };
+  vm.runInNewContext(match[1], { URL, window: { location } });
+  return destination;
+}
+
+assert.equal(redirectFor('https://sirevya.com.co/categorias/camisones/'), '/?__sirevya_category_path=camisones');
+assert.equal(redirectFor('https://sirevya.com.co/categorias/body-y-sets?abrirFiltro=1&utm_source=qr#catalogo'), '/?abrirFiltro=1&utm_source=qr&__sirevya_category_path=body-y-sets#catalogo');
+assert.equal(redirectFor('https://sirevya.com.co/productos/70d6700d-b8cb-44fa-9b09-ad7713b8035f/'), '/?producto=70d6700d-b8cb-44fa-9b09-ad7713b8035f');
+assert.equal(redirectFor('https://sirevya.com.co/productos/70D6700D-B8CB-44FA-9B09-AD7713B8035F/?utm_source=qr'), '/?utm_source=qr&producto=70d6700d-b8cb-44fa-9b09-ad7713b8035f');
+assert.equal(redirectFor('https://sirevya.com.co/politicas/'), '', 'unknown paths stay on the normal 404 page');
+assert.equal(redirectFor('https://sirevya.com.co/categorias/camisones%2Fpromos/'), '', 'encoded separators are rejected');
+assert.equal(redirectFor('https://sirevya.com.co/productos/not-a-uuid/'), '', 'non-UUID product paths are rejected');
+assert.equal(redirectFor('https://sirevya.com.co/'), '', 'the root path never redirects');
+console.log('PASS seo_404_route_fallback_regression: category/product deep links recover through the existing storefront router; unknown and invalid paths remain 404.');
