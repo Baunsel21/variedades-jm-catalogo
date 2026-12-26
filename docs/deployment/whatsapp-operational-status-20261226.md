@@ -82,10 +82,10 @@ La respuesta determinista actual de recomendación presenta nombres y precios de
 
 Para completar la ayuda comercial sin duplicar el checkout:
 
-1. Verificar en el storefront cuál es el generador/ruta canónica de cada producto y cómo representa variantes. No construir URLs suponiendo slugs o IDs.
-2. Añadir una llamada a la acción que lleve al producto o, si todavía no hay una ruta canónica segura, al catálogo oficial `https://sirevya.com.co`.
+1. La inspección del generador existente `scripts/generate_product_seo.mjs` confirma una ruta pública de ficha `/productos/{uuid}/` (`productPath` valida que el identificador sea UUID). El mismo generador conserva un enlace de respaldo al storefront con `/?producto={uuid}&categoria={categoría}`. No inventar slugs ni interpolar identificadores sin validarlos.
+2. La respuesta del bot todavía no usa ese generador ni incluye esos enlaces. Añadir una llamada a la acción que construya el enlace desde el ID validado del producto y su ruta real; si no puede validar la ficha, usar el catálogo oficial `https://sirevya.com.co`.
 3. Mantener selección de variante, validación final de stock, carrito, cálculo de envío, creación del pedido y pago en los flujos existentes de la tienda.
 4. Si el cliente comparte una variante o pide cerrar la compra por chat, guiarlo al checkout oficial o derivar a una persona; no recoger datos financieros ni prometer reservas.
 5. Solo estudiar creación/consulta de pedidos por WhatsApp después de definir autenticación, consentimiento, idempotencia y permisos administrativos, y de reutilizar las mismas operaciones seguras de la tienda.
 
-Esto es una oportunidad funcional posterior, no una regresión confirmada ni un cambio incluido en el PR #321.
+El hallazgo de la ruta pública reduce la incertidumbre de implementación, pero no demuestra que el bot ya la entregue ni que el enlace haya sido probado desde WhatsApp. Esto es una oportunidad funcional posterior, no una regresión confirmada ni un cambio incluido en el PR #321.
