@@ -3,7 +3,7 @@ import fs from 'node:fs';
 
 const read=path=>fs.readFileSync(new URL(path,import.meta.url),'utf8');
 const endpoint=read('../supabase/functions/whatsapp-ai-human-queue/index.ts');
-const migration=read('../supabase/migrations/20261226100000_whatsapp_ai_human_manual_reply.sql');
+const migration=read('../supabase/migrations/20261226110000_whatsapp_ai_human_manual_reply.sql');
 const admin=read('../admin-whatsapp-handoff.js');
 const adminHtml=read('../admin.html');
 const dispatcher=read('../supabase/functions/whatsapp-ai-dispatcher/index.ts');
