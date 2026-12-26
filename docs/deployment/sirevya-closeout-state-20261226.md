@@ -37,6 +37,8 @@ Fecha de corte: 26-dic-2026
 ## Supabase — bloqueo para despliegue
 Consulta de solo lectura:
 - Producción `hnlbbtnfmbnbkcgegufa`: ACTIVE_HEALTHY, PostgreSQL 17.6.1, 101 filas en historial.
+- En Producción se verificó en solo lectura que existen `admin_save_homepage_config(jsonb)`, `admin_get_homepage_config_v2()` y `get_public_catalog()`. `store_settings.id=1` contiene una configuración versión 1 con 2 banners, 3 categorías y 4 secciones; `updated_at` remoto es 2026-12-18 10:31 UTC. No se hizo un guardado real para no alterar la portada activa.
+- El editor `admin-homepage.html` está fijado explícitamente al proyecto de Producción. Sandbox no tiene `admin_get_homepage_config_v2()` en este momento; eso no bloquea el editor fijado a Producción, pero sí limita usar ese RPC en Sandbox.
 - Sandbox `xfrxvpzmderenmudegqt`: ACTIVE_HEALTHY, PostgreSQL 17.11, 109 filas en historial.
 - El directorio local de Producción tiene 109 archivos; los timestamps/prefijos y nombres del historial remoto están ampliamente desalineados. Producción solo tiene 17 coincidencias exactas por versión; se encontraron 54 nombres locales equivalentes con otra versión remota. Sandbox tiene una coincidencia exacta y 2 nombres equivalentes con otra versión.
 - Existen colisiones históricas de prefijos locales `20261114010000` y `20261210180000`. Las migraciones nuevas de respuesta humana, opt-out, orden de inbox y aviso Push usan los prefijos únicos `20261226110000`, `20261226120000`, `20261226130000` y `20261226140000`.
