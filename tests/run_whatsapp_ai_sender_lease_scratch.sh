@@ -84,5 +84,7 @@ echo 'PASS: preflight fail-closed verificado antes de DROP/REVOKE con una depend
 psql --dbname "$DB" -c 'CREATE INDEX whatsapp_ai_inbox_dispatch_idx ON public.whatsapp_ai_inbox(status, available_at, created_at)'
 
 psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261225021000_whatsapp_sender_lease_fencing.sql"
+psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261226090000_whatsapp_provider_status_receipts.sql"
+psql --dbname "$DB" -f "$ROOT/tests/whatsapp_ai_provider_status_receipts_regression.sql"
 psql --dbname "$DB" -f "$ROOT/tests/whatsapp_ai_sender_lease_regression.sql"
-echo 'PASS: migraciones WhatsApp, regresión de lease y preflight fail-closed en PostgreSQL scratch aislado; sin proveedores externos.'
+echo 'PASS: migraciones WhatsApp, recibos Meta sintéticos, regresión de lease y preflight fail-closed en PostgreSQL scratch aislado; sin proveedores externos.'
