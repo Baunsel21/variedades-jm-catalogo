@@ -50,7 +50,7 @@ Deno.serve(async request=>{
     return json({ok:true,status:data.status});
   }
   if(action==='reply'){
-    const message=String(body?.message??'').replace(/\\u0000/g,'').trim();
+    const message=String(body?.message??'').split(String.fromCharCode(0)).join('').trim();
     if(!message||message.length>1000)return json({error:'invalid_message'},400);
     const encrypted=await encryptWhatsappValue(message,encryptionKey);
     const dedupeKey=`wa-human:${id}:${crypto.randomUUID()}`;
