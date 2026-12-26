@@ -1,10 +1,14 @@
 -- Fixture sintético local para la migración Push de handoffs. No contiene Wompi.
-CREATE ROLE anon NOLOGIN;
-CREATE ROLE authenticated NOLOGIN;
-CREATE ROLE service_role NOLOGIN BYPASSRLS;
+DO $roles$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN BYPASSRLS; END IF;
+END
+$roles$;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
-CREATE SCHEMA auth;
-CREATE SCHEMA private;
+CREATE SCHEMA IF NOT EXISTS auth;
+CREATE SCHEMA IF NOT EXISTS private;
 CREATE TABLE public.scratch_admin_users(user_id uuid PRIMARY KEY);
 CREATE OR REPLACE FUNCTION public.is_store_admin()
 RETURNS boolean
