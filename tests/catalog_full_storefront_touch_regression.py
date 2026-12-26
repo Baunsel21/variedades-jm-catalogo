@@ -323,16 +323,30 @@ def main():
                 raise AssertionError(f"La RPC sintética de multifotos no enriqueció ambos productos; diagnóstico={diagnostic!r}")
             card_selector = f'#grid .card[data-product-id="{PRODUCT_A}"]'
             photo = page.locator(card_selector + " .photo")
-            # Activa lazy loading antes de exigir que las dos imágenes hayan cargado.
-            photo.evaluate("(element) => element.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
-            wait_stable_scroll(page)
-            page.wait_for_function(
-                """() => [...document.querySelectorAll('#grid .card[data-product-id] img')]
-                  .filter(image => image.closest('.card')?.dataset.productId === "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
-                    || image.closest('.card')?.dataset.productId === "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
-                  .every(image => image.complete && image.naturalWidth > 0)""",
-                timeout=15000,
+            # Activa el lazy loading de cada tarjeta al llevarla al viewport por separado.
+            # No se exige que la tarjeta B cargue mientras permanece fuera de pantalla.
+            for product_id in (PRODUCT_A, PRODUCT_B):
+                card_photo = page.locator(f'#grid .card[data-product-id="{product_id}"] .photo')
+                card_photo.evaluate(
+                    "(element) => element.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})"
+                )
+                wait_stable_scroll(page)
+                page.wait_for_function(
+                    """(id) => {
+                      const card = [...document.querySelectorAll('#grid .card[data-product-id]')]
+                        .find(element => element.dataset.productId === id);
+                      const image = card?.querySelector('.photo img');
+                      return Boolean(image && image.complete && image.naturalWidth > 0);
+                    }""",
+                    arg=product_id,
+                    timeout=15000,
+                )
+
+            # Deja la tarjeta A en pantalla para probar sus gestos reales.
+            photo.evaluate(
+                "(element) => element.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})"
             )
+            wait_stable_scroll(page)
 
             print("[storefront] real index.html loaded with synthetic products and both gallery images", flush=True)
             box = photo.bounding_box()
