@@ -117,6 +117,25 @@ BEGIN
     RAISE EXCEPTION 'FAIL: closed handoff unexpectedly generated a Push event';
   END IF;
 
+  -- Si un worker desaparece después de iniciar el envío, no se vuelve a enviar al vencer el lease.
+  INSERT INTO public.whatsapp_ai_human_handoff_queue(inbox_id,sender_hash,status)
+  VALUES (504,repeat('f',64),'open');
+  SELECT id,lease_token
+    INTO v_outbox_id,v_lease
+    FROM public.whatsapp_handoff_push_claim_outbox(10,300)
+   WHERE subscription_id=v_subscription_id
+   LIMIT 1;
+  UPDATE private.whatsapp_handoff_push_outbox
+     SET lease_until=clock_timestamp()-interval '1 second'
+   WHERE id=v_outbox_id;
+  IF EXISTS (SELECT 1 FROM public.whatsapp_handoff_push_claim_outbox(10,300)) THEN
+    RAISE EXCEPTION 'FAIL: expired processing Push lease was reclaimed and could duplicate a notification';
+  END IF;
+  IF (SELECT status FROM private.whatsapp_handoff_push_outbox WHERE id=v_outbox_id)<>'quarantined'
+     OR (SELECT payload FROM private.whatsapp_handoff_push_outbox WHERE id=v_outbox_id)<>'{}'::jsonb THEN
+    RAISE EXCEPTION 'FAIL: expired processing Push lease was not quarantined and scrubbed';
+  END IF;
+
   INSERT INTO private.whatsapp_handoff_push_outbox(
     subscription_id,event_key,payload,status,expires_at
   ) VALUES (
