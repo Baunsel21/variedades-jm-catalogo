@@ -115,6 +115,21 @@ try {
     },
   });
   assert.equal(externalClients.status, 0, `Los wrappers deben ejecutar clientes externos resueltos por ruta: ${externalClients.stderr}`);
+  const registeredScratchPsql = spawnSync('bash', ['-c', [
+    'source tests/postgres17_ci_scratch_guard.sh',
+    'SCRATCH_PGPASSWORD=sirevya_scratch_only',
+    'SCRATCH_PG_CI_DATABASES=(sirevya_registered_probe)',
+    'SCRATCH_PG_DATABASE=sirevya_registered_probe',
+    'sirevya_ci_assert_target(){ return 0; }',
+    'sirevya_ci_psql --dbname=sirevya_registered_probe -c "SELECT 3"',
+  ].join('; ')], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...cleanEnvironment, PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}`, MOCK_PSQL_MARKER: marker,
+      MOCK_PG_CLIENT_LOG: clientLog, MOCK_PSQL_EXIT: '0' },
+  });
+  assert.equal(registeredScratchPsql.status, 0,
+    `psql debe aceptar una base sirevya_ registrada usando el validador declarado: ${registeredScratchPsql.stderr}`);
   const clientInvocations = fs.readFileSync(clientLog, 'utf8');
   assert.ok(clientInvocations.includes(`client=${path.join(bin, 'psql')}\n`));
   assert.ok(clientInvocations.includes(`client=${path.join(bin, 'createdb')}\n`));

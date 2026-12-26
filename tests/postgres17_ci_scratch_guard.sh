@@ -206,7 +206,7 @@ sirevya_ci_psql() {
     esac
   done
 
-  [[ "$database" == postgres ]] || sirevya_ci_database_is_valid "$database" || {
+  [[ "$database" == postgres ]] || sirevya_ci_database_name_is_valid "$database" || {
     sirevya_ci_fail "base psql no permitida: $database"; return 2;
   }
   if [[ "$database" != postgres ]] && ! sirevya_ci_database_is_registered "$database"; then

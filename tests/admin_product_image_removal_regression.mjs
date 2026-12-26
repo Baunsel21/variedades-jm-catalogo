@@ -22,6 +22,7 @@ function extractFunction(source, name) {
 const saveProduct = extractFunction(admin, 'guardarProducto');
 const removeGuidePhoto = extractFunction(admin, 'removeSizeGuidePhoto');
 const removeProductPhoto = extractFunction(admin, 'eliminarFotoProducto');
+const orphanImageCleanup = extractFunction(admin, 'deleteOrphanedAdminProductImageIfUnreferenced');
 
 assert.match(removeGuidePhoto, /input\.value\s*=\s*['"]['"]/,
   'removing the size-guide photo must clear the file picker without selecting a replacement');
@@ -49,8 +50,15 @@ assert.match(removeProductPhoto, /if\(photo\.inGallery\)[\s\S]*?sb\.from\('produ
   'gallery references must be removed through the authenticated database path');
 assert.match(removeProductPhoto, /removed\.data\.length===0/,
   'a zero-row gallery delete must not be treated as successful');
-assert.match(removeProductPhoto, /deleteSingleProductImageFromR2\(productId,photo\.path,isEditorCurrent\)/,
-  'physical R2 cleanup must occur only after reference changes are confirmed');
+assert.match(removeProductPhoto,
+  /if\(!referenceRemovalConfirmed\)throw new Error[\s\S]*?deleteOrphanedAdminProductImageIfUnreferenced\(productId,photo\.path,isEditorCurrent\)/,
+  'reference scanning may start only after Supabase confirms the reference change');
+assert.match(orphanImageCleanup, /return \{skipped:true,reason:'atomic-delete-unavailable'\}/,
+  'the browser-only path retains the R2 object when it cannot atomically coordinate references and deletion');
+assert.doesNotMatch(removeProductPhoto, /deleteSingleProductImageFromR2\(/,
+  'the editor must not call the legacy physical-delete helper directly');
+assert.doesNotMatch(orphanImageCleanup, /\.delete\(|deleteSingleProductImageFromR2\(|uploadImageToR2\(/,
+  'the cleanup scan must not issue physical delete or upload operations');
 assert.match(removeProductPhoto, /editingProductImages\.splice\(index,1\)/,
   'the visible gallery must update after the confirmed reference change');
 assert.doesNotMatch(removeProductPhoto, /snapshotAdminUploadFile|prepareProductImageForUpload|uploadProductImages/,

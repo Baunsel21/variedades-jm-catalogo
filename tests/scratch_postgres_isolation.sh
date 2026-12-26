@@ -157,7 +157,8 @@ scratch_pg_initialize() {
   mkdir -m 700 "$SCRATCH_PG_DATA" "$SCRATCH_PG_SOCKET"
   SCRATCH_PG_CANONICAL_DATA="$(realpath -e -- "$SCRATCH_PG_DATA")"
   SCRATCH_PG_MARKER="$SCRATCH_PG_BASE/.sirevya-scratch-owner"
-  SCRATCH_PG_TOKEN="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+  SCRATCH_PG_TOKEN="$(od -An -N24 -tx1 /dev/urandom | tr -d '[:space:]')" || return
+  [[ "$SCRATCH_PG_TOKEN" =~ ^[[:xdigit:]]{48}$ ]] || { printf 'FAIL: token aleatorio scratch inválido; no se inicializa PostgreSQL.\n' >&2; return 2; }
   SCRATCH_PG_INITIALIZED=false
   SCRATCH_PG_DATABASE=''
   SCRATCH_PG_SYSTEM_ID=''
@@ -184,8 +185,8 @@ scratch_pg_initialize() {
   chmod 600 "$SCRATCH_PG_MARKER"
   SCRATCH_PG_INITIALIZED=true
 
-  port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')" || return
-  SCRATCH_PG_PORT="$port"
+  # listen_addresses='' disables TCP; the private per-run socket directory isolates the fixed local port.
+  SCRATCH_PG_PORT=5432
   if ! "$SCRATCH_PG_BINDIR/pg_ctl" -D "$SCRATCH_PG_DATA" -o "-c listen_addresses='' -c unix_socket_directories='$SCRATCH_PG_SOCKET' -c port=$SCRATCH_PG_PORT" -l "$SCRATCH_PG_BASE/postgres.log" -w start >/dev/null; then
     printf 'FAIL: pg_ctl no pudo iniciar el clúster privado; se conservarán los archivos si no puede demostrarse su identidad.\n' >&2
     return 2
