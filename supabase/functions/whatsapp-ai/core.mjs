@@ -1,5 +1,5 @@
 const STOP_WORDS = new Set(['hola','buenas','buenos','dias','tardes','noches','quiero','quisiera','por','favor','tienes','tiene','hay','me','la','el','los','las','un','una','de','del','en','para','con','que','es','son','mi','tu','su','como','cuanto','cuesta','vale','venden','mostrar','muestrame','ver','saber','necesito','donde','cuando','si','disponible','disponibilidad','producto','productos','esa','ese','esto','esa','anterior','misma','mismo','algo','algun','alguna','bonito','bonita','ayuda','recomiendas','recomiendame']);
-const INTENT_WORDS = new Set(['precio','precios','valor','talla','tallas','medida','medidas','color','colores','stock','existencia','recomendar','recomiendas','envio','envios','pago','pagos','pse','nequi','tarjeta','contraentrega','cuidado','lavar','lavado','devolucion','devoluciones','cambio','cambios','garantia','asesor','humano','persona','agente','horario','direccion','privacidad','pedido','estado','promocion','promociones','promo','oferta','ofertas','descuento','descuentos','combo','combos','rebaja','rebajas']);
+const INTENT_WORDS = new Set(['precio','precios','valor','talla','tallas','medida','medidas','color','colores','stock','existencia','recomendar','recomiendas','envio','envios','pago','pagos','pse','nequi','tarjeta','contraentrega','cuidado','lavar','lavado','devolucion','devoluciones','cambio','cambios','garantia','asesor','humano','persona','agente','horario','direccion','privacidad','pedido','estado','promocion','promociones','promo','oferta','ofertas','descuento','descuentos','combo','combos','rebaja','rebajas','comprar','compra','adquirir','agregar','carrito','hacer','pedido']);
 const CATALOG_QUERY_VERBS = new Set(['tienen','vendes','venden','manejas','maneja','manejan']);
 const PUBLIC_EMAIL = 'sirevya99@gmail.com';
 const STOREFRONT = 'https://sirevya.com.co';
@@ -134,7 +134,8 @@ export function detectBotIntent(message) {
   if (hasAny(text, ['horario','atienden','abren','cerrado','abierto'])) return 'hours';
   if (hasAny(text, ['direccion','ubicacion','recoger','recogida','punto fisico','tienda fisica'])) return 'location';
   if (hasAny(text, ['privacidad','datos personales','datos de contacto'])) return 'privacy';
-  if (hasAny(text, ['estado de mi pedido','seguimiento de mi pedido','donde esta mi pedido','pedido enviado','mi compra'])) return 'order_status';
+  if (hasAny(text, ['estado de mi pedido','seguimiento de mi pedido','donde esta mi pedido','pedido enviado','mi compra','mi pedido'])) return 'order_status';
+  if (hasAny(text, ['quiero comprar','como compro','como puedo comprar','hacer un pedido','hacer pedido','quiero pedir','quiero adquirir','agregar al carrito','comprar este producto','comprar la','comprar el'])) return 'purchase';
   if (hasAny(text, ['correo','contacto','contactar','email'])) return 'contact';
   if (hasAny(text, ['ayuda','informacion','informacion de la tienda','quienes son'])) return 'help';
   if (hasAny(text, ['recomiend','sugerenc','busco','estoy buscando','quiero ver','catalogo','que tienes','productos'])) return 'recommendation';
@@ -287,6 +288,10 @@ export function replyToSirevyaMessage({ message, catalog = [], catalogAvailable 
     ranked = (Array.isArray(catalog) ? catalog : []).filter(row => Number(row.quantity) > 0).slice(0,3).map(product => ({product,score:0}));
   }
   if (!ranked.length) return { reply: 'No encuentro un producto disponible que coincida con esos datos en el catálogo consultado. Si me compartes el nombre o código, lo reviso; si no aparece, puedo dejar tu consulta a atención humana.', intent, handoff: false, state: { ...state, lastIntent: intent } };
+
+  if (intent === 'purchase') {
+    return { reply: withProductLink(`¡Claro! Para comprar ${product.name}, abre su ficha, elige el color y la talla disponibles, agrégalo al carrito y continúa al checkout. Allí se confirman el precio, las existencias, el envío y los medios de pago antes de finalizar. No compartas datos de pago por este chat.`, product), intent, handoff: false, state: baseState };
+  }
 
   if (intent === 'recommendation') {
     const lines = ranked.slice(0,3).map(({product}) => `• ${productLine(product)}`);
