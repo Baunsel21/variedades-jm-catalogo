@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { extractWhatsAppMessages } from '../supabase/functions/whatsapp-ai/webhook-core.mjs';
+
+const messages = Array.from({ length: 237 }, (_, index) => ({
+  id: `wamid.synthetic-${String(index + 1).padStart(4, '0')}`,
+  from: '573000000000',
+  timestamp: String(1_800_000_000 + index),
+  type: 'text',
+  text: { body: `mensaje sintético ${index + 1}` },
+}));
+const payload = {
+  object: 'whatsapp_business_account',
+  entry: [
+    { changes: [{ value: { messages: messages.slice(0, 120) } }] },
+    { changes: [{ value: { messages: messages.slice(120) } }] },
+  ],
+};
+
+const extracted = extractWhatsAppMessages(payload);
+assert.equal(extracted.length, 237, 'todos los mensajes válidos se conservan aunque superen 100');
+assert.equal(extracted[0].providerEventId, messages[0].id);
+assert.equal(extracted[236].providerEventId, messages[236].id);
+assert.equal(extracted[236].text, 'mensaje sintético 237');
+
+const withDuplicate = {
+  entry: [{ changes: [{ value: { messages: [...messages.slice(0, 120), messages[0], ...messages.slice(120)] } }] }],
+};
+const deduplicated = extractWhatsAppMessages(withDuplicate);
+assert.equal(deduplicated.length, 237, 'deduplicación por ID continúa funcionando sin truncar el lote');
+assert.equal(new Set(deduplicated.map(message => message.providerEventId)).size, 237);
+
+console.log('PASS whatsapp_webhook_message_batch_regression: 237 mensajes y deduplicación sin truncamiento.');
