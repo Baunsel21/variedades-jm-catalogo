@@ -151,8 +151,77 @@ BEGIN
     RAISE EXCEPTION 'FAIL: later inbound message was not silently suppressed';
   END IF;
 
-  RAISE NOTICE 'PASS whatsapp_ai_opt_out_scratch_regression: one acknowledgement, durable opt-out, outbound trigger, pre-existing outbox cancellation, and silent suppression.';
+  RAISE NOTICE 'PASS STOP/BAJA: one acknowledgement, durable opt-out, outbound guard, old outbox quarantine and silent suppression.';
 END;
 $optout_regression$;
+
+DO $optin_regression$
+DECLARE
+  v_sender_hash text := repeat('a',64);
+  v_token uuid := '44444444-4444-4444-8444-444444444444';
+  v_result boolean;
+BEGIN
+  INSERT INTO public.whatsapp_ai_inbox(
+    id,sender_hash,status,lease_until,sender_lease_token,payload
+  ) VALUES (
+    103,v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_token,
+    '{"iv":"synthetic","ciphertext":"customer-start-message"}'::jsonb
+  );
+  UPDATE public.whatsapp_ai_sender_leases
+     SET inbox_id=103,lease_token=v_token,lease_until=clock_timestamp()+interval '30 minutes'
+   WHERE sender_hash=v_sender_hash;
+
+  SELECT public.whatsapp_ai_complete_opt_in_inbox(
+    103,v_sender_hash,v_token,'customer_keyword_start',clock_timestamp(),
+    jsonb_build_object(
+      'inbox_id',103,
+      'dedupe_key','wa:synthetic-start-103',
+      'recipient_hash',v_sender_hash,
+      'recipient_ciphertext','{"iv":"synthetic","ciphertext":"recipient"}',
+      'payload',jsonb_build_object('iv','synthetic','ciphertext','service-reactivation-confirmation'),
+      'expires_at',(clock_timestamp()+interval '23 hours')::text,
+      'allow_opt_out_confirmation',false
+    )
+  ) INTO v_result;
+
+  IF v_result IS DISTINCT FROM true
+     OR EXISTS (SELECT 1 FROM public.whatsapp_ai_opt_outs WHERE sender_hash=v_sender_hash) THEN
+    RAISE EXCEPTION 'FAIL: explicit customer START did not atomically remove the opt-out';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.whatsapp_ai_consent_events
+     WHERE sender_hash=v_sender_hash
+       AND action='opt_in'
+       AND consent_category='customer_initiated_support'
+       AND source='customer_keyword_start'
+       AND consent_text_version='service-replies-v1'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: explicit START consent evidence was not recorded';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.whatsapp_ai_outbox
+     WHERE dedupe_key='wa:synthetic-start-103'
+       AND allow_opt_out_confirmation=false
+       AND recipient_hash=v_sender_hash
+  ) THEN
+    RAISE EXCEPTION 'FAIL: reactivation confirmation was not queued as a normal, customer-initiated service reply';
+  END IF;
+
+  -- Una vez reactivado, el guard vuelve a admitir respuestas de soporte nuevas.
+  INSERT INTO public.whatsapp_ai_outbox(
+    inbox_id,dedupe_key,recipient_hash,recipient_ciphertext,payload,expires_at
+  ) VALUES (
+    NULL,'wa:synthetic-after-start',v_sender_hash,
+    '{"iv":"synthetic","ciphertext":"recipient"}',
+    '{"iv":"synthetic","ciphertext":"service-reply"}',
+    clock_timestamp()+interval '23 hours'
+  );
+
+  IF (SELECT count(*) FROM public.whatsapp_ai_consent_events WHERE sender_hash=v_sender_hash)<>2 THEN
+    RAISE EXCEPTION 'FAIL: consent audit must contain exactly one opt-out and one explicit opt-in event';
+  END IF;
+  RAISE NOTICE 'PASS START: customer-initiated service consent recorded, opt-out cleared atomically and future service replies allowed.';
+END;
+$optin_regression$;
 
 ROLLBACK;
