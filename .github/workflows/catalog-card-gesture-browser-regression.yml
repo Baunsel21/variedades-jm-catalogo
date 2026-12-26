@@ -1,6 +1,14 @@
 name: Sirevya catalog card gesture browser regression
 
 on:
+  push:
+    branches:
+      - assist/sirevya-test-harness-fixes-20261226
+    paths:
+      - '.github/workflows/catalog-card-gesture-browser-regression.yml'
+      - 'tests/catalog_full_storefront_touch_regression.py'
+      - 'tests/catalog_card_image_preview_regression.mjs'
+      - 'index.html'
   pull_request:
     paths:
       - 'index.html'
@@ -36,3 +44,5 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Verify real card taps, swipe directions, vertical scroll and 720-ms transitions
         run: node tests/catalog_card_image_preview_regression.mjs
+      - name: Verify first-tap and swipe in the complete storefront with mocked Supabase
+        run: python tests/catalog_full_storefront_touch_regression.py
