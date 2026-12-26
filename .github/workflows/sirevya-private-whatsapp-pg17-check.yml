@@ -17,6 +17,7 @@ name: Sirevya private WhatsApp PostgreSQL 17 validation
 # Checked-out candidate is the workspace root so the strict PostgreSQL scratch guard can validate its own checkout path.
 # One standard contracts+infrastructure suite replaces duplicated per-test commands; Chromium is installed first for browser regressions.
 # Full contracts suite now explicitly includes the Wompi new-purchase guard regression (synthetic only).
+# 404 regression now permits only the isolated inline route fallback; full storefront waits for mocked multifoto enrichment and logs RPC diagnostics.
 # Conversation follow-ups also validate product context across turns.
 # Scratch fixture correction: unique provider_event_id values are supplied for every inbound event.
 # Retry: wait for native scroll restoration before the independent gallery tap regression.
