@@ -292,7 +292,7 @@ GRANT EXECUTE ON FUNCTION public.whatsapp_handoff_push_claim_outbox(integer,inte
   TO service_role;
 
 COMMENT ON TABLE private.whatsapp_handoff_push_outbox IS
-  'Separate generic Push outbox for WhatsApp human handoffs. It never shares order/Wompi outbox rows or payload constraints.';
+  'Separate generic Push outbox for WhatsApp human handoffs. It never shares the order Push outbox or payload constraints.';
 COMMENT ON FUNCTION private.whatsapp_handoff_push_capture() IS
   'Best-effort enqueue for newly opened WhatsApp handoffs to active admin subscriptions; no customer data in payload and no changes to order Push.';
 
