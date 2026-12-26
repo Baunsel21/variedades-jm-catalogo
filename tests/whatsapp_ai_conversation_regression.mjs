@@ -36,6 +36,14 @@ assert.match(result.reply, /https:\/\/sirevya\.com\.co\/productos\/70d6700d-b8cb
 assert.doesNotMatch(result.reply, /Camisón agotado/);
 state = buildConversationContext(state, result);
 
+result = replyToSirevyaMessage({ message: 'Quiero comprar la Camisola Luna', catalog, state: {} });
+assert.equal(result.intent, 'purchase', 'la intención de compra se reconoce sin confundirla con consulta de estado');
+assert.match(result.reply, /elige el color y la talla disponibles/);
+assert.match(result.reply, /agrégalo al carrito y continúa al checkout/);
+assert.match(result.reply, /Ver producto: https:\/\/sirevya\.com\.co\/productos\/70d6700d-b8cb-44fa-9b09-ad7713b8035f\//);
+assert.match(result.reply, /No compartas datos de pago por este chat/);
+assert.equal(result.handoff, false, 'la guía de compra no requiere crear pedidos ni derivar automáticamente');
+
 const aiRanked = replyToSirevyaMessage({ message: '¿Tienes camisones?', catalog, state: {}, preferredProductIds: ['sku-accesorio'], responseTone: 'concise' });
 assert.match(aiRanked.reply, /Opciones disponibles en el catálogo/);
 assert.match(aiRanked.reply, /Bolsa Nube/);
