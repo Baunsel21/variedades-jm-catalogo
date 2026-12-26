@@ -35,8 +35,8 @@ MOCK_SUPABASE = r"""
       colors: ["Negro", "Blanco"],
       sizes: ["S", "M"],
       variants: [
-        { color: "Negro", size: "S", quantity: 4 },
-        { color: "Blanco", size: "M", quantity: 4 }
+        { color: "Negro", size: "S", stock: 4 },
+        { color: "Blanco", size: "M", stock: 4 }
       ],
       is_active: true
     },
@@ -50,7 +50,7 @@ MOCK_SUPABASE = r"""
       image_url: "product-images/qa-b-main.svg",
       colors: ["Negro"],
       sizes: ["M"],
-      variants: [{ color: "Negro", size: "M", quantity: 6 }],
+      variants: [{ color: "Negro", size: "M", stock: 6 }],
       is_active: true
     }
   ];
@@ -267,10 +267,23 @@ def main():
 
             page.goto(origin + "/", wait_until="domcontentloaded", timeout=30000)
             page.wait_for_function("window.__SIREVYA_MOCK_SUPABASE__ === true", timeout=10000)
-            page.wait_for_function(
-                "() => document.querySelectorAll('#grid .card[data-product-id]').length >= 2",
-                timeout=20000,
-            )
+            try:
+                page.wait_for_function(
+                    "() => document.querySelectorAll('#grid .card[data-product-id]').length >= 2",
+                    timeout=20000,
+                )
+            except Exception:
+                diagnostic = page.evaluate("""() => ({
+                  mock: window.__SIREVYA_MOCK_SUPABASE__ === true,
+                  products: Array.isArray(productos) ? productos.map(p => ({
+                    id: p.id, sale_price: p.sale_price, quantity: p.quantity,
+                    variants: p.variants, stock_total: typeof productStockTotal === 'function' ? productStockTotal(p) : null,
+                    publicly_purchasable: typeof productIsPubliclyPurchasable === 'function' ? productIsPubliclyPurchasable(p) : null
+                  })) : null,
+                  grid: document.getElementById('grid')?.innerHTML?.slice(0,1500) || '',
+                  count: document.getElementById('count')?.textContent || ''
+                })""")
+                raise AssertionError(f"No se renderizaron las tarjetas sintéticas; diagnóstico={diagnostic!r}")
             page.wait_for_function(
                 """() => {
                   const a = document.querySelector('#grid .card[data-product-id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"] .photo');
