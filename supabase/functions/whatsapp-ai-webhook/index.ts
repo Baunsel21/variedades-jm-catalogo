@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { constantTimeEqual, encryptWhatsappValue, hmacSha256Hex } from "../_shared/whatsapp-crypto.ts";
-import { extractWhatsAppMessages, parseMetaSignature } from "../whatsapp-ai/webhook-core.mjs";
+import { extractWhatsAppMessages, parseMetaSignature, readWhatsAppRequestBodyLimited } from "../whatsapp-ai/webhook-core.mjs";
 
 const encoder = new TextEncoder();
 async function signatureIsValid(body: string, header: string | null, secret: string) {
@@ -26,10 +26,13 @@ Deno.serve(async request => {
     return new Response('verification failed', { status: 403 });
   }
   if (request.method !== 'POST') return new Response('method not allowed', { status: 405 });
-  const contentLength = Number(request.headers.get('content-length') || 0);
-  if (contentLength > 1_000_000) return new Response('payload too large', { status: 413 });
-  const body = await request.text();
-  if (new TextEncoder().encode(body).length > 1_000_000) return new Response('payload too large', { status: 413 });
+  const bodyRead = await readWhatsAppRequestBodyLimited(request);
+  if (!bodyRead.ok) {
+    return bodyRead.code === 'too_large'
+      ? new Response('payload too large', { status: 413 })
+      : new Response('invalid request body', { status: 400 });
+  }
+  const body = bodyRead.text;
   try {
     if (!(await signatureIsValid(body, request.headers.get('x-hub-signature-256'), Deno.env.get('WHATSAPP_APP_SECRET') || ''))) {
       return new Response('unauthorized', { status: 401 });

@@ -45,10 +45,10 @@ Deno.serve(async request => {
   try { requestedLimit = Number((await request.json())?.limit) || 10; } catch (_) { /* optional empty body */ }
   const limit = Math.min(Math.max(Math.floor(requestedLimit), 1), 25);
   const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: claimedRows, error: claimError } = await supabase.rpc('whatsapp_ai_claim_inbox', { p_limit: limit, p_lease_seconds: 60 });
+  const { data: claimedRows, error: claimError } = await supabase.rpc('whatsapp_ai_claim_inbox', { p_limit: limit, p_lease_seconds: 1800 });
   if (claimError) return new Response('queue unavailable', { status: 503 });
   const rows = Array.isArray(claimedRows) ? claimedRows : [];
-  let processed = 0, retryable = 0, quarantined = 0;
+  let processed = 0, retryable = 0, quarantined = 0, leaseLost = 0;
   let catalogPromise: Promise<{ ok: boolean; rows: any[] }> | null = null;
   const loadCatalog = () => {
     if (!catalogPromise) catalogPromise = (async () => {
@@ -63,14 +63,53 @@ Deno.serve(async request => {
 
   for (const row of rows) {
     const id = Number(row?.id);
-    if (!Number.isSafeInteger(id) || id <= 0) { quarantined++; continue; }
+    const senderHash = String(row?.sender_hash || '');
+    const senderLeaseToken = String(row?.sender_lease_token || '');
+    let senderLeaseReady = false;
+    let senderLeaseLost = false;
+    let heartbeatInFlight = false;
+    let heartbeatPromise: Promise<void> | null = null;
+    let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
     try {
+      if (!Number.isSafeInteger(id) || id <= 0) { quarantined++; continue; }
+      const { data: leaseRenewed, error: leaseError } = await supabase.rpc('whatsapp_ai_renew_sender_lease', {
+        p_sender_hash: senderHash, p_lease_token: senderLeaseToken, p_lease_seconds: 1800,
+      });
+      if (leaseError || leaseRenewed !== true) { leaseLost++; continue; }
+      senderLeaseReady = true;
+      const assertSenderLease = async () => {
+        if (heartbeatPromise) await heartbeatPromise;
+        if (senderLeaseLost) throw new Error('sender lease ownership lost');
+        const { data, error } = await supabase.rpc('whatsapp_ai_renew_sender_lease', {
+          p_sender_hash: senderHash, p_lease_token: senderLeaseToken, p_lease_seconds: 1800,
+        });
+        if (error || data !== true) {
+          senderLeaseLost = true;
+          throw new Error('sender lease ownership lost');
+        }
+      };
+      heartbeatTimer = setInterval(() => {
+        if (heartbeatInFlight || senderLeaseLost) return;
+        heartbeatInFlight = true;
+        heartbeatPromise = (async () => {
+          try {
+            const { data, error } = await supabase.rpc('whatsapp_ai_renew_sender_lease', {
+              p_sender_hash: senderHash, p_lease_token: senderLeaseToken, p_lease_seconds: 1800,
+            });
+            if (error || data !== true) senderLeaseLost = true;
+          } catch (_) { senderLeaseLost = true; }
+          finally { heartbeatInFlight = false; }
+        })();
+      }, 15_000);
       const incoming = await decryptWhatsappValue<any>(row.payload, encryptionKey);
       const originalTime = messageTime(String(incoming?.timestamp || ''));
       const expiresAt = originalTime + 24 * 60 * 60_000;
       if (!originalTime || expiresAt <= Date.now()) {
-        await supabase.rpc('whatsapp_ai_retry_inbox', { p_id: id, p_delay_seconds: 60, p_quarantine: true });
-        quarantined++;
+        const { data: quarantinedResult, error: quarantineError } = await supabase.rpc('whatsapp_ai_retry_inbox', {
+          p_id: id, p_sender_hash: senderHash, p_lease_token: senderLeaseToken, p_delay_seconds: 60, p_quarantine: true,
+        });
+        if (quarantineError || quarantinedResult !== true) leaseLost++;
+        else quarantined++;
         continue;
       }
 
@@ -111,9 +150,11 @@ Deno.serve(async request => {
       if (intent === 'recommendation' && catalogAvailable && !state?.humanHandoff && recommendationProvider.enabled) {
         try {
           const candidates = rankCatalogProducts(effectiveText, catalog, state?.lastProductId || '').map(item => item.product);
-          const aiRequest = buildWhatsAppRecommendationRequest({ message: effectiveText, state, candidates });
+          const aiRequest = buildWhatsAppRecommendationRequest({ state, candidates });
           if (aiRequest) {
+            await assertSenderLease();
             const aiResult = await recommendationProvider.generateStructured(aiRequest);
+            await assertSenderLease();
             const selection = aiResult.ok ? validateWhatsAppRecommendationOutput(aiResult.output, candidates) : null;
             if (selection) {
               result = replyToSirevyaMessage({
@@ -131,23 +172,24 @@ Deno.serve(async request => {
           // Fail closed to the deterministic response; never log model input/output or retry an uncertain request.
         }
       }
+      await assertSenderLease();
       const conversationState = buildConversationContext(state, result);
       const updatedAt = new Date().toISOString();
-      const { error: upsertConversationError } = await supabase.from('whatsapp_ai_conversations').upsert({
+      const conversation = {
         sender_hash: String(row.sender_hash),
         state: conversationState,
         human_handoff: conversationState.humanHandoff,
         last_activity_at: updatedAt,
         updated_at: updatedAt,
         expires_at: new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString(),
-      }, { onConflict: 'sender_hash' });
-      if (upsertConversationError) throw new Error('conversation save failed');
+      };
 
       const encryptedBody = await encryptWhatsappValue(result.reply, encryptionKey);
       const encryptedRecipient = await encryptWhatsappValue(String(incoming?.sender || ''), encryptionKey);
+      let handoff: Record<string, unknown> | null = null;
       if (result.handoff === true) {
         const encryptedHandoffMessage = await encryptWhatsappValue(effectiveText.slice(0,4000), encryptionKey);
-        const { error: handoffError } = await supabase.from('whatsapp_ai_human_handoff_queue').insert({
+        handoff = {
           inbox_id: id,
           sender_hash: String(row.sender_hash),
           recipient_ciphertext: encryptedRecipient,
@@ -155,27 +197,51 @@ Deno.serve(async request => {
           intent: String(result.intent || 'human').slice(0,40),
           reason: String(result.handoffReason || 'not_verifiable').slice(0,80),
           expires_at: new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString(),
-        });
-        if (handoffError && !/23505|duplicate|unique/i.test(`${handoffError.code || ''} ${handoffError.message || ''}`)) throw new Error('human handoff queue write failed');
+        };
       }
-      const { error: outboxError } = await supabase.from('whatsapp_ai_outbox').insert({
+      const outbox = {
         inbox_id: id,
         dedupe_key: `wa:${String(row.provider_event_id).slice(0,256)}`,
         recipient_hash: String(row.sender_hash),
         recipient_ciphertext: JSON.stringify(encryptedRecipient),
         payload: encryptedBody,
         expires_at: new Date(expiresAt).toISOString(),
+      };
+      await assertSenderLease();
+      const { data: finished, error: finishError } = await supabase.rpc('whatsapp_ai_complete_inbox', {
+        p_id: id,
+        p_sender_hash: senderHash,
+        p_lease_token: senderLeaseToken,
+        p_intent: result.intent,
+        p_conversation: conversation,
+        p_outbox: outbox,
+        p_handoff: handoff,
       });
-      if (outboxError && !/23505|duplicate|unique/i.test(`${outboxError.code || ''} ${outboxError.message || ''}`)) throw new Error('outbox write failed');
-      const { data: finished, error: finishError } = await supabase.rpc('whatsapp_ai_finish_inbox', { p_id: id, p_intent: result.intent });
-      if (finishError || finished !== true) throw new Error('inbox finish failed');
+      if (finishError || finished !== true) throw new Error('atomic inbox completion failed');
       processed++;
     } catch (_) {
       // Reintento acotado con cuarentena automática a ocho intentos; no registrar PII.
-      const { data: retryResult, error: retryError } = await supabase.rpc('whatsapp_ai_retry_inbox', { p_id: id, p_delay_seconds: 60, p_quarantine: false });
-      if (retryError || retryResult !== true) quarantined++;
-      else retryable++;
+      if (!senderLeaseReady) {
+        retryable++;
+      } else {
+        try {
+          const { data: retryResult, error: retryError } = await supabase.rpc('whatsapp_ai_retry_inbox', {
+            p_id: id, p_sender_hash: senderHash, p_lease_token: senderLeaseToken, p_delay_seconds: 60, p_quarantine: false,
+          });
+          if (retryError || retryResult !== true) leaseLost++;
+          else if (Number(row.attempts) >= 8) quarantined++;
+          else retryable++;
+        } catch (_) { leaseLost++; }
+      }
+    } finally {
+      if (heartbeatTimer !== null) clearInterval(heartbeatTimer);
+      if (heartbeatPromise) await heartbeatPromise;
+      if (senderHash && senderLeaseToken) {
+        try {
+          await supabase.rpc('whatsapp_ai_release_sender_lease', { p_sender_hash: senderHash, p_lease_token: senderLeaseToken });
+        } catch (_) { /* el lease vence por sí solo si la liberación no llega */ }
+      }
     }
   }
-  return Response.json({ claimed: rows.length, processed, retryable, quarantined, sender: 'disabled', model: recommendationProvider.enabled ? 'enabled' : 'disabled' });
+  return Response.json({ claimed: rows.length, processed, retryable, quarantined, lease_lost: leaseLost, sender: 'disabled', model: recommendationProvider.enabled ? 'enabled' : 'disabled' });
 });

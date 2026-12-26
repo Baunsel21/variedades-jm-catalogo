@@ -1,3 +1,41 @@
+export const WHATSAPP_WEBHOOK_MAX_BYTES = 1_000_000;
+
+export async function readWhatsAppRequestBodyLimited(request, maxBytes = WHATSAPP_WEBHOOK_MAX_BYTES) {
+  const limit = Number.isSafeInteger(maxBytes) && maxBytes >= 0 ? maxBytes : WHATSAPP_WEBHOOK_MAX_BYTES;
+  const lengthHeader = request?.headers?.get?.('content-length');
+  if (typeof lengthHeader === 'string' && /^\d+$/.test(lengthHeader) && Number(lengthHeader) > limit) {
+    try { await request.body?.cancel?.(); } catch (_) { /* best-effort stream cancellation */ }
+    return { ok: false, code: 'too_large', byteLength: 0 };
+  }
+
+  const reader = request?.body?.getReader?.();
+  if (!reader) return { ok: true, code: 'ok', text: '', byteLength: 0 };
+
+  const decoder = new TextDecoder();
+  let byteLength = 0;
+  let text = '';
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const chunk = value instanceof Uint8Array ? value : new Uint8Array(value || []);
+      if (byteLength + chunk.byteLength > limit) {
+        try { await reader.cancel(); } catch (_) { /* best-effort stream cancellation */ }
+        return { ok: false, code: 'too_large', byteLength };
+      }
+      byteLength += chunk.byteLength;
+      text += decoder.decode(chunk, { stream: true });
+    }
+    text += decoder.decode();
+    return { ok: true, code: 'ok', text, byteLength };
+  } catch (_) {
+    try { await reader.cancel(); } catch (_) { /* best-effort stream cancellation */ }
+    return { ok: false, code: 'read_error', byteLength };
+  } finally {
+    try { reader.releaseLock(); } catch (_) { /* reader may already be released */ }
+  }
+}
+
 export function constantTimeEqual(a, b) {
   const left = a instanceof Uint8Array ? a : new Uint8Array(a || []);
   const right = b instanceof Uint8Array ? b : new Uint8Array(b || []);
