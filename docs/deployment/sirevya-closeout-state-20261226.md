@@ -67,3 +67,20 @@ Consulta de solo lectura:
 7. Confirmar la publicación de Pages y probar el editor desde una sesión autorizada real. No declarar estas rutas ni el guardado remoto como verificados hasta hacerlo.
 
 **Estado:** trabajo avanzado y preparado en rama; no está integrado a main ni publicado. No declarar WhatsApp listo ni el cierre 100% hasta resolver los pendientes anteriores.
+
+
+## Continuación integral de hardening — 26-dic-2026
+
+La rama aislada `assist/sirevya-integral-hardening-20261226` deriva de `assist/sirevya-whatsapp-human-reply-20261226` (sin modificar esta última). Añade:
+
+- Procesamiento de STOP/BAJA y START/INICIAR antes del gate de expiración de 24 horas; fuera de ventana no se crea outbox.
+- Protección cronológica frente a eventos Meta retrasados: un STOP antiguo no revierte un START posterior, y un START antiguo no borra un STOP posterior. Las solicitudes de baja distintas y más recientes actualizan el registro sin repetir la confirmación.
+- Scratch PostgreSQL 17 ampliado para consentimientos vencidos y eventos fuera de orden.
+- Regresión de Chromium sobre el `index.html` real del storefront, con Supabase y recursos de imagen simulados, además del fixture de gestos existente.
+
+Validación a este corte:
+- El run `52016484831` confirmó PASS de contratos de opt-out, respuesta humana, editor de portada, rutas y carga del catálogo para purchase. El scratch de opt-out anterior pasó en PostgreSQL 17.12. El scratch de Push falló porque el segundo runner intentó recrear roles y esquemas globales ya existentes en el mismo clúster temporal; se corrigió la fixture para hacer esos preparativos idempotentes.
+- La prueba de gestos de fixture tuvo un timeout CDP por una variable de scroll no interpolada en la evaluación del navegador; se corrigió para pasar el valor esperado al contexto Chromium. La ejecución posterior aún estaba en curso al escribir este corte.
+- Los nuevos casos de consentimiento fuera de orden y el ajuste de fixture Push están incorporados, pero aún no tienen un PASS de PostgreSQL 17 confirmado.
+
+No hay merge, despliegue ni aplicación de migraciones. `main` permanece en `c2f1df8a8a1cbbd34c2745d8697c737a498d5490`. Wompi, Producción, pagos, pedidos, clientes, inventario y objetos de R2 permanecen fuera de esta modificación.
