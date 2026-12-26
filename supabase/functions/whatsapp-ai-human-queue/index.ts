@@ -25,7 +25,7 @@ Deno.serve(async request=>{
   if(action==='list'){
     const cursor=body?.cursor==null?null:decodeHumanQueueCursor(body.cursor);
     if(body?.cursor!=null&&!cursor)return json({error:'invalid_cursor'},400);
-    let query=db.from('whatsapp_ai_human_handoff_queue').select('id::text,sender_hash,recipient_ciphertext,message_ciphertext,intent,reason,status,created_at,assigned_at').in('status',['open','assigned']).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:true}).order('id',{ascending:true});
+    let query=db.from('whatsapp_ai_human_handoff_queue').select('id::text,sender_hash,recipient_ciphertext,message_ciphertext,intent,reason,status,created_at,assigned_at,assigned_to').in('status',['open','assigned']).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:true}).order('id',{ascending:true});
     if(cursor)query=query.or(humanQueueCursorFilter(cursor));
     const {data,error}=await query.limit(WHATSAPP_HUMAN_QUEUE_PAGE_SIZE+1);
     if(error||!Array.isArray(data))return json({error:'queue_unavailable'},503);
@@ -37,7 +37,7 @@ Deno.serve(async request=>{
       let recipient='',message='';
       try{recipient=await decryptWhatsappValue<string>(row.recipient_ciphertext,encryptionKey)}catch{}
       try{message=await decryptWhatsappValue<string>(row.message_ciphertext,encryptionKey)}catch{}
-      items.push({id:row.id,intent:row.intent,reason:row.reason,status:row.status,created_at:row.created_at,assigned_at:row.assigned_at,recipient,message});
+      items.push({id:row.id,intent:row.intent,reason:row.reason,status:row.status,created_at:row.created_at,assigned_at:row.assigned_at,assigned_to_me:row.assigned_to===userData.user.id,recipient,message});
     }
     return json({items,next_cursor:nextCursor,page_size:WHATSAPP_HUMAN_QUEUE_PAGE_SIZE});
   }
