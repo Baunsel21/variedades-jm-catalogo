@@ -422,13 +422,15 @@ AS $function$
 DECLARE
   v_rows integer;
   v_sender_hash text;
+  v_is_opt_out_confirmation boolean;
 BEGIN
   IF p_id IS NULL OR p_lease_token IS NULL THEN
     RETURN false;
   END IF;
 
   -- Lock order matches inbox completion: sender lease first, then outbox.
-  SELECT recipient_hash INTO v_sender_hash
+  SELECT recipient_hash, allow_opt_out_confirmation
+    INTO v_sender_hash, v_is_opt_out_confirmation
     FROM public.whatsapp_ai_outbox
    WHERE id = p_id AND status = 'processing'
      AND lease_token = p_lease_token
@@ -440,6 +442,16 @@ BEGIN
   PERFORM 1 FROM public.whatsapp_ai_sender_leases
    WHERE sender_hash = v_sender_hash
    FOR UPDATE;
+
+  -- If any inbound event is waiting for this sender, let the worker process it first.
+  -- This prevents an older normal reply from overtaking a queued STOP/BAJA event.
+  IF v_is_opt_out_confirmation IS DISTINCT FROM true AND EXISTS (
+    SELECT 1 FROM public.whatsapp_ai_inbox AS incoming
+     WHERE incoming.sender_hash = v_sender_hash
+       AND incoming.status IN ('pending','retryable','processing')
+  ) THEN
+    RETURN false;
+  END IF;
 
   UPDATE public.whatsapp_ai_outbox AS o
      SET provider_status = 'sending',
