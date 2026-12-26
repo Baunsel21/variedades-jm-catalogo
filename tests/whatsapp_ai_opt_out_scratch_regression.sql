@@ -329,9 +329,11 @@ BEGIN
     107,v_sender_hash,v_second_token,'baja',clock_timestamp()-interval '25 hours',NULL
   ) INTO v_result;
   IF v_result IS DISTINCT FROM true
-     OR (SELECT count(*) FROM public.whatsapp_ai_consent_events WHERE sender_hash=v_sender_hash AND action='opt_out')<>1
+     OR (SELECT count(*) FROM public.whatsapp_ai_consent_events WHERE sender_hash=v_sender_hash AND action='opt_out')<>2
+     OR (SELECT opted_out_at FROM public.whatsapp_ai_opt_outs WHERE sender_hash=v_sender_hash)
+          < (SELECT max(recorded_at) FROM public.whatsapp_ai_consent_events WHERE sender_hash=v_sender_hash AND action='opt_out')
      OR EXISTS (SELECT 1 FROM public.whatsapp_ai_outbox WHERE recipient_hash=v_sender_hash) THEN
-    RAISE EXCEPTION 'FAIL: repeated expired BAJA duplicated consent or created an outbox message';
+    RAISE EXCEPTION 'FAIL: a later expired BAJA was not recorded monotonically or created an outbox message';
   END IF;
 
   -- Cualquier mensaje posterior queda consumido y borrado de forma silenciosa.
@@ -392,5 +394,97 @@ BEGIN
   RAISE NOTICE 'PASS EXPIRED START: opt-out removed, consent evidence stored, no outbox or expired-window reply.';
 END;
 $expired_opt_in_regression$;
+
+
+-- Consentimientos de Meta fuera de orden: un STOP anterior no puede anular un START posterior.
+DO $stale_stop_after_newer_start$
+DECLARE
+  v_sender_hash text := repeat('e',64);
+  v_token uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  v_result boolean;
+BEGIN
+  INSERT INTO public.whatsapp_ai_inbox(id,provider_event_id,sender_hash,status,payload)
+  VALUES (110,'wa-scratch-prior-start-110',v_sender_hash,'processed','{}'::jsonb);
+  INSERT INTO public.whatsapp_ai_consent_events(
+    inbox_id,sender_hash,consent_category,action,source,consent_text_version,recorded_at
+  ) VALUES (
+    110,v_sender_hash,'customer_initiated_support','opt_in','customer_keyword_start',
+    'service-replies-v1',clock_timestamp()-interval '24 hours'
+  );
+
+  INSERT INTO public.whatsapp_ai_inbox(
+    id,provider_event_id,sender_hash,status,lease_until,sender_lease_token,payload
+  ) VALUES (
+    111,'wa-scratch-stale-stop-111',v_sender_hash,'processing',
+    clock_timestamp()+interval '5 minutes',v_token,
+    '{"iv":"synthetic","ciphertext":"delayed-old-stop"}'::jsonb
+  );
+  UPDATE public.whatsapp_ai_sender_leases
+     SET inbox_id=111,lease_token=v_token,lease_until=clock_timestamp()+interval '30 minutes'
+   WHERE sender_hash=v_sender_hash;
+
+  SELECT public.whatsapp_ai_complete_opt_out_inbox(
+    111,v_sender_hash,v_token,'stop',clock_timestamp()-interval '25 hours',NULL
+  ) INTO v_result;
+  IF v_result IS DISTINCT FROM true
+     OR EXISTS (SELECT 1 FROM public.whatsapp_ai_opt_outs WHERE sender_hash=v_sender_hash)
+     OR (SELECT count(*) FROM public.whatsapp_ai_consent_events WHERE sender_hash=v_sender_hash)<>1
+     OR EXISTS (SELECT 1 FROM public.whatsapp_ai_outbox WHERE recipient_hash=v_sender_hash)
+     OR (SELECT status FROM public.whatsapp_ai_inbox WHERE id=111)<>'processed'
+     OR (SELECT payload FROM public.whatsapp_ai_inbox WHERE id=111)<>'{}'::jsonb
+     OR (SELECT intent FROM public.whatsapp_ai_inbox WHERE id=111)<>'opt_out_stale_suppressed' THEN
+    RAISE EXCEPTION 'FAIL: delayed STOP older than a recorded START changed consent or was not scrubbed';
+  END IF;
+  RAISE NOTICE 'PASS STALE STOP: older STOP cannot reverse newer START; inbound is scrubbed with no outbox.';
+END;
+$stale_stop_after_newer_start$;
+
+-- Un START anterior a una BAJA más reciente tampoco puede borrar la baja.
+DO $stale_start_after_newer_stop$
+DECLARE
+  v_sender_hash text := repeat('f',64);
+  v_token uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  v_result boolean;
+BEGIN
+  INSERT INTO public.whatsapp_ai_opt_outs(sender_hash,opted_out_at,source)
+  VALUES (v_sender_hash,clock_timestamp()-interval '24 hours','stop');
+  INSERT INTO public.whatsapp_ai_inbox(id,provider_event_id,sender_hash,status,payload)
+  VALUES (112,'wa-scratch-prior-stop-112',v_sender_hash,'processed','{}'::jsonb);
+  INSERT INTO public.whatsapp_ai_consent_events(
+    inbox_id,sender_hash,consent_category,action,source,consent_text_version,recorded_at
+  ) VALUES (
+    112,v_sender_hash,'customer_initiated_support','opt_out','stop',
+    'service-replies-v1',clock_timestamp()-interval '24 hours'
+  );
+
+  INSERT INTO public.whatsapp_ai_inbox(
+    id,provider_event_id,sender_hash,status,lease_until,sender_lease_token,payload
+  ) VALUES (
+    113,'wa-scratch-stale-start-113',v_sender_hash,'processing',
+    clock_timestamp()+interval '5 minutes',v_token,
+    '{"iv":"synthetic","ciphertext":"delayed-old-start"}'::jsonb
+  );
+  UPDATE public.whatsapp_ai_sender_leases
+     SET inbox_id=113,lease_token=v_token,lease_until=clock_timestamp()+interval '30 minutes'
+   WHERE sender_hash=v_sender_hash;
+
+  SELECT public.whatsapp_ai_complete_opt_in_inbox(
+    113,v_sender_hash,v_token,'customer_keyword_start',clock_timestamp()-interval '25 hours',NULL
+  ) INTO v_result;
+  IF v_result IS DISTINCT FROM true
+     OR NOT EXISTS (
+       SELECT 1 FROM public.whatsapp_ai_opt_outs
+        WHERE sender_hash=v_sender_hash AND opted_out_at >= clock_timestamp()-interval '24 hours'
+     )
+     OR (SELECT count(*) FROM public.whatsapp_ai_consent_events WHERE sender_hash=v_sender_hash)<>1
+     OR EXISTS (SELECT 1 FROM public.whatsapp_ai_outbox WHERE recipient_hash=v_sender_hash)
+     OR (SELECT status FROM public.whatsapp_ai_inbox WHERE id=113)<>'processed'
+     OR (SELECT payload FROM public.whatsapp_ai_inbox WHERE id=113)<>'{}'::jsonb
+     OR (SELECT intent FROM public.whatsapp_ai_inbox WHERE id=113)<>'opt_in_stale_suppressed' THEN
+    RAISE EXCEPTION 'FAIL: delayed START older than a recorded STOP changed consent or was not scrubbed';
+  END IF;
+  RAISE NOTICE 'PASS STALE START: older START cannot reverse newer STOP; inbound is scrubbed with no outbox.';
+END;
+$stale_start_after_newer_stop$;
 
 ROLLBACK;
