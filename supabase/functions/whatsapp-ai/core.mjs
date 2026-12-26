@@ -155,6 +155,7 @@ export function detectBotIntent(message) {
   if (!text) return 'unknown';
   if (hasAny(text, ['hablar con una persona','hablar con alguien','asesor','asesora','humano','agente','atencion humana','persona real','representante'])) return 'human';
   if (/^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|buen dia)$/.test(text)) return 'greeting';
+  if (detectWhatsAppOptInRequest(text)) return 'help';
   if (hasAny(text, ['talla','tallas','medida','medidas','me queda','guia de talla','guia de tallas','que talla'])) return 'size';
   if (hasAny(text, ['color','colores','rojo','roja','negro','negra','blanco','blanca','azul','verde','beige','tono'])) return 'color';
   if (hasAny(text, ['disponible','disponibilidad','stock','existencia','hay unidades','unidades','agotado','agotada'])) return 'availability';
