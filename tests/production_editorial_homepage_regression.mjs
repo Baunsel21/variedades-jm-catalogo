@@ -103,8 +103,8 @@ assert.match(renderer, /window\.__SIREVYA_HOMEPAGE_PRODUCT_ID_FILTER = \[\]/,
   'A stale collection with no valid products shows an empty result instead of the full catalog.');
 assert.match(index, /const hasCategoryCombos=rows\.some\(combo=>String\(combo\.rule_type\|\|'product_pair'\)==='category_pair'\)/,
   'Active category-pair promotions receive a dedicated Combos por categoría heading on Home.');
-assert.match(renderer, /productStockTotal\(product\)/,
-  'Commercial homepage cards must filter products without available stock.');
+assert.match(extractFunction(renderer, 'sectionProductIds'), /isHomepageProductAvailableForPurchase\(product\)/,
+  'Editorial collections must use the same public availability gate as the catalog and hide products without available stock.');
 
 // Functional contract: all admin-selected products remain available behind "Ver más",
 // even when the Home preview limit is smaller; unavailable rows and invalid discounts stay excluded.
@@ -118,6 +118,7 @@ const collectionSelectors = vm.runInNewContext(`(() => {
   const NON_COMMERCIAL_PRODUCT_CODES = new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']);
   function homepageCatalogProducts() { return products; }
   ${extractFunction(renderer, 'isCommercialHomepageProduct')}
+  ${extractFunction(renderer, 'isHomepageProductAvailableForPurchase')}
   ${extractFunction(renderer, 'productById')}
   ${extractFunction(renderer, 'sectionProductIds')}
   ${extractFunction(renderer, 'sectionProducts')}

@@ -36,7 +36,7 @@ assert.ok(/\.photoSwipe\{touch-action:pan-y(?:\s|;|})/.test(source), 'La tarjeta
 assert.ok(gestureSource.includes("document.addEventListener('touchmove',onTouchMove,{capture:true,passive:true})"), 'El touchmove se procesa en captura y de forma pasiva.');
 assert.ok(gestureSource.includes("window.addEventListener('scroll',onDocumentScroll,{passive:true})"), 'El hit-testing también sigue el desplazamiento de la página.');
 
-const renderStart = source.indexOf('return `<article class="card ', source.indexOf('function render(){'));
+const renderStart = source.indexOf('return `<article class="card"', source.indexOf('function render(){'));
 const renderEnd = source.indexOf('</article>`', renderStart);
 assert.ok(renderStart >= 0 && renderEnd > renderStart, 'Se encontró el template real de la tarjeta de catálogo.');
 const cardTemplate = source.slice(renderStart, renderEnd + '</article>`'.length);
