@@ -274,7 +274,8 @@ export function replyToSirevyaMessage({ message, catalog = [], catalogAvailable 
     return { reply: `Combinaciones configuradas como activas en el catálogo:\n${lines.join('\n')}\nLa existencia, aplicación del beneficio y precio final se confirman en el catálogo y el checkout; no puedo reservar ni garantizar un descuento por chat.`, intent, handoff: false, state: { ...state, lastIntent: intent } };
   }
 
-  if (intent === 'purchase' && wordsForProductSearch(text).length === 0 && !state?.lastProductId) {
+  const hasAvailableLastProduct = Array.isArray(catalog) && catalog.some(product => Number(product?.quantity) > 0 && String(product?.id) === String(state?.lastProductId || ''));
+  if (intent === 'purchase' && wordsForProductSearch(text).length === 0 && !hasAvailableLastProduct) {
     return { reply: `¡Con gusto! ¿Qué producto quieres comprar? Compárteme su nombre o referencia, o explora el catálogo: ${STOREFRONT}`, intent: 'clarify', handoff: false, state: { ...state, lastIntent: 'clarify' } };
   }
   let ranked = rankCatalogProducts(text, catalog, state?.lastProductId || '');
