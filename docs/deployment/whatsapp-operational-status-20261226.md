@@ -95,3 +95,9 @@ El hallazgo de la ruta pública reduce la incertidumbre de implementación. La r
 Durante esta revisión, la rama de PR #321 avanzó respecto del commit base `b583c0b77f552852986881617f5d3119c0c7ed8c`. La rama paralela `feat/whatsapp-product-links-20261226` contiene 13 commits propios sobre esa base y modifica `core.mjs`, `recommendation.mjs` y `whatsapp_ai_conversation_regression.mjs`, que también son archivos tocados por la actualización posterior de PR #321. La comparación de ramas indica divergencia; no se debe fusionar, hacer cherry-pick ni abrir un PR de integración hasta recuperar el SHA exacto del head actual, revisar el diff del commit posterior de Manus y portar los enlaces/guía de compra encima de ese estado conservando sus cambios.
 
 La rama de documentación es independiente y solo agrega/actualiza archivos bajo `docs/deployment/`; no cambia código ni despliega. Se añadió `whatsapp-prelaunch-qa-checklist-20261226.md` con escenarios de catálogo, compra, combos, seguridad, webhook, cola humana, consentimiento, baja, purga y puertas de activación.
+
+## Último movimiento observado en PR #321
+
+La rama de PR #321 avanzó hasta el commit `0b3fbef86bb911e757ba28386919d7d3387e402b` (`fix(pr321): restore homepage JSON drafts and route combo price queries`). Además de priorizar la intención de promoción cuando una pregunta combina precio y combo, el commit incorpora importación explícita de respaldo JSON del editor de portada: valida proyecto/usuario autenticados, tamaño máximo 2 MiB, sesión/generación, confirmación del usuario y respaldo local; no llama RPC ni guarda en Producción. Añade regresiones para archivo ajeno, cancelación y tamaño excesivo.
+
+En la última consulta de Actions, los jobs SEO, galería, safety, hotfix Android, Wompi recovery y PostgreSQL 17 scratch estaban aprobados; el job de regresiones amplias seguía ejecutándose (los pasos posteriores aún aparecían pendientes). No declarar la suite completa hasta que el run termine.
