@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { constantTimeEqual, extractWhatsAppMessages, parseMetaSignature } from '../supabase/functions/whatsapp-ai/webhook-core.mjs';
 
 const webhook = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai-webhook/index.ts', import.meta.url), 'utf8');
+const webhookCore = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai/webhook-core.mjs', import.meta.url), 'utf8');
 const worker = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai-worker/index.ts', import.meta.url), 'utf8');
 const sender = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai-dispatcher/index.ts', import.meta.url), 'utf8');
 const migration = fs.readFileSync(new URL('../supabase/migrations/20261225010000_whatsapp_ai_inbox_outbox_base.sql', import.meta.url), 'utf8');
@@ -51,7 +52,8 @@ assert.match(webhook, /WHATSAPP_DATA_ENCRYPTION_KEY/);
 assert.match(webhook, /WHATSAPP_PSEUDONYM_KEY/);
 assert.match(webhook, /onConflict: 'provider_event_id'/);
 assert.match(webhook, /extractWhatsAppStatuses\(payload\)/, 'el webhook extrae también los recibos Meta');
-assert.match(webhook, /chunkWhatsAppStatuses\(statuses\)/, 'el webhook recorre todos los recibos en lotes acotados');
+assert.match(webhook, /persistWhatsAppWebhookBatches\(/, 'el handler delega el recorrido durable a un único helper común');
+assert.match(webhookCore, /for \(const statusBatch of chunkWhatsAppStatuses\(statuses\)\)/, 'el helper común recorre todos los recibos en lotes acotados');
 assert.match(webhook, /whatsapp_ai_record_provider_status_batch/, 'el webhook persiste estados mediante RPC batch, no DML REST');
 assert.doesNotMatch(webhook, /rpc\('whatsapp_ai_record_provider_status'/, 'el handler ya no genera una llamada RPC por cada estado');
 assert.match(statusMigration, /whatsapp_ai_provider_status_receipts/);
