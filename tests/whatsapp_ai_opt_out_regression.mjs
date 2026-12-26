@@ -106,4 +106,18 @@ assert.ok(dispatcher.indexOf('if (!dispatcherIsEnabled(env))') < dispatcher.inde
 assert.match(dispatcher, /rpc\('whatsapp_ai_begin_outbox_send'/,
   'el servidor comprueba la baja inmediatamente antes de la petición a Meta');
 
+const expiryGate = worker.indexOf('if (!isWithinServiceWindow) {');
+assert.ok(expiryGate >= 0, 'expired customer queries still use a dedicated quarantine gate');
+assert.ok(worker.indexOf('detectWhatsAppOptOutRequest(text)') < expiryGate,
+  'STOP/BAJA must be classified before the 24-hour reply-window gate');
+assert.ok(worker.indexOf('detectWhatsAppOptInRequest(text)') < expiryGate,
+  'explicit START/INICIAR must be classified before the 24-hour reply-window gate');
+assert.match(worker, /p_outbox: optOutOutbox/);
+assert.match(worker, /p_outbox: optInOutbox/);
+assert.match(worker, /const isWithinServiceWindow = !!originalTime && expiresAt > Date\.now\(\)/);
+assert.match(migration, /p_outbox IS NOT NULL AND jsonb_typeof\(p_outbox\) <> 'object'/,
+  'consent RPCs accept a NULL outbox when the service window has expired');
+assert.equal((migration.match(/IF p_outbox IS NOT NULL THEN/g) || []).length, 4,
+  'both consent RPCs validate and enqueue acknowledgements only when an outbox payload is supplied');
+
 console.log('PASS whatsapp_ai_opt_out_regression: STOP/BAJA, explicit START consent audit, HMAC-only opt-out, one acknowledgement, message suppression, pending outbox cancellation and sender gate.');
