@@ -93,7 +93,7 @@ assert.match(pushAdmin,/existing\.unsubscribe\(\)/);
 assert.match(localNotifications,/isPushActive/);
 assert.match(localNotifications,/sondeo local de pedidos se pausa/);
 assert.match(adminHtml,/isPushActive:\(\)=>window\.isAdminPushSubscriptionActive\?\.\(\)\?\?false/,'El panel pasa la promesa de comprobación de Push al controlador local.');
-assert.match(serviceWorker,/payload\?\.type !== 'sirevya-admin-order'/);
+assert.ok(serviceWorker.includes("payload?.type === 'sirevya-admin-order'"),'El aviso existente de pedidos permanece disponible.');
 assert.match(serviceWorker,/Hay un pedido nuevo\. Abre el administrador/);
 assert.doesNotMatch(serviceWorker,/customer|phone|total|address|payment/i);
 console.log('PASS whatsapp_ai_handoff_push_contract_regression: queue admin-only/encrypted, sender gates, best-effort event outbox and generic Push payload; no real external action.');
