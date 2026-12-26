@@ -35,7 +35,6 @@ assert.doesNotMatch(endpoint, /graph\.facebook\.com|fetch\([^)]*\/messages/,
   'la cola humana no llama directamente a Meta');
 
 assert.ok(worker.includes("last_activity_at: new Date(Math.max(originalTime, Date.parse(String(prior?.last_activity_at || '')) || 0)).toISOString()"),'la ventana se ancla al evento original y nunca retrocede si Meta entrega eventos fuera de orden');
-  'la ventana de 24 horas se ancla al timestamp original de Meta, no al retraso de procesamiento');
 
 const functionDefinitions = migration.match(/CREATE OR REPLACE FUNCTION public\.whatsapp_ai_admin_enqueue_human_reply\(/g) || [];
 assert.equal(functionDefinitions.length, 1, 'la migración define exactamente una RPC, sin bloques duplicados');
