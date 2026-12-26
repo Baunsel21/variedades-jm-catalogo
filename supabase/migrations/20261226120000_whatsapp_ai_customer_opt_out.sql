@@ -91,22 +91,24 @@ BEGIN
      OR p_source IS NULL OR p_source NOT IN ('stop','baja','unsubscribe')
      OR p_opted_out_at IS NULL
      OR p_opted_out_at > clock_timestamp() + interval '5 minutes'
-     OR p_outbox IS NULL OR jsonb_typeof(p_outbox) <> 'object' THEN
+     OR (p_outbox IS NOT NULL AND jsonb_typeof(p_outbox) <> 'object') THEN
     RETURN false;
   END IF;
 
-  v_outbox := jsonb_populate_record(NULL::public.whatsapp_ai_outbox, p_outbox);
-  IF v_outbox.inbox_id IS DISTINCT FROM p_id
-     OR v_outbox.dedupe_key IS NULL OR v_outbox.dedupe_key = ''
-     OR v_outbox.recipient_hash IS DISTINCT FROM p_sender_hash
-     OR v_outbox.recipient_ciphertext IS NULL OR v_outbox.recipient_ciphertext = ''
-     OR v_outbox.payload IS NULL OR jsonb_typeof(v_outbox.payload) <> 'object'
-     OR NOT (v_outbox.payload ? 'iv') OR NOT (v_outbox.payload ? 'ciphertext')
-     OR v_outbox.expires_at IS NULL
-     OR v_outbox.allow_opt_out_confirmation IS DISTINCT FROM true
-     OR v_outbox.expires_at <= clock_timestamp()
-     OR v_outbox.expires_at > p_opted_out_at + interval '24 hours' THEN
-    RETURN false;
+  IF p_outbox IS NOT NULL THEN
+    v_outbox := jsonb_populate_record(NULL::public.whatsapp_ai_outbox, p_outbox);
+    IF v_outbox.inbox_id IS DISTINCT FROM p_id
+       OR v_outbox.dedupe_key IS NULL OR v_outbox.dedupe_key = ''
+       OR v_outbox.recipient_hash IS DISTINCT FROM p_sender_hash
+       OR v_outbox.recipient_ciphertext IS NULL OR v_outbox.recipient_ciphertext = ''
+       OR v_outbox.payload IS NULL OR jsonb_typeof(v_outbox.payload) <> 'object'
+       OR NOT (v_outbox.payload ? 'iv') OR NOT (v_outbox.payload ? 'ciphertext')
+       OR v_outbox.expires_at IS NULL
+       OR v_outbox.allow_opt_out_confirmation IS DISTINCT FROM true
+       OR v_outbox.expires_at <= clock_timestamp()
+       OR v_outbox.expires_at > p_opted_out_at + interval '24 hours' THEN
+      RETURN false;
+    END IF;
   END IF;
 
   SELECT i.id INTO v_locked_id
@@ -153,7 +155,8 @@ BEGIN
       'service-replies-v1', p_opted_out_at
     );
 
-    INSERT INTO public.whatsapp_ai_outbox(
+    IF p_outbox IS NOT NULL THEN
+INSERT INTO public.whatsapp_ai_outbox(
       inbox_id, dedupe_key, recipient_hash, recipient_ciphertext,
       payload, expires_at, allow_opt_out_confirmation
     ) VALUES (
@@ -171,6 +174,7 @@ BEGIN
          AND allow_opt_out_confirmation = true
     ) THEN
       RAISE EXCEPTION 'WhatsApp opt-out acknowledgement outbox write could not be confirmed.';
+    END IF;
     END IF;
   END IF;
 
@@ -307,22 +311,24 @@ BEGIN
      OR p_source IS DISTINCT FROM 'customer_keyword_start'
      OR p_consented_at IS NULL
      OR p_consented_at > clock_timestamp() + interval '5 minutes'
-     OR p_outbox IS NULL OR jsonb_typeof(p_outbox) <> 'object' THEN
+     OR (p_outbox IS NOT NULL AND jsonb_typeof(p_outbox) <> 'object') THEN
     RETURN false;
   END IF;
 
-  v_outbox := jsonb_populate_record(NULL::public.whatsapp_ai_outbox, p_outbox);
-  IF v_outbox.inbox_id IS DISTINCT FROM p_id
-     OR v_outbox.dedupe_key IS NULL OR v_outbox.dedupe_key = ''
-     OR v_outbox.recipient_hash IS DISTINCT FROM p_sender_hash
-     OR v_outbox.recipient_ciphertext IS NULL OR v_outbox.recipient_ciphertext = ''
-     OR v_outbox.payload IS NULL OR jsonb_typeof(v_outbox.payload) <> 'object'
-     OR NOT (v_outbox.payload ? 'iv') OR NOT (v_outbox.payload ? 'ciphertext')
-     OR v_outbox.expires_at IS NULL
-     OR v_outbox.allow_opt_out_confirmation IS DISTINCT FROM false
-     OR v_outbox.expires_at <= clock_timestamp()
-     OR v_outbox.expires_at > p_consented_at + interval '24 hours' THEN
-    RETURN false;
+  IF p_outbox IS NOT NULL THEN
+    v_outbox := jsonb_populate_record(NULL::public.whatsapp_ai_outbox, p_outbox);
+    IF v_outbox.inbox_id IS DISTINCT FROM p_id
+       OR v_outbox.dedupe_key IS NULL OR v_outbox.dedupe_key = ''
+       OR v_outbox.recipient_hash IS DISTINCT FROM p_sender_hash
+       OR v_outbox.recipient_ciphertext IS NULL OR v_outbox.recipient_ciphertext = ''
+       OR v_outbox.payload IS NULL OR jsonb_typeof(v_outbox.payload) <> 'object'
+       OR NOT (v_outbox.payload ? 'iv') OR NOT (v_outbox.payload ? 'ciphertext')
+       OR v_outbox.expires_at IS NULL
+       OR v_outbox.allow_opt_out_confirmation IS DISTINCT FROM false
+       OR v_outbox.expires_at <= clock_timestamp()
+       OR v_outbox.expires_at > p_consented_at + interval '24 hours' THEN
+      RETURN false;
+    END IF;
   END IF;
 
   SELECT i.id INTO v_locked_id
@@ -356,7 +362,8 @@ BEGIN
     'customer_keyword_start', 'service-replies-v1', p_consented_at
   );
 
-  INSERT INTO public.whatsapp_ai_outbox(
+  IF p_outbox IS NOT NULL THEN
+INSERT INTO public.whatsapp_ai_outbox(
     inbox_id, dedupe_key, recipient_hash, recipient_ciphertext,
     payload, expires_at, allow_opt_out_confirmation
   ) VALUES (
@@ -373,6 +380,7 @@ BEGIN
        AND allow_opt_out_confirmation = false
   ) THEN
     RAISE EXCEPTION 'WhatsApp opt-in acknowledgement outbox write could not be confirmed.';
+  END IF;
   END IF;
 
   UPDATE public.whatsapp_ai_inbox
