@@ -89,3 +89,9 @@ Para completar la ayuda comercial sin duplicar el checkout:
 5. Solo estudiar creación/consulta de pedidos por WhatsApp después de definir autenticación, consentimiento, idempotencia y permisos administrativos, y de reutilizar las mismas operaciones seguras de la tienda.
 
 El hallazgo de la ruta pública reduce la incertidumbre de implementación. La rama paralela ya incorpora los enlaces en el código, pero no demuestra todavía su funcionamiento desde WhatsApp ni en Producción. Es un avance de desarrollo aislado, no una regresión confirmada ni un cambio incluido en el PR #321.
+
+## Integración pendiente entre ramas paralelas
+
+Durante esta revisión, la rama de PR #321 avanzó respecto del commit base `b583c0b77f552852986881617f5d3119c0c7ed8c`. La rama paralela `feat/whatsapp-product-links-20261226` contiene 13 commits propios sobre esa base y modifica `core.mjs`, `recommendation.mjs` y `whatsapp_ai_conversation_regression.mjs`, que también son archivos tocados por la actualización posterior de PR #321. La comparación de ramas indica divergencia; no se debe fusionar, hacer cherry-pick ni abrir un PR de integración hasta recuperar el SHA exacto del head actual, revisar el diff del commit posterior de Manus y portar los enlaces/guía de compra encima de ese estado conservando sus cambios.
+
+La rama de documentación es independiente y solo agrega/actualiza archivos bajo `docs/deployment/`; no cambia código ni despliega. Se añadió `whatsapp-prelaunch-qa-checklist-20261226.md` con escenarios de catálogo, compra, combos, seguridad, webhook, cola humana, consentimiento, baja, purga y puertas de activación.
