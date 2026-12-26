@@ -70,7 +70,6 @@ assert.match(admin, /input\.maxLength=1000/);
 assert.match(admin, /createWhatsAppReplyRequestId/,
   'la UI crea un ID seguro por contenido de respuesta');
 assert.ok(admin.includes("input.addEventListener('input'") && admin.includes("catch{requestId=''"), 'editar contenido genera una nueva clave segura y el error de crypto no rompe el render');
-  'editar el contenido genera otra clave y los errores de crypto no bloquean el render');
 assert.match(admin, /if\(!requestId\)requestId=createWhatsAppReplyRequestId\(\)/,
   'la clave segura se genera al enviar, no durante el render inicial de la cola');
 assert.match(admin, /input\.disabled=true/,
