@@ -16,6 +16,7 @@ const handoffMigration=read('../supabase/migrations/20261225012000_whatsapp_ai_h
 const senderFencingMigration=read('../supabase/migrations/20261225021000_whatsapp_sender_lease_fencing.sql');
 const pushBaseMigration=read('../supabase/migrations/20261225011000_admin_push_subscriptions_encrypted.sql');
 const pushDispatchMigration=read('../supabase/migrations/20261225013000_admin_push_dispatch.sql');
+const handoffPushMigration=read('../supabase/migrations/20261226140000_whatsapp_ai_handoff_admin_push.sql');
 const pushCaptureFunction=pushDispatchMigration.match(/CREATE OR REPLACE FUNCTION private\.admin_push_capture_order_event\(\)[\s\S]*?\$function\$;/)?.[0]??'';
 
 assert.match(worker,/result\.handoff\s*===\s*true/);
@@ -75,6 +76,18 @@ assert.doesNotMatch(pushDispatchMigration,/customer_phone|customer_name|recipien
 assert.match(pushDispatcher,/ADMIN_PUSH_ENABLED/);
 assert.match(pushDispatcher,/admin_push_get_delivery_subscription/);
 assert.match(pushDispatcher,/push_service_accepted_not_device_confirmed/);
+assert.match(handoffPushMigration,/CREATE OR REPLACE FUNCTION private\\.admin_push_capture_whatsapp_handoff/);
+assert.match(handoffPushMigration,/AFTER INSERT ON public\\.whatsapp_ai_human_handoff_queue/);
+assert.match(handoffPushMigration,/jsonb_build_object\\('type','sirevya-whatsapp-handoff'\\)/);
+assert.match(handoffPushMigration,/ON CONFLICT\\(subscription_id,event_key\\) DO NOTHING/);
+assert.match(handoffPushMigration,/EXCEPTION WHEN OTHERS THEN[\\s\\S]*?RETURN NEW/,'Un fallo Push no revierte el handoff humano.');
+assert.doesNotMatch(handoffPushMigration,/recipient_ciphertext|message_ciphertext|customer_phone|customer_name|NEW\\.sender_hash.*payload/i,'La notificación no copia PII ni datos del mensaje al payload.');
+assert.match(pushDispatcher,/sirevya-whatsapp-handoff/,'El dispatcher admite únicamente el nuevo tipo genérico junto al aviso de pedido.');
+assert.match(pushDispatcher,/JSON\\.stringify\\(\\{type:row\\.payload\\.type\\}\\)/,'El dispatcher reenvía solo el tipo permitido, no contenido arbitrario.');
+assert.match(serviceWorker,/payload\\?\\.type === 'sirevya-whatsapp-handoff'/);
+assert.match(serviceWorker,/Nueva solicitud de WhatsApp/);
+assert.match(serviceWorker,/necesita atención humana/);
+
 assert.match(pushAdmin,/navigator\.serviceWorker\.register\('\/sw\.js'/);
 assert.match(pushAdmin,/existing\.unsubscribe\(\)/);
 assert.match(localNotifications,/isPushActive/);
