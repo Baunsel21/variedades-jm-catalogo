@@ -10,6 +10,7 @@ name: Sirevya private WhatsApp PostgreSQL 17 validation
 # Vertical integration gesture now uses an upward finger movement to produce increasing native scrollY.
 # Browser harness now activates lazy images and uses Locator.evaluate instead of serializing an ElementHandle.
 # Final gallery integration assertions now verify that secondary/main image URLs are actually displayed and decoded.
+# The isolated gesture fixture also runs even if an earlier static contract fails.
 # Scratch fixture correction: unique provider_event_id values are supplied for every inbound event.
 # Retry: wait for native scroll restoration before the independent gallery tap regression.
 
@@ -91,6 +92,7 @@ jobs:
           python -m pip install playwright
           python -m playwright install --with-deps chromium
       - name: Verify product gallery first-tap and horizontal swipe in Chromium
+        if: always()
         working-directory: candidate
         run: node tests/catalog_card_image_preview_regression.mjs
       - name: Verify first-tap and swipe in the complete storefront with mocked Supabase
