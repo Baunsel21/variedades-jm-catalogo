@@ -382,8 +382,8 @@ def main():
                 }""",
                 timeout=5000,
             )
-            page.evaluate("window.__qaScrollState = null; window.scrollTo({top:0,left:0,behavior:'instant'})")
-            wait_stable_scroll(page, expected=0)
+            page.evaluate("(y) => { window.__qaScrollState = null; window.scrollTo({top:y,left:0,behavior:'instant'}); }", before_scroll)
+            wait_stable_scroll(page, expected=before_scroll)
             box = photo.bounding_box()
             x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
             tap(cdp, x, y)
