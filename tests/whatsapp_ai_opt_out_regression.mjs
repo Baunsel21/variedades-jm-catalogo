@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { detectWhatsAppOptOutRequest } from '../supabase/functions/whatsapp-ai/core.mjs';
+import { detectWhatsAppOptInRequest, detectWhatsAppOptOutRequest } from '../supabase/functions/whatsapp-ai/core.mjs';
 
 const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
 const core = read('../supabase/functions/whatsapp-ai/core.mjs');
@@ -22,12 +22,24 @@ assert.equal(detectWhatsAppOptOutRequest('¿Qué colores tienen los bodys?'), nu
   'una consulta normal de producto no debe convertirse en una baja');
 assert.equal(detectWhatsAppOptOutRequest('No quiero comprar ese producto'), null,
   'la palabra no/cancelar fuera de la frase de baja no debe activar el bloqueo');
+assert.equal(detectWhatsAppOptInRequest('START'), 'customer_keyword_start');
+assert.equal(detectWhatsAppOptInRequest('INICIAR'), 'customer_keyword_start');
+assert.equal(detectWhatsAppOptInRequest('Reanudar'), 'customer_keyword_start');
+assert.equal(detectWhatsAppOptInRequest('reactivar'), 'customer_keyword_start');
+assert.equal(detectWhatsAppOptInRequest('quiero volver a comprar'), null,
+  'la reactivación requiere una palabra explícita y no una inferencia de lenguaje natural');
 assert.match(core, /export function detectWhatsAppOptOutRequest\(/);
+assert.match(core, /export function detectWhatsAppOptInRequest\(/);
 
 assert.ok(worker.indexOf(".from('whatsapp_ai_opt_outs')") < worker.indexOf('detectWhatsAppOptOutRequest(text)'),
   'el estado de baja se consulta antes de clasificar y responder el mensaje');
 assert.match(worker, /whatsapp_ai_complete_suppressed_inbox/);
 assert.match(worker, /whatsapp_ai_complete_opt_out_inbox/);
+assert.match(worker, /detectWhatsAppOptInRequest\(text\)/);
+assert.match(worker, /whatsapp_ai_complete_opt_in_inbox/);
+assert.match(worker, /no enviaremos publicidad ni mensajes proactivos/i);
+assert.ok(worker.indexOf('detectWhatsAppOptInRequest(text)') < worker.indexOf("rpc('whatsapp_ai_complete_opt_in_inbox'"),
+  'la reactivación se realiza solo después de detectar una palabra explícita en una conversación dada de baja');
 assert.match(worker, /allow_opt_out_confirmation:\s*true/);
 assert.match(worker, /registramos tu solicitud para dejar de recibir mensajes automáticos/i);
 assert.match(worker, /processed\+\+;\s*continue;/,
@@ -49,6 +61,14 @@ assert.match(migration, /customer has opted out; outbound message rejected/i);
 assert.match(migration, /CREATE OR REPLACE FUNCTION public\.whatsapp_ai_complete_opt_out_inbox/);
 assert.match(migration, /ON CONFLICT \(sender_hash\) DO NOTHING/);
 assert.match(migration, /CREATE OR REPLACE FUNCTION public\.whatsapp_ai_complete_suppressed_inbox/);
+assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.whatsapp_ai_consent_events/);
+assert.match(migration, /consent_category text NOT NULL CHECK \(consent_category = 'customer_initiated_support'\)/);
+assert.match(migration, /consent_text_version/);
+assert.match(migration, /CREATE OR REPLACE FUNCTION public\.whatsapp_ai_complete_opt_in_inbox/);
+assert.match(migration, /customer_keyword_start/);
+assert.match(migration, /action, source[\s\S]{0,100}'opt_in'/);
+assert.match(migration, /DELETE FROM public\.whatsapp_ai_opt_outs/);
+assert.match(migration, /no marketing|no proactiv/i);
 assert.match(migration, /intent = 'opt_out_suppressed'/);
 assert.match(migration, /CREATE OR REPLACE FUNCTION public\.whatsapp_ai_begin_outbox_send/);
 assert.match(migration, /o\.allow_opt_out_confirmation = true/);
@@ -56,6 +76,8 @@ assert.match(migration, /last_error_code = 'customer_opted_out'/);
 assert.match(migration, /payload = '\{\}'::jsonb/);
 assert.match(migration, /recipient_ciphertext = ''/);
 assert.equal((migration.match(/\bCOMMIT;/g) || []).length, 1);
+assert.equal((migration.match(/CREATE OR REPLACE FUNCTION/g) || []).length, 5,
+  'la migración debe tener exactamente cinco funciones únicas y sin bloques repetidos');
 assert.ok(migration.trimEnd().endsWith('COMMIT;'));
 
 assert.match(manualReplyMigration, /INSERT INTO public\.whatsapp_ai_outbox/,
@@ -68,4 +90,4 @@ assert.ok(dispatcher.indexOf('if (!dispatcherIsEnabled(env))') < dispatcher.inde
 assert.match(dispatcher, /rpc\('whatsapp_ai_begin_outbox_send'/,
   'el servidor comprueba la baja inmediatamente antes de la petición a Meta');
 
-console.log('PASS whatsapp_ai_opt_out_regression: STOP/BAJA recognition, HMAC-only opt-out, one acknowledgement, future suppression, pending outbox cancellation and sender gate.');
+console.log('PASS whatsapp_ai_opt_out_regression: STOP/BAJA, explicit START consent audit, HMAC-only opt-out, one acknowledgement, message suppression, pending outbox cancellation and sender gate.');
