@@ -42,7 +42,7 @@ assert.equal((migration.match(/\bCOMMIT;/g) || []).length, 1, 'la migración con
 assert.ok(migration.trimEnd().endsWith('COMMIT;'), 'no quedan fragmentos SQL después del COMMIT');
 assert.match(migration, /p_dedupe_key !~ \(\s*'\^wa-human:'/,
   'la expresión de idempotencia abre el grupo regex SQL correctamente');
-assert.ok(migration.includes("[0-9a-f]{12}$')"),
+assert.ok(migration.includes("[0-9a-f]{12}$'") && migration.includes("\n     )"),
   'la expresión UUID cierra el ancla y el paréntesis SQL');
 assert.doesNotMatch(migration, /^\)\s*OR p_payload/m,
   'no queda un cierre huérfano de una edición anterior');
