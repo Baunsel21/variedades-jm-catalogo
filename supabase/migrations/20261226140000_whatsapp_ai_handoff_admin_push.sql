@@ -99,13 +99,13 @@ BEGIN
   -- A worker que expiró durante una entrega puede haber alcanzado el servicio Push.
   -- Se pone en cuarentena en vez de reenviar y arriesgar una notificación duplicada.
   WITH stale AS (
-    SELECT id
-      FROM private.whatsapp_handoff_push_outbox
-     WHERE status='processing'
-       AND (lease_until IS NULL OR lease_until<=v_now)
-     ORDER BY created_at,id
+    SELECT o.id
+      FROM private.whatsapp_handoff_push_outbox AS o
+     WHERE o.status='processing'
+       AND (o.lease_until IS NULL OR o.lease_until<=v_now)
+     ORDER BY o.created_at,o.id
      LIMIT 500
-     FOR UPDATE SKIP LOCKED
+     FOR UPDATE OF o SKIP LOCKED
   )
   UPDATE private.whatsapp_handoff_push_outbox AS o
      SET status='quarantined',payload='{}'::jsonb,lease_until=NULL,lease_token=NULL,
