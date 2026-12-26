@@ -123,7 +123,9 @@ assert.match(worker, /p_outbox: optInOutbox/);
 assert.match(worker, /const isWithinServiceWindow = !!originalTime && expiresAt > Date\.now\(\)/);
 assert.match(migration, /p_outbox IS NOT NULL AND jsonb_typeof\(p_outbox\) <> 'object'/,
   'consent RPCs accept a NULL outbox when the service window has expired');
-assert.equal((migration.match(/IF p_outbox IS NOT NULL THEN/g) || []).length, 4,
-  'both consent RPCs validate and enqueue acknowledgements only when an outbox payload is supplied');
+assert.equal((migration.match(/IF p_outbox IS NOT NULL THEN/g) || []).length, 3,
+  'both consent RPCs validate optional outbox payloads and the opt-in acknowledgement is conditional');
+assert.match(migration, /IF NOT v_was_opted_out AND p_outbox IS NOT NULL THEN/,
+  'a second STOP while already opted out updates the audit timestamp without queuing another acknowledgement');
 
 console.log('PASS whatsapp_ai_opt_out_regression: STOP/BAJA, explicit START consent audit, HMAC-only opt-out, one acknowledgement, message suppression, pending outbox cancellation and sender gate.');
