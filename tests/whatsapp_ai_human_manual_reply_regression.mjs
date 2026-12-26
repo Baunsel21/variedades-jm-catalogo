@@ -7,6 +7,11 @@ const migration=read('../supabase/migrations/20261226110000_whatsapp_ai_human_ma
 const admin=read('../admin-whatsapp-handoff.js');
 const adminHtml=read('../admin.html');
 const dispatcher=read('../supabase/functions/whatsapp-ai-dispatcher/index.ts');
+const migrationDirectory=new URL('../supabase/migrations/',import.meta.url);
+const migrationFilename='20261226110000_whatsapp_ai_human_manual_reply.sql';
+const migrationVersion=migrationFilename.slice(0,14);
+const collidingMigrations=fs.readdirSync(migrationDirectory).filter(name=>name.startsWith(migrationVersion+'_'));
+assert.deepEqual(collidingMigrations,[migrationFilename],'la versión temporal de esta migración debe ser única en la carpeta Supabase');
 
 assert.match(endpoint,/decryptWhatsappValue, encryptWhatsappValue/,'el endpoint cifra las respuestas manuales');
 assert.match(endpoint,/if\(action==='reply'\)/);
