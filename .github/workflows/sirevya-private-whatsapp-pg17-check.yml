@@ -44,7 +44,7 @@ jobs:
       - name: Checkout candidate code
         uses: actions/checkout@v4
         with:
-          ref: assist/sirevya-whatsapp-human-reply-20261226
+          ref: assist/sirevya-integral-hardening-20261226
           path: candidate
       - name: Set up Node.js
         uses: actions/setup-node@v4
