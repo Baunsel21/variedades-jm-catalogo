@@ -146,7 +146,7 @@ Deno.serve(async request => {
       }
 
       const { data: prior, error: conversationError } = await supabase.from('whatsapp_ai_conversations')
-        .select('state,human_handoff,expires_at,updated_at').eq('sender_hash', String(row.sender_hash)).maybeSingle();
+        .select('state,human_handoff,last_activity_at,expires_at,updated_at').eq('sender_hash', String(row.sender_hash)).maybeSingle();
       if (conversationError) throw new Error('conversation read failed');
       const activePrior = prior && new Date(prior.expires_at).getTime() > Date.now() ? prior : null;
       const state = activePrior?.human_handoff ? { ...(activePrior.state || {}), humanHandoff: true } : (activePrior?.state || {});
@@ -207,7 +207,7 @@ Deno.serve(async request => {
         sender_hash: String(row.sender_hash),
         state: conversationState,
         human_handoff: conversationState.humanHandoff,
-        last_activity_at: new Date(originalTime).toISOString(),
+        last_activity_at: new Date(Math.max(originalTime, Date.parse(String(prior?.last_activity_at || '')) || 0)).toISOString(),
         updated_at: updatedAt,
         expires_at: new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString(),
         base_updated_at: prior?.updated_at || null,
