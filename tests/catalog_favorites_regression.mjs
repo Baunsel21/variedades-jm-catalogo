@@ -48,7 +48,9 @@ for (const [name, entry] of [
 
 assert.doesNotMatch(source, /catalogAvailabilityFilter|catalogProductMatchesAvailability/,
   'El filtro de disponibilidad se retiró sin reintroducir estado de catálogo.');
-assert.match(source, /blocked\?'inventoryUnavailable'/,
-  'Los productos sin stock siguen apareciendo con su tarjeta bloqueada.');
+assert.match(source, /productIsPubliclyPurchasable\(p\)/,
+  'El catálogo solo renderiza productos que se pueden comprar actualmente.');
+assert.doesNotMatch(source, /blocked\?'inventoryUnavailable'/,
+  'Los productos no comprables ya no se muestran como tarjetas bloqueadas.');
 
 console.log('PASS catalog_favorites_regression: sin estado ni controles de favoritos personales; catálogo, variantes, combos, carrito y checkout conservados.');
