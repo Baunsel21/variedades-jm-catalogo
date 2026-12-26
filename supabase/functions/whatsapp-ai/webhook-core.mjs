@@ -95,3 +95,20 @@ export function chunkWhatsAppInboxRecords(records, batchSize = 100) {
   }
   return batches;
 }
+
+export async function persistWhatsAppInboxBatches(records, upsertBatch, batchSize = 100) {
+  if (typeof upsertBatch !== 'function') throw new TypeError('upsertBatch must be a function');
+  const batches = chunkWhatsAppInboxRecords(records, batchSize);
+  let completedBatches = 0;
+  for (const batch of batches) {
+    let result;
+    try {
+      result = await upsertBatch(batch);
+    } catch (_) {
+      return { ok: false, completedBatches, failedBatchSize: batch.length };
+    }
+    if (result?.error) return { ok: false, completedBatches, failedBatchSize: batch.length };
+    completedBatches += 1;
+  }
+  return { ok: true, completedBatches, failedBatchSize: 0 };
+}
