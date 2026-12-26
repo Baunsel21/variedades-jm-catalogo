@@ -14,6 +14,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'supabase/functions/whatsapp-ai-webhook/index.ts'
       - '.github/workflows/whatsapp-webhook-batch-null-price-regression.yml'
       - 'supabase/functions/whatsapp-ai/core.mjs'
       - 'supabase/functions/whatsapp-ai/webhook-core.mjs'
