@@ -1,6 +1,17 @@
 name: Production homepage editor PostgreSQL 17 scratch
 
 on:
+  push:
+    branches:
+      - assist/sirevya-test-harness-fixes-20261226
+    paths:
+      - '.github/workflows/homepage-editor-production-scratch.yml'
+      - 'tests/storefront_homepage_production_editor_recovery_regression.mjs'
+      - 'tests/storefront_homepage_production_editor_scratch_regression.sql'
+      - 'tests/run_storefront_homepage_production_editor_scratch.sh'
+      - 'admin-homepage.html'
+      - 'admin/_assets/_storefront-homepage-admin.js'
+      - 'index.html'
   pull_request:
     branches: [main]
     paths:
