@@ -52,8 +52,10 @@ Deno.serve(async request=>{
   if(action==='reply'){
     const message=String(body?.message??'').split(String.fromCharCode(0)).join('').trim();
     if(!message||message.length>1000)return json({error:'invalid_message'},400);
+    const requestId=String(body?.request_id??'').trim().toLowerCase();
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(requestId))return json({error:'invalid_request_id'},400);
     const encrypted=await encryptWhatsappValue(message,encryptionKey);
-    const dedupeKey=`wa-human:${id}:${crypto.randomUUID()}`;
+    const dedupeKey=`wa-human:${id}:${userData.user.id}:${requestId}`;
     const {data,error}=await db.rpc('whatsapp_ai_admin_enqueue_human_reply',{
       p_queue_id:id,
       p_admin_user_id:userData.user.id,
