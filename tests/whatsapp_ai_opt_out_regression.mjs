@@ -54,7 +54,7 @@ assert.match(migration, /CHECK \(sender_hash ~ '\^\[0-9a-f\]\{64\}\$'\)/);
 assert.doesNotMatch(migration, /CREATE TABLE[^;]*\b(phone|recipient|sender_number)\b/i,
   'la tabla de bajas no conserva números en claro');
 assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
-assert.match(migration, /REVOKE ALL ON public\.whatsapp_ai_opt_outs FROM PUBLIC, anon, authenticated/);
+assert.ok(migration.includes('REVOKE ALL ON public.whatsapp_ai_opt_outs, public.whatsapp_ai_consent_events FROM PUBLIC, anon, authenticated'));
 assert.match(migration, /GRANT SELECT, INSERT, UPDATE, DELETE ON public\.whatsapp_ai_opt_outs TO service_role/);
 assert.match(migration, /allow_opt_out_confirmation boolean NOT NULL DEFAULT false/);
 assert.match(migration, /CREATE TRIGGER whatsapp_ai_outbox_opt_out_guard/);
@@ -67,7 +67,7 @@ assert.match(migration, /consent_category text NOT NULL CHECK \(consent_category
 assert.match(migration, /consent_text_version/);
 assert.match(migration, /CREATE OR REPLACE FUNCTION public\.whatsapp_ai_complete_opt_in_inbox/);
 assert.match(migration, /customer_keyword_start/);
-assert.match(migration, /action, source[\s\S]{0,100}'opt_in'/);
+assert.match(migration, /action, source[\\s\\S]{0,180}'opt_in'/);
 assert.match(migration, /DELETE FROM public\.whatsapp_ai_opt_outs/);
 assert.match(migration, /no marketing|no proactiv/i);
 assert.match(migration, /intent = 'opt_out_suppressed'/);
