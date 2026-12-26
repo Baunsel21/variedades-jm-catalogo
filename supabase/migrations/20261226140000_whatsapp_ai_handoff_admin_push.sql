@@ -165,6 +165,7 @@ BEGIN
     JOIN private.admin_push_subscriptions AS s ON s.id=o.subscription_id
    WHERE o.id=p_id AND o.status='processing'
      AND o.lease_token=p_lease_token AND o.lease_until>clock_timestamp()
+     AND o.expires_at>clock_timestamp()
    FOR UPDATE OF o,s;
   IF NOT FOUND OR v_user_id IS NULL THEN RETURN; END IF;
 
