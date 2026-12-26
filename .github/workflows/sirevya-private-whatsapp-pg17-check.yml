@@ -11,6 +11,7 @@ name: Sirevya private WhatsApp PostgreSQL 17 validation
 # Browser harness now activates lazy images and uses Locator.evaluate instead of serializing an ElementHandle.
 # Final gallery integration assertions now verify that secondary/main image URLs are actually displayed and decoded.
 # The isolated gesture fixture also runs even if an earlier static contract fails.
+# PostgreSQL opt-out scratch runner now also executes a dedicated manual-human-reply RPC regression.
 # Scratch fixture correction: unique provider_event_id values are supplied for every inbound event.
 # Retry: wait for native scroll restoration before the independent gallery tap regression.
 
