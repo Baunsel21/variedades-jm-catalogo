@@ -106,21 +106,16 @@ BEGIN
     RAISE EXCEPTION 'FAIL: outbox trigger did not reject a normal outbound message after STOP';
   END IF;
 
-  -- Incluso una salida normal que estaba pendiente antes de STOP se cuarentena y borra.
-  UPDATE public.whatsapp_ai_outbox
-     SET status='processing',lease_token=v_third_token,lease_until=clock_timestamp()+interval '5 minutes'
-   WHERE id=v_normal_id;
-  SELECT public.whatsapp_ai_begin_outbox_send(v_normal_id,v_third_token) INTO v_result;
-  IF v_result IS DISTINCT FROM false THEN
-    RAISE EXCEPTION 'FAIL: normal pending outbox was allowed to send after STOP';
-  END IF;
+  -- Incluso una salida normal que estaba pendiente antes de STOP se cuarentena y borra
+  -- dentro de la misma transacción que registra la baja.
   IF NOT EXISTS (
     SELECT 1 FROM public.whatsapp_ai_outbox
      WHERE id=v_normal_id AND status='quarantined'
        AND payload='{}'::jsonb AND recipient_ciphertext=''
        AND last_error_code='customer_opted_out'
+       AND lease_until IS NULL AND lease_token IS NULL
   ) THEN
-    RAISE EXCEPTION 'FAIL: pre-existing normal outbox was not quarantined and scrubbed';
+    RAISE EXCEPTION 'FAIL: pre-existing normal outbox was not immediately quarantined and scrubbed';
   END IF;
 
   -- La única confirmación de baja sí puede iniciar el envío dentro de su ventana.
