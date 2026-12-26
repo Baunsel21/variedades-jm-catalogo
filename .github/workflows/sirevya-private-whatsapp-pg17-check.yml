@@ -7,6 +7,7 @@ name: Sirevya private WhatsApp PostgreSQL 17 validation
 # Final candidate also corrects the consent optional-outbox contract assertion and Push claim CTE qualification.
 # Full storefront synthetic variants now use the production-normalized stock field and log diagnostics if cards do not render.
 # Latest run now includes lazy-image activation before load assertions and repeated STOP ledger coverage while opted out.
+# Vertical integration gesture now uses an upward finger movement to produce increasing native scrollY.
 # Scratch fixture correction: unique provider_event_id values are supplied for every inbound event.
 # Retry: wait for native scroll restoration before the independent gallery tap regression.
 
