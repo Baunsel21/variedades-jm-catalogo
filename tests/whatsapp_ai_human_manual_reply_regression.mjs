@@ -90,7 +90,8 @@ assert.ok(scratch.includes('has_function_privilege') && scratch.includes('unassi
   'el scratch prueba permisos por rol y asignación exclusiva del administrador');
 assert.ok(scratch.includes('25 hours') && scratch.includes('quarantined'),
   'el scratch prueba la ventana vencida y las salidas en resultado incierto');
-assert.ok(scratch.trimStart().startsWith('BEGIN;') && scratch.trimEnd().endsWith('ROLLBACK;'),
-  'el scratch revierte todos los datos sintéticos al terminar');
+const scratchWithoutLeadingComments = scratch.replace(
+  /^(?:(?:[ \\t]*--[^\\r\\n]*)(?:\\r?\\n|$)|[ \\t\\r\\n])*/,\n  ''\n);\nassert.ok(scratchWithoutLeadingComments.startsWith('BEGIN;') && scratch.trimEnd().endsWith('ROLLBACK;'),
+  'el scratch permite comentarios iniciales y revierte todos los datos sintéticos al terminar');
 
 console.log('PASS whatsapp_ai_human_manual_reply_regression: valid SQL structure, admin-only encrypted replies, assigned-owner lock, provider 24-hour window, idempotent outbox and sender gate preserved.');
