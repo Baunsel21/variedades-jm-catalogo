@@ -51,6 +51,7 @@ nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:28px}
         }
 
         if (!target) return;
+        target.hash = current.hash;
         const destination = target.pathname + target.search + target.hash;
         const currentPath = current.pathname + current.search + current.hash;
         if (destination !== currentPath) window.location.replace(destination);
