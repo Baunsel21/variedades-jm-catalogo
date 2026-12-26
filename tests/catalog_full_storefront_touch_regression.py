@@ -367,27 +367,47 @@ def main():
                             .find(element => element.dataset.productId === id);
                           const photo = card?.querySelector('.photo');
                           const image = photo?.querySelector('img');
+                          const grid = document.getElementById('grid');
                           const rect = element => {
                             if (!element) return null;
                             const r = element.getBoundingClientRect();
+                            const style = getComputedStyle(element);
                             return {
+                              tag: element.tagName, id: element.id || '',
+                              className: typeof element.className === 'string' ? element.className : '',
                               top: r.top, bottom: r.bottom, left: r.left, right: r.right,
                               width: r.width, height: r.height,
                               intersectsViewport: r.bottom > 0 && r.top < innerHeight
-                                && r.right > 0 && r.left < innerWidth
+                                && r.right > 0 && r.left < innerWidth,
+                              display: style.display, visibility: style.visibility,
+                              contentVisibility: style.contentVisibility, opacity: style.opacity,
+                              position: style.position, overflow: style.overflow, transform: style.transform
                             };
                           };
+                          const ancestors = [];
+                          for (let element = card, depth = 0; element && depth < 8; element = element.parentElement, depth++) {
+                            ancestors.push(rect(element));
+                          }
+                          const allCards = [...document.querySelectorAll('#grid .card[data-product-id]')].map(element => ({
+                            id: element.dataset.productId || '', rect: rect(element)
+                          }));
                           return {
-                            id, scrollY: window.scrollY, viewport: {width: innerWidth, height: innerHeight},
-                            card: rect(card), photo: rect(photo), image: rect(image),
+                            id, scrollY: window.scrollY,
+                            scrollState: {
+                              documentHeight: document.documentElement.scrollHeight,
+                              bodyHeight: document.body.scrollHeight,
+                              bodyOverflow: getComputedStyle(document.body).overflow,
+                              htmlOverflow: getComputedStyle(document.documentElement).overflow
+                            },
+                            viewport: {width: innerWidth, height: innerHeight},
+                            grid: rect(grid), card: rect(card), photo: rect(photo), image: rect(image),
+                            ancestors, allCards,
                             imageState: image ? {
                               loading: image.loading, complete: image.complete,
                               naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight,
                               srcAttribute: image.getAttribute('src') || '',
                               currentSrc: image.currentSrc || '',
-                              dataSrc: image.dataset?.src || '',
-                              display: getComputedStyle(image).display,
-                              visibility: getComputedStyle(image).visibility
+                              dataSrc: image.dataset?.src || ''
                             } : null
                           };
                         }""",
