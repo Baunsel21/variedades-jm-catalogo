@@ -4,10 +4,10 @@ Fecha de corte: 26-dic-2026
 ## Rama de continuación
 
 - Rama: `assist/sirevya-whatsapp-human-reply-20261226`
-- HEAD: `7cf90984affc94e36f378cba08ce2c694cd88e2d`
+- HEAD: `dadf170062d8c3eb0ec32dfb95df5174c8c45dd2`
 - `main`: `c2f1df8a8a1cbbd34c2745d8697c737a498d5490`
-- Diferencia: 77 commits ahead de `main`, 0 behind; 59 rutas cambiadas respecto a main.
-- La rama está 36 commits ahead y 0 behind del HEAD de PR #326 (`0eaa939e8db20444c9cff4ef42ee8ee5f6bdc867`).
+- Diferencia: 152 commits ahead de `main`, 0 behind; 71 rutas cambiadas respecto a main.
+- La rama está 111 commits ahead y 0 behind del HEAD de PR #326 (`0eaa939e8db20444c9cff4ef42ee8ee5f6bdc867`).
 - PR #321 y #326 siguen abiertos, sin merge. Esta rama no tiene PR.
 - No se hizo merge, deploy, publicación, push a `main`, aplicación de migraciones ni cambio de secretos.
 
@@ -33,14 +33,15 @@ Fecha de corte: 26-dic-2026
 - Los reintentos de una respuesta manual usan clave idempotente; repetir la misma solicitud no crea otra salida. Cambiar el texto genera otra clave.
 - El manejo de `STOP`, `BAJA` y `UNSUBSCRIBE` ya está implementado: registra la baja por HMAC, encola una sola confirmación dentro de la ventana, bloquea salidas nuevas, pone en cuarentena salidas anteriores y suprime mensajes posteriores. `START`/`INICIAR`/`REANUDAR` solo restablece respuestas de soporte iniciadas por el cliente, con auditoría; no concede permiso de marketing. Hay regresión Node y runner SQL sintético PostgreSQL 17 preparados, pero el runner aún no se ha ejecutado en esta etapa.
 - Añadí un aviso Push genérico para nuevas solicitudes de WhatsApp, dirigido a suscripciones administrativas con opt-in. No contiene número, texto, ID de conversación ni adjuntos. El código y la migración `20261226140000_whatsapp_ai_handoff_admin_push.sql` están preparados, pero no desplegados ni probados con un dispositivo.
+- La migración `20261226120000_whatsapp_ai_customer_opt_out.sql` y la `20261226130000_whatsapp_ai_inbox_enqueue_ordering.sql` ya están en la rama. La primera bloquea envíos tras `STOP`/`BAJA` y registra reactivación explícita de soporte; la segunda serializa eventos entrantes frente al inicio de envíos. El runner de PostgreSQL 17 está preparado, pero no se ejecutó durante esta etapa.
 - La regresión aislada de respuesta humana y su workflow están añadidos; la sintaxis del panel y del test, y 20 comprobaciones estáticas, pasaron. El workflow no se ha ejecutado en Actions y la migración SQL no se ha probado contra PostgreSQL en esta sesión.
 
 ## Supabase — bloqueo para despliegue
 Consulta de solo lectura:
 - Producción `hnlbbtnfmbnbkcgegufa`: ACTIVE_HEALTHY, PostgreSQL 17.6.1, 101 filas en historial.
 - Sandbox `xfrxvpzmderenmudegqt`: ACTIVE_HEALTHY, PostgreSQL 17.11, 109 filas en historial.
-- El directorio local tiene 106 archivos; los timestamps/prefijos y nombres del historial remoto están ampliamente desalineados. Producción solo tiene 17 coincidencias exactas por versión; se encontraron 54 nombres locales equivalentes con otra versión remota. Sandbox tiene una coincidencia exacta y 2 nombres equivalentes con otra versión.
-- Existen colisiones históricas de prefijos locales `20261114010000` y `20261210180000`. La migración nueva de respuesta humana usa el prefijo único `20261226110000`.
+- El directorio local de Producción tiene 109 archivos; los timestamps/prefijos y nombres del historial remoto están ampliamente desalineados. Producción solo tiene 17 coincidencias exactas por versión; se encontraron 54 nombres locales equivalentes con otra versión remota. Sandbox tiene una coincidencia exacta y 2 nombres equivalentes con otra versión.
+- Existen colisiones históricas de prefijos locales `20261114010000` y `20261210180000`. Las migraciones nuevas de respuesta humana, opt-out, orden de inbox y aviso Push usan los prefijos únicos `20261226110000`, `20261226120000`, `20261226130000` y `20261226140000`.
 - No ejecutar `db push`, `migration up`, `migration repair` ni aplicar todo el directorio hasta reconciliar cada archivo contra el historial real. La documentación específica está en `supabase-migration-history-state-20261226.md`.
 
 ## Límites protegidos
