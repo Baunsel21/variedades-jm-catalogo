@@ -18,9 +18,13 @@ try{
    assert.equal(result.status,0,`${name}: ${result.stderr}`);
   }
  }
- // Keep the product-photo cold-load regression ahead of browser-only probes.
- const productAndCheckoutRegressions = [
-  'tests/storefront_combo_flow_regression.mjs',
+	 // Keep the product-photo cold-load regression ahead of browser-only probes.
+	 const productAndCheckoutRegressions = [
+	  'tests/catalog_public_sellability_regression.mjs',
+	  'tests/catalog_availability_filter_regression.mjs',
+	  'tests/storefront_homepage_all_categories_regression.mjs',
+	  'tests/production_editorial_homepage_regression.mjs',
+	  'tests/storefront_combo_flow_regression.mjs',
   'tests/admin_city_shipping_ui_regression.mjs',
   'tests/admin_dashboard_sales_periods_regression.mjs',
   'tests/admin_dashboard_wompi_review_regression.mjs',

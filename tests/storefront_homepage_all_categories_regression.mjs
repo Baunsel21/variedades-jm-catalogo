@@ -47,9 +47,9 @@ const categoryRows = [
 const products = [
   { id: 'corset-available', code: 'COR-001', name: 'Corset', category: 'CORSET', sale_price: 30000, quantity: 1, variants: [], image_url: 'https://images.example/product-corset.webp' },
   { id: 'cinturilla-available', code: 'CIN-001', name: 'Cinturilla', category: 'CINTURILLA', sale_price: 30000, quantity: 1, variants: [], image_url: 'https://images.example/product-cinturilla.webp' },
-  { id: 'camison-available', code: 'CAM-001', name: 'Camisón disponible', category: 'CAMISONES', sale_price: 60000, quantity: 1, variants: [{ size: 'M', color: 'Blanco', stock: 1 }], image_url: 'https://images.example/camisones.webp' },
   { id: 'camison-sold-out', code: 'CAM-002', name: 'Camisón agotado', category: 'CAMISONES', sale_price: 60000, quantity: 0, variants: [{ size: 'M', color: 'Blanco', stock: 0 }], image_url: 'https://images.example/camisones-sold-out.webp' },
   { id: 'camison-stale-variant', code: 'CAM-003', name: 'Camisón variante agotada', category: 'CAMISONES', sale_price: 60000, quantity: 5, variants: [{ size: 'M', color: 'Blanco', stock: 0 }], image_url: 'https://images.example/camisones-stale.webp' },
+  { id: 'camison-available', code: 'CAM-001', name: 'Camisón disponible', category: 'CAMISONES', sale_price: 60000, quantity: 1, variants: [{ size: 'M', color: 'Blanco', stock: 1 }], image_url: 'https://images.example/camisones.webp' },
   { id: 'camison-no-price', code: 'CAM-004', name: 'Camisón sin precio', category: 'CAMISONES', sale_price: 0, quantity: 2, variants: [], image_url: 'https://images.example/camisones-unpriced.webp' },
   { id: 'chain-available', code: 'CAD-001', name: 'Cadena', category: 'CADENA DE CUERPO', sale_price: 20000, quantity: 1, variants: [], image_url: 'https://images.example/product-chain.webp' }
 ];
@@ -81,7 +81,7 @@ assert.deepEqual(Array.from(directory, row => row.displayName),
   ['Corsets', 'Cinturillas', 'Camisones', 'BODY CHAIN'],
   'configured editorial labels are retained and missing labels are presented cleanly');
 assert.equal(directory[2].image, 'https://images.example/camisones.webp',
-  'a category without a configured homepage tile uses a real catalog product photo');
+  'a category without a configured homepage tile uses the first sellable catalog product photo, not a preceding exhausted one');
 assert.equal(directory[2].productsCount, 1,
   'Camisones cuenta solo su producto con precio y stock vendible, no el agotado, el stock de variante obsoleto ni el que no tiene precio');
 

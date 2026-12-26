@@ -3725,6 +3725,10 @@ function productHasPublicStock(p){
 function productIsBlockedForThisDevice(p){
  return !!p && !productHasPublicStock(p) && !hasOwnActiveReservationForProduct(p.id);
 }
+function productIsPubliclyPurchasable(p){
+ const salePrice=Number(p?.sale_price);
+ return Number.isFinite(salePrice)&&salePrice>0&&!productIsBlockedForThisDevice(p);
+}
 // A zero-stock value in the page's in-memory catalog can be stale after another
 // shopper's reservation expires. Re-read the public catalog before blocking the
 // product; never infer that a different customer currently owns the reservation.
@@ -5282,9 +5286,9 @@ function render(){
  let arr=productos.filter(p=>{
  const salePrice=Number(p?.sale_price);
  if(!Number.isFinite(salePrice)||salePrice<=0)return false;
+ if(!productIsPubliclyPurchasable(p))return false;
  if(editorialProductIds&&!editorialProductIds.has(String(p.id??'')))return false;
  const text=normalizeText((p.code||'')+' '+(p.name||'')+' '+(p.category||''));
- // El stock no filtra el listado; las tarjetas mantienen bloqueada la compra sin existencias.
  if(!text.includes(q)||(cat&&p.category!==cat))return false;
  if(!productMatchesCatalogVariantFilters(p,chosenColors,chosenSizes))return false;
  return true;
@@ -5303,12 +5307,8 @@ function render(){
  $('count').textContent=arr.length+' producto'+(arr.length===1?'':'s');
  $('grid').innerHTML=arr.length?arr.map(p=>{
    const imgs=productImages(p);
-   const reservedForThisSession=hasOwnActiveReservationForProduct(p.id) && cart.some(x=>String(x.id)===String(p.id));
-   const variantTotal=productStockTotal(p);
-   const ok=variantTotal>0 || reservedForThisSession;
-   const blocked=!ok && !hasOwnActiveReservationForProduct(p.id);
    const key='photo_'+p.id;
-return `<article class="card ${blocked?'inventoryUnavailable':''}" data-product-id="${esc(p.id)}" aria-disabled="${blocked?'true':'false'}">${blocked?'<div class="inventoryLock">🔒 RESERVADO / AGOTADO</div>':''}<div class="photo photoSwipe" data-photo="${esc(key)}" data-index="0">${imgs.length?`<img data-src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="showCardImageFallback(this)" onload="clearCardImageFallback(this)">${imgs.length>1?``:''}`:'<div class="noimg">📦</div>'}</div><div class="body"><div class="catalogCardTitle"><div class="name">${esc(elegantProductTitle(p.name))}</div></div><div class="price">${money(p.sale_price)}</div>${renderVariantOptions(p)}</div></article>`
+return `<article class="card" data-product-id="${esc(p.id)}"><div class="photo photoSwipe" data-photo="${esc(key)}" data-index="0">${imgs.length?`<img data-src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="showCardImageFallback(this)" onload="clearCardImageFallback(this)">${imgs.length>1?``:''}`:'<div class="noimg">📦</div>'}</div><div class="body"><div class="catalogCardTitle"><div class="name">${esc(elegantProductTitle(p.name))}</div></div><div class="price">${money(p.sale_price)}</div>${renderVariantOptions(p)}</div></article>`
   }).join(''):'<div class="empty">No encontramos productos con esos filtros.</div>';
   activateFirstCatalogImage();
   document.querySelectorAll('#grid .card').forEach(card=>{const p=productos.find(x=>String(x.id)===String(card.dataset.productId));if(p)updateVariantAvailability(card,p)});
@@ -5316,7 +5316,7 @@ return `<article class="card ${blocked?'inventoryUnavailable':''}" data-product-
  animateCatalogCardsOnScroll();
  renderStorefrontComboCatalog();
  renderCart();
- const liveHomepageProducts=productos.map(p=>({
+ const liveHomepageProducts=productos.filter(productIsPubliclyPurchasable).map(p=>({
   id:String(p.id||''),name:elegantProductTitle(p.name),category:String(p.category||'').trim(),
   price:money(p.sale_price),image:productImages(p)[0]||''
  })).filter(p=>p.id&&p.name);

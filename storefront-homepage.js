@@ -217,6 +217,9 @@
 
   function isHomepageProductAvailableForPurchase(product) {
     if (!isCommercialHomepageProduct(product)) return false;
+    if (typeof productIsPubliclyPurchasable === 'function') {
+      try { return productIsPubliclyPurchasable(product) === true; } catch (_) { return false; }
+    }
     if (typeof productStockTotal === 'function') {
       try { return Number(productStockTotal(product)) > 0; } catch (_) { return false; }
     }
@@ -242,7 +245,7 @@
       case 'product': {
         const id = String(banner.link_product_id ?? '').trim();
         const product = id ? productById(id) : null;
-        return product && isCommercialHomepageProduct(product) ? { type: 'product', id } : null;
+        return product && isHomepageProductAvailableForPurchase(product) ? { type: 'product', id } : null;
       }
       case 'category': {
         const categoryName = resolveCategoryName(banner);
@@ -760,7 +763,7 @@ function bannerCopyMarkup(banner) {
       const configured = (homepageConfig?.categories || []).find((category) =>
         categoryDirectoryKey(category?.category_name) === key);
       const product = homepageCatalogProducts().find((item) =>
-        categoryDirectoryKey(item?.category) === key);
+        categoryDirectoryKey(item?.category) === key && isHomepageProductAvailableForPurchase(item));
       const fallbackName = categoryName.toLocaleLowerCase('es-CO').split(/\s+/)
         .map((word, index) => index && ['de', 'del', 'la', 'las', 'los', 'y'].includes(word)
           ? word : word ? word[0].toLocaleUpperCase('es-CO') + word.slice(1) : '')
@@ -912,9 +915,7 @@ function bannerCopyMarkup(banner) {
       if (!key || used.has(key)) continue;
       used.add(key);
       const product = productById(key);
-      if (!product || !isCommercialHomepageProduct(product) || typeof productStockTotal !== 'function') continue;
-      const stock = productStockTotal(product);
-      if (!Number.isSafeInteger(stock) || stock <= 0) continue;
+      if (!product || !isHomepageProductAvailableForPurchase(product)) continue;
       if (section.key === 'discounts' || (section.key === 'promotions' && Object.prototype.hasOwnProperty.call(section.compare_prices || {}, key))) {
         const previousPrice = Number(section.compare_prices?.[key]);
         const currentPrice = Number(product.sale_price);

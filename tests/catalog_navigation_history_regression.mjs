@@ -261,8 +261,8 @@ assert.match(productionIndex, /history\.replaceState\(targetState,'',targetUrl\)
   'Unavailable product navigation must restore the exact saved category/listing URL and history state.');
 assert.doesNotMatch(productionIndex, /catalogProductPassesAvailability\(p,catalogAvailabilityFilter/,
   'The retired availability selector no longer gates sold-out products from the catalog.');
-assert.match(productionIndex, /El stock no filtra el listado/,
-  'Sold-out products remain visible while their purchase controls stay locked.');
+assert.match(productionIndex, /productIsPubliclyPurchasable\(p\)/,
+  'Products that cannot currently be purchased are excluded from the public listing.');
 assert.match(productionIndex, /function initStorefrontCookieConsent\(\)[\s\S]*?analytics:false,implicit:true/,
   'The storefront must not interrupt first entry with a cookie banner; optional analytics default to off.');
 assert.doesNotMatch(productionIndex.match(/function initStorefrontCookieConsent\(\)[\s\S]*?\n\}\)\(\);/)?.[0] || '', /appendChild\(createStorefrontCookieBanner\(\)\)/,
