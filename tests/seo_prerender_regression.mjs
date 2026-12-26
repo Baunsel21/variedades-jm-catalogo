@@ -247,7 +247,7 @@ const combinedSitemap = mergeSitemap(baseSitemap, [
   `https://sirevya.com.co/productos/${secondId}/`,
 ]);
 const sitemapUrls = [...combinedSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-assert.equal(sitemapUrls.length, 6);
+assert.equal(sitemapUrls.length, [...baseSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].length + 2);
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length);
 assert.ok(sitemapUrls.includes(`https://sirevya.com.co/productos/${firstId}/`));
 assert.ok(sitemapUrls.includes('https://sirevya.com.co/'));
@@ -268,7 +268,8 @@ await assert.rejects(fs.stat(path.join(output, 'productos', zeroStockRpcProductI
 await assert.rejects(fs.stat(path.join(output, 'productos', aggregateZeroId, 'index.html')), error => error.code === 'ENOENT');
 assert.equal(built.categoryCount, 1);
 assert.equal(built.skippedCategoryCount, 0);
-assert.equal(built.sitemapUrlCount, 7);
+assert.equal(built.sitemapUrlCount,
+  [...baseSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].length + built.productCount + built.categoryCount);
 assert.equal(await fs.readFile(path.join(output, `productos/${firstId}/index.html`), 'utf8'), rendered);
 const builtCategoryPath = path.join(output, 'categorias', 'prueba-sintetica', 'index.html');
 const builtCategoryPage = await fs.readFile(builtCategoryPath, 'utf8');
@@ -277,6 +278,21 @@ assert.doesNotMatch(builtCategoryPage, /COR-038|SKU-SEO-EXHAUSTED/);
 const builtSitemap = await fs.readFile(path.join(output, 'sitemap.xml'), 'utf8');
 assert.doesNotMatch(builtSitemap, new RegExp(zeroStockRpcProductId));
 assert.doesNotMatch(builtSitemap, new RegExp(aggregateZeroId));
+const builtSitemapUrls = [...builtSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+for (const filename of [
+  'condiciones-compra.html',
+  'envios-entregas.html',
+  'informacion-pagos.html',
+  'cuidado-prendas.html',
+]) {
+  assert.ok(builtSitemapUrls.includes(`https://sirevya.com.co/${filename}`),
+    `${filename} must have its public route in the generated sitemap.`);
+  assert.equal(
+    await fs.readFile(path.join(output, filename), 'utf8'),
+    await fs.readFile(path.join(root, filename), 'utf8'),
+    `${filename} must be present in the generated artifact at its public route.`,
+  );
+}
 
 const emojiOutput = path.join(tempRoot, 'emoji-category-output');
 const emojiBuilt = await buildSite({

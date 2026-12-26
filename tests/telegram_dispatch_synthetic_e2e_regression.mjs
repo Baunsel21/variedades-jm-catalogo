@@ -12,22 +12,11 @@ const BOT_TOKEN = '999999:unit_test_only_fake_token_abcdefghijklmnopqrstuvwxyz';
 const CHAT_ID = '-1001234567890';
 
 const professionalPayload = {
-  order_reference: 'JM-SYNTH-001',
-  customer_name: 'Cliente de prueba',
-  customer_phone: '300 555 0101',
-  city: 'Cali',
-  delivery_address: 'Carrera Sintética 10-20',
+  reference: 'JM-SYNTH-001',
   payment_method: 'Wompi',
   payment_status: 'APPROVED',
   order_status: 'PREPARANDO',
-  subtotal_cop: 120000,
-  shipping_cop: 10000,
   total_cop: 130000,
-  total_units: 3,
-  products: [
-    { name: 'Blusa sintética', variant: 'Rojo · M', quantity: 2, unit_price_cop: 50000 },
-    { name: 'Pantalón sintético', variant: 'Negro · 8', quantity: 1, unit_price_cop: 20000 },
-  ],
 };
 
 function makeRequest() {
@@ -54,7 +43,7 @@ function makeHarness({ telegramOk = true } = {}) {
     dedupe_key: 'order:synthetic-order:created',
     event_type: 'order.created',
     source_table: 'web_orders',
-    source_id: 'synthetic-order',
+    source_id: '44444444-4444-4444-8444-444444444444',
     payload: professionalPayload,
   };
   const fetcher = async (input, init = {}) => {
@@ -107,19 +96,25 @@ assert.deepEqual(claimCall.claimArgs, { p_limit: 5, p_lease_seconds: 600, p_disp
 const message = JSON.parse(telegramCall.init.body).text;
 for (const expected of [
   'Pedido: JM-SYNTH-001',
-  'Cliente: Cliente de prueba',
-  'Teléfono: 300 555 0101',
-  'Ciudad: Cali',
-  'Dirección: Carrera Sintética 10-20',
-  'Blusa sintética · Rojo · M · Cantidad: 2',
-  'Pantalón sintético · Negro · 8 · Cantidad: 1',
-  'Subtotal: $ 120.000',
-  'Envío: $ 10.000',
   'Total: $ 130.000',
   'Pago: Wompi',
+  'Estado de pago: Aprobado',
   'Estado del pedido: En preparación',
 ]) assert.match(message, new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-assert.doesNotMatch(message, /33333333-3333-4333-8333-333333333333|SKU-/);
+assert.doesNotMatch(message, /Cliente:|Teléfono:|Dirección:|33333333-3333-4333-8333-333333333333|SKU-/);
+
+const embeddedPii = makeHarness();
+embeddedPii.row.payload = {
+  ...professionalPayload,
+  reference: 'ORDER-3001112233',
+  order_reference: 'COD-private@example.test',
+  products: [{ name: 'Camisa customer: Ana Pérez', variant: 'Calle 12 # 34-56', quantity: 1 }],
+  total_units: 1,
+};
+const piiResponse = await embeddedPii.handler(makeRequest());
+assert.equal(piiResponse.status, 200);
+const piiMessage = JSON.parse(embeddedPii.calls.find(call => call.url?.startsWith('https://api.telegram.org/')).init.body).text;
+assert.doesNotMatch(piiMessage, /3001112233|private@example\.test|Ana Pérez|Calle 12|Camisa customer/);
 
 const second = await success.handler(makeRequest());
 assert.equal(second.status, 200);

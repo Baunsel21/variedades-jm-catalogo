@@ -1,0 +1,32 @@
+name: Local WhatsApp and Push regressions
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-contract-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # actions/checkout v6.0.2 (SHA already pinned in repo)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: WhatsApp AI local contracts and synthetic transports
+        run: |
+          node tests/whatsapp_ai_base_contract_regression.mjs
+          node tests/whatsapp_ai_conversation_regression.mjs
+          node tests/whatsapp_ai_dispatch_core_regression.mjs
+          node tests/whatsapp_ai_integration_contract_regression.mjs
+          node tests/whatsapp_ai_provider_adapter_regression.mjs
+          node tests/whatsapp_ai_webhook_body_limit_regression.mjs
+      - name: WhatsApp handoff and admin Push contracts
+        run: |
+          node tests/whatsapp_ai_handoff_push_contract_regression.mjs
+          node tests/admin_notifications_push_coexistence_regression.mjs
+          node tests/admin_push_dispatch_core_regression.mjs
+          node tests/admin_push_lease_dispatcher_regression.mjs
+          node tests/admin_push_subscription_purge_regression.mjs

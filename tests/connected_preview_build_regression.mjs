@@ -5,11 +5,17 @@ import { execFileSync } from 'node:child_process';
 
 const root = process.cwd();
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const protectedPaths = ['admin.html', 'index.html', 'sirevya-category-view-router.js', 'supabase', 'infra'];
+const protectedStatus = () => execFileSync('git', ['status', '--porcelain', '--untracked-files=all', '--', ...protectedPaths], { cwd: root, encoding: 'utf8' });
+const protectedStatusBeforeBuild = protectedStatus();
+execFileSync(process.execPath, ['scripts/build_configurable_home_preview.mjs'], { cwd: root, encoding: 'utf8' });
+assert.equal(protectedStatus(), protectedStatusBeforeBuild, 'El builder del preview no muta fuentes admin/Production/database/infra existentes antes de las comprobaciones.');
 const built = path.join(root, 'dist', 'configurable-home-preview');
 const artifact = file => path.join(built, file);
 const rootHtml = fs.readFileSync(artifact('index.html'), 'utf8');
 const sandboxHtml = fs.readFileSync(artifact('sandbox/index.html'), 'utf8');
 const demoHtml = fs.readFileSync(artifact('demo/index.html'), 'utf8');
+const demoInfoPages = ['condiciones-compra.html', 'envios-entregas.html', 'informacion-pagos.html', 'cuidado-prendas.html'];
 
 assert.match(rootHtml, /http-equiv="refresh" content="0;url=\/sandbox\/diseno\/"/, 'the preview root opens the clearly marked isolated design composition');
 assert.match(rootHtml, /href="\/sandbox\/">Abrir la tienda Sandbox conectada/);
@@ -51,6 +57,7 @@ const routes = JSON.parse(fs.readFileSync(artifact('manus-routes.json'), 'utf8')
 for (const route of ['/', '/sandbox/', '/demo/', '/live/', '/sandbox/_admin.html']) {
   assert.ok(routes.some(item => item.path === route), `Missing route manifest entry ${route}`);
 }
+for (const file of demoInfoPages) assert.ok(routes.some(item => item.path === `/${file}`), `Missing route manifest entry /${file}`);
 assert.match(fs.readFileSync(artifact('live/index.html'), 'utf8'), /url=\/sandbox\//, '/live/ redirects to /sandbox/');
 const editorJs = fs.readFileSync(artifact('sandbox/_assets/_storefront-homepage-admin.js'), 'utf8');
 assert.ok(editorJs.includes("previewFrame.src = '/demo/?preview=local'"), 'Only the built private editor local iframe points at /demo/');
@@ -72,6 +79,11 @@ function assertLocalAssetReferences(html, route) {
 assert.match(rootHtml, /url=\/sandbox\/diseno\//);
 assertLocalAssetReferences(sandboxHtml, '/sandbox/');
 assertLocalAssetReferences(demoHtml, '/demo/');
+for (const file of demoInfoPages) {
+  const content = fs.readFileSync(artifact(file), 'utf8');
+  assert.equal(content, read(file), `${file} is copied with its actual informational/SEO content`);
+  assertLocalAssetReferences(content, `/demo/${file}`);
+}
 
 const receipt = JSON.parse(fs.readFileSync(artifact('build-receipt.json'), 'utf8'));
 const sourceMainSha = execFileSync('git', ['rev-parse', 'origin/main'], { cwd: root, encoding: 'utf8' }).trim();
@@ -85,9 +97,8 @@ const routerSource = execFileSync('git', ['show', 'origin/main:sirevya-category-
 assert.equal(fs.readFileSync(artifact('sirevya-category-view-router.js'), 'utf8'), routerSource,
   'The isolated /demo/ retains the stable #227 router from the current main baseline.');
 // These Production assets are already integrated in main. Verify their live
-// contracts directly, and verify that the preview build itself does not mutate
-// Production/admin/database/infrastructure sources. Do not compare them to an
-// older origin/main snapshot: that made valid post-merge builds fail.
+// contracts directly; the protected-source diff is compared around a fresh
+// isolated build above. Do not compare them to an older origin/main snapshot.
 assert.match(read('admin.html'), /href="\/admin-homepage\.html"/, 'The Production homepage editor link is integrated');
 const homepageMigration = 'supabase/migrations/20261210120000_production_configurable_storefront_homepage.sql';
 assert.ok(fs.existsSync(path.join(root, homepageMigration)), 'The approved additive Production homepage migration is integrated');
@@ -95,8 +106,6 @@ const migrationSource = read(homepageMigration);
 assert.match(migrationSource, /CREATE OR REPLACE FUNCTION public\.get_public_homepage_config/i);
 assert.match(migrationSource, /CREATE OR REPLACE FUNCTION public\.admin_save_homepage_config/i);
 assert.match(migrationSource, /auth\.uid\(\)[\s\S]*?public\.is_store_admin\(\)/i, 'homepage writes remain restricted to store admins');
-const protectedChanges = execFileSync('git', ['status', '--porcelain', '--untracked-files=all', '--', 'admin.html', 'index.html', 'sirevya-category-view-router.js', 'supabase', 'infra'], { cwd: root, encoding: 'utf8' }).trim();
-assert.equal(protectedChanges, '', 'The connected preview build must not mutate Production/admin/database/infrastructure sources');
 assert.match(read('index.html'), /sirevya-official-finish\.css\?v=20261218-monochrome-product-detail2/);
 const productionIndex = read('index.html');
 assert.match(productionIndex, /storefront-homepage\.js\?v=20261224-collection-availability1/,

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+source "$(dirname "${BASH_SOURCE[0]}")/postgres17_ci_scratch_guard.sh"
+sirevya_require_postgres17_ci_scratch
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -15,7 +17,6 @@ DB_BAD_WOMPI="sirevya_wompi_bad_${RUN_ID}"
 DBS=("$DB" "$DB_BAD_COUPON" "$DB_BAD_WOMPI")
 TMP="$(mktemp -d)"
 PIDS=()
-export PGHOST="$SCRATCH_PGHOST" PGPORT="${SCRATCH_PGPORT:-5432}" PGUSER="${SCRATCH_PGUSER:-postgres}" PGPASSWORD="${SCRATCH_PGPASSWORD:-}"
 db_psql() { psql -X -v ON_ERROR_STOP=1 "$@"; }
 cleanup() {
   local status=$?

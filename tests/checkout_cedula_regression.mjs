@@ -85,7 +85,7 @@ const orderFields = { ...validationFields, customerCedula: { value: '  CC-987654
 const orderContext = vm.createContext({
   $: id => orderFields[id] || null,
   WOMPI_PUBLIC_ENVIRONMENT: 'prod',
-  checkoutCityValue: () => 'Cali', selectedPayment: () => 'PSE', checkoutShipping: 0,
+  checkoutCityValue: () => 'Cali', selectedPayment: () => 'Wompi', checkoutShipping: 0,
   getCheckoutItems: () => [{ id: 'synthetic-product', name: 'Synthetic', code: 'SYN-1', qty: 1, color: 'Azul', size: 'M' }],
   comboPriceForItem: item => item.price ?? 10,
   storefrontCouponSettingsLoaded: false,
@@ -100,9 +100,10 @@ assert.equal(payload.cedula, 'CC-987654', 'buildOrderPayload conserva el valor r
 assert.equal(payload.cedula_type, 'CC', 'buildOrderPayload conserva el tipo requerido para Wompi.');
 assert.equal(payload.environment, 'prod', 'buildOrderPayload conserva el entorno sintético del contexto.');
 assert.equal(payload.payment, 'Wompi', 'PSE se procesa mediante Wompi y conserva el método canónico del pedido.');
-assert.ok(index.includes("const paymentAtClick=selectedPayment();"), 'El checkout captura qué opción online eligió la persona.');
-assert.ok(index.includes("payment:normalizeCheckoutSnapshotField('payment',paymentAtClick)"), 'La instantánea compara la opción elegida (PSE o Pagos en línea), no el proveedor canónico Wompi.');
-assert.ok(index.includes("payment:selectedMethod==='Contra entrega'?'Contra entrega':'Wompi'"), 'Ambas opciones online se registran como pago Wompi para el backend.');
+assert.ok(index.includes("const paymentAtClick=selectedPayment();"), 'El checkout captura la forma de pago elegida.');
+assert.ok(index.includes("payment:normalizeCheckoutSnapshotField('payment',paymentAtClick)"), 'La instantánea sigue vinculada a la forma de pago elegida.');
+assert.ok(index.includes("payment:selectedMethod==='Contra entrega'?'Contra entrega':'Wompi'"), 'El único método online se registra como pago Wompi y COD sigue separado.');
+assert.doesNotMatch(index, /name="paymentMethod" value="PSE"/, 'No se ofrece un selector PSE que comparte el mismo checkout alojado.');
 
 // Keep the canonical provider method independent from the customer's selected Wompi entry point.
 assert.equal(payload.coupon_code, '', 'sin configuración confirmada no se adjunta ningún cupón al checkout.');
@@ -111,9 +112,7 @@ assert.match(index, /id="customerCedulaType"[^>]*required[^>]*aria-describedby="
 assert.match(index, /id="customerCedula"[^>]*required[^>]*aria-describedby="checkoutErrorCustomerCedula"/);
 assert.match(index, /id="checkoutErrorCustomerCedula"/);
 assert.doesNotMatch(index, /Cédula \(opcional\)|Cédula es opcional|La cédula es opcional/);
-assert.match(index, /'customer-data:legal-id':payload\.cedula/);
-assert.doesNotMatch(index, /if\(payload\.cedula\)fields\['customer-data:legal-id'\]/);
-assert.match(index, /'customer-data:legal-id-type':payload\.cedula_type/);
+assert.doesNotMatch(index, /['"]customer-data:legal-id(?:-type)?['"]/, 'Los campos Wompi opcionales que exponen PII no se adjuntan al GET.');
 assert.match(index, /p_customer_cedula:payload\.cedula/);
 assert.match(index, /if\(payment!=='Contra entrega'\)\{[\s\S]*?payWithWompi\(snapshot\);return;/, 'PSE/Nequi/tarjeta conservan la ruta común Wompi después de validar la quote y el total.');
 assert.ok(index.includes("const checkoutValidationFieldIds=['customerName','customerCedulaType','customerCedula'"));

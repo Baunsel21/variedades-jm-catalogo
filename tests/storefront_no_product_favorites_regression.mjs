@@ -33,10 +33,10 @@ assert.match(source, /money\(p\.sale_price\)/);
 assert.match(source, /renderVariantOptions\(p\)/);
 
 const paymentValues = [...source.matchAll(/name="paymentMethod" value="([^"]+)"/g)].map(match => match[1]);
-assert.deepEqual(paymentValues, ['Wompi', 'PSE', 'Contra entrega']);
+assert.deepEqual(paymentValues, ['Wompi', 'Contra entrega']);
 assert.match(source, /checkout\.wompi\.co\/p\//);
-assert.match(source, /<b>Pagos en línea<\/b>/);
-assert.match(source, /<b>Pago PSE<\/b>/);
+assert.match(source, /<b>Pago en línea con Wompi<\/b>/);
+assert.doesNotMatch(source, /<b>Pago PSE<\/b>/);
 assert.match(source, /<b>Pago contraentrega<\/b>/);
 
 await import('./official_sirevya_finish_regression.mjs');

@@ -27,9 +27,10 @@ assert.ok(count.includes('aria-expanded="false"'),'filter begins collapsed');
 assert.ok(count.includes('<span>Filtrar</span>'),'trigger uses the approved short label');
 assert.ok(count.includes('<svg'),'trigger uses the subtle slider icon');
 assert.ok(count.includes('id="filterPanel" hidden'),'the filter panel starts hidden');
-for(const id of ['filterCategory','sort','catalogAvailabilityFilter','filterFeatured','filterNew','filterOffers','filterColorToggle','filterSizeToggle','filterClear']){
+for(const id of ['filterCategory','sort','filterFeatured','filterNew','filterOffers','filterColorToggle','filterSizeToggle','filterClear']){
   assert.ok(count.includes(id),'existing filter control is preserved: '+id);
 }
+assert.ok(!count.includes('catalogAvailabilityFilter'),'availability is no longer an offered filter');
 assert.equal((html.match(/id="filterPanel"/g)||[]).length,1,'there must be one filter panel in the whole page');
 
 const toggleStart=html.indexOf('function toggleFilterPanel(force)');
@@ -62,4 +63,4 @@ const homepageLink=html.indexOf('/sandbox/storefront-homepage.css');
 const filterLink=html.indexOf('/sirevya-catalog-filter.css');
 assert.ok(homepageLink>=0&&filterLink>homepageLink,'compact filter styling loads after the homepage layer without editing homepage presentation');
 
-console.log('PASS sandbox_category_drawer_compact_filter_regression: drawer contains categories only and no star/filter/cart links; one compact accessible filter popover preserves category, order, availability, color, size, and commercial filters, closes on Escape/outside click, and does not override homepage image styles.');
+console.log('PASS sandbox_category_drawer_compact_filter_regression: drawer contains categories only and no star/filter/cart links; one compact accessible filter popover preserves category, order, color, size, and commercial filters without availability, closes on Escape/outside click, and does not override homepage image styles.');

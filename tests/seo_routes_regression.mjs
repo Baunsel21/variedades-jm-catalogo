@@ -46,6 +46,10 @@ assert.deepEqual(urls, [
   'https://sirevya.com.co/politica-privacidad.html',
   'https://sirevya.com.co/preguntas-frecuentes.html',
   'https://sirevya.com.co/cambios-devoluciones.html',
+  'https://sirevya.com.co/condiciones-compra.html',
+  'https://sirevya.com.co/envios-entregas.html',
+  'https://sirevya.com.co/informacion-pagos.html',
+  'https://sirevya.com.co/cuidado-prendas.html',
 ], 'el sitemap contiene únicamente páginas públicas canónicas');
 assert.equal(new Set(urls).size, urls.length, 'el sitemap no duplica rutas');
 assert.ok(!urls.some(url => /(?:404|offline|admin)\.html$/i.test(url)), 'el sitemap excluye 404, offline y administración');

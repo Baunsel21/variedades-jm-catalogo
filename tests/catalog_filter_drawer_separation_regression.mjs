@@ -51,7 +51,7 @@ assert.match(countLine, /aria-controls="filterPanel"/);
 assert.match(countLine, /id="filterPanel"[^>]*hidden/);
 assert.match(countLine, /id="filterColorToggle"/);
 assert.match(countLine, /id="filterSizeToggle"/);
-assert.match(countLine, /id="catalogAvailabilityFilter"/);
+assert.doesNotMatch(countLine, /catalogAvailabilityFilter|Agotados/);
 assert.match(countLine, /id="sort"/);
 
 const toggleStart = html.indexOf('function toggleFilterPanel(force)');

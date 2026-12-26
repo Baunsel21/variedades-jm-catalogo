@@ -45,19 +45,78 @@ const probe = `
 })();`;
 
 const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body>${tickerMarkup}<script>${probe}</script></body></html>`;
+function isExecutableFile(filePath) {
+  if (typeof filePath !== 'string' || !filePath.trim()) return false;
+  try {
+    const candidate = filePath.trim();
+    return fs.statSync(candidate).isFile() && (() => {
+      fs.accessSync(candidate, fs.constants.X_OK);
+      return true;
+    })();
+  } catch {
+    return false;
+  }
+}
+
+function selectChromium({ override, playwrightExecutable, systemChromium }) {
+  for (const candidate of [override, playwrightExecutable, systemChromium]) {
+    if (isExecutableFile(candidate)) return candidate.trim();
+  }
+  return '';
+}
+
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sirevya-ticker-cdp-'));
 const fixturePath = path.join(tempDir, 'ticker.html');
 fs.writeFileSync(fixturePath, html);
+
+const selectionDir = path.join(tempDir, 'chromium-selection-regression');
+fs.mkdirSync(selectionDir);
+const makeExecutable = (name) => {
+  const candidate = path.join(selectionDir, name);
+  fs.writeFileSync(candidate, '#!/bin/sh\nexit 0\n');
+  fs.chmodSync(candidate, 0o755);
+  return candidate;
+};
+const fakeSystemChromium = makeExecutable('system-chromium');
+const fakePlaywrightChromium = makeExecutable('playwright-chromium');
+const fakeOverrideChromium = makeExecutable('override-chromium');
+const fakeNonExecutable = path.join(selectionDir, 'not-executable');
+fs.writeFileSync(fakeNonExecutable, 'not executable');
+fs.chmodSync(fakeNonExecutable, 0o644);
+assert.equal(selectChromium({
+  playwrightExecutable: path.join(selectionDir, 'missing-playwright-chromium'),
+  systemChromium: fakeSystemChromium,
+}), fakeSystemChromium, 'Un ejecutable Playwright inexistente cae al Chromium del sistema.');
+assert.equal(selectChromium({
+  playwrightExecutable: fakePlaywrightChromium,
+  systemChromium: fakeSystemChromium,
+}), fakePlaywrightChromium, 'Un ejecutable Playwright presente y ejecutable conserva prioridad.');
+assert.equal(selectChromium({
+  override: fakeNonExecutable,
+  playwrightExecutable: fakePlaywrightChromium,
+  systemChromium: fakeSystemChromium,
+}), fakePlaywrightChromium, 'Un override no ejecutable no bloquea los fallbacks válidos.');
+assert.equal(selectChromium({
+  override: fakeOverrideChromium,
+  playwrightExecutable: fakePlaywrightChromium,
+  systemChromium: fakeSystemChromium,
+}), fakeOverrideChromium, 'Un override ejecutable conserva prioridad explícita.');
+console.log('chromium-selection-regression: missing Playwright falls back to executable system Chromium.');
 
 const playwrightBrowser = spawnSync('python', [
   '-c',
   "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()",
 ], { encoding: 'utf8' });
-const systemChromium = spawnSync('which', ['chromium'], { encoding: 'utf8' }).stdout || '';
-const chromium = process.env.CHROMIUM_BIN ||
-  (playwrightBrowser.status === 0 ? playwrightBrowser.stdout.trim() : '') ||
-  systemChromium.trim();
+const playwrightExecutable = playwrightBrowser.status === 0 ? playwrightBrowser.stdout.trim() : '';
+const systemChromiumResult = spawnSync('which', ['chromium'], { encoding: 'utf8' });
+const systemChromium = systemChromiumResult.status === 0 ? systemChromiumResult.stdout.trim() : '';
+const chromium = selectChromium({
+  override: process.env.CHROMIUM_BIN,
+  playwrightExecutable,
+  systemChromium,
+});
 if (!chromium) {
+  fs.rmSync(tempDir, { recursive: true, force: true, maxRetries: 50, retryDelay: 100 });
   throw new Error('Chromium no está instalado: la prueba de movimiento del ticker no puede omitirse en CI.');
 }
 

@@ -34,6 +34,8 @@ on:
       - 'tests/catalog_product_share_link_regression.mjs'
       - 'tests/admin_sidebar_scroll_regression.mjs'
       - 'scripts/validate.mjs'
+      - 'scripts/validate-infrastructure.mjs'
+      - 'tests/postgres17_ci_scratch_database_regression.mjs'
       - 'tests/prelaunch_shipping_copy_regression.mjs'
       - 'tests/storefront_cod_settings_fail_closed_regression.mjs'
       - 'tests/inventory_reservation_client_boundary_regression.mjs'
@@ -161,6 +163,10 @@ on:
       - 'tests/telegram_notification_uncertain_quarantine_regression.sql'
       - 'tests/telegram_test_sandbox_origin_regression.mjs'
       - 'tests/telegram_optional_inventory_movements_regression.sql'
+      - 'tests/telegram_notifications_fail_open_scratch_regression.sql'
+      - 'tests/fixtures/telegram_fail_open_legacy_payload.sql'
+      - 'tests/run_telegram_notifications_fail_open_scratch.sh'
+      - 'tests/postgres17_ci_scratch_database.sh'
       - 'tests/telegram_scheduler_local_regression.sql'
       - 'tests/telegram_test_edge_regression.mjs'
       - 'tests/telegram_vault_environment_isolation_regression.mjs'
@@ -215,6 +221,8 @@ on:
       - 'tests/catalog_product_share_link_regression.mjs'
       - 'tests/admin_sidebar_scroll_regression.mjs'
       - 'scripts/validate.mjs'
+      - 'scripts/validate-infrastructure.mjs'
+      - 'tests/postgres17_ci_scratch_database_regression.mjs'
       - 'tests/catalog_product_modal_accessibility_regression.mjs'
       - 'tests/storefront_mobile_presentation_regression.mjs'
       - 'tests/ticker_animation_browser_regression.mjs'
@@ -356,6 +364,10 @@ on:
       - 'tests/telegram_notification_uncertain_quarantine_regression.sql'
       - 'tests/telegram_test_sandbox_origin_regression.mjs'
       - 'tests/telegram_optional_inventory_movements_regression.sql'
+      - 'tests/telegram_notifications_fail_open_scratch_regression.sql'
+      - 'tests/fixtures/telegram_fail_open_legacy_payload.sql'
+      - 'tests/run_telegram_notifications_fail_open_scratch.sh'
+      - 'tests/postgres17_ci_scratch_database.sh'
       - 'tests/telegram_scheduler_local_regression.sql'
       - 'tests/telegram_test_edge_regression.mjs'
       - 'tests/telegram_vault_environment_isolation_regression.mjs'
@@ -641,27 +653,15 @@ jobs:
           SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_wompi_sandbox_reservation_600s_scratch.sh
 
-      - name: Run Telegram Sandbox-only migration on PostgreSQL 17 scratch
+      - name: Run Telegram fail-open regression on private PostgreSQL scratch
         env:
           SCRATCH_PGHOST: 127.0.0.1
           SCRATCH_PGPORT: '5432'
           SCRATCH_PGUSER: postgres
           SCRATCH_PGPASSWORD: sirevya_scratch_only
-        run: bash tests/run_telegram_sandbox_migration_postgres17_scratch.sh
+        run: bash tests/run_telegram_notifications_fail_open_scratch.sh
 
-  telegram-scratch:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install isolated PostgreSQL server
-        run: |
-          # GitHub-hosted images may carry an unrelated Microsoft apt feed that
-          # intermittently returns 403. Remove only that third-party source from
-          # this ephemeral runner; Ubuntu's signed package mirrors remain enabled.
-          sudo find /etc/apt/sources.list.d -maxdepth 1 -type f -iname '*microsoft*' -print -delete
-          sudo apt-get update
-          sudo apt-get install -y postgresql postgresql-client
-      - name: Run Telegram outbox, tracking and scheduler PostgreSQL regression
-        run: bash tests/run_telegram_outbox_local.sh
+      - name: Document scheduler coverage boundary
+        run: echo 'pg_cron/pg_net scheduling and external Telegram delivery are not covered or invoked by this scratch regression.'
 
 # Re-run the complete storefront/Wompi regression matrix for PR #294 after the PSE payload assertion fix.

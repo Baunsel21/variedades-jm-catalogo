@@ -1,0 +1,202 @@
+const STOP_WORDS = new Set(['hola','buenas','buenos','dias','tardes','noches','quiero','quisiera','por','favor','tienes','tiene','hay','me','la','el','los','las','un','una','de','del','en','para','con','que','es','son','mi','tu','su','como','cuanto','cuesta','vale','venden','mostrar','muestrame','ver','saber','necesito','donde','cuando','si','disponible','disponibilidad','producto','productos','esa','ese','esto','esa','anterior','misma','mismo','algo','algun','alguna','bonito','bonita','ayuda','recomiendas','recomiendame']);
+const INTENT_WORDS = new Set(['precio','precios','valor','talla','tallas','medida','medidas','color','colores','stock','existencia','recomendar','recomiendas','envio','envios','pago','pagos','pse','nequi','tarjeta','contraentrega','cuidado','lavar','lavado','devolucion','devoluciones','cambio','cambios','garantia','asesor','humano','persona','agente','horario','direccion','privacidad','pedido','estado']);
+const CATALOG_QUERY_VERBS = new Set(['tienen','vendes','venden','manejas','maneja','manejan']);
+const PUBLIC_EMAIL = 'sirevya99@gmail.com';
+const STOREFRONT = 'https://sirevya.com.co';
+
+/** @typedef {{id:string,code:string,name:string,category:string,sale_price:number|null,quantity:number,colors:string[],sizes:string[],variants:{color:string,size:string,stock:number}[],description:string,size_guide:string}} CatalogProduct */
+/** @typedef {Record<string, any>} BotState */
+/** @typedef {{reply:string,intent:string,handoff:boolean,state:BotState,handoffReason?:string}} BotReply */
+
+export const SIREVYA_BOT_SYSTEM_INSTRUCTIONS = `Eres el asistente virtual de ventas de Sirevya, una tienda colombiana de moda y accesorios. Responde en español cálido, claro y breve. Usa solo el catálogo público consultado y los datos comerciales explícitos entregados en el contexto. Nunca inventes nombres, códigos, precios, tallas, colores, existencias, composición, medidas, descuentos, tarifas, plazos, cobertura, horarios, condiciones legales, estados de pedido o pagos. Disponibilidad y precio son una consulta puntual y pueden cambiar antes del checkout. Si un dato no está confirmado, dilo y ofrece atención humana. No pidas ni aceptes números completos de tarjeta, contraseñas, códigos de verificación ni datos financieros sensibles por el chat. No crees pedidos, reservas de inventario ni cobros, y no confirmes compras o pagos. Para medios de pago, indica que el checkout Wompi muestra las opciones realmente habilitadas; la tienda no puede forzar tarjeta, PSE o Nequi con su formulario actual. La tarifa y cobertura de envío se verifican en el checkout. Para talla, usa únicamente la guía del producto cargada bajo demanda; si no existe, no adivines equivalencias ni medidas. No publiques horarios, dirección física o punto de recogida sin fuente confirmada. Si la persona solicita atención humana o el tema no puede resolverse con datos verificados, deriva la consulta sin insistir en una respuesta automática.`;
+
+export function normalizeBotText(value) {
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9\s|_-]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function asArray(value) {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string') {
+    try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed : []; } catch (_) { return []; }
+  }
+  return [];
+}
+
+/** @param {unknown} rows @returns {CatalogProduct[]} */
+export function sanitizePublicCatalog(rows) {
+  if (!Array.isArray(rows)) return [];
+  return rows.map(row => {
+    if (!row || typeof row !== 'object') return null;
+    const quantity = Math.max(0, Math.floor(Number(row.quantity) || 0));
+    if (quantity <= 0) return null;
+    const rawVariants = asArray(row.variants);
+    const variants = rawVariants.map(variant => ({
+      color: String(variant?.color ?? '').trim(),
+      size: String(variant?.size ?? '').trim(),
+      stock: Math.max(0, Math.floor(Number(variant?.stock) || 0)),
+    })).filter(variant => variant.stock > 0);
+    const salePrice = Number(row.sale_price);
+    const variantProduct = rawVariants.length > 0;
+    const available = variantProduct ? variants.reduce((sum, variant) => sum + variant.stock, 0) : quantity;
+    return {
+      id: String(row.id ?? '').trim(), code: String(row.code ?? '').trim(),
+      name: String(row.name ?? '').trim(), category: String(row.category ?? '').trim(),
+      sale_price: Number.isFinite(salePrice) && salePrice >= 0 ? salePrice : null,
+      quantity: available,
+      colors: Array.isArray(row.colors) ? row.colors.map(value => String(value ?? '').trim()).filter(Boolean) : [],
+      sizes: Array.isArray(row.sizes) ? row.sizes.map(value => String(value ?? '').trim()).filter(Boolean) : [],
+      variants, description: '', size_guide: '',
+    };
+  }).filter(row => row && row.id && row.name && row.quantity > 0);
+}
+
+function hasAny(text, words) { return words.some(word => text.includes(word)); }
+export function detectBotIntent(message) {
+  const text = normalizeBotText(message);
+  if (!text) return 'unknown';
+  if (hasAny(text, ['hablar con una persona','hablar con alguien','asesor','asesora','humano','agente','atencion humana','persona real','representante'])) return 'human';
+  if (/^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|buen dia)$/.test(text)) return 'greeting';
+  if (hasAny(text, ['talla','tallas','medida','medidas','me queda','guia de talla','guia de tallas','que talla'])) return 'size';
+  if (hasAny(text, ['color','colores','rojo','roja','negro','negra','blanco','blanca','azul','verde','beige','tono'])) return 'color';
+  if (hasAny(text, ['disponible','disponibilidad','stock','existencia','hay unidades','unidades','agotado','agotada'])) return 'availability';
+  if (hasAny(text, ['envio','envios','entrega','entregan','transportadora','domicilio','tarifa','cuando llega','cuando entregan','plazo de entrega','tiempo de entrega'])) return 'shipping';
+  if (hasAny(text, ['precio','precios','cuanto cuesta','cuanto vale','valor del producto'])) return 'price';
+  if (hasAny(text, ['pago','pagos','pse','nequi','tarjeta','credito','debito','contraentrega','wompi','bancolombia'])) return 'payments';
+  if (hasAny(text, ['cuidado','cuidar','cuido','lavar','lavado','secar','planchar','prenda delicada','ropa delicada'])) return 'care';
+  if (hasAny(text, ['cambio','cambios','devolucion','devoluciones','reembolso','garantia','garantias','retracto'])) return 'returns';
+  if (hasAny(text, ['horario','atienden','abren','cerrado','abierto'])) return 'hours';
+  if (hasAny(text, ['direccion','ubicacion','recoger','recogida','punto fisico','tienda fisica'])) return 'location';
+  if (hasAny(text, ['privacidad','datos personales','datos de contacto'])) return 'privacy';
+  if (hasAny(text, ['estado de mi pedido','seguimiento de mi pedido','donde esta mi pedido','pedido enviado','mi compra'])) return 'order_status';
+  if (hasAny(text, ['correo','contacto','contactar','email'])) return 'contact';
+  if (hasAny(text, ['ayuda','informacion','informacion de la tienda','quienes son'])) return 'help';
+  if (hasAny(text, ['recomiend','sugerenc','busco','estoy buscando','quiero ver','catalogo','que tienes','productos'])) return 'recommendation';
+  if (/\b(?:tienes|tiene|tienen|vendes|venden|manejas|maneja|manejan)\b/.test(text) && wordsForProductSearch(text).length > 0) return 'recommendation';
+  return 'unknown';
+}
+function wordsForProductSearch(message) {
+  return normalizeBotText(message).split(' ').filter(token => token.length > 1 && !STOP_WORDS.has(token) && !INTENT_WORDS.has(token) && !CATALOG_QUERY_VERBS.has(token));
+}
+/** @param {string} message @param {CatalogProduct[]} catalog @param {string} [lastProductId] @returns {{product:CatalogProduct,score:number}[]} */
+export function rankCatalogProducts(message, catalog, lastProductId = '') {
+  const words = wordsForProductSearch(message);
+  const normalized = normalizeBotText(message);
+  const candidates = (Array.isArray(catalog) ? catalog : []).filter(row => Number(row.quantity) > 0);
+  const ranked = candidates.map(product => {
+    const name = normalizeBotText(product.name), code = normalizeBotText(product.code), category = normalizeBotText(product.category);
+    const variantText = normalizeBotText([...(product.colors || []), ...(product.sizes || []), ...(product.variants || []).flatMap(v => [v.color,v.size])].join(' '));
+    let score = 0;
+    if (code && normalized.includes(code)) score += 20;
+    if (name && normalized.includes(name)) score += 16;
+    for (const word of words) {
+      if (name.split(' ').includes(word)) score += 5;
+      else if (name.includes(word)) score += 3;
+      if (category.split(' ').includes(word)) score += 3;
+      if (variantText.split(' ').includes(word)) score += 2;
+    }
+    if (!words.length && String(product.id) === String(lastProductId)) score += 8;
+    return { product, score };
+  }).filter(item => item.score > 0).sort((a,b) => b.score - a.score || a.product.name.localeCompare(b.product.name,'es'));
+  if (!ranked.length && words.length === 0) return candidates.slice(0,3).map(product => ({product,score:0}));
+  return ranked.slice(0,3);
+}
+function money(value) {
+  if (!Number.isFinite(Number(value))) return '';
+  return new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(value));
+}
+function productLine(product) {
+  const price = product.sale_price == null ? 'precio por confirmar en el catálogo' : money(product.sale_price);
+  return `${product.name}${product.category ? ` (${product.category})` : ''} · ${price}`;
+}
+function availableVariants(product) {
+  return (product.variants || []).filter(variant => variant.stock > 0).map(variant => {
+    const labels = [variant.color,variant.size].filter(Boolean).join(' / ') || 'Variante disponible';
+    return `${labels} (${variant.stock})`;
+  });
+}
+function handoffReply(reason = '') {
+  return {
+    reply: `Voy a dejar tu consulta para atención humana. También puedes escribir a ${PUBLIC_EMAIL}. No tengo un horario confirmado para prometerte una hora de respuesta.`,
+    intent: 'human', handoff: true, handoffReason: reason || 'requested',
+  };
+}
+function faqReply(intent) {
+  const replies = {
+    payments: 'Los pagos en línea se procesan en el checkout de Wompi, que mostrará los medios realmente habilitados para esta compra. La tienda no puede forzar PSE, Nequi o tarjeta con el formulario actual. La contraentrega depende de la ciudad que confirme el checkout. No envíes datos completos de tarjeta, contraseñas ni códigos por este chat.',
+    shipping: 'El checkout calcula y muestra la tarifa según la ciudad seleccionada antes de confirmar. La entrega, transportadora y disponibilidad de contraentrega pueden depender del destino; no tengo una tarifa fija ni un plazo confirmado para prometerte por chat.',
+    care: `Sigue primero la etiqueta específica de la prenda. Como orientación general, prefiere lavado delicado con agua fría y jabón suave; evita blanqueadores, retorcer y aplicar calor directo. Lee más en ${STOREFRONT}/cuidado-prendas.html.`,
+    returns: `Los cambios, devoluciones, garantías y retracto se revisan según el motivo y las condiciones aplicables. Consulta ${STOREFRONT}/cambios-devoluciones.html o solicita atención humana; no puedo aprobar un reembolso desde este chat.`,
+    help: 'Puedo consultar productos disponibles, precios del catálogo, variantes, orientación de talla cuando hay guía, pagos que muestre Wompi, envío cotizado por el checkout y cuidados generales. Para otro tema puedo dejar tu consulta a una persona.',
+    hours: `No tengo un horario de atención publicado y confirmado para indicarte. Puedes escribir a ${PUBLIC_EMAIL}; una persona podrá confirmarlo.`,
+    location: `No tengo una dirección física ni un punto de recogida confirmado para compartir. Escribe a ${PUBLIC_EMAIL} antes de desplazarte.`,
+    privacy: `No compartas datos financieros sensibles por el chat. Consulta la política de privacidad en ${STOREFRONT}/politica-privacidad.html o escribe a ${PUBLIC_EMAIL}.`,
+    order_status: `No puedo consultar ni confirmar el estado de pedidos desde este asistente. Usa la información de confirmación del checkout o escribe a ${PUBLIC_EMAIL}; no envíes datos de pago completos.`,
+    contact: `Puedes escribir a ${PUBLIC_EMAIL}. No tengo un horario confirmado para prometerte una hora de respuesta.`,
+  };
+  return replies[intent] || '';
+}
+
+/**
+ * @param {{message?:string,catalog?:CatalogProduct[],catalogAvailable?:boolean,state?:BotState,productDetails?:{id?:string,size_guide?:string}|null,preferredProductIds?:string[],responseTone?:'warm'|'neutral'|'concise'}} [options]
+ * @returns {BotReply}
+ */
+export function replyToSirevyaMessage({ message, catalog = [], catalogAvailable = true, state = {}, productDetails = null, preferredProductIds = [], responseTone = 'warm' } = {}) {
+  const text = String(message ?? '').trim().slice(0,4000);
+  const intent = detectBotIntent(text);
+  if (state?.humanHandoff === true) return { ...handoffReply('already_transferred'), state: { ...state, humanHandoff: true } };
+  if (!text) return { reply: 'No alcancé a leer tu mensaje. ¿Me cuentas qué producto o información necesitas?', intent: 'clarify', handoff: false, state: { ...state } };
+  if (intent === 'human') return { ...handoffReply('customer_requested'), state: { ...state, humanHandoff: true, lastIntent: 'human' } };
+  if (intent === 'greeting') return { reply: '¡Hola! Soy el asistente virtual de Sirevya. Puedo ayudarte con productos, precios, colores, tallas, disponibilidad, pagos, envíos y cuidados. ¿Qué estás buscando?', intent, handoff: false, state: { ...state, turnCount: (Number(state.turnCount) || 0) + 1, humanHandoff: false } };
+  if (intent === 'unknown') return { ...handoffReply('not_verifiable'), state: { ...state, humanHandoff: true, lastIntent: 'unknown' } };
+  const faq = faqReply(intent);
+  if (faq) return { reply: faq, intent, handoff: false, state: { ...state, lastIntent: intent } };
+  if (!catalogAvailable) return { reply: 'En este momento no puedo verificar el catálogo en vivo, así que prefiero no confirmar precios ni existencias. Intenta de nuevo más tarde o escribe a atención humana.', intent, handoff: false, state: { ...state, lastIntent: intent, catalogUnavailable: true } };
+
+  let ranked = rankCatalogProducts(text, catalog, state?.lastProductId || '');
+  if (intent === 'recommendation' && Array.isArray(preferredProductIds)) {
+    const availableById = new Map((Array.isArray(catalog) ? catalog : []).filter(row => Number(row?.quantity) > 0).map(product => [String(product.id),product]));
+    const preferred = preferredProductIds.slice(0,3).map(id => availableById.get(String(id))).filter(Boolean);
+    if (preferred.length) ranked = preferred.map(product => ({ product, score: 100 }));
+  }
+  if (!ranked.length && intent === 'recommendation' && /recomiend|que tienes|algo|sugerenc/i.test(normalizeBotText(text))) {
+    ranked = (Array.isArray(catalog) ? catalog : []).filter(row => Number(row.quantity) > 0).slice(0,3).map(product => ({product,score:0}));
+  }
+  if (!ranked.length) return { reply: 'No encuentro un producto disponible que coincida con esos datos en el catálogo consultado. Si me compartes el nombre o código, lo reviso; si no aparece, puedo dejar tu consulta a atención humana.', intent, handoff: false, state: { ...state, lastIntent: intent } };
+
+  if (intent === 'recommendation') {
+    const lines = ranked.slice(0,3).map(({product}) => `• ${productLine(product)}`);
+    const opening=responseTone==='concise'?'Opciones disponibles en el catálogo':responseTone==='neutral'?'Revisé el catálogo y estas opciones aparecen disponibles':'Encontré estas opciones disponibles en el catálogo';
+    return { reply: `${opening}${wordsForProductSearch(text).length ? ' que coinciden con tu consulta' : ''}:\n${lines.join('\n')}\nLa disponibilidad se confirma nuevamente al comprar.`, intent, handoff: false, state: { ...state, lastIntent: intent, lastProductId: ranked[0].product.id } };
+  }
+
+  const product = ranked[0].product;
+  const baseState = { ...state, lastIntent: intent, lastProductId: product.id };
+  if (intent === 'price') return { reply: product.sale_price == null ? `No hay un precio legible en el catálogo consultado para ${product.name}. No voy a adivinarlo; atención humana puede confirmarlo.` : `El precio mostrado actualmente para ${product.name} es ${money(product.sale_price)}. El checkout confirma el valor vigente antes de iniciar el pago.`, intent, handoff: false, state: baseState };
+  if (intent === 'availability') {
+    const variants = availableVariants(product);
+    const variantText = variants.length ? ` Variantes con unidades disponibles: ${variants.join(', ')}.` : '';
+    return { reply: `${product.name} aparece disponible en el catálogo consultado (${product.quantity} unidad${product.quantity === 1 ? '' : 'es'}).${variantText} La cantidad puede cambiar antes del checkout.`, intent, handoff: false, state: baseState };
+  }
+  if (intent === 'color') {
+    const colors = product.variants?.length ? [...new Set(product.variants.map(v => v.color).filter(Boolean))] : product.colors || [];
+    return { reply: colors.length ? `Para ${product.name}, el catálogo muestra estos colores con disponibilidad: ${colors.join(', ')}. La existencia por variante se confirma al elegirla en el catálogo.` : `No encuentro colores registrados para ${product.name}; no voy a inferirlos por la fotografía.`, intent, handoff: false, state: baseState };
+  }
+  if (intent === 'size') {
+    const details = productDetails && String(productDetails.id) === String(product.id) ? productDetails : null;
+    const guide = String(details?.size_guide || '').trim();
+    if (guide) return { reply: `Guía registrada para ${product.name}: ${guide.slice(0,1200)}\nLa etiqueta del producto prevalece y la disponibilidad se verifica al comprar.`, intent, handoff: false, state: baseState };
+    const sizes = product.variants?.length ? [...new Set(product.variants.map(v => v.size).filter(Boolean))] : product.sizes || [];
+    const available = product.variants?.length ? [...new Set(product.variants.filter(v => v.stock > 0).map(v => v.size).filter(Boolean))] : sizes;
+    return { reply: `Para ${product.name}, ${available.length ? `el catálogo muestra estas tallas con existencia: ${available.join(', ')}.` : sizes.length ? `el catálogo registra las tallas ${sizes.join(', ')}, pero no puedo confirmar existencias por talla.` : 'no hay tallas ni una guía de medidas disponible.'} No puedo recomendar una talla exacta sin medidas verificadas. Si necesitas una orientación personal, puedo dejar la consulta a atención humana.`, intent, handoff: false, state: baseState };
+  }
+  return { ...handoffReply('unsupported_storefront_intent'), state: { ...baseState, humanHandoff: true } };
+}
+
+export function buildConversationContext(previousState = {}, result = {}) {
+  return {
+    turnCount: Math.min(100, Math.max(0, Number(previousState.turnCount) || 0) + 1),
+    lastProductId: String(result?.state?.lastProductId || previousState.lastProductId || '').slice(0,80),
+    lastIntent: String(result?.intent || '').slice(0,40),
+    humanHandoff: result?.handoff === true || result?.state?.humanHandoff === true,
+    lastActivityAt: new Date().toISOString(),
+  };
+}

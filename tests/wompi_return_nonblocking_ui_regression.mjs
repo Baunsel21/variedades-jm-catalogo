@@ -41,11 +41,11 @@ const payEnd=html.indexOf(String.fromCharCode(10)+'let contraEntregaInProgress',
 assert.ok(payStart>=0&&payEnd>payStart);
 assert.ok(html.slice(payStart,payEnd).includes('if(wompiRecoveryBlocksPayment())'));
 
-// Two visible online choices use the same Wompi payment method; COD remains third.
+// The hosted checkout has one honest online entry point; COD remains separate.
 assert.ok(html.includes('value="Wompi" checked'));
-assert.ok(html.includes('<b>Pagos en línea</b>'));
-assert.ok(html.includes('value="PSE"'));
-assert.ok(html.includes('<b>Pago PSE</b>'));
+assert.ok(html.includes('Wompi mostrará los medios realmente habilitados para esta compra'));
+assert.ok(!html.includes('value="PSE"'));
+assert.ok(!html.includes('<b>Pago PSE</b>'));
 assert.ok(html.includes('value="Contra entrega"'));
 assert.ok(html.includes("payment:selectedMethod==='Contra entrega'?'Contra entrega':'Wompi'"));
 

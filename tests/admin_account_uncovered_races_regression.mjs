@@ -104,6 +104,7 @@ for (const name of ['uploadImageToR2', 'deleteProductImagesFromR2']) {
     IMAGE_WORKER_URL: '/__preview_assets', R2_MIME_EXTENSION: {}, R2_ALLOWED_IMAGE_TYPES: new Set(),
     R2_EXTENSION_MIME: {}, workerObjectUrl: () => '/blocked', uploadExtension: () => 'png',
   });
+  authState.value = context;
   await assert.rejects(
     () => name === 'uploadImageToR2'
       ? context.uploadImageToR2('branding/A.png', { name: 'a.png', type: 'image/png' })

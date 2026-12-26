@@ -2,90 +2,108 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const extract = (pattern, message) => {
-  const source = html.match(pattern)?.[0];
-  assert.ok(source, message);
-  return source;
-};
-const availabilityState = extract(/let catalogAvailabilityFilter='available';/, 'El filtro conserva Disponibles como opción inicial.');
-const stockHelper = extract(/function productStockTotal\(p\)\{[\s\S]*?\n\}/, 'La disponibilidad debe reutilizar el cálculo real de stock.');
-const matcher = extract(/function catalogProductMatchesAvailability\(p,filter=catalogAvailabilityFilter\)\{[\s\S]*?\n\}/, 'Debe existir el matcher de disponibilidad.');
-const availabilityGate = extract(/function catalogProductPassesAvailability\(p,filter=catalogAvailabilityFilter,hasOwnActiveReservation=false\)\{[\s\S]*?\n\}/, 'El render debe integrar el filtro con la excepción de reserva propia.');
-const setter = extract(/function setCatalogAvailabilityFilter\(value\)\{[\s\S]*?\n\}/, 'Debe existir el setter client-side del selector.');
-const clearSource = extract(/function clearCatalogFilters\(\)\{[\s\S]*?\n\}/, 'Debe existir el reset de filtros.');
-const select = { value: 'available' };
-let renderCalls = 0;
-const context = vm.createContext({
-  variantList: product => Array.isArray(product?.variants) ? product.variants : [],
-  $: id => id === 'catalogAvailabilityFilter' ? select : null,
-  render: () => { renderCalls++; },
-});
-new vm.Script(`${availabilityState}\n${stockHelper}\n${matcher}\n${availabilityGate}\n${setter}`).runInContext(context);
+const catalogs = [
+  { name: 'catálogo oficial', html: fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8') },
+  { name: 'catálogo Sandbox', html: fs.readFileSync(new URL('../sandbox/index.html', import.meta.url), 'utf8') },
+];
 
-const inStockByVariant = { quantity: 3, variants: [{ stock: 2 }, { stock: 1 }] };
-const exhaustedByVariant = { quantity: 99, variants: [{ stock: 0 }, { stock: -2 }] };
-const exhaustedLegacy = { id: 'zero-stock-from-readonly-rpc', quantity: 0, variants: [] };
-const exhaustedInAdminWithStaleVariants = { quantity: 0, variants: [{ stock: 2 }, { stock: 1 }] };
-const exhaustedVariantsWithStaleAggregate = { quantity: 8, variants: [{ stock: 0 }, { stock: 0 }] };
-const mismatchedButAvailable = { quantity: 5, variants: [{ stock: 2 }, { stock: 1 }] };
-const ownReservedButPhysicallyEmpty = { id: 'own-reservation', quantity: 0, variants: [{ stock: 0 }] };
-assert.equal(context.productStockTotal(inStockByVariant), 3);
-assert.equal(context.productStockTotal(exhaustedLegacy), 0,
-  'A product returned by the read-only RPC with aggregate zero and no variants is exhausted without a manual override.');
-assert.equal(context.productStockTotal(exhaustedInAdminWithStaleVariants), 0,
-  'An aggregate zero shown as Agotado in the administrator overrides stale positive variant rows.');
-assert.equal(context.productStockTotal(exhaustedVariantsWithStaleAggregate), 0,
-  'Zero variant stock remains exhausted even if the aggregate quantity is stale and positive.');
-assert.equal(context.productStockTotal(mismatchedButAvailable), 3,
-  'When both stock sources are positive, the smaller available quantity is used.');
-assert.equal(context.catalogProductMatchesAvailability(exhaustedInAdminWithStaleVariants, 'available'), false);
-assert.equal(context.catalogProductMatchesAvailability(inStockByVariant, 'available'), true);
-assert.equal(context.catalogProductMatchesAvailability(inStockByVariant, 'sold_out'), false);
-assert.equal(context.catalogProductMatchesAvailability(exhaustedByVariant, 'available'), false, 'Las variantes prevalecen sobre quantity de respaldo.');
-assert.equal(context.catalogProductMatchesAvailability(exhaustedByVariant, 'sold_out'), true);
-assert.equal(context.catalogProductMatchesAvailability(exhaustedByVariant, 'all'), true);
-assert.equal(context.catalogProductMatchesAvailability(exhaustedLegacy, 'sold_out'), true);
-assert.equal(context.catalogProductMatchesAvailability(exhaustedLegacy, 'invalid'), false, 'Un valor desconocido conserva el filtro seguro de disponibles.');
-const availabilityFixtures = [inStockByVariant, exhaustedByVariant, exhaustedLegacy, mismatchedButAvailable, ownReservedButPhysicallyEmpty];
-assert.deepEqual(
-  Array.from(availabilityFixtures.filter(product => context.catalogProductPassesAvailability(product, 'available', product.id === 'own-reservation'))),
-  [inStockByVariant, mismatchedButAvailable, ownReservedButPhysicallyEmpty],
-  'Disponibles muestra stock comprable y mantiene visible una reserva propia para retomar el checkout'
-);
-assert.deepEqual(
-  Array.from(availabilityFixtures.filter(product => context.catalogProductPassesAvailability(product, 'all'))),
-  availabilityFixtures,
-  'Todos incluye también productos agotados'
-);
-assert.deepEqual(
-  Array.from(availabilityFixtures.filter(product => context.catalogProductPassesAvailability(product, 'sold_out'))),
-  [exhaustedByVariant, exhaustedLegacy, ownReservedButPhysicallyEmpty],
-  'Agotados incluye stock cero por agregado o variantes'
-);
+function extract(source, pattern, message) {
+  const match = source.match(pattern);
+  assert.ok(match, message);
+  return match[0];
+}
 
-context.setCatalogAvailabilityFilter('sold_out');
-assert.equal(vm.runInContext('catalogAvailabilityFilter', context), 'sold_out');
-assert.equal(select.value, 'sold_out');
-context.setCatalogAvailabilityFilter('not-a-filter');
-assert.equal(vm.runInContext('catalogAvailabilityFilter', context), 'available');
-assert.equal(select.value, 'available');
-assert.equal(renderCalls, 2, 'Cambiar el selector solo vuelve a renderizar el catálogo.');
-assert.doesNotMatch(setter, /\b(?:fetch|XMLHttpRequest|sendBeacon|\.rpc\s*\(|\.from\s*\()/, 'El filtro no hace solicitudes ni consultas remotas.');
+function createAvailabilityUrlContext() {
+  let currentUrl = new URL('https://sirevya.com.co/?release=preview&availability=sold_out&categoria=Camisones&sort=price_desc&keep=yes#catalog');
+  let replaceStateCalls = 0;
+  const location = {
+    get origin() { return currentUrl.origin; },
+    get pathname() { return currentUrl.pathname; },
+    get search() { return currentUrl.search; },
+    get hash() { return currentUrl.hash; },
+    get href() { return currentUrl.href; },
+  };
+  const history = {
+    state: { preserve: 'history-state' },
+    replaceState(state, _title, value) {
+      replaceStateCalls += 1;
+      this.state = state;
+      currentUrl = new URL(value, currentUrl.origin);
+    },
+  };
+  const context = vm.createContext({ URL, window: { location, history } });
+  return { context, get url() { return currentUrl; }, history, get replaceStateCalls() { return replaceStateCalls; } };
+}
 
-assert.doesNotMatch(html, /SIREVYA_PUBLIC_CATALOG_STOCK_OVERRIDES|sirevya-public-catalog-stock-overrides/,
-  'The obsolete manual stock-override mechanism is removed from the storefront.');
-assert.match(html, /<select id="catalogAvailabilityFilter"[^>]*aria-label="Filtrar por disponibilidad"/);
-assert.match(html, /<option value="available" selected>Disponibles<\/option>/);
-assert.match(html, /<option value="sold_out">Agotados<\/option>/);
-assert.match(html, /if\(!catalogProductPassesAvailability\(p,catalogAvailabilityFilter,hasOwnActiveReservationForProduct\(p\.id\)\)\)return false;/,
-  'El render aplica el filtro seleccionado y mantiene la excepción de reserva propia.');
-const renderStart = html.indexOf('function render(){');
-const renderEnd = html.indexOf('function catalogProductSortPrice', renderStart);
-assert.ok(renderStart >= 0 && renderEnd > renderStart, 'Debe poder localizarse el render completo del catálogo.');
-assert.doesNotMatch(html.slice(renderStart, renderEnd), /if\(productStockTotal\(p\)<=0&&!hasOwnActiveReservationForProduct\(p\.id\)\)return false;/,
-  'No debe quedar un filtro incondicional que oculte los agotados antes de Todos/Agotados.');
-assert.match(clearSource, /catalogAvailabilityFilter='available'/, 'Limpiar filtros vuelve al comportamiento inicial.');
-assert.match(clearSource, /\$\('catalogAvailabilityFilter'\)\.value='available'/);
+for (const { name, html } of catalogs) {
+  assert.doesNotMatch(html, /catalogAvailabilityFilter|catalogProductMatchesAvailability|catalogProductPassesAvailability|setCatalogAvailabilityFilter|filterAvailabilityField/,
+    `${name}: se retiraron control, estado y gates del filtro de disponibilidad.`);
+  assert.doesNotMatch(html, /<option\s+value="(?:available|all|sold_out)"/i,
+    `${name}: no quedan opciones Disponibles/Todos/Agotados.`);
+  assert.match(html, /function removeLegacyCatalogAvailabilityParam\(\)/,
+    `${name}: hay limpieza compatible con enlaces antiguos.`);
+  assert.match(html, /window\.addEventListener\?\.\('popstate',removeLegacyCatalogAvailabilityParam\)/,
+    `${name}: las entradas antiguas de Atrás/Adelante también se limpian.`);
+  assert.match(html, /searchParams\.delete\('availability'\)/,
+    `${name}: el parámetro heredado se elimina en la sincronización de URL.`);
+  assert.doesNotMatch(html, /searchParams\.(?:get|set)\('availability'/,
+    `${name}: availability ya no se restaura ni se vuelve a escribir.`);
+  assert.match(html, /id="filterCategory"/);
+  assert.match(html, /id="filterColorToggle"/);
+  assert.match(html, /id="filterSizeToggle"/);
+  assert.match(html, /id="sort"/);
+  assert.match(html, /productMatchesCatalogVariantFilters\(p,chosenColors,chosenSizes\)/,
+    `${name}: los filtros de color y talla siguen aplicándose.`);
+  assert.match(html, /blocked\?'inventoryUnavailable'/,
+    `${name}: las tarjetas siguen identificando productos no comprables.`);
 
-console.log('OK catalog_availability_filter_regression: stock por variante, selector accesible, estados disponibles/todos/agotados, reset y sin llamadas remotas.');
+  const renderStart = html.indexOf('function render(){');
+  const renderEnd = html.indexOf('function catalogProductSortPrice', renderStart);
+  assert.ok(renderStart >= 0 && renderEnd > renderStart, `${name}: se localiza el render del catálogo.`);
+  const render = html.slice(renderStart, renderEnd);
+  const filter = render.match(/let arr=productos\.filter\((p=>\{[\s\S]*?\n\s*\})\);/);
+  assert.ok(filter, `${name}: se localiza el predicado real de filtrado de productos.`);
+  assert.doesNotMatch(filter[1], /productStockTotal\s*\(|catalogPublicStockTotal\s*\(|stock\s*<=?\s*0|availability/i,
+    `${name}: el stock no excluye productos del listado.`);
+
+  let variantArguments;
+  const context = vm.createContext({
+    q: 'camisón',
+    cat: 'Camisones',
+    chosenColors: ['Rojo'],
+    chosenSizes: ['M'],
+    editorialProductIds: null,
+    normalizeText: value => String(value ?? '').toLocaleLowerCase('es'),
+    productMatchesCatalogVariantFilters: (_product, colors, sizes) => {
+      variantArguments = [colors, sizes];
+      return true;
+    },
+    productMatchesCommercialFilters: () => true,
+    homepageSectionProductFilterAllows: () => true,
+  });
+  const predicate = vm.runInContext(`(${filter[1]})`, context);
+  const exhausted = { id: 'synthetic-zero-stock', code: 'SYN-1', name: 'Camisón rojo', category: 'Camisones', sale_price: 25000, quantity: 0, variants: [{ color: 'Rojo', size: 'M', stock: 0 }] };
+  assert.equal(predicate(exhausted), true, `${name}: un producto sin stock permanece visible con coincidencia de búsqueda/categoría.`);
+  assert.deepEqual(variantArguments, [['Rojo'], ['M']], `${name}: color y talla siguen delegándose al matcher actual.`);
+  context.q = 'no existe';
+  assert.equal(predicate(exhausted), false, `${name}: búsqueda sigue filtrando normalmente.`);
+  context.q = 'camisón';
+  context.cat = 'Pijamas';
+  assert.equal(predicate(exhausted), false, `${name}: categoría sigue filtrando normalmente.`);
+
+  const cleanupSource = extract(html, /function removeLegacyCatalogAvailabilityParam\(\)\{[\s\S]*?\n\}/,
+    `${name}: se extrae el limpiador real de URLs antiguas.`);
+  const urlHarness = createAvailabilityUrlContext();
+  vm.runInContext(cleanupSource, urlHarness.context);
+  assert.equal(urlHarness.context.removeLegacyCatalogAvailabilityParam(), true);
+  assert.equal(urlHarness.url.searchParams.has('availability'), false, `${name}: se elimina el parámetro antiguo.`);
+  assert.equal(urlHarness.url.searchParams.get('release'), 'preview', `${name}: conserva parámetros ajenos.`);
+  assert.equal(urlHarness.url.searchParams.get('categoria'), 'Camisones', `${name}: conserva categoría.`);
+  assert.equal(urlHarness.url.searchParams.get('sort'), 'price_desc', `${name}: conserva orden.`);
+  assert.equal(urlHarness.url.searchParams.get('keep'), 'yes', `${name}: conserva otros parámetros.`);
+  assert.equal(urlHarness.url.hash, '#catalog', `${name}: conserva el hash.`);
+  assert.equal(urlHarness.history.state.preserve, 'history-state', `${name}: conserva el estado del historial.`);
+  assert.equal(urlHarness.replaceStateCalls, 1, `${name}: limpia con replaceState sin añadir una entrada.`);
+}
+
+console.log('OK catalog_availability_filter_regression: el filtro fue retirado en ambas páginas; los agotados permanecen visibles y bloqueados; búsqueda, categoría, color, talla, orden y URL ajena se conservan.');

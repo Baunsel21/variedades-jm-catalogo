@@ -259,8 +259,10 @@ assert.match(productionIndex, /function clearUnavailableProductRoute\(productId\
   'A sold-out product route must be removed without sending the customer to the home page.');
 assert.match(productionIndex, /history\.replaceState\(targetState,'',targetUrl\)/,
   'Unavailable product navigation must restore the exact saved category/listing URL and history state.');
-assert.match(productionIndex, /if\(!catalogProductPassesAvailability\(p,catalogAvailabilityFilter,hasOwnActiveReservationForProduct\(p\.id\)\)\)return false/,
-  'The public catalogue applies the selected availability filter while keeping the current shopper’s reservation visible for checkout recovery.');
+assert.doesNotMatch(productionIndex, /catalogProductPassesAvailability\(p,catalogAvailabilityFilter/,
+  'The retired availability selector no longer gates sold-out products from the catalog.');
+assert.match(productionIndex, /El stock no filtra el listado/,
+  'Sold-out products remain visible while their purchase controls stay locked.');
 assert.match(productionIndex, /function initStorefrontCookieConsent\(\)[\s\S]*?analytics:false,implicit:true/,
   'The storefront must not interrupt first entry with a cookie banner; optional analytics default to off.');
 assert.doesNotMatch(productionIndex.match(/function initStorefrontCookieConsent\(\)[\s\S]*?\n\}\)\(\);/)?.[0] || '', /appendChild\(createStorefrontCookieBanner\(\)\)/,

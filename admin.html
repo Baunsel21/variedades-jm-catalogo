@@ -564,10 +564,14 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
           <div id="salesHistorySourceStatus" class="salesHistorySourceStatus" role="status" aria-live="polite"></div>
           <div id="listaVentas" class="salesHistoryList"></div>
           <div id="ventasPagination"></div>
-        </div>
-      </section>
+</div>
+</section>
 <section id="pedidos" class="view">
   <div class="rowBetween ordersHeading"><div><h2 style="margin:0">📋 Pedidos</h2><p class="muted">Pedidos separados por método de pago; cada categoría conserva sus estados y acciones.</p></div><div class="ordersTools"><span id="ordersLastUpdated" class="ordersLastUpdated" aria-live="polite">Última actualización: pendiente</span><button id="toggleOrderArchivesBtn" class="softbtn" type="button" onclick="toggleOrderArchiveList()">Ver archivados</button><button id="refreshOrdersBtn" class="softbtn" type="button" onclick="cargarPedidos()">↻ Actualizar pedidos</button></div></div>
+  <div class="ordersTools adminLocalNotificationControls"><button id="adminLocalNotificationToggle" class="softbtn" type="button" aria-pressed="false" onclick="toggleAdminLocalNotifications()">Activar avisos locales</button><span id="adminLocalNotificationStatus" class="ordersLastUpdated" role="status" aria-live="polite">Avisos apagados; solo se pedirán permisos al activarlos.</span></div>
+  <div class="ordersTools adminLocalNotificationControls"><button id="adminPushToggle" class="softbtn" type="button" aria-pressed="false" onclick="toggleAdminPush()">Configurar notificaciones Push</button><span id="adminPushStatus" class="ordersLastUpdated" role="status" aria-live="polite">Push está apagado; se pedirá permiso solo tras configuración y acción explícita.</span></div>
+  <div class="ordersTools adminLocalNotificationControls"><button id="whatsappHumanQueueRefresh" class="softbtn" type="button" onclick="loadWhatsAppHumanQueue()">Consultar atención WhatsApp</button><span id="whatsappHumanQueueStatus" class="ordersLastUpdated" role="status" aria-live="polite">La cola humana se consulta solo desde la sesión administradora.</span></div>
+  <div id="whatsappHumanQueueList" class="salesHistoryList" aria-live="polite"></div>
   <div class="ordersCategoryTabs" id="ordersCategoryTabs" role="tablist" aria-label="Categoría de pedidos">
     <button class="ordersCategoryTab" id="ordersCategoryCodTab" type="button" role="tab" aria-selected="true" aria-controls="codOrdersPanel" tabindex="0" onclick="setOrdersCategory('cod')" onkeydown="handleOrdersCategoryTabKeydown(event)">Pedidos contraentrega <span class="ordersCategoryCount" id="ordersCODCount">—</span></button>
     <button class="ordersCategoryTab" id="ordersCategoryWompiTab" type="button" role="tab" aria-selected="false" aria-controls="wompiOrdersPanel" tabindex="-1" onclick="setOrdersCategory('wompi')" onkeydown="handleOrdersCategoryTabKeydown(event)">Pedidos online (Wompi) <span class="ordersCategoryCount" id="ordersWompiCount">—</span></button>
@@ -734,7 +738,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
       <section id="csvPreview" class="view">
         <div><h2 style="margin:0">🧾 Importación CSV</h2><p class="muted">Previsualiza localmente y confirma solo el lote válido. El contrato básico agrega productos nuevos; el contrato v2 admite URL HTTPS de imagen y variantes JSON, sujeto a su RPC versionada.</p></div>
         <div class="box" style="margin-top:15px">
-          <div class="status" role="note"><strong>Vista previa local:</strong> el archivo se lee en este navegador. El panel comprueba disponibilidad del RPC con un lote vacío sin escribir; si falta, el botón permanece desactivado. Solo se envían filas validadas tras confirmación. Preview: 5 MiB/10.000 filas; importación: máximo 250 filas/1 MiB. El contrato v1 contiene code, name, category, cost, sale_price y quantity. El v2 añade image_url HTTPS, variants JSON y un ZIP opcional de fotos. Las imágenes se validan localmente, se asocian por código/nombre y variante, se suben a un staging temporal y se limpian si la RPC rechaza el lote o la sesión se recupera tras una interrupción. La aplicación requiere autenticación vigente y autorización RLS; el servidor revalida todo el lote.</div>
+          <div class="status" role="note"><strong>Vista previa local:</strong> el archivo se lee en este navegador. El panel comprueba disponibilidad del RPC con un lote vacío sin escribir; si falta, el botón permanece desactivado. Solo se envían filas validadas tras confirmación. Preview: 5 MiB/10.000 filas; importación: máximo 250 filas/1 MiB. El contrato v1 contiene code, name, category, cost, sale_price y quantity. El v2 añade image_url HTTPS, variants JSON y un ZIP opcional de fotos. Las imágenes se validan localmente, se asocian por código/nombre y variante y se suben a un staging temporal. Si la RPC rechaza el lote o la importación queda interrumpida o incierta, los objetos físicos R2 se conservan y su limpieza queda pendiente; el navegador no los borra. La aplicación requiere autenticación vigente y autorización RLS; el servidor revalida todo el lote.</div>
           <div class="searchbar" style="align-items:end;margin-top:14px">
             <label for="csvProductFile">Archivo CSV<input id="csvProductFile" type="file" accept=".csv,text/csv"></label>
             <label for="csvImageZipFile">Fotos ZIP (solo v2)<input id="csvImageZipFile" type="file" accept=".zip,application/zip"></label>
@@ -1042,11 +1046,15 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
 <div id="productModal" class="modalBack" role="presentation" aria-hidden="true"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"><div class="modalHead"><h2 id="modalTitle">Producto</h2><button type="button" class="iconbtn" data-product-modal-close aria-label="Cerrar detalle del producto" onclick="closeModal()">✕</button></div><div id="modalBody"></div></div></div>
 <div id="toast" class="toast"></div>
 
+<script src="/admin-notifications.js?v=20261225-opt-in"></script>
+<script src="/admin-push.js?v=20261225-local-preparation"></script>
+<script src="/admin-whatsapp-handoff.js?v=20261225-local-preparation"></script>
 <script>
 const SUPABASE_URL="https://hnlbbtnfmbnbkcgegufa.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_p2XJjsFd4Hp7LZ1IgfyVAg_hpXnFSSc";
 const IMAGE_WORKER_URL="https://sirevya-images.variedadesjm99.workers.dev";
 let sb=null,editingId=null,productos=[],ventas=[],clientes=[],inventoryMode=localStorage.getItem("jm_inventory_mode")||"cards";
+window.getSirevyaAdminRuntime=()=>{const userId=adminSessionUserId,authEpoch=adminAuthEpoch;return{client:sb,authorized:adminSessionAuthorized&&!!userId,userId,authEpoch,isCurrent:()=>adminAuthOperationStillCurrent(userId,authEpoch)}};
 window.getAdminCsvPreviewExistingCodes=()=>Array.isArray(productos)?productos.map(product=>String(product?.code||'').trim()).filter(Boolean):[];
 window.checkAdminCsvImportRpcReady=async(schemaVersion=1)=>{
  if(!sb)return false;
@@ -1545,6 +1553,15 @@ function assertAdminSessionUserMatches(session,operation){
   error.name='StaleAdminOperationError';throw error;
  }
 }
+function adminImageUploadErrorWithKey(error,key){
+ const wrapped=error instanceof Error?error:new Error(String(error||'Error de carga de imagen.'));
+ const canonicalKey=imageObjectKey(wrapped.r2ObjectKey||key);
+ if(!canonicalKey)return wrapped;
+ try{wrapped.r2ObjectKey=canonicalKey;return wrapped}catch{}
+ const annotated=new Error(wrapped.message||'Error de carga de imagen.');
+ annotated.name=wrapped.name||'Error';annotated.cause=wrapped;annotated.r2ObjectKey=canonicalKey;
+ return annotated;
+}
 async function uploadImageToR2(path,file,isCurrent=()=>true,options={}){
  const operation=captureAdminOperationContext(isCurrent);isCurrent=operation.isCurrent;
  ensureAdminOperationCurrent(isCurrent);
@@ -1559,7 +1576,7 @@ async function uploadImageToR2(path,file,isCurrent=()=>true,options={}){
  // Las redes móviles pueden tardar en establecer la conexión. Reintentar la misma
  // clave es seguro: R2 reemplaza el mismo objeto en lugar de crear duplicados.
  const maxAttempts=4;
- for(let attempt=0;attempt<maxAttempts;attempt++){
+ try{for(let attempt=0;attempt<maxAttempts;attempt++){
    ensureAdminOperationCurrent(isCurrent);
    const controller=new AbortController();
    const timeout=setTimeout(()=>controller.abort(),60000);
@@ -1605,32 +1622,29 @@ async function uploadImageToR2(path,file,isCurrent=()=>true,options={}){
      }
      throw new Error(message||`No se pudo subir la foto (${res.status}).`);
    }
+   let responseKey=uploadPath;
    try{
      const result=body.trim()?JSON.parse(body):{};
      ensureAdminOperationCurrent(isCurrent);
+     const key=imageObjectKey(result.key||uploadPath)||uploadPath;responseKey=key;
      if(result.ok===false)throw new Error(result.message||result.error||"Cloudflare no confirmó la foto.");
-     const key=result.key||uploadPath;
      await verifyUploadedObject(key,isCurrent);
      return {...result,ok:true,key};
    }catch(error){
-     if(error instanceof SyntaxError)throw new Error("Cloudflare respondió con un formato inválido; la foto no se marcó como subida.");
-     throw error;
+     if(error instanceof SyntaxError)throw adminImageUploadErrorWithKey(new Error("Cloudflare respondió con un formato inválido; la foto no se marcó como subida."),uploadPath);
+     throw adminImageUploadErrorWithKey(error,responseKey);
    }
  }
  throw new Error("No se pudo subir la foto a Cloudflare R2. "+(lastError?.message||"Comprueba tu conexión e inténtalo de nuevo."));
+ }catch(error){throw adminImageUploadErrorWithKey(error,uploadPath)}
 }
 async function deleteProductImagesFromR2(productId,isCurrent=()=>true){
- const operation=captureAdminOperationContext(isCurrent);isCurrent=operation.isCurrent;
- ensureAdminOperationCurrent(isCurrent);
- const {data:{session}}=await sb.auth.getSession();
- assertAdminSessionUserMatches(session,operation);
- const url=IMAGE_WORKER_URL+"/_admin/products/"+encodeURIComponent(String(productId));
- const res=await fetch(url,{method:"DELETE",headers:{Authorization:"Bearer "+session.access_token}});
- ensureAdminOperationCurrent(isCurrent);
- const body=await res.text();
- ensureAdminOperationCurrent(isCurrent);
- if(!res.ok)throw new Error(body||`No se pudieron limpiar las fotos de R2 (${res.status}).`);
- try{return JSON.parse(body)}catch{return {ok:true,deleted:0}}
+		 const operation=captureAdminOperationContext(isCurrent);
+		 ensureAdminOperationCurrent(operation.isCurrent);
+		 const {data:{session}}=await sb.auth.getSession();
+		 assertAdminSessionUserMatches(session,operation);
+		 console.warn('El panel conservó las imágenes R2 porque no puede coordinar atómicamente las referencias de Supabase con un borrado masivo.');
+		 return {ok:false,deleted:0,skipped:true,reason:'atomic-delete-unavailable'};
 }
 window.uploadCsvStagedImage=(path,file,isCurrent=()=>true)=>uploadImageToR2(path,file,isCurrent,{forceWebp:true});
 window.deleteCsvStagedImages=(stagingId,isCurrent=()=>true)=>deleteProductImagesFromR2(stagingId,isCurrent);
@@ -2573,8 +2587,11 @@ let adminPasswordRecoveryMode=false;
 let wompiApprovedRecoveryBusy=false;
 const WOMPI_APPROVED_RECOVERY_TARGET=Object.freeze({order_reference:'JMRES-09940D9B-D81C-4C3D-BAEC-39E0FD7C39A9',wompi_reference:'SW-A5AE9363E6F14D4E946F1C4ED0F5A9EA',transaction_id:'1538717-1794948766-44060',checkout_request_id:'15f439d0-a737-4b0d-97db-43c3e20538c1',amount_in_cents:200000});
 let availabilityRefreshBusy=false,availabilityRefreshToken=0,storefrontMarketingMetricsBusy=false,storefrontMarketingMetricsToken=0;
+let adminLocalNotificationController=null,adminLocalNotificationBusy=false;
 function lockAdminPanel(message='Tu sesión terminó. Vuelve a entrar.'){
  adminAuthEpoch++;
+ if(adminLocalNotificationController)adminLocalNotificationController.stop({keepPreference:true});
+ updateAdminLocalNotificationControl('Avisos en pausa: se reanudarán solo con una sesión administrativa autorizada.');
  availabilityRefreshToken++;availabilityRefreshBusy=false;storefrontMarketingMetricsToken++;storefrontMarketingMetricsBusy=false;editingProductImageLoadToken++;floatingPromotionsRequestToken++;
  webOrderTrackingRequestToken++;webOrderHistoryRequestToken++;webOrderTrackingSaveToken++;webOrderTrackingById=Object.create(null);webOrderTrackingRpcState='unknown';orderTrackingReturnFocus=null;
  const trackingModal=$('orderTrackingModal');if(trackingModal){trackingModal.classList.remove('show');trackingModal.setAttribute('aria-hidden','true');trackingModal.removeAttribute('data-order-id');}
@@ -2851,6 +2868,55 @@ async function closeAllAdminSessions(){
   }
  }
 }
+function updateAdminLocalNotificationControl(message='',kind=''){
+ const button=$('adminLocalNotificationToggle'),enabled=Boolean(adminLocalNotificationController?.isEnabled?.());
+ if(button){button.textContent=enabled?'Desactivar avisos locales':'Activar avisos locales';button.setAttribute('aria-pressed',String(enabled));}
+ const status=$('adminLocalNotificationStatus');
+ if(status){status.textContent=message||(enabled?'Avisos locales activados en este navegador.':'Avisos apagados; solo se pedirán permisos al activarlos.');status.dataset.kind=kind||'info';}
+}
+function ensureAdminLocalNotificationController(){
+ if(adminLocalNotificationController||typeof window.createAdminNotificationController!=='function')return adminLocalNotificationController;
+ adminLocalNotificationController=window.createAdminNotificationController({
+  isAuthorized:()=>adminSessionAuthorized&&Boolean(adminSessionUserId),
+  isPushActive:()=>window.isAdminPushSubscriptionActive?.()??false,
+  async fetchRecentOrders(){
+   const userId=adminSessionUserId,authEpoch=adminAuthEpoch;
+   if(!sb||!adminAuthOperationStillCurrent(userId,authEpoch))throw new Error('admin session unavailable');
+   await assertCurrentAdminAuthorization(userId,authEpoch);
+   const [codResult,wompiResult]=await Promise.all([
+    sb.rpc('admin_list_active_cod_orders',{p_limit:20,p_offset:0}),
+    sb.rpc('admin_list_wompi_orders_with_environment',{p_limit:20,p_offset:0}),
+   ]);
+   if(!adminAuthOperationStillCurrent(userId,authEpoch))throw new Error('admin session changed');
+   if(codResult?.error||wompiResult?.error)throw new Error('recent orders unavailable');
+   if(!Array.isArray(codResult?.data)||!Array.isArray(wompiResult?.data))throw new Error('invalid recent orders response');
+   const toSummaryRows=(rows,source)=>rows.map(row=>{
+    const id=String(row?.id??'').trim();
+    return id?{id:source+':'+id,source,shortId:id.slice(-8)}:null;
+   }).filter(Boolean);
+   return [...toSummaryRows(codResult.data,'cod'),...toSummaryRows(wompiResult.data,'wompi')];
+  },
+  onStatus(message,kind){updateAdminLocalNotificationControl(message,kind);},
+ });
+ return adminLocalNotificationController;
+}
+async function toggleAdminLocalNotifications(){
+ if(adminLocalNotificationBusy)return;
+ if(!adminSessionAuthorized||!adminSessionUserId){updateAdminLocalNotificationControl('Inicia sesión con una cuenta administradora autorizada para configurar avisos.','err');return;}
+ const controller=ensureAdminLocalNotificationController();
+ if(!controller){updateAdminLocalNotificationControl('Este navegador no pudo cargar el controlador de avisos locales.','err');return;}
+ if(controller.isEnabled()){controller.stop();updateAdminLocalNotificationControl('Avisos locales desactivados en este navegador.');return;}
+ adminLocalNotificationBusy=true;
+ const button=$('adminLocalNotificationToggle');if(button)button.disabled=true;
+ try{
+  const result=await controller.enableFromUserGesture();
+  if(!result.ok){
+   const message=result.reason==='unsupported'?'Este navegador no admite avisos locales.':result.reason==='denied'?'Chrome bloqueó el permiso; revisa la configuración del sitio y vuelve a activarlos aquí.':'No se concedió el permiso; los avisos siguen apagados.';
+   updateAdminLocalNotificationControl(message,'err');
+  }
+ }catch(error){updateAdminLocalNotificationControl('No se pudo activar el permiso de avisos. Inténtalo de nuevo desde este botón.','err');}
+ finally{adminLocalNotificationBusy=false;if(button)button.disabled=false;}
+}
 async function startApp(){
  if(adminStartBusy){adminStartPending=true;return}adminStartBusy=true;const authEpoch=adminAuthEpoch;
  try{
@@ -2865,6 +2931,11 @@ async function startApp(){
   if(confirmedUserError||!confirmedUser||confirmedUser.id!==user.id){lockAdminPanel('La cuenta cambió durante la validación. Inicia sesión nuevamente.');await sb.auth.signOut({scope:'local'});return}
   $('retryLogout').classList.add('hidden');
   adminSessionAuthorized=true;adminSessionUserId=user.id;
+  const localNotifications=ensureAdminLocalNotificationController();
+  const notificationResumed=localNotifications?.resumePriorOptIn()===true;
+  if(!notificationResumed&&localNotifications?.isEnabled())updateAdminLocalNotificationControl('Avisos en pausa: revisa el permiso de Chrome y vuelve a activarlos desde este botón.','err');
+  else if(!notificationResumed)updateAdminLocalNotificationControl();
+  void window.refreshAdminPushControl?.();
   updateWompiApprovedRecoveryControl();
   refreshTelegramTestButton();
   $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
@@ -4247,14 +4318,20 @@ async function uploadProductImages(productId, files, userId,isCurrent=()=>true){
    const fingerprint=await uploadFileFingerprint(file);
    const ext=(file.name.split(".").pop()||"jpg").toLowerCase();
    const path=`products/${productId}/gallery/${fingerprint}.${ext}`;
-   let uploaded;try{uploaded=await uploadImageToR2(path,file,isCurrent,{forceWebp:true})}catch(error){setProductPhotoState(0,'error');throw error}ensureAdminOperationCurrent(isCurrent);
-   const key=uploaded.key||path;
-   const {data,error}=await sb.from("products").update({image_url:key}).eq("id",productId).select("id").maybeSingle();
-   ensureAdminOperationCurrent(isCurrent);
-   if(error)throw new Error("La foto se subió a R2, pero no se pudo guardar como foto principal: "+error.message);
-   if(!data?.id)throw new Error("La foto se subió a R2, pero Supabase no confirmó que guardó su referencia en el producto.");
-   setProductPhotoState(0,'success');
-   toast(files.length>1?"Se guardó la foto principal. La galería múltiple requiere la tabla opcional product_images; no se subieron las otras fotos.":"Foto principal guardada.");
+   let uploaded;try{uploaded=await uploadImageToR2(path,file,isCurrent,{forceWebp:true})}catch(error){
+    setProductPhotoState(0,'error');const uncertainKey=imageObjectKey(error?.r2ObjectKey);
+    if(uncertainKey){const cleanup=await cleanupFailedAdminImageUpload(productId,uncertainKey,isCurrent);throw new Error((error?.message||String(error))+' '+adminImageCleanupNote(cleanup))}
+    throw error;
+   }ensureAdminOperationCurrent(isCurrent);
+	   const key=imageObjectKey(uploaded.key||path)||path;
+	   const {data,error}=await sb.from("products").update({image_url:key}).eq("id",productId).select("id").maybeSingle();
+	   ensureAdminOperationCurrent(isCurrent);
+	   if(error||!data?.id){
+	    const cleanup=await cleanupFailedAdminImageUpload(productId,key,isCurrent);
+	    throw new Error("La foto se subió a R2, pero Supabase no confirmó la referencia principal. "+adminImageCleanupNote(cleanup)+(error?" "+error.message:""));
+	   }
+	   setProductPhotoState(0,'success');
+	   toast(files.length>1?"Se guardó la foto principal. La galería múltiple requiere la tabla opcional product_images; no se subieron las otras fotos.":"Foto principal guardada.");
    return [{product_id:productId,user_id:userId,image_path:key,sort_order:0,primaryFallback:true}];
  }
  if(probe.error)throw new Error("No se pudo comprobar la tabla de fotos adicionales product_images; no se subió ninguna imagen: "+probe.error.message);
@@ -4270,19 +4347,22 @@ async function uploadProductImages(productId, files, userId,isCurrent=()=>true){
    const fingerprint=await uploadFileFingerprint(file);
    const ext=(file.name.split(".").pop()||"jpg").toLowerCase();
    const path=`products/${productId}/gallery/${fingerprint}.${ext}`;
-   let uploaded;try{uploaded=await uploadImageToR2(path,file,isCurrent,{forceWebp:true})}catch(error){setProductPhotoState(i,'error');throw error}ensureAdminOperationCurrent(isCurrent);
-   const imagePath=uploaded.key||path;
-   const existing=await sb.from("product_images").select("image_path,sort_order").eq("product_id",productId).eq("image_path",imagePath).limit(1);
-   ensureAdminOperationCurrent(isCurrent);
-   if(existing.error){setProductPhotoState(i,'error');throw new Error("La foto se subió, pero no se pudo comprobar si ya estaba asociada: "+existing.error.message)}
-   let savedSortOrder=existing.data?.length?Number(existing.data[0].sort_order):nextSortOrder;
-   if(!existing.data?.length){
-    const ins=await sb.from("product_images").insert({product_id:productId,user_id:userId,image_path:imagePath,sort_order:savedSortOrder}).select("image_path").maybeSingle();
-    ensureAdminOperationCurrent(isCurrent);
-    if(ins.error){setProductPhotoState(i,'error');throw new Error("La foto se subió, pero no se pudo guardar su referencia: "+ins.error.message)}
-    if(ins.data?.image_path!==imagePath){setProductPhotoState(i,'error');throw new Error("La foto se subió a R2, pero Supabase no confirmó que guardó su referencia en la galería.")}
-    nextSortOrder=savedSortOrder+1;
-   }
+   let uploaded;try{uploaded=await uploadImageToR2(path,file,isCurrent,{forceWebp:true})}catch(error){
+    setProductPhotoState(i,'error');const uncertainKey=imageObjectKey(error?.r2ObjectKey);
+    if(uncertainKey){const cleanup=await cleanupFailedAdminImageUpload(productId,uncertainKey,isCurrent);throw new Error((error?.message||String(error))+' '+adminImageCleanupNote(cleanup))}
+    throw error;
+   }ensureAdminOperationCurrent(isCurrent);
+	   const imagePath=imageObjectKey(uploaded.key||path)||path;
+	   const existing=await sb.from("product_images").select("image_path,sort_order").eq("product_id",productId).eq("image_path",imagePath).limit(1);
+	   ensureAdminOperationCurrent(isCurrent);
+	   if(existing.error){setProductPhotoState(i,'error');const cleanup=await cleanupFailedAdminImageUpload(productId,imagePath,isCurrent);throw new Error("La foto se subió, pero no se pudo comprobar si ya estaba asociada: "+existing.error.message+". "+adminImageCleanupNote(cleanup))}
+	   let savedSortOrder=existing.data?.length?Number(existing.data[0].sort_order):nextSortOrder;
+	   if(!existing.data?.length){
+	    const ins=await sb.from("product_images").insert({product_id:productId,user_id:userId,image_path:imagePath,sort_order:savedSortOrder}).select("image_path").maybeSingle();
+	    ensureAdminOperationCurrent(isCurrent);
+	    if(ins.error||ins.data?.image_path!==imagePath){setProductPhotoState(i,'error');const cleanup=await cleanupFailedAdminImageUpload(productId,imagePath,isCurrent);throw new Error("La foto se subió a R2, pero Supabase no confirmó su referencia en la galería. "+adminImageCleanupNote(cleanup)+(ins.error?" "+ins.error.message:""))}
+	    nextSortOrder=savedSortOrder+1;
+	   }
    setProductPhotoState(i,'success');
    added.push({product_id:productId,user_id:userId,image_path:imagePath,sort_order:savedSortOrder});
  }
@@ -4531,50 +4611,41 @@ function removeSizeGuidePhoto(){
  renderSizeGuidePhotoPreview();
 }
 async function deleteSingleProductImageFromR2(productId,imagePath,isCurrent=()=>true){
- const operation=captureAdminOperationContext(isCurrent);isCurrent=operation.isCurrent;
- ensureAdminOperationCurrent(isCurrent);
- const key=imageObjectKey(imagePath);
- // External URLs or legacy storage URLs do not belong to the R2 Worker.
- if(!key||/^https?:\/\//i.test(key)||!key.startsWith(`products/${productId}/`))return {skipped:true};
- const {data:{session}}=await sb.auth.getSession();
- assertAdminSessionUserMatches(session,operation);
- const url=IMAGE_WORKER_URL+'/_admin/image?key='+encodeURIComponent(key);
- const res=await fetch(url,{method:'DELETE',headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});
- ensureAdminOperationCurrent(isCurrent);
- const body=await res.text();
- ensureAdminOperationCurrent(isCurrent);
- if(!res.ok){let message=body;try{const parsed=JSON.parse(body);message=parsed.message||parsed.error||body}catch{};throw new Error(message||`No se pudo borrar la foto de Cloudflare R2 (${res.status}).`)}
- try{return JSON.parse(body)}catch{return {ok:true,deleted:1}}
+	 const key=imageObjectKey(imagePath);
+	 if(!key||/^https?:\/\//i.test(key)||!key.startsWith(`products/${productId}/`))return {skipped:true,reason:'outside-managed-product'};
+	 if(!isCurrent())return {skipped:true,reason:'stale-operation'};
+	 // This browser-only app cannot make a Supabase reference check and an R2 DELETE atomic.
+	 return {deleted:0,skipped:true,reason:'atomic-delete-unavailable'};
 }
 async function eliminarFotoProducto(index){
  const userId=adminSessionUserId,authEpoch=adminAuthEpoch,isCurrent=()=>adminAuthOperationStillCurrent(userId,authEpoch);
  if(!sb||!isCurrent())return false;
  if(!editingId)return alert('Abre el producto en modo edición antes de eliminar una foto.');
  if(editingProductImagesLoadError)return alert('No se pudo leer la galería completa desde Supabase. No se ha borrado nada; vuelve a cargar el producto cuando la conexión esté estable.');
- const photo=editingProductImages[index];if(!photo)return;
- const productId=editingId;
- const imageToken=editingProductImageLoadToken,isEditorCurrent=()=>isCurrent()&&imageToken===editingProductImageLoadToken&&String(editingId)===String(productId);
- if(!confirm(`¿Eliminar únicamente esta foto de ${productos.find(x=>String(x.id)===String(productId))?.name||'este producto'}? Esta acción no se puede deshacer.`))return false;
- if(!isEditorCurrent()||editingProductImages[index]!==photo)return false;
- const product=productos.find(x=>String(x.id)===String(productId));
- const oldPrimary=product?.image_url||null;
- const removingPrimary=!!photo.isPrimary||String(oldPrimary||'')===String(photo.path);
+	 const photo=editingProductImages[index];if(!photo)return;
+	 const productId=editingId;
+	 const imageToken=editingProductImageLoadToken,isEditorCurrent=()=>isCurrent()&&imageToken===editingProductImageLoadToken&&String(editingId)===String(productId);
+	 if(!confirm(`¿Quitar únicamente la referencia de esta foto de ${productos.find(x=>String(x.id)===String(productId))?.name||'este producto'}? El objeto físico R2 se conservará; su limpieza queda pendiente.`))return false;
+	 if(!isEditorCurrent()||editingProductImages[index]!==photo)return false;
+	 const product=productos.find(x=>String(x.id)===String(productId));
+	 const oldPrimary=product?.image_url||null;
+	 const removingPrimary=!!photo.isPrimary||String(oldPrimary||'')===String(photo.path);
  const replacement=removingPrimary?editingProductImages.find((item,i)=>i!==index)||null:null;
  const nextPrimary=removingPrimary?(replacement?.path||null):oldPrimary;
- let primaryChanged=false;
+ let primaryChanged=false,referenceRemovalConfirmed=false;
+ if(!removingPrimary&&!photo.inGallery)return alert('Supabase no muestra una referencia editable para esta foto. No se modificó ninguna referencia ni se tocó el objeto físico R2.');
  try{
   // If the main image is being removed, choose the next saved product image first.
-  // That ensures the database never intentionally points at the deleted image.
+  // That ensures the database never intentionally points at the image being unlinked.
   if(removingPrimary){
    const updated=await sb.from('products').update({image_url:nextPrimary}).eq('id',productId).select('id').maybeSingle();
    if(!isEditorCurrent())return false;
    if(updated.error)throw new Error('No se pudo actualizar la foto principal en Supabase: '+updated.error.message);
-   if(!updated.data)throw new Error('Supabase no confirmó la actualización de la foto principal. No se borró la imagen física.');
+   if(String(updated.data?.id||'')!==String(productId))throw new Error('Supabase no confirmó el cambio de referencia de la foto principal. El objeto físico R2 no se tocó.');
    primaryChanged=true;
   }
   if(photo.inGallery){
-   // Exigir confirmación de Supabase antes de borrar el objeto físico. Un DELETE
-   // con RLS puede devolver cero filas sin error; no debemos borrar R2 en ese caso.
+   // Confirmar que Supabase quitó la referencia de galería; este DELETE solo toca la fila.
    const removed=await sb.from('product_images').delete()
     .eq('product_id',productId).eq('image_path',photo.path).select('image_path');
    if(!isEditorCurrent())return false;
@@ -4586,9 +4657,11 @@ async function eliminarFotoProducto(index){
     }
     throw new Error(removed.error
      ?'No se pudo quitar la referencia de la galería en Supabase: '+removed.error.message
-     :'Supabase no confirmó que quitó la foto de la galería. No se borró el archivo de R2.');
+     :'Supabase no confirmó que quitó la referencia de galería. El objeto físico R2 no se tocó.');
    }
   }
+  referenceRemovalConfirmed=removingPrimary||photo.inGallery;
+  if(!referenceRemovalConfirmed)throw new Error('Supabase no confirmó que se quitara una referencia de esta foto.');
   if(!isEditorCurrent()||editingProductImages[index]!==photo)return false;
   if(primaryChanged&&product)product.image_url=nextPrimary;
   editingProductImages.splice(index,1);
@@ -4598,30 +4671,24 @@ async function eliminarFotoProducto(index){
   renderExistingProductPhotoPreview();
   // Refresh the public gallery immediately after Supabase confirms the reference change.
   notifyPublicCatalogChanged('product-images-changed',{productId,refreshImages:true});
-  let cleanupWarning='';
-  const photoKey=imageObjectKey(photo.path);
-  const stillReferenced=!!photoKey&&productos.some(p=>{
-   const isCurrent=String(p.id)===String(productId);
-   const isPrimary=imageObjectKey(p.image_url)===photoKey;
-   const isSizeGuide=imageObjectKey(p.size_guide_image)===photoKey;
-   const isVariant=parseVariants(p.variants).some(v=>imageObjectKey(v.image_path)===photoKey);
-   return ((!isCurrent&&isPrimary)||isSizeGuide||isVariant);
-  });
-  if(stillReferenced){
-   cleanupWarning=' El archivo físico se conservó porque todavía está referenciado por una foto principal, una variante o una guía de tallas.';
-  }else{
-   try{await deleteSingleProductImageFromR2(productId,photo.path,isEditorCurrent);if(!isEditorCurrent())return false}catch(cleanupError){
-    if(!isEditorCurrent())return false;
-    console.warn('La foto se quitó del producto, pero el archivo físico no pudo borrarse de R2:',cleanupError);
-    cleanupWarning=' La referencia se quitó del producto, pero no se pudo borrar el archivo físico de R2: '+(cleanupError.message||cleanupError);
-   }
-  }
-  toast(cleanupWarning?'Foto quitada del producto; revisa la limpieza de R2.':'Foto eliminada correctamente.');
-  if(cleanupWarning)alert('La foto ya no está asociada al producto, pero quedó pendiente borrar su archivo de Cloudflare R2.\n\n'+cleanupWarning.trim()+'\n\nPublica la versión actualizada de sirevya_images_worker.js en Cloudflare y vuelve a intentar la limpieza si hace falta.');
+	 let cleanupWarning='';
+	 try{
+	  const cleanup=await deleteOrphanedAdminProductImageIfUnreferenced(productId,photo.path,isEditorCurrent);
+	  if(!isEditorCurrent())return false;
+	  if(!cleanup.deleted)cleanupWarning=cleanup.reason==='still-referenced'
+	   ?' El archivo físico se conservó porque todavía hay referencias guardadas.'
+	   :' El archivo físico se conservó por seguridad. '+adminImageCleanupNote(cleanup);
+	 }catch(cleanupError){
+	  if(!isEditorCurrent())return false;
+	  console.warn('La foto se quitó del producto, pero el archivo físico se conservó:',cleanupError);
+	  cleanupWarning=' El archivo físico se conservó porque no se pudo verificar su limpieza: '+(cleanupError.message||cleanupError);
+	 }
+  toast('Referencia de la foto quitada de Supabase; objeto físico R2 conservado. Limpieza pendiente.');
+	 if(cleanupWarning)alert('Supabase confirmó que la referencia de la foto se quitó. El objeto físico R2 se conserva y su limpieza queda pendiente.\n\n'+cleanupWarning.trim()+'\n\nEsta versión del panel no puede coordinar atómicamente las referencias de Supabase con una limpieza física en R2.');
  }catch(error){
   if(!isEditorCurrent())return false;
   console.error('No se pudo eliminar la foto del producto:',error);
-  alert('No se pudo eliminar la foto. No vuelvas a subirla ni repitas cambios hasta revisar el mensaje.\n\n'+(error?.message||error));
+  alert('No se confirmó la retirada completa de la referencia en Supabase. El objeto físico R2 se conservó; no se intentó borrarlo. Revisa el mensaje antes de repetir cambios.\n\n'+(error?.message||error));
   await loadExistingProductImages(productId,productos.find(x=>String(x.id)===String(productId))?.image_url||'');
   if(!isEditorCurrent())return false;
  }
@@ -4634,37 +4701,93 @@ async function uploadSizeGuidePhoto(productId,file,isCurrent=()=>true){
  ensureAdminOperationCurrent(isCurrent);
  const ext=(file.name.split('.').pop()||'jpg').toLowerCase();
  const path=`products/${productId}/size-guide/${fingerprint}.${ext}`;
- const uploaded=await uploadImageToR2(path,file,isCurrent,{forceWebp:true});ensureAdminOperationCurrent(isCurrent);
- const key=uploaded.key||path;
- const {data,error}=await sb.from("products").update({size_guide_image:key}).eq("id",productId).select("id").maybeSingle();
- ensureAdminOperationCurrent(isCurrent);
- if(error)throw new Error("La foto se subió, pero no se pudo guardar su referencia en el producto: "+error.message);
- if(!data?.id)throw new Error("La guía se subió a R2, pero Supabase no confirmó que guardó la referencia en el producto.");
-	editingSizeGuideImagePath=key;sizeGuideImageRemoveRequested=false;
-	return key;
+	 let uploaded;
+	 try{uploaded=await uploadImageToR2(path,file,isCurrent,{forceWebp:true})}catch(error){
+	  const uncertainKey=imageObjectKey(error?.r2ObjectKey);
+	  const cleanup=uncertainKey?await cleanupFailedAdminImageUpload(productId,uncertainKey,isCurrent):null;
+	  const note=cleanup?adminImageCleanupNote(cleanup):'No se solicitó borrar el objeto porque el uploader no confirmó una clave canónica.';
+	  throw new Error((error?.message||String(error))+' '+note);
+	 }
+	 ensureAdminOperationCurrent(isCurrent);
+	 const key=imageObjectKey(uploaded.key||path)||path;
+	 const {data,error}=await sb.from("products").update({size_guide_image:key}).eq("id",productId).select("id").maybeSingle();
+	 ensureAdminOperationCurrent(isCurrent);
+	 if(error||!data?.id){const cleanup=await cleanupFailedAdminImageUpload(productId,key,isCurrent);throw new Error("La foto se subió a R2, pero Supabase no confirmó su referencia en el producto. "+adminImageCleanupNote(cleanup)+(error?" "+error.message:""))}
+		editingSizeGuideImagePath=key;sizeGuideImageRemoveRequested=false;
+		return key;
 }
 async function deleteOrphanedAdminProductImageIfUnreferenced(productId,imagePath,isCurrent=()=>true){
- const key=imageObjectKey(imagePath);
- if(!key||/^https?:\/\//i.test(key)||!key.startsWith(`products/${productId}/`))return {skipped:true,reason:'outside-managed-product'};
- if(!isCurrent())return {skipped:true,reason:'stale-operation'};
- let productsResult,galleryResult;
- try{
-  [productsResult,galleryResult]=await Promise.all([
-   sb.from("products").select("image_url,size_guide_image,variants").limit(1000),
-   sb.from("product_images").select("image_path").limit(1000)
-  ]);
- }catch(error){return {skipped:true,reason:'reference-check-failed',error}}
- if(!isCurrent())return {skipped:true,reason:'stale-operation'};
- const productRows=Array.isArray(productsResult?.data)?productsResult.data:null;
- const galleryRows=Array.isArray(galleryResult?.data)?galleryResult.data:null;
- if(productsResult?.error||galleryResult?.error||!productRows||!galleryRows||productRows.length>=1000||galleryRows.length>=1000)
-  return {skipped:true,reason:'reference-check-failed',error:productsResult?.error||galleryResult?.error||null};
- const matches=value=>imageObjectKey(value)===key;
- const productReference=productRows.some(product=>matches(product.image_url)||matches(product.size_guide_image)
-  ||parseVariants(product.variants).some(variant=>matches(variant.image_path)));
- const galleryReference=galleryRows.some(row=>matches(row.image_path));
- if(productReference||galleryReference)return {skipped:true,reason:'still-referenced'};
- return await deleteSingleProductImageFromR2(productId,key,isCurrent);
+	 const key=imageObjectKey(imagePath);
+	 if(!key||/^https?:\/\//i.test(key)||!key.startsWith(`products/${productId}/`))return {skipped:true,reason:'outside-managed-product'};
+	 if(!isCurrent())return {skipped:true,reason:'stale-operation'};
+	 const pageSize=500,matches=value=>imageObjectKey(value)===key;
+	 const orderItemsReferenceImage=items=>{
+	  let parsed=items;
+	  if(typeof parsed==='string'){try{parsed=JSON.parse(parsed)}catch{return false}}
+	  const visit=value=>{
+	   if(Array.isArray(value))return value.some(visit);
+	   if(!value||typeof value!=='object')return false;
+	   for(const [field,nested] of Object.entries(value)){
+	    const name=String(field).toLowerCase().replace(/[-_]/g,'');
+	    if(['imageurl','imagepath','imageurls','imagepaths'].includes(name)){
+	     for(const candidate of (Array.isArray(nested)?nested:[nested]))if(matches(candidate))return true;
+	    }
+	    if(nested&&typeof nested==='object'&&visit(nested))return true;
+	    if(typeof nested==='string'&&['items','variants','images'].includes(name)){try{if(visit(JSON.parse(nested)))return true}catch{}}
+	   }
+	   return false;
+	  };
+	  return visit(parsed);
+	 };
+	 const scanForReference=async(table,columns,predicate)=>{
+	  for(let offset=0;;offset+=pageSize){
+	   if(!isCurrent())return {stale:true};
+	   let query=sb.from(table).select(columns).order('id',{ascending:true});
+	   const result=await query.range(offset,offset+pageSize-1);
+	   if(!isCurrent())return {stale:true};
+	   if(result?.error||!Array.isArray(result?.data))return {error:result?.error||new Error('No se recibió una página completa de referencias.')};
+	   if(result.data.some(predicate))return {referenced:true};
+	   if(result.data.length<pageSize)return {referenced:false};
+	  }
+	 };
+	 let productCheck,galleryCheck,codHistoryCheck,wompiHistoryCheck;
+	 try{
+	  [productCheck,galleryCheck,codHistoryCheck,wompiHistoryCheck]=await Promise.all([
+	   scanForReference('products','id,image_url,size_guide_image,variants',product=>matches(product.image_url)||matches(product.size_guide_image)||parseVariants(product.variants).some(variant=>matches(variant.image_path))),
+	   scanForReference('product_images','id,image_path',row=>matches(row.image_path)),
+	   scanForReference('web_orders','id,items',row=>orderItemsReferenceImage(row.items)),
+	   scanForReference('orders','id,items',row=>orderItemsReferenceImage(row.items))
+	  ]);
+	 }catch(error){return {skipped:true,reason:'reference-check-failed',error}}
+	 const checks=[productCheck,galleryCheck,codHistoryCheck,wompiHistoryCheck];
+	 if(!isCurrent()||checks.some(check=>check?.stale))return {skipped:true,reason:'stale-operation'};
+	 const failedCheck=checks.find(check=>check?.error);
+	 if(failedCheck)return {skipped:true,reason:'reference-check-failed',error:failedCheck.error};
+	 if(checks.some(check=>check?.referenced))return {skipped:true,reason:'still-referenced'};
+	 // POS history resolves its image from products.image_url; COD/Wompi retain per-item image paths in these JSON snapshots.
+	 // Even a complete scan races with later writes. Without a backend transaction covering these tables and R2, retain the object.
+	 return {skipped:true,reason:'atomic-delete-unavailable'};
+}
+async function cleanupFailedAdminImageUpload(productId,imagePath,isCurrent=()=>true){
+	 try{
+	  const result=await deleteOrphanedAdminProductImageIfUnreferenced(productId,imagePath,isCurrent);
+	  if(Number(result?.deleted)>0)return {deleted:true};
+	  return {deleted:false,reason:result?.reason||(result?.skipped?'cleanup-skipped':'delete-not-confirmed'),error:result?.error||null};
+	 }catch(error){return {deleted:false,reason:'cleanup-failed',error};}
+}
+function adminImageCleanupNote(result){
+	 if(result?.deleted)return 'La solicitud de limpieza fue reportada como completada; esta interfaz no afirma que el archivo se haya eliminado.';
+	 if(result?.reason==='still-referenced')return 'El objeto físico R2 se conserva porque todavía tiene una referencia guardada; su limpieza queda pendiente.';
+	 if(result?.reason==='atomic-delete-unavailable')return 'El objeto físico R2 se conserva y su limpieza queda pendiente: el panel no puede coordinar atómicamente las referencias de Supabase con una limpieza de R2.';
+	 return 'El objeto físico R2 se conserva y su limpieza queda pendiente porque no se pudo demostrar de forma completa que carezca de referencias.';
+}
+async function cleanupFailedAdminVariantUploads(productId,variants,files,isCurrent=()=>true){
+	 const wanted=new Set(Object.keys(files||{})),paths=parseVariants(variants).filter(variant=>wanted.has(variantKey(normalizeVariantText(variant.color),normalizeVariantText(variant.size)))).map(variant=>String(variant.image_path||'').trim()).filter(Boolean);
+	 const results=[];for(const path of [...new Set(paths)])results.push(await cleanupFailedAdminImageUpload(productId,path,isCurrent));
+	 if(!results.length)return 'No se pudo comprobar la compensación de las fotos de variantes; conserva los archivos y revísalos manualmente.';
+	 if(results.every(result=>result.deleted))return 'La operación de limpieza de las fotos de variante fue reportada como completada.';
+	 if(results.every(result=>result.reason==='still-referenced'))return 'Las fotos de variante se conservaron porque siguen referenciadas en el producto.';
+	 return 'Las fotos de variante no verificables se conservaron; revisa R2 antes de intentar limpiarlas.';
 }
 async function getProductImages(productId, primary){
  const paths=[];if(primary)paths.push(primary);
@@ -5090,17 +5213,26 @@ function selectedVariantFiles(){
  return out;
 }
 async function uploadVariantPhotos(productId, variants, files,isCurrent=()=>true){
- ensureAdminOperationCurrent(isCurrent);
- const updates={};
- for(const [key,file] of Object.entries(files)){
-   ensureAdminOperationCurrent(isCurrent);
-   const fingerprint=await uploadFileFingerprint(file);
-   const ext=(file.name.split('.').pop()||'jpg').toLowerCase();
-   const path=`products/${productId}/variants/${key.replace(/[^a-zA-Z0-9_-]/g,'_')}-${fingerprint}.${ext}`;
-   const uploaded=await uploadImageToR2(path,file,isCurrent,{forceWebp:true});ensureAdminOperationCurrent(isCurrent);
-   updates[key]=uploaded.key||path;
- }
- return variants.map(v=>{
+	 ensureAdminOperationCurrent(isCurrent);
+	 const updates={},uploadedPaths=[];
+	 try{
+	  for(const [key,file] of Object.entries(files)){
+	    ensureAdminOperationCurrent(isCurrent);
+	    const fingerprint=await uploadFileFingerprint(file);
+	    const ext=(file.name.split('.').pop()||'jpg').toLowerCase();
+	    const path=`products/${productId}/variants/${key.replace(/[^a-zA-Z0-9_-]/g,'_')}-${fingerprint}.${ext}`;
+	    let uploaded;
+	    try{uploaded=await uploadImageToR2(path,file,isCurrent,{forceWebp:true});}
+	    catch(error){const uncertainKey=imageObjectKey(error?.r2ObjectKey);if(uncertainKey)uploadedPaths.push(uncertainKey);throw error;}
+	    const savedPath=imageObjectKey(uploaded.key||path)||path;uploadedPaths.push(savedPath);ensureAdminOperationCurrent(isCurrent);
+	    updates[key]=savedPath;
+	  }
+	 }catch(error){
+	  const outcomes=[];for(const path of [...new Set(uploadedPaths)])outcomes.push(await cleanupFailedAdminImageUpload(productId,path,isCurrent));
+	  const note=outcomes.length&&outcomes.every(result=>result.deleted)?' Las cargas no referenciadas se compensaron en R2.':outcomes.length?' Las cargas no confirmadas se conservaron por seguridad cuando no es posible excluir referencias concurrentes.':' No se recibió una clave canónica confirmada del uploader; se conservó cualquier objeto cuya clave no pudo identificarse.';
+	  throw new Error((error?.message||String(error))+note);
+	 }
+	 return variants.map(v=>{
    const key=variantKey(normalizeVariantText(v.color),normalizeVariantText(v.size));
    return {...v,image_path:updates[key]||v.image_path||''};
  });
@@ -5260,15 +5392,15 @@ function notifyPublicCatalogChanged(type='catalog',details={}){
    if(isEditing){
      const savedProduct=await sb.from("products").update(obj).eq("id",originalProductId).select("id,category").maybeSingle();if(!isCurrent())return false;if(savedProduct.error)throw savedProduct.error;if(!savedProduct.data?.id)throw new Error("Supabase no confirmó la actualización del producto. No se mostrará como guardado.");if(String(savedProduct.data.category||"").trim()!==String(obj.category||"").trim())throw new Error("La categoría confirmada por Supabase no coincide con la seleccionada. El producto no se marcará como guardado.");productos=productos.map(item=>String(item.id)===String(originalProductId)?{...item,...obj,id:originalProductId}:item);
      if(files.length){const added=await uploadProductImages(originalProductId,files,user.id,isCurrent);if(!isCurrent())return false;if(!fotoUrl&&added[0]){const updatePhoto=await sb.from("products").update({image_url:added[0].image_path}).eq("id",originalProductId).select("id").maybeSingle();if(!isCurrent())return false;if(updatePhoto.error)throw new Error("Las fotos se subieron, pero no se pudo actualizar la foto principal: "+updatePhoto.error.message);if(!updatePhoto.data?.id)throw new Error("Las fotos se subieron a R2, pero Supabase no confirmó la referencia de la foto principal.")}}
-     if(Object.keys(variantFiles).length){const updatedVariants=await uploadVariantPhotos(originalProductId,variantDraft,variantFiles,isCurrent);if(!isCurrent())return false;const updateVariants=await sb.from("products").update({variants:updatedVariants,quantity:totalVariantStock(updatedVariants)}).eq("id",originalProductId).select("id").maybeSingle();if(!isCurrent())return false;if(updateVariants.error)throw new Error("Las fotos de variantes se subieron, pero no se pudo guardar su inventario: "+updateVariants.error.message);if(!updateVariants.data?.id)throw new Error("Supabase no confirmó el guardado de las variantes. No se marcaron como guardadas.");await verifyVariantPhotoReferences(originalProductId,updatedVariants,variantFiles,isCurrent)}
+	     if(Object.keys(variantFiles).length){const updatedVariants=await uploadVariantPhotos(originalProductId,variantDraft,variantFiles,isCurrent);if(!isCurrent())return false;const updateVariants=await sb.from("products").update({variants:updatedVariants,quantity:totalVariantStock(updatedVariants)}).eq("id",originalProductId).select("id").maybeSingle();if(!isCurrent())return false;if(updateVariants.error||!updateVariants.data?.id){const note=await cleanupFailedAdminVariantUploads(originalProductId,updatedVariants,variantFiles,isCurrent);throw new Error("Las fotos de variantes se subieron, pero Supabase no confirmó su referencia y stock. "+note+(updateVariants.error?" "+updateVariants.error.message:""))}try{await verifyVariantPhotoReferences(originalProductId,updatedVariants,variantFiles,isCurrent)}catch(error){const note=await cleanupFailedAdminVariantUploads(originalProductId,updatedVariants,variantFiles,isCurrent);throw new Error((error?.message||String(error))+" "+note)}}
 	     if(sizeGuideFile){await uploadSizeGuidePhoto(originalProductId,sizeGuideFile,isCurrent);if(!isCurrent())return false}
 	     if((sizeGuideFile||sizeGuideImageRemoveRequested)&&previousGuideImage
 	       &&imageObjectKey(previousGuideImage)!==imageObjectKey(editingSizeGuideImagePath)){
 	      try{
 	       const cleanup=await deleteOrphanedAdminProductImageIfUnreferenced(originalProductId,previousGuideImage,isCurrent);
 	       if(!isCurrent())return false;
-	       if(cleanup?.reason==='reference-check-failed')guideCleanupNotice='La foto anterior de la guía se conservó porque no se pudo comprobar si seguía referenciada.';
-	      }catch(cleanupError){if(!isCurrent())return false;console.warn('La guía se guardó, pero no se pudo limpiar la imagen anterior:',cleanupError);guideCleanupNotice='La foto anterior de la guía se conservó porque no se pudo confirmar su limpieza.'}
+	       if(!cleanup?.deleted)guideCleanupNotice='La referencia anterior de la guía se quitó de Supabase; el objeto físico R2 se conserva y su limpieza queda pendiente.';
+	      }catch(cleanupError){if(!isCurrent())return false;console.warn('La referencia de la guía se quitó, pero la limpieza física de R2 sigue pendiente:',cleanupError);guideCleanupNotice='La referencia anterior de la guía se quitó de Supabase; el objeto físico R2 se conserva y su limpieza queda pendiente porque no se pudo completar la revisión.'}
 	     }
 	     toast(guideCleanupNotice||"Producto actualizado correctamente");
    }else{
@@ -5278,7 +5410,7 @@ function notifyPublicCatalogChanged(type='catalog',details={}){
      savedProductId=data.id;editingId=savedProductId;
      $("formTitle").textContent="Completar producto "+(obj.code||"");
      if(files.length){const added=await uploadProductImages(savedProductId,files,user.id,isCurrent);if(!isCurrent())return false;if(added[0]){const updatePhoto=await sb.from("products").update({image_url:added[0].image_path}).eq("id",savedProductId).select("id").maybeSingle();if(!isCurrent())return false;if(updatePhoto.error)throw new Error("El producto quedó creado, pero no se pudo guardar la foto principal: "+updatePhoto.error.message);if(!updatePhoto.data?.id)throw new Error("El producto quedó creado y la foto subió a R2, pero Supabase no confirmó su referencia principal.")}}
-     if(Object.keys(variantFiles).length){const updatedVariants=await uploadVariantPhotos(savedProductId,variantDraft,variantFiles,isCurrent);if(!isCurrent())return false;const updateVariants=await sb.from("products").update({variants:updatedVariants,quantity:totalVariantStock(updatedVariants)}).eq("id",savedProductId).select("id").maybeSingle();if(!isCurrent())return false;if(updateVariants.error)throw new Error("El producto quedó creado, pero no se pudo guardar el inventario de variantes: "+updateVariants.error.message);if(!updateVariants.data?.id)throw new Error("El producto quedó creado, pero Supabase no confirmó el guardado de las variantes.");await verifyVariantPhotoReferences(savedProductId,updatedVariants,variantFiles,isCurrent)}
+	     if(Object.keys(variantFiles).length){const updatedVariants=await uploadVariantPhotos(savedProductId,variantDraft,variantFiles,isCurrent);if(!isCurrent())return false;const updateVariants=await sb.from("products").update({variants:updatedVariants,quantity:totalVariantStock(updatedVariants)}).eq("id",savedProductId).select("id").maybeSingle();if(!isCurrent())return false;if(updateVariants.error||!updateVariants.data?.id){const note=await cleanupFailedAdminVariantUploads(savedProductId,updatedVariants,variantFiles,isCurrent);throw new Error("El producto quedó creado, pero Supabase no confirmó la referencia de las fotos de variantes. "+note+(updateVariants.error?" "+updateVariants.error.message:""))}try{await verifyVariantPhotoReferences(savedProductId,updatedVariants,variantFiles,isCurrent)}catch(error){const note=await cleanupFailedAdminVariantUploads(savedProductId,updatedVariants,variantFiles,isCurrent);throw new Error((error?.message||String(error))+" "+note)}}
      if(sizeGuideFile){await uploadSizeGuidePhoto(savedProductId,sizeGuideFile,isCurrent);if(!isCurrent())return false}
      toast("Producto guardado correctamente");
    }
@@ -5356,12 +5488,12 @@ async function editarProducto(id){
  return true;
 }
 async function borrarProducto(id){
- const userId=adminSessionUserId,authEpoch=adminAuthEpoch,isCurrent=()=>adminAuthOperationStillCurrent(userId,authEpoch);
- if(!isCurrent())return false;
- const productId=String(id),p=productos.find(x=>String(x.id)===productId);if(!p)return false;
- if(!confirm(`¿Eliminar ${p.code} — ${p.name}?`))return false;
- if(!isCurrent())return false;
- let result;
+	 const userId=adminSessionUserId,authEpoch=adminAuthEpoch,isCurrent=()=>adminAuthOperationStillCurrent(userId,authEpoch);
+	 if(!isCurrent())return false;
+	 const productId=String(id),p=productos.find(x=>String(x.id)===productId);if(!p)return false;
+	 if(!confirm(`¿Eliminar ${p.code} — ${p.name} de la base? Sus objetos físicos R2 se conservarán; la limpieza queda pendiente.`))return false;
+	 if(!isCurrent())return false;
+	 let result;
  try{result=await sb.rpc('admin_delete_product_secure',{p_product_id:id})}catch(error){result={error}}
  if(!isCurrent())return false;
  if(result?.error){
@@ -5373,22 +5505,12 @@ async function borrarProducto(id){
  const response=Array.isArray(result.data)?result.data[0]:result.data;
  if(!isCurrent())return false;
  if(!response?.success){alert(response?.message||'No se pudo eliminar el producto.');return}
- // Reflejar la eliminación en la interfaz y notificar las otras pestañas antes
- // de limpiar fotos: la limpieza de R2 no debe retrasar la desaparición del artículo.
+ // La RPC confirmó la baja en la base; los objetos R2 permanecen conservados.
  productos=productos.filter(item=>String(item.id)!==productId);
  populateFilters();renderProductos();refrescarSelects();renderVentaCatalogo();renderInicio();renderReportes();
  notifyPublicCatalogChanged('product-deleted',{productId:id});
- toast("Producto eliminado. Actualizando resumen e imágenes en segundo plano.");
+ toast('Producto eliminado de la base; objetos físicos R2 conservados. Limpieza pendiente.');
  void cargarTodo(userId,authEpoch).catch(error=>{if(isCurrent())console.error('No se pudo actualizar el resumen del administrador tras eliminar:',error)});
- void deleteProductImagesFromR2(id,isCurrent).then(deleted=>{
-   if(!isCurrent())return;
-   const count=Number(deleted?.deleted)||0;
-   if(count)console.info('Fotos físicas de R2 eliminadas:',count);
- }).catch(cleanupError=>{
-   if(!isCurrent())return;
-   console.warn("El producto se borró de la base, pero no se pudieron limpiar sus fotos de R2:",cleanupError);
-   toast("El producto se eliminó, pero algunas fotos antiguas pueden seguir en R2.");
- });
  return true;
 }
 function getImageUrl(value){return publicWorkerImage(value)}
@@ -6136,15 +6258,15 @@ function exportInventoryMovementLogCSV(){
  downloadFile('sirevya_bitacora_movimientos.csv','\uFEFF'+content,'text/csv;charset=utf-8');toast(`Bitácora descargada (${rows.length} movimientos)`);return true;
 }
 function reciboVenta(id){
- const v=ventas.find(x=>String(x.id)===String(id));if(!v)return;
- const total=Number(v.quantity)*Number(v.sale_price),gain=Number(v.quantity)*(Number(v.sale_price)-Number(v.cost_price));
+	 const v=ventas.find(x=>String(x.id)===String(id));if(!v)return;
+	 const total=Number(v.quantity)*Number(v.sale_price);
  const item=salesHistoryNormalizeItem({product_id:v.product_id,product_name:v.product_name,product_code:v.product_code,quantity:v.quantity,sale_price:v.sale_price,color:v.color,size:v.size,image_url:v.image_url});
  const imageUrls=[];for(const path of item.imagePaths||[]){try{const url=typeof getImageUrl==='function'?getImageUrl(path):'';if(url&&!imageUrls.includes(url))imageUrls.push(url)}catch{}}
  const photo=imageUrls.length
   ?`<div class="photo"><img src="${esc(imageUrls[0])}" data-fallbacks="${esc(JSON.stringify(imageUrls.slice(1)))}" alt="Foto de ${esc(v.product_name||'producto')}" onerror="const img=this;let next=[];try{next=JSON.parse(img.dataset.fallbacks||'[]')}catch{}const url=next.shift();img.dataset.fallbacks=JSON.stringify(next);if(url){img.src=url}else{img.hidden=true;const fallback=img.parentElement.querySelector('.photoFallback');if(fallback)fallback.hidden=false}"><span class="photoFallback">Foto no disponible</span></div>`
   :'<div class="photo photoFallbackOnly">Foto no disponible</div>';
  const w=window.open("","_blank","width=480,height=720");if(!w)return;
- w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recibo ${esc(v.product_code)}</title><style>body{font-family:Arial,sans-serif;padding:25px;color:#222;max-width:440px;margin:0 auto}h1{text-align:center;margin-bottom:4px}.subtitle{text-align:center;margin-top:0}.photo{width:150px;height:170px;margin:16px auto;display:grid;place-items:center;overflow:hidden;border:1px solid #eadfd8;border-radius:10px;background:#fbf7f8;color:#81766b;font-size:12px;text-align:center}.photo img{width:100%;height:100%;object-fit:contain}.photoFallback{display:none}.photoFallbackOnly{padding:8px}hr{border:0;border-top:1px dashed #aaa;margin:20px 0}.r{display:flex;justify-content:space-between;gap:12px;margin:10px 0}.r span:last-child{text-align:right}.total{font-size:24px;font-weight:bold}@media print{body{padding:8mm}.photo{break-inside:avoid}}</style></head><body><h1>Sirevya</h1><p class="subtitle">Comprobante de venta</p><hr>${photo}<div class="r"><b>Producto</b><span>${esc(v.product_code)}</span></div><div class="r"><span>${esc(v.product_name)}</span><span>${v.quantity} × ${money(v.sale_price)}</span></div><div class="r"><b>Fecha</b><span>${esc(v.sale_date||'No registrada')}</span></div><hr><div class="r total"><span>TOTAL</span><span>${money(total)}</span></div><p>Ganancia estimada: ${money(gain)}</p><hr><p style="text-align:center">Gracias por tu compra ❤️</p><script>window.addEventListener('load',()=>setTimeout(()=>window.print(),150));<\\/script></body></html>`);w.document.close();
+	 w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recibo ${esc(v.product_code)}</title><style>body{font-family:Arial,sans-serif;padding:25px;color:#222;max-width:440px;margin:0 auto}h1{text-align:center;margin-bottom:4px}.subtitle{text-align:center;margin-top:0}.photo{width:150px;height:170px;margin:16px auto;display:grid;place-items:center;overflow:hidden;border:1px solid #eadfd8;border-radius:10px;background:#fbf7f8;color:#81766b;font-size:12px;text-align:center}.photo img{width:100%;height:100%;object-fit:contain}.photoFallback{display:none}.photoFallbackOnly{padding:8px}hr{border:0;border-top:1px dashed #aaa;margin:20px 0}.r{display:flex;justify-content:space-between;gap:12px;margin:10px 0}.r span:last-child{text-align:right}.total{font-size:24px;font-weight:bold}@media print{body{padding:8mm}.photo{break-inside:avoid}}</style></head><body><h1>Sirevya</h1><p class="subtitle">Comprobante de venta</p><hr>${photo}<div class="r"><b>Producto</b><span>${esc(v.product_code)}</span></div><div class="r"><span>${esc(v.product_name)}</span><span>${v.quantity} × ${money(v.sale_price)}</span></div><div class="r"><b>Fecha</b><span>${esc(v.sale_date||'No registrada')}</span></div><hr><div class="r total"><span>TOTAL</span><span>${money(total)}</span></div><hr><p style="text-align:center">Gracias por tu compra ❤️</p><script>window.addEventListener('load',()=>setTimeout(()=>window.print(),150));<\\/script></body></html>`);w.document.close();
 }
 function isValidAdminReportDate(value){
  const key=String(value||'').trim(),match=key.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!match)return false;

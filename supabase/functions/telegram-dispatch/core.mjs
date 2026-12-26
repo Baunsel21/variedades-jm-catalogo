@@ -143,15 +143,39 @@ function constantTimeEqual(left, right) {
   return mismatch === 0;
 }
 
+function containsLikelyPii(value) {
+  const text = String(value ?? "").normalize("NFKC");
+  return [
+    /[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9-]{1,63})+/iu,
+    /(?<!\d)(?:\+?57[\s().-]*)?3\d{2}[\s().-]*\d{3}[\s().-]*\d{4}(?!\d)/u,
+    /(?<![\p{L}\p{N}])(?:cc|c[eé]dula|documento|identificaci[oó]n|dni|nit)\s*(?:[:#=-]\s*)?\d[\d .-]{3,14}\d(?!\d)/iu,
+    /(?<![\p{L}\p{N}])(?:customer|cliente|phone|tel[eé]fono|email|correo|address|direcci[oó]n|domicilio|c[eé]dula|documento|identificaci[oó]n)(?![\p{L}\p{N}])/iu,
+    /(?<![\p{L}\p{N}])(?:calle|carrera|carr|cra|avenida|av|diagonal|transversal|cll)\s+\d/iu,
+  ].some((pattern) => pattern.test(text));
+}
+
 function safeSingleLine(value, maxLength = 100) {
-  return String(value ?? "")
+  const raw = String(value ?? "");
+  if (containsLikelyPii(raw)) return "";
+  return raw
     .replace(/[\u0000-\u001f\u007f]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, maxLength);
 }
 
+function safeDeliveryMode(value) {
+  const raw = String(value ?? "").normalize("NFKC").trim();
+  if (!raw || raw.length > 40 || /[\u0000-\u001f\u007f]/.test(raw)) return "";
+  const normalized = raw.replace(/\s+/g, " ").toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+  if (normalized === "envio a domicilio") return "Envío a domicilio";
+  if (normalized === "contra entrega") return "Contra entrega";
+  if (normalized === "mensajeria") return "Mensajería";
+  return "";
+}
+
 function safeReference(value) {
+  if (containsLikelyPii(value)) return "";
   const reference = String(value ?? "")
     .replace(/[\u0000-\u001f\u007f]/g, "")
     .replace(/[^A-Za-z0-9._-]/g, "")
@@ -168,11 +192,6 @@ function safeProductCode(value) {
 function safeProductName(value) {
   const name = safeSingleLine(value, 100);
   return name && !validUuid(name) ? name : "";
-}
-
-function safePhone(value) {
-  const phone = safeSingleLine(value, 40);
-  return phone.replace(/\D/g, "").length >= 7 && /^\+?[0-9()\s.-]+$/.test(phone) ? phone : "";
 }
 
 function formatCop(value) {
@@ -197,47 +216,13 @@ function formatOrderDateTime(value) {
   }).format(date);
 }
 
-function safeTrackingUrl(value) {
-  const raw = String(value ?? "").trim();
-  if (!raw || raw.length > 2048 || /[\u0000-\u0020\u007f]/.test(raw)) return "";
-  try {
-    const url = new URL(raw);
-    const host = url.hostname.toLowerCase();
-    if (url.protocol !== "https:" || url.username || url.password || !host) return "";
-    if (host === "localhost" || host.endsWith(".localhost") || (host.startsWith("[") && host.endsWith("]"))) return "";
-    const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-    if (ipv4) {
-      const octets = ipv4.slice(1).map(Number);
-      if (octets.some(part => part > 255) || octets[0] === 0 || octets[0] === 10 || octets[0] === 127 || octets[0] >= 224 || (octets[0] === 169 && octets[1] === 254) || (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31) || (octets[0] === 192 && octets[1] === 168)) return "";
-    }
-    return url.toString();
-  } catch {
-    return "";
-  }
-}
-
-function safeWhatsAppUrl(value) {
-  const phone = safeSingleLine(value, 40);
-  if (!phone || !/^\+?[0-9()\s.-]+$/.test(phone)) return "";
-  const digits = phone.replace(/\D/g, "");
-  if (digits.length < 7) return "";
-  const internationalDigits = /^\s*\+/.test(phone) && /^[1-9]\d{7,14}$/.test(digits)
-    ? digits
-    : digits.startsWith("57") && digits.length === 12
-      ? digits
-      : /^3\d{9}$/.test(digits)
-        ? `57${digits}`
-        : "";
-  return internationalDigits ? `https://wa.me/${internationalDigits}` : "";
-}
-
 function safeAdminUrl(value) {
   const raw = String(value ?? "").trim();
   if (!raw || raw.length > 2048 || /[\u0000-\u0020\u007f]/.test(raw)) return "";
   try {
     const url = new URL(raw);
-    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return "";
-    if (url.pathname !== "/admin.html" || !url.hostname || url.hostname === "localhost" || url.hostname.endsWith(".localhost")) return "";
+    if (url.protocol !== "https:" || url.origin !== "https://sirevya.com.co" || url.username || url.password || url.search || url.hash) return "";
+    if (url.pathname !== "/admin.html") return "";
     return url.origin + url.pathname;
   } catch {
     return "";
@@ -251,20 +236,12 @@ export function buildTelegramReplyMarkup(row, adminUrl = "") {
     ? row.payload
     : {};
   const buttons = [];
-  const orderId = String(payload.admin_order_id ?? "");
+  const orderId = String(row?.source_table === "web_orders" ? row?.source_id ?? "" : "");
   if (safeAdmin && validUuid(orderId) && (eventType === "order.created" || eventType.startsWith("order."))) {
     buttons.push({
       text: "Abrir pedido",
       url: `${safeAdmin}?web_order=${encodeURIComponent(orderId)}`,
     });
-  }
-  const trackingUrl = safeTrackingUrl(payload.tracking_url);
-  if (trackingUrl && eventType.startsWith("order.tracking_")) {
-    buttons.push({ text: "Rastrear envío", url: trackingUrl });
-  }
-  const contactUrl = safeWhatsAppUrl(payload.customer_phone);
-  if (contactUrl && (eventType === "order.created" || eventType.startsWith("order.tracking_"))) {
-    buttons.push({ text: "Contactar cliente", url: contactUrl });
   }
   return buttons.length ? { inline_keyboard: [buttons] } : null;
 }
@@ -326,8 +303,6 @@ export function formatTelegramNotification(row) {
     lines.push(`Referencia: ${reference}`);
   }
 
-  const customerName = safeSingleLine(payload.customer_name, 120);
-  const city = safeSingleLine(payload.city, 80);
   const allProducts = Array.isArray(payload.products) ? payload.products : [];
   const products = allProducts.slice(0, 50);
   const declaredOmittedProducts = Number(payload.omitted_products);
@@ -370,8 +345,6 @@ export function formatTelegramNotification(row) {
   }
   const messageOmittedProducts = omittedProducts + productLines.length - displayedProductLines.length;
 
-  if (customerName) lines.push(`👤 Cliente: ${customerName}`);
-  if (city) lines.push(`📍 Ciudad: ${city}`);
   if (displayedProductLines.length > 0) {
     lines.push("📦 Productos:", ...displayedProductLines);
   }
@@ -387,14 +360,10 @@ export function formatTelegramNotification(row) {
   if (units > 0) lines.push(`Total de unidades: ${units}`);
 
   if (eventType === "order.created") {
-    const phone = safePhone(payload.customer_phone);
-    const deliveryAddress = safeSingleLine(payload.delivery_address, 200);
     const method = safeSingleLine(payload.payment_method, 40);
     const payment = safeSingleLine(payload.payment_status, 32);
     const order = safeSingleLine(payload.order_status, 32);
-    const deliveryMode = safeSingleLine(payload.delivery_mode, 40);
-    if (phone) lines.push(`☎️ Teléfono: ${phone}`);
-    if (deliveryAddress) lines.push(`🏠 Dirección: ${deliveryAddress}`);
+    const deliveryMode = safeDeliveryMode(payload.delivery_mode);
     if (deliveryMode) lines.push(`🚚 Entrega: ${deliveryMode}`);
     if (method) lines.push(`💳 Pago: ${humanPaymentMethod(method)}`);
     if (payment && !isCodPaymentMethod(method)) lines.push(`Estado de pago: ${humanStatus(payment)}`);
@@ -446,15 +415,11 @@ export function formatTelegramNotification(row) {
     const status = safeSingleLine(payload.order_status, 32);
     const carrier = safeSingleLine(payload.carrier_name, 80);
     const trackingNumber = safeSingleLine(payload.tracking_number, 120);
-    const phone = safePhone(payload.customer_phone);
-    const deliveryAddress = safeSingleLine(payload.delivery_address, 200);
     const method = safeSingleLine(payload.payment_method, 40);
     const amount = formatCop(payload.total_cop);
     if (status) lines.push(`Estado del pedido: ${humanStatus(status)}`);
     if (carrier) lines.push(`Transportadora: ${carrier}`);
     if (trackingNumber) lines.push(`Guía: ${trackingNumber}`);
-    if (phone) lines.push(`Teléfono: ${phone}`);
-    if (deliveryAddress) lines.push(`Dirección: ${deliveryAddress}`);
     if (method) lines.push(`Medio: ${humanPaymentMethod(method)}`);
     if (amount) lines.push(`Total: ${amount}`);
   } else if (eventType === "order.cancelled") {

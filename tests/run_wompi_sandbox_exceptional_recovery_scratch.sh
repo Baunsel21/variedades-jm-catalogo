@@ -1,30 +1,16 @@
 #!/usr/bin/env bash
-# Disposable PostgreSQL 17 regression for the Sandbox-only exceptional Wompi recovery.
-# Loopback/local only; never connects to Supabase or Wompi.
-set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+set -Eeuo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-MIGRATION=supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129210613_sandbox_wompi_exceptional_approved_recovery_20261129.sql
-if ! command -v psql >/dev/null 2>&1; then echo "FAIL: se requiere psql para PostgreSQL 17 aislado." >&2; exit 2; fi
-DB="sirevya_sbx_exc_recovery_${RANDOM}_$$_$(date +%s)"
-if [[ -n "${SCRATCH_PGHOST:-}" ]]; then
-  case "$SCRATCH_PGHOST" in 127.0.0.1|localhost|::1) ;; *) echo "FAIL: SCRATCH_PGHOST solo puede ser loopback." >&2; exit 2 ;; esac
-  PGHOST="$SCRATCH_PGHOST"; PGPORT="${SCRATCH_PGPORT:-5432}"; PGUSER="${SCRATCH_PGUSER:-postgres}"; PGPASSWORD="${SCRATCH_PGPASSWORD:-}"
-  export PGHOST PGPORT PGUSER PGPASSWORD
-  db_psql(){ psql -X -v ON_ERROR_STOP=1 "$@"; }
-  db_create(){ psql -X -v ON_ERROR_STOP=1 -d postgres -c "CREATE DATABASE \"$DB\"" >/dev/null; }
-  db_drop(){ psql -X -v ON_ERROR_STOP=1 -d postgres -c "DROP DATABASE IF EXISTS \"$DB\"" >/dev/null 2>&1 || true; }
-else
-  if ! command -v pg_lsclusters >/dev/null 2>&1; then echo "FAIL: configure PostgreSQL 17 local o SCRATCH_PGHOST loopback." >&2; exit 2; fi
-  port="$(pg_lsclusters --no-header | awk '$1==17 && $4=="online" { print $3; exit }')"
-  if [[ -z "$port" ]]; then echo "FAIL: no hay clúster PostgreSQL 17 local en línea." >&2; exit 2; fi
-  db_psql(){ sudo -u postgres psql -X -v ON_ERROR_STOP=1 -p "$port" "$@"; }
-  db_create(){ sudo -u postgres createdb -p "$port" "$DB"; }
-  db_drop(){ sudo -u postgres dropdb -p "$port" --if-exists "$DB" >/dev/null 2>&1 || true; }
-fi
-cleanup(){ db_drop; }
-trap cleanup EXIT
-db_create
+MIGRATION="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261129210613_sandbox_wompi_exceptional_approved_recovery_20261129.sql"
+[[ -f "$MIGRATION" ]] || { echo "FAIL: no existe la migración Sandbox esperada: $MIGRATION" >&2; exit 2; }
+source "$ROOT/tests/postgres17_ci_scratch_database.sh"
+scratch_pg_install_exit_trap
+scratch_pg_initialize 17
+DB="sirevya_sbx_exc_recovery_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}_$$"
+scratch_pg_create_database "$DB"
+db_psql() { psql -X -v ON_ERROR_STOP=1 "$@"; }
+
 major="$(db_psql -d postgres -A -t -c "SELECT current_setting('server_version_num')::integer / 10000;")"
 if [[ "$major" != 17 ]]; then echo "FAIL: PostgreSQL 17 requerido; detectado $major." >&2; exit 2; fi
 run_sql(){ local file="$1" log; log="$(mktemp)"; if ! db_psql -d "$DB" -f "$file" >"$log" 2>&1; then cat "$log" >&2; rm -f "$log"; exit 1; fi; rm -f "$log"; }

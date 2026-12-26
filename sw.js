@@ -31,6 +31,37 @@ self.addEventListener('activate', event => {
   );
 });
 
+self.addEventListener('push', event => {
+  if (!event.data) return;
+  let payload;
+  try { payload = event.data.json(); } catch (_) { return; }
+  if (payload?.type !== 'sirevya-admin-order') return;
+  event.waitUntil(self.registration.showNotification('Sirevya · Pedido nuevo', {
+    body: 'Hay un pedido nuevo. Abre el administrador para revisarlo.',
+    icon: '/assets/pwa/icon-192.png',
+    badge: '/assets/pwa/icon-192.png',
+    tag: 'sirevya-admin-new-order',
+    renotify: false,
+    data: { url: '/admin.html' },
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const target = new URL('/admin.html', self.location.origin).href;
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const adminWindow = windows.find(client => {
+      try {
+        const url = new URL(client.url);
+        return url.origin === self.location.origin && url.pathname === '/admin.html';
+      } catch (_) { return false; }
+    });
+    if (adminWindow) return adminWindow.focus();
+    return self.clients.openWindow(target);
+  })());
+});
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
