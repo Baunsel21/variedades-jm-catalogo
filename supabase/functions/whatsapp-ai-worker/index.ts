@@ -132,6 +132,24 @@ Deno.serve(async request => {
         .maybeSingle();
       if (optOutReadError) throw new Error('opt-out state read failed');
       if (priorOptOut) {
+        // Repetir STOP/BAJA debe mantener el ledger cronológico actualizado,
+        // pero jamás generar una segunda confirmación ni una salida fuera de ventana.
+        const repeatedOptOutSource = detectWhatsAppOptOutRequest(text);
+        if (repeatedOptOutSource) {
+          await assertSenderLease();
+          const { data: repeatedOptOut, error: repeatedOptOutError } = await supabase.rpc('whatsapp_ai_complete_opt_out_inbox', {
+            p_id: id,
+            p_sender_hash: senderHash,
+            p_lease_token: senderLeaseToken,
+            p_source: repeatedOptOutSource,
+            p_opted_out_at: consentAt.toISOString(),
+            p_outbox: null,
+          });
+          if (repeatedOptOutError || repeatedOptOut !== true) throw new Error('repeated opt-out completion failed');
+          processed++;
+          continue;
+        }
+
         const optInSource = detectWhatsAppOptInRequest(text);
         if (optInSource) {
           let optInOutbox: Record<string, unknown> | null = null;
