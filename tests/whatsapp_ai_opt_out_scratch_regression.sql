@@ -49,6 +49,15 @@ BEGIN
   IF (SELECT count(*) FROM public.whatsapp_ai_opt_outs WHERE sender_hash=v_sender_hash)<>1 THEN
     RAISE EXCEPTION 'FAIL: opt-out row was not persisted exactly once';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.whatsapp_ai_consent_events
+     WHERE inbox_id=100 AND sender_hash=v_sender_hash
+       AND action='opt_out' AND source='stop'
+       AND consent_category='customer_initiated_support'
+       AND consent_text_version='service-replies-v1'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: STOP consent revocation evidence was not recorded';
+  END IF;
   IF (SELECT count(*) FROM public.whatsapp_ai_outbox WHERE recipient_hash=v_sender_hash AND allow_opt_out_confirmation)<>1 THEN
     RAISE EXCEPTION 'FAIL: exactly one STOP acknowledgement must be queued';
   END IF;
