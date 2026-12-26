@@ -84,7 +84,15 @@ async function toggleAdminPush(){
   }
 }
 async function isAdminPushSubscriptionActive(){
-  try{return Boolean(await getAdminPushSubscription())}catch{return false}
+  try{
+    const context=pushContext();
+    if(!context?.authorized||!context?.userId)return false;
+    const subscription=await getAdminPushSubscription();
+    if(!subscription)return false;
+    // La suscripción del navegador por sí sola no confirma que el backend pueda entregar.
+    const status=await adminPushCall(context,{action:'status',endpoint:subscription.endpoint});
+    return status.active===true;
+  }catch{return false}
 }
 window.toggleAdminPush=toggleAdminPush;
 window.refreshAdminPushControl=refreshAdminPushControl;

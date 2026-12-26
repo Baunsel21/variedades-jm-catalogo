@@ -5,11 +5,19 @@ export function classifyWebPushResult({statusCode,errorCode}={}){
  if(status===429||status===408||status>=500||status===0)return {kind:'retryable_error',retryable:true,revokeSubscription:false,errorCode:'push_temporary_failure'};
  return {kind:'permanent_error',retryable:false,revokeSubscription:false,errorCode:String(errorCode||`push_http_${status}`).replace(/[^A-Za-z0-9_.-]/g,'').slice(0,80)||'push_permanent_failure'};
 }
-export function pushRetryDelaySeconds(attempts,retryAfterHeader=''){
+export function pushRetryDelaySeconds(attempts,retryAfterHeader='',now=Date.now()){
  const header=String(retryAfterHeader||'').trim();
  if(header){
-  const parsed=Number(header);
-  if(Number.isFinite(parsed)&&parsed>=0)return Math.min(Math.max(Math.ceil(parsed),5),3600);
+  if(/^\d+$/.test(header))return Math.min(Math.max(Number(header),5),3600);
+  const isImfFixdate=/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(header);
+  const isRfc850Date=/^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), \d{2}-(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-\d{2} \d{2}:\d{2}:\d{2} GMT$/.test(header);
+  const isAsctimeDate=/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) [ \d]\d \d{2}:\d{2}:\d{2} \d{4}$/.test(header);
+  const isHttpDate=isImfFixdate||isRfc850Date||isAsctimeDate;
+  const retryAt=isHttpDate?Date.parse(header):NaN,currentTime=Number(now);
+  if(Number.isFinite(retryAt)&&Number.isFinite(currentTime)){
+   const seconds=Math.ceil((retryAt-currentTime)/1000);
+   return Math.min(Math.max(seconds,5),3600);
+  }
  }
  return Math.min(3600,5*2**Math.min(Math.max(Number(attempts)||1,1),9));
 }

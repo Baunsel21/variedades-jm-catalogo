@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { encryptAdminPushValue } from "../_shared/admin-push-crypto.ts";
 import { sha256Hex } from "../_shared/whatsapp-crypto.ts";
+import { normalizeAdminPushExpiration } from "../_shared/admin-push-expiry.mjs";
 
 const corsHeaders={
   'access-control-allow-origin':'https://sirevya.com.co',
@@ -31,6 +32,24 @@ Deno.serve(async request=>{
   let body:any;try{const text=await request.text();if(text.length>12_000)return json({error:'payload_too_large'},413);body=JSON.parse(text)}catch{return json({error:'invalid_request'},400)}
   const action=String(body?.action||'');
 
+  if(action==='status'){
+    const endpoint=String(body?.endpoint||'');
+    try{const url=new URL(endpoint);if(url.protocol!=='https:'||url.href.length>3000)return json({error:'invalid_subscription'},400)}catch{return json({error:'invalid_subscription'},400)}
+    const subject=Deno.env.get('ADMIN_PUSH_VAPID_SUBJECT')||'';
+    const dispatcherReady=Deno.env.get('ADMIN_PUSH_ENABLED')==='true'
+      &&!!Deno.env.get('ADMIN_PUSH_WORKER_TOKEN')
+      &&!!Deno.env.get('ADMIN_PUSH_VAPID_PUBLIC_KEY')
+      &&!!Deno.env.get('ADMIN_PUSH_VAPID_PRIVATE_KEY')
+      &&/^mailto:[^\s@]+@[^\s@]+$/.test(subject)
+      &&!!Deno.env.get('ADMIN_PUSH_DATA_ENCRYPTION_KEY');
+    if(!dispatcherReady)return json({ok:true,active:false});
+    try{
+      const hash=await sha256Hex(endpoint);
+      const {data,error}=await supabase.rpc('admin_push_is_subscription_active',{p_admin_user_id:userData.user.id,p_subscription_hash:hash});
+      if(error||typeof data!=='boolean')return json({error:'push_status_unavailable'},503);
+      return json({ok:true,active:data});
+    }catch{return json({error:'push_status_unavailable'},503)}
+  }
   if(action==='config'){
     const publicKey=Deno.env.get('ADMIN_PUSH_VAPID_PUBLIC_KEY')||'';
     if(Deno.env.get('ADMIN_PUSH_ENABLED')!=='true'||!publicKey)return json({error:'push_not_enabled'},503);
@@ -41,10 +60,12 @@ Deno.serve(async request=>{
     if(Deno.env.get('ADMIN_PUSH_ENABLED')!=='true'||!publicKey||!encryptionKey)return json({error:'push_not_enabled'},503);
     const subscription=body?.subscription;
     if(!validSubscription(subscription))return json({error:'invalid_subscription'},400);
+    const expiry=normalizeAdminPushExpiration(subscription.expirationTime);
+    if(!expiry.ok)return json({error:'invalid_subscription'},400);
     try{
       const hash=await sha256Hex(subscription.endpoint);
-      const envelope=await encryptAdminPushValue({endpoint:subscription.endpoint,keys:{p256dh:subscription.keys.p256dh,auth:subscription.keys.auth},expirationTime:Number.isFinite(Number(subscription.expirationTime))?Number(subscription.expirationTime):null},encryptionKey);
-      const {data,error}=await supabase.rpc('admin_push_upsert_subscription',{p_admin_user_id:userData.user.id,p_subscription_hash:hash,p_subscription_envelope:envelope,p_encryption_key_version:1,p_expires_at:null});
+      const envelope=await encryptAdminPushValue({endpoint:subscription.endpoint,keys:{p256dh:subscription.keys.p256dh,auth:subscription.keys.auth},expirationTime:expiry.expiresAt?Date.parse(expiry.expiresAt):null},encryptionKey);
+      const {data,error}=await supabase.rpc('admin_push_upsert_subscription',{p_admin_user_id:userData.user.id,p_subscription_hash:hash,p_subscription_envelope:envelope,p_encryption_key_version:1,p_expires_at:expiry.expiresAt});
       if(error||!data)return json({error:'subscription_save_failed'},503);
       return json({ok:true});
     }catch{return json({error:'subscription_save_failed'},503)}

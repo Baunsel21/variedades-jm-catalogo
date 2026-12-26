@@ -1,6 +1,8 @@
 -- PREPARACIÓN LOCAL únicamente. No aplicar ni desplegar en Production/Sandbox.
 -- La detección usa to_jsonb(NEW) y solo claves id/payment_method ya usadas por
 -- las RPC de ventas. Si las tablas no existen en el entorno, no inventa DDL.
+-- ADMIN_PUSH_ENABLED=false no vacía ni reclama backlog: conserva eventos hasta
+-- expires_at (24 h); la purga autenticada elimina los ya vencidos.
 BEGIN;
 
 ALTER TABLE private.admin_push_subscriptions
@@ -170,6 +172,21 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.admin_push_is_subscription_active(p_admin_user_id uuid,p_subscription_hash text)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,private,pg_temp
+AS $function$
+  SELECT p_admin_user_id IS NOT NULL
+     AND coalesce(p_subscription_hash ~ '^[0-9a-f]{64}$',false)
+     AND EXISTS (
+       SELECT 1 FROM private.admin_push_subscriptions AS s
+        WHERE s.admin_user_id=p_admin_user_id
+          AND s.subscription_hash=p_subscription_hash
+          AND s.revoked_at IS NULL
+          AND (s.expires_at IS NULL OR s.expires_at>now())
+     );
+$function$;
+
 CREATE OR REPLACE FUNCTION private.admin_push_capture_order_event()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,private,public,pg_temp
@@ -225,10 +242,10 @@ BEGIN
 END
 $attach_push_order_triggers$;
 
-REVOKE ALL ON FUNCTION public.admin_push_upsert_subscription(uuid,text,jsonb,integer,timestamptz), public.admin_push_revoke_subscription(uuid,text), public.admin_push_claim_outbox(integer,integer), public.admin_push_get_delivery_subscription(bigint), public.admin_push_finish_outbox(bigint), public.admin_push_retry_outbox(bigint,integer,boolean,text), public.admin_push_revoke_subscription_by_id(bigint) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.admin_push_upsert_subscription(uuid,text,jsonb,integer,timestamptz), public.admin_push_revoke_subscription(uuid,text), public.admin_push_claim_outbox(integer,integer), public.admin_push_get_delivery_subscription(bigint), public.admin_push_finish_outbox(bigint), public.admin_push_retry_outbox(bigint,integer,boolean,text), public.admin_push_revoke_subscription_by_id(bigint) TO service_role;
+REVOKE ALL ON FUNCTION public.admin_push_upsert_subscription(uuid,text,jsonb,integer,timestamptz), public.admin_push_revoke_subscription(uuid,text), public.admin_push_claim_outbox(integer,integer), public.admin_push_get_delivery_subscription(bigint), public.admin_push_finish_outbox(bigint), public.admin_push_retry_outbox(bigint,integer,boolean,text), public.admin_push_revoke_subscription_by_id(bigint), public.admin_push_is_subscription_active(uuid,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_push_upsert_subscription(uuid,text,jsonb,integer,timestamptz), public.admin_push_revoke_subscription(uuid,text), public.admin_push_claim_outbox(integer,integer), public.admin_push_get_delivery_subscription(bigint), public.admin_push_finish_outbox(bigint), public.admin_push_retry_outbox(bigint,integer,boolean,text), public.admin_push_revoke_subscription_by_id(bigint), public.admin_push_is_subscription_active(uuid,text) TO service_role;
 
-COMMENT ON TABLE private.admin_push_outbox IS 'Durable local Push outbox; generic payload contains no customer/order details, unique per active subscription and event.';
+COMMENT ON TABLE private.admin_push_outbox IS 'Durable local Push outbox; generic payload contains no customer/order details, unique per active subscription and event. With ADMIN_PUSH_ENABLED=false events remain queued until their 24-hour expires_at; expired payloads are purged, never sent while disabled.';
 COMMENT ON FUNCTION private.admin_push_capture_order_event() IS 'Best-effort capture of new COD/Wompi order inserts; outbox failures never block order writes, and the trigger never invokes Telegram or changes order/inventory data.';
 
 COMMIT;

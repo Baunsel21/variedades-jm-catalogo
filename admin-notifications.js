@@ -81,8 +81,9 @@ function createAdminNotificationController({ isAuthorized, isPushActive = () => 
       stop({ keepPreference: true }); status('Avisos no disponibles: Chrome no concedió el permiso.'); return false;
     }
     try {
-      if (await isPushActive?.()) { status('Push está activo; el sondeo local de pedidos se pausa para no duplicar avisos.', 'ok'); return true; }
-    } catch (_) { /* Si no se puede leer la suscripción local, se conserva el comportamiento anterior. */ }
+      // El callback solo debe devolver true tras confirmación backend de estado ready/active.
+      if ((await isPushActive?.()) === true) { status('Push backend está activo; el sondeo local de pedidos se pausa para no duplicar avisos.', 'ok'); return true; }
+    } catch (_) { /* Sin confirmación backend, se mantiene el sondeo local opt-in. */ }
     inFlight = true;
     try {
       const orders = await fetchRecentOrders?.();
