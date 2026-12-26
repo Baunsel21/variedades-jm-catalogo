@@ -8,6 +8,7 @@ const worker = read('../supabase/functions/whatsapp-ai-worker/index.ts');
 const webhook = read('../supabase/functions/whatsapp-ai-webhook/index.ts');
 const dispatcher = read('../supabase/functions/whatsapp-ai-dispatcher/index.ts');
 const migration = read('../supabase/migrations/20261226120000_whatsapp_ai_customer_opt_out.sql');
+const orderingMigration = read('../supabase/migrations/20261226130000_whatsapp_ai_inbox_enqueue_ordering.sql');
 const manualReplyMigration = read('../supabase/migrations/20261226110000_whatsapp_ai_human_manual_reply.sql');
 const outboxMigration = read('../supabase/migrations/20261225010000_whatsapp_ai_inbox_outbox_base.sql');
 
@@ -81,6 +82,15 @@ assert.match(migration, /last_error_code = 'customer_opted_out'/);
 assert.ok(migration.includes("status = 'quarantined'") && migration.includes("WHERE recipient_hash = p_sender_hash"), 'STOP pone en cuarentena las salidas previas');
 assert.match(migration, /payload = '\{\}'::jsonb/);
 assert.match(migration, /recipient_ciphertext = ''/);
+assert.match(orderingMigration,/CREATE OR REPLACE FUNCTION public\\.whatsapp_ai_serialize_inbox_enqueue/);
+assert.match(orderingMigration,/BEFORE INSERT ON public\\.whatsapp_ai_inbox/);
+assert.match(orderingMigration,/INSERT INTO public\\.whatsapp_ai_sender_leases/);
+assert.match(orderingMigration,/FOR UPDATE/);
+assert.match(orderingMigration,/ON CONFLICT \\(sender_hash\\) DO NOTHING/);
+assert.equal((orderingMigration.match(/CREATE OR REPLACE FUNCTION/g)||[]).length,1);
+assert.equal((orderingMigration.match(/\\bCOMMIT;/g)||[]).length,1);
+assert.ok(orderingMigration.trimEnd().endsWith('COMMIT;'));
+
 assert.equal((migration.match(/\bCOMMIT;/g) || []).length, 1);
 assert.equal((migration.match(/CREATE OR REPLACE FUNCTION/g) || []).length, 5,
   'la migración debe tener exactamente cinco funciones únicas y sin bloques repetidos');
