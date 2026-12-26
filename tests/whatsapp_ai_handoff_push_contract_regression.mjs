@@ -19,6 +19,7 @@ const pushBaseMigration=read('../supabase/migrations/20261225011000_admin_push_s
 const pushDispatchMigration=read('../supabase/migrations/20261225013000_admin_push_dispatch.sql');
 const handoffPushMigration=read('../supabase/migrations/20261226140000_whatsapp_ai_handoff_admin_push.sql');
 const handoffPushScratch=read('./whatsapp_handoff_push_scratch_regression.sql');
+const handoffPushWorkflow=read('../.github/workflows/whatsapp-push-local-regressions.yml');
 const pushCaptureFunction=pushDispatchMigration.match(/CREATE OR REPLACE FUNCTION private\.admin_push_capture_order_event\(\)[\s\S]*?\$function\$;/)?.[0]??'';
 
 assert.match(worker,/result\.handoff\s*===\s*true/);
@@ -86,6 +87,9 @@ assert.ok(handoffPushMigration.includes('ON CONFLICT(subscription_id,event_key) 
 assert.ok(handoffPushMigration.includes("last_error_code='expired_send_outcome_unknown'"),'Un lease vencido con resultado desconocido se pone en cuarentena, no se reenvía.');
 assert.ok(handoffPushMigration.includes('whatsapp_handoff_push_purge_expired'),'La cola tiene purga acotada de eventos vencidos.');
 assert.ok(handoffPushScratch.includes('expired processing Push lease was reclaimed'),'El scratch cubre la prevención de duplicados tras expirar un lease.');
+assert.ok(handoffPushWorkflow.includes('whatsapp-handoff-push-postgres17-scratch'),'El workflow manual incluye el scratch PostgreSQL 17 aislado.');
+assert.ok(handoffPushWorkflow.includes('bash tests/run_whatsapp_handoff_push_scratch.sh'));
+assert.doesNotMatch(handoffPushWorkflow,/wompi|pull_request/i,'La regresión manual de WhatsApp/Push no dispara workflows de pagos.');
 assert.doesNotMatch(handoffPushMigration,/admin_push_outbox|wompi/i,'La migración nueva no modifica la outbox ni los contratos de pedidos existentes.');
 assert.match(handoffPushMigration,/EXCEPTION WHEN OTHERS THEN[\s\S]*?RETURN NEW/,'Un fallo Push no revierte el handoff humano.');
 assert.doesNotMatch(handoffPushMigration,/recipient_ciphertext|message_ciphertext|customer_phone|customer_name|NEW\.sender_hash.*payload/i,'La notificación no copia PII ni datos del mensaje al payload.');
