@@ -34,7 +34,7 @@ assert.doesNotMatch(endpoint, /p_queue_id:Number\(id\)/);
 assert.doesNotMatch(endpoint, /graph\.facebook\.com|fetch\([^)]*\/messages/,
   'la cola humana no llama directamente a Meta');
 
-assert.match(worker, /last_activity_at:\s*new Date\(originalTime\)\.toISOString\(\)/,
+assert.match(worker,/last_activity_at:\s*new Date\(Math\.max\(originalTime, Date\.parse\(String\(prior\?\.last_activity_at \|\| ''\)\) \|\| 0\)\)/,'la ventana se ancla al evento original sin retroceder si Meta entrega mensajes fuera de orden');
   'la ventana de 24 horas se ancla al timestamp original de Meta, no al retraso de procesamiento');
 
 const functionDefinitions = migration.match(/CREATE OR REPLACE FUNCTION public\.whatsapp_ai_admin_enqueue_human_reply\(/g) || [];
