@@ -3,6 +3,7 @@ name: Sirevya private WhatsApp PostgreSQL 17 validation
 # CDP scroll probe now receives the expected position inside the page evaluation.
 # Full-storefront browser and SQL scratch checks continue independently of earlier browser failure.
 # Rerun candidate includes timestamp-ordered consent ledger and idempotent shared PG17 fixtures.
+# Python Playwright setup also runs after earlier browser-test failure so full-storefront can execute independently.
 # Scratch fixture correction: unique provider_event_id values are supplied for every inbound event.
 # Retry: wait for native scroll restoration before the independent gallery tap regression.
 
@@ -73,10 +74,12 @@ jobs:
         working-directory: candidate
         run: node tests/whatsapp_ai_worker_purchase_catalog_regression.mjs
       - name: Set up Python for real Chromium gesture regression
+        if: always()
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Install browser regression dependencies
+        if: always()
         run: |
           python -m pip install --upgrade pip
           python -m pip install playwright
