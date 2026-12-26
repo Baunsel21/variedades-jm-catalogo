@@ -96,6 +96,11 @@ assert.doesNotMatch(handoffPushMigration,/recipient_ciphertext|message_ciphertex
 assert.match(pushDispatcher,/row\?\.payload\?\.type!=='sirevya-admin-order'/,'El dispatcher existente de pedidos conserva su contrato original.');
 assert.doesNotMatch(pushDispatcher,/sirevya-whatsapp-handoff/,'El dispatcher existente de pedidos no se modifica para handoffs.');
 assert.ok(handoffPushDispatcher.includes("whatsapp_handoff_push_claim_outbox"),'El handoff usa su propia cola y RPC de claim.');
+assert.match(handoffPushDispatcher,/if\(!pushDispatcherIsEnabled\(env\)\)return json\(\{disabled:true/,'El flag apagado bloquea la reclamación y el envío.');
+assert.ok(handoffPushDispatcher.indexOf('if(!pushDispatcherIsEnabled(env))')<handoffPushDispatcher.indexOf("rpc('whatsapp_handoff_push_claim_outbox'"),'El gate se evalúa antes de reclamar eventos.');
+assert.ok(handoffPushDispatcher.includes("bearerIsValid(request.headers.get('authorization'),env.ADMIN_PUSH_WORKER_TOKEN)"),'Solo el scheduler con token interno puede invocar el dispatcher.');
+assert.ok(handoffPushDispatcher.includes("outcomeUnknown?'push_outcome_unknown'"),'Un resultado ambiguo se pone en cuarentena para evitar duplicados.');
+
 assert.ok(handoffPushDispatcher.includes("whatsapp_handoff_push_get_delivery_subscription"),'La entrega de handoff usa su propia RPC de autorización.');
 assert.ok(handoffPushDispatcher.includes("statusCode===0"),'Un resultado ambiguo del proveedor no se reintenta a ciegas.');
 assert.ok(handoffPushDispatcher.includes("p_lease_seconds:300"),'La cola usa un lease acotado para un envío por invocación.');
