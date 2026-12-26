@@ -281,12 +281,14 @@ REVOKE ALL ON FUNCTION private.whatsapp_handoff_push_capture()
 REVOKE ALL ON FUNCTION public.whatsapp_handoff_push_claim_outbox(integer,integer),
   public.whatsapp_handoff_push_get_delivery_subscription(bigint,uuid),
   public.whatsapp_handoff_push_finish_outbox(bigint,uuid,uuid),
-  public.whatsapp_handoff_push_retry_outbox(bigint,uuid,uuid,integer,boolean,text)
+  public.whatsapp_handoff_push_retry_outbox(bigint,uuid,uuid,integer,boolean,text),
+  public.whatsapp_handoff_push_purge_expired(integer)
   FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.whatsapp_handoff_push_claim_outbox(integer,integer),
   public.whatsapp_handoff_push_get_delivery_subscription(bigint,uuid),
   public.whatsapp_handoff_push_finish_outbox(bigint,uuid,uuid),
-  public.whatsapp_handoff_push_retry_outbox(bigint,uuid,uuid,integer,boolean,text)
+  public.whatsapp_handoff_push_retry_outbox(bigint,uuid,uuid,integer,boolean,text),
+  public.whatsapp_handoff_push_purge_expired(integer)
   TO service_role;
 
 COMMENT ON TABLE private.whatsapp_handoff_push_outbox IS
