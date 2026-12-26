@@ -180,9 +180,22 @@ function money(value) {
   if (!Number.isFinite(Number(value))) return '';
   return new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(value));
 }
+function productUrl(product) {
+  const id = String(product?.id ?? '').trim().toLowerCase();
+  // The prerendered public product route accepts UUIDs only. Never invent a slug from a SKU.
+  return /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)
+    ? `${STOREFRONT}/productos/${id}/`
+    : STOREFRONT;
+}
+function productLink(product) {
+  return `Ver producto: ${productUrl(product)}`;
+}
 function productLine(product) {
   const price = product.sale_price == null ? 'precio por confirmar en el catálogo' : money(product.sale_price);
-  return `${product.name}${product.category ? ` (${product.category})` : ''} · ${price}`;
+  return `${product.name}${product.category ? ` (${product.category})` : ''} · ${price}\n  ${productLink(product)}`;
+}
+function withProductLink(reply, product) {
+  return `${reply} ${productLink(product)}`;
 }
 function availableVariants(product) {
   return (product.variants || []).filter(variant => variant.stock > 0).map(variant => {
@@ -278,23 +291,23 @@ export function replyToSirevyaMessage({ message, catalog = [], catalogAvailable 
 
   const product = ranked[0].product;
   const baseState = { ...state, lastIntent: intent, lastProductId: product.id };
-  if (intent === 'price') return { reply: product.sale_price == null ? `No hay un precio legible en el catálogo consultado para ${product.name}. No voy a adivinarlo; atención humana puede confirmarlo.` : `El precio mostrado actualmente para ${product.name} es ${money(product.sale_price)}. El checkout confirma el valor vigente antes de iniciar el pago.`, intent, handoff: false, state: baseState };
+  if (intent === 'price') return { reply: withProductLink(product.sale_price == null ? `No hay un precio legible en el catálogo consultado para ${product.name}. No voy a adivinarlo; atención humana puede confirmarlo.` : `El precio mostrado actualmente para ${product.name} es ${money(product.sale_price)}. El checkout confirma el valor vigente antes de iniciar el pago.`, product), intent, handoff: false, state: baseState };
   if (intent === 'availability') {
     const variants = availableVariants(product);
     const variantText = variants.length ? ` Variantes con unidades disponibles: ${variants.join(', ')}.` : '';
-    return { reply: `${product.name} aparece disponible en el catálogo consultado (${product.quantity} unidad${product.quantity === 1 ? '' : 'es'}).${variantText} La cantidad puede cambiar antes del checkout.`, intent, handoff: false, state: baseState };
+    return { reply: withProductLink(`${product.name} aparece disponible en el catálogo consultado (${product.quantity} unidad${product.quantity === 1 ? '' : 'es'}).${variantText} La cantidad puede cambiar antes del checkout.`, product), intent, handoff: false, state: baseState };
   }
   if (intent === 'color') {
     const colors = product.variants?.length ? [...new Set(product.variants.map(v => v.color).filter(Boolean))] : product.colors || [];
-    return { reply: colors.length ? `Para ${product.name}, el catálogo muestra estos colores con disponibilidad: ${colors.join(', ')}. La existencia por variante se confirma al elegirla en el catálogo.` : `No encuentro colores registrados para ${product.name}; no voy a inferirlos por la fotografía.`, intent, handoff: false, state: baseState };
+    return { reply: withProductLink(colors.length ? `Para ${product.name}, el catálogo muestra estos colores con disponibilidad: ${colors.join(', ')}. La existencia por variante se confirma al elegirla en el catálogo.` : `No encuentro colores registrados para ${product.name}; no voy a inferirlos por la fotografía.`, product), intent, handoff: false, state: baseState };
   }
   if (intent === 'size') {
     const details = productDetails && String(productDetails.id) === String(product.id) ? productDetails : null;
     const guide = String(details?.size_guide || '').trim();
-    if (guide) return { reply: `Guía registrada para ${product.name}: ${guide.slice(0,1200)}\nLa etiqueta del producto prevalece y la disponibilidad se verifica al comprar.`, intent, handoff: false, state: baseState };
+    if (guide) return { reply: withProductLink(`Guía registrada para ${product.name}: ${guide.slice(0,1200)}\nLa etiqueta del producto prevalece y la disponibilidad se verifica al comprar.`, product), intent, handoff: false, state: baseState };
     const sizes = product.variants?.length ? [...new Set(product.variants.map(v => v.size).filter(Boolean))] : product.sizes || [];
     const available = product.variants?.length ? [...new Set(product.variants.filter(v => v.stock > 0).map(v => v.size).filter(Boolean))] : sizes;
-    return { reply: `Para ${product.name}, ${available.length ? `el catálogo muestra estas tallas con existencia: ${available.join(', ')}.` : sizes.length ? `el catálogo registra las tallas ${sizes.join(', ')}, pero no puedo confirmar existencias por talla.` : 'no hay tallas ni una guía de medidas disponible.'} No puedo recomendar una talla exacta sin medidas verificadas. Si necesitas una orientación personal, puedo dejar la consulta a atención humana.`, intent, handoff: false, state: baseState };
+    return { reply: withProductLink(`Para ${product.name}, ${available.length ? `el catálogo muestra estas tallas con existencia: ${available.join(', ')}.` : sizes.length ? `el catálogo registra las tallas ${sizes.join(', ')}, pero no puedo confirmar existencias por talla.` : 'no hay tallas ni una guía de medidas disponible.'} No puedo recomendar una talla exacta sin medidas verificadas. Si necesitas una orientación personal, puedo dejar la consulta a atención humana.`, product), intent, handoff: false, state: baseState };
   }
   return { ...handoffReply('unsupported_storefront_intent'), state: { ...baseState, humanHandoff: true } };
 }
