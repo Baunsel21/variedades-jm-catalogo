@@ -75,6 +75,8 @@ assert.match(migration, /CREATE OR REPLACE FUNCTION public\.whatsapp_ai_begin_ou
 assert.match(migration, /o\.allow_opt_out_confirmation = true/);
 assert.match(migration, /incoming\.status IN \\('pending','retryable','processing'\\)/,
   'la salida normal espera mientras haya eventos entrantes del mismo remitente sin procesar');
+assert.match(migration, /status = 'retryable'[\\s\\S]{0,180}available_at = clock_timestamp\\(\\) \\+ interval '5 seconds'[\\s\\S]{0,120}lease_token = NULL/,
+  'la respuesta diferida libera el lease y reintenta pronto en vez de esperar al timeout');
 assert.match(migration, /let any inbound event is waiting for this sender/i,
   'la barrera de orden del webhook queda documentada en el SQL');
 assert.match(migration, /PERFORM 1 FROM public\.whatsapp_ai_sender_leases[\\s\\S]{0,100}FOR UPDATE/,
