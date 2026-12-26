@@ -234,14 +234,18 @@ BEGIN
    WHERE id=v_new_outbox_id;
   SELECT public.whatsapp_ai_begin_outbox_send(v_new_outbox_id,v_dispatch_token) INTO v_result;
   IF v_result IS DISTINCT FROM false
-     OR (SELECT provider_status FROM public.whatsapp_ai_outbox WHERE id=v_new_outbox_id)<>'not_sent'
-     OR (SELECT status FROM public.whatsapp_ai_outbox WHERE id=v_new_outbox_id)<>'processing' THEN
-    RAISE EXCEPTION 'FAIL: dispatcher did not defer a normal reply while inbound work was pending';
+     OR (SELECT status FROM public.whatsapp_ai_outbox WHERE id=v_new_outbox_id)<>'retryable'
+     OR (SELECT lease_token FROM public.whatsapp_ai_outbox WHERE id=v_new_outbox_id) IS NOT NULL
+     OR (SELECT lease_until FROM public.whatsapp_ai_outbox WHERE id=v_new_outbox_id) IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: dispatcher did not release and defer a normal reply while inbound work was pending';
   END IF;
 
   UPDATE public.whatsapp_ai_inbox
      SET status='processed',payload='{}'::jsonb,processed_at=clock_timestamp()
    WHERE id=104;
+  UPDATE public.whatsapp_ai_outbox
+     SET status='processing',lease_token=v_dispatch_token,lease_until=clock_timestamp()+interval '5 minutes'
+   WHERE id=v_new_outbox_id;
   SELECT public.whatsapp_ai_begin_outbox_send(v_new_outbox_id,v_dispatch_token) INTO v_result;
   IF v_result IS DISTINCT FROM true
      OR (SELECT provider_status FROM public.whatsapp_ai_outbox WHERE id=v_new_outbox_id)<>'sending' THEN
