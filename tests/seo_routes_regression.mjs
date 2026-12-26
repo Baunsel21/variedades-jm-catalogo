@@ -19,7 +19,12 @@ assert.match(notFound, /href="\/"[^>]*>Volver a la tienda/);
 assert.match(notFound, /href="\/preguntas-frecuentes\.html"/);
 assert.match(notFound, /href="\/cambios-devoluciones\.html"/);
 assert.doesNotMatch(notFound, /<link\b[^>]*rel=["']canonical/i, 'una página 404 no debe declarar canonical a la portada');
-assert.doesNotMatch(notFound, /<script\b|supabase/i, 'la 404 es estática y no requiere JavaScript ni servicios');
+assert.match(notFound, /<script id="sirevya-pages-route-fallback">[\s\S]*?<\/script>/,
+  'la 404 permanece estática y solo incluye el script inline aislado para recuperar rutas profundas de categoría y producto');
+assert.equal((notFound.match(/<script\b/gi) || []).length, 1,
+  'la 404 contiene únicamente el script inline de recuperación de rutas');
+assert.doesNotMatch(notFound, /<script\b[^>]*\bsrc=|supabase|createClient|\.rpc\s*\(|fetch\s*\(/i,
+  'la 404 no carga JavaScript externo, base de datos ni hace solicitudes de red');
 assert.match(offline, /<meta name="robots" content="noindex,follow">/i, 'la página de fallback PWA no se indexa como tienda activa');
 assert.match(admin, /<meta name="robots" content="noindex,nofollow">/i, 'el panel de administración queda explícitamente fuera de indexación');
 assert.doesNotMatch(admin, /<link\b[^>]*rel=["']canonical/i, 'el panel privado no declara URL canónica indexable');
