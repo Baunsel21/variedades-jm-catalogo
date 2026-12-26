@@ -74,3 +74,18 @@ Por tanto, cualquier documento anterior que describa la cola como «limitada a 5
 El informe de cierre del PR #321 reporta suite local aprobada, scratch PostgreSQL 17.12 en GitHub Actions y ocho checks aprobados; el workflow de despliegue fue omitido. Esta nota no vuelve a ejecutar esas pruebas ni declara una conexión real. Los detalles de código descritos arriba corresponden al estado comunicado para el commit base indicado y deben contrastarse con cualquier commit posterior antes de activar el servicio.
 
 **Regla de continuidad:** no repetir pruebas aprobadas sin un cambio que las justifique; no reescribir componentes que ya funcionan; corregir documentación obsoleta cuando cambie el comportamiento real; no fusionar, desplegar ni activar servicios sin autorización.
+
+
+## Recorrido de compra: capacidad pendiente
+
+La respuesta determinista actual de recomendación presenta nombres y precios del catálogo, pero no se debe presentar como un flujo de compra completo. En el código revisado no se observó una acción que cree un pedido, reserve inventario o inicie un pago desde WhatsApp; tampoco se observó un enlace de producto generado en esas respuestas.
+
+Para completar la ayuda comercial sin duplicar el checkout:
+
+1. Verificar en el storefront cuál es el generador/ruta canónica de cada producto y cómo representa variantes. No construir URLs suponiendo slugs o IDs.
+2. Añadir una llamada a la acción que lleve al producto o, si todavía no hay una ruta canónica segura, al catálogo oficial `https://sirevya.com.co`.
+3. Mantener selección de variante, validación final de stock, carrito, cálculo de envío, creación del pedido y pago en los flujos existentes de la tienda.
+4. Si el cliente comparte una variante o pide cerrar la compra por chat, guiarlo al checkout oficial o derivar a una persona; no recoger datos financieros ni prometer reservas.
+5. Solo estudiar creación/consulta de pedidos por WhatsApp después de definir autenticación, consentimiento, idempotencia y permisos administrativos, y de reutilizar las mismas operaciones seguras de la tienda.
+
+Esto es una oportunidad funcional posterior, no una regresión confirmada ni un cambio incluido en el PR #321.
