@@ -207,7 +207,7 @@ Deno.serve(async request => {
         sender_hash: String(row.sender_hash),
         state: conversationState,
         human_handoff: conversationState.humanHandoff,
-        last_activity_at: updatedAt,
+        last_activity_at: new Date(originalTime).toISOString(),
         updated_at: updatedAt,
         expires_at: new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString(),
         base_updated_at: prior?.updated_at || null,
