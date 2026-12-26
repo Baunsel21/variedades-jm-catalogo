@@ -73,18 +73,12 @@ assert.match(migration, /no marketing|no proactiv/i);
 assert.match(migration, /intent = 'opt_out_suppressed'/);
 assert.match(migration, /CREATE OR REPLACE FUNCTION public\.whatsapp_ai_begin_outbox_send/);
 assert.match(migration, /o\.allow_opt_out_confirmation = true/);
-assert.ok(migration.includes("incoming.status IN ('pending','retryable','processing')'), 'la salida normal espera eventos entrantes pendientes');
-  'la salida normal espera mientras haya eventos entrantes del mismo remitente sin procesar');
+assert.ok(migration.includes("incoming.status IN ('pending','retryable','processing')"), 'la salida normal espera eventos entrantes pendientes');
 assert.ok(migration.includes("status = 'retryable'") && migration.includes("available_at = clock_timestamp() + interval '5 seconds'") && migration.includes("lease_token = NULL"), 'la salida diferida libera el lease y reintenta pronto');
-  'la respuesta diferida libera el lease y reintenta pronto en vez de esperar al timeout');
-assert.match(migration, /let any inbound event is waiting for this sender/i,
-  'la barrera de orden del webhook queda documentada en el SQL');
+assert.ok(migration.includes('If any inbound event is waiting for this sender'), 'la barrera de orden del webhook queda documentada en el SQL');
 assert.ok(migration.includes('PERFORM 1 FROM public.whatsapp_ai_sender_leases') && migration.includes('FOR UPDATE'), 'el dispatcher serializa la barrera con el lease del remitente');
-  'el dispatcher serializa la barrera con el lease del remitente');
-
 assert.match(migration, /last_error_code = 'customer_opted_out'/);
 assert.ok(migration.includes("status = 'quarantined'") && migration.includes("WHERE recipient_hash = p_sender_hash"), 'STOP pone en cuarentena las salidas previas');
-  'STOP pone en cuarentena las salidas previas que aún no iniciaron el POST');
 assert.match(migration, /payload = '\{\}'::jsonb/);
 assert.match(migration, /recipient_ciphertext = ''/);
 assert.equal((migration.match(/\bCOMMIT;/g) || []).length, 1);
