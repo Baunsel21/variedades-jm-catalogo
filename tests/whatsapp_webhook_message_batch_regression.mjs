@@ -68,5 +68,5 @@ assert.equal(upsertCalls, 5, 'the retry replays all batches so an uncertain firs
 const webhookSource = (await import('node:fs')).readFileSync(new URL('../supabase/functions/whatsapp-ai-webhook/index.ts', import.meta.url), 'utf8');
 const failureGuard = webhookSource.indexOf("if (!persisted.ok) return new Response('temporarily unavailable', { status: 503 });");
 const successAck = webhookSource.indexOf("return new Response('EVENT_RECEIVED', { status: 200 });", failureGuard);
-assert.ok(failureGuard >= 0 && successAck > failureGuard, 'the handler returns 503 on partial persistence and only ACKs after the guard');
-console.log('PASS whatsapp_webhook_message_batch_regression: partial failure returns retryable status; redelivery is idempotent and ACK follows complete persistence.');
+assert.ok(failureGuard >= 0 && successAck > failureGuard, 'the handler source places its 503 guard before the success ACK');
+console.log('PASS whatsapp_webhook_message_batch_regression: persistence helper handles partial failure and idempotent redelivery; handler source has 503 guard before ACK.');
