@@ -83,6 +83,7 @@ try{
   'tests/whatsapp_ai_provider_status_webhook_regression.mjs',
   'tests/whatsapp_ai_size_followup_last_product_regression.mjs',
   'tests/whatsapp_ai_human_queue_assignment_cas_regression.mjs',
+  'tests/whatsapp_ai_human_queue_pagination_regression.mjs',
   'tests/whatsapp_ai_webhook_body_limit_regression.mjs',
   'tests/admin_push_lease_dispatcher_regression.mjs',
  ];

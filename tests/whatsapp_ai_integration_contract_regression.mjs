@@ -93,6 +93,8 @@ assert.match(worker, /whatsapp_ai_renew_sender_lease/);
 assert.match(worker, /whatsapp_ai_release_sender_lease/);
 assert.match(worker, /p_lease_seconds: 1800/);
 assert.match(worker, /get_public_catalog/);
+assert.match(worker, /get_public_storefront_product_combos_v2/);
+assert.match(worker, /intent === 'promotion' && catalogAvailable/, 'promociones solo consultan la RPC pública cuando el catálogo pudo leerse');
 assert.match(worker, /get_public_product_details_for_product/);
 assert.match(worker, /WHATSAPP_WORKER_TOKEN/);
 assert.match(worker, /WHATSAPP_AI_ENABLED/);

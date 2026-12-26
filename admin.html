@@ -571,6 +571,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
   <div class="ordersTools adminLocalNotificationControls"><button id="adminLocalNotificationToggle" class="softbtn" type="button" aria-pressed="false" onclick="toggleAdminLocalNotifications()">Activar avisos locales</button><span id="adminLocalNotificationStatus" class="ordersLastUpdated" role="status" aria-live="polite">Avisos apagados; solo se pedirán permisos al activarlos.</span></div>
   <div class="ordersTools adminLocalNotificationControls"><button id="adminPushToggle" class="softbtn" type="button" aria-pressed="false" onclick="toggleAdminPush()">Configurar notificaciones Push</button><span id="adminPushStatus" class="ordersLastUpdated" role="status" aria-live="polite">Push está apagado; se pedirá permiso solo tras configuración y acción explícita.</span></div>
   <div class="ordersTools adminLocalNotificationControls"><button id="whatsappHumanQueueRefresh" class="softbtn" type="button" onclick="loadWhatsAppHumanQueue()">Consultar atención WhatsApp</button><span id="whatsappHumanQueueStatus" class="ordersLastUpdated" role="status" aria-live="polite">La cola humana se consulta solo desde la sesión administradora.</span></div>
+  <div class="ordersTools adminLocalNotificationControls" role="group" aria-label="Paginación de solicitudes de atención"><button id="whatsappHumanQueuePrevious" class="softbtn" type="button" onclick="changeWhatsAppHumanQueuePage(-1)" disabled>Anterior</button><span id="whatsappHumanQueuePage" class="ordersLastUpdated" aria-live="polite">Página 1</span><button id="whatsappHumanQueueNext" class="softbtn" type="button" onclick="changeWhatsAppHumanQueuePage(1)" disabled>Siguiente</button></div>
   <div id="whatsappHumanQueueList" class="salesHistoryList" aria-live="polite"></div>
   <div class="ordersCategoryTabs" id="ordersCategoryTabs" role="tablist" aria-label="Categoría de pedidos">
     <button class="ordersCategoryTab" id="ordersCategoryCodTab" type="button" role="tab" aria-selected="true" aria-controls="codOrdersPanel" tabindex="0" onclick="setOrdersCategory('cod')" onkeydown="handleOrdersCategoryTabKeydown(event)">Pedidos contraentrega <span class="ordersCategoryCount" id="ordersCODCount">—</span></button>
@@ -1048,7 +1049,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
 
 <script src="/admin-notifications.js?v=20261225-opt-in"></script>
 <script src="/admin-push.js?v=20261225-local-preparation"></script>
-<script src="/admin-whatsapp-handoff.js?v=20261225-local-preparation"></script>
+<script src="/admin-whatsapp-handoff.js?v=20261226-human-queue-pagination"></script>
 <script>
 const SUPABASE_URL="https://hnlbbtnfmbnbkcgegufa.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_p2XJjsFd4Hp7LZ1IgfyVAg_hpXnFSSc";
