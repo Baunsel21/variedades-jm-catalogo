@@ -52,6 +52,7 @@ Deno.serve(async request => {
   if (!supabaseUrl || !serviceRoleKey || !pseudonymKey || (hasValidIncomingMessages && !encryptionKey)) return new Response('temporarily unavailable', { status: 503 });
 
   try {
+    const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const records = [];
     for (const message of messages) {
       if (!isWhatsAppSenderValid(message.sender)) continue;
@@ -71,7 +72,6 @@ Deno.serve(async request => {
       });
     }
     if (!records.length && !statuses.length) return new Response('EVENT_RECEIVED', { status: 200 });
-    const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const persisted = await persistWhatsAppWebhookBatches({
       records,
       statuses,

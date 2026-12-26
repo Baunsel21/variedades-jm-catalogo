@@ -1,4 +1,5 @@
 export const WHATSAPP_WEBHOOK_MAX_BYTES = 1_000_000;
+export const WHATSAPP_STATUS_RECEIPTS_PER_RPC = 200;
 
 export async function readWhatsAppRequestBodyLimited(request, maxBytes = WHATSAPP_WEBHOOK_MAX_BYTES) {
   const limit = Number.isSafeInteger(maxBytes) && maxBytes >= 0 ? maxBytes : WHATSAPP_WEBHOOK_MAX_BYTES;
@@ -84,6 +85,57 @@ export function isWhatsAppSenderValid(sender) {
   return typeof sender === 'string' && /^\d{7,20}$/.test(sender);
 }
 
+export function extractWhatsAppStatuses(payload) {
+  const results = [];
+  const seen = new Set();
+  for (const entry of Array.isArray(payload?.entry) ? payload.entry : []) {
+    for (const change of Array.isArray(entry?.changes) ? entry.changes : []) {
+      const value = change?.value;
+      for (const status of Array.isArray(value?.statuses) ? value.statuses : []) {
+        const providerMessageId = String(status?.id || '').trim();
+        const recipient = String(status?.recipient_id || '').trim();
+        const providerStatus = String(status?.status || '').trim().toLowerCase();
+        const timestamp = String(status?.timestamp || '').trim();
+        const seconds = Number(timestamp);
+        const statusAtMs = seconds * 1000;
+        if (!/^wamid[.\w:-]{1,250}$/.test(providerMessageId)
+            || !/^\d{7,20}$/.test(recipient)
+            || !['sent','delivered','read','failed'].includes(providerStatus)
+            || !/^\d{1,12}$/.test(timestamp)
+            || !Number.isSafeInteger(seconds) || seconds <= 0
+            || !Number.isSafeInteger(statusAtMs) || statusAtMs > Date.now() + 10 * 60_000) continue;
+        const key = `${providerMessageId}|${recipient}|${providerStatus}|${timestamp}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const rawErrorCode = status?.errors?.find(error => Number.isSafeInteger(Number(error?.code)))?.code;
+        const errorCode = providerStatus === 'failed' && rawErrorCode != null && /^\d{1,10}$/.test(String(rawErrorCode))
+          ? `meta_${String(rawErrorCode)}`
+          : null;
+        results.push({
+          providerMessageId: providerMessageId.slice(0,256),
+          recipient,
+          providerStatus,
+          timestamp,
+          errorCode,
+        });
+      }
+    }
+  }
+  return results;
+}
+
+export function chunkWhatsAppStatuses(statuses, batchSize = WHATSAPP_STATUS_RECEIPTS_PER_RPC) {
+  if (!Array.isArray(statuses)) return [];
+  const size = Number.isSafeInteger(batchSize) && batchSize > 0 && batchSize <= WHATSAPP_STATUS_RECEIPTS_PER_RPC
+    ? batchSize
+    : WHATSAPP_STATUS_RECEIPTS_PER_RPC;
+  const batches = [];
+  for (let offset = 0; offset < statuses.length; offset += size) {
+    batches.push(statuses.slice(offset, offset + size));
+  }
+  return batches;
+}
+
 export function parseMetaSignature(header) {
   if (typeof header !== 'string' || !/^sha256=[a-f0-9]{64}$/i.test(header)) return null;
   const value = header.slice(7);
@@ -117,41 +169,6 @@ export async function persistWhatsAppInboxBatches(records, upsertBatch, batchSiz
   return { ok: true, completedBatches, failedBatchSize: 0 };
 }
 
-export const WHATSAPP_STATUS_RECEIPTS_PER_RPC = 200;
-
-export function extractWhatsAppStatuses(payload) {
-  const results = [];
-  const seen = new Set();
-  for (const entry of Array.isArray(payload?.entry) ? payload.entry : []) {
-    for (const change of Array.isArray(entry?.changes) ? entry.changes : []) {
-      const value = change?.value;
-      for (const status of Array.isArray(value?.statuses) ? value.statuses : []) {
-        const providerMessageId = String(status?.id || '').trim();
-        const recipient = String(status?.recipient_id || '').trim();
-        const providerStatus = String(status?.status || '').trim().toLowerCase();
-        const timestamp = String(status?.timestamp || '').trim();
-        const seconds = Number(timestamp);
-        const statusAtMs = seconds * 1000;
-        if (!/^wamid[.\w:-]{1,250}$/.test(providerMessageId)
-            || !/^\d{7,20}$/.test(recipient)
-            || !['sent','delivered','read','failed'].includes(providerStatus)
-            || !/^\d{1,12}$/.test(timestamp)
-            || !Number.isSafeInteger(seconds) || seconds <= 0
-            || !Number.isSafeInteger(statusAtMs) || statusAtMs > Date.now() + 10 * 60_000) continue;
-        const key = `${providerMessageId}|${recipient}|${providerStatus}|${timestamp}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const rawErrorCode = status?.errors?.find(error => Number.isSafeInteger(Number(error?.code)))?.code;
-        const errorCode = providerStatus === 'failed' && rawErrorCode != null && /^\d{1,10}$/.test(String(rawErrorCode))
-          ? `meta_${String(rawErrorCode)}`
-          : null;
-        results.push({ providerMessageId: providerMessageId.slice(0,256), recipient, providerStatus, timestamp, errorCode });
-      }
-    }
-  }
-  return results;
-}
-
 export async function persistWhatsAppWebhookBatches({ records, statuses, upsertInboxBatch, recordStatusBatch, hashRecipient }) {
   if (!Array.isArray(records) || !Array.isArray(statuses)) throw new TypeError('records and statuses must be arrays');
   if (records.length) {
@@ -176,14 +193,4 @@ export async function persistWhatsAppWebhookBatches({ records, statuses, upsertI
     completedStatusBatches += 1;
   }
   return { ok: true, completedStatusBatches };
-}
-
-export function chunkWhatsAppStatuses(statuses, batchSize = WHATSAPP_STATUS_RECEIPTS_PER_RPC) {
-  if (!Array.isArray(statuses)) return [];
-  const size = Number.isSafeInteger(batchSize) && batchSize > 0 && batchSize <= WHATSAPP_STATUS_RECEIPTS_PER_RPC
-    ? batchSize
-    : WHATSAPP_STATUS_RECEIPTS_PER_RPC;
-  const batches = [];
-  for (let offset = 0; offset < statuses.length; offset += size) batches.push(statuses.slice(offset, offset + size));
-  return batches;
 }

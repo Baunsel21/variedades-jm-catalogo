@@ -3,12 +3,14 @@ import fs from 'node:fs';
 import { constantTimeEqual, extractWhatsAppMessages, parseMetaSignature } from '../supabase/functions/whatsapp-ai/webhook-core.mjs';
 
 const webhook = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai-webhook/index.ts', import.meta.url), 'utf8');
+const webhookCore = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai/webhook-core.mjs', import.meta.url), 'utf8');
 const worker = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai-worker/index.ts', import.meta.url), 'utf8');
 const sender = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai-dispatcher/index.ts', import.meta.url), 'utf8');
 const migration = fs.readFileSync(new URL('../supabase/migrations/20261225010000_whatsapp_ai_inbox_outbox_base.sql', import.meta.url), 'utf8');
 const senderLeaseMigration = fs.readFileSync(new URL('../supabase/migrations/20261225012500_whatsapp_sender_hash_processing_lease.sql', import.meta.url), 'utf8');
 const senderFencingMigration = fs.readFileSync(new URL('../supabase/migrations/20261225021000_whatsapp_sender_lease_fencing.sql', import.meta.url), 'utf8');
 const detailsMigration = fs.readFileSync(new URL('../supabase/migrations/20261225010500_whatsapp_public_product_details.sql', import.meta.url), 'utf8');
+const statusMigration = fs.readFileSync(new URL('../supabase/migrations/20261226090000_whatsapp_provider_status_receipts.sql', import.meta.url), 'utf8');
 const cryptoSource = fs.readFileSync(new URL('../supabase/functions/_shared/whatsapp-crypto.ts', import.meta.url), 'utf8');
 const provider = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai/provider.mjs', import.meta.url), 'utf8');
 const recommendation = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai/recommendation.mjs', import.meta.url), 'utf8');
@@ -49,6 +51,31 @@ assert.doesNotMatch(webhook, /request\.text\(\)/, 'el webhook no acumula el body
 assert.match(webhook, /WHATSAPP_DATA_ENCRYPTION_KEY/);
 assert.match(webhook, /WHATSAPP_PSEUDONYM_KEY/);
 assert.match(webhook, /onConflict: 'provider_event_id'/);
+assert.match(webhook, /extractWhatsAppStatuses\(payload\)/, 'el webhook extrae también los recibos Meta');
+assert.match(webhook, /persistWhatsAppWebhookBatches\(/, 'el handler delega el recorrido durable a un único helper común');
+assert.match(webhookCore, /for \(const statusBatch of chunkWhatsAppStatuses\(statuses\)\)/, 'el helper común recorre todos los recibos en lotes acotados');
+assert.match(webhook, /whatsapp_ai_record_provider_status_batch/, 'el webhook persiste estados mediante RPC batch, no DML REST');
+assert.doesNotMatch(webhook, /rpc\('whatsapp_ai_record_provider_status'/, 'el handler ya no genera una llamada RPC por cada estado');
+assert.match(statusMigration, /whatsapp_ai_provider_status_receipts/);
+assert.match(statusMigration, /UNIQUE \(provider_message_id,recipient_hash,provider_status,provider_status_at\)/);
+assert.match(statusMigration, /ALTER TABLE public\.whatsapp_ai_provider_status_receipts ENABLE ROW LEVEL SECURITY/);
+assert.match(statusMigration, /REVOKE ALL ON public\.whatsapp_ai_provider_status_receipts FROM PUBLIC,anon,authenticated,service_role/);
+assert.match(statusMigration, /GRANT EXECUTE ON FUNCTION public\.whatsapp_ai_record_provider_status[\s\S]*TO service_role/);
+assert.match(statusMigration, /CREATE FUNCTION public\.whatsapp_ai_record_provider_status_batch\(p_receipts jsonb\)/);
+assert.match(statusMigration, /IF v_count<1 OR v_count>200 THEN RETURN false/,
+  'la RPC batch valida el límite sin truncar recibos');
+assert.match(statusMigration, /whatsapp_ai_record_provider_status_batch\(jsonb\)[\s\S]*TO service_role/,
+  'solo service_role tiene EXECUTE sobre la RPC batch');
+assert.match(statusMigration, /v_current_rank:=CASE v_current_status WHEN 'accepted' THEN 1 WHEN 'failed' THEN 2 WHEN 'delivered' THEN 3 WHEN 'read' THEN 4/,
+  'los recibos tardíos no degradan una evidencia superior');
+assert.match(statusMigration, /provider_error_at/,
+  'el timestamp propio del código impide que un fallo tardío reemplace el código más reciente');
+assert.match(statusMigration, /whatsapp_ai_outbox_apply_status_receipts_after_accept/,
+  'un recibo que llega antes del registro del wamid queda aplicado al aceptar');
+assert.match(statusMigration, /pg_advisory_xact_lock\(pg_catalog\.hashtextextended\(p_provider_message_id,0\)\)/,
+  'el recibo se serializa con el guardado concurrente del wamid');
+assert.match(statusMigration, /BEFORE UPDATE OF provider_message_id[\s\S]*?whatsapp_ai_outbox_lock_provider_status_message_id/,
+  'la aceptación toma el mismo cerrojo transaccional antes de asociar el wamid');
 assert.match(migration, /provider_event_id text NOT NULL UNIQUE/i);
 assert.match(migration, /SKIP LOCKED/i);
 assert.match(migration, /attempts>=8/);
@@ -68,6 +95,8 @@ assert.match(worker, /whatsapp_ai_renew_sender_lease/);
 assert.match(worker, /whatsapp_ai_release_sender_lease/);
 assert.match(worker, /p_lease_seconds: 1800/);
 assert.match(worker, /get_public_catalog/);
+assert.match(worker, /get_public_storefront_product_combos_v2/);
+assert.match(worker, /intent === 'promotion' && catalogAvailable/, 'promociones solo consultan la RPC pública cuando el catálogo pudo leerse');
 assert.match(worker, /get_public_product_details_for_product/);
 assert.match(worker, /WHATSAPP_WORKER_TOKEN/);
 assert.match(worker, /WHATSAPP_AI_ENABLED/);
@@ -132,4 +161,4 @@ assert.match(detailsMigration, /get_public_product_details_for_product/);
 assert.match(detailsMigration, /c\.quantity>0/);
 assert.match(cryptoSource, /AES-GCM/);
 assert.match(cryptoSource, /difference \|= a\[index\] \^ b\[index\]/);
-console.log('PASS whatsapp_ai_integration_contract_regression: IDs por mensaje, duplicados, firma, cifrado, dedupe/outbox, permisos, detalles y cero conexiones externas.');
+console.log('PASS whatsapp_ai_integration_contract_regression: mensajes y statuses[], idempotencia, firma, cifrado, outbox fenced, permisos, detalles y cero conexiones externas.');

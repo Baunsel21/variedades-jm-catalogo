@@ -1,12 +1,12 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { decryptWhatsappValue, encryptWhatsappValue, constantTimeEqual } from "../_shared/whatsapp-crypto.ts";
-import { buildConversationContext, detectBotIntent, rankCatalogProducts, replyToSirevyaMessage, sanitizePublicCatalog } from "../whatsapp-ai/core.mjs";
+import { buildConversationContext, detectBotIntent, rankCatalogProducts, replyToSirevyaMessage, sanitizePublicCatalog, selectSizeFollowupProduct } from "../whatsapp-ai/core.mjs";
 import { createJsonModelProvider } from "../whatsapp-ai/provider.mjs";
 import { buildWhatsAppRecommendationRequest, validateWhatsAppRecommendationOutput } from "../whatsapp-ai/recommendation.mjs";
 
 const encoder = new TextEncoder();
-const CATALOG_INTENTS = new Set(['price','availability','color','size','recommendation']);
+const CATALOG_INTENTS = new Set(['price','availability','color','size','recommendation','promotion']);
 function bearerIsValid(header: string | null, expected: string): boolean {
   if (!header?.startsWith('Bearer ') || !expected) return false;
   return constantTimeEqual(encoder.encode(header.slice(7)), encoder.encode(expected));
@@ -50,6 +50,7 @@ Deno.serve(async request => {
   const rows = Array.isArray(claimedRows) ? claimedRows : [];
   let processed = 0, retryable = 0, quarantined = 0, leaseLost = 0;
   let catalogPromise: Promise<{ ok: boolean; rows: any[] }> | null = null;
+  let publicCombosPromise: Promise<{ ok: boolean; rows: any[] }> | null = null;
   const loadCatalog = () => {
     if (!catalogPromise) catalogPromise = (async () => {
       try {
@@ -59,6 +60,16 @@ Deno.serve(async request => {
       } catch (_) { return { ok: false, rows: [] }; }
     })();
     return catalogPromise;
+  };
+  const loadPublicCombos = () => {
+    if (!publicCombosPromise) publicCombosPromise = (async () => {
+      try {
+        const { data, error } = await supabase.rpc('get_public_storefront_product_combos_v2');
+        if (error || !Array.isArray(data)) return { ok: false, rows: [] };
+        return { ok: true, rows: data };
+      } catch (_) { return { ok: false, rows: [] }; }
+    })();
+    return publicCombosPromise;
   };
 
   for (const row of rows) {
@@ -118,15 +129,28 @@ Deno.serve(async request => {
       const intent = detectBotIntent(effectiveText);
       let catalogAvailable = true;
       let catalog: any[] = [];
+      let activeCombos: any[] = [];
+      let promotionsAvailable = true;
       if (needsCatalog(intent)) {
         const snapshot = await loadCatalog();
         catalogAvailable = snapshot.ok;
         catalog = snapshot.rows;
       }
+      if (intent === 'promotion' && catalogAvailable) {
+        const comboSnapshot = await loadPublicCombos();
+        promotionsAvailable = comboSnapshot.ok;
+        activeCombos = comboSnapshot.rows;
+      }
+
+      const { data: prior, error: conversationError } = await supabase.from('whatsapp_ai_conversations')
+        .select('state,human_handoff,expires_at,updated_at').eq('sender_hash', String(row.sender_hash)).maybeSingle();
+      if (conversationError) throw new Error('conversation read failed');
+      const activePrior = prior && new Date(prior.expires_at).getTime() > Date.now() ? prior : null;
+      const state = activePrior?.human_handoff ? { ...(activePrior.state || {}), humanHandoff: true } : (activePrior?.state || {});
 
       let productDetails: any = null;
       if (intent === 'size' && catalogAvailable) {
-        const candidate = rankCatalogProducts(effectiveText, catalog, '')[0]?.product;
+        const candidate = selectSizeFollowupProduct(effectiveText, catalog, state?.lastProductId || '');
         if (candidate?.id) {
           try {
             const detailResult = await supabase.rpc('get_public_product_details_for_product', { p_product_id: candidate.id });
@@ -141,12 +165,7 @@ Deno.serve(async request => {
         }
       }
 
-      const { data: prior, error: conversationError } = await supabase.from('whatsapp_ai_conversations')
-        .select('state,human_handoff,expires_at').eq('sender_hash', String(row.sender_hash)).maybeSingle();
-      if (conversationError) throw new Error('conversation read failed');
-      const activePrior = prior && new Date(prior.expires_at).getTime() > Date.now() ? prior : null;
-      const state = activePrior?.human_handoff ? { ...(activePrior.state || {}), humanHandoff: true } : (activePrior?.state || {});
-      let result = replyToSirevyaMessage({ message: effectiveText, catalog, catalogAvailable, state, productDetails });
+      let result = replyToSirevyaMessage({ message: effectiveText, catalog, catalogAvailable, state, productDetails, activeCombos, promotionsAvailable });
       if (intent === 'recommendation' && catalogAvailable && !state?.humanHandoff && recommendationProvider.enabled) {
         try {
           const candidates = rankCatalogProducts(effectiveText, catalog, state?.lastProductId || '').map(item => item.product);
@@ -182,6 +201,7 @@ Deno.serve(async request => {
         last_activity_at: updatedAt,
         updated_at: updatedAt,
         expires_at: new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString(),
+        base_updated_at: prior?.updated_at || null,
       };
 
       const encryptedBody = await encryptWhatsappValue(result.reply, encryptionKey);
