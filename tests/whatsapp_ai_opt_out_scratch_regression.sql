@@ -280,4 +280,117 @@ BEGIN
 END;
 $enqueue_ordering_regression$;
 
+
+-- Una BAJA explícita recibida fuera de la ventana también debe bloquear futuras salidas.
+-- No se encola confirmación porque el mensaje ya venció.
+DO $expired_opt_out_regression$
+DECLARE
+  v_sender_hash text := repeat('c',64);
+  v_token uuid := '66666666-6666-4666-8666-666666666666';
+  v_second_token uuid := '77777777-7777-4777-8777-777777777777';
+  v_third_token uuid := '88888888-8888-4888-8888-888888888888';
+  v_result boolean;
+BEGIN
+  INSERT INTO public.whatsapp_ai_inbox(
+    id,provider_event_id,sender_hash,status,lease_until,sender_lease_token,payload
+  ) VALUES (
+    106,'wa-scratch-expired-stop-106',v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_token,
+    '{"iv":"synthetic","ciphertext":"expired-stop"}'::jsonb
+  );
+  UPDATE public.whatsapp_ai_sender_leases
+     SET inbox_id=106,lease_token=v_token,lease_until=clock_timestamp()+interval '30 minutes'
+   WHERE sender_hash=v_sender_hash;
+
+  SELECT public.whatsapp_ai_complete_opt_out_inbox(
+    106,v_sender_hash,v_token,'stop',clock_timestamp()-interval '25 hours',NULL
+  ) INTO v_result;
+  IF v_result IS DISTINCT FROM true
+     OR NOT EXISTS (SELECT 1 FROM public.whatsapp_ai_opt_outs WHERE sender_hash=v_sender_hash)
+     OR NOT EXISTS (
+       SELECT 1 FROM public.whatsapp_ai_consent_events
+        WHERE inbox_id=106 AND sender_hash=v_sender_hash AND action='opt_out' AND source='stop'
+     )
+     OR EXISTS (SELECT 1 FROM public.whatsapp_ai_outbox WHERE recipient_hash=v_sender_hash)
+     OR (SELECT payload FROM public.whatsapp_ai_inbox WHERE id=106)<>'{}'::jsonb THEN
+    RAISE EXCEPTION 'FAIL: expired STOP did not persist opt-out and scrub inbound without creating an acknowledgement';
+  END IF;
+
+  -- La reentrega de otra BAJA no genera confirmaciones duplicadas ni reabre envíos.
+  INSERT INTO public.whatsapp_ai_inbox(
+    id,provider_event_id,sender_hash,status,lease_until,sender_lease_token,payload
+  ) VALUES (
+    107,'wa-scratch-expired-stop-107',v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_second_token,
+    '{"iv":"synthetic","ciphertext":"duplicate-expired-stop"}'::jsonb
+  );
+  UPDATE public.whatsapp_ai_sender_leases
+     SET inbox_id=107,lease_token=v_second_token,lease_until=clock_timestamp()+interval '30 minutes'
+   WHERE sender_hash=v_sender_hash;
+  SELECT public.whatsapp_ai_complete_opt_out_inbox(
+    107,v_sender_hash,v_second_token,'baja',clock_timestamp()-interval '25 hours',NULL
+  ) INTO v_result;
+  IF v_result IS DISTINCT FROM true
+     OR (SELECT count(*) FROM public.whatsapp_ai_consent_events WHERE sender_hash=v_sender_hash AND action='opt_out')<>1
+     OR EXISTS (SELECT 1 FROM public.whatsapp_ai_outbox WHERE recipient_hash=v_sender_hash) THEN
+    RAISE EXCEPTION 'FAIL: repeated expired BAJA duplicated consent or created an outbox message';
+  END IF;
+
+  -- Cualquier mensaje posterior queda consumido y borrado de forma silenciosa.
+  INSERT INTO public.whatsapp_ai_inbox(
+    id,provider_event_id,sender_hash,status,lease_until,sender_lease_token,payload
+  ) VALUES (
+    108,'wa-scratch-after-expired-stop-108',v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_third_token,
+    '{"iv":"synthetic","ciphertext":"later-message"}'::jsonb
+  );
+  UPDATE public.whatsapp_ai_sender_leases
+     SET inbox_id=108,lease_token=v_third_token,lease_until=clock_timestamp()+interval '30 minutes'
+   WHERE sender_hash=v_sender_hash;
+  SELECT public.whatsapp_ai_complete_suppressed_inbox(108,v_sender_hash,v_third_token) INTO v_result;
+  IF v_result IS DISTINCT FROM true
+     OR (SELECT payload FROM public.whatsapp_ai_inbox WHERE id=108)<>'{}'::jsonb
+     OR EXISTS (SELECT 1 FROM public.whatsapp_ai_outbox WHERE recipient_hash=v_sender_hash) THEN
+    RAISE EXCEPTION 'FAIL: messages after an expired STOP were not silently suppressed';
+  END IF;
+  RAISE NOTICE 'PASS EXPIRED STOP: durable opt-out, duplicate-safe, no outbox, later inbound scrubbed.';
+END;
+$expired_opt_out_regression$;
+
+-- START/INICIAR explícito también registra la reactivación fuera de ventana,
+-- pero no genera respuesta ni cambia la ventana de mensajería saliente.
+DO $expired_opt_in_regression$
+DECLARE
+  v_sender_hash text := repeat('d',64);
+  v_token uuid := '99999999-9999-4999-8999-999999999999';
+  v_result boolean;
+BEGIN
+  INSERT INTO public.whatsapp_ai_opt_outs(sender_hash,opted_out_at,source)
+  VALUES (v_sender_hash,clock_timestamp()-interval '30 hours','stop');
+
+  INSERT INTO public.whatsapp_ai_inbox(
+    id,provider_event_id,sender_hash,status,lease_until,sender_lease_token,payload
+  ) VALUES (
+    109,'wa-scratch-expired-start-109',v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_token,
+    '{"iv":"synthetic","ciphertext":"expired-start"}'::jsonb
+  );
+  UPDATE public.whatsapp_ai_sender_leases
+     SET inbox_id=109,lease_token=v_token,lease_until=clock_timestamp()+interval '30 minutes'
+   WHERE sender_hash=v_sender_hash;
+
+  SELECT public.whatsapp_ai_complete_opt_in_inbox(
+    109,v_sender_hash,v_token,'customer_keyword_start',clock_timestamp()-interval '25 hours',NULL
+  ) INTO v_result;
+  IF v_result IS DISTINCT FROM true
+     OR EXISTS (SELECT 1 FROM public.whatsapp_ai_opt_outs WHERE sender_hash=v_sender_hash)
+     OR NOT EXISTS (
+       SELECT 1 FROM public.whatsapp_ai_consent_events
+        WHERE inbox_id=109 AND sender_hash=v_sender_hash
+          AND action='opt_in' AND source='customer_keyword_start'
+     )
+     OR EXISTS (SELECT 1 FROM public.whatsapp_ai_outbox WHERE recipient_hash=v_sender_hash)
+     OR (SELECT payload FROM public.whatsapp_ai_inbox WHERE id=109)<>'{}'::jsonb THEN
+    RAISE EXCEPTION 'FAIL: expired START did not record customer reactivation without an outbound confirmation';
+  END IF;
+  RAISE NOTICE 'PASS EXPIRED START: opt-out removed, consent evidence stored, no outbox or expired-window reply.';
+END;
+$expired_opt_in_regression$;
+
 ROLLBACK;
