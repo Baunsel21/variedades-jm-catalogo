@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { detectWhatsAppOptInRequest, detectWhatsAppOptOutRequest } from '../supabase/functions/whatsapp-ai/core.mjs';
+import { detectBotIntent, detectWhatsAppOptInRequest, detectWhatsAppOptOutRequest } from '../supabase/functions/whatsapp-ai/core.mjs';
 
 const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
 const core = read('../supabase/functions/whatsapp-ai/core.mjs');
@@ -30,6 +30,7 @@ assert.equal(detectWhatsAppOptInRequest('quiero volver a comprar'), null,
   'la reactivación requiere una palabra explícita y no una inferencia de lenguaje natural');
 assert.match(core, /export function detectWhatsAppOptOutRequest\(/);
 assert.match(core, /export function detectWhatsAppOptInRequest\(/);
+assert.equal(detectBotIntent('START'), 'help', 'START fuera de una baja previa no se deriva como unknown ni activa otra baja');
 
 assert.ok(worker.indexOf(".from('whatsapp_ai_opt_outs')") < worker.indexOf('detectWhatsAppOptOutRequest(text)'),
   'el estado de baja se consulta antes de clasificar y responder el mensaje');
