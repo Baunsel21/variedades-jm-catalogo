@@ -116,19 +116,15 @@ Deno.serve(async request => {
       const incoming = await decryptWhatsappValue<any>(row.payload, encryptionKey);
       const originalTime = messageTime(String(incoming?.timestamp || ''));
       const expiresAt = originalTime + 24 * 60 * 60_000;
-      if (!originalTime || expiresAt <= Date.now()) {
-        const { data: quarantinedResult, error: quarantineError } = await supabase.rpc('whatsapp_ai_retry_inbox', {
-          p_id: id, p_sender_hash: senderHash, p_lease_token: senderLeaseToken, p_delay_seconds: 60, p_quarantine: true,
-        });
-        if (quarantineError || quarantinedResult !== true) leaseLost++;
-        else quarantined++;
-        continue;
-      }
-
+      const isWithinServiceWindow = !!originalTime && expiresAt > Date.now();
+      // Una baja/reativación explícita es un evento de consentimiento aunque la
+      // ventana de respuesta ya haya vencido. Con timestamp inválido se registra
+      // el momento de procesamiento y nunca se habilita una respuesta saliente.
+      const consentAt = new Date(originalTime || Date.now());
       const text = String(incoming?.text || '').slice(0,4000);
 
-      // El consentimiento de baja prevalece sobre la intención comercial. La consulta
-      // usa únicamente el HMAC del remitente; nunca se persiste el número en claro.
+      // El consentimiento prevalece sobre la expiración del mensaje comercial.
+      // El remitente se consulta únicamente mediante su HMAC.
       const { data: priorOptOut, error: optOutReadError } = await supabase
         .from('whatsapp_ai_opt_outs')
         .select('sender_hash')
@@ -138,25 +134,28 @@ Deno.serve(async request => {
       if (priorOptOut) {
         const optInSource = detectWhatsAppOptInRequest(text);
         if (optInSource) {
-          const confirmation = 'Registramos tu solicitud para reactivar el asistente de Sirevya. Solo responderá las consultas que tú inicies durante la ventana de atención de WhatsApp; no enviaremos publicidad ni mensajes proactivos.';
-          const encryptedConfirmation = await encryptWhatsappValue(confirmation, encryptionKey);
-          const encryptedRecipient = await encryptWhatsappValue(String(incoming?.sender || ''), encryptionKey);
-          const optInOutbox = {
-            inbox_id: id,
-            dedupe_key: `wa:${String(row.provider_event_id).slice(0,256)}`,
-            recipient_hash: senderHash,
-            recipient_ciphertext: JSON.stringify(encryptedRecipient),
-            payload: encryptedConfirmation,
-            expires_at: new Date(expiresAt).toISOString(),
-            allow_opt_out_confirmation: false,
-          };
+          let optInOutbox: Record<string, unknown> | null = null;
+          if (isWithinServiceWindow) {
+            const confirmation = 'Registramos tu solicitud para reactivar el asistente de Sirevya. Solo responderá las consultas que tú inicies durante la ventana de atención de WhatsApp; no enviaremos publicidad ni mensajes proactivos.';
+            const encryptedConfirmation = await encryptWhatsappValue(confirmation, encryptionKey);
+            const encryptedRecipient = await encryptWhatsappValue(String(incoming?.sender || ''), encryptionKey);
+            optInOutbox = {
+              inbox_id: id,
+              dedupe_key: `wa:${String(row.provider_event_id).slice(0,256)}`,
+              recipient_hash: senderHash,
+              recipient_ciphertext: JSON.stringify(encryptedRecipient),
+              payload: encryptedConfirmation,
+              expires_at: new Date(expiresAt).toISOString(),
+              allow_opt_out_confirmation: false,
+            };
+          }
           await assertSenderLease();
           const { data: optedIn, error: optInError } = await supabase.rpc('whatsapp_ai_complete_opt_in_inbox', {
             p_id: id,
             p_sender_hash: senderHash,
             p_lease_token: senderLeaseToken,
             p_source: optInSource,
-            p_consented_at: new Date(originalTime).toISOString(),
+            p_consented_at: consentAt.toISOString(),
             p_outbox: optInOutbox,
           });
           if (optInError || optedIn !== true) throw new Error('opt-in completion failed');
@@ -174,29 +173,43 @@ Deno.serve(async request => {
 
       const optOutSource = detectWhatsAppOptOutRequest(text);
       if (optOutSource) {
-        const confirmation = 'Registramos tu solicitud para dejar de recibir mensajes automáticos de Sirevya por WhatsApp. No enviaremos más mensajes por este canal. Si más adelante deseas volver a contactarnos, puedes hacerlo desde sirevya.com.co.';
-        const encryptedConfirmation = await encryptWhatsappValue(confirmation, encryptionKey);
-        const encryptedRecipient = await encryptWhatsappValue(String(incoming?.sender || ''), encryptionKey);
-        const optOutOutbox = {
-          inbox_id: id,
-          dedupe_key: `wa:${String(row.provider_event_id).slice(0,256)}`,
-          recipient_hash: senderHash,
-          recipient_ciphertext: JSON.stringify(encryptedRecipient),
-          payload: encryptedConfirmation,
-          expires_at: new Date(expiresAt).toISOString(),
-          allow_opt_out_confirmation: true,
-        };
+        let optOutOutbox: Record<string, unknown> | null = null;
+        if (isWithinServiceWindow) {
+          const confirmation = 'Registramos tu solicitud para dejar de recibir mensajes automáticos de Sirevya por WhatsApp. No enviaremos más mensajes por este canal. Si más adelante deseas volver a contactarnos, puedes hacerlo desde sirevya.com.co.';
+          const encryptedConfirmation = await encryptWhatsappValue(confirmation, encryptionKey);
+          const encryptedRecipient = await encryptWhatsappValue(String(incoming?.sender || ''), encryptionKey);
+          optOutOutbox = {
+            inbox_id: id,
+            dedupe_key: `wa:${String(row.provider_event_id).slice(0,256)}`,
+            recipient_hash: senderHash,
+            recipient_ciphertext: JSON.stringify(encryptedRecipient),
+            payload: encryptedConfirmation,
+            expires_at: new Date(expiresAt).toISOString(),
+            allow_opt_out_confirmation: true,
+          };
+        }
         await assertSenderLease();
         const { data: optedOut, error: optOutError } = await supabase.rpc('whatsapp_ai_complete_opt_out_inbox', {
           p_id: id,
           p_sender_hash: senderHash,
           p_lease_token: senderLeaseToken,
           p_source: optOutSource,
-          p_opted_out_at: new Date(originalTime).toISOString(),
+          p_opted_out_at: consentAt.toISOString(),
           p_outbox: optOutOutbox,
         });
         if (optOutError || optedOut !== true) throw new Error('opt-out completion failed');
         processed++;
+        continue;
+      }
+
+      // Solo consultas no relacionadas con consentimiento se ponen en cuarentena
+      // al superar 24 horas. Nunca se abre la ventana ni se programa una salida.
+      if (!isWithinServiceWindow) {
+        const { data: quarantinedResult, error: quarantineError } = await supabase.rpc('whatsapp_ai_retry_inbox', {
+          p_id: id, p_sender_hash: senderHash, p_lease_token: senderLeaseToken, p_delay_seconds: 60, p_quarantine: true,
+        });
+        if (quarantineError || quarantinedResult !== true) leaseLost++;
+        else quarantined++;
         continue;
       }
 
