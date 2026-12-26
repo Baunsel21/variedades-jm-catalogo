@@ -53,7 +53,7 @@ function createWhatsAppReplyRequestId(){
   return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
 }
 function createQueueReply(item){
-  let requestId=createWhatsAppReplyRequestId();
+  let requestId='';
   const wrapper=document.createElement('div');
   wrapper.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:7px;width:100%';
   const input=document.createElement('textarea');
@@ -65,8 +65,11 @@ function createQueueReply(item){
   button.type='button';
   button.className='softbtn';
   button.textContent='Encolar respuesta';
-  input.addEventListener('input',()=>{requestId=createWhatsAppReplyRequestId();});
-  button.addEventListener('click',()=>void sendWhatsAppHumanReply(item.id,input,button,()=>requestId));
+  input.addEventListener('input',()=>{try{requestId=createWhatsAppReplyRequestId()}catch{requestId=''}});
+  button.addEventListener('click',()=>void sendWhatsAppHumanReply(item.id,input,button,()=>{
+    if(!requestId)requestId=createWhatsAppReplyRequestId();
+    return requestId;
+  }));
   const note=document.createElement('small');
   note.className='muted';
   note.textContent='Solo se encola dentro de la ventana de atención de 24 horas. El envío requiere que WhatsApp esté habilitado.';
