@@ -4,10 +4,8 @@ Fecha de corte: 26-dic-2026
 ## Rama de continuación
 
 - Rama: `assist/sirevya-whatsapp-human-reply-20261226`
-- HEAD: `dadf170062d8c3eb0ec32dfb95df5174c8c45dd2`
-- `main`: `c2f1df8a8a1cbbd34c2745d8697c737a498d5490`
-- Diferencia: 152 commits ahead de `main`, 0 behind; 71 rutas cambiadas respecto a main.
-- La rama está 111 commits ahead y 0 behind del HEAD de PR #326 (`0eaa939e8db20444c9cff4ef42ee8ee5f6bdc867`).
+- Base de referencia de `main`: `c2f1df8a8a1cbbd34c2745d8697c737a498d5490`.
+- La rama incorpora el trabajo posterior a PR #326 y permanece separada de `main`; consulta el enlace de GitHub para el HEAD actual.
 - PR #321 y #326 siguen abiertos, sin merge. Esta rama no tiene PR.
 - No se hizo merge, deploy, publicación, push a `main`, aplicación de migraciones ni cambio de secretos.
 
