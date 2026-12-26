@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 const root = path.resolve(import.meta.dirname, '..');
 const requested = process.argv[2] ?? '--suite=all';
 const suite = requested.startsWith('--suite=') ? requested.slice('--suite='.length) : requested;
+// WhatsApp null-price and complete-message-batch regressions are part of the contracts suite.
 const suites = {
   contracts: ['scripts/validate-contracts.mjs'],
   infrastructure: ['scripts/validate-infrastructure.mjs'],
