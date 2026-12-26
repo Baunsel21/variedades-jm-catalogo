@@ -43,7 +43,17 @@ function renderWhatsAppHumanQueue(items){
     card.append(heading,contact,reason,message,actions);root.appendChild(card);
   }
 }
+function createWhatsAppReplyRequestId(){
+  const cryptoApi=window.crypto;
+  if(typeof cryptoApi?.randomUUID==='function')return cryptoApi.randomUUID();
+  if(!cryptoApi?.getRandomValues)throw new Error('secure_random_unavailable');
+  const bytes=new Uint8Array(16);cryptoApi.getRandomValues(bytes);
+  bytes[6]=(bytes[6]&0x0f)|0x40;bytes[8]=(bytes[8]&0x3f)|0x80;
+  const hex=Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');
+  return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+}
 function createQueueReply(item){
+  let requestId=createWhatsAppReplyRequestId();
   const wrapper=document.createElement('div');
   wrapper.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:7px;width:100%';
   const input=document.createElement('textarea');
@@ -55,30 +65,37 @@ function createQueueReply(item){
   button.type='button';
   button.className='softbtn';
   button.textContent='Encolar respuesta';
-  button.addEventListener('click',()=>void sendWhatsAppHumanReply(item.id,input,button));
+  input.addEventListener('input',()=>{requestId=createWhatsAppReplyRequestId();});
+  button.addEventListener('click',()=>void sendWhatsAppHumanReply(item.id,input,button,()=>requestId));
   const note=document.createElement('small');
   note.className='muted';
   note.textContent='Solo se encola dentro de la ventana de atención de 24 horas. El envío requiere que WhatsApp esté habilitado.';
   wrapper.append(input,button,note);
   return wrapper;
 }
-async function sendWhatsAppHumanReply(id,input,button){
+async function sendWhatsAppHumanReply(id,input,button,getRequestId){
   if(whatsappHumanQueueBusy)return;
   const message=String(input?.value||'').trim();
   if(!message||message.length>1000){setWhatsAppHumanQueueStatus('Escribe una respuesta de 1 a 1000 caracteres.','err');return;}
   const context=currentSirevyaAdmin();
   if(!context?.authorized){setWhatsAppHumanQueueStatus('La sesión administradora ya no está autorizada.','err');return;}
+  let requestId='';
+  try{requestId=String(getRequestId?.()||'')}catch(_){setWhatsAppHumanQueueStatus('No se pudo generar una clave segura para la respuesta.','err');return;}
+  if(!requestId){setWhatsAppHumanQueueStatus('No se pudo generar una clave segura para la respuesta.','err');return;}
   whatsappHumanQueueBusy=true;
   if(button)button.disabled=true;
+  if(input)input.disabled=true;
   setWhatsAppHumanQueueStatus('Cifrando y encolando la respuesta…');
   try{
-    await invokeWhatsAppHumanQueue(context,{action:'reply',id,message});
+    await invokeWhatsAppHumanQueue(context,{action:'reply',id,message,request_id:requestId});
     input.value='';
+    input.dispatchEvent(new Event('input',{bubbles:true}));
     setWhatsAppHumanQueueStatus('Respuesta cifrada en cola. No se afirma que Meta la haya enviado o entregado.','ok');
   }catch(_){
-    setWhatsAppHumanQueueStatus('No se pudo encolar: verifica que tengas asignada la solicitud y que siga abierta la ventana de 24 horas.','err');
+    setWhatsAppHumanQueueStatus('No se pudo encolar: puedes reintentar la misma respuesta sin crear otra salida duplicada. Verifica también que siga abierta la ventana de 24 horas.','err');
   }finally{
     whatsappHumanQueueBusy=false;
+    if(input)input.disabled=false;
     if(button)button.disabled=false;
   }
 }
