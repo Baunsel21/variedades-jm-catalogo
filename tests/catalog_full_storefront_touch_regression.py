@@ -302,7 +302,8 @@ def main():
             card_selector = f'#grid .card[data-product-id="{PRODUCT_A}"]'
             photo = page.locator(card_selector + " .photo")
             page.evaluate("window.scrollTo({top:0,left:0,behavior:'instant'})")
-            page.wait_for_timeout(250)
+            page.evaluate("(element) => element.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})", photo.element_handle())
+            wait_stable_scroll(page)
             box = photo.bounding_box()
             if not box:
                 raise AssertionError("La tarjeta real del catálogo no tiene una caja visible.")
@@ -361,6 +362,7 @@ def main():
             x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
             before_scroll = page.evaluate("window.scrollY")
             swipe(cdp, x, y, 0, 75)
+            page.wait_for_function("(before) => window.scrollY > before", arg=before_scroll, timeout=5000)
             after_scroll = page.evaluate("window.scrollY")
             if after_scroll <= before_scroll:
                 raise AssertionError("El gesto vertical sobre la foto no produjo scroll nativo.")
