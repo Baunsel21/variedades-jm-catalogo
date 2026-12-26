@@ -546,8 +546,10 @@ try {
     await touch('touchMove', 100, 170, touchId);
     await touch('touchMove', 100, 85, touchId);
     await touch('touchEnd', 100, 85, touchId);
-    await evaluate('window.scrollTo(0,0);window.__opened=[]');
-    await sleep(40);
+    await evaluate("window.scrollTo({top:0,left:0,behavior:'instant'});window.__opened=[]");
+    await waitFor('window.scrollY===0', 'the independent tap returns to the top of the catalog');
+    await sleep(100);
+    assert.equal(await evaluate('window.scrollY'), 0, `Scroll nativo, repetición ${repetition + 1}: el viewport vuelve al inicio antes del toque independiente.`);
     assert.equal((await card('A')).index, '0', `Scroll nativo, repetición ${repetition + 1}: no cambia la foto.`);
     await tap(100, 150, touchId + 100);
     assert.deepEqual(await opened(), ['A'], `Scroll→toque nuevo, repetición ${repetition + 1}: abre al primer toque.`);
