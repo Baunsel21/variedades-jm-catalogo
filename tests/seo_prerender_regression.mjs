@@ -278,6 +278,21 @@ assert.doesNotMatch(builtCategoryPage, /COR-038|SKU-SEO-EXHAUSTED/);
 const builtSitemap = await fs.readFile(path.join(output, 'sitemap.xml'), 'utf8');
 assert.doesNotMatch(builtSitemap, new RegExp(zeroStockRpcProductId));
 assert.doesNotMatch(builtSitemap, new RegExp(aggregateZeroId));
+const builtSitemapUrls = [...builtSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+for (const filename of [
+  'condiciones-compra.html',
+  'envios-entregas.html',
+  'informacion-pagos.html',
+  'cuidado-prendas.html',
+]) {
+  assert.ok(builtSitemapUrls.includes(`https://sirevya.com.co/${filename}`),
+    `${filename} must have its public route in the generated sitemap.`);
+  assert.equal(
+    await fs.readFile(path.join(output, filename), 'utf8'),
+    await fs.readFile(path.join(root, filename), 'utf8'),
+    `${filename} must be present in the generated artifact at its public route.`,
+  );
+}
 
 const emojiOutput = path.join(tempRoot, 'emoji-category-output');
 const emojiBuilt = await buildSite({
