@@ -282,8 +282,6 @@ export function replyToSirevyaMessage({ message, catalog = [], catalogAvailable 
   }
   if (!ranked.length) return { reply: 'No encuentro un producto disponible que coincida con esos datos en el catálogo consultado. Si me compartes el nombre o código, lo reviso; si no aparece, puedo dejar tu consulta a atención humana.', intent, handoff: false, state: { ...state, lastIntent: intent } };
 
-  if (intent === 'purchase') return { reply: withProductLink(`¡Claro! Para comprar ${product.name}, abre su ficha, elige el color y la talla disponibles, agrégalo al carrito y continúa al checkout. Allí se confirman el precio, las existencias, el envío y los medios de pago antes de finalizar. No compartas datos de pago por este chat.`, product), intent, handoff: false, state: baseState };
-
   if (intent === 'recommendation') {
     const lines = ranked.slice(0,3).map(({product}) => `• ${productLine(product)}`);
     const opening=responseTone==='concise'?'Opciones disponibles en el catálogo':responseTone==='neutral'?'Revisé el catálogo y estas opciones aparecen disponibles':'Encontré estas opciones disponibles en el catálogo';
@@ -292,6 +290,9 @@ export function replyToSirevyaMessage({ message, catalog = [], catalogAvailable 
 
   const product = ranked[0].product;
   const baseState = { ...state, lastIntent: intent, lastProductId: product.id };
+
+  if (intent === 'purchase') return { reply: withProductLink(`¡Claro! Para comprar ${product.name}, abre su ficha, elige el color y la talla disponibles, agrégalo al carrito y continúa al checkout. Allí se confirman el precio, las existencias, el envío y los medios de pago antes de finalizar. No compartas datos de pago por este chat.`, product), intent, handoff: false, state: baseState };
+
   if (intent === 'price') return { reply: withProductLink(product.sale_price == null ? `No hay un precio legible en el catálogo consultado para ${product.name}. No voy a adivinarlo; atención humana puede confirmarlo.` : `El precio mostrado actualmente para ${product.name} es ${money(product.sale_price)}. El checkout confirma el valor vigente antes de iniciar el pago.`, product), intent, handoff: false, state: baseState };
   if (intent === 'availability') {
     const variants = availableVariants(product);
