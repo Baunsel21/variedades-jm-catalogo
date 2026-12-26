@@ -87,7 +87,7 @@ BEGIN
     INTO v_lease,v_generation
     FROM public.whatsapp_handoff_push_claim_outbox(10,300)
    WHERE id=v_outbox_id;
-  SELECT public.whatsapp_handoff_push_retry_outbox(v_outbox_id,v_lease,v_generation,60,true,'synthetic_terminal') INTO v_retry;
+  SELECT public.whatsapp_handoff_push_retry_outbox(v_outbox_id,v_lease,gen_random_uuid(),60,true,'synthetic_terminal') INTO v_retry;
   IF v_retry IS DISTINCT FROM 'quarantined'
      OR (SELECT payload FROM private.whatsapp_handoff_push_outbox WHERE id=v_outbox_id)<>'{}'::jsonb THEN
     RAISE EXCEPTION 'FAIL: terminal handoff Push quarantine did not scrub payload';
