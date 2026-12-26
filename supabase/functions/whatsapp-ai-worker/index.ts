@@ -7,7 +7,7 @@ import { buildWhatsAppRecommendationRequest, validateWhatsAppRecommendationOutpu
 import { buildUnsupportedMediaHandoff } from "../whatsapp-ai/media-core.mjs";
 
 const encoder = new TextEncoder();
-const CATALOG_INTENTS = new Set(['price','availability','color','size','recommendation','promotion']);
+const CATALOG_INTENTS = new Set(['price','availability','color','size','recommendation','promotion','purchase']);
 function bearerIsValid(header: string | null, expected: string): boolean {
   if (!header?.startsWith('Bearer ') || !expected) return false;
   return constantTimeEqual(encoder.encode(header.slice(7)), encoder.encode(expected));
