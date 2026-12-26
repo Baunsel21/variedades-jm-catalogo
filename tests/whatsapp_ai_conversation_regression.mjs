@@ -82,6 +82,7 @@ assert.match(result.reply, /Beneficio configurado: hasta 10% por pareja elegible
 assert.match(result.reply, /hasta \$[\s\u00a0]*5\.000 de descuento por pareja elegible/);
 assert.match(result.reply, /precio configurado de \$[\s\u00a0]*60\.000 por pareja, sujeto a elegibilidad/);
 assert.match(result.reply, /10% de descuento configurado/);
+assert.match(result.reply, /Productos de referencia: Ver producto: https:\/\/sirevya\.com\.co\/productos\/70d6700d-b8cb-44fa-9b09-ad7713b8035f\//, 'los combos también permiten abrir la ficha de los productos incluidos');
 assert.match(result.reply, /precio final se confirman en el catálogo y el checkout/);
 assert.doesNotMatch(result.reply, /70\.000/, 'no calcula un precio de combo que debe confirmar el checkout');
 const flowRows = [{
@@ -96,6 +97,7 @@ assert.equal(flowCombos.length, 1, 'flow_steps survives only when every configur
 const flowPromotion = replyToSirevyaMessage({ message: '¿Qué ofertas tienes?', catalog, state: {}, activeCombos: flowCombos });
 assert.match(flowPromotion.reply, /paso 1: Camisola Luna; paso 2: un producto de Accesorios \(regalo configurado\)/);
 assert.match(flowPromotion.reply, /1 paso marcado como regalo en cada grupo elegible/);
+assert.match(flowPromotion.reply, /Productos de referencia: Ver producto: https:\/\/sirevya\.com\.co\/productos\/70d6700d-b8cb-44fa-9b09-ad7713b8035f\//, 'los pasos de Arma tu combo enlazan a los productos de referencia sin calcular el precio final');
 assert.doesNotMatch(flowPromotion.reply, /\$/, 'flow_steps explanation does not calculate a cart price');
 const unavailableFlow = sanitizePublicCombos([{
   id: 'flow-unavailable', rule_type: 'flow_steps', discount_type: 'percent', discount_value: 15,
