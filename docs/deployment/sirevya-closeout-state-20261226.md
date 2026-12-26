@@ -84,3 +84,37 @@ Validación a este corte:
 - Los nuevos casos de consentimiento fuera de orden y el ajuste de fixture Push están incorporados, pero aún no tienen un PASS de PostgreSQL 17 confirmado.
 
 No hay merge, despliegue ni aplicación de migraciones. `main` permanece en `c2f1df8a8a1cbbd34c2745d8697c737a498d5490`. Wompi, Producción, pagos, pedidos, clientes, inventario y objetos de R2 permanecen fuera de esta modificación.
+
+---
+
+## Actualización de validación independiente — 26-dic-2026, 23:36 UTC
+
+Esta sección **prevalece sobre los estados de pruebas anteriores** de este documento cuando exista contradicción.
+
+### Ramas y PR
+
+- `main` sigue basado en `c2f1df8a8a1cbbd34c2745d8697c737a498d5490`; PR #321 conserva esa base.
+- La candidata integral `assist/sirevya-integral-hardening-20261226` se comparó con `main`: 232 commits ahead, 0 behind en la comprobación de esta etapa.
+- El seguimiento independiente `assist/sirevya-test-harness-fixes-20261226` deriva de la candidata y contiene únicamente dos tests y tres workflows de CI; no cambia código de la tienda, worker, pagos ni funciones remotas.
+- PR #328 permanece Draft, abierto, con base en la candidata integral; no está destinado a `main`.
+
+### Correcciones de los dos fallos de harness
+
+- La regresión de respuesta humana encuentra la primera instrucción SQL no vacía y que no sea comentario; exige que sea `BEGIN;` y conserva la exigencia de `ROLLBACK;` final. No se cambió el SQL scratch.
+- La regresión Chromium de tienda completa desplaza cada tarjeta sintética por separado al viewport antes de exigir que cargue su imagen lazy. Después vuelve a la tarjeta A y mantiene las pruebas de toque, swipe, scroll vertical, modal y consola. No se modificaron los gestos reales ni la transición de galería de 720 ms.
+
+### Resultados verificados
+
+- Run `52021127155` sobre la candidata `dbaa2989ecac7d3b968f91f8ddbc9f185a2369c0`: PASS de los tres grupos scratch PostgreSQL 17 — recibos/leases/cola humana; opt-out y respuesta manual; handoff Push.
+- Run `52025399103` sobre la rama independiente: PASS del scratch PostgreSQL 17 del editor de portada, con datos sintéticos y limpieza.
+- Los runs de validación integral y Chromium de la rama independiente `52025536749`, `52025769772` y de navegador `52025394054`, `52025769798` estaban en ejecución en el momento de esta actualización. No se declara aún PASS para suite integral ni para Chromium de tienda completa.
+- Los runs que se iniciaron antes de corregir la aserción del SQL no se consideran evidencia del estado final del test.
+
+### Protección de Wompi y límites
+
+- El seguimiento independiente no modifica archivos de implementación Wompi, pagos, checkout, webhook Wompi, migraciones Wompi, configuración ni secretos.
+- La suite general de contratos incluye pruebas Wompi sintéticas preexistentes. Se inspeccionó su aislamiento: reemplazan `fetch` por mocks, usan el origen reservado `supabase.invalid` y datos/credenciales sintéticos; no se hace una solicitud a Wompi real, no se crea transacción, pedido ni cobro. Las pruebas de esta etapa no modifican ni validan contra Production o Sandbox.
+- No se ejecutó DDL remoto, no se aplicaron migraciones, no se cambió Supabase, Meta, Push, IA, sender, inventario, pedidos, clientes ni objetos R2.
+- No hubo merge ni despliegue. Wompi productivo permanece fuera del alcance de la modificación.
+
+**Estado actualizado:** correcciones de harness preparadas; scratch de editor de portada y tres grupos scratch de WhatsApp aprobados; suite general y Chromium integral pendientes de conclusión en Actions. No declarar tienda ni bot 100 % operativos en Producción.
