@@ -94,6 +94,12 @@ assert.match(result.reply, /10% de descuento configurado/);
 assert.match(result.reply, /Productos de referencia: Ver producto: https:\/\/sirevya\.com\.co\/productos\/70d6700d-b8cb-44fa-9b09-ad7713b8035f\//, 'los combos también permiten abrir la ficha de los productos incluidos');
 assert.match(result.reply, /precio final se confirman en el catálogo y el checkout/);
 assert.doesNotMatch(result.reply, /70\.000/, 'no calcula un precio de combo que debe confirmar el checkout');
+const comboPriceQuestion = replyToSirevyaMessage({ message: '¿Cuánto cuesta el combo de Camisola Luna y Bolsa Nube?', catalog, state: {}, activeCombos: publicCombos });
+assert.equal(comboPriceQuestion.intent, 'promotion', 'una pregunta de precio que menciona combo prioriza la consulta de promociones');
+assert.match(comboPriceQuestion.reply, /Combo Luna y Nube/);
+assert.match(comboPriceQuestion.reply, /precio final se confirman en el catálogo y el checkout/);
+assert.doesNotMatch(comboPriceQuestion.reply, /El precio mostrado actualmente para|Camisola Luna es \$|Bolsa Nube es \$/,
+  'una pregunta por precio de combo no recibe por error el precio de un solo producto');
 const flowRows = [{
   id: 'combo-flow', rule_type: 'flow_steps', title: 'Arma tu combo', message: 'Completa los dos pasos.',
   discount_type: 'none', steps: [
