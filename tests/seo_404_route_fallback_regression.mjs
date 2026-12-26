@@ -3,6 +3,12 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const html = fs.readFileSync(new URL('../404.html', import.meta.url), 'utf8');
+const serviceWorker = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+const navigationSet = serviceWorker.match(/const STOREFRONT_NAVIGATION_PATHS = new Set\(\[([^\]]*)\]\);/);
+assert.ok(navigationSet, 'service worker must declare its explicit navigation allowlist');
+assert.doesNotMatch(navigationSet[1], /categorias|productos/, 'deep SEO routes must reach GitHub Pages so its 404 fallback can restore them');
+assert.match(serviceWorker, /if \(request\.mode !== 'navigate' \|\| !STOREFRONT_NAVIGATION_PATHS\.has\(url\.pathname\)\) return;/);
+
 const match = html.match(/<script id="sirevya-pages-route-fallback">([\s\S]*?)<\/script>/);
 assert.ok(match, '404 page must expose the isolated Sirevya deep-link fallback script');
 
