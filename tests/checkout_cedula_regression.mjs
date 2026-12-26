@@ -112,9 +112,7 @@ assert.match(index, /id="customerCedulaType"[^>]*required[^>]*aria-describedby="
 assert.match(index, /id="customerCedula"[^>]*required[^>]*aria-describedby="checkoutErrorCustomerCedula"/);
 assert.match(index, /id="checkoutErrorCustomerCedula"/);
 assert.doesNotMatch(index, /Cédula \(opcional\)|Cédula es opcional|La cédula es opcional/);
-assert.match(index, /'customer-data:legal-id':payload\.cedula/);
-assert.doesNotMatch(index, /if\(payload\.cedula\)fields\['customer-data:legal-id'\]/);
-assert.match(index, /'customer-data:legal-id-type':payload\.cedula_type/);
+assert.doesNotMatch(index, /['"]customer-data:legal-id(?:-type)?['"]/, 'Los campos Wompi opcionales que exponen PII no se adjuntan al GET.');
 assert.match(index, /p_customer_cedula:payload\.cedula/);
 assert.match(index, /if\(payment!=='Contra entrega'\)\{[\s\S]*?payWithWompi\(snapshot\);return;/, 'PSE/Nequi/tarjeta conservan la ruta común Wompi después de validar la quote y el total.');
 assert.ok(index.includes("const checkoutValidationFieldIds=['customerName','customerCedulaType','customerCedula'"));

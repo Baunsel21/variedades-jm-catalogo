@@ -6814,24 +6814,13 @@ async function payWithWompi(confirmedSnapshot){
    'currency':'COP',
    'amount-in-cents':String(amountInCents),
    'reference':data.attemptReference,
-   'signature:integrity':data.signature,
-   'expiration-time':expirationTime,
-   // URL HTTPS limpia: sin query ni hash de la categoría actual.
-   'redirect-url':(()=>{const returnUrl=new URL(window.location.pathname,window.location.origin);returnUrl.searchParams.set('sirevya_checkout_request_id',activeWompiCheckoutRequestId);returnUrl.searchParams.set('sirevya_reference',paymentReference);returnUrl.searchParams.set('sirevya_attempt_reference',String(data.attemptReference));return returnUrl.href})(),
-  'customer-data:full-name':payload.name,
-  'customer-data:legal-id':payload.cedula,
-  'customer-data:legal-id-type':payload.cedula_type,
-  'customer-data:phone-number':payload.phone,
-   'customer-data:email':payload.email,
-   'customer-data:phone-number-prefix':'+57',
-   'shipping-address:address-line-1':payload.address,
-   'shipping-address:address-line-2':payload.neighborhood||'',
-   'shipping-address:country':'CO',
-   'shipping-address:city':payload.city,
-   'shipping-address:phone-number':payload.phone,
-   'shipping-address:region':getRegion(payload.city),
-   'shipping-address:name':payload.name
-  };
+	   'signature:integrity':data.signature,
+	   'expiration-time':expirationTime,
+	   // URL HTTPS limpia: sin query ni hash de la categoría actual.
+	   'redirect-url':(()=>{const returnUrl=new URL(window.location.pathname,window.location.origin);returnUrl.searchParams.set('sirevya_checkout_request_id',activeWompiCheckoutRequestId);returnUrl.searchParams.set('sirevya_reference',paymentReference);returnUrl.searchParams.set('sirevya_attempt_reference',String(data.attemptReference));return returnUrl.href})(),
+	   // Wompi documenta los datos de cliente y envío como opcionales para Web Checkout.
+	   // Se omiten para no enviar PII redundante en la query GET; Wompi puede solicitarla allí.
+	  };
 
   Object.entries(fields).forEach(([name,value])=>{
    const input=document.createElement('input');
