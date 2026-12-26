@@ -16,6 +16,8 @@ assert.match(endpoint,/auth\.getUser\(\)/);
 assert.match(endpoint,/rpc\('is_store_admin'\)/);
 assert.match(endpoint,/p_admin_user_id:userData\.user\.id/);
 assert.match(endpoint,/rpc\('whatsapp_ai_admin_enqueue_human_reply'/);
+assert.match(endpoint,/p_queue_id:id/,'el bigint del handoff se conserva como cadena sin perder precisión en Number');
+assert.doesNotMatch(endpoint,/p_queue_id:Number\(id\)/);
 assert.doesNotMatch(endpoint,/graph\.facebook\.com|fetch\([^)]*\/messages/,'la cola humana no llama directamente a Meta');
 
 assert.match(migration,/FOR UPDATE/,'la respuesta manual bloquea la solicitud y conversación');
