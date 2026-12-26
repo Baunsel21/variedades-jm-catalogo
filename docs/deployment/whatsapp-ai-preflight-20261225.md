@@ -15,6 +15,7 @@ El worker de respuestas usa reglas comerciales deterministas. El adaptador de IA
 5. Un HTTP 2xx con `wamid` registra `accepted`. Eso significa que Meta aceptó la solicitud, no que el destinatario recibió o leyó el mensaje. La nueva ruta local interpreta `statuses[]` (`sent`, `delivered`, `read`, `failed`) mediante una RPC idempotente; aún no está desplegada ni conectada a Meta.
 6. La migración local crea una cola humana con mensaje y teléfono cifrados. La función `whatsapp-ai-human-queue` vuelve a verificar JWT y `is_store_admin()` antes de listar, asignar o resolver. El panel presenta esos datos solo a la sesión admin. Resolver borra el contenido cifrado. No hay acción para enviar una respuesta manual desde el código.
 7. El contenido de la conversación/outbox vence en la ventana de atención de 24 horas; los registros expirados se borran cuando corre la purga. Los handoffs expiran a los 30 días y los resueltos se purgan después de siete días. No hay scheduler configurado, así que esas funciones aún requieren una ejecución programada antes de activar el servicio.
+8. Los eventos `image`, `video`, `audio`, `document`, `sticker`, `location` y otros tipos no legibles no se descargan ni se consultan en Meta. El worker prepara una respuesta determinista y un handoff cifrado con una etiqueta genérica; no copia captions, IDs ni URLs del medio. El manejo no adjunta archivos ni notifica a un destinatario administrativo.
 
 ## Conducta comercial y privacidad
 
