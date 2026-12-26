@@ -126,8 +126,8 @@ export function detectBotIntent(message) {
   if (hasAny(text, ['color','colores','rojo','roja','negro','negra','blanco','blanca','azul','verde','beige','tono'])) return 'color';
   if (hasAny(text, ['disponible','disponibilidad','stock','existencia','hay unidades','unidades','agotado','agotada'])) return 'availability';
   if (hasAny(text, ['envio','envios','entrega','entregan','transportadora','domicilio','tarifa','cuando llega','cuando entregan','plazo de entrega','tiempo de entrega'])) return 'shipping';
-  if (hasAny(text, ['precio','precios','cuanto cuesta','cuanto vale','valor del producto'])) return 'price';
   if (hasAny(text, ['promocion','promociones','promo','promos','oferta','ofertas','descuento','descuentos','combo','combos','rebaja','rebajas'])) return 'promotion';
+  if (hasAny(text, ['precio','precios','cuanto cuesta','cuanto vale','valor del producto'])) return 'price';
   if (hasAny(text, ['pago','pagos','pse','nequi','tarjeta','credito','debito','contraentrega','wompi','bancolombia'])) return 'payments';
   if (hasAny(text, ['cuidado','cuidar','cuido','lavar','lavado','secar','planchar','prenda delicada','ropa delicada'])) return 'care';
   if (hasAny(text, ['cambio','cambios','devolucion','devoluciones','reembolso','garantia','garantias','retracto'])) return 'returns';
