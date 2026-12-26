@@ -80,6 +80,9 @@ jobs:
       - name: Verify product gallery first-tap and horizontal swipe in Chromium
         working-directory: candidate
         run: node tests/catalog_card_image_preview_regression.mjs
+      - name: Verify first-tap and swipe in the complete storefront with mocked Supabase
+        working-directory: candidate
+        run: python tests/catalog_full_storefront_touch_regression.py
       - name: Run disposable PostgreSQL 17 WhatsApp scratch migrations
         working-directory: candidate
         run: bash tests/run_whatsapp_ai_opt_out_scratch.sh
