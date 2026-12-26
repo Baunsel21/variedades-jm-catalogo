@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/whatsapp-human-manual-reply-regression.yml'
       - 'tests/whatsapp_ai_human_manual_reply_regression.mjs'
+      - 'tests/whatsapp_ai_integration_contract_regression.mjs'
       - 'scripts/validate.mjs'
       - 'scripts/validate-contracts.mjs'
   pull_request:
