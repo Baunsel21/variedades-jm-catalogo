@@ -13,6 +13,25 @@ export const SIREVYA_BOT_SYSTEM_INSTRUCTIONS = `Eres el asistente virtual de ven
 export function normalizeBotText(value) {
   return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9\s|_-]/g, ' ').replace(/\s+/g, ' ').trim();
 }
+
+/**
+ * Detects explicit customer opt-out commands. Exact phrases avoid treating a
+ * normal product question that merely mentions "stop" or "cancelar" as a BAJA.
+ * @returns {'stop'|'baja'|'unsubscribe'|null}
+ */
+export function detectWhatsAppOptOutRequest(message) {
+  const text = normalizeBotText(message);
+  if (!text) return null;
+  if (/^(stop|baja|unsubscribe)(?: por favor)?$/.test(text)) {
+    if (text.startsWith('baja')) return 'baja';
+    if (text.startsWith('unsubscribe')) return 'unsubscribe';
+    return 'stop';
+  }
+  if (/^(cancelar(?: mensajes)?|no mas mensajes|no quiero recibir mensajes|no deseo recibir mensajes|dejar de recibir mensajes)(?: por favor)?$/.test(text)) {
+    return 'baja';
+  }
+  return null;
+}
 function asArray(value) {
   if (Array.isArray(value)) return value;
   if (typeof value === 'string') {
