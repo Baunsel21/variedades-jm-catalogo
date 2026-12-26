@@ -31,6 +31,8 @@ Fecha de corte: 26-dic-2026
 - Se preparó respuesta manual desde el panel: solo el administrador asignado puede encolarla; se cifra en servidor; se verifica el handoff y la ventana original de 24 horas; no se llama directamente a Meta.
 - El timestamp de ventana se toma del evento original de Meta, no del momento de proceso del worker.
 - Los reintentos de una respuesta manual usan clave idempotente; repetir la misma solicitud no crea otra salida. Cambiar el texto genera otra clave.
+- El manejo de `STOP`, `BAJA` y `UNSUBSCRIBE` ya está implementado: registra la baja por HMAC, encola una sola confirmación dentro de la ventana, bloquea salidas nuevas, pone en cuarentena salidas anteriores y suprime mensajes posteriores. `START`/`INICIAR`/`REANUDAR` solo restablece respuestas de soporte iniciadas por el cliente, con auditoría; no concede permiso de marketing. Hay regresión Node y runner SQL sintético PostgreSQL 17 preparados, pero el runner aún no se ha ejecutado en esta etapa.
+- Añadí un aviso Push genérico para nuevas solicitudes de WhatsApp, dirigido a suscripciones administrativas con opt-in. No contiene número, texto, ID de conversación ni adjuntos. El código y la migración `20261226140000_whatsapp_ai_handoff_admin_push.sql` están preparados, pero no desplegados ni probados con un dispositivo.
 - La regresión aislada de respuesta humana y su workflow están añadidos; la sintaxis del panel y del test, y 20 comprobaciones estáticas, pasaron. El workflow no se ha ejecutado en Actions y la migración SQL no se ha probado contra PostgreSQL en esta sesión.
 
 ## Supabase — bloqueo para despliegue
@@ -48,9 +50,9 @@ Consulta de solo lectura:
 
 ## Pendiente antes del cierre real
 1. Reconciliar con cuidado el historial de migraciones por entorno, sin volver a ejecutar DDL histórico.
-2. Añadir y probar el consentimiento/opt-out y manejo de `STOP`/`BAJA`; no habilitar mensajes proactivos antes de esto.
+2. Ejecutar la regresión PostgreSQL 17 de `STOP`/`BAJA`, reactivación explícita y orden de inbox/outbox en un scratch desechable; la implementación ya está preparada, pero aún no se ha verificado con ese runner en esta etapa.
 3. Configurar un scheduler seguro para worker/dispatcher y purga, con credenciales autorizadas y pruebas aisladas.
-4. Añadir aviso al administrador de nuevos handoffs y soporte de adjuntos multimedia si se aprueba su alcance.
+4. Validar el nuevo aviso Push de handoff con PostgreSQL scratch y un navegador de prueba; el aviso genérico ya está preparado. Los adjuntos multimedia siguen sin descargarse ni exponerse al panel.
 5. Conectar Meta solo cuando existan credenciales, número, permisos, webhook y autorización de activación.
 6. Ejecutar las pruebas aisladas pendientes en un runner seguro. No abrir PR ni activar workflows que disparen las suites históricas que contienen pruebas Wompi sin revisar primero su alcance.
 7. Confirmar la publicación de Pages y probar el editor desde una sesión autorizada real. No declarar estas rutas ni el guardado remoto como verificados hasta hacerlo.
