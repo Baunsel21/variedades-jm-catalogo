@@ -46,8 +46,6 @@ assert.match(ui, /Cerrar y reactivar bot/);
 assert.match(ui, /action==='resume'&&!window\.confirm\(/, 'la reactivación requiere confirmación explícita');
 assert.ok(worker.includes(".select('state,human_handoff,last_activity_at,expires_at,updated_at')"),
   'el worker obtiene estado, actividad y versión de conversación antes de procesar');
-assert.ok(worker.includes('base_updated_at: prior?.updated_at || null'),
-  'el worker transmite la versión observada para que el CAS rechace escrituras obsoletas');
 assert.ok(worker.includes('last_activity_at: new Date(Math.max(originalTime, Date.parse(String(prior?.last_activity_at || \'\')) || 0)).toISOString()'),
   'la actividad de conversación no retrocede ante mensajes entregados fuera de orden');
 assert.match(worker, /base_updated_at: prior\?\.updated_at \|\| null/, 'el worker transmite la versión que realmente leyó');
