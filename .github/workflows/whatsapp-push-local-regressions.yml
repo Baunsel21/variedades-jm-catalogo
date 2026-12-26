@@ -24,6 +24,7 @@ jobs:
           node tests/whatsapp_ai_provider_adapter_regression.mjs
           node tests/whatsapp_ai_provider_status_webhook_regression.mjs
           node tests/whatsapp_ai_webhook_body_limit_regression.mjs
+          node tests/whatsapp_ai_opt_out_regression.mjs
       - name: WhatsApp handoff and admin Push contracts
         run: |
           node tests/whatsapp_ai_handoff_push_contract_regression.mjs
@@ -92,3 +93,31 @@ jobs:
       - name: Drop the synthetic database
         if: always()
         run: dropdb -h 127.0.0.1 -p 5432 -U postgres --if-exists sirevya_whatsapp_scratch
+
+  whatsapp-opt-out-postgres17-scratch:
+    name: WhatsApp STOP BAJA PostgreSQL 17 scratch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sirevya_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: sirevya_scratch_only
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # actions/checkout v6.0.2 (SHA already pinned in repo)
+      - name: Run opt-out migrations and synthetic PostgreSQL regression
+        run: bash tests/run_whatsapp_ai_opt_out_scratch.sh
