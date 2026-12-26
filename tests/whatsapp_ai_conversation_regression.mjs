@@ -165,4 +165,7 @@ const purchaseWithoutProduct = replyToSirevyaMessage({ message: 'Quiero comprar'
 assert.equal(purchaseWithoutProduct.intent, 'clarify', 'no se elige un producto arbitrario si el cliente aún no lo identifica');
 assert.match(purchaseWithoutProduct.reply, /¿Qué producto quieres comprar\?/);
 assert.match(purchaseWithoutProduct.reply, /https:\/\/sirevya\.com\.co/);
+const purchaseWithStaleContext = replyToSirevyaMessage({ message: 'Quiero comprar', catalog, state: { lastProductId: 'sku-agotado' } });
+assert.equal(purchaseWithStaleContext.intent, 'clarify', 'un producto anterior agotado no se sustituye por otro producto arbitrario');
+assert.match(purchaseWithStaleContext.reply, /¿Qué producto quieres comprar\?/);
 console.log('PASS whatsapp_ai_conversation_regression: catálogo/variantes/stock, combos públicos activos, contexto, guía bajo demanda, FAQs y fail-closed.');
