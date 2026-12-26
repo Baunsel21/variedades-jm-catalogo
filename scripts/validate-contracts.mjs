@@ -75,6 +75,8 @@ try{
   'tests/admin_r2_upload_compensation_regression.mjs',
   'tests/wompi_checkout_optional_data_regression.mjs',
   'tests/whatsapp_ai_webhook_body_limit_regression.mjs',
+  'tests/whatsapp_null_catalog_price_regression.mjs',
+  'tests/whatsapp_webhook_message_batch_regression.mjs',
   'tests/admin_push_lease_dispatcher_regression.mjs',
  ];
  for (const regression of securityAndIntegrationRegressions) {
