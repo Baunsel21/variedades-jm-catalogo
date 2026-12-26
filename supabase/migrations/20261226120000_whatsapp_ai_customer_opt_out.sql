@@ -82,7 +82,10 @@ AS $function$
 DECLARE
   v_locked_id bigint;
   v_rows integer;
-  v_optout_rows integer;
+  v_was_opted_out boolean := false;
+  v_existing_opted_out_at timestamptz;
+  v_latest_action text;
+  v_latest_recorded_at timestamptz;
   v_outbox public.whatsapp_ai_outbox%ROWTYPE;
 BEGIN
   IF p_id IS NULL
@@ -127,36 +130,91 @@ BEGIN
     RETURN false;
   END IF;
 
+  -- Meta can deliver old consent events after newer ones. A delayed STOP must
+  -- never undo a later START, and equal-second timestamps fail closed.
+  SELECT opted_out_at INTO v_existing_opted_out_at
+    FROM public.whatsapp_ai_opt_outs
+   WHERE sender_hash = p_sender_hash
+   FOR UPDATE;
+  v_was_opted_out := FOUND;
+
+  SELECT action, recorded_at
+    INTO v_latest_action, v_latest_recorded_at
+    FROM public.whatsapp_ai_consent_events
+   WHERE sender_hash = p_sender_hash
+   ORDER BY recorded_at DESC, id DESC
+   LIMIT 1
+   FOR UPDATE;
+
+  IF (v_existing_opted_out_at IS NOT NULL AND v_existing_opted_out_at >= p_opted_out_at)
+     OR (v_latest_recorded_at IS NOT NULL AND v_latest_recorded_at >= p_opted_out_at) THEN
+    UPDATE public.whatsapp_ai_inbox
+       SET status = 'processed',
+           intent = 'opt_out_stale_suppressed',
+           processed_at = clock_timestamp(),
+           lease_until = NULL,
+           sender_lease_token = NULL,
+           payload = '{}'::jsonb
+     WHERE id = p_id AND sender_hash = p_sender_hash
+       AND status = 'processing'
+       AND sender_lease_token = p_lease_token
+       AND lease_until > clock_timestamp();
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    IF v_rows <> 1 THEN
+      RAISE EXCEPTION 'WhatsApp stale opt-out inbox lease expired before completion.';
+    END IF;
+
+    UPDATE public.whatsapp_ai_sender_leases
+       SET inbox_id = NULL,
+           lease_token = NULL,
+           lease_until = clock_timestamp(),
+           updated_at = clock_timestamp()
+     WHERE sender_hash = p_sender_hash
+       AND inbox_id = p_id
+       AND lease_token = p_lease_token
+       AND lease_until > clock_timestamp();
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    IF v_rows <> 1 THEN
+      RAISE EXCEPTION 'WhatsApp stale opt-out sender lease expired before completion.';
+    END IF;
+    RETURN true;
+  END IF;
+
   INSERT INTO public.whatsapp_ai_opt_outs(sender_hash, opted_out_at, source)
   VALUES (p_sender_hash, p_opted_out_at, p_source)
-  ON CONFLICT (sender_hash) DO NOTHING;
-  GET DIAGNOSTICS v_optout_rows = ROW_COUNT;
+  ON CONFLICT (sender_hash) DO UPDATE
+     SET opted_out_at = EXCLUDED.opted_out_at,
+         source = EXCLUDED.source
+   WHERE public.whatsapp_ai_opt_outs.opted_out_at < EXCLUDED.opted_out_at;
 
-  IF v_optout_rows = 1 THEN
-    -- Pending/not-yet-started replies from before the opt-out must never revive later.
-    UPDATE public.whatsapp_ai_outbox
-       SET status = 'quarantined',
-           provider_status = 'failed',
-           last_error_code = 'customer_opted_out',
-           payload = '{}'::jsonb,
-           recipient_ciphertext = '',
-           lease_until = NULL,
-           lease_token = NULL
-     WHERE recipient_hash = p_sender_hash
-       AND status IN ('pending','retryable','processing')
-       AND provider_status IN ('not_sent','failed')
-       AND allow_opt_out_confirmation IS DISTINCT FROM true;
+  -- Record each distinct newer STOP/BAJA event, including later repeats. This
+  -- keeps the chronological consent ledger authoritative for delayed webhooks.
+  INSERT INTO public.whatsapp_ai_consent_events(
+    inbox_id, sender_hash, consent_category, action, source,
+    consent_text_version, recorded_at
+  ) VALUES (
+    p_id, p_sender_hash, 'customer_initiated_support', 'opt_out', p_source,
+    'service-replies-v1', p_opted_out_at
+  );
 
-    INSERT INTO public.whatsapp_ai_consent_events(
-      inbox_id, sender_hash, consent_category, action, source,
-      consent_text_version, recorded_at
-    ) VALUES (
-      p_id, p_sender_hash, 'customer_initiated_support', 'opt_out', p_source,
-      'service-replies-v1', p_opted_out_at
-    );
+  -- Pending/not-yet-started replies from before the opt-out must never revive later.
+  UPDATE public.whatsapp_ai_outbox
+     SET status = 'quarantined',
+         provider_status = 'failed',
+         last_error_code = 'customer_opted_out',
+         payload = '{}'::jsonb,
+         recipient_ciphertext = '',
+         lease_until = NULL,
+         lease_token = NULL
+   WHERE recipient_hash = p_sender_hash
+     AND status IN ('pending','retryable','processing')
+     AND provider_status IN ('not_sent','failed')
+     AND allow_opt_out_confirmation IS DISTINCT FROM true;
 
-    IF p_outbox IS NOT NULL THEN
-INSERT INTO public.whatsapp_ai_outbox(
+  -- Only the first active opt-out may enqueue one acknowledgement, and only
+  -- when the original customer event is still inside the 24-hour service window.
+  IF NOT v_was_opted_out AND p_outbox IS NOT NULL THEN
+    INSERT INTO public.whatsapp_ai_outbox(
       inbox_id, dedupe_key, recipient_hash, recipient_ciphertext,
       payload, expires_at, allow_opt_out_confirmation
     ) VALUES (
@@ -174,7 +232,6 @@ INSERT INTO public.whatsapp_ai_outbox(
          AND allow_opt_out_confirmation = true
     ) THEN
       RAISE EXCEPTION 'WhatsApp opt-out acknowledgement outbox write could not be confirmed.';
-    END IF;
     END IF;
   END IF;
 
@@ -211,7 +268,6 @@ INSERT INTO public.whatsapp_ai_outbox(
 END;
 $function$;
 
--- A later message after STOP/BAJA is consumed and scrubbed without a reply.
 CREATE OR REPLACE FUNCTION public.whatsapp_ai_complete_suppressed_inbox(
   p_id bigint,
   p_sender_hash text,
@@ -303,6 +359,9 @@ DECLARE
   v_locked_id bigint;
   v_rows integer;
   v_optout_rows integer;
+  v_existing_opted_out_at timestamptz;
+  v_latest_action text;
+  v_latest_recorded_at timestamptz;
   v_outbox public.whatsapp_ai_outbox%ROWTYPE;
 BEGIN
   IF p_id IS NULL
@@ -347,8 +406,61 @@ BEGIN
     RETURN false;
   END IF;
 
+  SELECT opted_out_at INTO v_existing_opted_out_at
+    FROM public.whatsapp_ai_opt_outs
+   WHERE sender_hash = p_sender_hash
+   FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN false;
+  END IF;
+
+  SELECT action, recorded_at
+    INTO v_latest_action, v_latest_recorded_at
+    FROM public.whatsapp_ai_consent_events
+   WHERE sender_hash = p_sender_hash
+   ORDER BY recorded_at DESC, id DESC
+   LIMIT 1
+   FOR UPDATE;
+
+  -- A delayed START cannot reverse a later STOP/BAJA (or a later explicit
+  -- consent event). It is consumed and scrubbed without changing consent.
+  IF v_existing_opted_out_at >= p_consented_at
+     OR (v_latest_recorded_at IS NOT NULL AND v_latest_recorded_at >= p_consented_at) THEN
+    UPDATE public.whatsapp_ai_inbox
+       SET status = 'processed',
+           intent = 'opt_in_stale_suppressed',
+           processed_at = clock_timestamp(),
+           lease_until = NULL,
+           sender_lease_token = NULL,
+           payload = '{}'::jsonb
+     WHERE id = p_id AND sender_hash = p_sender_hash
+       AND status = 'processing'
+       AND sender_lease_token = p_lease_token
+       AND lease_until > clock_timestamp();
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    IF v_rows <> 1 THEN
+      RAISE EXCEPTION 'WhatsApp stale opt-in inbox lease expired before completion.';
+    END IF;
+
+    UPDATE public.whatsapp_ai_sender_leases
+       SET inbox_id = NULL,
+           lease_token = NULL,
+           lease_until = clock_timestamp(),
+           updated_at = clock_timestamp()
+     WHERE sender_hash = p_sender_hash
+       AND inbox_id = p_id
+       AND lease_token = p_lease_token
+       AND lease_until > clock_timestamp();
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    IF v_rows <> 1 THEN
+      RAISE EXCEPTION 'WhatsApp stale opt-in sender lease expired before completion.';
+    END IF;
+    RETURN true;
+  END IF;
+
   DELETE FROM public.whatsapp_ai_opt_outs
-   WHERE sender_hash = p_sender_hash;
+   WHERE sender_hash = p_sender_hash
+     AND opted_out_at < p_consented_at;
   GET DIAGNOSTICS v_optout_rows = ROW_COUNT;
   IF v_optout_rows <> 1 THEN
     RETURN false;
@@ -363,24 +475,24 @@ BEGIN
   );
 
   IF p_outbox IS NOT NULL THEN
-INSERT INTO public.whatsapp_ai_outbox(
-    inbox_id, dedupe_key, recipient_hash, recipient_ciphertext,
-    payload, expires_at, allow_opt_out_confirmation
-  ) VALUES (
-    v_outbox.inbox_id, v_outbox.dedupe_key, v_outbox.recipient_hash,
-    v_outbox.recipient_ciphertext, v_outbox.payload, v_outbox.expires_at, false
-  )
-  ON CONFLICT (dedupe_key) DO NOTHING;
+    INSERT INTO public.whatsapp_ai_outbox(
+      inbox_id, dedupe_key, recipient_hash, recipient_ciphertext,
+      payload, expires_at, allow_opt_out_confirmation
+    ) VALUES (
+      v_outbox.inbox_id, v_outbox.dedupe_key, v_outbox.recipient_hash,
+      v_outbox.recipient_ciphertext, v_outbox.payload, v_outbox.expires_at, false
+    )
+    ON CONFLICT (dedupe_key) DO NOTHING;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM public.whatsapp_ai_outbox
-     WHERE dedupe_key = v_outbox.dedupe_key
-       AND inbox_id = p_id
-       AND recipient_hash = p_sender_hash
-       AND allow_opt_out_confirmation = false
-  ) THEN
-    RAISE EXCEPTION 'WhatsApp opt-in acknowledgement outbox write could not be confirmed.';
-  END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM public.whatsapp_ai_outbox
+       WHERE dedupe_key = v_outbox.dedupe_key
+         AND inbox_id = p_id
+         AND recipient_hash = p_sender_hash
+         AND allow_opt_out_confirmation = false
+    ) THEN
+      RAISE EXCEPTION 'WhatsApp opt-in acknowledgement outbox write could not be confirmed.';
+    END IF;
   END IF;
 
   UPDATE public.whatsapp_ai_inbox
@@ -416,8 +528,6 @@ INSERT INTO public.whatsapp_ai_outbox(
 END;
 $function$;
 
--- Gate immediately before network I/O: pending replies queued before a BAJA
--- are quarantined and their encrypted payload and recipient are erased.
 CREATE OR REPLACE FUNCTION public.whatsapp_ai_begin_outbox_send(
   p_id bigint,
   p_lease_token uuid
