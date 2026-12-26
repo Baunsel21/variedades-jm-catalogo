@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { constantTimeEqual, encryptWhatsappValue, hmacSha256Hex } from "../_shared/whatsapp-crypto.ts";
-import { extractWhatsAppMessages, parseMetaSignature, readWhatsAppRequestBodyLimited } from "../whatsapp-ai/webhook-core.mjs";
+import { chunkWhatsAppInboxRecords, extractWhatsAppMessages, parseMetaSignature, readWhatsAppRequestBodyLimited } from "../whatsapp-ai/webhook-core.mjs";
 
 const encoder = new TextEncoder();
 async function signatureIsValid(body: string, header: string | null, secret: string) {
@@ -70,11 +70,14 @@ Deno.serve(async request => {
     }
     if (!records.length) return new Response('EVENT_RECEIVED', { status: 200 });
     const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { error } = await supabase.from('whatsapp_ai_inbox').upsert(records, {
-      onConflict: 'provider_event_id',
-      ignoreDuplicates: true,
-    });
-    if (error) return new Response('temporarily unavailable', { status: 503 });
+    for (const batch of chunkWhatsAppInboxRecords(records)) {
+      const { error } = await supabase.from('whatsapp_ai_inbox').upsert(batch, {
+        onConflict: 'provider_event_id',
+        ignoreDuplicates: true,
+      });
+      // Si un lote falla, Meta debe reintentar; los lotes ya guardados son idempotentes.
+      if (error) return new Response('temporarily unavailable', { status: 503 });
+    }
     return new Response('EVENT_RECEIVED', { status: 200 });
   } catch (_) {
     // No registrar el contenido, número, identificador de evento ni claves.
