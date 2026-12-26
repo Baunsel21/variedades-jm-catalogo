@@ -7,6 +7,7 @@ const migration=read('../supabase/migrations/20261226110000_whatsapp_ai_human_ma
 const admin=read('../admin-whatsapp-handoff.js');
 const adminHtml=read('../admin.html');
 const dispatcher=read('../supabase/functions/whatsapp-ai-dispatcher/index.ts');
+const worker=read('../supabase/functions/whatsapp-ai-worker/index.ts');
 const migrationDirectory=new URL('../supabase/migrations/',import.meta.url);
 const migrationFilename='20261226110000_whatsapp_ai_human_manual_reply.sql';
 const migrationVersion=migrationFilename.slice(0,14);
@@ -25,6 +26,7 @@ assert.match(endpoint,/p_queue_id:id/,'el bigint del handoff se conserva como ca
 assert.doesNotMatch(endpoint,/p_queue_id:Number\(id\)/);
 assert.doesNotMatch(endpoint,/graph\.facebook\.com|fetch\([^)]*\/messages/,'la cola humana no llama directamente a Meta');
 
+assert.match(worker,/last_activity_at:\s*new Date\(originalTime\)\.toISOString\(\)/,'la ventana de 24 horas se ancla al timestamp original de Meta, no al retraso de procesamiento');
 assert.match(migration,/FOR UPDATE/,'la respuesta manual bloquea la solicitud y conversación');
 assert.match(migration,/status='assigned'/);
 assert.match(migration,/assigned_to=p_admin_user_id/);
