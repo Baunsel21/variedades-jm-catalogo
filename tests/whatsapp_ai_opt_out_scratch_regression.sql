@@ -253,8 +253,10 @@ BEGIN
     RAISE EXCEPTION 'FAIL: dispatcher did not resume after the inbound event was processed';
   END IF;
 
-  IF (SELECT count(*) FROM public.whatsapp_ai_consent_events WHERE sender_hash=v_sender_hash)<>2 THEN
-    RAISE EXCEPTION 'FAIL: consent audit must contain exactly one opt-out and one explicit opt-in event';
+  IF (SELECT count(*) FROM public.whatsapp_ai_consent_events WHERE sender_hash=v_sender_hash)<>3
+     OR (SELECT count(*) FROM public.whatsapp_ai_consent_events WHERE sender_hash=v_sender_hash AND action='opt_out')<>2
+     OR (SELECT count(*) FROM public.whatsapp_ai_consent_events WHERE sender_hash=v_sender_hash AND action='opt_in')<>1 THEN
+    RAISE EXCEPTION 'FAIL: consent audit must preserve both distinct STOP events and the later explicit START event';
   END IF;
   RAISE NOTICE 'PASS START: customer-initiated service consent recorded, opt-out cleared atomically and future service replies allowed.';
 END;
