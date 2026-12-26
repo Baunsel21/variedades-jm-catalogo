@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { constantTimeEqual, encryptWhatsappValue, hmacSha256Hex } from "../_shared/whatsapp-crypto.ts";
-import { chunkWhatsAppStatuses, extractWhatsAppMessages, extractWhatsAppStatuses, parseMetaSignature, readWhatsAppRequestBodyLimited } from "../whatsapp-ai/webhook-core.mjs";
+import { chunkWhatsAppStatuses, extractWhatsAppMessages, extractWhatsAppStatuses, persistWhatsAppInboxBatches, parseMetaSignature, readWhatsAppRequestBodyLimited } from "../whatsapp-ai/webhook-core.mjs";
 
 const encoder = new TextEncoder();
 async function signatureIsValid(body: string, header: string | null, secret: string) {
@@ -48,13 +48,10 @@ Deno.serve(async request => {
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
   const encryptionKey = Deno.env.get('WHATSAPP_DATA_ENCRYPTION_KEY') || '';
   const pseudonymKey = Deno.env.get('WHATSAPP_PSEUDONYM_KEY') || '';
-  const hasValidIncomingMessages = messages.some(message => /^\d{7,20}$/.test(message.sender));
-  if (!supabaseUrl || !serviceRoleKey || !pseudonymKey || (hasValidIncomingMessages && !encryptionKey)) {
-    return new Response('temporarily unavailable', { status: 503 });
-  }
+  const hasValidIncomingMessages = messages.some(message => /^\\d{7,20}$/.test(message.sender));
+  if (!supabaseUrl || !serviceRoleKey || !pseudonymKey || (hasValidIncomingMessages && !encryptionKey)) return new Response('temporarily unavailable', { status: 503 });
 
   try {
-    const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const records = [];
     for (const message of messages) {
       if (!/^\d{7,20}$/.test(message.sender)) continue;
@@ -73,14 +70,20 @@ Deno.serve(async request => {
         payload: encryptedPayload,
       });
     }
+    if (!records.length) return new Response('EVENT_RECEIVED', { status: 200 });
+    const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
     if (records.length) {
-      const { error } = await supabase.from('whatsapp_ai_inbox').upsert(records, {
-        onConflict: 'provider_event_id',
-        ignoreDuplicates: true,
-      });
-      if (error) return new Response('temporarily unavailable', { status: 503 });
+      const persisted = await persistWhatsAppInboxBatches(records, batch =>
+        supabase.from('whatsapp_ai_inbox').upsert(batch, {
+          onConflict: 'provider_event_id',
+          ignoreDuplicates: true,
+        }),
+      );
+      // No confirmar a Meta hasta persistir todos los lotes inbound; los lotes aceptados son idempotentes al reintentar.
+      if (!persisted.ok) return new Response('temporarily unavailable', { status: 503 });
     }
 
+    // Los recibos statuses[] siguen su RPC independiente, en lotes de hasta 200.
     for (const statusBatch of chunkWhatsAppStatuses(statuses)) {
       const receipts = [];
       for (const status of statusBatch) {
