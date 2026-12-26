@@ -93,6 +93,8 @@ const orderRow = {
   id: syntheticId,
   claim_token: claimToken,
   event_type: "order.created",
+  source_table: "web_orders",
+  source_id: syntheticId,
   payload: {
     reference: "JM-TEST-042",
     payment_method: "wompi",
@@ -106,7 +108,6 @@ const orderRow = {
     total_cop: 130000,
     created_at: "2026-11-10T15:00:00Z",
     delivery_mode: "Envío a domicilio",
-    admin_order_id: syntheticId,
     customer_name: "NOMBRE PRIVADO",
     city: "Cali",
     customer_phone: "3001112233",
@@ -121,14 +122,12 @@ const orderRow = {
   attempt_count: 1,
 };
 
-// New-order messages include only the requested delivery details; other PII and
-// arbitrary nested fields remain ignored.
+// Even a legacy/rich outbox row must not reproduce customer PII in Telegram.
 const formatted = formatTelegramNotification(orderRow);
 assert.match(formatted, /Nuevo pedido/);
 assert.match(formatted, /Pedido: JM-TEST-042/);
 assert.match(formatted, /Estado de pago: Pendiente/);
-assert.match(formatted, /Cliente: NOMBRE PRIVADO/);
-assert.match(formatted, /Ciudad: Cali/);
+assert.doesNotMatch(formatted, /NOMBRE PRIVADO|Cali|3001112233|Calle Sintetica|Barrio de Prueba/);
 assert.match(formatted, /• Camisa sintética.*Negro \/ M.*Cantidad: 2/);
 assert.doesNotMatch(formatted, /SKU-1|SKU-2/);
 assert.match(formatted, /💰 Resumen/);
@@ -138,12 +137,15 @@ assert.match(formatted, /58[.,]000.*c\/u/);
 assert.match(formatted, /Descuentos: /);
 assert.match(formatted, /Cupón: MODA10/);
 assert.match(formatted, /Entrega: Envío a domicilio/);
-assert.match(formatted, /Teléfono: 3001112233/);
-assert.match(formatted, /Dirección: Calle Sintetica 12-34, Barrio de Prueba/);
 assert.match(formatted, /Subtotal: /);
 assert.match(formatted, /Envío: /);
 assert.match(formatted, /Total: /);
-for (const privateValue of ["private@example.test", "DIRECCION PRIVADA"]) {
+const unsafeDeliveryMode = formatTelegramNotification({
+  event_type: "order.created",
+  payload: { order_reference: "DELIVERY-PII-1", delivery_mode: "Envío a domicilio Calle 12 # 34-56" },
+});
+assert.doesNotMatch(unsafeDeliveryMode, /Entrega:|Calle 12/, "solo se muestran etiquetas exactas de entrega, nunca direcciones embebidas");
+for (const privateValue of ["private@example.test", "DIRECCION PRIVADA", "NOMBRE PRIVADO", "3001112233", "Cali"]) {
   assert.equal(formatted.includes(privateValue), false);
 }
 assert.equal(formatted.includes(syntheticId), false, "el UUID no aparece en el texto del pedido");
@@ -166,23 +168,25 @@ for (const [rawMethod, label] of [["wompi", "Wompi"], ["pse", "PSE"], ["nequi", 
 assert.deepEqual(buildTelegramReplyMarkup(orderRow, env.SIREVYA_ADMIN_URL), {
   inline_keyboard: [[
     { text: "Abrir pedido", url: `https://sirevya.com.co/admin.html?web_order=${syntheticId}` },
-    { text: "Contactar cliente", url: "https://wa.me/573001112233" },
   ]],
 });
 assert.deepEqual(buildTelegramReplyMarkup({
   event_type: "order.tracking_created",
+  source_table: "web_orders",
+  source_id: syntheticId,
   payload: {
-    admin_order_id: syntheticId,
     customer_phone: "+57 300 111 2233",
     tracking_url: "https://carrier.example.test/track/SAFE123",
   },
 }, env.SIREVYA_ADMIN_URL), {
   inline_keyboard: [[
     { text: "Abrir pedido", url: `https://sirevya.com.co/admin.html?web_order=${syntheticId}` },
-    { text: "Rastrear envío", url: "https://carrier.example.test/track/SAFE123" },
-    { text: "Contactar cliente", url: "https://wa.me/573001112233" },
   ]],
 });
+assert.equal(buildTelegramReplyMarkup({
+  event_type: "order.tracking_created",
+  payload: { tracking_url: "https://carrier.example.test/track/SYNTHETIC-PRIVATE-TOKEN" },
+}), null, "no expone URLs de seguimiento que puedan contener identificadores o tokens");
 const trackingText = formatTelegramNotification({
   event_type: "order.tracking_created",
   payload: {
@@ -202,26 +206,52 @@ assert.match(trackingText, /Guía de envío generada/);
 assert.match(trackingText, /Pedido: COD-TEST-002/);
 assert.match(trackingText, /Transportadora Sintética/);
 assert.match(trackingText, /GUIA-SYNTH-002/);
-assert.match(trackingText, /Cliente de prueba/);
-assert.match(trackingText, /Palmira/);
+assert.doesNotMatch(trackingText, /Cliente de prueba|Palmira|3001112233/);
 assert.match(trackingText, /Camisa sintética.*Cantidad: 1/);
 assert.doesNotMatch(trackingText, /SKU-10/);
 assert.match(trackingText, /Total: /);
 assert.doesNotMatch(trackingText, /aaaaaaaa-aaaa/);
+const embeddedPiiFormatted = formatTelegramNotification({
+  event_type: "order.created",
+  payload: {
+    reference: "ORD-private@example.test",
+    order_reference: "COD-3001112233",
+    products: [{
+      name: "Camisa customer: Ana Pérez",
+      variant: "Calle 12 # 34-56",
+      quantity: 1,
+    }],
+    total_units: 1,
+  },
+});
+assert.doesNotMatch(embeddedPiiFormatted, /private@example\.test|3001112233|Ana Pérez|Calle 12|ORD-private/);
+assert.doesNotMatch(embeddedPiiFormatted, /Pedido:|Camisa customer/);
+assert.match(embeddedPiiFormatted, /Producto · Cantidad: 1/, "una línea genérica segura puede sustituir el texto de producto contaminado");
+const embeddedTrackingPii = formatTelegramNotification({
+  event_type: "order.tracking_updated",
+  payload: {
+    order_reference: "REF-private@example.test",
+    carrier_name: "Transportadora customer: Laura",
+    tracking_number: "GUIA 300 111 2233",
+  },
+});
+assert.doesNotMatch(embeddedTrackingPii, /private@example\.test|Laura|300 111 2233|GUIA/);
 assert.match(formatTelegramNotification({ event_type: "order.shipped", payload: { order_reference: "JM-042", order_status: "ENVIADO" } }), /Pedido enviado.*Pedido: JM-042.*Estado del pedido: Enviado/s);
 assert.match(formatTelegramNotification({ event_type: "order.delivered", payload: { order_reference: "JM-042", order_status: "ENTREGADO" } }), /Pedido entregado.*Pedido: JM-042.*Estado del pedido: Entregado/s);
-const adminLinkRow = { event_type: "order.created", payload: { admin_order_id: syntheticId } };
+const adminLinkRow = { event_type: "order.created", source_table: "web_orders", source_id: syntheticId, payload: { reference: "JM-SYNTH-001" } };
 assert.equal(buildTelegramReplyMarkup(adminLinkRow), null, "sin URL de admin no crea un enlace de pedidos");
 assert.equal(buildTelegramReplyMarkup(adminLinkRow, "http://sirevya.com.co/admin.html"), null, "rechaza URL admin sin HTTPS");
-assert.equal(buildTelegramReplyMarkup(adminLinkRow, "https://sandbox.sirevya.example/admin.html").inline_keyboard[0][0].url, `https://sandbox.sirevya.example/admin.html?web_order=${syntheticId}`, "usa exactamente el host configurado para el entorno");
+assert.equal(buildTelegramReplyMarkup(adminLinkRow, "https://sandbox.sirevya.example/admin.html"), null, "no genera enlaces a hosts sandbox que admin.html no consume");
+assert.equal(buildTelegramReplyMarkup(adminLinkRow, "https://evil.example/admin.html"), null, "no genera enlaces a hosts HTTPS arbitrarios");
+assert.equal(buildTelegramReplyMarkup(adminLinkRow, "https://sirevya.com.co.attacker.example/admin.html"), null, "rechaza dominios que solo tienen el dominio oficial como prefijo");
 assert.equal(buildTelegramReplyMarkup(adminLinkRow, "https://sirevya.com.co/admin.html?redirect=https://evil.example"), null, "no acepta query en configuración admin");
-assert.equal(buildTelegramReplyMarkup(adminLinkRow, "https://sandbox.sirevya.example/admin.html").inline_keyboard[0][0].url, `https://sandbox.sirevya.example/admin.html?web_order=${syntheticId}`, "el enlace usa el host explícito del entorno");
+assert.equal(buildTelegramReplyMarkup(adminLinkRow, "https://sirevya.com.co/admin.html").inline_keyboard[0][0].url, `https://sirevya.com.co/admin.html?web_order=${syntheticId}`, "usa el único origen que consume el deep-link administrativo");
 assert.equal(buildTelegramReplyMarkup({
   event_type: "order.tracking_created",
   payload: { tracking_url: "javascript:alert(1)", customer_phone: "no-es-un-telefono" },
 }), null, "no crea botones con destinos inseguros o datos inválidos");
 for (const trackingUrl of ["https://user:pass@carrier.example.test/track", "https://192.168.1.10/track", "http://carrier.example.test/track"]) {
-  assert.equal(buildTelegramReplyMarkup({ event_type: "order.tracking_created", payload: { tracking_url: trackingUrl } }), null, `rechaza destino inseguro: ${trackingUrl}`);
+  assert.equal(buildTelegramReplyMarkup({ event_type: "order.tracking_created", payload: { tracking_url: trackingUrl } }), null, `no crea botones con URL de seguimiento: ${trackingUrl}`);
 }
 // Payment, reservation and fulfillment updates use the same Spanish labels as new-order messages.
 const paymentStatusFormatted = formatTelegramNotification({
@@ -483,17 +513,18 @@ assert.equal(formatTelegramNotification({ event_type: "unknown.event", payload: 
   assert.equal(telegramCall.url.endsWith(botToken + "/sendMessage"), true);
   assert.equal(telegramCall.telegramBody.chat_id, chatId);
   assert.equal(telegramCall.telegramBody.disable_web_page_preview, true);
-  assert.equal(telegramCall.telegramBody.text.includes("Cliente: NOMBRE PRIVADO"), true);
-  assert.equal(telegramCall.telegramBody.text.includes("Ciudad: Cali"), true);
+  assert.equal(telegramCall.telegramBody.text.includes("NOMBRE PRIVADO"), false);
+  assert.equal(telegramCall.telegramBody.text.includes("Ciudad: Cali"), false);
   assert.equal(telegramCall.telegramBody.text.includes("Camisa sintética"), true);
   assert.equal(telegramCall.telegramBody.text.includes("SKU-1"), false);
-  assert.equal(telegramCall.telegramBody.text.includes("Teléfono: 3001112233"), true);
-  assert.equal(telegramCall.telegramBody.text.includes("Dirección: Calle Sintetica 12-34, Barrio de Prueba"), true);
+  assert.equal(telegramCall.telegramBody.text.includes("3001112233"), false);
+  assert.equal(telegramCall.telegramBody.text.includes("Calle Sintetica 12-34"), false);
+  assert.equal(telegramCall.telegramBody.text.includes("Barrio de Prueba"), false);
   assert.equal(telegramCall.telegramBody.text.includes("private@example.test"), false);
   assert.equal(telegramCall.telegramBody.text.includes(syntheticId), false);
   assert.equal(telegramCall.telegramBody.reply_markup.inline_keyboard[0][0].text, "Abrir pedido");
   assert.equal(telegramCall.telegramBody.reply_markup.inline_keyboard[0][0].url, `https://sirevya.com.co/admin.html?web_order=${syntheticId}`);
-  assert.equal(telegramCall.telegramBody.reply_markup.inline_keyboard[0][1].text, "Contactar cliente");
+  assert.equal(telegramCall.telegramBody.reply_markup.inline_keyboard[0].length, 1, "no crea un botón con el teléfono del cliente");
   assert.equal(calls.some((call) => rpcNameFromUrl(call.url) === "complete_sirevya_telegram_notification"), true);
   const allDiagnostics = JSON.stringify({ loggerEvents, response: result });
   assert.equal(allDiagnostics.includes(botToken), false);
