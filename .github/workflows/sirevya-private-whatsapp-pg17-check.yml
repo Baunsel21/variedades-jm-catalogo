@@ -83,3 +83,6 @@ jobs:
       - name: Run disposable PostgreSQL 17 WhatsApp scratch migrations
         working-directory: candidate
         run: bash tests/run_whatsapp_ai_opt_out_scratch.sh
+      - name: Run isolated PostgreSQL 17 WhatsApp handoff Push scratch
+        working-directory: candidate
+        run: bash tests/run_whatsapp_handoff_push_scratch.sh
