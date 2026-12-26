@@ -77,7 +77,7 @@ export function extractWhatsAppMessages(payload) {
       }
     }
   }
-  return results.slice(0,100);
+  return results;
 }
 
 export function parseMetaSignature(header) {
