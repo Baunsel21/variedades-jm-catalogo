@@ -2,6 +2,12 @@ name: Local WhatsApp and Push regressions
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - integration/whatsapp-full-stack-20261226
+  pull_request:
+    branches:
+      - feat/whatsapp-product-links-pr321-20261226
 
 permissions:
   contents: read
@@ -24,6 +30,8 @@ jobs:
           node tests/whatsapp_ai_provider_adapter_regression.mjs
           node tests/whatsapp_ai_provider_status_webhook_regression.mjs
           node tests/whatsapp_ai_webhook_body_limit_regression.mjs
+          node tests/whatsapp_null_catalog_price_regression.mjs
+          node tests/whatsapp_webhook_message_batch_regression.mjs
       - name: WhatsApp handoff and admin Push contracts
         run: |
           node tests/whatsapp_ai_handoff_push_contract_regression.mjs
