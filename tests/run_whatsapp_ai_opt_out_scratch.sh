@@ -37,5 +37,6 @@ cleanup
 "${PSQL[@]}" --dbname="$DB" -f supabase/migrations/20261226120000_whatsapp_ai_customer_opt_out.sql
 "${PSQL[@]}" --dbname="$DB" -f supabase/migrations/20261226130000_whatsapp_ai_inbox_enqueue_ordering.sql
 "${PSQL[@]}" --dbname="$DB" -f tests/whatsapp_ai_opt_out_scratch_regression.sql
+"${PSQL[@]}" --dbname="$DB" -f tests/whatsapp_ai_human_manual_reply_scratch_regression.sql
 
-echo 'PASS: WhatsApp STOP/BAJA opt-out, duplicate acknowledgement, outbox fencing and post-opt-out suppression validated on disposable PostgreSQL 17.'
+echo 'PASS: WhatsApp opt-out/consent ordering and manual human reply contracts validated on disposable PostgreSQL 17.'
