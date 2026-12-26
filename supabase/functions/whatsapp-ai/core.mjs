@@ -32,6 +32,17 @@ export function detectWhatsAppOptOutRequest(message) {
   }
   return null;
 }
+
+/**
+ * A customer can explicitly reactivate only customer-initiated support replies.
+ * This is never an opt-in to marketing, abandoned-cart messages, or proactive sends.
+ * @returns {'customer_keyword_start'|null}
+ */
+export function detectWhatsAppOptInRequest(message) {
+  const text = normalizeBotText(message);
+  if (/^(start|iniciar|reanudar|reactivar)(?: por favor)?$/.test(text)) return 'customer_keyword_start';
+  return null;
+}
 function asArray(value) {
   if (Array.isArray(value)) return value;
   if (typeof value === 'string') {
