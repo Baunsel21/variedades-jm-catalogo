@@ -20,6 +20,7 @@ try{
  }
 	 // Keep the product-photo cold-load regression ahead of browser-only probes.
 	 const productAndCheckoutRegressions = [
+	  'tests/wompi_production_new_purchase_regression.mjs',
 	  'tests/catalog_public_sellability_regression.mjs',
 	  'tests/catalog_availability_filter_regression.mjs',
 	  'tests/storefront_homepage_all_categories_regression.mjs',
