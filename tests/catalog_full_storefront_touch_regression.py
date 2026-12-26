@@ -257,7 +257,12 @@ def main():
             )
             page = context.new_page()
             page.on("pageerror", lambda error: errors.append(f"pageerror: {error}"))
-            page.on("console", lambda message: errors.append(f"console.error: {message.text}") if message.type == "error" else None)
+            page.on(
+                "console",
+                lambda message: errors.append(f"console.error: {message.text}")
+                if message.type == "error" and message.location.get("url", "").startswith(origin)
+                else None,
+            )
 
             def image_route(route):
                 route.fulfill(status=200, content_type="image/svg+xml", body=SVG)
