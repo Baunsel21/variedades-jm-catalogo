@@ -227,9 +227,12 @@ BEGIN
          last_error_code=left(regexp_replace(coalesce(p_error_code,'push_error'),'[^A-Za-z0-9_.-]','','g'),80)
    WHERE o.id=p_id AND o.status='processing'
      AND o.lease_token=p_lease_token AND o.lease_until>clock_timestamp()
-     AND EXISTS (
-       SELECT 1 FROM private.admin_push_subscriptions AS s
-        WHERE s.id=o.subscription_id AND s.subscription_generation=p_subscription_generation
+     AND (
+       p_quarantine=true
+       OR EXISTS (
+         SELECT 1 FROM private.admin_push_subscriptions AS s
+          WHERE s.id=o.subscription_id AND s.subscription_generation=p_subscription_generation
+       )
      )
   RETURNING o.status INTO v_status;
   GET DIAGNOSTICS v_rows=ROW_COUNT;
