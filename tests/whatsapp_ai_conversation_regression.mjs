@@ -43,6 +43,10 @@ assert.match(result.reply, /agrégalo al carrito y continúa al checkout/);
 assert.match(result.reply, /Ver producto: https:\/\/sirevya\.com\.co\/productos\/70d6700d-b8cb-44fa-9b09-ad7713b8035f\//);
 assert.match(result.reply, /No compartas datos de pago por este chat/);
 assert.equal(result.handoff, false, 'la guía de compra no requiere crear pedidos ni derivar automáticamente');
+const purchaseFromPriorContext = replyToSirevyaMessage({ message: 'Quiero comprar', catalog, state: { lastProductId: '70d6700d-b8cb-44fa-9b09-ad7713b8035f' } });
+assert.equal(purchaseFromPriorContext.intent, 'purchase');
+assert.match(purchaseFromPriorContext.reply, /comprar Camisola Luna/);
+assert.match(purchaseFromPriorContext.reply, /productos\/70d6700d-b8cb-44fa-9b09-ad7713b8035f\//, 'un producto previo aún disponible puede retomarse con seguridad');
 
 const aiRanked = replyToSirevyaMessage({ message: '¿Tienes camisones?', catalog, state: {}, preferredProductIds: ['sku-accesorio'], responseTone: 'concise' });
 assert.match(aiRanked.reply, /Opciones disponibles en el catálogo/);
