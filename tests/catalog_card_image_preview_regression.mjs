@@ -201,8 +201,9 @@ try {
     throw new Error(`Timed out waiting for ${label}: ${expression}`);
   };
   async function waitForStableScroll(expectedY = null, label = 'native scroll') {
-    const expected = expectedY === null ? 'null' : String(expectedY);
+    const expectedLiteral = expectedY === null ? 'null' : String(expectedY);
     await evaluate(`new Promise((resolve, reject) => {
+      const expected = ${expectedLiteral};
       let last = window.scrollY;
       let stableFrames = 0;
       const started = performance.now();
