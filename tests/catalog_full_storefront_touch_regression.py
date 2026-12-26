@@ -171,7 +171,10 @@ INDEX = make_index()
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = unquote(urlsplit(self.path).path)
-        if path in ("/", "/index.html"):
+        if path in ("/", "/index.html") or re.fullmatch(r"/categorias/[a-z0-9-]+/?", path):
+            # Serve the real index.html through the same canonical category URL
+            # the storefront router uses; the root homepage intentionally hides
+            # the catalog grid because it renders the editorial landing view.
             body = INDEX
             content_type = "text/html; charset=utf-8"
             status = 200
@@ -292,11 +295,20 @@ def main():
             page.route("https://**/*", lambda route: route.abort())
             page.route("https://sirevya-images.variedadesjm99.workers.dev/**", image_route)
 
-            page.goto(origin + "/", wait_until="domcontentloaded", timeout=30000)
+            page.goto(origin + "/categorias/corsets/", wait_until="domcontentloaded", timeout=30000)
             page.wait_for_function("window.__SIREVYA_MOCK_SUPABASE__ === true", timeout=10000)
+            page.wait_for_function(
+                "() => document.body.classList.contains('sirevya-category-view')",
+                timeout=15000,
+            )
             try:
                 page.wait_for_function(
-                    "() => document.querySelectorAll('#grid .card[data-product-id]').length >= 2",
+                    """() => {
+                      const grid = document.getElementById('grid');
+                      const rect = grid?.getBoundingClientRect();
+                      return document.querySelectorAll('#grid .card[data-product-id]').length >= 2
+                        && !!rect && rect.width > 0 && rect.height > 0;
+                    }""",
                     timeout=20000,
                 )
             except Exception:
@@ -425,7 +437,21 @@ def main():
             )
             wait_stable_scroll(page)
 
-            print("[storefront] real index.html loaded with synthetic products and both gallery images", flush=True)
+            route_state = page.evaluate("""() => ({
+              pathname: location.pathname,
+              categoryView: document.body.classList.contains('sirevya-category-view'),
+              selectedCategory: document.getElementById('category')?.value || '',
+              grid: (() => {
+                const rect = document.getElementById('grid')?.getBoundingClientRect();
+                return rect ? {width: rect.width, height: rect.height} : null;
+              })()
+            })""")
+            if route_state["pathname"] != "/categorias/corsets/" or route_state["categoryView"] is not True:
+                raise AssertionError(f"El storefront no activó la ruta canónica de categoría: {route_state!r}")
+            if route_state["grid"] is None or route_state["grid"]["width"] <= 0 or route_state["grid"]["height"] <= 0:
+                raise AssertionError(f"El catálogo está oculto en la ruta de categoría: {route_state!r}")
+
+            print("[storefront] canonical category route activated; real catalog grid and synthetic products are visible", flush=True)
             box = photo.bounding_box()
             if not box:
                 raise AssertionError("La tarjeta real del catálogo no tiene una caja visible.")
