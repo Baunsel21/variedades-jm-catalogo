@@ -34,6 +34,13 @@ Fecha de corte: 26-dic-2026
 - La migración `20261226120000_whatsapp_ai_customer_opt_out.sql` y la `20261226130000_whatsapp_ai_inbox_enqueue_ordering.sql` ya están en la rama. La primera bloquea envíos tras `STOP`/`BAJA` y registra reactivación explícita de soporte; la segunda serializa eventos entrantes frente al inicio de envíos. El runner de PostgreSQL 17 está preparado, pero no se ejecutó durante esta etapa.
 - La regresión aislada de respuesta humana y su workflow están añadidos; la sintaxis del panel, service worker, test y dispatcher TypeScript pasó las comprobaciones disponibles, junto con las aserciones de contrato. El workflow no se ha ejecutado en Actions y la migración SQL no se ha probado contra PostgreSQL en esta sesión.
 
+## Validación de esta continuación
+
+- Las regresiones de respuesta humana, opt-out, handoff Push y carga del catálogo por intención de compra pasaron al ejecutar sus aserciones en un harness de fuente con los archivos reales de esta rama. No sustituye la ejecución del runner Node/CI completo.
+- Los detectores directos de STOP/BAJA y reactivación pasaron 15 casos.
+- Sintaxis: los scripts JS del panel/portada/service worker y los tests relacionados pasaron parseo; el nuevo dispatcher TypeScript produjo 0 diagnósticos de sintaxis en TypeScript transpile.
+- bash -n pasó para el runner PostgreSQL 17 del handoff Push.
+- No se ejecutaron los scratch PostgreSQL 17 de opt-out ni handoff Push, no se ejecutó Playwright de galería y no se disparó ningún workflow de Actions en esta continuación.
 ## Supabase — bloqueo para despliegue
 Consulta de solo lectura:
 - Producción `hnlbbtnfmbnbkcgegufa`: ACTIVE_HEALTHY, PostgreSQL 17.6.1, 101 filas en historial.
