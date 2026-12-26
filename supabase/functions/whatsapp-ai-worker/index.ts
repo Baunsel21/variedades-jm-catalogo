@@ -4,6 +4,7 @@ import { decryptWhatsappValue, encryptWhatsappValue, constantTimeEqual } from ".
 import { buildConversationContext, detectBotIntent, rankCatalogProducts, replyToSirevyaMessage, sanitizePublicCatalog, selectSizeFollowupProduct } from "../whatsapp-ai/core.mjs";
 import { createJsonModelProvider } from "../whatsapp-ai/provider.mjs";
 import { buildWhatsAppRecommendationRequest, validateWhatsAppRecommendationOutput } from "../whatsapp-ai/recommendation.mjs";
+import { buildUnsupportedMediaHandoff } from "../whatsapp-ai/media-core.mjs";
 
 const encoder = new TextEncoder();
 const CATALOG_INTENTS = new Set(['price','availability','color','size','recommendation','promotion']);
@@ -125,8 +126,10 @@ Deno.serve(async request => {
       }
 
       const text = String(incoming?.text || '').slice(0,4000);
-      const effectiveText = text || (String(incoming?.messageType || row.message_type) === 'text' ? '' : 'tipo de mensaje no compatible');
-      const intent = detectBotIntent(effectiveText);
+      const messageType = String(incoming?.messageType || row.message_type || 'unknown').slice(0,32).toLowerCase();
+      const mediaHandoff = buildUnsupportedMediaHandoff(messageType, text);
+      const effectiveText = mediaHandoff?.safeText || text || (messageType === 'text' ? '' : 'tipo de mensaje no compatible');
+      const intent = mediaHandoff ? 'human' : detectBotIntent(effectiveText);
       let catalogAvailable = true;
       let catalog: any[] = [];
       let activeCombos: any[] = [];
@@ -165,7 +168,13 @@ Deno.serve(async request => {
         }
       }
 
-      let result = replyToSirevyaMessage({ message: effectiveText, catalog, catalogAvailable, state, productDetails, activeCombos, promotionsAvailable });
+      let result = mediaHandoff ? {
+        reply: mediaHandoff.reply,
+        intent: 'human',
+        handoff: true,
+        handoffReason: mediaHandoff.reason,
+        state: { ...state, humanHandoff: true, lastIntent: 'human' },
+      } : replyToSirevyaMessage({ message: effectiveText, catalog, catalogAvailable, state, productDetails, activeCombos, promotionsAvailable });
       if (intent === 'recommendation' && catalogAvailable && !state?.humanHandoff && recommendationProvider.enabled) {
         try {
           const candidates = rankCatalogProducts(effectiveText, catalog, state?.lastProductId || '').map(item => item.product);
@@ -208,7 +217,8 @@ Deno.serve(async request => {
       const encryptedRecipient = await encryptWhatsappValue(String(incoming?.sender || ''), encryptionKey);
       let handoff: Record<string, unknown> | null = null;
       if (result.handoff === true) {
-        const encryptedHandoffMessage = await encryptWhatsappValue(effectiveText.slice(0,4000), encryptionKey);
+        const handoffMessage = mediaHandoff?.queueMessage || effectiveText;
+        const encryptedHandoffMessage = await encryptWhatsappValue(handoffMessage.slice(0,4000), encryptionKey);
         handoff = {
           inbox_id: id,
           sender_hash: String(row.sender_hash),
