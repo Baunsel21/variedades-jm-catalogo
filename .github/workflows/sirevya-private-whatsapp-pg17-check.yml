@@ -13,6 +13,7 @@ name: Sirevya private WhatsApp PostgreSQL 17 validation
 # The isolated gesture fixture also runs even if an earlier static contract fails.
 # PostgreSQL opt-out scratch runner now also executes a dedicated manual-human-reply RPC regression.
 # Full WhatsApp product, media, webhook, status receipt, pagination, lease and Push suites run on the isolated hardening head.
+# PostgreSQL status/lease scratch runs only after the client tools are installed.
 # Scratch fixture correction: unique provider_event_id values are supplied for every inbound event.
 # Retry: wait for native scroll restoration before the independent gallery tap regression.
 
@@ -105,10 +106,6 @@ jobs:
           node tests/admin_push_dispatch_core_regression.mjs
           node tests/admin_push_lease_dispatcher_regression.mjs
           node tests/admin_push_subscription_purge_regression.mjs
-      - name: Run isolated PostgreSQL 17 provider receipts, sender lease and human queue scratch
-        if: always()
-        working-directory: candidate
-        run: bash tests/run_whatsapp_status_receipts_scratch.sh
       - name: Set up Python for real Chromium gesture regression
         if: always()
         uses: actions/setup-python@v5
@@ -133,6 +130,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
+      - name: Run isolated PostgreSQL 17 provider receipts, sender lease and human queue scratch
+        if: always()
+        working-directory: candidate
+        run: bash tests/run_whatsapp_status_receipts_scratch.sh
       - name: Run disposable PostgreSQL 17 WhatsApp scratch migrations
         if: always()
         working-directory: candidate
