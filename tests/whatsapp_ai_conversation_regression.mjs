@@ -40,7 +40,8 @@ const aiRanked = replyToSirevyaMessage({ message: '¿Tienes camisones?', catalog
 assert.match(aiRanked.reply, /Opciones disponibles en el catálogo/);
 assert.match(aiRanked.reply, /Bolsa Nube/);
 assert.match(aiRanked.reply, /29\.900/);
-assert.match(aiRanked.reply, /https:\/\/sirevya\.com\.co\/productos\//, 'el ordenamiento IA conserva enlaces generados por el código determinista');
+assert.match(aiRanked.reply, /Ver producto: https:\/\/sirevya\.com\.co(?:\\n|$)/, 'un SKU no UUID usa el catálogo oficial y nunca inventa una ficha');
+assert.doesNotMatch(aiRanked.reply, /productos\/sku-accesorio/, 'no se construyen rutas profundas con SKU');
 assert.doesNotMatch(aiRanked.reply, /Camisón agotado|precio inventado/,
   'La IA solo ordena IDs del catálogo disponible; las fichas y precios se componen desde el snapshot verificado.');
 const invalidAIId = replyToSirevyaMessage({ message: '¿Tienes camisones?', catalog, state: {}, preferredProductIds: ['sku-agotado'] });
