@@ -55,6 +55,30 @@ jobs:
       - name: Run isolated manual human reply contract
         working-directory: candidate
         run: node tests/whatsapp_ai_human_manual_reply_regression.mjs
+      - name: Verify homepage draft recovery and editor preview
+        working-directory: candidate
+        run: |
+          node tests/storefront_homepage_production_editor_recovery_regression.mjs
+          node tests/admin_homepage_preview_and_filter_regression.mjs
+          node tests/storefront_homepage_connected_editor_regression.mjs
+      - name: Verify direct category and product routes
+        working-directory: candidate
+        run: node tests/seo_404_route_fallback_regression.mjs
+      - name: Verify WhatsApp purchase intent loads catalog
+        working-directory: candidate
+        run: node tests/whatsapp_ai_worker_purchase_catalog_regression.mjs
+      - name: Set up Python for real Chromium gesture regression
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser regression dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Verify product gallery first-tap and horizontal swipe in Chromium
+        working-directory: candidate
+        run: node tests/catalog_card_image_preview_regression.mjs
       - name: Run disposable PostgreSQL 17 WhatsApp scratch migrations
         working-directory: candidate
         run: bash tests/run_whatsapp_ai_opt_out_scratch.sh
