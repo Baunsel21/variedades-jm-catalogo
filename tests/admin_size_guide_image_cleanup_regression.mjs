@@ -131,7 +131,14 @@ function buildCleanup({ products = [], gallery = [], webOrders = [], orders = []
 
 const bulkWarnings = [];
 const bulkDelete = vm.runInNewContext(`(() => { ${bulkDeleteSource}; return deleteProductImagesFromR2; })()`, {
-  ensureAdminOperationCurrent() {}, console: { warn: message => bulkWarnings.push(message) },
+  ensureAdminOperationCurrent() {},
+  captureAdminOperationContext: isCurrent => ({ userId: 'admin-A', authEpoch: 1, isCurrent }),
+  sb: { auth: { getSession: async () => ({ data: { session: { user: { id: 'admin-A' }, access_token: 'synthetic-admin-token' } } }) } },
+  assertAdminSessionUserMatches(session, operation) {
+    assert.equal(session?.user?.id, operation.userId);
+    assert.equal(operation.userId, 'admin-A');
+  },
+  console: { warn: message => bulkWarnings.push(message) },
 });
 assert.deepEqual({ ...(await bulkDelete('p-1')) }, { ok: false, deleted: 0, skipped: true, reason: 'atomic-delete-unavailable' });
 assert.equal(bulkWarnings.length, 1, 'El borrado masivo informa que el objeto queda retenido.');

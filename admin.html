@@ -1639,9 +1639,12 @@ async function uploadImageToR2(path,file,isCurrent=()=>true,options={}){
  }catch(error){throw adminImageUploadErrorWithKey(error,uploadPath)}
 }
 async function deleteProductImagesFromR2(productId,isCurrent=()=>true){
-	 ensureAdminOperationCurrent(isCurrent);
-	 console.warn('El panel conservó las imágenes R2 porque no puede coordinar atómicamente las referencias de Supabase con un borrado masivo.');
-	 return {ok:false,deleted:0,skipped:true,reason:'atomic-delete-unavailable'};
+		 const operation=captureAdminOperationContext(isCurrent);
+		 ensureAdminOperationCurrent(operation.isCurrent);
+		 const {data:{session}}=await sb.auth.getSession();
+		 assertAdminSessionUserMatches(session,operation);
+		 console.warn('El panel conservó las imágenes R2 porque no puede coordinar atómicamente las referencias de Supabase con un borrado masivo.');
+		 return {ok:false,deleted:0,skipped:true,reason:'atomic-delete-unavailable'};
 }
 window.uploadCsvStagedImage=(path,file,isCurrent=()=>true)=>uploadImageToR2(path,file,isCurrent,{forceWebp:true});
 window.deleteCsvStagedImages=(stagingId,isCurrent=()=>true)=>deleteProductImagesFromR2(stagingId,isCurrent);

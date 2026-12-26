@@ -85,7 +85,8 @@ const sharedFiles = [
   'assets/editorial/sirevya-hero-editorial.webp', 'assets/editorial/sirevya-collection-corsets.webp',
   'assets/editorial/sirevya-collection-lingerie.webp', 'assets/editorial/sirevya-collection-bodys.webp',
   'assets/pwa/icon-192.png', 'assets/pwa/icon-512.png',
-  'preguntas-frecuentes.html', 'politica-privacidad.html', 'cambios-devoluciones.html'
+  'preguntas-frecuentes.html', 'politica-privacidad.html', 'cambios-devoluciones.html',
+  'condiciones-compra.html', 'envios-entregas.html', 'informacion-pagos.html', 'cuidado-prendas.html'
 ];
 for (const file of sharedFiles) await copy(file);
 // The isolated DEMO intentionally retains the stable #227 route implementation
@@ -242,7 +243,11 @@ await ensure('manus-routes.json', JSON.stringify({ routes: [
   ...['preguntas-frecuentes', 'politica-privacidad', 'cambios-devoluciones'].map(name => ({ path: `/sandbox/${name}.html`, title: name })),
   { path: '/preguntas-frecuentes.html', title: 'Preguntas frecuentes' },
   { path: '/politica-privacidad.html', title: 'Privacidad' },
-  { path: '/cambios-devoluciones.html', title: 'Cambios y devoluciones' }
+  { path: '/cambios-devoluciones.html', title: 'Cambios y devoluciones' },
+  { path: '/condiciones-compra.html', title: 'Condiciones de compra' },
+  { path: '/envios-entregas.html', title: 'Envíos y entregas' },
+  { path: '/informacion-pagos.html', title: 'Información sobre pagos' },
+  { path: '/cuidado-prendas.html', title: 'Cuidado de tus prendas' }
 ]}, null, 2) + '\n');
 
 const buildFiles = [];

@@ -29,6 +29,11 @@ jobs:
             --mount "type=bind,src=${GITHUB_WORKSPACE},dst=/workspace,readonly" \
             --workdir /workspace \
             postgres:17 bash -Eeuo pipefail -c '
+              if [[ "${PGDATA:-}" != "/var/lib/postgresql/data" ]]; then
+                printf "FAIL: PGDATA inesperado para el contenedor postgres:17 (PGDATA=%s); no se ejecuta SQL.\\n" "${PGDATA:-unset}" >&2
+                exit 2
+              fi
+              unset PGDATA
               printf "PostgreSQL binaries: "
               pg_config --version
               printf "Available locales:\n"

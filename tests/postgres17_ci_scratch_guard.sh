@@ -7,6 +7,20 @@ sirevya_ci_fail() {
   return 2
 }
 
+sirevya_ci_external_binary() {
+  local name="$1" path
+  case "$name" in
+    psql|createdb|dropdb) ;;
+    *) sirevya_ci_fail "cliente PostgreSQL externo no permitido: $name"; return 2 ;;
+  esac
+  path="$(type -P "$name" 2>/dev/null)" || path=''
+  [[ "$path" == /* && -x "$path" && ! -d "$path" ]] || {
+    sirevya_ci_fail "falta el binario externo verificado: $name"
+    return 2
+  }
+  printf '%s\n' "$path"
+}
+
 sirevya_ci_database_name_is_valid() {
   [[ "${1:-}" =~ ^sirevya_[A-Za-z0-9_]+$ ]]
 }
@@ -20,11 +34,12 @@ sirevya_ci_database_is_registered() {
 }
 
 sirevya_ci_query() {
-  local database="$1" query="$2"
+  local database="$1" query="$2" psql_bin
+  psql_bin="$(sirevya_ci_external_binary psql)" || return
   PGPASSWORD="$SCRATCH_PGPASSWORD" env \
     -u PGHOST -u PGHOSTADDR -u PGPORT -u PGDATABASE -u PGUSER \
     -u PGPASSFILE -u PGSERVICE -u PGSERVICEFILE -u PGOPTIONS \
-    command psql -X -A -t -F '|' -v ON_ERROR_STOP=1 --no-password \
+    "$psql_bin" -X -A -t -F '|' -v ON_ERROR_STOP=1 --no-password \
       --host=127.0.0.1 --port=5432 --username=postgres --dbname="$database" \
       -c "$query"
 }
@@ -69,27 +84,29 @@ sirevya_ci_assert_target() {
 }
 
 sirevya_ci_create_database() {
-  local database="$1"
+  local database="$1" createdb_bin
   sirevya_ci_database_name_is_valid "$database" || { sirevya_ci_fail "nombre de base scratch no permitido: $database"; return 2; }
   sirevya_ci_database_is_registered "$database" && { sirevya_ci_fail "la base scratch ya pertenece a este runner: $database"; return 2; }
+  createdb_bin="$(sirevya_ci_external_binary createdb)" || return
   sirevya_ci_assert_target postgres || return
   PGPASSWORD="$SCRATCH_PGPASSWORD" env \
     -u PGHOST -u PGHOSTADDR -u PGPORT -u PGDATABASE -u PGUSER \
     -u PGPASSFILE -u PGSERVICE -u PGSERVICEFILE -u PGOPTIONS \
-    command createdb --no-password --host=127.0.0.1 --port=5432 --username=postgres "$database" || return
+    "$createdb_bin" --no-password --host=127.0.0.1 --port=5432 --username=postgres "$database" || return
   SCRATCH_PG_CI_DATABASES+=("$database")
   SCRATCH_PG_DATABASE="$database"
   sirevya_ci_assert_target "$database"
 }
 
 sirevya_ci_drop_database() {
-  local database="$1"
+  local database="$1" dropdb_bin
   sirevya_ci_database_is_registered "$database" || { sirevya_ci_fail "solo se elimina una base scratch creada por este runner: $database"; return 2; }
+  dropdb_bin="$(sirevya_ci_external_binary dropdb)" || return
   sirevya_ci_assert_target postgres || return
   PGPASSWORD="$SCRATCH_PGPASSWORD" env \
     -u PGHOST -u PGHOSTADDR -u PGPORT -u PGDATABASE -u PGUSER \
     -u PGPASSFILE -u PGSERVICE -u PGSERVICEFILE -u PGOPTIONS \
-    command dropdb --if-exists --force --no-password \
+    "$dropdb_bin" --if-exists --force --no-password \
       --host=127.0.0.1 --port=5432 --username=postgres "$database" || return
   local -a remaining=()
   local name
@@ -135,6 +152,7 @@ dropdb() {
 
 sirevya_ci_psql() {
   local database="${SCRATCH_PG_DATABASE:-postgres}" option value query='' query_count=0 file_requested=false
+  local psql_bin
   local -a forwarded=() queries=()
   while (($#)); do
     option="$1"
@@ -227,11 +245,12 @@ sirevya_ci_psql() {
     fi
   fi
 
+  psql_bin="$(sirevya_ci_external_binary psql)" || return
   sirevya_ci_assert_target "$database" || return
   PGPASSWORD="$SCRATCH_PGPASSWORD" env \
     -u PGHOST -u PGHOSTADDR -u PGPORT -u PGDATABASE -u PGUSER \
     -u PGPASSFILE -u PGSERVICE -u PGSERVICEFILE -u PGOPTIONS \
-    command psql -X -v ON_ERROR_STOP=1 --no-password \
+    "$psql_bin" -X -v ON_ERROR_STOP=1 --no-password \
       --host=127.0.0.1 --port=5432 --username=postgres --dbname="$database" "${forwarded[@]}"
 }
 
@@ -289,7 +308,7 @@ sirevya_require_postgres17_ci_scratch() {
     sirevya_ci_fail 'endpoint scratch debe ser exactamente 127.0.0.1:5432/postgres.'
     exit 2
   }
-  command -v psql >/dev/null 2>&1 || { sirevya_ci_fail 'falta psql; no se intenta otra conexión.'; exit 2; }
+  sirevya_ci_external_binary psql >/dev/null || exit 2
 
   output="$(sirevya_ci_read_target 2>&1)" || {
     sirevya_ci_fail "no se pudo probar el servicio PostgreSQL 17 efímero: $output"

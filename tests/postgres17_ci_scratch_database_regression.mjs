@@ -10,12 +10,31 @@ const guard = fs.readFileSync(path.join(root, 'tests/postgres17_ci_scratch_guard
 const serviceHelper = fs.readFileSync(path.join(root, 'tests/postgres17_ci_scratch_database.sh'), 'utf8');
 const localHelper = fs.readFileSync(path.join(root, 'tests/scratch_postgres_isolation.sh'), 'utf8');
 const codRunner = fs.readFileSync(path.join(root, 'tests/run_cod_cedula_type_rpc_scratch.sh'), 'utf8');
+const salesHistoryWorkflow = fs.readFileSync(path.join(root, '.github/workflows/admin-sales-history-pg17-scratch.yml'), 'utf8');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'sirevya-pg-isolation-mock-'));
 try {
   const bin = path.join(temp, 'bin');
   fs.mkdirSync(bin);
   const marker = path.join(temp, 'psql-invoked');
-  fs.writeFileSync(path.join(bin, 'psql'), '#!/bin/sh\nprintf invoked > "$MOCK_PSQL_MARKER"\nexit 91\n', { mode: 0o700 });
+  const clientLog = path.join(temp, 'client-arguments.log');
+  const mockClient = [
+    '#!/bin/sh',
+    'printf invoked > "$MOCK_PSQL_MARKER"',
+    'printf "client=%s\\n" "$0" >> "$MOCK_PG_CLIENT_LOG"',
+    'printf "arg=%s\\n" "$@" >> "$MOCK_PG_CLIENT_LOG"',
+    'printf "PGHOST=%s\\n" "${PGHOST-<unset>}" >> "$MOCK_PG_CLIENT_LOG"',
+    'printf "PGHOSTADDR=%s\\n" "${PGHOSTADDR-<unset>}" >> "$MOCK_PG_CLIENT_LOG"',
+    'printf "PGPORT=%s\\n" "${PGPORT-<unset>}" >> "$MOCK_PG_CLIENT_LOG"',
+    'printf "PGDATABASE=%s\\n" "${PGDATABASE-<unset>}" >> "$MOCK_PG_CLIENT_LOG"',
+    'printf "PGUSER=%s\\n" "${PGUSER-<unset>}" >> "$MOCK_PG_CLIENT_LOG"',
+    'printf "PGPASSWORD=%s\\n" "${PGPASSWORD-<unset>}" >> "$MOCK_PG_CLIENT_LOG"',
+    'printf "END\\n" >> "$MOCK_PG_CLIENT_LOG"',
+    'printf "mock-query-result\\n"',
+    'exit "${MOCK_PSQL_EXIT:-91}"',
+    '',
+  ].join('\n');
+  for (const name of ['psql', 'createdb', 'dropdb'])
+    fs.writeFileSync(path.join(bin, name), mockClient, { mode: 0o700 });
 
   const cleanEnvironment = { ...process.env };
   for (const name of Object.keys(cleanEnvironment)) {
@@ -69,7 +88,47 @@ try {
   assert.equal(actionsFlagsOnly.status, 2, 'GITHUB_ACTIONS y CI no bastan para aceptar un destino.');
   assert.ok(!fs.existsSync(marker), 'El guard abortó antes de cualquier conexión SQL.');
 
+  const externalClients = spawnSync('bash', ['-c', [
+    'source tests/postgres17_ci_scratch_guard.sh',
+    'SCRATCH_PGPASSWORD=sirevya_scratch_only',
+    'SCRATCH_PG_CI_DATABASES=()',
+    'SCRATCH_PG_DATABASE=',
+    'sirevya_ci_assert_target(){ return 0; }',
+    'sirevya_ci_query sirevya_query_probe "SELECT 1"',
+    'sirevya_ci_create_database sirevya_database_probe',
+    'sirevya_ci_psql -c "SELECT 2"',
+    'sirevya_ci_drop_database sirevya_database_probe',
+  ].join('; ')], {
+    cwd: root,
+    encoding: 'utf8',
+    env: {
+      ...cleanEnvironment,
+      PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}`,
+      MOCK_PSQL_MARKER: marker,
+      MOCK_PG_CLIENT_LOG: clientLog,
+      MOCK_PSQL_EXIT: '0',
+      PGHOST: '198.51.100.10',
+      PGHOSTADDR: '198.51.100.10',
+      PGPORT: '6543',
+      PGDATABASE: 'unsafe_database',
+      PGUSER: 'unsafe_user',
+    },
+  });
+  assert.equal(externalClients.status, 0, `Los wrappers deben ejecutar clientes externos resueltos por ruta: ${externalClients.stderr}`);
+  const clientInvocations = fs.readFileSync(clientLog, 'utf8');
+  assert.ok(clientInvocations.includes(`client=${path.join(bin, 'psql')}\n`));
+  assert.ok(clientInvocations.includes(`client=${path.join(bin, 'createdb')}\n`));
+  assert.ok(clientInvocations.includes(`client=${path.join(bin, 'dropdb')}\n`));
+  assert.ok(clientInvocations.includes('arg=--host=127.0.0.1\n') && clientInvocations.includes('arg=--port=5432\n'));
+  assert.ok(clientInvocations.includes('arg=--username=postgres\n'));
+  assert.ok(clientInvocations.includes('arg=--dbname=sirevya_query_probe\n') && clientInvocations.includes('arg=sirevya_database_probe\n'));
+  assert.doesNotMatch(clientInvocations, /^arg=command$/m, 'env recibe directamente el binario externo, no el builtin command.');
+  for (const name of ['PGHOST', 'PGHOSTADDR', 'PGPORT', 'PGDATABASE', 'PGUSER'])
+    assert.ok(clientInvocations.includes(`${name}=<unset>\n`), `${name} heredado no llega al cliente ejecutado por env.`);
+  assert.ok(clientInvocations.includes('PGPASSWORD=sirevya_scratch_only\n'), 'La contraseña sintética aprobada sí llega al cliente PostgreSQL.');
+
   assert.match(guard, /RUNNER_ENVIRONMENT.*github-hosted/);
+  assert.match(guard, /type -P/);
   assert.match(guard, /inet_server_addr\(\)/);
   assert.match(guard, /data_directory/);
   assert.match(guard, /system_identifier/);
@@ -81,7 +140,14 @@ try {
   assert.doesNotMatch(codRunner, /pg_lsclusters|pg_ctlcluster|pg_ctl|service[[:space:]]+postgresql/);
   assert.match(codRunner, /postgres17_ci_scratch_database\.sh/);
   assert.match(serviceHelper, /scratch_pg_drop_database/);
-  console.log('PASS postgres17 CI scratch mock/static regression: flags falsificados y entorno sin identidad real se rechazan antes de psql; endpoint, servidor, nombres de base y limpieza scratch se revisan estáticamente.');
+  const pgdataCheck = salesHistoryWorkflow.indexOf('if [[ "${PGDATA:-}" != "/var/lib/postgresql/data" ]]');
+  const pgdataUnset = salesHistoryWorkflow.indexOf('unset PGDATA');
+  const salesSqlRunner = salesHistoryWorkflow.indexOf('bash tests/run_admin_sales_history_rpc_scratch.sh');
+  assert.ok(pgdataCheck >= 0 && pgdataCheck < pgdataUnset && pgdataUnset < salesSqlRunner,
+    'El workflow solo sanitiza el PGDATA esperado del contenedor y lo hace antes del runner SQL.');
+  assert.match(salesHistoryWorkflow.slice(pgdataCheck, pgdataUnset), /exit 2/,
+    'Un PGDATA diferente al valor predeterminado conocido aborta antes de ejecutar SQL.');
+  console.log('PASS postgres17 CI scratch mock/static regression: binarios externos por ruta absoluta y env sanitizado; endpoints/destinos fijos; flags falsificados rechazados; PGDATA del contenedor validado y retirado antes de SQL.');
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }
