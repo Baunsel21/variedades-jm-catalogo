@@ -44,7 +44,12 @@ assert.match(resumeBlock, /whatsapp_ai_admin_resume_handoff/, 'resume debe usar 
 assert.match(resumeBlock, /p_admin_user_id:userData\.user\.id/, 'resume transmite solo la identidad ya autenticada como admin');
 assert.match(ui, /Cerrar y reactivar bot/);
 assert.match(ui, /action==='resume'&&!window\.confirm\(/, 'la reactivación requiere confirmación explícita');
-assert.match(worker, /select\('state,human_handoff,expires_at,updated_at'\)/, 'el worker obtiene la versión de conversación antes de procesar');
+assert.ok(worker.includes(".select('state,human_handoff,last_activity_at,expires_at,updated_at')"),
+  'el worker obtiene estado, actividad y versión de conversación antes de procesar');
+assert.ok(worker.includes('base_updated_at: prior?.updated_at || null'),
+  'el worker transmite la versión observada para que el CAS rechace escrituras obsoletas');
+assert.ok(worker.includes('last_activity_at: new Date(Math.max(originalTime, Date.parse(String(prior?.last_activity_at || \'\')) || 0)).toISOString()'),
+  'la actividad de conversación no retrocede ante mensajes entregados fuera de orden');
 assert.match(worker, /base_updated_at: prior\?\.updated_at \|\| null/, 'el worker transmite la versión que realmente leyó');
 assert.match(resumeMigration, /current_conversation\.updated_at IS NOT DISTINCT FROM v_expected_updated_at/, 'el cierre SQL rechaza escrituras del worker basadas en una versión obsoleta');
 assert.match(resumeMigration, /lease\.lease_until>v_now[\s\S]*?RETURN false/, 'la reanudación se detiene mientras exista una lease activa');
