@@ -1,0 +1,59 @@
+name: Sirevya private WhatsApp PostgreSQL 17 validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/sirevya-private-whatsapp-pg17-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-whatsapp:
+    name: Isolated WhatsApp contract and PostgreSQL 17 scratch
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sirevya_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: sirevya_scratch_only
+    steps:
+      - name: Checkout isolated validation workflow
+        uses: actions/checkout@v4
+        with:
+          path: validation-workflow
+      - name: Checkout candidate code
+        uses: actions/checkout@v4
+        with:
+          ref: assist/sirevya-whatsapp-human-reply-20261226
+          path: candidate
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run isolated WhatsApp opt-out contract
+        working-directory: candidate
+        run: node tests/whatsapp_ai_opt_out_regression.mjs
+      - name: Run isolated manual human reply contract
+        working-directory: candidate
+        run: node tests/whatsapp_ai_human_manual_reply_regression.mjs
+      - name: Run disposable PostgreSQL 17 WhatsApp scratch migrations
+        working-directory: candidate
+        run: bash tests/run_whatsapp_ai_opt_out_scratch.sh
