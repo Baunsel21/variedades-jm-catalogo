@@ -83,9 +83,16 @@ jobs:
       - name: Verify first-tap and swipe in the complete storefront with mocked Supabase
         working-directory: candidate
         run: python tests/catalog_full_storefront_touch_regression.py
+      - name: Install PostgreSQL client utilities for isolated scratch databases
+        if: always()
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
       - name: Run disposable PostgreSQL 17 WhatsApp scratch migrations
+        if: always()
         working-directory: candidate
         run: bash tests/run_whatsapp_ai_opt_out_scratch.sh
       - name: Run isolated PostgreSQL 17 WhatsApp handoff Push scratch
+        if: always()
         working-directory: candidate
         run: bash tests/run_whatsapp_handoff_push_scratch.sh
