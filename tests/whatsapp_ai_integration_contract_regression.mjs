@@ -100,7 +100,21 @@ assert.match(worker, /intent === 'promotion' && catalogAvailable/, 'promociones 
 assert.match(worker, /get_public_product_details_for_product/);
 assert.match(worker, /WHATSAPP_WORKER_TOKEN/);
 assert.match(worker, /WHATSAPP_AI_ENABLED/);
-assert.match(worker, /if \(!originalTime \|\| expiresAt <= Date\.now\(\)\)/, 'timestamp inválido o expirado no habilita un envío dentro de la ventana de atención');
+assert.match(worker, /const isWithinServiceWindow = !!originalTime && expiresAt > Date\\.now\\(\\)/,
+  'solo una marca de tiempo válida y menor de 24 horas abre la ventana de respuesta');
+const consentAndExpiryStart = worker.indexOf('const optOutSource = detectWhatsAppOptOutRequest(text);');
+const expiryGate = worker.indexOf('if (!isWithinServiceWindow)', consentAndExpiryStart);
+const ordinaryMessageStart = worker.indexOf('const messageType =', expiryGate);
+assert.ok(consentAndExpiryStart >= 0 && expiryGate > consentAndExpiryStart && ordinaryMessageStart > expiryGate,
+  'STOP/BAJA se registra antes del control de 24 horas, y los mensajes ordinarios se bloquean antes de procesarse');
+const expiryHandling = worker.slice(expiryGate, ordinaryMessageStart);
+assert.match(expiryHandling, /whatsapp_ai_retry_inbox/);
+assert.match(expiryHandling, /p_quarantine: true/);
+assert.match(expiryHandling, /quarantined\+\+/);
+assert.match(expiryHandling, /continue;/,
+  'un mensaje ordinario con hora inválida o vencida se pone en cuarentena y no llega al catálogo, IA ni outbox');
+assert.match(worker, /if \(isWithinServiceWindow\) \{[\\s\\S]{0,500}allow_opt_out_confirmation: true/,
+  'una confirmación STOP solo se prepara dentro de la ventana válida de atención');
 assert.match(worker, /whatsapp_ai_complete_inbox[\s\S]{0,300}finished !== true/, 'un complete atómico falso no se marca como procesado');
 assert.match(worker, /setInterval\(/);
 assert.match(worker, /\},\s*15_000\)/, 'el worker renueva el lease durante procesamiento prolongado');
