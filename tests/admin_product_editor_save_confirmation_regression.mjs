@@ -20,7 +20,7 @@ const variantWrites = [...source.matchAll(
   /const updateVariants=await sb\.from\("products"\)\.update\(\{variants:updatedVariants,quantity:totalVariantStock\(updatedVariants\)\}\)\.eq\("id",(?:originalProductId|savedProductId)\)\.select\("id"\)\.maybeSingle\(\)/g
 )];
 assert.equal(variantWrites.length, 2, 'Crear y editar deben verificar la fila de variantes guardada.');
-assert.equal((source.match(/if\(!updateVariants\.data\?\.id\)/g) || []).length, 2,
+assert.equal((source.match(/if\(updateVariants\.error\|\|!updateVariants\.data\?\.id\)/g) || []).length, 2,
   'Crear y editar deben rechazar los updates de variantes que afecten cero filas.');
 
 console.log('admin_product_editor_save_confirmation_regression: PASS');

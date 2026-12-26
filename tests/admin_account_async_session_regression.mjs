@@ -288,7 +288,10 @@ for (const name of ['uploadProductImages', 'uploadVariantPhotos', 'uploadSizeGui
   const source = admin.match(new RegExp(`async function ${name}\\([^\\n]*\\)\\{[\\s\\S]*?\\n\\}`))?.[0];
   assert.ok(source, `Debe existir ${name}`);
   assert.match(source, /isCurrent=\(\)=>true/);
-  assert.match(source, /ensureAdminOperationCurrent/);
+  if (name === 'deleteSingleProductImageFromR2') {
+    assert.match(source, /if\(!isCurrent\(\)\)return\s*\{skipped:true,reason:'stale-operation'\}/,
+      'La limpieza física deshabilitada descarta explícitamente una operación obsoleta sin borrar en R2.');
+  } else assert.match(source, /ensureAdminOperationCurrent/);
 }
 assert.match(saveProductSource, /uploadProductImages\([^;]*,isCurrent\)/);
 assert.match(saveProductSource, /uploadVariantPhotos\([^;]*,isCurrent\)/);

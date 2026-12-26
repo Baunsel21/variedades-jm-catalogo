@@ -29,11 +29,15 @@ jobs:
             --mount "type=bind,src=${GITHUB_WORKSPACE},dst=/workspace,readonly" \
             --workdir /workspace \
             postgres:17 bash -Eeuo pipefail -c '
-              if [[ "${PGDATA:-}" != "/var/lib/postgresql/data" ]]; then
-                printf "FAIL: PGDATA inesperado para el contenedor postgres:17 (PGDATA=%s); no se ejecuta SQL.\\n" "${PGDATA:-unset}" >&2
+              if [[ "${PGDATA:-}" != "/var/lib/postgresql/data" || "${PG_MAJOR:-}" != "17" || ! "${PG_VERSION:-}" =~ ^17\.[0-9]+ ]]; then
+                printf "FAIL: PGDATA/PG_MAJOR/PG_VERSION inesperados para postgres:17; no se ejecuta SQL.\n" >&2
                 exit 2
               fi
-              unset PGDATA
+              if [[ -n "${PG_SHA256:-}" && ! "${PG_SHA256}" =~ ^[[:xdigit:]]{64}$ ]]; then
+                printf "FAIL: PG_SHA256 inesperado para el contenedor postgres:17; no se ejecuta SQL.\n" >&2
+                exit 2
+              fi
+              unset PGDATA PG_MAJOR PG_VERSION PG_SHA256
               printf "PostgreSQL binaries: "
               pg_config --version
               printf "Available locales:\n"

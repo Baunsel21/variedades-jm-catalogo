@@ -127,6 +127,14 @@ try {
     assert.ok(clientInvocations.includes(`${name}=<unset>\n`), `${name} heredado no llega al cliente ejecutado por env.`);
   assert.ok(clientInvocations.includes('PGPASSWORD=sirevya_scratch_only\n'), 'La contraseña sintética aprobada sí llega al cliente PostgreSQL.');
 
+  const targetPrefix = '170012|/var/lib/postgresql/data|*|postgres|postgres|7723468510227464230|5432|';
+  for (const [address, expectedStatus] of [['172.18.0.2/32', 0], ['172.18.0.2', 0], ['192.0.2.1/32', 1], ['172.18.0.2/24', 1]]) {
+    const targetProbe = spawnSync('bash', ['-c',
+      'source tests/postgres17_ci_scratch_guard.sh; sirevya_ci_validate_target_observation "$1" postgres',
+      'mock-target', `${targetPrefix}${address}`], { cwd: root, encoding: 'utf8', env: cleanEnvironment });
+    assert.equal(targetProbe.status, expectedStatus, `La observación del servicio PostgreSQL con address=${address} debe ${expectedStatus ? 'rechazarse' : 'aceptarse'}.`);
+  }
+
   assert.match(guard, /RUNNER_ENVIRONMENT.*github-hosted/);
   assert.match(guard, /type -P/);
   assert.match(guard, /inet_server_addr\(\)/);
@@ -140,14 +148,14 @@ try {
   assert.doesNotMatch(codRunner, /pg_lsclusters|pg_ctlcluster|pg_ctl|service[[:space:]]+postgresql/);
   assert.match(codRunner, /postgres17_ci_scratch_database\.sh/);
   assert.match(serviceHelper, /scratch_pg_drop_database/);
-  const pgdataCheck = salesHistoryWorkflow.indexOf('if [[ "${PGDATA:-}" != "/var/lib/postgresql/data" ]]');
-  const pgdataUnset = salesHistoryWorkflow.indexOf('unset PGDATA');
+  const pgdataCheck = salesHistoryWorkflow.indexOf('if [[ "${PGDATA:-}" != "/var/lib/postgresql/data" || "${PG_MAJOR:-}" != "17"');
+  const pgdataUnset = salesHistoryWorkflow.indexOf('unset PGDATA PG_MAJOR PG_VERSION PG_SHA256');
   const salesSqlRunner = salesHistoryWorkflow.indexOf('bash tests/run_admin_sales_history_rpc_scratch.sh');
   assert.ok(pgdataCheck >= 0 && pgdataCheck < pgdataUnset && pgdataUnset < salesSqlRunner,
-    'El workflow solo sanitiza el PGDATA esperado del contenedor y lo hace antes del runner SQL.');
-  assert.match(salesHistoryWorkflow.slice(pgdataCheck, pgdataUnset), /exit 2/,
-    'Un PGDATA diferente al valor predeterminado conocido aborta antes de ejecutar SQL.');
-  console.log('PASS postgres17 CI scratch mock/static regression: binarios externos por ruta absoluta y env sanitizado; endpoints/destinos fijos; flags falsificados rechazados; PGDATA del contenedor validado y retirado antes de SQL.');
+    'El workflow valida y retira variables conocidas del contenedor antes del runner; cualquier otra PG* queda rechazada por el guard.');
+  assert.match(salesHistoryWorkflow.slice(pgdataCheck, pgdataUnset), /PG_VERSION[\s\S]*?PG_SHA256[\s\S]*?exit 2/,
+    'Los metadatos de versión/imagen PostgreSQL 17 se validan antes de retirar PGDATA e iniciar SQL.');
+  console.log('PASS postgres17 CI scratch mock/static regression: binarios externos por ruta absoluta; destinos fijos; inet /32 del contenedor aceptada y direcciones ajenas rechazadas; metadatos PG validados antes de SQL.');
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }

@@ -146,6 +146,8 @@ const singleDelete = vm.runInNewContext(`(() => { ${singleDeleteSource}; return 
   imageObjectKey: value => String(value || '').trim(),
 });
 assert.deepEqual({ ...(await singleDelete('p-1', oldKey)) }, { deleted: 0, skipped: true, reason: 'atomic-delete-unavailable' });
+assert.deepEqual({ ...(await singleDelete('p-1', oldKey, () => false)) }, { skipped: true, reason: 'stale-operation' },
+  'Una operación obsoleta se omite sin pedir borrado físico a R2.');
 
 const orphan = buildCleanup();
 assert.deepEqual({ ...(await orphan.cleanup('p-1', oldKey)) }, { skipped: true, reason: 'atomic-delete-unavailable' });

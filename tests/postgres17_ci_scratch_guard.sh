@@ -62,7 +62,7 @@ sirevya_ci_validate_target_observation() {
      && "$current_user" == 'postgres' \
      && "$system_identifier" =~ ^[0-9]{10,}$ \
      && "$port" == '5432' \
-     && "$server_address" =~ ^172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3}$ ]]
+     && "$server_address" =~ ^172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3}(/32)?$ ]]
 }
 
 sirevya_ci_assert_target() {
