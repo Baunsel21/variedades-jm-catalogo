@@ -6,7 +6,7 @@ on:
       - 'admin.html'
       - 'admin-whatsapp-handoff.js'
       - 'supabase/functions/whatsapp-ai-human-queue/index.ts'
-      - 'supabase/migrations/20261226100000_whatsapp_ai_human_manual_reply.sql'
+      - 'supabase/migrations/20261226110000_whatsapp_ai_human_manual_reply.sql'
       - 'tests/whatsapp_ai_human_manual_reply_regression.mjs'
       - '.github/workflows/whatsapp-human-manual-reply-regression.yml'
   workflow_dispatch:
