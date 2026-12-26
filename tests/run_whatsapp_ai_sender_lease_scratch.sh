@@ -19,6 +19,7 @@ printf 'Scratch PostgreSQL: %s; base: %s; socket: %s\n' "$SCRATCH_PG_VERSION" "$
 psql --dbname "$DB" -f "$ROOT/tests/fixtures/whatsapp_ai_sender_lease_scratch_setup.sql"
 psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261225010000_whatsapp_ai_inbox_outbox_base.sql"
 psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261225012000_whatsapp_ai_handoff_dispatch.sql"
+psql --dbname "$DB" -f "$ROOT/tests/whatsapp_ai_human_queue_pagination_regression.sql"
 
 # Preflight de la migración inicial: un índice requerido ausente debe detenerla
 # antes de añadir columnas/tablas o reemplazar los RPCs heredados.
@@ -84,5 +85,9 @@ echo 'PASS: preflight fail-closed verificado antes de DROP/REVOKE con una depend
 psql --dbname "$DB" -c 'CREATE INDEX whatsapp_ai_inbox_dispatch_idx ON public.whatsapp_ai_inbox(status, available_at, created_at)'
 
 psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261225021000_whatsapp_sender_lease_fencing.sql"
+psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261226090000_whatsapp_provider_status_receipts.sql"
+psql --dbname "$DB" -f "$ROOT/tests/whatsapp_ai_provider_status_receipts_regression.sql"
 psql --dbname "$DB" -f "$ROOT/tests/whatsapp_ai_sender_lease_regression.sql"
-echo 'PASS: migraciones WhatsApp, regresión de lease y preflight fail-closed en PostgreSQL scratch aislado; sin proveedores externos.'
+psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261226100000_whatsapp_ai_handoff_resume.sql"
+psql --dbname "$DB" -f "$ROOT/tests/whatsapp_ai_human_queue_resume_regression.sql"
+echo 'PASS: migraciones WhatsApp, recibos Meta sintéticos, lease, reanudación atómica y preflight fail-closed en PostgreSQL scratch aislado; sin proveedores externos.'

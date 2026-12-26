@@ -1,5 +1,7 @@
 # Preflight de WhatsApp Cloud API y recuperación de carritos
 
+> **Nota de vigencia (2026-12-26):** Este documento conserva el diagnóstico histórico de cuando no existía una implementación local. Esa afirmación quedó superada por el trabajo posterior: hay código local/preparado, pero continúa desconectado, con sender desactivado y sin despliegue. Para el estado actual, limitaciones y fuentes oficiales, consulta [el preflight vigente](whatsapp-ai-preflight-20261225.md).
+
 ## Estado actual de Sirevya
 
 El número configurado actualmente es `+57 302 546 9983`. Aparece en:

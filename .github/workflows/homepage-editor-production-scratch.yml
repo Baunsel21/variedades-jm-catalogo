@@ -1,0 +1,60 @@
+name: Production homepage editor PostgreSQL 17 scratch
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/homepage-editor-production-scratch.yml'
+      - 'supabase/migrations/20261210120000_production_configurable_storefront_homepage.sql'
+      - 'supabase/migrations/20261210190000_homepage_discounts_block.sql'
+      - 'supabase/migrations/20261210200000_homepage_video_and_promo_compare_prices.sql'
+      - 'supabase/migrations/20261210210000_homepage_editable_copy_and_empty_states.sql'
+      - 'supabase/migrations/20261210230000_homepage_ticker_copy_settings.sql'
+      - 'supabase/migrations/20261210235430_allow_more_homepage_categories.sql'
+      - 'supabase/migrations/20261211024733_homepage_admin_legacy_contract_compat.sql'
+      - 'tests/fixtures/storefront_homepage_scratch_setup.sql'
+      - 'tests/fixtures/storefront_homepage_production_editor_scratch_setup.sql'
+      - 'tests/storefront_homepage_production_editor_scratch_regression.sql'
+      - 'tests/run_storefront_homepage_production_editor_scratch.sh'
+      - 'tests/postgres17_ci_scratch_guard.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-homepage-scratch-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  homepage-editor-postgres17:
+    name: Production homepage RPC regression in isolated PostgreSQL 17
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sirevya_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      SCRATCH_PGHOST: 127.0.0.1
+      SCRATCH_PGPORT: '5432'
+      SCRATCH_PGUSER: postgres
+      SCRATCH_PGPASSWORD: sirevya_scratch_only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Run Production homepage editor regression on PostgreSQL 17
+        run: bash tests/run_storefront_homepage_production_editor_scratch.sh

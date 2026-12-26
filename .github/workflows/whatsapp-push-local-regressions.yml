@@ -22,11 +22,73 @@ jobs:
           node tests/whatsapp_ai_dispatch_core_regression.mjs
           node tests/whatsapp_ai_integration_contract_regression.mjs
           node tests/whatsapp_ai_provider_adapter_regression.mjs
+          node tests/whatsapp_ai_provider_status_webhook_regression.mjs
           node tests/whatsapp_ai_webhook_body_limit_regression.mjs
       - name: WhatsApp handoff and admin Push contracts
         run: |
           node tests/whatsapp_ai_handoff_push_contract_regression.mjs
+          node tests/whatsapp_ai_human_queue_pagination_regression.mjs
+          node tests/whatsapp_ai_human_queue_assignment_cas_regression.mjs
           node tests/admin_notifications_push_coexistence_regression.mjs
           node tests/admin_push_dispatch_core_regression.mjs
           node tests/admin_push_lease_dispatcher_regression.mjs
           node tests/admin_push_subscription_purge_regression.mjs
+
+  whatsapp-status-postgres17-scratch:
+    name: WhatsApp status receipts PostgreSQL 17 scratch
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sirevya_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGPASSWORD: sirevya_scratch_only
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # actions/checkout v6.0.2 (SHA already pinned in repo)
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Verify parser and integration contract
+        run: |
+          node tests/whatsapp_ai_provider_status_webhook_regression.mjs
+          node tests/whatsapp_ai_integration_contract_regression.mjs
+      - name: Apply WhatsApp migrations and run synthetic regressions on native PostgreSQL 17
+        run: |
+          set -euo pipefail
+          server_version="$(psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -Atq -c 'SHOW server_version')"
+          case "$server_version" in
+            17.*) printf 'Verified PostgreSQL server_version=%s\n' "$server_version" ;;
+            *) printf 'FAIL: expected PostgreSQL 17, got %s\n' "$server_version" >&2; exit 1 ;;
+          esac
+          createdb -h 127.0.0.1 -p 5432 -U postgres sirevya_whatsapp_scratch
+          DB_ARGS=(-h 127.0.0.1 -p 5432 -U postgres -d sirevya_whatsapp_scratch -v ON_ERROR_STOP=1)
+          psql "${DB_ARGS[@]}" -f tests/fixtures/whatsapp_ai_sender_lease_scratch_setup.sql
+          psql "${DB_ARGS[@]}" -f supabase/migrations/20261225010000_whatsapp_ai_inbox_outbox_base.sql
+          psql "${DB_ARGS[@]}" -f supabase/migrations/20261225012000_whatsapp_ai_handoff_dispatch.sql
+          psql "${DB_ARGS[@]}" -f supabase/migrations/20261225012500_whatsapp_sender_hash_processing_lease.sql
+          psql "${DB_ARGS[@]}" -f supabase/migrations/20261225021000_whatsapp_sender_lease_fencing.sql
+          psql "${DB_ARGS[@]}" -f supabase/migrations/20261226090000_whatsapp_provider_status_receipts.sql
+          psql "${DB_ARGS[@]}" -f supabase/migrations/20261226100000_whatsapp_ai_handoff_resume.sql
+          psql "${DB_ARGS[@]}" -f tests/whatsapp_ai_provider_status_receipts_regression.sql
+          psql "${DB_ARGS[@]}" -f tests/whatsapp_ai_sender_lease_regression.sql
+          psql "${DB_ARGS[@]}" -f tests/whatsapp_ai_human_queue_pagination_regression.sql
+          psql "${DB_ARGS[@]}" -f tests/whatsapp_ai_human_queue_resume_regression.sql
+      - name: Drop the synthetic database
+        if: always()
+        run: dropdb -h 127.0.0.1 -p 5432 -U postgres --if-exists sirevya_whatsapp_scratch

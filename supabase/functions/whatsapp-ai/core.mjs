@@ -1,5 +1,5 @@
 const STOP_WORDS = new Set(['hola','buenas','buenos','dias','tardes','noches','quiero','quisiera','por','favor','tienes','tiene','hay','me','la','el','los','las','un','una','de','del','en','para','con','que','es','son','mi','tu','su','como','cuanto','cuesta','vale','venden','mostrar','muestrame','ver','saber','necesito','donde','cuando','si','disponible','disponibilidad','producto','productos','esa','ese','esto','esa','anterior','misma','mismo','algo','algun','alguna','bonito','bonita','ayuda','recomiendas','recomiendame']);
-const INTENT_WORDS = new Set(['precio','precios','valor','talla','tallas','medida','medidas','color','colores','stock','existencia','recomendar','recomiendas','envio','envios','pago','pagos','pse','nequi','tarjeta','contraentrega','cuidado','lavar','lavado','devolucion','devoluciones','cambio','cambios','garantia','asesor','humano','persona','agente','horario','direccion','privacidad','pedido','estado']);
+const INTENT_WORDS = new Set(['precio','precios','valor','talla','tallas','medida','medidas','color','colores','stock','existencia','recomendar','recomiendas','envio','envios','pago','pagos','pse','nequi','tarjeta','contraentrega','cuidado','lavar','lavado','devolucion','devoluciones','cambio','cambios','garantia','asesor','humano','persona','agente','horario','direccion','privacidad','pedido','estado','promocion','promociones','promo','oferta','ofertas','descuento','descuentos','combo','combos','rebaja','rebajas']);
 const CATALOG_QUERY_VERBS = new Set(['tienen','vendes','venden','manejas','maneja','manejan']);
 const PUBLIC_EMAIL = 'sirevya99@gmail.com';
 const STOREFRONT = 'https://sirevya.com.co';
@@ -49,6 +49,73 @@ export function sanitizePublicCatalog(rows) {
   }).filter(row => row && row.id && row.name && row.quantity > 0);
 }
 
+/** @param {unknown} rows @param {CatalogProduct[]} catalog @param {number} [now]
+ * @returns {{id:string,rule_type:string,title:string,message:string,productA:CatalogProduct,productB:CatalogProduct,categoryA:string,categoryB:string}[]}
+ */
+export function sanitizePublicCombos(rows, catalog = [], now = Date.now()) {
+  if (!Array.isArray(rows) || !Array.isArray(catalog)) return [];
+  const availableById = new Map(catalog.filter(product => Number(product?.quantity) > 0).map(product => [String(product.id), product]));
+  const cleanCopy = value => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+  return rows.map(row => {
+    if (!row || typeof row !== 'object') return null;
+    const startAt = row.start_at == null ? null : Date.parse(row.start_at);
+    const endAt = row.end_at == null ? null : Date.parse(row.end_at);
+    if ((startAt !== null && (!Number.isFinite(startAt) || startAt > now)) ||
+        (endAt !== null && (!Number.isFinite(endAt) || endAt <= now))) return null;
+    const ruleType = String(row.rule_type ?? '');
+    let productA = null, productB = null, categoryA = '', categoryB = '', steps = [];
+    if (ruleType === 'product_pair') {
+      productA = availableById.get(String(row.product_a_id ?? row.productA?.id ?? '')) || null;
+      productB = availableById.get(String(row.product_b_id ?? row.productB?.id ?? '')) || null;
+      if (!productA || !productB) return null;
+    } else if (ruleType === 'category_pair') {
+      categoryA = cleanCopy(row.category_a ?? row.categoryA);
+      categoryB = cleanCopy(row.category_b ?? row.categoryB);
+      const categoryAKey = normalizeBotText(categoryA), categoryBKey = normalizeBotText(categoryB);
+      productA = catalog.find(product => Number(product?.quantity) > 0 && normalizeBotText(product.category) === categoryAKey) || null;
+      productB = catalog.find(product => Number(product?.quantity) > 0 && normalizeBotText(product.category) === categoryBKey) || null;
+      if (!categoryAKey || !categoryBKey || !productA || !productB) return null;
+    } else if (ruleType === 'flow_steps') {
+      if (!Array.isArray(row.steps) || row.steps.length < 2 || row.steps.length > 50) return null;
+      steps = row.steps.map(step => {
+        if (!step || typeof step !== 'object') return null;
+        const selectionType = String(step.selection_type ?? '');
+        if (selectionType === 'product') {
+          const selectedProduct = availableById.get(String(step.product_id ?? step.product?.id ?? '')) || null;
+          return selectedProduct
+            ? { selection_type: selectionType, product: selectedProduct, category: '', is_gift: step.is_gift === true }
+            : null;
+        }
+        if (selectionType === 'category') {
+          const selectedCategory = cleanCopy(step.category);
+          const categoryKey = normalizeBotText(selectedCategory);
+          const sampleProduct = catalog.find(product => Number(product?.quantity) > 0 && normalizeBotText(product.category) === categoryKey) || null;
+          return categoryKey && sampleProduct
+            ? { selection_type: selectionType, product: sampleProduct, category: selectedCategory, is_gift: step.is_gift === true }
+            : null;
+        }
+        return null;
+      });
+      if (steps.some(step => !step)) return null;
+      productA = steps[0].product;
+      productB = steps[1].product;
+    } else return null;
+    const rawDiscountType = String(row.discount_type ?? 'none');
+    const discountType = ['percent','fixed_amount','combo_price','none'].includes(rawDiscountType) ? rawDiscountType : 'none';
+    const discountValue = row.discount_value == null ? Number.NaN : Number(row.discount_value);
+    const comboPrice = row.combo_price == null ? Number.NaN : Number(row.combo_price);
+    return {
+      id: String(row.id ?? ''), rule_type: ruleType,
+      title: cleanCopy(row.title) || 'Combinación activa',
+      message: cleanCopy(row.message), productA, productB, categoryA, categoryB,
+      discount_type: discountType,
+      discount_value: Number.isFinite(discountValue) && discountValue >= 0 ? discountValue : null,
+      combo_price: Number.isFinite(comboPrice) && comboPrice >= 0 ? comboPrice : null,
+      steps,
+    };
+  }).filter(Boolean).slice(0, 3);
+}
+
 function hasAny(text, words) { return words.some(word => text.includes(word)); }
 export function detectBotIntent(message) {
   const text = normalizeBotText(message);
@@ -59,6 +126,7 @@ export function detectBotIntent(message) {
   if (hasAny(text, ['color','colores','rojo','roja','negro','negra','blanco','blanca','azul','verde','beige','tono'])) return 'color';
   if (hasAny(text, ['disponible','disponibilidad','stock','existencia','hay unidades','unidades','agotado','agotada'])) return 'availability';
   if (hasAny(text, ['envio','envios','entrega','entregan','transportadora','domicilio','tarifa','cuando llega','cuando entregan','plazo de entrega','tiempo de entrega'])) return 'shipping';
+  if (hasAny(text, ['promocion','promociones','promo','promos','oferta','ofertas','descuento','descuentos','combo','combos','rebaja','rebajas'])) return 'promotion';
   if (hasAny(text, ['precio','precios','cuanto cuesta','cuanto vale','valor del producto'])) return 'price';
   if (hasAny(text, ['pago','pagos','pse','nequi','tarjeta','credito','debito','contraentrega','wompi','bancolombia'])) return 'payments';
   if (hasAny(text, ['cuidado','cuidar','cuido','lavar','lavado','secar','planchar','prenda delicada','ropa delicada'])) return 'care';
@@ -99,6 +167,15 @@ export function rankCatalogProducts(message, catalog, lastProductId = '') {
   if (!ranked.length && words.length === 0) return candidates.slice(0,3).map(product => ({product,score:0}));
   return ranked.slice(0,3);
 }
+/** @param {string} message @param {CatalogProduct[]} catalog @param {string} [lastProductId] @returns {CatalogProduct|null} */
+export function selectSizeFollowupProduct(message, catalog, lastProductId = '') {
+  const ranked = rankCatalogProducts(message, catalog, lastProductId);
+  if (ranked.length) return ranked[0].product;
+  if (!lastProductId) return null;
+  return (Array.isArray(catalog) ? catalog : []).find(product =>
+    Number(product?.quantity) > 0 && String(product?.id) === String(lastProductId)
+  ) || null;
+}
 function money(value) {
   if (!Number.isFinite(Number(value))) return '';
   return new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(value));
@@ -136,10 +213,10 @@ function faqReply(intent) {
 }
 
 /**
- * @param {{message?:string,catalog?:CatalogProduct[],catalogAvailable?:boolean,state?:BotState,productDetails?:{id?:string,size_guide?:string}|null,preferredProductIds?:string[],responseTone?:'warm'|'neutral'|'concise'}} [options]
+ * @param {{message?:string,catalog?:CatalogProduct[],catalogAvailable?:boolean,state?:BotState,productDetails?:{id?:string,size_guide?:string}|null,preferredProductIds?:string[],responseTone?:'warm'|'neutral'|'concise',activeCombos?:unknown[],promotionsAvailable?:boolean}} [options]
  * @returns {BotReply}
  */
-export function replyToSirevyaMessage({ message, catalog = [], catalogAvailable = true, state = {}, productDetails = null, preferredProductIds = [], responseTone = 'warm' } = {}) {
+export function replyToSirevyaMessage({ message, catalog = [], catalogAvailable = true, state = {}, productDetails = null, preferredProductIds = [], responseTone = 'warm', activeCombos = [], promotionsAvailable = true } = {}) {
   const text = String(message ?? '').trim().slice(0,4000);
   const intent = detectBotIntent(text);
   if (state?.humanHandoff === true) return { ...handoffReply('already_transferred'), state: { ...state, humanHandoff: true } };
@@ -151,7 +228,38 @@ export function replyToSirevyaMessage({ message, catalog = [], catalogAvailable 
   if (faq) return { reply: faq, intent, handoff: false, state: { ...state, lastIntent: intent } };
   if (!catalogAvailable) return { reply: 'En este momento no puedo verificar el catálogo en vivo, así que prefiero no confirmar precios ni existencias. Intenta de nuevo más tarde o escribe a atención humana.', intent, handoff: false, state: { ...state, lastIntent: intent, catalogUnavailable: true } };
 
+  if (intent === 'promotion') {
+    if (!promotionsAvailable) return { reply: 'Ahora no puedo verificar las promociones vigentes. No voy a confirmar descuentos; revisa el catálogo y el checkout o solicita atención humana.', intent, handoff: false, state: { ...state, lastIntent: intent, promotionsUnavailable: true } };
+    const combos = sanitizePublicCombos(activeCombos, catalog);
+    if (!combos.length) return { reply: 'No encontré combos activos vinculados a productos con existencia en la consulta pública. No puedo confirmar otras campañas o descuentos por WhatsApp; el catálogo y el checkout muestran las condiciones vigentes.', intent, handoff: false, state: { ...state, lastIntent: intent } };
+    const lines = combos.map(combo => {
+      const products = combo.rule_type === 'product_pair'
+        ? `${combo.productA.name} + ${combo.productB.name}`
+        : combo.rule_type === 'category_pair'
+          ? `${combo.categoryA} (${combo.productA.name}) + ${combo.categoryB} (${combo.productB.name})`
+          : combo.steps.map((step,index) => `paso ${index+1}: ${step.selection_type === 'product' ? step.product.name : `un producto de ${step.category}`}${step.is_gift ? ' (regalo configurado)' : ''}`).join('; ');
+      const perUnit = combo.rule_type === 'flow_steps' ? 'por grupo de pasos elegible' : 'por pareja elegible';
+      const benefit = combo.discount_type === 'percent' && Number(combo.discount_value) > 0
+        ? `hasta ${new Intl.NumberFormat('es-CO',{maximumFractionDigits:2}).format(Math.min(100,combo.discount_value))}% ${perUnit}`
+        : combo.discount_type === 'fixed_amount' && Number(combo.discount_value) > 0
+          ? `hasta ${money(combo.discount_value)} de descuento ${perUnit}`
+          : combo.discount_type === 'combo_price' && combo.combo_price != null
+            ? combo.rule_type === 'flow_steps'
+              ? `precio configurado de ${money(combo.combo_price)} para los pasos con precio, sujeto a elegibilidad`
+              : `precio configurado de ${money(combo.combo_price)} por pareja, sujeto a elegibilidad`
+            : combo.rule_type === 'flow_steps' && combo.steps.some(step => step.is_gift)
+              ? `${combo.steps.filter(step => step.is_gift).length} paso${combo.steps.filter(step => step.is_gift).length === 1 ? '' : 's'} marcado${combo.steps.filter(step => step.is_gift).length === 1 ? '' : 's'} como regalo en cada grupo elegible`
+            : '';
+      return `• ${combo.title}: ${products}${benefit ? ` — Beneficio configurado: ${benefit}.` : ''}${combo.message ? ` ${combo.message}` : ''}`;
+    });
+    return { reply: `Combinaciones configuradas como activas en el catálogo:\n${lines.join('\n')}\nLa existencia, aplicación del beneficio y precio final se confirman en el catálogo y el checkout; no puedo reservar ni garantizar un descuento por chat.`, intent, handoff: false, state: { ...state, lastIntent: intent } };
+  }
+
   let ranked = rankCatalogProducts(text, catalog, state?.lastProductId || '');
+  if (!ranked.length && intent === 'size') {
+    const priorSizeProduct = selectSizeFollowupProduct(text, catalog, state?.lastProductId || '');
+    if (priorSizeProduct) ranked = [{ product: priorSizeProduct, score: 0 }];
+  }
   if (intent === 'recommendation' && Array.isArray(preferredProductIds)) {
     const availableById = new Map((Array.isArray(catalog) ? catalog : []).filter(row => Number(row?.quantity) > 0).map(product => [String(product.id),product]));
     const preferred = preferredProductIds.slice(0,3).map(id => availableById.get(String(id))).filter(Boolean);
