@@ -23,9 +23,9 @@ BEGIN
   ) RETURNING id INTO v_normal_id;
 
   INSERT INTO public.whatsapp_ai_inbox(
-    id,sender_hash,status,lease_until,sender_lease_token,payload
+    id,provider_event_id,sender_hash,status,lease_until,sender_lease_token,payload
   ) VALUES (
-    100,v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_token,
+    100,'wa-scratch-inbound-100',v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_token,
     '{"iv":"synthetic","ciphertext":"event"}'::jsonb
   );
   UPDATE public.whatsapp_ai_sender_leases
@@ -73,9 +73,9 @@ BEGIN
 
   -- Una segunda BAJA de otro evento no genera una segunda confirmación.
   INSERT INTO public.whatsapp_ai_inbox(
-    id,sender_hash,status,lease_until,sender_lease_token,payload
+    id,provider_event_id,sender_hash,status,lease_until,sender_lease_token,payload
   ) VALUES (
-    101,v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_second_token,
+    101,'wa-scratch-inbound-101',v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_second_token,
     '{"iv":"synthetic","ciphertext":"event"}'::jsonb
   );
   UPDATE public.whatsapp_ai_sender_leases
@@ -140,9 +140,9 @@ BEGIN
 
   -- Mensajes entrantes posteriores se procesan sin contestar y se elimina su cuerpo.
   INSERT INTO public.whatsapp_ai_inbox(
-    id,sender_hash,status,lease_until,sender_lease_token,payload
+    id,provider_event_id,sender_hash,status,lease_until,sender_lease_token,payload
   ) VALUES (
-    102,v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_second_token,
+    102,'wa-scratch-inbound-102',v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_second_token,
     '{"iv":"synthetic","ciphertext":"later-customer-message"}'::jsonb
   );
   UPDATE public.whatsapp_ai_sender_leases
@@ -169,7 +169,7 @@ DECLARE
   v_result boolean;
 BEGIN
   INSERT INTO public.whatsapp_ai_inbox(
-    id,sender_hash,status,lease_until,sender_lease_token,payload
+    id,provider_event_id,sender_hash,status,lease_until,sender_lease_token,payload
   ) VALUES (
     103,v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_token,
     '{"iv":"synthetic","ciphertext":"customer-start-message"}'::jsonb
@@ -226,8 +226,8 @@ BEGIN
 
   -- A normal outbound reply must wait while another inbound event is still pending.
   -- This ensures a queued STOP/BAJA is processed before an older reply is sent.
-  INSERT INTO public.whatsapp_ai_inbox(id,sender_hash,status,payload)
-  VALUES (104,v_sender_hash,'pending','{"iv":"synthetic","ciphertext":"incoming-event"}'::jsonb);
+  INSERT INTO public.whatsapp_ai_inbox(id,provider_event_id,sender_hash,status,payload)
+  VALUES (104,'wa-scratch-pending-104',v_sender_hash,'pending','{"iv":"synthetic","ciphertext":"incoming-event"}'::jsonb);
   UPDATE public.whatsapp_ai_outbox
      SET status='processing',
          lease_token=v_dispatch_token,
@@ -264,8 +264,8 @@ DO $enqueue_ordering_regression$
 DECLARE
   v_sender_hash text := repeat('b',64);
 BEGIN
-  INSERT INTO public.whatsapp_ai_inbox(id,sender_hash,status,payload)
-  VALUES (105,v_sender_hash,'pending','{"iv":"synthetic","ciphertext":"first-inbound"}'::jsonb);
+  INSERT INTO public.whatsapp_ai_inbox(id,provider_event_id,sender_hash,status,payload)
+  VALUES (105,'wa-scratch-first-inbound-105',v_sender_hash,'pending','{"iv":"synthetic","ciphertext":"first-inbound"}'::jsonb);
 
   IF NOT EXISTS (
     SELECT 1 FROM public.whatsapp_ai_sender_leases
