@@ -77,6 +77,10 @@ try{
   'tests/wompi_checkout_optional_data_regression.mjs',
   'tests/whatsapp_ai_base_contract_regression.mjs',
   'tests/whatsapp_ai_conversation_regression.mjs',
+  'tests/whatsapp_ai_opt_out_regression.mjs',
+  'tests/whatsapp_ai_human_manual_reply_regression.mjs',
+  'tests/whatsapp_ai_worker_purchase_catalog_regression.mjs',
+  'tests/whatsapp_ai_handoff_push_contract_regression.mjs',
   'tests/whatsapp_ai_media_handoff_regression.mjs',
   'tests/whatsapp_ai_dispatch_core_regression.mjs',
   'tests/whatsapp_ai_integration_contract_regression.mjs',
@@ -88,7 +92,10 @@ try{
   'tests/whatsapp_ai_webhook_body_limit_regression.mjs',
   'tests/whatsapp_null_catalog_price_regression.mjs',
   'tests/whatsapp_webhook_message_batch_regression.mjs',
+  'tests/admin_notifications_push_coexistence_regression.mjs',
+  'tests/admin_push_dispatch_core_regression.mjs',
   'tests/admin_push_lease_dispatcher_regression.mjs',
+  'tests/admin_push_subscription_purge_regression.mjs',
  ];
  for (const regression of securityAndIntegrationRegressions) {
 		  const result=spawnSync(process.execPath,[path.join(root,regression)],{cwd:root,encoding:'utf8'});
