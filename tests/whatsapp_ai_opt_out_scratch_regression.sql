@@ -28,8 +28,9 @@ BEGIN
     100,v_sender_hash,'processing',clock_timestamp()+interval '5 minutes',v_token,
     '{"iv":"synthetic","ciphertext":"event"}'::jsonb
   );
-  INSERT INTO public.whatsapp_ai_sender_leases(sender_hash,inbox_id,lease_token,lease_until)
-  VALUES(v_sender_hash,100,v_token,clock_timestamp()+interval '30 minutes');
+  UPDATE public.whatsapp_ai_sender_leases
+     SET inbox_id=100,lease_token=v_token,lease_until=clock_timestamp()+interval '30 minutes'
+   WHERE sender_hash=v_sender_hash;
 
   SELECT public.whatsapp_ai_complete_opt_out_inbox(
     100,v_sender_hash,v_token,'stop',clock_timestamp(),
@@ -258,5 +259,25 @@ BEGIN
   RAISE NOTICE 'PASS START: customer-initiated service consent recorded, opt-out cleared atomically and future service replies allowed.';
 END;
 $optin_regression$;
+
+DO $enqueue_ordering_regression$
+DECLARE
+  v_sender_hash text := repeat('b',64);
+BEGIN
+  INSERT INTO public.whatsapp_ai_inbox(id,sender_hash,status,payload)
+  VALUES (105,v_sender_hash,'pending','{"iv":"synthetic","ciphertext":"first-inbound"}'::jsonb);
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.whatsapp_ai_sender_leases
+     WHERE sender_hash=v_sender_hash
+       AND inbox_id IS NULL
+       AND lease_token IS NULL
+       AND lease_until <= clock_timestamp()
+  ) THEN
+    RAISE EXCEPTION 'FAIL: inbound trigger did not seed and lock the first sender row';
+  END IF;
+  RAISE NOTICE 'PASS INBOUND ORDERING: first webhook event creates a dormant sender lease row used by dispatcher serialization.';
+END;
+$enqueue_ordering_regression$;
 
 ROLLBACK;
