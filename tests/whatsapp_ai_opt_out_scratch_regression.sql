@@ -163,6 +163,8 @@ DO $optin_regression$
 DECLARE
   v_sender_hash text := repeat('a',64);
   v_token uuid := '44444444-4444-4444-8444-444444444444';
+  v_dispatch_token uuid := '55555555-5555-4555-8555-555555555555';
+  v_new_outbox_id bigint;
   v_result boolean;
 BEGIN
   INSERT INTO public.whatsapp_ai_inbox(
@@ -219,7 +221,32 @@ BEGIN
     '{"iv":"synthetic","ciphertext":"recipient"}',
     '{"iv":"synthetic","ciphertext":"service-reply"}',
     clock_timestamp()+interval '23 hours'
-  );
+  ) RETURNING id INTO v_new_outbox_id;
+
+  -- A normal outbound reply must wait while another inbound event is still pending.
+  -- This ensures a queued STOP/BAJA is processed before an older reply is sent.
+  INSERT INTO public.whatsapp_ai_inbox(id,sender_hash,status,payload)
+  VALUES (104,v_sender_hash,'pending','{"iv":"synthetic","ciphertext":"incoming-event"}'::jsonb);
+  UPDATE public.whatsapp_ai_outbox
+     SET status='processing',
+         lease_token=v_dispatch_token,
+         lease_until=clock_timestamp()+interval '5 minutes'
+   WHERE id=v_new_outbox_id;
+  SELECT public.whatsapp_ai_begin_outbox_send(v_new_outbox_id,v_dispatch_token) INTO v_result;
+  IF v_result IS DISTINCT FROM false
+     OR (SELECT provider_status FROM public.whatsapp_ai_outbox WHERE id=v_new_outbox_id)<>'not_sent'
+     OR (SELECT status FROM public.whatsapp_ai_outbox WHERE id=v_new_outbox_id)<>'processing' THEN
+    RAISE EXCEPTION 'FAIL: dispatcher did not defer a normal reply while inbound work was pending';
+  END IF;
+
+  UPDATE public.whatsapp_ai_inbox
+     SET status='processed',payload='{}'::jsonb,processed_at=clock_timestamp()
+   WHERE id=104;
+  SELECT public.whatsapp_ai_begin_outbox_send(v_new_outbox_id,v_dispatch_token) INTO v_result;
+  IF v_result IS DISTINCT FROM true
+     OR (SELECT provider_status FROM public.whatsapp_ai_outbox WHERE id=v_new_outbox_id)<>'sending' THEN
+    RAISE EXCEPTION 'FAIL: dispatcher did not resume after the inbound event was processed';
+  END IF;
 
   IF (SELECT count(*) FROM public.whatsapp_ai_consent_events WHERE sender_hash=v_sender_hash)<>2 THEN
     RAISE EXCEPTION 'FAIL: consent audit must contain exactly one opt-out and one explicit opt-in event';
