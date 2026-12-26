@@ -20,6 +20,29 @@ let lastZipFile = null;
 let lastZipEntries = null;
 const ZIP_STAGING_JOURNAL = 'sirevya_csv_zip_staging_v1';
 function csvStagingStorage() { return globalThis?.[`${'session'}Storage`]; }
+const CSV_STAGING_PENDING_NOTICE = ' Las imágenes físicas R2 se conservan; su limpieza queda pendiente. No se borró ningún archivo.';
+function csvStagingCleanupConfirmed(result) { return result?.ok === true && result?.skipped !== true; }
+function removeCsvStagingJournalEntry(storage, stagingId) {
+  if (!storage) return;
+  try {
+    const journal = JSON.parse(storage.getItem(ZIP_STAGING_JOURNAL) || '[]');
+    if (!Array.isArray(journal)) return;
+    const pending = journal.filter(value => String(value) !== String(stagingId));
+    if (pending.length) storage.setItem(ZIP_STAGING_JOURNAL, JSON.stringify(pending));
+    else storage.removeItem(ZIP_STAGING_JOURNAL);
+  } catch {}
+}
+async function requestCsvStagingCleanup(stagingId, storage) {
+  if (!stagingId || typeof globalThis.deleteCsvStagedImages !== 'function') return { confirmed: false };
+  try {
+    const result = await globalThis.deleteCsvStagedImages(stagingId);
+    const confirmed = csvStagingCleanupConfirmed(result);
+    if (confirmed) removeCsvStagingJournalEntry(storage, stagingId);
+    return { confirmed, result };
+  } catch (error) {
+    return { confirmed: false, error };
+  }
+}
 
 function buildImportPayload(rows, schemaVersion = 1) {
   return rows.map(row => ({
@@ -348,21 +371,33 @@ function resetCsvPreviewUi(documentRef) {
   if (tableBody) tableBody.replaceChildren();
 }
 
-async function cleanupInterruptedCsvStaging() {
+async function cleanupInterruptedCsvStaging(documentRef = globalThis.document) {
   const storage = csvStagingStorage();
   if (typeof globalThis.deleteCsvStagedImages !== 'function' || !storage) return;
   let ids;
-  try { ids = JSON.parse(storage.getItem(ZIP_STAGING_JOURNAL) || '[]'); } catch { ids = []; }
-  if (!Array.isArray(ids) || ids.length === 0) return;
-  for (const id of ids.filter(value => /^csv-import-[0-9a-f-]{36}$/i.test(String(value)))) {
-    try { await globalThis.deleteCsvStagedImages(id); } catch { return; }
+  try { ids = JSON.parse(storage.getItem(ZIP_STAGING_JOURNAL) || '[]'); } catch {
+    const status = documentRef?.getElementById('csvPreviewStatus');
+    if (status) status.textContent = 'No se pudo leer el registro local de imágenes CSV pendientes. Los objetos físicos R2 se conservan; verifica el catálogo antes de reintentar.';
+    return { pending: true };
   }
-  try { storage.removeItem(ZIP_STAGING_JOURNAL); } catch {}
+  if (!Array.isArray(ids) || ids.length === 0) return { pending: false };
+  let pending = false;
+  for (const rawId of ids) {
+    const id = String(rawId || '');
+    if (!/^csv-import-[0-9a-f-]{36}$/i.test(id)) { pending = true; continue; }
+    const cleanup = await requestCsvStagingCleanup(id, storage);
+    if (!cleanup.confirmed) pending = true;
+  }
+  if (pending) {
+    const status = documentRef?.getElementById('csvPreviewStatus');
+    if (status) status.textContent = 'Hay imágenes de una importación CSV anterior cuya limpieza no se confirmó. Los objetos físicos R2 se conservan y su limpieza queda pendiente; verifica las referencias antes de reintentar.';
+  }
+  return { pending };
 }
 
 export function initializeCsvPreviewUi(documentRef = globalThis.document, browserRef = globalThis) {
   lastPreviewResult = null;
-  void cleanupInterruptedCsvStaging();
+  void cleanupInterruptedCsvStaging(documentRef);
   const fileInput = documentRef?.getElementById('csvProductFile');
   const zipInput = documentRef?.getElementById('csvImageZipFile');
   const previewButton = documentRef?.getElementById('csvPreviewButton');
@@ -486,14 +521,14 @@ export function initializeCsvPreviewUi(documentRef = globalThis.document, browse
         }
         stagingId = `csv-import-${globalThis.crypto.randomUUID()}`;
         const journal = JSON.parse(storage?.getItem(ZIP_STAGING_JOURNAL) || '[]');
-        storage?.setItem(ZIP_STAGING_JOURNAL, JSON.stringify([...new Set([...journal, stagingId])].slice(-5)));
+        storage?.setItem(ZIP_STAGING_JOURNAL, JSON.stringify([...new Set([...journal, stagingId])]));
         importRows = (await stageZipImages(rows, lastZipFile, stagingId)).rows;
       }
       const payload = buildImportPayload(importRows, lastSchemaVersion);
       const response = await globalThis.commitAdminCsvProducts(payload, lastSchemaVersion);
       if (response?.ok !== true) {
-        if (stagingId) await globalThis.deleteCsvStagedImages(stagingId);
-        if (stagingId) storage?.setItem(ZIP_STAGING_JOURNAL, JSON.stringify(JSON.parse(storage?.getItem(ZIP_STAGING_JOURNAL) || '[]').filter(value => value !== stagingId)));
+        const stagingCleanup = stagingId ? await requestCsvStagingCleanup(stagingId, storage) : { confirmed: true };
+        const stagingCleanupPending = !!stagingId && !stagingCleanup.confirmed;
         const safeMessages = {
           DUPLICATE_CODE_IN_FILE: 'El código se repite dentro del archivo.',
           EXISTING_CODE: 'El código ya existe; no se modificó ningún producto.',
@@ -518,22 +553,22 @@ export function initializeCsvPreviewUi(documentRef = globalThis.document, browse
         }));
         lastPreviewResult = { ...result, errors: errors.length ? errors : [{ row: null, field: null, code: 'IMPORT_REJECTED', message: 'El servidor rechazó el lote; no se confirmó ninguna importación.' }] };
         renderCsvPreviewResult(lastPreviewResult, documentRef);
-        if (status) status.textContent = 'El servidor rechazó el lote completo. No se aplicaron productos; corrige los errores y vuelve a previsualizar.';
+        if (status) status.textContent = 'El servidor rechazó el lote completo. No se aplicaron productos; corrige los errores y vuelve a previsualizar.' + (stagingCleanupPending ? CSV_STAGING_PENDING_NOTICE : '');
         const summaryNode = documentRef.getElementById('csvPreviewSummary');
         if (summaryNode) summaryNode.textContent += ' · RPC rechazada antes de aplicar filas.';
         return;
       }
 
-      if (stagingId) storage?.setItem(ZIP_STAGING_JOURNAL, JSON.stringify(JSON.parse(storage?.getItem(ZIP_STAGING_JOURNAL) || '[]').filter(value => value !== stagingId)));
       const inserted = response?.inserted;
       if (!Number.isSafeInteger(inserted) || inserted !== rows.length) {
         lastPreviewResult = null;
         if (downloadButton) downloadButton.disabled = true;
-        if (status) status.textContent = 'El servidor no confirmó un resultado completo. Actualiza el catálogo y vuelve a previsualizar antes de reintentar.';
+        if (status) status.textContent = 'El servidor no confirmó un resultado completo. Actualiza el catálogo y vuelve a previsualizar antes de reintentar. Los objetos físicos R2 se conservan; verifica sus referencias antes de cualquier limpieza.';
         const summaryNode = documentRef.getElementById('csvPreviewSummary');
         if (summaryNode) summaryNode.textContent = summaryNode.textContent.replace(' · dry-run: sí · escritura: no', '') + ' · resultado de importación no confirmado.';
         return;
       }
+      if (stagingId) removeCsvStagingJournalEntry(storage, stagingId);
       lastPreviewResult = null;
       if (downloadButton) downloadButton.disabled = true;
       if (status) status.textContent = `Importación confirmada: ${inserted} ${inserted === 1 ? 'producto nuevo' : 'productos nuevos'}.`;
@@ -548,11 +583,11 @@ export function initializeCsvPreviewUi(documentRef = globalThis.document, browse
         }
       }
     } catch {
-      if (stagingId && typeof globalThis.deleteCsvStagedImages === 'function') { try { await globalThis.deleteCsvStagedImages(stagingId); } catch {} }
-      if (stagingId) { try { storage?.setItem(ZIP_STAGING_JOURNAL, JSON.stringify(JSON.parse(storage?.getItem(ZIP_STAGING_JOURNAL) || '[]').filter(value => value !== stagingId))); } catch {} }
+      const stagingCleanup = stagingId ? await requestCsvStagingCleanup(stagingId, storage) : { confirmed: true };
+      const stagingCleanupPending = !!stagingId && !stagingCleanup.confirmed;
       lastPreviewResult = null;
       if (downloadButton) downloadButton.disabled = true;
-      if (status) status.textContent = 'No se confirmó el resultado. Actualiza el catálogo y vuelve a previsualizar antes de cualquier reintento.';
+      if (status) status.textContent = 'No se confirmó el resultado. Actualiza el catálogo y vuelve a previsualizar antes de cualquier reintento.' + (stagingCleanupPending ? ' Los objetos físicos R2 se conservan; el estado de sus referencias no está confirmado y cualquier limpieza queda pendiente.' : '');
       const summaryNode = documentRef.getElementById('csvPreviewSummary');
       if (summaryNode) summaryNode.textContent = summaryNode.textContent.replace(' · dry-run: sí · escritura: no', '') + ' · resultado de importación no confirmado.';
     } finally {
