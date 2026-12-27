@@ -44,7 +44,7 @@ for (const [candidate, remoteCsv, status, expectedHash] of equivalences) {
     assert.equal(remoteVersions.length, 1, "Each protected Wompi candidate must map to exactly one excluded remote version.");
     assert.ok(excludedVersions.has(remoteVersions[0]), `Protected Wompi alias must remain excluded: ${remoteVersions[0]}`);
     assert.ok(!appliedVersions.has(remoteVersions[0]), `Protected Wompi alias must not enter the active workdir: ${remoteVersions[0]}`);
-  } else if (status === "unmatched_pending") {
+  } else if (status === "unmatched_pending" || status === "unmatched_pending_trimmed") {
     assert.equal(remoteVersions.length, 0, `Unmatched candidate must not claim a remote alias: ${candidate}`);
   } else {
     assert.fail(`Unknown candidate equivalence status: ${status}`);
