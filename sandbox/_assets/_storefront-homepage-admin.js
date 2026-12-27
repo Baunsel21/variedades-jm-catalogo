@@ -178,7 +178,7 @@
     const rootKeys = Object.keys(raw);
     if (rootKeys.some(key => !['version','slide_interval_ms','banners','categories','sections','presentation'].includes(key)) || ['version','slide_interval_ms','banners','categories','sections'].some(key => !Object.hasOwn(raw,key))) throw new Error('Configuración: forma distinta al contrato instalado.');
     if (raw.version !== 1 || !SECTION_OPTIONS.includes(Number(raw.slide_interval_ms))) throw new Error('La configuración no coincide con la versión o intervalo admitidos.');
-    if (!Array.isArray(raw.banners) || raw.banners.length > 20 || !Array.isArray(raw.categories) || raw.categories.length > 1000 || !Array.isArray(raw.sections) || raw.sections.length !== 4) {
+    if (!Array.isArray(raw.banners) || raw.banners.length > 20 || !Array.isArray(raw.categories) || raw.categories.length > 1000 || !Array.isArray(raw.sections) || ![3, 4].includes(raw.sections.length)) {
       throw new Error('Supabase devolvió listas de portada con tamaños no admitidos.');
     }
 
@@ -242,6 +242,21 @@
         show_view_more: row.show_view_more,
         sort_order: integer(row.sort_order, 0, 99, `Orden de ${row.key}`),
         layout: row.layout, product_ids: ids
+      });
+    }
+    // Sandbox may still persist only the three public homepage sections.
+    // Recreate the legacy row in memory so the authenticated save RPC receives
+    // its exact four-key contract without exposing a Favorites section publicly.
+    if (!byKey.has('favorites')) {
+      byKey.set('favorites', {
+        key: 'favorites',
+        title: SECTION_DEFAULTS.favorites,
+        active: false,
+        product_limit: 8,
+        show_view_more: false,
+        sort_order: 99,
+        layout: 'rail',
+        product_ids: []
       });
     }
     if (SECTION_KEYS.some(key => !byKey.has(key))) throw new Error('La configuración debe contener los cuatro bloques que exige el contrato legado.');
