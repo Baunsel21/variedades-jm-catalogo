@@ -60,3 +60,11 @@ El repositorio y los esquemas pueden quedar técnicamente preparados, y las prue
 - La paginación de historial y sus RPC auxiliares están presentes en Producción; Sandbox no tiene actualmente ninguna de las funciones `admin_*sales_history*` ni sus helpers. El archivo de migración de historial ya existe en el repositorio, pero no se aplicó a Sandbox.
 - En Producción, dos helpers internos invoker tenían `search_path` sin fijar. El nuevo archivo `20261227033000_harden_sales_history_helper_search_path.sql` propone fijarlo y está protegido con comprobaciones de existencia para que no falle en Sandbox. No está aplicado en ninguno de los entornos.
 - No activar una sincronización general de migraciones para resolver esta diferencia. Primero debe revisarse el plan específico de Sandbox y su workdir aislado, ya que existen migraciones históricas pendientes/excluidas que protegen Wompi.
+
+
+## Hardening de funciones administrativas
+
+- La revisión de funciones SECURITY DEFINER ejecutables por authenticated no encontró funciones `admin_*` sin una comprobación de identidad/administrador. No hay hallazgos críticos del advisor en ninguno de los proyectos.
+- En Sandbox, `is_store_admin()` tenía `search_path=public, pg_temp`; Production ya tenía `search_path=pg_catalog`. La migración propuesta `20261227033000_harden_sales_history_helper_search_path.sql` antepone `pg_catalog` en Sandbox y conserva el ajuste existente en Production. También fija el search_path de los dos helpers internos de historial en Production.
+- La protección de contraseñas filtradas de Supabase Auth sigue desactivada en ambos proyectos. La conexión administrativa disponible no expone una operación segura para cambiar esta configuración; debe activarse desde la configuración Auth del Dashboard, revisando antes el impacto sobre el registro/cambio de contraseña. No se modificó.
+- Las advertencias de funciones SECURITY DEFINER públicas restantes incluyen RPC de catálogo y creación/cotización de pedidos. No se revocaron permisos genéricos porque forman parte del flujo público y algunos tocan pedidos/checkout; requieren revisión individual y pruebas antes de cualquier cambio.
