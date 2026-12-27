@@ -76,6 +76,10 @@ assert.ok(ga4Script.includes('page_location:location.origin+page,page_path:page'
   'Las vistas manuales deben enviar solo el pathname y omitir parámetros de URL.');
 assert.ok(!ga4Script.includes('location.search') && !ga4Script.includes('page_location:location.href'),
   'Los parámetros de URL no deben enviarse como page_location o page_path manual.');
+assert.ok(ga4Script.includes('const referrer=new URL(document.referrer);') && ga4Script.includes('page_referrer:referrer'),
+  'El referrer de las vistas debe quitar query strings antes de enviarse a GA4.');
+assert.ok(!ga4Script.includes('page_referrer:document.referrer'),
+  'No se debe enviar el referrer original con sus parámetros de URL.');
 assert.ok(ga4Script.includes('history.pushState') && ga4Script.includes('history.replaceState') && ga4Script.includes('popstate'),
   'Las rutas internas deben registrarse al navegar dentro del catálogo.');
 assert.ok(privacy.includes('Configurar cookies y analítica'),
