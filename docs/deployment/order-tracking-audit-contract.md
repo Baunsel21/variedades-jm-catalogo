@@ -1,6 +1,6 @@
 # Contrato candidato: seguimiento de pedidos web y registro de cambios
 
-**Estado:** código y DDL candidatos; no aplicado en Supabase de producción. La interfaz publicada no debe considerarse activa hasta reconciliar y aplicar la migración mediante el gate de backup/restauración. La implementación no añade una integración con API de transportadora ni actualiza el estado de entrega automáticamente.
+**Estado actualizado (2026-12-27):** la migración está aplicada en Producción y Sandbox; las dos tablas y las tres RPC están presentes, RLS está habilitado y `anon` no puede ejecutar las RPC. El panel contiene el formulario de guía y el historial. Ambos entornos tienen actualmente cero filas de tracking y cero eventos de bitácora; no se creó ningún pedido para simularlo. Falta validar el recorrido con una sesión administrativa y un pedido web existente. No hay integración con API de transportadora ni actualización automática del estado de entrega.
 
 ## Alcance y relación de datos
 
