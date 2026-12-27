@@ -99,7 +99,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: sirevya-pages-seo
+  group: sirevya-pages-seo-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: true
 
 jobs:
