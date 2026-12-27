@@ -9046,7 +9046,7 @@ function createStorefrontCookieBanner(){
    page='/producto/'+productId;
    pageTitle='Producto';
   }else if(knownCategory){
-   const categorySlug=category.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
+   const categorySlug=category.normalize('NFD').replace(/\\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
    if(categorySlug){page='/categoria/'+categorySlug;pageTitle='Categoría: '+category;}
   }
   if(page===lastPage)return;
