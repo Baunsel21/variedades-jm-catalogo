@@ -108,10 +108,12 @@ function runGa4Runtime(hostname, granted) {
   const calls = [];
   const appendedScripts = [];
   const listeners = {};
+  const categorySelect = { options: [{ value: '' }, { value: 'CORSET' }, { value: 'Lencería' }] };
   const document = {
     title: 'Sirevya | Inicio',
     referrer: 'https://external.example/landing?email=private@example.com#section',
     readyState: 'complete',
+    getElementById(id) { return id === 'category' ? categorySelect : null; },
     head: { appendChild(script) { appendedScripts.push(script); } },
     createElement(tag) { assert.equal(tag, 'script'); return {}; },
   };
@@ -159,18 +161,30 @@ assert.equal(pageViews[0][2].page_location, 'https://sirevya.com.co/inicio',
 assert.equal(pageViews[0][2].page_referrer, 'https://external.example/landing',
   'El referrer inicial debe excluir parámetros y fragmentos.');
 
-deniedRuntime.state.page = '/producto/corset-demo';
-deniedRuntime.location.pathname = deniedRuntime.state.page;
-deniedRuntime.location.search = '?cedula=123456';
-deniedRuntime.window.history.pushState({}, '', deniedRuntime.state.page + deniedRuntime.location.search);
+const productId='11111111-1111-4111-8111-111111111111';
+deniedRuntime.location.search = '?producto='+productId+'&cedula=123456';
+deniedRuntime.window.history.pushState({}, '', deniedRuntime.location.pathname + deniedRuntime.location.search);
 deniedRuntime.flush();
-const afterSpaNavigation = deniedRuntime.calls.filter(call => call[0] === 'event' && call[1] === 'page_view');
-assert.equal(afterSpaNavigation.length, 2,
-  'La navegación SPA debe enviar una vista adicional.');
-assert.equal(afterSpaNavigation[1][2].page_location, 'https://sirevya.com.co/producto/corset-demo',
-  'La navegación SPA tampoco debe enviar parámetros de consulta.');
-assert.equal(afterSpaNavigation[1][2].page_referrer, 'https://sirevya.com.co/inicio',
-  'El referrer SPA debe ser la ruta anterior sin parámetros.');
+const afterProductOpen = deniedRuntime.calls.filter(call => call[0] === 'event' && call[1] === 'page_view');
+assert.equal(afterProductOpen.length, 2,
+  'Abrir la ficha de un producto debe generar una vista virtual adicional.');
+assert.equal(afterProductOpen[1][2].page_location, 'https://sirevya.com.co/producto/'+productId,
+  'La ficha debe registrar la ruta virtual del UUID público, nunca el query string original.');
+assert.equal(afterProductOpen[1][2].page_referrer, 'https://sirevya.com.co/inicio',
+  'El referrer de la ficha debe ser la ruta anterior sin parámetros.');
+
+deniedRuntime.location.search = '?categoria=CORSET&email=must-not-leak';
+deniedRuntime.window.history.replaceState({}, '', deniedRuntime.location.pathname + deniedRuntime.location.search);
+deniedRuntime.flush();
+const afterCategoryOpen = deniedRuntime.calls.filter(call => call[0] === 'event' && call[1] === 'page_view');
+assert.equal(afterCategoryOpen.length, 3,
+  'Seleccionar una categoría conocida debe generar una vista virtual.');
+assert.equal(afterCategoryOpen[2][2].page_location, 'https://sirevya.com.co/categoria/corset',
+  'La categoría se registra mediante un slug público, sin parámetros originales.');
+assert.equal(afterCategoryOpen[2][2].page_title, 'Categoría: CORSET',
+  'La vista de categoría debe usar el nombre público conocido.');
+assert.equal(afterCategoryOpen[2][2].page_referrer, 'https://sirevya.com.co/producto/'+productId,
+  'El referrer de categoría debe ser la ruta virtual anterior.');
 
 deniedRuntime.state.analytics = false;
 deniedRuntime.window.__sirevyaDisableGA4();
@@ -180,7 +194,7 @@ deniedRuntime.state.analytics = true;
 deniedRuntime.window.__sirevyaInitGA4();
 deniedRuntime.flush();
 const afterRegrant = deniedRuntime.calls.filter(call => call[0] === 'event' && call[1] === 'page_view');
-assert.equal(afterRegrant.length, 3,
+assert.equal(afterRegrant.length, 4,
   'Volver a autorizar debe reanudar la medición de la página actual.');
 assert.equal(deniedRuntime.window['ga-disable-G-LKTQF191FK'], false,
   'Volver a autorizar debe retirar el bloqueo de medición.');
