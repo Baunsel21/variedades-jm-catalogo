@@ -10,6 +10,7 @@ assert.doesNotMatch(source, /admin_register_inventory_sale_secure",\s*\{/,
 assert.match(source, /p_request_id:pendingRequest\.request_id/);
 assert.match(source, /p_sale_date:pendingRequest\.sale_date/);
 assert.match(source, /El intento se conserva para reintentar sin duplicar inventario/);
+assert.match(source, /todavía no está instalada en Supabase/, 'Si la RPC idempotente falta, se explica qué migración instalar.');
 assert.match(source, /result\?\.code!=='IDEMPOTENCY_KEY_REUSED'/,
   'Un request ID ligado a otro payload no debe borrarse automáticamente.');
 
@@ -29,6 +30,7 @@ function extractFunction(signature) {
 }
 
 const block = [
+  extractFunction('function orderDateKeyColombia(value)'),
   extractFunction('function createAdminPosRequestId()'),
   extractFunction('function getOrCreateAdminPosPendingRequest(input)'),
   extractFunction('function clearAdminPosPendingRequest(requestId)'),
@@ -49,6 +51,8 @@ const input = { product_id: 'product-A', quantity: 2, sale_date_input: '', color
 const first = context.getOrCreateAdminPosPendingRequest(input);
 assert.equal(first.request_id, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 assert.match(first.sale_date, /^\d{4}-\d{2}-\d{2}$/);
+assert.equal(first.sale_date, context.orderDateKeyColombia(new Date()),
+  'La fecha efectiva debe ser la de Colombia (America/Bogota), no la UTC.');
 assert.equal(context.getOrCreateAdminPosPendingRequest(input).request_id, first.request_id,
   'Al recargar y reintentar la misma entrada se reutilizan ID y fecha efectiva.');
 assert.throws(() => context.getOrCreateAdminPosPendingRequest({ ...input, quantity: 3 }), /venta POS anterior/,
