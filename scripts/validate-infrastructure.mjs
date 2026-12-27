@@ -123,4 +123,12 @@ const regression = spawnSync(process.execPath, ['tests/postgres17_ci_scratch_dat
 assert.equal(regression.status, 0, `Regresión mock/static PostgreSQL CI: ${regression.stderr}\n${regression.stdout}`);
 process.stdout.write(regression.stdout);
 process.stderr.write(regression.stderr);
+const migrationSourceRegression = spawnSync(process.execPath, ['tests/sandbox_applied_migration_source_hash_regression.mjs'], {
+  cwd: root, encoding: 'utf8',
+});
+assert.equal(migrationSourceRegression.status, 0,
+  `Sandbox applied migration SQL fingerprints: ${migrationSourceRegression.stderr}\n${migrationSourceRegression.stdout}`);
+process.stdout.write(migrationSourceRegression.stdout);
+process.stderr.write(migrationSourceRegression.stderr);
+
 console.log('PASS: inventario dinámico y guardas de aislamiento PostgreSQL comprobados; solo mocks estáticos, sin servicios reales.');
