@@ -47,7 +47,7 @@ assert.match(sectionRenderer, /homepageConfig\.labels\?\.product_image_placehold
   'A changed missing-image label must invalidate the product-block rendering signature.');
 
 assert.match(adminHtml, /_storefront-homepage-admin\.css\?v=20261227-ruby-blush-admin1/,
-  'The Production homepage editor must load the restored zapote admin palette.');
+  'The Production homepage editor must load the Ruby/Blush admin palette.');
 assert.match(adminCss, /--ruby: #7b1730/);
 assert.match(adminCss, /--ruby-dark: #5b1024/);
 assert.match(adminCss, /--accent: #c88d9e/);
