@@ -1,18 +1,6 @@
 name: WhatsApp human manual reply isolated regression
 
 on:
-  push:
-    branches:
-      - assist/sirevya-test-harness-fixes-20261226
-      - assist/sirevya-ci-trigger-coverage-20261227
-    paths:
-      - '.github/workflows/whatsapp-human-manual-reply-regression.yml'
-      - 'tests/whatsapp_ai_**'
-      - 'scripts/**'
-      - 'supabase/functions/whatsapp-ai-*/**'
-      - 'supabase/migrations/*whatsapp*'
-      - 'admin.html'
-      - 'admin-whatsapp*'
   pull_request:
     paths:
       - 'admin.html'
