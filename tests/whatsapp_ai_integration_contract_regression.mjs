@@ -176,7 +176,7 @@ assert.doesNotMatch(worker, /api\.openai\.com|generativelanguage\.googleapis\.co
 assert.match(detailsMigration, /get_public_product_details_for_product/);
 assert.match(detailsMigration, /c\.quantity\s*>\s*0/);
 assert.match(detailsMigration, /SET search_path TO 'pg_catalog', 'public', 'pg_temp'/);
-const legacyDetailsAclMigration = readFileSync(new URL('../supabase/migrations/20261227031849_revoke_legacy_public_product_details_rpc.sql', import.meta.url), 'utf8');
+const legacyDetailsAclMigration = fs.readFileSync(new URL('../supabase/migrations/20261227031849_revoke_legacy_public_product_details_rpc.sql', import.meta.url), 'utf8');
 assert.match(legacyDetailsAclMigration, /REVOKE ALL ON FUNCTION public\.get_public_product_details\(\) FROM PUBLIC, anon, authenticated/);
 assert.match(legacyDetailsAclMigration, /get_public_product_details_for_product\(text\)/);
 assert.match(cryptoSource, /AES-GCM/);
