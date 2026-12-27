@@ -13,6 +13,9 @@ const appliedSources = [
   ['20261214001519_public_catalog_rpc_cleanup_separation.sql', 'd4c8eb925270baa1fc788a17da2bae55'],
   ['20261213164053_revoke_anon_combo_admin_list_access.sql', 'd615e3fe363caf8ed256e3ee9474c6af'],
   ['20261112015220_20261114010000_web_order_tracking_and_change_log.sql', '462341195b26097ac5ecf5005124d450'],
+  ['20261114175050_admin_suppliers_expenses.sql', 'fbfe6d3c8c8cdc78c3a6dadad1ac1e8a'],
+  ['20261210131233_enable_editorial_homepage_carousel.sql', '10a2032a8643b9d669b925508a41c1fa'],
+  ['20261210165616_public_catalog_readonly_seo_rpc.sql', '4634cca44809588cc75fd2cb206e94fa'],
 ];
 
 for (const [filename, expected] of appliedSources) {
