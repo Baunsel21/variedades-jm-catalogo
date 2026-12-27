@@ -2,6 +2,7 @@ DO $test$
 DECLARE
   v_page oid := 'public._admin_sales_history_page_candidates(uuid,integer,boolean,timestamptz,text,uuid,text,text,text,date,date,date,text,text)'::regprocedure;
   v_source oid := 'public._admin_sales_history_source_records(uuid)'::regprocedure;
+  v_admin_check oid := 'public.is_store_admin()'::regprocedure;
   v_oid oid;
   v_config text;
 BEGIN
@@ -25,6 +26,15 @@ BEGIN
       RAISE EXCEPTION 'Sales history helper % unexpectedly grants direct API-role execution', v_oid::regprocedure;
     END IF;
   END LOOP;
+
+  SELECT coalesce(array_to_string(p.proconfig, ','), '')
+    INTO v_config
+  FROM pg_proc AS p
+  WHERE p.oid = v_admin_check;
+
+  IF v_config NOT LIKE '%search_path=pg_catalog, public, pg_temp%' THEN
+    RAISE EXCEPTION 'is_store_admin() has no pinned safe search_path: %', v_config;
+  END IF;
 END;
 $test$;
 
