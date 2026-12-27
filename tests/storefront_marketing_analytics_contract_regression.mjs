@@ -58,6 +58,9 @@ assert.ok(ga4Script.includes("const MEASUREMENT_ID='G-LKTQF191FK'"),
   'GA4 debe reutilizar la propiedad y flujo existentes de Sirevya.');
 assert.ok(ga4Script.includes("host!=='sirevya.com.co'&&host!=='www.sirevya.com.co'"),
   'GA4 solo debe activarse en los dominios oficiales.');
+assert.ok(ga4Script.includes("window.addEventListener('online'")
+  && ga4Script.includes('storefrontAnalyticsConsentGranted()'),
+  'La carga fallida debe reintentarse automáticamente cuando el navegador vuelva a estar en línea y exista consentimiento.');
 assert.ok(ga4Script.includes('scriptLoading=false,configured=false') && ga4Script.includes('function loadGoogleTag()'),
   'El tag debe diferenciar carga activa, configuración y carga completada para reintentar errores.');
 assert.ok(ga4Script.includes('window.__sirevyaInitGA4=function()'),
@@ -226,7 +229,7 @@ const retryRuntime = runGa4Runtime('sirevya.com.co', true);
 assert.equal(retryRuntime.appendedScripts.length, 1,
   'Con consentimiento previo se inicia una sola carga del tag.');
 retryRuntime.appendedScripts[0].onerror();
-retryRuntime.window.__sirevyaInitGA4();
+retryRuntime.listeners.online();
 assert.equal(retryRuntime.appendedScripts.length, 2,
   'Un error transitorio debe permitir reintentar la carga del tag.');
 retryRuntime.appendedScripts[1].onload();
