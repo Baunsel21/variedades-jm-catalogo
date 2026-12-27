@@ -60,6 +60,11 @@ const saleContext = {
   productos: [{ id: 'product-1', variants: [] }],
   parseVariants: () => [],
   availableQuantity: () => 4,
+  readAdminPosPendingRequest: () => null,
+  adminPosPendingMatchesRequest: () => true,
+  updateAdminPosPendingNotice: () => {},
+  getOrCreateAdminPosPendingRequest: input => ({ request_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', sale_date: input.sale_date_input || '2026-12-24' }),
+  clearAdminPosPendingRequest: () => true,
   sb: { rpc: async () => { saleRpcCalls += 1; return new Promise(resolve => { finishSale = resolve; }); } },
   notifyPublicCatalogChanged() {},
   toast() {},
@@ -100,7 +105,13 @@ const expenseContext = {
     auth: { getUser: async () => ({ data: { user: { id: 'admin-fixture' } } }) },
     from: table => {
       assert.equal(table, 'expenses');
-      return { insert: () => { expenseInsertCalls += 1; return new Promise(resolve => { finishExpense = resolve; }); } };
+      return { insert: () => {
+        expenseInsertCalls += 1;
+        return { select: columns => {
+          assert.equal(columns, 'id');
+          return { single: () => new Promise(resolve => { finishExpense = resolve; }) };
+        } };
+      } };
     },
   },
   cancelarEdicionGasto: () => { expenseClearCalls += 1; },
@@ -117,7 +128,7 @@ assert.equal(expenseControls.guardarGastoBtn.disabled, true);
 assert.equal(expenseControls.gConcepto.disabled, true, 'No se puede borrar o cambiar el formulario durante el envío.');
 assert.equal(await expenseContext.submitExpense(), false, 'Un segundo envío simultáneo se rechaza en cliente.');
 assert.equal(expenseInsertCalls, 1, 'Solo se ejecuta un insert de gasto.');
-finishExpense({ error: null });
+finishExpense({ data: { id: 'expense-fixture' }, error: null });
 assert.equal(await expenseFirst, true);
 assert.equal(expenseClearCalls, 1);
 assert.equal(expenseControls.guardarGastoBtn.disabled, false);

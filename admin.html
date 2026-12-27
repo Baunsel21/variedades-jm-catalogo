@@ -541,6 +541,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
             <label>Fecha<input id="vFecha" type="date"></label>
           </div>
           <div id="salePreview" class="kpis" style="margin-top:15px"></div>
+          <div id="posPendingNotice" class="salesHint" role="status" aria-live="polite" style="display:none;margin-top:12px"></div>
           <div style="margin-top:15px"><button class="primary" onclick="registrarVenta()">💰 Registrar venta</button></div>
         </div>
         <div class="box" style="margin-top:15px">
@@ -1054,7 +1055,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
 const SUPABASE_URL="https://hnlbbtnfmbnbkcgegufa.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_p2XJjsFd4Hp7LZ1IgfyVAg_hpXnFSSc";
 const IMAGE_WORKER_URL="https://sirevya-images.variedadesjm99.workers.dev";
-let sb=null,editingId=null,productos=[],ventas=[],clientes=[],inventoryMode=localStorage.getItem("jm_inventory_mode")||"cards";
+let sb=null,editingId=null,editingProductSnapshot=null,productos=[],ventas=[],clientes=[],inventoryMode=localStorage.getItem("jm_inventory_mode")||"cards";
 window.getSirevyaAdminRuntime=()=>{const userId=adminSessionUserId,authEpoch=adminAuthEpoch;return{client:sb,authorized:adminSessionAuthorized&&!!userId,userId,authEpoch,isCurrent:()=>adminAuthOperationStillCurrent(userId,authEpoch)}};
 window.getAdminCsvPreviewExistingCodes=()=>Array.isArray(productos)?productos.map(product=>String(product?.code||'').trim()).filter(Boolean):[];
 window.checkAdminCsvImportRpcReady=async(schemaVersion=1)=>{
@@ -2944,7 +2945,7 @@ async function startApp(){
   $("accountEmail").textContent=user.email||"Cuenta de negocio";
   const securityEmail=$('securityAccountEmail');if(securityEmail)securityEmail.textContent=user.email||"Cuenta de negocio";
  loadAdminBrandForUser(user);
-  $("vFecha").value=new Date().toISOString().slice(0,10);$("gFecha").value=new Date().toISOString().slice(0,10);setDateText();
+  $("vFecha").value=orderDateKeyColombia(new Date());$("gFecha").value=orderDateKeyColombia(new Date());setDateText();
   void cargarTodo(user.id,authEpoch).then(()=>{
    if(!adminAuthOperationStillCurrent(user.id,authEpoch))return;
    setInventoryMode(inventoryMode,false);
@@ -4305,7 +4306,26 @@ function esErrorCodigoDuplicado(error){
  const t=String(error?.message||"").toLowerCase();
  return error?.code==="23505" || t.includes("duplicate key") || t.includes("products_user_code_idx") || t.includes("unique constraint");
 }
-async function uploadProductImages(productId, files, userId,isCurrent=()=>true){
+async function saveAdminProductCompareAndSwap(productId,expectedSnapshot,patch,isCurrent=()=>true){
+ ensureAdminOperationCurrent(isCurrent);
+ if(!productId||!expectedSnapshot||String(expectedSnapshot.id)!==String(productId))throw new Error('No se pudo verificar la versión del producto. Vuelve a abrirlo antes de guardar.');
+ const {data,error}=await sb.rpc('admin_update_product_if_unchanged_secure',{p_product_id:productId,p_expected_snapshot:expectedSnapshot,p_product_patch:patch});
+ ensureAdminOperationCurrent(isCurrent);
+ if(error){
+  if(error.code==='PGRST202'||/could not find the function|function .* does not exist|schema cache/i.test(String(error.message||'')))throw new Error('La protección de edición compare-and-swap todavía no está instalada en Supabase. No se actualizó el producto; solicita aplicar la migración admin_product_compare_and_swap_pos_idempotency.sql antes de volver a guardar.');
+  throw new Error('No se pudo confirmar la edición del producto: '+(error.message||String(error)));
+ }
+ const result=Array.isArray(data)?data[0]:data;
+ if(!result?.success){
+  if(result?.code==='CONFLICT')throw new Error('El producto fue modificado desde otra sesión o pestaña. No se sobrescribieron esos cambios. Cierra este formulario, vuelve a abrir el producto y reaplica tus modificaciones.');
+  if(result?.code==='NOT_FOUND')throw new Error('El producto ya no existe. No se guardó ningún cambio.');
+  throw new Error(result?.message||'Supabase no confirmó la edición del producto. No se guardó ningún cambio.');
+ }
+ if(!result.product||String(result.product.id)!==String(productId))throw new Error('La operación no devolvió una versión verificable del producto. No se marcará como guardado.');
+ if(String(editingId||'')===String(productId))editingProductSnapshot=result.product;
+ return result.product;
+}
+async function uploadProductImages(productId, files, userId,isCurrent=()=>true,expectedSnapshot=null){
  ensureAdminOperationCurrent(isCurrent);
  if(!files?.length)return [];
  // product_images es opcional en algunos esquemas antiguos. Verificarlo ANTES de subir
@@ -4325,11 +4345,12 @@ async function uploadProductImages(productId, files, userId,isCurrent=()=>true){
     throw error;
    }ensureAdminOperationCurrent(isCurrent);
 	   const key=imageObjectKey(uploaded.key||path)||path;
-	   const {data,error}=await sb.from("products").update({image_url:key}).eq("id",productId).select("id").maybeSingle();
-	   ensureAdminOperationCurrent(isCurrent);
-	   if(error||!data?.id){
+	   let confirmed=false,updateError=null;
+	   try{if(expectedSnapshot){await saveAdminProductCompareAndSwap(productId,expectedSnapshot,{image_url:key},isCurrent);confirmed=true}else{throw new Error("No se pudo verificar la versión actual del producto (image_url); no se actualizó la referencia. Cierra y vuelve a abrir el producto antes de reintentar.")}}
+	   catch(error){updateError=error}
+	   if(updateError||!confirmed){
 	    const cleanup=await cleanupFailedAdminImageUpload(productId,key,isCurrent);
-	    throw new Error("La foto se subió a R2, pero Supabase no confirmó la referencia principal. "+adminImageCleanupNote(cleanup)+(error?" "+error.message:""));
+	    throw new Error("La foto se subió a R2, pero Supabase no confirmó la referencia principal. "+adminImageCleanupNote(cleanup)+(updateError?" "+(updateError.message||updateError):""));
 	   }
 	   setProductPhotoState(0,'success');
 	   toast(files.length>1?"Se guardó la foto principal. La galería múltiple requiere la tabla opcional product_images; no se subieron las otras fotos.":"Foto principal guardada.");
@@ -4406,11 +4427,18 @@ async function retryProductPhoto(index){
  const file=productPhotoUploadFiles[index],productId=editingId,userId=adminSessionUserId,authEpoch=adminAuthEpoch;
  if(!file||!productId||!userId)return alert('Guarda primero el producto. Luego podrás reintentar únicamente esta foto.');
  const isCurrent=()=>adminAuthOperationStillCurrent(userId,authEpoch)&&String(editingId)===String(productId);
+ if(!editingProductSnapshot||String(editingProductSnapshot.id)!==String(productId))return alert('No se pudo verificar la versión actual del producto. Cierra y vuelve a abrir el producto antes de reintentar la foto.');
  setProductPhotoState(index,'uploading');
  try{
-  const added=await uploadProductImages(productId,[file],userId,isCurrent);ensureAdminOperationCurrent(isCurrent);
+  const added=await uploadProductImages(productId,[file],userId,isCurrent,editingProductSnapshot);ensureAdminOperationCurrent(isCurrent);
   const product=productos.find(x=>String(x.id)===String(productId));
-  if(product&&!product.image_url&&added[0]){const update=await sb.from('products').update({image_url:added[0].image_path}).eq('id',productId).select('id').maybeSingle();if(update.error)throw new Error('La foto se subió, pero no se pudo guardar la foto principal: '+update.error.message);if(!update.data?.id)throw new Error('La foto se subió a R2, pero Supabase no confirmó la referencia de la foto principal.')}
+  if(product&&!product.image_url&&added[0]&&!added[0].primaryFallback){
+   const updated=await saveAdminProductCompareAndSwap(productId,editingProductSnapshot,{image_url:added[0].image_path},isCurrent);
+   ensureAdminOperationCurrent(isCurrent);
+   Object.assign(product,updated);
+  }else if(product&&added[0]?.primaryFallback&&editingProductSnapshot){
+   Object.assign(product,editingProductSnapshot);
+  }
   setProductPhotoState(index,'success');toast('Foto subida correctamente.');notifyPublicCatalogChanged('product-images-changed',{productId,refreshImages:true});
  }catch(error){setProductPhotoState(index,'error');alert('No se pudo subir esta foto. El producto se conserva y puedes reintentarlo sin duplicarlo.\n\n'+(error?.message||error))}
 }
@@ -4525,12 +4553,18 @@ async function setPrimaryProductPhoto(index){
  const oldPrimary=String(product?.image_url||'').trim();
  if(oldPrimary===photo.path)return false;
  productPhotoOrderSaving=true;renderExistingProductPhotoPreview();
+ const originalSnapshot=editingProductSnapshot;
+ let primarySnapshotAfterChange=null,primaryChanged=false;
  try{
   const galleryResult=await sb.from('product_images').select('image_path,sort_order')
    .eq('product_id',productId).order('sort_order',{ascending:true});
   if(!isEditorCurrent())return false;
   if(galleryResult.error)throw new Error('No se pudo leer la galería antes de cambiar la foto principal: '+galleryResult.error.message);
   const rows=Array.isArray(galleryResult.data)?galleryResult.data:[];
+  primarySnapshotAfterChange=await saveAdminProductCompareAndSwap(productId,editingProductSnapshot,{image_url:photo.path},isEditorCurrent);
+  if(!isEditorCurrent())return false;
+  primaryChanged=true;
+  if(product)Object.assign(product,primarySnapshotAfterChange);
   if(oldPrimary){
    const oldRow=rows.find(row=>String(row.image_path||'')===oldPrimary);
    const minimumOrder=rows.reduce((minimum,row)=>{
@@ -4555,13 +4589,6 @@ async function setPrimaryProductPhoto(index){
     }
    }
   }
-  const updated=await sb.from('products').update({image_url:photo.path})
-   .eq('id',productId).select('id').maybeSingle();
-  if(!isEditorCurrent())return false;
-  if(updated.error||!updated.data?.id){
-   throw new Error(updated.error?.message||'Supabase no confirmó el cambio de foto principal.');
-  }
-  if(product)product.image_url=photo.path;
   photo.isPrimary=true;
   const oldPhoto=editingProductImages.find(item=>item.path===oldPrimary);
   if(oldPhoto&&oldPhoto!==photo){
@@ -4583,8 +4610,17 @@ async function setPrimaryProductPhoto(index){
   toast('Foto principal actualizada. La anterior se conservó en la galería.');
   return true;
  }catch(error){
+  let rollbackWarning='';
+  if(primaryChanged&&isEditorCurrent()){
+   try{
+    const rollback=await saveAdminProductCompareAndSwap(productId,primarySnapshotAfterChange,{image_url:originalSnapshot?.image_url??null},isEditorCurrent);
+    if(!isEditorCurrent())return false;
+    if(product)Object.assign(product,rollback);
+    primaryChanged=false;
+   }catch(rollbackError){rollbackWarning='\\n\\nNo se pudo restaurar automáticamente la foto principal tras el fallo de la galería: '+(rollbackError?.message||rollbackError)}
+  }
   if(isEditorCurrent()){
-   alert('No se pudo cambiar la foto principal. No se eliminó ningún archivo.\\n\\n'+(error?.message||error));
+   alert('No se pudo cambiar la foto principal. No se eliminó ningún archivo.\\n\\n'+(error?.message||error)+rollbackWarning);
    await loadExistingProductImages(productId,productos.find(row=>String(row.id)===String(productId))?.image_url||'');
   }
   return false;
@@ -4633,17 +4669,16 @@ async function eliminarFotoProducto(index){
 	 const removingPrimary=!!photo.isPrimary||String(oldPrimary||'')===String(photo.path);
  const replacement=removingPrimary?editingProductImages.find((item,i)=>i!==index)||null:null;
  const nextPrimary=removingPrimary?(replacement?.path||null):oldPrimary;
- let primaryChanged=false,referenceRemovalConfirmed=false;
+ let primaryChanged=false,referenceRemovalConfirmed=false,primarySnapshotAfterChange=null;
  if(!removingPrimary&&!photo.inGallery)return alert('Supabase no muestra una referencia editable para esta foto. No se modificó ninguna referencia ni se tocó el objeto físico R2.');
  try{
   // If the main image is being removed, choose the next saved product image first.
   // That ensures the database never intentionally points at the image being unlinked.
   if(removingPrimary){
-   const updated=await sb.from('products').update({image_url:nextPrimary}).eq('id',productId).select('id').maybeSingle();
+   primarySnapshotAfterChange=await saveAdminProductCompareAndSwap(productId,editingProductSnapshot,{image_url:nextPrimary},isEditorCurrent);
    if(!isEditorCurrent())return false;
-   if(updated.error)throw new Error('No se pudo actualizar la foto principal en Supabase: '+updated.error.message);
-   if(String(updated.data?.id||'')!==String(productId))throw new Error('Supabase no confirmó el cambio de referencia de la foto principal. El objeto físico R2 no se tocó.');
    primaryChanged=true;
+   if(product)Object.assign(product,primarySnapshotAfterChange);
   }
   if(photo.inGallery){
    // Confirmar que Supabase quitó la referencia de galería; este DELETE solo toca la fila.
@@ -4652,9 +4687,11 @@ async function eliminarFotoProducto(index){
    if(!isEditorCurrent())return false;
    if(removed.error||!Array.isArray(removed.data)||removed.data.length===0){
     if(primaryChanged){
-     const rollback=await sb.from('products').update({image_url:oldPrimary}).eq('id',productId);
-     if(!isEditorCurrent())return false;
-     if(rollback.error)console.error('No se pudo restaurar la foto principal tras el error de galería:',rollback.error);
+     try{
+      const rollback=await saveAdminProductCompareAndSwap(productId,primarySnapshotAfterChange,{image_url:oldPrimary},isEditorCurrent);
+      if(!isEditorCurrent())return false;
+      if(product)Object.assign(product,rollback);
+     }catch(rollbackError){console.error('No se pudo restaurar la foto principal tras el error de galería:',rollbackError)}
     }
     throw new Error(removed.error
      ?'No se pudo quitar la referencia de la galería en Supabase: '+removed.error.message
@@ -4695,7 +4732,7 @@ async function eliminarFotoProducto(index){
  }
 }
 
-async function uploadSizeGuidePhoto(productId,file,isCurrent=()=>true){
+async function uploadSizeGuidePhoto(productId,file,isCurrent=()=>true,expectedSnapshot=null){
 	ensureAdminOperationCurrent(isCurrent);
 	if(!productId||!file)return "";
  const fingerprint=await uploadFileFingerprint(file);
@@ -4711,9 +4748,10 @@ async function uploadSizeGuidePhoto(productId,file,isCurrent=()=>true){
 	 }
 	 ensureAdminOperationCurrent(isCurrent);
 	 const key=imageObjectKey(uploaded.key||path)||path;
-	 const {data,error}=await sb.from("products").update({size_guide_image:key}).eq("id",productId).select("id").maybeSingle();
-	 ensureAdminOperationCurrent(isCurrent);
-	 if(error||!data?.id){const cleanup=await cleanupFailedAdminImageUpload(productId,key,isCurrent);throw new Error("La foto se subió a R2, pero Supabase no confirmó su referencia en el producto. "+adminImageCleanupNote(cleanup)+(error?" "+error.message:""))}
+	 let confirmed=false,updateError=null;
+	 try{if(expectedSnapshot){await saveAdminProductCompareAndSwap(productId,expectedSnapshot,{size_guide_image:key},isCurrent);confirmed=true}else{throw new Error("No se pudo verificar la versión actual del producto (size_guide_image); no se actualizó la referencia. Cierra y vuelve a abrir el producto antes de reintentar.")}}
+	 catch(error){updateError=error}
+	 if(updateError||!confirmed){const cleanup=await cleanupFailedAdminImageUpload(productId,key,isCurrent);throw new Error("La foto se subió a R2, pero Supabase no confirmó su referencia en el producto. "+adminImageCleanupNote(cleanup)+(updateError?" "+(updateError.message||updateError):""))}
 		editingSizeGuideImagePath=key;sizeGuideImageRemoveRequested=false;
 		return key;
 }
@@ -5388,13 +5426,15 @@ function notifyPublicCatalogChanged(type='catalog',details={}){
  let user;
  try{const {data,error}=await sb.auth.getUser();if(!isCurrent())return false;if(error)throw error;user=data?.user}
  catch(error){if(!isCurrent())return false;return alert("No se pudo validar la sesión. Vuelve a entrar antes de guardar el producto.")}
- if(!user||String(user.id)!==String(userId))return alert("La sesión no corresponde al usuario que abrió este formulario. Vuelve a entrar.");
- try{
-   if(isEditing){
-     const savedProduct=await sb.from("products").update(obj).eq("id",originalProductId).select("id,category").maybeSingle();if(!isCurrent())return false;if(savedProduct.error)throw savedProduct.error;if(!savedProduct.data?.id)throw new Error("Supabase no confirmó la actualización del producto. No se mostrará como guardado.");if(String(savedProduct.data.category||"").trim()!==String(obj.category||"").trim())throw new Error("La categoría confirmada por Supabase no coincide con la seleccionada. El producto no se marcará como guardado.");productos=productos.map(item=>String(item.id)===String(originalProductId)?{...item,...obj,id:originalProductId}:item);
-     if(files.length){const added=await uploadProductImages(originalProductId,files,user.id,isCurrent);if(!isCurrent())return false;if(!fotoUrl&&added[0]){const updatePhoto=await sb.from("products").update({image_url:added[0].image_path}).eq("id",originalProductId).select("id").maybeSingle();if(!isCurrent())return false;if(updatePhoto.error)throw new Error("Las fotos se subieron, pero no se pudo actualizar la foto principal: "+updatePhoto.error.message);if(!updatePhoto.data?.id)throw new Error("Las fotos se subieron a R2, pero Supabase no confirmó la referencia de la foto principal.")}}
-	     if(Object.keys(variantFiles).length){const updatedVariants=await uploadVariantPhotos(originalProductId,variantDraft,variantFiles,isCurrent);if(!isCurrent())return false;const updateVariants=await sb.from("products").update({variants:updatedVariants,quantity:totalVariantStock(updatedVariants)}).eq("id",originalProductId).select("id").maybeSingle();if(!isCurrent())return false;if(updateVariants.error||!updateVariants.data?.id){const note=await cleanupFailedAdminVariantUploads(originalProductId,updatedVariants,variantFiles,isCurrent);throw new Error("Las fotos de variantes se subieron, pero Supabase no confirmó su referencia y stock. "+note+(updateVariants.error?" "+updateVariants.error.message:""))}try{await verifyVariantPhotoReferences(originalProductId,updatedVariants,variantFiles,isCurrent)}catch(error){const note=await cleanupFailedAdminVariantUploads(originalProductId,updatedVariants,variantFiles,isCurrent);throw new Error((error?.message||String(error))+" "+note)}}
-	     if(sizeGuideFile){await uploadSizeGuidePhoto(originalProductId,sizeGuideFile,isCurrent);if(!isCurrent())return false}
+	 if(!user||String(user.id)!==String(userId))return alert("La sesión no corresponde al usuario que abrió este formulario. Vuelve a entrar.");
+	 try{
+	   if(isEditing){
+	     const savedProduct=await saveAdminProductCompareAndSwap(originalProductId,editingProductSnapshot,obj,isCurrent);if(!isCurrent())return false;
+	     if(String(savedProduct.category||"").trim()!==String(obj.category||"").trim())throw new Error("La categoría confirmada por Supabase no coincide con la seleccionada. El producto no se marcará como guardado.");
+	     productos=productos.map(item=>String(item.id)===String(originalProductId)?{...item,...savedProduct}:item);
+	     if(files.length){const added=await uploadProductImages(originalProductId,files,user.id,isCurrent,editingProductSnapshot);if(!isCurrent())return false;if(!fotoUrl&&added[0]&&!added[0].primaryFallback)await saveAdminProductCompareAndSwap(originalProductId,editingProductSnapshot,{image_url:added[0].image_path},isCurrent)}
+	     if(Object.keys(variantFiles).length){const updatedVariants=await uploadVariantPhotos(originalProductId,variantDraft,variantFiles,isCurrent);if(!isCurrent())return false;try{await saveAdminProductCompareAndSwap(originalProductId,editingProductSnapshot,{variants:updatedVariants,quantity:totalVariantStock(updatedVariants)},isCurrent);await verifyVariantPhotoReferences(originalProductId,updatedVariants,variantFiles,isCurrent)}catch(error){const note=await cleanupFailedAdminVariantUploads(originalProductId,updatedVariants,variantFiles,isCurrent);throw new Error((error?.message||String(error))+" "+note)}}
+	     if(sizeGuideFile){await uploadSizeGuidePhoto(originalProductId,sizeGuideFile,isCurrent,editingProductSnapshot);if(!isCurrent())return false}
 	     if((sizeGuideFile||sizeGuideImageRemoveRequested)&&previousGuideImage
 	       &&imageObjectKey(previousGuideImage)!==imageObjectKey(editingSizeGuideImagePath)){
 	      try{
@@ -5408,11 +5448,11 @@ function notifyPublicCatalogChanged(type='catalog',details={}){
      let code=await nextCode(obj.category),error=null,data=null;if(!isCurrent())return false;
      for(let intento=0;intento<100;intento++){if(!isCurrent())return false;obj.code=code;const r=await sb.from("products").insert(obj).select().single();if(!isCurrent())return false;data=r.data;error=r.error;if(!error)break;if(!esErrorCodigoDuplicado(error))break;const numero=(parseInt(code.split("-")[1])||0)+1;code=categoryPrefix(obj.category)+"-"+String(numero).padStart(3,"0")}
      if(error)throw error;
-     savedProductId=data.id;editingId=savedProductId;
-     $("formTitle").textContent="Completar producto "+(obj.code||"");
-     if(files.length){const added=await uploadProductImages(savedProductId,files,user.id,isCurrent);if(!isCurrent())return false;if(added[0]){const updatePhoto=await sb.from("products").update({image_url:added[0].image_path}).eq("id",savedProductId).select("id").maybeSingle();if(!isCurrent())return false;if(updatePhoto.error)throw new Error("El producto quedó creado, pero no se pudo guardar la foto principal: "+updatePhoto.error.message);if(!updatePhoto.data?.id)throw new Error("El producto quedó creado y la foto subió a R2, pero Supabase no confirmó su referencia principal.")}}
-	     if(Object.keys(variantFiles).length){const updatedVariants=await uploadVariantPhotos(savedProductId,variantDraft,variantFiles,isCurrent);if(!isCurrent())return false;const updateVariants=await sb.from("products").update({variants:updatedVariants,quantity:totalVariantStock(updatedVariants)}).eq("id",savedProductId).select("id").maybeSingle();if(!isCurrent())return false;if(updateVariants.error||!updateVariants.data?.id){const note=await cleanupFailedAdminVariantUploads(savedProductId,updatedVariants,variantFiles,isCurrent);throw new Error("El producto quedó creado, pero Supabase no confirmó la referencia de las fotos de variantes. "+note+(updateVariants.error?" "+updateVariants.error.message:""))}try{await verifyVariantPhotoReferences(savedProductId,updatedVariants,variantFiles,isCurrent)}catch(error){const note=await cleanupFailedAdminVariantUploads(savedProductId,updatedVariants,variantFiles,isCurrent);throw new Error((error?.message||String(error))+" "+note)}}
-     if(sizeGuideFile){await uploadSizeGuidePhoto(savedProductId,sizeGuideFile,isCurrent);if(!isCurrent())return false}
+	     savedProductId=data.id;editingId=savedProductId;editingProductSnapshot=data;
+	     $("formTitle").textContent="Completar producto "+(obj.code||"");
+	     if(files.length){const added=await uploadProductImages(savedProductId,files,user.id,isCurrent,editingProductSnapshot);if(!isCurrent())return false;if(added[0]&&!added[0].primaryFallback)await saveAdminProductCompareAndSwap(savedProductId,editingProductSnapshot,{image_url:added[0].image_path},isCurrent)}
+	     if(Object.keys(variantFiles).length){const updatedVariants=await uploadVariantPhotos(savedProductId,variantDraft,variantFiles,isCurrent);if(!isCurrent())return false;try{await saveAdminProductCompareAndSwap(savedProductId,editingProductSnapshot,{variants:updatedVariants,quantity:totalVariantStock(updatedVariants)},isCurrent);await verifyVariantPhotoReferences(savedProductId,updatedVariants,variantFiles,isCurrent)}catch(error){const note=await cleanupFailedAdminVariantUploads(savedProductId,updatedVariants,variantFiles,isCurrent);throw new Error((error?.message||String(error))+" "+note)}}
+	     if(sizeGuideFile){await uploadSizeGuidePhoto(savedProductId,sizeGuideFile,isCurrent,editingProductSnapshot);if(!isCurrent())return false}
      toast("Producto guardado correctamente");
    }
  }catch(error){
@@ -5444,15 +5484,17 @@ function limpiarProducto(){
  const saveState=guardarProducto._sirevyaSaveState;
  if(saveState?.inFlight&&!saveState.internalClear){if(typeof toast==='function')toast('El producto se está guardando. Espera a que termine antes de limpiar el formulario.');return false;}
  productPhotoUploadStates=[];productPhotoUploadFiles=[];
-	variantDraft=[];variantMemory=[];variantEditorCollisionError='';adminLegacyVariantAssignmentPending=false;adminLegacyVariantAssignmentConfirmed=false;editingId=null;editingProductImageLoadToken++;editingProductImages=[];editingProductImagesLoadError=null;editingSizeGuideImagePath="";sizeGuideImageRemoveRequested=false;
+	variantDraft=[];variantMemory=[];variantEditorCollisionError='';adminLegacyVariantAssignmentPending=false;adminLegacyVariantAssignmentConfirmed=false;editingId=null;editingProductSnapshot=null;editingProductImageLoadToken++;editingProductImages=[];editingProductImagesLoadError=null;editingSizeGuideImagePath="";sizeGuideImageRemoveRequested=false;
 	const guideInput=$("pGuiaTallasFoto");if(guideInput)guideInput.value="";const productUploadStatus=$("productPhotoUploadStatus"),guideUploadStatus=$("sizeGuideUploadStatus");if(productUploadStatus)productUploadStatus.textContent="";if(guideUploadStatus)guideUploadStatus.textContent="";resetAdminNewColorForm();renderSizeGuidePhotoPreview();
         $("formTitle").textContent="➕ Nuevo producto";$("pNombre").value="";$("pColores").value="";$("pTallas").value="";$("pCantidad").value=1;$("pCompra").value=0;$("pVenta").value=0;$("pCostoVariante").value="";$("pCostoImportacion").value=0;$("pCostoOtros").value=0;$("pCostoVigencia").value="";$("pCostoStatus").textContent="Disponible cuando la migración financiera esté activa. No modifica el precio de venta.";$("pUbicacion").value="";$("pDescripcion").value="";$("pGuiaTallas").value="";$("pFoto").value="";
 	if($("existingPhotoStatus"))$("existingPhotoStatus").textContent="Las fotos actuales aparecerán al editar un producto.";if($("existingPhotoPreview"))$("existingPhotoPreview").innerHTML="";
 	renderPhotoPreview();renderAdminColorPalette();renderVariantEditor([]);refreshCategorySelects();
 }
 async function editarProducto(id){
- const userId=adminSessionUserId,authEpoch=adminAuthEpoch,isCurrent=()=>adminAuthOperationStillCurrent(userId,authEpoch);
- if(!sb||!isCurrent())return false;
+	 const userId=adminSessionUserId,authEpoch=adminAuthEpoch,isCurrent=()=>adminAuthOperationStillCurrent(userId,authEpoch);
+	 if(!sb||!isCurrent())return false;
+	 if(guardarProducto._sirevyaSaveState?.inFlight){if(typeof toast==='function')toast('El producto se está guardando. Espera a que termine antes de abrir otra ficha.');return false;}
+	 editingProductSnapshot=null;
  // La fila local puede haber quedado desactualizada tras una edición previa o en otra pestaña.
  // Leer siempre la categoría canónica antes de pintar el formulario evita reabrir el valor antiguo.
  let p=productos.find(x=>String(x.id)===String(id));
@@ -5470,7 +5512,8 @@ async function editarProducto(id){
   alert("No se pudo cargar la versión actual del producto. No se abrió el editor con datos antiguos: "+(error?.message||String(error)));
   return false;
  }
- if(!p)return false;
+	 if(!p)return false;
+	 editingProductSnapshot=p;
  variantEditorCollisionError='';
  adminLegacyVariantAssignmentPending=false;
  adminLegacyVariantAssignmentConfirmed=false;
@@ -5671,12 +5714,16 @@ function refrescarSelects(){
  const select=$("vProducto");if(!select)return;
  // Mantener el producto que el usuario ya eligió al actualizar stock/reservas.
  const previous=String(select.value||"");
- const availableProducts=productos.filter(saleProductIsAvailable);
- select.innerHTML=availableProducts.map(p=>`<option value="${esc(String(p.id))}">${esc(p.code)} — ${esc(p.name)} (${saleAvailableQuantity(p)} disponibles)</option>`).join("")||'<option value="">No hay productos con stock disponible</option>';
- if(availableProducts.some(p=>String(p.id)===previous))select.value=previous;
+ // El producto de una venta sin confirmar sigue disponible para reintentarla
+ // aunque su stock ya esté en cero; las ventas nuevas exigen stock.
+ const pendingProductId=getAdminPosPendingProductId();
+ const availableProducts=productos.filter(p=>saleProductIsAvailable(p)||String(p.id)===pendingProductId);
+ select.innerHTML=availableProducts.map(p=>`<option value="${esc(String(p.id))}">${esc(p.code)} — ${esc(p.name)} (${String(p.id)===pendingProductId?'venta pendiente de confirmar':saleAvailableQuantity(p)+' disponibles'})</option>`).join("")||'<option value="">No hay productos con stock disponible</option>';
+ if(pendingProductId&&availableProducts.some(p=>String(p.id)===pendingProductId))select.value=pendingProductId;
+ else if(availableProducts.some(p=>String(p.id)===previous))select.value=previous;
  else select.value=availableProducts.length?String(availableProducts[0].id):"";
  select.onchange=()=>{renderSaleVariantSelector();refreshSalePreview();renderVentaCatalogo()};
- renderSaleVariantSelector();refreshSalePreview();refrescarMovimientoSelect();
+ renderSaleVariantSelector();refreshSalePreview();refrescarMovimientoSelect();updateAdminPosPendingNotice();
 }
 function renderSaleVariantSelector(){
  const wrap=$("saleVariantWrap"),select=$("vVariant");if(!wrap||!select)return;
@@ -5685,15 +5732,19 @@ function renderSaleVariantSelector(){
  if(!p||!sourceVariants.length){wrap.style.display="none";select.innerHTML="";select.value="";return}
  const previous=String(select.value||"");
  wrap.style.display="block";
+ // Una venta cuya respuesta se perdió debe poder reintentarse aunque su variante
+ // ya tenga stock cero: esa variante se muestra habilitada y se preselecciona.
+ let pendingVariant=null;try{const pending=readAdminPosPendingRequest();if(pending&&String(pending.product_id||"")===String(p.id))pendingVariant=variantKey(pending.color||"",pending.size||"")}catch{pendingVariant=null}
  const options=sourceVariants.map(v=>{
-   const stock=Math.max(0,Number(v.stock)||0),key=variantKey(v.color,v.size);
+   const stock=Math.max(0,Number(v.stock)||0),key=variantKey(v.color,v.size),isPending=key===pendingVariant;
    const label=[v.color||"Sin color",v.size||"Única"].join(" / ");
-   return `<option value="${esc(key)}" ${stock<=0?'disabled':''}>${esc(label)} — ${stock} disponible(s)</option>`;
+   return `<option value="${esc(key)}" ${stock<=0&&!isPending?'disabled':''}>${esc(label)} — ${isPending&&stock<=0?'venta pendiente de confirmar':stock+' disponible(s)'}</option>`;
  }).join("");
  select.innerHTML=options;
  const keep=sourceVariants.find(v=>variantKey(v.color,v.size)===previous&&availableVariantStock(p,v.color,v.size)>0);
  const first=sourceVariants.find(v=>availableVariantStock(p,v.color,v.size)>0);
- const selected=keep||first;
+ const pendingSelected=sourceVariants.find(v=>variantKey(v.color,v.size)===pendingVariant);
+ const selected=pendingSelected||keep||first;
  select.value=selected?variantKey(selected.color,selected.size):"";
  select.setAttribute('aria-label','Variante seleccionada: '+(selected?[selected.color||'Sin color',selected.size||'Única'].join(' / '):'sin stock disponible'));
 }
@@ -5731,12 +5782,13 @@ async function renderVentaCatalogo(){
  // posterior o quite visualmente la tarjeta seleccionada.
  if(renderToken!==ventaCatalogRenderToken)return;
  const selected=String($("vProducto")?.value||"");
+ const pendingProductId=getAdminPosPendingProductId();
  el.innerHTML=rows.map(({p,img})=>{
-   const stock=saleAvailableQuantity(p),disabled=stock<=0,sel=String(p.id)===selected;
+   const stock=saleAvailableQuantity(p),isPendingSale=!!pendingProductId&&String(p.id)===pendingProductId,disabled=stock<=0&&!isPendingSale,sel=String(p.id)===selected;
    return `<button type="button" class="saleProductCard ${disabled?'disabled ':''}${sel?'selected':''}" data-product-id="${esc(String(p.id))}" ${disabled?'disabled':''} aria-pressed="${sel?'true':'false'}" title="${disabled?'Sin stock disponible':'Seleccionar '+esc(p.name)}">
      <div class="saleSelected" aria-hidden="true">✓</div>
      ${img?`<img class="saleProductImg" src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" decoding="async">`:'<div class="saleNoImg">📦</div>'}
-     <div class="saleProductBody"><div class="saleProductCode">${esc(p.code)}</div><div class="saleProductName">${esc(p.name)}</div><div class="saleProductPrice">${money(p.sale_price)}</div><div class="saleProductStock">${stock>0?stock+' disponible(s)':'Agotado'}</div></div>
+     <div class="saleProductBody"><div class="saleProductCode">${esc(p.code)}</div><div class="saleProductName">${esc(p.name)}</div><div class="saleProductPrice">${money(p.sale_price)}</div><div class="saleProductStock">${stock>0?stock+' disponible(s)':(isPendingSale?'Venta pendiente de confirmar':'Agotado')}</div></div>
    </button>`;
  }).join('');
  if(!el.dataset.saleClickBound){
@@ -5757,7 +5809,7 @@ function seleccionarProductoVenta(id){
    // La tarjeta pudo quedar visible justo cuando el stock cambió; refrescamos
    // las opciones desde el estado actual antes de permitir una venta incorrecta.
    const product=productos.find(p=>String(p.id)===target);
-   if(!product||!saleProductIsAvailable(product)){
+   if(!product||(!saleProductIsAvailable(product)&&String(product.id)!==getAdminPosPendingProductId())){
      toast('Este producto ya no tiene stock disponible. Actualiza el inventario.');
      void refreshPublicAvailability();
      return;
@@ -5786,6 +5838,48 @@ function refreshSalePreview(){
  const stock=selected?availableVariantStock(p,selected.color,selected.size):saleAvailableQuantity(p);
  $("salePreview").innerHTML=`<div class="kpi">Precio unitario<b>${money(p.sale_price)}</b></div><div class="kpi">Total venta<b>${money(total)}</b></div><div class="kpi">Ganancia estimada<b>${money(gain)}</b></div>${variants.length?`<div class="kpi saleVariantPreview">✓ Variante seleccionada<b>${esc(variantLabel||'Selecciona una variante')}</b><small>${stock} disponible(s)</small></div>`:''}`;
 }
+const SIREVYA_ADMIN_POS_PENDING_KEY='sirevya_admin_pos_pending_sale_v1';
+function createAdminPosRequestId(){
+	 const cryptoApi=globalThis.crypto;if(typeof cryptoApi?.randomUUID==='function')return cryptoApi.randomUUID();
+	 if(typeof cryptoApi?.getRandomValues!=='function')throw new Error('Este navegador no permite generar un identificador seguro para reintentar la venta.');
+	 const bytes=cryptoApi.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&0x0f)|0x40;bytes[8]=(bytes[8]&0x3f)|0x80;
+	 const hex=[...bytes].map(value=>value.toString(16).padStart(2,'0')).join('');return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+}
+function readAdminPosPendingRequest(){
+	 let raw='';try{raw=localStorage.getItem(SIREVYA_ADMIN_POS_PENDING_KEY)||''}catch{throw new Error('No se pudo leer el identificador persistente de la venta. No se envió una segunda solicitud.')}
+	 if(!raw)return null;
+	 let pending;try{pending=JSON.parse(raw)}catch{throw new Error('La venta POS anterior tiene un estado local ilegible. No se enviará otra venta para evitar duplicar inventario.')}
+	 return pending||null;
+}
+function adminPosPendingMatchesRequest(pending,input){
+	 return !!pending&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(pending.request_id||''))&&String(pending.product_id||'')===input.product_id&&Number(pending.quantity)===input.quantity&&String(pending.color||'')===input.color&&String(pending.size||'')===input.size&&String(pending.sale_date_input||'')===input.sale_date_input&&/^\d{4}-\d{2}-\d{2}$/.test(String(pending.sale_date||''));
+}
+function getOrCreateAdminPosPendingRequest(input){
+	 const existing=readAdminPosPendingRequest();
+	 if(existing){
+	  if(!adminPosPendingMatchesRequest(existing,input))throw new Error('Hay una venta POS anterior cuya respuesta no se confirmó. Restaura exactamente el producto, cantidad, variante y fecha usados en ese intento antes de registrar otra venta.');
+	  return existing;
+	 }
+	 const pending={...input,request_id:createAdminPosRequestId(),sale_date:input.sale_date_input||orderDateKeyColombia(new Date())};
+	 try{localStorage.setItem(SIREVYA_ADMIN_POS_PENDING_KEY,JSON.stringify(pending))}catch{throw new Error('No se pudo guardar el identificador idempotente local. No se envió la venta.')}
+	 return pending;
+}
+function getAdminPosPendingRequestSafe(){try{return readAdminPosPendingRequest()}catch{return null}}
+function getAdminPosPendingProductId(){const pending=getAdminPosPendingRequestSafe();return pending&&pending.product_id?String(pending.product_id):''}
+function describeAdminPosPending(pending,p){
+	 const qty=Number(pending.quantity)||0,variant=[pending.color,pending.size].filter(Boolean).join(' / ');
+	 return `${p?(p.code?p.code+' — ':'')+p.name:pending.product_id} × ${qty}${variant?' ('+variant+')':''} · ${pending.sale_date||pending.sale_date_input||''}`;
+}
+function updateAdminPosPendingNotice(){
+	 const el=$("posPendingNotice");if(!el)return;
+	 const pending=getAdminPosPendingRequestSafe();
+	 if(!pending){el.style.display="none";el.textContent="";return}
+	 const p=productos.find(x=>String(x.id)===String(pending.product_id));
+	 el.style.display="block";el.textContent="⏳ Hay una venta POS sin confirmar: "+describeAdminPosPending(pending,p)+". Pulsa «Registrar venta» con esos mismos datos para confirmarla: se enviará el mismo identificador y no se descontará inventario dos veces. Cualquier otro producto, cantidad, variante o fecha queda bloqueado hasta confirmarla.";
+}
+function clearAdminPosPendingRequest(requestId){
+	 try{const pending=JSON.parse(localStorage.getItem(SIREVYA_ADMIN_POS_PENDING_KEY)||'null');if(pending?.request_id===requestId)localStorage.removeItem(SIREVYA_ADMIN_POS_PENDING_KEY);return true}catch{return false}
+}
 async function registrarVenta(){
 	const state=registrarVenta._sirevyaSaveState||(registrarVenta._sirevyaSaveState={inFlight:false});
 	if(state.inFlight){if(typeof toast==='function')toast('La venta ya se está registrando. Espera a que termine.');return false}
@@ -5795,23 +5889,42 @@ async function registrarVenta(){
 	try{
 	 const pid=$("vProducto").value,q=Number($("vCantidad").value)||0,p=productos.find(x=>String(x.id)===String(pid));
 	 if(!p||q<1)return alert("Selecciona un producto y una cantidad válida.");
-	 let color="",size="";
-	 const variants=parseVariants(p.variants);
-	 if(variants.length){
-	   const chosen=availableVariants(p).find(v=>variantKey(v.color,v.size)===$("vVariant")?.value);
-	   if(!chosen||availableVariantStock(p,chosen.color,chosen.size)<q)return alert("La cantidad de esa variante no está disponible o está reservada temporalmente.");
-	   color=chosen.color;size=chosen.size;
-	 }else if(availableQuantity(p)<q){
-	   return alert("La cantidad no está disponible o está reservada temporalmente.");
-	 }
-	 let response;
-	 try{response=await sb.rpc("admin_register_inventory_sale_secure",{
-	   p_product_id:p.id,p_quantity:q,p_sale_date:$("vFecha").value||new Date().toISOString().slice(0,10),p_color:color,p_size:size
-	 })}catch(error){return alert("No se pudo confirmar la venta: "+(error?.message||error))}
-	 const {data,error}=response||{};
-	 if(error)return alert("No se pudo registrar la venta: "+error.message);
-	 const result=Array.isArray(data)?data[0]:data;
-	 if(!result?.success)return alert(result?.message||"No se pudo registrar la venta.");
+	// La variante se resuelve desde el JSON del producto (no desde la disponibilidad):
+	// el reintento de una venta ya confirmada puede tener stock cero en el catálogo.
+	let color="",size="";
+	const variants=parseVariants(p.variants);
+	if(variants.length){
+	  const chosen=variants.find(v=>variantKey(v.color,v.size)===$("vVariant")?.value);
+	  if(!chosen)return alert("Selecciona la variante de la venta.");
+	  color=chosen.color;size=chosen.size;
+	}
+	const saleDateInput=String($("vFecha").value||'').trim();
+	// 1) Si existe una solicitud pendiente, manda ella: un reintento idéntico debe
+	//    llegar al RPC con el mismo request_id aunque el stock ya esté en cero;
+	//    cualquier payload distinto se bloquea. 2) Solo las ventas nuevas se
+	//    validan contra el stock disponible.
+	let pendingExisting;
+	try{pendingExisting=readAdminPosPendingRequest()}catch(error){return alert(error?.message||String(error))}
+	if(pendingExisting){
+	  if(!adminPosPendingMatchesRequest(pendingExisting,{product_id:String(p.id),quantity:q,sale_date_input:saleDateInput,color,size}))return alert('Hay una venta POS anterior cuya respuesta no se confirmó. Restaura exactamente el producto, cantidad, variante y fecha usados en ese intento antes de registrar otra venta.');
+	}else if(variants.length){
+	  if(availableVariantStock(p,color,size)<q)return alert("La cantidad de esa variante no está disponible o está reservada temporalmente.");
+	}else if(availableQuantity(p)<q){
+	  return alert("La cantidad no está disponible o está reservada temporalmente.");
+	}
+	let pendingRequest;
+		 try{pendingRequest=getOrCreateAdminPosPendingRequest({product_id:String(p.id),quantity:q,sale_date_input:saleDateInput,color,size})}
+		 catch(error){return alert(error?.message||String(error))}
+		 let response;
+		 try{response=await sb.rpc("admin_register_inventory_sale_idempotent",{
+		   p_request_id:pendingRequest.request_id,p_product_id:p.id,p_quantity:q,p_sale_date:pendingRequest.sale_date,p_color:color,p_size:size
+		 })}catch(error){return alert("No se pudo confirmar la venta. El intento se conserva para reintentar sin duplicar inventario: "+(error?.message||error))}
+		 const {data,error}=response||{};
+		 if(error){if(error.code==='PGRST202'||/could not find the function|function .* does not exist|schema cache/i.test(String(error.message||'')))return alert("No se registró la venta. La protección idempotente de ventas POS (admin_register_inventory_sale_idempotent) todavía no está instalada en Supabase. Solicita aplicar supabase/migrations/20261227010100_admin_product_compare_and_swap_pos_idempotency.sql antes de registrar ventas.");return alert("No se pudo confirmar la venta. El intento se conserva para reintentar sin duplicar inventario: "+error.message)}
+		 const result=Array.isArray(data)?data[0]:data;
+		 if(!result?.success){if(result?.code!=='IDEMPOTENCY_KEY_REUSED'){clearAdminPosPendingRequest(pendingRequest.request_id);updateAdminPosPendingNotice()}return alert(result?.message||"No se pudo registrar la venta.")}
+		 clearAdminPosPendingRequest(pendingRequest.request_id);
+		 updateAdminPosPendingNotice();
 		 notifyPublicCatalogChanged();
 		 toast("Venta registrada y stock actualizado correctamente");$("vCantidad").value=1;void cargarTodo().catch(error=>console.error('No se pudo actualizar el resumen del administrador tras registrar venta:',error));if(salesHistoryLoaded)void refreshSalesHistory().catch(error=>console.error('No se pudo invalidar/actualizar el historial tras registrar venta POS:',error));
 	 return true;
@@ -6062,9 +6175,9 @@ function renderVentas(){
 	host.innerHTML=page.totalRows?entries.map(salesHistoryEntryMarkup).join(''):'<div class="salesHistoryEmpty">No hay ventas ni pedidos que coincidan con los filtros.</div>';
 }
 async function agregarCliente(){
- const n=$("cNombre").value.trim();if(!n)return alert("Escribe el nombre.");
- const {error}=await sb.from("clients").insert({name:n,phone:$("cTelefono").value.trim(),note:$("cNota").value.trim()});
- if(error)alert(error.message);else{$("cNombre").value="";$("cTelefono").value="";$("cNota").value="";toast("Cliente guardado");await cargarTodo()}
+	 const n=$("cNombre").value.trim();if(!n)return alert("Escribe el nombre.");
+	 const {data,error}=await sb.from("clients").insert({name:n,phone:$("cTelefono").value.trim(),note:$("cNota").value.trim()}).select("id").single();
+	 if(error)alert(error.message);else if(!data?.id)alert("Supabase no confirmó el registro del cliente. El formulario se conserva.");else{$("cNombre").value="";$("cTelefono").value="";$("cNota").value="";toast("Cliente guardado");await cargarTodo()}
 }
 function summarizeClientPosHistory(sales,clientId){
  const records=(Array.isArray(sales)?sales:[]).filter(sale=>sale&&!sale.archived_at&&sale.client_id!=null&&String(sale.client_id)===String(clientId||''));
@@ -6085,11 +6198,11 @@ function renderClientes(){
  host.innerHTML=clientes.map(c=>`<div class="card listItem" style="padding:15px;margin-bottom:9px"><div class="rowBetween"><div><b>${esc(c.name)}</b><div class="muted">📞 ${esc(c.phone||"Sin teléfono")}</div>${c.note?`<div class="muted">📝 ${esc(c.note)}</div>`:""}</div><span class="badge ok">Cliente</span></div>${renderClientPosHistory(c.id)}</div>`).join("")||'<div class="empty card">No hay clientes registrados.</div>';
 }
 async function agregarProveedor(){
- const name=$("prNombre").value.trim();if(!name)return alert("Escribe el nombre del proveedor.");
- const {data:{user}}=await sb.auth.getUser();if(!user?.id)return alert("La sesión administrativa no pudo confirmarse. Vuelve a iniciar sesión.");
- const {error}=await sb.from("suppliers").insert({user_id:user.id,name,phone:$("prTelefono").value.trim(),contact:$("prContacto").value.trim(),note:$("prNota").value.trim()});
- if(error){alert(error.message);return}
- $("prNombre").value="";$("prTelefono").value="";$("prContacto").value="";$("prNota").value="";toast("Proveedor guardado");await cargarTodo();
+	 const name=$("prNombre").value.trim();if(!name)return alert("Escribe el nombre del proveedor.");
+	 const {data:{user}}=await sb.auth.getUser();if(!user?.id)return alert("La sesión administrativa no pudo confirmarse. Vuelve a iniciar sesión.");
+	 const {data,error}=await sb.from("suppliers").insert({user_id:user.id,name,phone:$("prTelefono").value.trim(),contact:$("prContacto").value.trim(),note:$("prNota").value.trim()}).select("id").single();
+	 if(error){alert(error.message);return}if(!data?.id){alert("Supabase no confirmó el registro del proveedor. El formulario se conserva.");return}
+	 $("prNombre").value="";$("prTelefono").value="";$("prContacto").value="";$("prNota").value="";toast("Proveedor guardado");await cargarTodo();
 }
 function renderProveedores(){
  const host=$("listaProveedores");if(!host)return;
@@ -6103,7 +6216,7 @@ function refrescarSelectoresGastos(){
  if(form){form.innerHTML='<option value="">Sin proveedor</option>'+options;if(proveedores.some(p=>String(p.id)===String(formValue)))form.value=formValue;}
  if(filter){filter.innerHTML='<option value="">Todos los proveedores</option>'+options;if(proveedores.some(p=>String(p.id)===String(filterValue)))filter.value=filterValue;}
 }
-async function borrarProveedor(id){if(!confirm("¿Eliminar este proveedor?"))return;const {error}=await sb.from("suppliers").delete().eq("id",id);if(error)alert(error.message);else{toast("Proveedor eliminado");await cargarTodo()}}
+async function borrarProveedor(id){if(!confirm("¿Eliminar este proveedor?"))return;const {data,error}=await sb.from("suppliers").delete().eq("id",id).select("id").maybeSingle();if(error)alert(error.message);else if(!data?.id)alert("Supabase no confirmó la eliminación del proveedor; no se mostrará como eliminado.");else{toast("Proveedor eliminado");await cargarTodo()}}
 let editingExpenseId=null;
 function cancelarEdicionGasto(){editingExpenseId=null;['gConcepto','gValor','gFecha'].forEach(id=>{const el=$(id);if(el)el.value=id==='gValor'?0:''});if($('gProveedor'))$('gProveedor').value='';const btn=$('guardarGastoBtn');if(btn)btn.textContent='＋ Guardar gasto';const cancel=$('cancelarEdicionGastoBtn');if(cancel)cancel.hidden=true;}
 function editarGasto(id){if(agregarGasto._sirevyaSaveState?.inFlight)return;const row=gastos.find(g=>String(g.id)===String(id));if(!row)return;editingExpenseId=row.id;$('gConcepto').value=row.concept||'';$('gValor').value=Number(row.amount)||0;$('gFecha').value=row.expense_date||'';$('gCategoria').value=row.category||'Otros';if($('gProveedor'))$('gProveedor').value=row.supplier_id||'';const btn=$('guardarGastoBtn');if(btn)btn.textContent='💾 Actualizar gasto';const cancel=$('cancelarEdicionGastoBtn');if(cancel)cancel.hidden=false;$('gConcepto').focus();}
@@ -6122,10 +6235,11 @@ async function agregarGasto(){
 	 const wasEditing=Boolean(submittedEditingExpenseId);
 	 const supplierId=$("gProveedor")?.value||'';
 	 const payload={concept:concepto,amount:valor,expense_date:$("gFecha").value||new Date().toISOString().slice(0,10),category:$("gCategoria").value,...(supplierId?{supplier_id:supplierId}:{})};
-	 const query=submittedEditingExpenseId?sb.from("expenses").update(payload).eq('id',submittedEditingExpenseId).eq('user_id',user.id):sb.from("expenses").insert({user_id:user.id,concept:payload.concept,amount:payload.amount,expense_date:payload.expense_date,category:payload.category,...(supplierId?{supplier_id:supplierId}:{})});
-	 const {error}=await query;
-	 if(error){alert(error.message);return false}
-	 cancelarEdicionGasto();toast(wasEditing?"Gasto actualizado":"Gasto guardado");await cargarTodo();
+		 const query=submittedEditingExpenseId?sb.from("expenses").update(payload).eq('id',submittedEditingExpenseId).eq('user_id',user.id).select('id').maybeSingle():sb.from("expenses").insert({user_id:user.id,concept:payload.concept,amount:payload.amount,expense_date:payload.expense_date,category:payload.category,...(supplierId?{supplier_id:supplierId}:{})}).select('id').single();
+		 const {data,error}=await query;
+		 if(error){alert(error.message);return false}
+		 if(!data?.id){alert("Supabase no confirmó el guardado del gasto. Los datos del formulario se conservaron.");return false}
+		 cancelarEdicionGasto();toast(wasEditing?"Gasto actualizado":"Gasto guardado");await cargarTodo();
 	 return true;
 	}catch(error){alert("No se pudo guardar el gasto: "+(error?.message||error));return false}
 	finally{state.inFlight=false;controlStates.forEach(({control,disabled})=>{control.disabled=disabled})}
@@ -6141,7 +6255,7 @@ function renderGastos(){
  const supplierRows=typeof proveedores==='undefined'?[]:proveedores;
  $("listaGastos").innerHTML=filtered.slice(page.start,page.end).map(g=>{const supplierName=supplierRows.find(p=>String(p.id)===String(g.supplier_id))?.name;return `<div class="listItem"><div class="rowBetween"><div><b>${esc(g.concept)}</b><div class="muted">${g.expense_date} • ${esc(g.category||"Otros")}${supplierName?` • 🏭 ${esc(supplierName)}`:''}</div></div><div><b>${money(g.amount)}</b> <button class="action" onclick="editarGasto('${g.id}')">✏️</button> <span class="muted" title="Los gastos contables no se eliminan desde este panel; usa Archivado seguro por periodo.">🗄️ Archivado seguro</span></div></div></div>`}).join("")||'<div class="empty">No hay gastos que coincidan con el filtro.</div>';
 }
-async function borrarGasto(id){if(!confirm("¿Eliminar este gasto?"))return;const {error}=await sb.from("expenses").delete().eq("id",id);if(error)alert(error.message);else{toast("Gasto eliminado");await cargarTodo()}}
+async function borrarGasto(id){if(!confirm("¿Eliminar este gasto?"))return;const {data,error}=await sb.from("expenses").delete().eq("id",id).select("id").maybeSingle();if(error)alert(error.message);else if(!data?.id)alert("Supabase no confirmó la eliminación del gasto; no se mostrará como eliminado.");else{toast("Gasto eliminado");await cargarTodo()}}
 function refrescarMovimientoSelect(){
  const select=$("mProducto");if(!select)return;
  const previous=select.value;

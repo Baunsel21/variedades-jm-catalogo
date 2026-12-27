@@ -23,7 +23,10 @@ assert.doesNotMatch(uploadFunction, /sort_order:i\}/, 'No se reinicia el orden d
 
 const primaryFunction = admin.match(/async function setPrimaryProductPhoto\([\s\S]*?\n\}/)?.[0];
 assert.ok(primaryFunction, 'Función de cambio de foto principal.');
-assert.match(primaryFunction, /from\('products'\)\.update\(\{image_url:photo\.path\}\)/, 'La selección actualiza products.image_url.');
+assert.match(primaryFunction, /saveAdminProductCompareAndSwap\(productId,editingProductSnapshot,\{image_url:photo\.path\},isEditorCurrent\)/,
+  'La selección compara el snapshot y no sobrescribe una imagen principal concurrente.');
+assert.doesNotMatch(primaryFunction, /from\(['"]products['"]\)\.update\(\{image_url:photo\.path\}\)/,
+  'La imagen principal no se guarda con un update ciego por id.');
 assert.match(primaryFunction, /from\('product_images'\)\.insert\(/, 'La foto principal anterior se conserva en la galería cuando no tenía fila propia.');
 assert.match(primaryFunction, /notifyPublicCatalogChanged\('product-images-changed'/, 'La tienda recibe la actualización después de confirmar el cambio.');
 

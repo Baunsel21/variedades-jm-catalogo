@@ -66,8 +66,12 @@ assert.match(singlePhotoSource, /sb\.from\('product_images'\)\.delete\(\)/,
   'El DELETE permitido de la galería solo retira la referencia guardada en Supabase.');
 assert.match(singlePhotoSource, /Quitar únicamente la referencia de esta foto/);
 assert.match(singlePhotoSource, /El objeto físico R2 se conservará; su limpieza queda pendiente/);
-assert.match(singlePhotoSource, /String\(updated\.data\?\.id\|\|''\)!==String\(productId\)/,
-  'La retirada de la referencia principal requiere confirmación de la fila esperada.');
+assert.match(singlePhotoSource, /saveAdminProductCompareAndSwap\(productId,editingProductSnapshot,\{image_url:nextPrimary\},isEditorCurrent\)/,
+  'La retirada de la referencia principal requiere CAS sobre el snapshot cargado.');
+assert.match(singlePhotoSource, /saveAdminProductCompareAndSwap\(productId,primarySnapshotAfterChange,\{image_url:oldPrimary\},isEditorCurrent\)/,
+  'El rollback de la referencia principal solo procede si la versión CAS sigue igual.');
+assert.doesNotMatch(singlePhotoSource, /from\(['"]products['"]\)\.update\(\{image_url:/,
+  'La referencia principal no usa updates ciegos por ID.');
 assert.match(singlePhotoSource, /referenceRemovalConfirmed=removingPrimary\|\|photo\.inGallery/);
 assert.match(singlePhotoSource, /Referencia de la foto quitada de Supabase; objeto físico R2 conservado\. Limpieza pendiente\./);
 assert.doesNotMatch(singlePhotoSource, /Foto eliminada correctamente/,
@@ -78,11 +82,11 @@ assert.doesNotMatch(productDeleteSource, /deleteProductImagesFromR2\(/,
   'Borrar el producto no intenta limpiar objetos R2 desde el navegador.');
 assert.match(admin, /Si la RPC rechaza el lote o la importación queda interrumpida o incierta, los objetos físicos R2 se conservan y su limpieza queda pendiente/,
   'La descripción de importación CSV no promete limpiar físicamente las imágenes de staging.');
-const productReferenceUpdate = saveSource.indexOf('sb.from("products").update(obj)');
-const guideUpload = saveSource.indexOf('uploadSizeGuidePhoto(originalProductId,sizeGuideFile,isCurrent)');
+const productReferenceUpdate = saveSource.indexOf('await saveAdminProductCompareAndSwap(originalProductId,editingProductSnapshot,obj,isCurrent)');
+const guideUpload = saveSource.indexOf('await uploadSizeGuidePhoto(originalProductId,sizeGuideFile,isCurrent,editingProductSnapshot)');
 const cleanupCall = saveSource.indexOf('deleteOrphanedAdminProductImageIfUnreferenced(originalProductId,previousGuideImage,isCurrent)');
 assert.ok(productReferenceUpdate >= 0 && guideUpload > productReferenceUpdate && cleanupCall > guideUpload,
-  'La referencia nueva o vacía debe guardarse antes de comprobar otras referencias y dejar pendiente la limpieza física.');
+  'El CAS debe confirmar la referencia nueva o vacía antes de subir la guía y revisar la referencia anterior para limpieza física.');
 assert.match(saveSource, /sizeGuideImageRemoveRequested/,
   'La retirada explícita de la guía también debe entrar al proceso de limpieza segura.');
 

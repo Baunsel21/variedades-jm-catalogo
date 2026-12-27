@@ -55,6 +55,7 @@ const functionNames = [
   'adminVariantCollisionMessage',
   'collectVariantDraft',
   'totalVariantStock',
+  'saveAdminProductCompareAndSwap',
   'guardarProducto',
   'editarProducto',
 ];
@@ -82,6 +83,7 @@ const initialProduct = {
 const productStore = new Map([[productId, structuredClone(initialProduct)]]);
 let capturedUpdate = null;
 let tableTouched = '';
+let rpcTouched = '';
 const stockRows = [{ dataset: { varColor: 'Azul petróleo', varSize: 'M' }, value: '6' }];
 const hexField = {
   value: '#2468AC',
@@ -122,8 +124,10 @@ const context = vm.createContext({
   adminSessionUserId: adminId,
   adminAuthEpoch: 1,
   adminAuthOperationStillCurrent(userId, epoch) { return userId === adminId && epoch === 1; },
+  ensureAdminOperationCurrent(isCurrent) { if (!isCurrent()) throw new Error('Synthetic admin operation is stale.'); },
   editingProductImageLoadToken: 1,
   editingId: productId,
+  editingProductSnapshot: structuredClone(initialProduct),
   editingSizeGuideImagePath: '',
   sizeGuideImageRemoveRequested: false,
   variantEditorCollisionError: '',
@@ -132,6 +136,16 @@ const context = vm.createContext({
   productos: [structuredClone(initialProduct)],
   sb: {
     auth: { async getUser() { return { data: { user: { id: adminId } }, error: null }; } },
+    async rpc(name, args) {
+      assert.equal(name, 'admin_update_product_if_unchanged_secure');
+      rpcTouched = name;
+      const current = productStore.get(args.p_product_id);
+      assert.deepEqual(args.p_expected_snapshot, current, 'CAS debe comparar la fila completa en el adapter sintético.');
+      capturedUpdate = structuredClone(args.p_product_patch);
+      const product = { ...current, ...capturedUpdate };
+      productStore.set(args.p_product_id, structuredClone(product));
+      return { data: { success: true, product: structuredClone(product) }, error: null };
+    },
     from(table) {
       tableTouched = table;
       return {
@@ -189,7 +203,7 @@ const context = vm.createContext({
 vm.runInContext(functions.join('\n'), context, { filename: 'admin-product-hex-roundtrip.js' });
 await context.guardarProducto(false);
 
-assert.equal(tableTouched, 'products', 'El guardado debe usar la tabla de productos.');
+assert.equal(rpcTouched, 'admin_update_product_if_unchanged_secure', 'El guardado debe usar el CAS que actualiza products.');
 assert.ok(capturedUpdate, 'El adaptador local debe recibir el payload de actualización.');
 assert.deepEqual(JSON.parse(JSON.stringify(capturedUpdate.variants)), [
   { color: 'Azul petróleo', size: 'M', stock: 6, image_path: '', color_hex: '#2468ac' },
