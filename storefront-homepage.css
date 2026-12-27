@@ -1221,8 +1221,8 @@ body.sirevya-category-view .jmTicker { display:none !important; }
     inset: 0 !important;
     width: 100% !important;
     height: 100% !important;
-    object-fit: contain !important;
-    object-position: center center !important;
+    object-fit: var(--home-desktop-fit, contain) !important;
+    object-position: var(--home-desktop-position, 50% 50%) !important;
     background: #f7edf0;
   }
 }
