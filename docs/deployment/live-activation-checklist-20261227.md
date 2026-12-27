@@ -1,0 +1,55 @@
+# Sirevya — estado real y lista de activación externa (27-dic-2026)
+
+Este documento es la referencia operativa actual para WhatsApp, Push y seguimiento. Los preflight históricos anteriores describen snapshots previos y no deben usarse como estado vigente.
+
+## WhatsApp: estado comprobado
+
+- Las seis Edge Functions están desplegadas y activas tanto en Producción como en Sandbox: whatsapp-ai-webhook, whatsapp-ai-worker, whatsapp-ai-dispatcher, whatsapp-ai-human-queue, whatsapp-handoff-push-dispatcher y admin-push-subscriptions.
+- verify_jwt=false no significa que acepten peticiones anónimas. Se probaron endpoints sin credenciales en ambos proyectos: worker, dispatcher, cola humana, dispatcher Push y suscripciones administrativas devolvieron HTTP 401. El webhook también devolvió HTTP 401 ante un POST sin firma válida. No se escribió en tablas ni se envió nada a Meta.
+- Los secretos de Vault de Producción incluyen las claves internas de worker/dispatcher y cifrado de WhatsApp. No aparecen allí WHATSAPP_VERIFY_TOKEN, WHATSAPP_APP_SECRET, WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID ni claves de proveedor IA. Sandbox no tiene secretos WhatsApp/Push en Vault.
+- Importante: los secretos de Vault y las variables de entorno de Edge Functions son almacenes distintos. La consulta de Vault no demuestra qué variables están cargadas en el runtime Edge; el inventario de variables Edge no está disponible mediante las herramientas de solo lectura usadas en este cierre. Por tanto, no se declara configurado el runtime de Meta.
+- No hay jobs pg_cron de WhatsApp o Push en ninguno de los dos proyectos. No se despachan automáticamente outbox, handoffs ni purgas.
+- No se detectaron filas en inbox/outbox/handoff/recibos/opt-out ni mensajes enviados en esta validación. El canal sigue desconectado.
+
+## Activación Meta — requiere acción del propietario de la cuenta
+
+Usar primero una app Meta y un número de prueba, nunca el número comercial hasta completar pruebas. No pegar secretos en ChatGPT, GitHub, Manus, documentos ni chats.
+
+1. En Meta for Developers, crear/seleccionar la app Business, vincular WhatsApp Business Account y un número de prueba. Obtener el Phone Number ID y un token de acceso del sistema con los permisos necesarios para mensajería/administración de WhatsApp Business.
+2. Configurar el webhook con esta URL de Producción:
+   https://hnlbbtnfmbnbkcgegufa.supabase.co/functions/v1/whatsapp-ai-webhook
+   Crear un WHATSAPP_VERIFY_TOKEN aleatorio y guardarlo como secreto Edge. Introducir el mismo valor en el campo de verificación de Meta. Suscribir el campo messages y comprobar el challenge GET.
+3. Guardar como secretos de Edge (nunca en HTML ni repositorio): WHATSAPP_VERIFY_TOKEN, WHATSAPP_APP_SECRET, WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_GRAPH_API_VERSION, WHATSAPP_PSEUDONYM_KEY, WHATSAPP_DATA_ENCRYPTION_KEY, WHATSAPP_WORKER_TOKEN, WHATSAPP_DISPATCHER_TOKEN y WHATSAPP_SENDER_ENABLED=false. Conservar SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY únicamente como secretos de servidor.
+4. Mantener WHATSAPP_SENDER_ENABLED=false. Probar primero verificación de webhook y recepción de un mensaje de prueba, confirmar inbox cifrado, deduplicación y opt-out. Solo tras la revisión del propietario y una prueba aislada, autorizar el envío de respuestas desde el número de prueba. No activar mensajes proactivos ni plantillas de marketing por inferencia.
+5. Configurar un scheduler autenticado y supervisado para worker, dispatcher y purgas. Usar tokens separados; no invocar workers con service-role en el navegador. Comprobar que una ejecución fallida no deja leases bloqueados y que las métricas/alertas permiten detectar backlog.
+6. Hacer prueba de ida y vuelta con un número de prueba autorizado: mensaje entrante, respuesta determinista, handoff humano, respuesta manual, STOP y recibo sent/delivered/read/failed. La aceptación HTTP de Meta no equivale a entrega. No usar clientes reales ni pedidos reales para esta prueba.
+
+## IA opcional
+
+La IA no es requisito para que funcione el bot determinista. No habilitarla hasta aprobar proveedor, modelo, coste, minimización de PII, retención, consentimiento y revisión de respuestas. No hay prueba de una clave OpenAI/Anthropic activa y no se debe asumir que está configurada.
+
+## Push
+
+- Las funciones de suscripción y despacho están desplegadas; los endpoints administrativos rechazan solicitudes sin JWT.
+- ADMIN_PUSH_ENABLED permanece en false en Vault de Producción. No hay suscripciones ni eventos Push pendientes.
+- Aunque existen claves VAPID en Vault, no se ha demostrado que las variables equivalentes estén cargadas en el runtime Edge ni que un scheduler invoque el dispatcher. No activar Push hasta probar opt-in real del administrador, una suscripción de prueba y entrega en un dispositivo controlado.
+- Mantener Push separado de las notificaciones de pedidos existentes y enviar solo el payload genérico de handoff.
+
+## Seguimiento de pedidos
+
+- La migración 20261114010000_web_order_tracking_and_change_log figura aplicada en Producción (versión 20261112015220) y Sandbox (versión 20261129031849). El Git blob SHA calculado sobre schema_migrations.statements en ambos proyectos coincide exactamente con el SHA del archivo local supabase/migrations/20261112015220_20261114010000_web_order_tracking_and_change_log.sql: 74aebc7058dab639dfe6fb416c245bff8062b5b4.
+- El panel admin.html contiene las tres RPC y el diálogo de guía/historial. Las dos tablas existen y tienen RLS habilitado en ambos proyectos; las tres RPC permiten EXECUTE a authenticated, no a anon ni service_role.
+- En la última consulta ambos proyectos tenían cero filas de web_orders, cero guías y cero eventos de historial. Por tanto, no existe un pedido web existente con el que probar la experiencia autenticada. No se inventó ni se creó uno.
+- No hay integración automática con transportadora. El administrador debe introducir transportadora, guía y URL HTTPS manualmente.
+
+## Límites y autorizaciones que siguen vigentes
+
+- No tocar Wompi, PSE, checkout, reservas, webhooks de pago, cotizaciones ni sus migraciones.
+- No crear pedidos o clientes ficticios en Producción; no borrar datos reales.
+- No activar Meta, IA, Push, scheduler ni costes externos sin consentimiento explícito del propietario.
+- No ejecutar db push ni migration repair mientras queden fuentes históricas pendientes.
+- Los cuatro HTML históricos de recuperación Wompi que están en un bucket público de Sandbox no se han movido ni borrado. El bucket también contiene un WebP legítimo. Se necesita una autorización específica para retirar o trasladar exactamente esos cuatro HTML, sin tocar la imagen ni otros objetos.
+
+## Qué significa “terminado”
+
+El repositorio y los esquemas pueden quedar técnicamente preparados, y las pruebas sintéticas pueden pasar, pero no se declara 100 % operativo hasta completar la conexión real de Meta, scheduler, prueba de mensajería con número de prueba, prueba Push controlada (si se desea) y prueba autenticada de tracking con un pedido válido. La conexión Meta y el pedido de prueba no se pueden fabricar desde este repositorio.
