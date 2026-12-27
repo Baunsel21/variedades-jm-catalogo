@@ -1,10 +1,19 @@
 name: Sirevya catalog card gesture browser regression
 
 on:
+  push:
+    branches:
+      - assist/sirevya-ci-trigger-coverage-20261227
+    paths:
+      - 'index.html'
+      - 'tests/catalog_card_image_preview_regression.mjs'
+      - 'tests/catalog_full_storefront_touch_regression.py'
+      - '.github/workflows/catalog-card-gesture-browser-regression.yml'
   pull_request:
     paths:
       - 'index.html'
       - 'tests/catalog_card_image_preview_regression.mjs'
+      - 'tests/catalog_full_storefront_touch_regression.py'
       - '.github/workflows/catalog-card-gesture-browser-regression.yml'
   workflow_dispatch:
 
