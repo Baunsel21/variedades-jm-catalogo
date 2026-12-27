@@ -35,7 +35,7 @@ const appliedSources = [
   ['20261227030018_whatsapp_sequence_acl_hardening.sql', '1c4c34affa80b6e29558f509efd1b790'],
 ];
 
-for (const [filename, expected] of appliedSources {
+for (const [filename, expected] of appliedSources) {
   const file = path.join(root, project, filename);
   const actual = createHash('md5').update(readFileSync(file)).digest('hex');
   assert.equal(actual, expected, `${filename} must preserve the exact applied Sandbox SQL source.`);
