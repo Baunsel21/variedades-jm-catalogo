@@ -15,6 +15,15 @@ const manifestPath = join(root, "tests", "fixtures", "sandbox_migration_history.
 const appliedMigrations = readFileSync(manifestPath, "utf8").split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
 const pendingManifestPath = join(root, "tests", "fixtures", "sandbox_pending_migrations.manifest");
 const pendingMigrations = readFileSync(pendingManifestPath, "utf8").split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
+
+const excludedManifestPath = join(root, "tests", "fixtures", "sandbox_excluded_applied_migrations.manifest");
+const excludedMigrations = readFileSync(excludedManifestPath, "utf8").split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
+assert.equal(excludedMigrations.length, 8, "Exactly eight remote Sandbox versions are deliberately excluded from the active workdir: six protected Wompi versions and two archived one-time secret bootstrap migrations.");
+const excludedVersions = excludedMigrations.map(line => line.split(/\s+/, 1)[0]);
+assert.equal(new Set([...appliedMigrations, ...excludedVersions]).size, appliedMigrations.length + excludedVersions.length,
+  "The safe active workdir and excluded remote versions must not overlap.");
+assert.equal(appliedMigrations.length + excludedVersions.length, 126,
+  "The safe active workdir manifest plus explicitly excluded remote versions must account for all 126 Sandbox history rows.");
 assert.equal(appliedMigrations.length, 118, "Applied-history manifest must include the configurable homepage, section/media contract, and confirmed presentation/category migrations.");
 assert.ok(appliedMigrations.includes("20261204210357_sandbox_configurable_storefront_homepage.sql"), "The configurable homepage migration is applied only to Sandbox.");
 assert.ok(appliedMigrations.includes("20261205033753_sandbox_homepage_video_section_order_20261204.sql"), "The applied Sandbox media/section-order contract must remain in its version history.");
@@ -48,6 +57,22 @@ assert.ok(appliedMigrations.includes("20261227031852_revoke_legacy_public_produc
 assert.equal(new Set(appliedMigrations).size, appliedMigrations.length, "Applied Sandbox history must not contain duplicate versions.");
 assert.equal(new Set([...appliedMigrations, ...pendingMigrations]).size, appliedMigrations.length + pendingMigrations.length,
   "Applied and pending Sandbox migration manifests must not overlap.");
+
+for (const line of excludedMigrations) {
+  const [version, name] = line.split(/\s+/, 2);
+  assert.match(version, /^\d{14}$/);
+  assert.ok(name, `Excluded version ${version} must retain its remote migration name.`);
+  assert.ok(!existsSync(join(workdir, "supabase", "migrations", `${version}_${name}.sql`)),
+    `${version} is intentionally excluded from the active Sandbox migration workdir.`);
+}
+for (const archived of [
+  "20261227032505_sirevya_runtime_secret_bootstrap_once.sql",
+  "20261227032526_drop_sirevya_runtime_secret_bootstrap_once.sql",
+]) {
+  assert.ok(existsSync(join(root, "docs", "deployment", "applied-migration-sources", archived)),
+    `${archived} must be preserved outside active migration discovery.`);
+}
+
 const migrationDirectory = join(workdir, "supabase", "migrations");
 const actualMigrations = readdirSync(migrationDirectory).filter(name => name.endsWith(".sql")).sort();
 assert.deepEqual(actualMigrations, [...appliedMigrations, ...pendingMigrations].sort(),
