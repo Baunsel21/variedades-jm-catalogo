@@ -60,6 +60,8 @@ const saleContext = {
   productos: [{ id: 'product-1', variants: [] }],
   parseVariants: () => [],
   availableQuantity: () => 4,
+  readAdminPosPendingRequest: () => null,
+  adminPosPendingMatchesRequest: () => true,
   getOrCreateAdminPosPendingRequest: input => ({ request_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', sale_date: input.sale_date_input || '2026-12-24' }),
   clearAdminPosPendingRequest: () => true,
   sb: { rpc: async () => { saleRpcCalls += 1; return new Promise(resolve => { finishSale = resolve; }); } },
