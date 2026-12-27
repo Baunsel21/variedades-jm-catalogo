@@ -19,11 +19,11 @@ BEGIN
   RAISE EXCEPTION 'La galería no conservó el orden estable sort_order/created_at/id: %, %',v_row,v_repeat;
  END IF;
  IF v_signature='TABLE(id uuid, code text, name text, category text, quantity integer, sale_price numeric, image_url text, image_paths text[])' THEN
-  IF v_volatility<>'v' OR NOT (v_row ?& ARRAY['id','code','name','category','quantity','sale_price','image_url','image_paths']) OR jsonb_object_length(v_row)<>8 THEN
+  IF v_volatility<>'v' OR NOT (v_row ?& ARRAY['id','code','name','category','quantity','sale_price','image_url','image_paths']) OR (SELECT count(*) FROM jsonb_object_keys(v_row))<>8 THEN
    RAISE EXCEPTION 'La firma/volatilidad Production cambió: %, %',v_signature,v_row;
   END IF;
  ELSIF v_signature='TABLE(id uuid, image_paths text[])' THEN
-  IF v_volatility<>'s' OR NOT (v_row ?& ARRAY['id','image_paths']) OR jsonb_object_length(v_row)<>2 THEN
+  IF v_volatility<>'s' OR NOT (v_row ?& ARRAY['id','image_paths']) OR (SELECT count(*) FROM jsonb_object_keys(v_row))<>2 THEN
    RAISE EXCEPTION 'La firma/volatilidad Sandbox cambió: %, %',v_signature,v_row;
   END IF;
  ELSE RAISE EXCEPTION 'Firma desconocida: %',v_signature;
