@@ -11,6 +11,7 @@ on:
       - 'tests/public_multifoto_stable_order_scratch_regression.sql'
       - 'tests/public_multifoto_stable_order_contract_regression.mjs'
       - 'tests/fixtures/sandbox_pending_migrations.manifest'
+      - 'scripts/validate-contracts.mjs'
       - 'tests/run_public_multifoto_stable_order_scratch.sh'
       - '.github/workflows/public-multifoto-pg17-scratch.yml'
 
@@ -27,6 +28,10 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check static RPC contract and Bash syntax
+        run: |
+          node tests/public_multifoto_stable_order_contract_regression.mjs
+          bash -n tests/run_public_multifoto_stable_order_scratch.sh
       - name: Run both environment contracts with no network access
         run: |
           docker run --rm --network none --user postgres \
