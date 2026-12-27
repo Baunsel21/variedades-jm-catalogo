@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -90,5 +91,102 @@ assert.ok(privacy.includes('href="/index.html#configurar-cookies"'),
   'La configuración desde la política independiente debe abrir el control del catálogo.');
 assert.ok(ga4Script.includes("location.hash==='#configurar-cookies'"),
   'El catálogo debe abrir las preferencias al volver desde la política independiente.');
+
+
+function runGa4Runtime(hostname, granted) {
+  const state = { analytics: granted, page: '/inicio', search: '?customer_token=must-not-leak' };
+  const location = {
+    hostname,
+    origin: 'https://' + hostname,
+    protocol: 'https:',
+    pathname: state.page,
+    search: state.search,
+    hash: '',
+  };
+  const calls = [];
+  const appendedScripts = [];
+  const listeners = {};
+  const document = {
+    title: 'Sirevya | Inicio',
+    referrer: 'https://external.example/landing?email=private@example.com#section',
+    readyState: 'complete',
+    head: { appendChild(script) { appendedScripts.push(script); } },
+    createElement(tag) { assert.equal(tag, 'script'); return {}; },
+  };
+  const history = {
+    pushState() {},
+    replaceState() {},
+  };
+  const window = {
+    location,
+    history,
+    document,
+    addEventListener(name, callback) { listeners[name] = callback; },
+    storefrontAnalyticsConsentGranted() { return state.analytics; },
+    readStorefrontCookieConsent() { return state.analytics ? { analytics: true } : null; },
+  };
+  vm.runInNewContext(ga4Script, { window, location, history, document, URL });
+  return {
+    state, location, calls, appendedScripts, listeners, window,
+    flush() {
+      if (typeof window.gtag === 'function') {
+        const original = window.dataLayer || [];
+        calls.push(...original.map(entry => Array.from(entry)));
+        window.dataLayer = [];
+        window.gtag = function() { calls.push(Array.from(arguments)); };
+      }
+    },
+  };
+}
+
+const deniedRuntime = runGa4Runtime('sirevya.com.co', false);
+assert.equal(deniedRuntime.appendedScripts.length, 0,
+  'Una visita sin consentimiento no debe insertar ni cargar el script de Google.');
+assert.equal(typeof deniedRuntime.window.__sirevyaInitGA4, 'function',
+  'El instalador GA4 debe exponer la función activada por consentimiento.');
+deniedRuntime.state.analytics = true;
+deniedRuntime.window.__sirevyaInitGA4();
+assert.equal(deniedRuntime.appendedScripts.length, 1,
+  'El tag de Google se inserta solo tras conceder consentimiento.');
+deniedRuntime.appendedScripts[0].onload();
+deniedRuntime.flush();
+const pageViews = deniedRuntime.calls.filter(call => call[0] === 'event' && call[1] === 'page_view');
+assert.equal(pageViews.length, 1, 'La carga inicial consentida envía una sola vista de página.');
+assert.equal(pageViews[0][2].page_location, 'https://sirevya.com.co/inicio',
+  'La URL enviada a GA4 no debe contener parámetros de consulta.');
+assert.equal(pageViews[0][2].page_referrer, 'https://external.example/landing',
+  'El referrer inicial debe excluir parámetros y fragmentos.');
+
+deniedRuntime.state.page = '/producto/corset-demo';
+deniedRuntime.location.pathname = deniedRuntime.state.page;
+deniedRuntime.location.search = '?cedula=123456';
+deniedRuntime.window.history.pushState({}, '', deniedRuntime.state.page + deniedRuntime.location.search);
+deniedRuntime.flush();
+const afterSpaNavigation = deniedRuntime.calls.filter(call => call[0] === 'event' && call[1] === 'page_view');
+assert.equal(afterSpaNavigation.length, 2,
+  'La navegación SPA debe enviar una vista adicional.');
+assert.equal(afterSpaNavigation[1][2].page_location, 'https://sirevya.com.co/producto/corset-demo',
+  'La navegación SPA tampoco debe enviar parámetros de consulta.');
+assert.equal(afterSpaNavigation[1][2].page_referrer, 'https://sirevya.com.co/inicio',
+  'El referrer SPA debe ser la ruta anterior sin parámetros.');
+
+deniedRuntime.state.analytics = false;
+deniedRuntime.window.__sirevyaDisableGA4();
+assert.equal(deniedRuntime.window['ga-disable-G-LKTQF191FK'], true,
+  'Retirar el consentimiento debe bloquear inmediatamente el envío de datos.');
+deniedRuntime.state.analytics = true;
+deniedRuntime.window.__sirevyaInitGA4();
+deniedRuntime.flush();
+const afterRegrant = deniedRuntime.calls.filter(call => call[0] === 'event' && call[1] === 'page_view');
+assert.equal(afterRegrant.length, 3,
+  'Volver a autorizar debe reanudar la medición de la página actual.');
+assert.equal(deniedRuntime.window['ga-disable-G-LKTQF191FK'], false,
+  'Volver a autorizar debe retirar el bloqueo de medición.');
+
+const sandboxRuntime = runGa4Runtime('preview.example.com', true);
+assert.equal(typeof sandboxRuntime.window.__sirevyaInitGA4, 'undefined',
+  'Un host de preview no debe inicializar GA4 ni siquiera con consentimiento previo.');
+assert.equal(sandboxRuntime.appendedScripts.length, 0,
+  'Los hosts distintos al dominio oficial no deben cargar Google Analytics.');
 
 console.log('PASS storefront_marketing_analytics_contract_regression: consentimiento GA4, consentimiento RPC, deduplicación, límites y ACL.');
