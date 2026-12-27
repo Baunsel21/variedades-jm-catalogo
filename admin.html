@@ -4426,13 +4426,20 @@ async function retryProductPhoto(index){
  const file=productPhotoUploadFiles[index],productId=editingId,userId=adminSessionUserId,authEpoch=adminAuthEpoch;
  if(!file||!productId||!userId)return alert('Guarda primero el producto. Luego podrás reintentar únicamente esta foto.');
  const isCurrent=()=>adminAuthOperationStillCurrent(userId,authEpoch)&&String(editingId)===String(productId);
+ if(!editingProductSnapshot||String(editingProductSnapshot.id)!==String(productId))return alert('No se pudo verificar la versión actual del producto. Cierra y vuelve a abrir el producto antes de reintentar la foto.');
  setProductPhotoState(index,'uploading');
  try{
-  const added=await uploadProductImages(productId,[file],userId,isCurrent);ensureAdminOperationCurrent(isCurrent);
+  const added=await uploadProductImages(productId,[file],userId,isCurrent,editingProductSnapshot);ensureAdminOperationCurrent(isCurrent);
   const product=productos.find(x=>String(x.id)===String(productId));
-  if(product&&!product.image_url&&added[0]){const update=await sb.from('products').update({image_url:added[0].image_path}).eq('id',productId).select('id').maybeSingle();if(update.error)throw new Error('La foto se subió, pero no se pudo guardar la foto principal: '+update.error.message);if(!update.data?.id)throw new Error('La foto se subió a R2, pero Supabase no confirmó la referencia de la foto principal.')}
+  if(product&&!product.image_url&&added[0]&&!added[0].primaryFallback){
+   const updated=await saveAdminProductCompareAndSwap(productId,editingProductSnapshot,{image_url:added[0].image_path},isCurrent);
+   ensureAdminOperationCurrent(isCurrent);
+   Object.assign(product,updated);
+  }else if(product&&added[0]?.primaryFallback&&editingProductSnapshot){
+   Object.assign(product,editingProductSnapshot);
+  }
   setProductPhotoState(index,'success');toast('Foto subida correctamente.');notifyPublicCatalogChanged('product-images-changed',{productId,refreshImages:true});
- }catch(error){setProductPhotoState(index,'error');alert('No se pudo subir esta foto. El producto se conserva y puedes reintentarlo sin duplicarlo.\n\n'+(error?.message||error))}
+ }catch(error){setProductPhotoState(index,'error');alert('No se pudo subir esta foto. El producto se conserva y puedes reintentarlo sin duplicarlo.\\n\\n'+(error?.message||error))}
 }
 async function loadExistingProductImages(productId,primaryImage){
  const userId=adminSessionUserId,authEpoch=adminAuthEpoch;
