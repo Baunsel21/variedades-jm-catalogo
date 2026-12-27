@@ -18,11 +18,11 @@ function extractFunction(source, name) {
   for (let i = open; i < source.length; i += 1) {
     const char = source[i];
     const next = source[i + 1];
-    if (lineComment) { if (char === '\\n') lineComment = false; continue; }
+    if (lineComment) { if (char.charCodeAt(0) === 10) lineComment = false; continue; }
     if (blockComment) { if (char === '*' && next === '/') { blockComment = false; i += 1; } continue; }
     if (quote) {
       if (escaped) { escaped = false; continue; }
-      if (char === '\\\\') { escaped = true; continue; }
+      if (char.charCodeAt(0) === 92) { escaped = true; continue; }
       if (char === quote) quote = '';
       continue;
     }
