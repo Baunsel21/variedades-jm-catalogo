@@ -9027,10 +9027,10 @@ function createStorefrontCookieBanner(){
  let loaded=false,lastPage='';
  function pageView(){
   if(!loaded||!window.gtag||window['ga-disable-'+MEASUREMENT_ID])return;
-  const page=location.pathname+location.search;
+  const page=location.pathname;
   if(page===lastPage)return;
   lastPage=page;
-  window.gtag('event','page_view',{page_title:document.title,page_location:location.href,page_path:page});
+  window.gtag('event','page_view',{page_title:document.title,page_location:location.origin+page,page_path:page});
  }
  window.__sirevyaInitGA4=function(){
   if(typeof window.readStorefrontCookieConsent==='function'&&!window.readStorefrontCookieConsent()?.analytics)return;
