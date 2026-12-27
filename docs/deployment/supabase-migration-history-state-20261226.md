@@ -89,4 +89,4 @@ La regresión `tests/sandbox_migration_isolation_regression.mjs` comprueba 118 f
 
 ### Decisión operativa
 
-La reconciliación de fuentes históricas sigue siendo parcial. No ejecutar `supabase db push`, `migration up` ni `migration repair` hasta cotejar individualmente las fuentes restantes por entorno. Los cambios de este corte no modificaron Wompi, PSE, checkout, reservas, pedidos, pagos ni inventario.
+La reconciliación de fuentes históricas sigue siendo parcial. No ejecutar `supabase db push`, `migration up` ni `migration repair` hasta cotejar individualmente las fuentes restantes por entorno. El helper `scripts/supabase-sandbox-migrations.sh --apply` ahora falla de forma cerrada mientras `sandbox_pending_migrations.manifest` contenga cualquier pendiente; `--check` sigue siendo solo lectura. Esto impide que las dos migraciones Wompi Sandbox pendientes o cualquier candidato no reconciliado entren en un `db push` masivo. Los cambios de este corte no modificaron Wompi, PSE, checkout, reservas, pedidos, pagos ni inventario.
