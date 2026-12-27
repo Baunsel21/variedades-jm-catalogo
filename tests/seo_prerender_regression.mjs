@@ -27,7 +27,7 @@ const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'sirevya-seo-prerender-
 const output = path.join(tempRoot, 'site');
 
 const homepageHtml = await fs.readFile(path.join(root, 'index.html'), 'utf8');
-const homepageTitle = homepageHtml.match(/<title>([^<]+)<\\/title>/i)?.[1] || '';
+const homepageTitle = homepageHtml.match(/<title>([^<]+)<\/title>/i)?.[1] || '';
 const homepageDescription = homepageHtml.match(/<meta name="description" content="([^"]+)"/i)?.[1] || '';
 const homepageKeywords = homepageHtml.match(/<meta name="keywords" content="([^"]+)"/i)?.[1] || '';
 const homepageOgTitle = homepageHtml.match(/<meta property="og:title" content="([^"]+)"/i)?.[1] || '';
@@ -45,7 +45,7 @@ assert.equal(homepageOgTitle, homepageTitle, 'Open Graph debe compartir el títu
 assert.equal(homepageTwitterTitle, homepageTitle, 'Twitter debe compartir el título canónico de la portada.');
 assert.equal(homepageOgDescription, homepageDescription, 'Open Graph debe compartir la descripción de la portada.');
 assert.equal(homepageTwitterDescription, homepageDescription, 'Twitter debe compartir la descripción de la portada.');
-const organizationSchemaText = homepageHtml.match(/<script type="application\\/ld\\+json">([\\s\\S]*?)<\\/script>/i)?.[1];
+const organizationSchemaText = homepageHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i)?.[1];
 assert.ok(organizationSchemaText, 'La portada debe conservar sus datos estructurados.');
 assert.equal(JSON.parse(organizationSchemaText).description, homepageDescription, 'Los datos estructurados deben reflejar la descripción SEO publicada.');
 
