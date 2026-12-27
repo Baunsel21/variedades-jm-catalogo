@@ -138,10 +138,10 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     env:
-      PGHOST: 127.0.0.1
-      PGPORT: 5432
-      PGUSER: postgres
-      PGPASSWORD: sirevya_scratch_only
+      SCRATCH_PGHOST: 127.0.0.1
+      SCRATCH_PGPORT: 5432
+      SCRATCH_PGUSER: postgres
+      SCRATCH_PGPASSWORD: sirevya_scratch_only
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # actions/checkout v6.0.2 (SHA already pinned in repo)
       - name: Run opt-out migrations and synthetic PostgreSQL regression
