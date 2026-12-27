@@ -370,6 +370,186 @@ assert.equal(oversized.result, false, 'oversized backup files are rejected befor
 assert.equal(oversized.data.marker, 'previous-screen');
 assert.equal(oversized.rpcCalls, 0);
 
+function buttonStateHarness(overrides = {}) {
+  const code = `(() => {
+    const state = Object.assign({ localMode: false, serverAuthorized: true, loaded: true, saving: false,
+      uploading: 0, session: { user: { id: '${ids.admin}' } }, remoteDraftPendingRestore: false, dirty: true,
+      localDraftPersisted: false }, ${JSON.stringify(overrides)});
+    function mockNode() { return { hidden: false, disabled: false, title: '', textContent: '',
+      classList: { toggle() {} } }; }
+    const saveButton = mockNode(), localSaveButton = mockNode(), reloadButton = mockNode(), logoutButton = mockNode();
+    const nodes = { 'session-label': mockNode(), 'dirty-label': mockNode() };
+    function $(id) { return nodes[id]; }
+    function updateLocalDirtyLabel() {}
+    ${extractFunction(runtime, 'updateButtons')}
+    updateButtons();
+    return { saveHidden: saveButton.hidden, saveDisabled: saveButton.disabled, saveTitle: saveButton.title,
+      localSaveHidden: localSaveButton.hidden, localSaveDisabled: localSaveButton.disabled,
+      dirtyLabel: nodes['dirty-label'].textContent };
+  })()`;
+  return JSON.parse(JSON.stringify(vm.runInNewContext(code, { Object, String })));
+}
+
+const buttonReady = buttonStateHarness();
+assert.equal(buttonReady.saveHidden, false);
+assert.equal(buttonReady.saveDisabled, false, 'Guardar Producción is enabled only for an authorized, loaded, dirty draft');
+const buttonBackupPending = buttonStateHarness({ remoteDraftPendingRestore: true });
+assert.equal(buttonBackupPending.saveDisabled, true, 'a pending older backup blocks the production-save button');
+assert.match(buttonBackupPending.saveTitle, /renovar respaldo|Reaplicar respaldo anterior/);
+assert.match(buttonBackupPending.dirtyLabel, /pendiente de decisión/);
+assert.equal(buttonStateHarness({ dirty: false }).saveDisabled, true, 'a clean draft cannot be saved');
+assert.equal(buttonStateHarness({ serverAuthorized: false }).saveDisabled, true, 'authorization is required');
+assert.equal(buttonStateHarness({ loaded: false }).saveDisabled, true, 'configuration must be loaded');
+assert.equal(buttonStateHarness({ saving: true }).saveDisabled, true, 'a concurrent save disables the button');
+assert.equal(buttonStateHarness({ uploading: 1 }).saveDisabled, true, 'an active upload disables the button');
+assert.equal(buttonStateHarness({ session: null }).saveDisabled, true, 'a live admin session is required');
+const localButtonState = buttonStateHarness({ localMode: true });
+assert.equal(localButtonState.saveHidden, true, 'local preview never shows the Production save button');
+assert.equal(localButtonState.localSaveHidden, false);
+
+function recoveryDecisionHarness({ action, confirmed, persistResult = true, dirty = true }) {
+  const scenario = JSON.stringify({ action, confirmed, persistResult, dirty });
+  const code = `(() => {
+    const scenario = ${scenario};
+    const oldBackup = { schema_version: 1, user_id: '${ids.admin}', saved_at: '2026-12-26T00:00:00.000Z',
+      server_saved: false, config: { marker: 'older-backup' } };
+    const state = { localMode: false, loaded: true, serverAuthorized: true, userId: '${ids.admin}',
+      session: { user: { id: '${ids.admin}' } }, sessionEpoch: 1, generation: 2, dirty: scenario.dirty,
+      revision: 4, data: { marker: 'loaded-production-config' }, remoteDraftRecord: oldBackup,
+      remoteDraftPendingRestore: true, remoteDraftBackupCurrent: true, client: { rpc() { rpcCalls += 1; } } };
+    const window = { confirm() { confirmCalls += 1; return scenario.confirmed; } };
+    let rpcCalls = 0, confirmCalls = 0, persistCalls = 0, markDirtyCalls = 0, renderCalls = 0, updateCalls = 0, status = '', tone = '';
+    function normalizeRemoteConfig(value) { return JSON.parse(JSON.stringify(value)); }
+    function readRemoteDraftRecord() { return state.remoteDraftRecord; }
+    function markDirty() { markDirtyCalls += 1; state.dirty = true; state.revision += 1; state.remoteDraftBackupCurrent = true; }
+    function persistRemoteDraft(serverSaved) {
+      persistCalls += 1;
+      if (!scenario.persistResult) return false;
+      state.remoteDraftRecord = { ...state.remoteDraftRecord, server_saved: !!serverSaved,
+        saved_at: '2026-12-27T00:00:00.000Z', config: JSON.parse(JSON.stringify(state.data)) };
+      state.remoteDraftBackupCurrent = true;
+      return true;
+    }
+    function renderEditors() { renderCalls += 1; }
+    function updateButtons() { updateCalls += 1; }
+    function setStatus(message, nextTone = '') { status = String(message); tone = nextTone; }
+    ${extractFunction(runtime, 'restoreRemoteDraft')}
+    ${extractFunction(runtime, 'keepLoadedConfigAndReplaceRemoteDraft')}
+    if (scenario.action === 'restore') restoreRemoteDraft();
+    else keepLoadedConfigAndReplaceRemoteDraft();
+    return { data: state.data, pending: state.remoteDraftPendingRestore, dirty: state.dirty,
+      backup: state.remoteDraftRecord.config, backupSavedAt: state.remoteDraftRecord.saved_at,
+      rpcCalls, confirmCalls, persistCalls, markDirtyCalls, renderCalls, updateCalls, status, tone };
+  })()`;
+  return JSON.parse(JSON.stringify(vm.runInNewContext(code, { JSON, Object, String })));
+}
+
+const cancelledRestore = recoveryDecisionHarness({ action: 'restore', confirmed: false, dirty: true });
+assert.equal(cancelledRestore.pending, true);
+assert.equal(cancelledRestore.data.marker, 'loaded-production-config', 'canceling restore leaves the visible configuration untouched');
+assert.equal(cancelledRestore.backup.marker, 'older-backup', 'canceling restore preserves the previous backup');
+assert.equal(cancelledRestore.markDirtyCalls, 0);
+assert.equal(cancelledRestore.rpcCalls, 0, 'a recovery decision never writes to Production');
+const restoredBackup = recoveryDecisionHarness({ action: 'restore', confirmed: true, dirty: true });
+assert.equal(restoredBackup.pending, false, 'the pending decision clears only after explicit restore confirmation');
+assert.equal(restoredBackup.data.marker, 'older-backup');
+assert.equal(restoredBackup.dirty, true, 'restoring a draft remains unsaved until the separate Production save action');
+assert.equal(restoredBackup.markDirtyCalls, 1);
+assert.equal(restoredBackup.rpcCalls, 0);
+const cancelledKeep = recoveryDecisionHarness({ action: 'keep', confirmed: false, dirty: false });
+assert.equal(cancelledKeep.pending, true, 'canceling keep preserves the pending decision');
+assert.equal(cancelledKeep.backup.marker, 'older-backup');
+assert.equal(cancelledKeep.persistCalls, 0, 'canceling does not replace the older backup');
+assert.equal(cancelledKeep.rpcCalls, 0);
+const keptLoaded = recoveryDecisionHarness({ action: 'keep', confirmed: true, dirty: false });
+assert.equal(keptLoaded.pending, false, 'the pending decision clears after confirming the loaded configuration');
+assert.equal(keptLoaded.data.marker, 'loaded-production-config', 'keep preserves the configuration already loaded in the editor');
+assert.equal(keptLoaded.backup.marker, 'loaded-production-config', 'the replacement browser backup matches the visible configuration');
+assert.equal(keptLoaded.persistCalls, 1);
+assert.equal(keptLoaded.rpcCalls, 0, 'renewing a local backup does not call a Production RPC');
+const failedKeep = recoveryDecisionHarness({ action: 'keep', confirmed: true, persistResult: false, dirty: false });
+assert.equal(failedKeep.pending, true, 'a failed backup replacement restores the pending-decision guard');
+assert.equal(failedKeep.backup.marker, 'older-backup', 'failed persistence leaves the older backup intact');
+assert.equal(failedKeep.rpcCalls, 0);
+
+async function saveRpcHarness(overrides = {}) {
+  const scenario = { kind: 'success', pending: false, dirty: true, authorized: true, loaded: true, session: true, ...overrides };
+  const payload = { version: 1, marker: 'synthetic-homepage-config' };
+  const code = `(async () => {
+    const scenario = ${JSON.stringify(scenario)};
+    const payload = ${JSON.stringify(payload)};
+    const calls = [];
+    const state = { localMode: false, loaded: scenario.loaded, serverAuthorized: scenario.authorized,
+      saving: false, loading: false, uploading: 0, dirty: scenario.dirty,
+      remoteDraftPendingRestore: scenario.pending, remoteDraftBackupCurrent: true,
+      session: scenario.session ? { user: { id: '${ids.admin}' } } : null, userId: '${ids.admin}',
+      sessionEpoch: 5, generation: 8, revision: 11, data: payload,
+      client: { async rpc(name, args) {
+        calls.push({ name, args: args || null });
+        if (name === 'admin_save_homepage_config') {
+          if (scenario.kind === 'save-error') return { error: new Error('synthetic RPC failure') };
+          if (scenario.kind === 'malformed') return { data: null };
+          if (scenario.kind === 'mismatch') return { data: { version: 1, marker: 'server-returned-different-config' } };
+          return { data: payload };
+        }
+        if (name === 'admin_get_homepage_config_v2') {
+          if (scenario.kind === 'readback-mismatch') return { data: { version: 1, marker: 'synthetic-readback-mismatch' } };
+          return { data: payload };
+        }
+        return { error: new Error('unexpected synthetic RPC') };
+      } } };
+    let status = '', tone = '', persistedSavedBackup = false, renderCalls = 0, updateCalls = 0;
+    const previewBuildMarked = true;
+    function assertProductionTarget() {}
+    function activeRemoteContext() { return state.session?.user?.id === state.userId; }
+    function buildRemotePayload() { return JSON.parse(JSON.stringify(payload)); }
+    function normalizeRemoteConfig(value) {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('respuesta sintética debe ser un objeto');
+      return JSON.parse(JSON.stringify(value));
+    }
+    function updateButtons() { updateCalls += 1; }
+    function setStatus(message, nextTone = '') { status = String(message); tone = nextTone; }
+    function persistRemoteDraft(serverSaved) { persistedSavedBackup = !!serverSaved; return true; }
+    function renderEditors() { renderCalls += 1; }
+    ${extractFunction(runtime, 'saveRemoteConfig')}
+    await saveRemoteConfig();
+    return { calls, dirty: state.dirty, pending: state.remoteDraftPendingRestore, saving: state.saving,
+      status, tone, persistedSavedBackup, renderCalls, updateCalls, data: state.data };
+  })()`;
+  const result = await vm.runInNewContext(code, { JSON, Object, String, Error, Promise });
+  return JSON.parse(JSON.stringify(result));
+}
+
+const blockedPendingSave = await saveRpcHarness({ pending: true });
+assert.equal(blockedPendingSave.calls.length, 0, 'a direct save invocation is blocked while a previous backup decision is pending');
+assert.equal(blockedPendingSave.dirty, true);
+const blockedCleanSave = await saveRpcHarness({ dirty: false });
+assert.equal(blockedCleanSave.calls.length, 0, 'a direct save invocation is blocked when there are no changes');
+const blockedUnauthorizedSave = await saveRpcHarness({ authorized: false });
+assert.equal(blockedUnauthorizedSave.calls.length, 0, 'a direct save invocation cannot bypass server authorization');
+const malformedSaveResponse = await saveRpcHarness({ kind: 'malformed' });
+assert.deepEqual(malformedSaveResponse.calls.map(call => call.name), ['admin_save_homepage_config']);
+assert.equal(malformedSaveResponse.dirty, true, 'a malformed RPC response preserves unsaved changes');
+assert.match(malformedSaveResponse.status, /respuesta inválida/);
+assert.equal(malformedSaveResponse.persistedSavedBackup, false);
+const mismatchedSaveResponse = await saveRpcHarness({ kind: 'mismatch' });
+assert.deepEqual(mismatchedSaveResponse.calls.map(call => call.name), ['admin_save_homepage_config'], 'a mismatched save response is rejected before the readback RPC');
+assert.equal(mismatchedSaveResponse.dirty, true);
+assert.match(mismatchedSaveResponse.status, /no coincide con la configuración enviada/);
+assert.equal(mismatchedSaveResponse.persistedSavedBackup, false);
+const readbackMismatch = await saveRpcHarness({ kind: 'readback-mismatch' });
+assert.deepEqual(readbackMismatch.calls.map(call => call.name), ['admin_save_homepage_config', 'admin_get_homepage_config_v2']);
+assert.equal(readbackMismatch.dirty, true, 'a differing persisted readback keeps the draft dirty');
+assert.match(readbackMismatch.status, /lectura posterior no coincide/);
+assert.equal(readbackMismatch.persistedSavedBackup, false);
+const successfulSave = await saveRpcHarness();
+assert.deepEqual(successfulSave.calls.map(call => call.name), ['admin_save_homepage_config', 'admin_get_homepage_config_v2']);
+assert.deepEqual(successfulSave.calls[0].args, { p_config: { version: 1, marker: 'synthetic-homepage-config' } });
+assert.equal(successfulSave.dirty, false, 'dirty clears only after the RPC response and subsequent readback both match');
+assert.equal(successfulSave.saving, false);
+assert.equal(successfulSave.persistedSavedBackup, true);
+assert.equal(successfulSave.renderCalls, 1);
+
 assert.match(runtime, /if \(saved\?\.error\) throw saved\.error/);
 assert.match(runtime, /admin_save_homepage_config/);
 assert.match(runtime, /admin_get_homepage_config_v2/);
@@ -377,7 +557,7 @@ assert.match(runtime, /state\.remoteDraftPendingRestore/);
 assert.match(runtime, /state\.remoteDraftBackupCurrent && !state\.remoteDraftPendingRestore/);
 assert.match(migration, /SECURITY DEFINER[\s\S]*?auth\.uid\(\) IS NULL OR NOT public\.is_store_admin\(\)/);
 assert.match(migration, /NOT EXISTS \(SELECT 1 FROM public\.products p WHERE p\.id=\(v_subitem\.value#>>'\{\}'\)::uuid\)/);
-assert.match(html, /_storefront-homepage-admin\.js\?v=20261226-draft-recovery2/);
+assert.match(html, /_storefront-homepage-admin\.js\?v=20261227-save-button-state1/);
 assert.match(runtime, /Reaplicar archivo JSON/);
 assert.match(runtime, /file\.text\(\)/);
 assert.doesNotMatch(runtime, /\.from\(\s*['"]products['"]\s*\)/, 'the editor continues to use guarded RPCs, not direct table writes or reads');
