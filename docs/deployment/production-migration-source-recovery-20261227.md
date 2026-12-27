@@ -72,7 +72,7 @@ Se actualizaron las referencias afectadas en:
 
 ## Estado de reconciliación
 
-- Producción tiene 101 registros remotos de migración; este árbol contiene 105 archivos SQL.
+- En el corte original de esta recuperación se registraron 101 versiones remotas y 105 archivos SQL locales. El recuento cambió después de las migraciones de WhatsApp y los despliegues del 27-dic; consultar la actualización al final de este documento.
 - Nueve fuentes ajenas a los flujos protegidos quedaron restauradas y verificadas por igualdad byte por byte.
 - La versión remota del historial paginado de ventas es `20261225030322`; su SQL de 39.003 bytes coincide exactamente con el archivo local `20261224143300_admin_list_sales_history_paged.sql`. El timestamp del archivo local difiere del número de versión remoto. No se cambió ese archivo ni su historial porque el RPC contiene fuentes de ventas COD/Wompi y se mantiene la instrucción de no tocar Wompi.
 - Otras versiones remotas corresponden a reservas, permisos de envío/COD, cotización/checkout, permisos de inventario, archivo/restauración de pedidos y recuperación Wompi. No se restauraron, renombraron ni modificaron en esta propuesta. No se presume equivalencia solo por similitud de nombres.
@@ -82,7 +82,7 @@ Se actualizaron las referencias afectadas en:
 
 - Producción tiene las funciones paginadas del historial de ventas y sus cuatro índices. Sandbox no las tiene; no se aplicó allí la migración.
 - Las tablas de seguimiento `web_order_tracking` y `storefront_change_log`, sus tres RPC y sus políticas de lectura RLS existen en ambos entornos. Las RPC verificadas son `SECURITY DEFINER`, no ejecutables por `anon`, y ejecutables por `authenticated`.
-- No se desplegó código nuevo de WhatsApp ni se aplicaron las migraciones de esa etapa en Producción o Sandbox.
+- Este párrafo describe el corte original del PR y queda supersedido por la actualización de despliegue del 27-dic al final de este documento.
 
 ## Límites de seguridad y despliegue
 
@@ -91,3 +91,32 @@ Se actualizaron las referencias afectadas en:
 - No se modificaron Wompi, PSE, checkout, pagos, reservas, cotizaciones, pedidos, clientes, productos, inventario, secretos, Edge Functions, Auth, Storage o R2.
 - No se fusionó ni desplegó ningún PR. Esta propuesta permanece Draft para revisión y CI.
 - Esta corrección recupera fuentes históricas y mejora la trazabilidad; no certifica que toda la tienda esté desplegada ni que los canales externos estén conectados.
+
+
+## Actualización de despliegue y fuentes adicionales — 27-dic-2026
+
+Esta actualización supersede las frases del corte inicial que indicaban que no se habían desplegado WhatsApp ni su esquema.
+
+### Dos fuentes SQL recuperadas
+
+Se recuperaron desde `schema_migrations.statements` las dos fuentes aplicadas de detalles públicos de producto y se agregaron al repositorio:
+
+| Fuente | Versión Producción | Versión Sandbox | MD5 SQL exacto |
+|---|---:|---:|---|
+| `20261227031747_whatsapp_public_product_details_guarded.sql` | `20261227031747` | `20261227031750` | `0443e4ad965534d295279d6d270301a0` |
+| `20261227031849_revoke_legacy_public_product_details_rpc.sql` | `20261227031849` | `20261227031852` | `f0b71fd486a246afa86f982428ad92ca` |
+
+Las dos fuentes son idénticas byte por byte entre Producción y Sandbox, aunque las versiones remotas difieren por entorno. `tests/whatsapp_public_product_details_applied_source_regression.mjs` fija ambas huellas y se ejecuta desde `scripts/validate-infrastructure.mjs`. La migración local anterior `20261225010500_whatsapp_public_product_details.sql` es un candidato distinto y no se sobrescribió.
+
+### Estado de WhatsApp y Push
+
+- Hay 15 registros de migración relacionados con WhatsApp, Push y la protección de detalles públicos en cada proyecto; las versiones remotas no son idénticas entre entornos.
+- Se desplegaron en ambos proyectos las funciones `whatsapp-ai-webhook`, `whatsapp-ai-worker`, `whatsapp-ai-dispatcher`, `whatsapp-ai-human-queue`, `whatsapp-handoff-push-dispatcher` y `admin-push-subscriptions`.
+- Las tablas de inbox, outbox, handoff humano, recibos de estado, exclusión y colas Push están vacías en ambos proyectos. No se enviaron mensajes ni notificaciones y no se crearon suscripciones Push.
+- No hay jobs `pg_cron` de WhatsApp o Push en Producción ni Sandbox. La configuración Meta (verificación de webhook, App Secret, token de acceso y Phone Number ID) no está presente en Vault; por tanto, no se declara conectado el canal ni validada una entrega real.
+- El secreto `ADMIN_PUSH_ENABLED` de Vault en Producción se dejó en `false`. El helper temporal `sirevya-push-bootstrap-once` quedó sustituido por una respuesta 404 con JWT obligatorio; el RPC temporal de escritura de secretos ya no existe.
+- El estado anterior no alteró Wompi, checkout, reservas, cotizaciones, pagos, pedidos ni inventario.
+
+### Alcance que sigue abierto
+
+Este trabajo no reconcilia automáticamente todas las versiones históricas. La lectura actual muestra 118 registros de migración en Producción y 126 en Sandbox; el recuento por sí solo no establece equivalencia porque los timestamps/versiones difieren entre entornos y algunos archivos locales son candidatos no aplicados. Los nueve archivos de la primera sección y estas dos fuentes nuevas tienen huellas exactas fijadas; las demás fuentes históricas aún requieren cotejo individual. No se debe ejecutar `db push`, `migration repair` ni renombrar fuentes protegidas para forzar paridad.
