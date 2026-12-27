@@ -178,7 +178,7 @@
     const rootKeys = Object.keys(raw);
     if (rootKeys.some(key => !['version','slide_interval_ms','banners','categories','sections','presentation'].includes(key)) || ['version','slide_interval_ms','banners','categories','sections'].some(key => !Object.hasOwn(raw,key))) throw new Error('Configuración: forma distinta al contrato instalado.');
     if (raw.version !== 1 || !SECTION_OPTIONS.includes(Number(raw.slide_interval_ms))) throw new Error('La configuración no coincide con la versión o intervalo admitidos.');
-    if (!Array.isArray(raw.banners) || raw.banners.length > 20 || !Array.isArray(raw.categories) || raw.categories.length > 1000 || !Array.isArray(raw.sections) || raw.sections.length !== 4) {
+    if (!Array.isArray(raw.banners) || raw.banners.length > 20 || !Array.isArray(raw.categories) || raw.categories.length > 1000 || !Array.isArray(raw.sections) || ![3, 4].includes(raw.sections.length)) {
       throw new Error('Supabase devolvió listas de portada con tamaños no admitidos.');
     }
 
@@ -244,8 +244,19 @@
         layout: row.layout, product_ids: ids
       });
     }
-    if (SECTION_KEYS.some(key => !byKey.has(key))) throw new Error('La configuración debe contener los cuatro bloques que exige el contrato legado.');
-    if (byKey.get('favorites')) {
+    if (VISIBLE_SECTION_KEYS.some(key => !byKey.has(key))) throw new Error('La configuración debe contener los tres bloques comerciales visibles.');
+    if (!byKey.has('favorites')) {
+      byKey.set('favorites', {
+        key: 'favorites',
+        title: SECTION_DEFAULTS.favorites,
+        active: false,
+        product_limit: 6,
+        show_view_more: false,
+        sort_order: 99,
+        layout: 'rail',
+        product_ids: []
+      });
+    } else {
       const legacy = byKey.get('favorites');
       legacy.active = false;
       legacy.show_view_more = false;
@@ -1098,6 +1109,7 @@
       previewSendTimer = 0;
     }
     state.generation += 1;
+    state.sessionEpoch += 1;
     state.data = null;
     state.localProducts = [];
     state.catalogCategories = [];
@@ -1181,8 +1193,16 @@
       setStatus('El guardado requiere una sesión autenticada que haya superado admin_get_homepage_config.', 'error');
       return;
     }
+    if (!state.dirty) {
+      setStatus('No hay cambios pendientes para guardar.', 'working');
+      return;
+    }
     let payload;
-    try { payload = buildRemotePayload(); }
+    let submitted;
+    try {
+      payload = buildRemotePayload();
+      submitted = normalizeRemoteConfig(payload);
+    }
     catch (error) { setStatus(String(error?.message || error), 'error'); return; }
     const generation = state.generation;
     const user = state.userId;
@@ -1199,12 +1219,19 @@
       if (saved?.error) throw saved.error;
       const savedData = saved?.data;
       if (savedData && typeof savedData === 'object' && savedData.success === false) throw new Error(String(savedData.message || 'El servidor no confirmó el guardado.'));
+      if (savedData && typeof savedData === 'object' && Object.prototype.hasOwnProperty.call(savedData, 'banners')) {
+        let returned;
+        try { returned = normalizeRemoteConfig(savedData); }
+        catch (error) { throw new Error(`La RPC admin_save_homepage_config devolvió una respuesta inválida: ${String(error?.message || error)}`); }
+        if (JSON.stringify(returned) !== JSON.stringify(submitted)) {
+          throw new Error('La respuesta de admin_save_homepage_config no coincide con la configuración enviada. Los cambios locales se conservaron.');
+        }
+      }
       const verified = await state.client.rpc('admin_get_homepage_config');
       assertSandboxTarget();
       if (generation !== state.generation || user !== state.userId || epoch !== state.sessionEpoch || !activeRemoteContext()) return;
       if (verified?.error) throw verified.error;
       const persisted = normalizeRemoteConfig(verified?.data);
-      const submitted = normalizeRemoteConfig(payload);
       if (JSON.stringify(persisted) !== JSON.stringify(submitted)) throw new Error('La lectura posterior no coincide con el borrador enviado. Los cambios locales se conservaron.');
       if (state.revision !== revision) {
         state.dirty = true;
@@ -1235,10 +1262,11 @@
       return;
     }
     const userId = String(session.user.id);
-    if (state.userId && state.userId !== userId) clearRemoteState();
+    const userChanged = state.userId !== userId;
+    if (state.userId && userChanged) clearRemoteState();
     state.session = session;
     state.userId = userId;
-    state.sessionEpoch += 1;
+    if (userChanged || state.sessionEpoch === 0) state.sessionEpoch += 1;
     updateEditorModeMarker();
     authPanel.hidden = true;
     editorPanel.hidden = false;
@@ -1544,6 +1572,11 @@
       } catch (error) {
         setStatus(`No se pudo cerrar la sesión Sandbox: ${String(error?.message || error)}`, 'error');
       }
+    });
+    window.addEventListener('beforeunload', event => {
+      if (!state.dirty) return;
+      event.preventDefault();
+      event.returnValue = '';
     });
   }
 
