@@ -215,7 +215,7 @@ assert.equal(pageViews[0][2].page_location, 'https://sirevya.com.co/inicio?utm_s
   'La URL enviada a GA4 debe preservar únicamente las etiquetas de campaña reconocidas.');
 assert.equal(pageViews[0][2].page_referrer, 'https://external.example',
   'El referrer inicial debe excluir parámetros y fragmentos.');
-assert.equal(deniedRuntime.globalParams.page_location, 'https://sirevya.com.co/inicio?utm_source=instagram&utm_medium=social&utm_campaign=summer-sale',
+assert.equal(deniedRuntime.globalParams.page_location, 'https://sirevya.com.co/inicio?utm_source=instagram&utm_medium=social&utm_campaign=summer-sale&gclid=abc123clickid',
   'La URL global de GA4 debe preservar UTM válidos y eliminar tokens privados u otros parámetros.');
 assert.equal(deniedRuntime.globalParams.page_referrer, 'https://external.example',
   'El referrer global de GA4 debe eliminar query strings y fragmentos antes de inicializar el tag.');
@@ -233,7 +233,7 @@ assert.equal(afterProductOpen[1][2].page_location, 'https://sirevya.com.co/produ
   'La ficha debe registrar su ruta virtual, conservar UTM y eliminar cédula y parámetros privados.');
 assert.equal(afterProductOpen[1][2].page_referrer, 'https://sirevya.com.co/inicio',
   'El referrer de la ficha debe ser la ruta anterior sin parámetros.');
-assert.equal(deniedRuntime.globalParams.page_location, 'https://sirevya.com.co/producto/'+productId+'?utm_source=instagram&utm_medium=social&utm_campaign=summer-sale',
+assert.equal(deniedRuntime.globalParams.page_location, 'https://sirevya.com.co/producto/'+productId+'?utm_source=instagram&utm_medium=social&utm_campaign=summer-sale&gclid=abc123clickid',
   'Los eventos automáticos deben heredar la ruta virtual segura y la atribución UTM del producto.');
 assert.equal(deniedRuntime.globalParams.page_referrer, 'https://sirevya.com.co/inicio',
   'Los eventos automáticos deben heredar el referrer virtual sin parámetros.');
@@ -243,7 +243,7 @@ assert.equal(deniedRuntime.calls.filter(call => call[0] === 'event' && call[1] =
   'Un replaceState que no cambia la ruta virtual no debe generar una vista de página duplicada.');
 deniedRuntime.window.gtag('event','scroll',{percent_scrolled:90});
 const automaticScroll = deniedRuntime.resolvedEvents.find(event => event.name === 'scroll');
-assert.equal(automaticScroll.params.page_location, 'https://sirevya.com.co/producto/'+productId+'?utm_source=instagram&utm_medium=social&utm_campaign=summer-sale',
+assert.equal(automaticScroll.params.page_location, 'https://sirevya.com.co/producto/'+productId+'?utm_source=instagram&utm_medium=social&utm_campaign=summer-sale&gclid=abc123clickid',
   'Un evento automático posterior al cambio de URL debe heredar page_location saneado con UTM.');
 assert.equal(automaticScroll.params.page_referrer, 'https://sirevya.com.co/inicio',
   'Un evento automático posterior al cambio de URL debe heredar page_referrer saneado.');
