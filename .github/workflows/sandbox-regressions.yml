@@ -123,6 +123,7 @@ on:
       - 'supabase-sandbox/**'
       - 'scripts/supabase-sandbox-migrations.sh'
       - 'tests/sandbox_migration_isolation_regression.mjs'
+      - 'tests/sandbox_migration_candidate_equivalence_regression.mjs'
       - 'tests/telegram_sandbox_migration_isolation_regression.mjs'
       - 'tests/telegram_sandbox_migration_isolation_regression.sql'
       - 'tests/run_telegram_sandbox_migration_postgres17_scratch.sh'
@@ -305,6 +306,7 @@ on:
       - 'supabase-sandbox/**'
       - 'scripts/supabase-sandbox-migrations.sh'
       - 'tests/sandbox_migration_isolation_regression.mjs'
+      - 'tests/sandbox_migration_candidate_equivalence_regression.mjs'
       - 'tests/telegram_sandbox_migration_isolation_regression.mjs'
       - 'tests/telegram_sandbox_migration_isolation_regression.sql'
       - 'tests/run_telegram_sandbox_migration_postgres17_scratch.sh'
@@ -553,6 +555,8 @@ jobs:
         run: node tests/wompi_sandbox_retry_source_regression.mjs
       - name: Sandbox migration workdir isolation
         run: node tests/sandbox_migration_isolation_regression.mjs
+      - name: Sandbox migration candidate equivalence
+        run: node tests/sandbox_migration_candidate_equivalence_regression.mjs
       - name: Atomic category reorder regression
         run: node tests/category_reorder_atomic_regression.mjs
       - name: Telegram Vault environment isolation
