@@ -139,6 +139,7 @@ function makeAdmin({ server, storage, fields }) {
     alert: message => { alerts.push(String(message)); },
     toast: message => { toasts.push(String(message)); },
     notifyPublicCatalogChanged: () => {},
+    updateAdminPosPendingNotice: () => {},
     cargarTodo: async () => {},
     refreshSalesHistory: async () => {},
     salesHistoryLoaded: false,

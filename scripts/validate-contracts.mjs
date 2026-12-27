@@ -55,6 +55,7 @@ try{
   'tests/admin_pos_pending_request_regression.mjs',
   'tests/admin_pos_idempotency_regression.mjs',
   'tests/admin_pos_lost_response_recovery_regression.mjs',
+  'tests/admin_pos_pending_panel_regression.mjs',
   'tests/admin_product_cas_pos_scratch_regression.mjs',
   'tests/admin_variant_stock_edit_regression.mjs',
   'tests/admin_variant_legacy_color_resolution_regression.mjs',

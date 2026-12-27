@@ -541,6 +541,7 @@ table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 12p
             <label>Fecha<input id="vFecha" type="date"></label>
           </div>
           <div id="salePreview" class="kpis" style="margin-top:15px"></div>
+          <div id="posPendingNotice" class="salesHint" role="status" aria-live="polite" style="display:none;margin-top:12px"></div>
           <div style="margin-top:15px"><button class="primary" onclick="registrarVenta()">💰 Registrar venta</button></div>
         </div>
         <div class="box" style="margin-top:15px">
@@ -5713,12 +5714,16 @@ function refrescarSelects(){
  const select=$("vProducto");if(!select)return;
  // Mantener el producto que el usuario ya eligió al actualizar stock/reservas.
  const previous=String(select.value||"");
- const availableProducts=productos.filter(saleProductIsAvailable);
- select.innerHTML=availableProducts.map(p=>`<option value="${esc(String(p.id))}">${esc(p.code)} — ${esc(p.name)} (${saleAvailableQuantity(p)} disponibles)</option>`).join("")||'<option value="">No hay productos con stock disponible</option>';
- if(availableProducts.some(p=>String(p.id)===previous))select.value=previous;
+ // El producto de una venta sin confirmar sigue disponible para reintentarla
+ // aunque su stock ya esté en cero; las ventas nuevas exigen stock.
+ const pendingProductId=getAdminPosPendingProductId();
+ const availableProducts=productos.filter(p=>saleProductIsAvailable(p)||String(p.id)===pendingProductId);
+ select.innerHTML=availableProducts.map(p=>`<option value="${esc(String(p.id))}">${esc(p.code)} — ${esc(p.name)} (${String(p.id)===pendingProductId?'venta pendiente de confirmar':saleAvailableQuantity(p)+' disponibles'})</option>`).join("")||'<option value="">No hay productos con stock disponible</option>';
+ if(pendingProductId&&availableProducts.some(p=>String(p.id)===pendingProductId))select.value=pendingProductId;
+ else if(availableProducts.some(p=>String(p.id)===previous))select.value=previous;
  else select.value=availableProducts.length?String(availableProducts[0].id):"";
  select.onchange=()=>{renderSaleVariantSelector();refreshSalePreview();renderVentaCatalogo()};
- renderSaleVariantSelector();refreshSalePreview();refrescarMovimientoSelect();
+ renderSaleVariantSelector();refreshSalePreview();refrescarMovimientoSelect();updateAdminPosPendingNotice();
 }
 function renderSaleVariantSelector(){
  const wrap=$("saleVariantWrap"),select=$("vVariant");if(!wrap||!select)return;
@@ -5777,12 +5782,13 @@ async function renderVentaCatalogo(){
  // posterior o quite visualmente la tarjeta seleccionada.
  if(renderToken!==ventaCatalogRenderToken)return;
  const selected=String($("vProducto")?.value||"");
+ const pendingProductId=getAdminPosPendingProductId();
  el.innerHTML=rows.map(({p,img})=>{
-   const stock=saleAvailableQuantity(p),disabled=stock<=0,sel=String(p.id)===selected;
+   const stock=saleAvailableQuantity(p),isPendingSale=!!pendingProductId&&String(p.id)===pendingProductId,disabled=stock<=0&&!isPendingSale,sel=String(p.id)===selected;
    return `<button type="button" class="saleProductCard ${disabled?'disabled ':''}${sel?'selected':''}" data-product-id="${esc(String(p.id))}" ${disabled?'disabled':''} aria-pressed="${sel?'true':'false'}" title="${disabled?'Sin stock disponible':'Seleccionar '+esc(p.name)}">
      <div class="saleSelected" aria-hidden="true">✓</div>
      ${img?`<img class="saleProductImg" src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" decoding="async">`:'<div class="saleNoImg">📦</div>'}
-     <div class="saleProductBody"><div class="saleProductCode">${esc(p.code)}</div><div class="saleProductName">${esc(p.name)}</div><div class="saleProductPrice">${money(p.sale_price)}</div><div class="saleProductStock">${stock>0?stock+' disponible(s)':'Agotado'}</div></div>
+     <div class="saleProductBody"><div class="saleProductCode">${esc(p.code)}</div><div class="saleProductName">${esc(p.name)}</div><div class="saleProductPrice">${money(p.sale_price)}</div><div class="saleProductStock">${stock>0?stock+' disponible(s)':(isPendingSale?'Venta pendiente de confirmar':'Agotado')}</div></div>
    </button>`;
  }).join('');
  if(!el.dataset.saleClickBound){
@@ -5803,7 +5809,7 @@ function seleccionarProductoVenta(id){
    // La tarjeta pudo quedar visible justo cuando el stock cambió; refrescamos
    // las opciones desde el estado actual antes de permitir una venta incorrecta.
    const product=productos.find(p=>String(p.id)===target);
-   if(!product||!saleProductIsAvailable(product)){
+   if(!product||(!saleProductIsAvailable(product)&&String(product.id)!==getAdminPosPendingProductId())){
      toast('Este producto ya no tiene stock disponible. Actualiza el inventario.');
      void refreshPublicAvailability();
      return;
@@ -5858,6 +5864,19 @@ function getOrCreateAdminPosPendingRequest(input){
 	 try{localStorage.setItem(SIREVYA_ADMIN_POS_PENDING_KEY,JSON.stringify(pending))}catch{throw new Error('No se pudo guardar el identificador idempotente local. No se envió la venta.')}
 	 return pending;
 }
+function getAdminPosPendingRequestSafe(){try{return readAdminPosPendingRequest()}catch{return null}}
+function getAdminPosPendingProductId(){const pending=getAdminPosPendingRequestSafe();return pending&&pending.product_id?String(pending.product_id):''}
+function describeAdminPosPending(pending,p){
+	 const qty=Number(pending.quantity)||0,variant=[pending.color,pending.size].filter(Boolean).join(' / ');
+	 return `${p?(p.code?p.code+' — ':'')+p.name:pending.product_id} × ${qty}${variant?' ('+variant+')':''} · ${pending.sale_date||pending.sale_date_input||''}`;
+}
+function updateAdminPosPendingNotice(){
+	 const el=$("posPendingNotice");if(!el)return;
+	 const pending=getAdminPosPendingRequestSafe();
+	 if(!pending){el.style.display="none";el.textContent="";return}
+	 const p=productos.find(x=>String(x.id)===String(pending.product_id));
+	 el.style.display="block";el.textContent="⏳ Hay una venta POS sin confirmar: "+describeAdminPosPending(pending,p)+". Pulsa «Registrar venta» con esos mismos datos para confirmarla: se enviará el mismo identificador y no se descontará inventario dos veces. Cualquier otro producto, cantidad, variante o fecha queda bloqueado hasta confirmarla.";
+}
 function clearAdminPosPendingRequest(requestId){
 	 try{const pending=JSON.parse(localStorage.getItem(SIREVYA_ADMIN_POS_PENDING_KEY)||'null');if(pending?.request_id===requestId)localStorage.removeItem(SIREVYA_ADMIN_POS_PENDING_KEY);return true}catch{return false}
 }
@@ -5903,8 +5922,9 @@ async function registrarVenta(){
 		 const {data,error}=response||{};
 		 if(error){if(error.code==='PGRST202'||/could not find the function|function .* does not exist|schema cache/i.test(String(error.message||'')))return alert("No se registró la venta. La protección idempotente de ventas POS (admin_register_inventory_sale_idempotent) todavía no está instalada en Supabase. Solicita aplicar supabase/migrations/20261227010100_admin_product_compare_and_swap_pos_idempotency.sql antes de registrar ventas.");return alert("No se pudo confirmar la venta. El intento se conserva para reintentar sin duplicar inventario: "+error.message)}
 		 const result=Array.isArray(data)?data[0]:data;
-		 if(!result?.success){if(result?.code!=='IDEMPOTENCY_KEY_REUSED')clearAdminPosPendingRequest(pendingRequest.request_id);return alert(result?.message||"No se pudo registrar la venta.")}
+		 if(!result?.success){if(result?.code!=='IDEMPOTENCY_KEY_REUSED'){clearAdminPosPendingRequest(pendingRequest.request_id);updateAdminPosPendingNotice()}return alert(result?.message||"No se pudo registrar la venta.")}
 		 clearAdminPosPendingRequest(pendingRequest.request_id);
+		 updateAdminPosPendingNotice();
 		 notifyPublicCatalogChanged();
 		 toast("Venta registrada y stock actualizado correctamente");$("vCantidad").value=1;void cargarTodo().catch(error=>console.error('No se pudo actualizar el resumen del administrador tras registrar venta:',error));if(salesHistoryLoaded)void refreshSalesHistory().catch(error=>console.error('No se pudo invalidar/actualizar el historial tras registrar venta POS:',error));
 	 return true;

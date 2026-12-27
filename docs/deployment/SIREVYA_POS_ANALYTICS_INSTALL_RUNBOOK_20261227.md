@@ -1,0 +1,103 @@
+# Sirevya – Runbook de instalación POS idempotente y Analytics (validación controlada en Sandbox)
+
+Estado: **preparado, no aplicado**. Ninguna migración se ejecutó en Sandbox ni en Production. Este documento describe la instalación manual que debe realizar el propietario cuando lo autorice.
+
+## 1. Migraciones cubiertas
+
+| Orden | Archivo | Qué crea | Dependencias | Independiente de |
+|---|---|---|---|---|
+| 1 | `supabase/migrations/20261227010100_admin_product_compare_and_swap_pos_idempotency.sql` | `sirevya_private.admin_pos_sale_requests`, `admin_update_product_if_unchanged_secure(uuid,jsonb,jsonb)`, `admin_register_inventory_sale_idempotent(uuid,uuid,integer,date,text,text)` | `public.products` (id uuid), `public.is_store_admin()`, `auth.uid()`, `admin_register_inventory_sale_secure` (5 o 6 argumentos) | Analytics |
+| 2 | `supabase/migrations/20261227040000_storefront_marketing_analytics.sql` | `public.storefront_marketing_events` (+ CHECK, índice, unicidad), `record_storefront_marketing_event(text,text,text,uuid)`, `admin_get_storefront_marketing_metrics(integer)` | `public.store_settings.id smallint`, `admin_user_id uuid` | POS |
+
+Las dos migraciones son transaccionales (`BEGIN`/`COMMIT`) y tienen preflight que falla cerrado **antes** de crear objetos. Pueden aplicarse en cualquier orden; se recomienda 1 → 2.
+
+## 2. Estado verificado (solo lectura, 2026-12-27)
+
+Sandbox `xfrxvpzmderenmudegqt` (PostgreSQL 17.11):
+
+- `admin_register_inventory_sale_secure(uuid,integer,date,text,text,uuid)` existe, `SECURITY DEFINER`, `search_path=public, pg_temp`, `EXECUTE` para `postgres` y `authenticated`. Bloquea por `pg_advisory_xact_lock(user:request_id)`, repite por `sales.operation_key` (`idempotent_replay=true`) y devuelve `SALE_REQUEST_ID_REUSED` si la clave se usó con otro payload.
+- `admin_adjust_inventory_movement_secure` tiene 7 argumentos (con `p_request_id`). No se usa en POS.
+- **No existen** `admin_update_product_if_unchanged_secure`, `admin_register_inventory_sale_idempotent` ni la tabla `storefront_marketing_events`.
+- El esquema `sirevya_private` **ya existe** en Sandbox (tablas `r2_reference_serialization`, `r2_product_image_state`, solo propietario). La migración lo reutiliza con `IF NOT EXISTS` y no borra nada; solo restringe `PUBLIC/anon/authenticated`, que hoy ya no tienen acceso.
+- `store_settings`: `id smallint NOT NULL`, `admin_user_id uuid`; existe la fila `id=1`.
+- Ninguna de las dos migraciones aparece en `supabase_migrations.schema_migrations`.
+
+Production `hnlbbtnfmbnbkcgegufa` (solo lectura de metadatos, sin cambios):
+
+- `admin_register_inventory_sale_secure` tiene 5 argumentos (sin `p_request_id`). El wrapper elige en tiempo de ejecución la firma disponible.
+- `storefront_marketing_events` ya existe con 7 columnas, índice `storefront_marketing_events_report_idx`, unicidad diaria, CHECKs validados, RLS activo y 0 policies. Las RPC de Analytics también existen. La migración 2 pasaría su preflight sin cambios (todo es `IF NOT EXISTS`).
+
+## 3. Preflight (ejecutar antes de aplicar; solo lectura)
+
+```sql
+-- 1. Firmas canónicas de inventario
+SELECT oid::regprocedure FROM pg_proc
+WHERE proname='admin_register_inventory_sale_secure' LIMIT 10;
+-- 2. Contrato CAS / idempotente
+SELECT to_regclass('public.products'), to_regprocedure('public.is_store_admin()'),
+       to_regprocedure('auth.uid()'), to_regclass('sirevya_private.admin_pos_sale_requests');
+-- 3. Analytics
+SELECT column_name, data_type, is_nullable FROM information_schema.columns
+WHERE table_schema='public' AND table_name='store_settings' AND column_name IN ('id','admin_user_id') LIMIT 5;
+SELECT count(*) FROM public.store_settings WHERE id=1 LIMIT 1;
+-- 4. Objetos previos en sirevya_private (no se deben borrar en el rollback)
+SELECT relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+WHERE n.nspname='sirevya_private' LIMIT 50;
+```
+
+Si el preflight de la migración lanza excepción, no se creó nada: corregir el entorno y repetir.
+
+## 4. Aplicación (manual, solo Sandbox, con autorización)
+
+1. Copiar el contenido exacto del archivo del commit aprobado en el SQL Editor del proyecto Sandbox y ejecutarlo una sola vez. No editar el SQL al pegarlo.
+2. Alternativa CLI (si el proyecto Sandbox está enlazado): `supabase db push --project-ref xfrxvpzmderenmudegqt --include-all` con un entorno que solo tenga la cadena de Sandbox. **Nunca** usar credenciales de Production.
+3. Repetir para la segunda migración.
+
+## 5. Verificaciones posteriores (solo lectura)
+
+```sql
+SELECT oid::regprocedure FROM pg_proc WHERE proname IN
+  ('admin_register_inventory_sale_idempotent','admin_update_product_if_unchanged_secure','record_storefront_marketing_event','admin_get_storefront_marketing_metrics') LIMIT 10;
+SELECT has_function_privilege('anon','public.admin_register_inventory_sale_idempotent(uuid,uuid,integer,date,text,text)','EXECUTE') AS anon_can,   -- false
+       has_function_privilege('authenticated','public.admin_register_inventory_sale_idempotent(uuid,uuid,integer,date,text,text)','EXECUTE') AS auth_can; -- true
+SELECT has_function_privilege('anon','public.record_storefront_marketing_event(text,text,text,uuid)','EXECUTE') AS anon_records; -- true
+SELECT count(*) FROM sirevya_private.admin_pos_sale_requests LIMIT 1; -- 0
+```
+
+Validación funcional (sin ventas reales): en el panel POS de Sandbox, con un producto de prueba, registrar una venta, recargar el panel y repetir «Registrar venta» con el mismo producto, cantidad y fecha: debe mostrarse «Venta registrada» sin descontar otra vez (el aviso naranja de venta sin confirmar solo aparece si la respuesta se perdió). Borrar después los datos de prueba con las herramientas del propio panel de Sandbox.
+
+## 6. Rollback
+
+```sql
+-- POS (sin pérdida de inventario: el libro solo guarda resultados de ventas ya hechas)
+BEGIN;
+DROP FUNCTION IF EXISTS public.admin_register_inventory_sale_idempotent(uuid,uuid,integer,date,text,text);
+DROP FUNCTION IF EXISTS public.admin_update_product_if_unchanged_secure(uuid,jsonb,jsonb);
+DROP TABLE IF EXISTS sirevya_private.admin_pos_sale_requests;
+COMMIT;
+-- NO ejecutar DROP SCHEMA sirevya_private: en Sandbox contiene las tablas de R2.
+```
+
+Si la tabla POS contiene ventas registradas después de instalarla, su rollback **no revierte** esas ventas (se hicieron en la RPC canónica). Después del rollback, el panel muestra «todavía no está instalada en Supabase» y no registra ventas POS (falla cerrado).
+
+Analytics:
+
+```sql
+BEGIN;
+REVOKE EXECUTE ON FUNCTION public.record_storefront_marketing_event(text,text,text,uuid) FROM anon, authenticated, service_role;
+REVOKE EXECUTE ON FUNCTION public.admin_get_storefront_marketing_metrics(integer) FROM authenticated, service_role;
+DROP FUNCTION IF EXISTS public.record_storefront_marketing_event(text,text,text,uuid);
+DROP FUNCTION IF EXISTS public.admin_get_storefront_marketing_metrics(integer);
+COMMIT;
+-- La tabla storefront_marketing_events se conserva por defecto para no borrar métricas.
+```
+
+En Production la tabla de Analytics ya existe con datos: **no** ejecutar DROP TABLE allí.
+
+## 7. Riesgos y dependencias
+
+- **Production (firma de 5 argumentos):** la RPC canónica no tiene clave de operación. El wrapper evita duplicados mientras el navegador conserve la venta pendiente en `localStorage`; si el vendedor borra los datos del sitio antes de reintentar, no hay deduplicación en servidor. Sandbox sí la tiene de forma nativa (`sales.operation_key`).
+- **Una venta pendiente bloquea ventas distintas** en ese navegador hasta confirmarse (por diseño, para no duplicar inventario). El aviso del panel explica cómo resolverlo.
+- **Analytics es pública (`anon`):** cualquiera puede invocar `record_storefront_marketing_event` con un `session_key` aleatorio y crear filas nuevas (una por sesión, campaña, tipo y día). No permite leer ni borrar datos; el riesgo es inflar métricas o el tamaño de la tabla. Las métricas solo las lee el administrador.
+- **`admin_get_storefront_marketing_metrics`** exige `auth.uid() = store_settings.admin_user_id` (fila id=1); si esa fila no existe, la consulta falla cerrada.
+- El panel POS depende de la migración 1; Analytics y el POS no se afectan entre sí. Checkout, Wompi, PSE, reservas y webhooks no se modifican.

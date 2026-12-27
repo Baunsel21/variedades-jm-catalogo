@@ -11,9 +11,11 @@ on:
       - 'supabase/migrations/20261227040000_storefront_marketing_analytics.sql'
       - 'tests/admin_product_cas_pos_scratch_regression.sql'
       - 'tests/admin_pos_sale_secure_request_id_scratch_regression.sql'
+      - 'tests/admin_pos_readiness_scratch_regression.sql'
       - 'tests/storefront_marketing_analytics_scratch_regression.sql'
       - 'tests/run_admin_product_cas_pos_scratch.sh'
       - 'tests/run_storefront_marketing_analytics_scratch.sh'
+      - 'tests/run_admin_pos_readiness_scratch.sh'
       - '.github/workflows/sirevya-admin-cas-analytics-pg17-scratch.yml'
 
 permissions:
@@ -43,4 +45,5 @@ jobs:
               pg_config --version
               bash tests/run_admin_product_cas_pos_scratch.sh
               bash tests/run_storefront_marketing_analytics_scratch.sh
+              bash tests/run_admin_pos_readiness_scratch.sh
             '

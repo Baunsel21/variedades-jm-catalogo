@@ -2,7 +2,29 @@
 -- Requiere el contrato existente public.products, public.is_store_admin(), auth.uid()
 -- y admin_register_inventory_sale_secure(uuid,integer,date,text,text).
 -- No modifica checkout, Wompi, reservas, pedidos ni los RPC canónicos de inventario.
+-- Instalación atómica: se aplica completa o no se aplica.
 
+BEGIN;
+
+-- Preflight (solo lectura): falla cerrado antes de crear cualquier objeto si el
+-- esquema no cumple el contrato que consumen estas funciones.
+DO $preflight$
+BEGIN
+  IF to_regclass('public.products') IS NULL
+     OR to_regprocedure('public.is_store_admin()') IS NULL
+     OR to_regprocedure('auth.uid()') IS NULL
+     OR (to_regprocedure('public.admin_register_inventory_sale_secure(uuid,integer,date,text,text,uuid)') IS NULL
+         AND to_regprocedure('public.admin_register_inventory_sale_secure(uuid,integer,date,text,text)') IS NULL) THEN
+    RAISE EXCEPTION 'POS idempotente requiere public.products, public.is_store_admin(), auth.uid() y admin_register_inventory_sale_secure (firma de 5 o 6 argumentos); no se aplicaron cambios.';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid='public.products'::regclass AND attname='id' AND atttypid='uuid'::regtype AND attnum>0 AND NOT attisdropped) THEN
+    RAISE EXCEPTION 'POS idempotente requiere public.products.id uuid; no se aplicaron cambios.';
+  END IF;
+END
+$preflight$;
+
+-- Si sirevya_private ya existe con objetos de otros módulos (por ejemplo R2 en
+-- Sandbox) se reutiliza: solo se restringe el acceso de anon/authenticated.
 CREATE SCHEMA IF NOT EXISTS sirevya_private;
 REVOKE ALL ON SCHEMA sirevya_private FROM PUBLIC, anon, authenticated;
 
@@ -195,3 +217,5 @@ REVOKE EXECUTE ON FUNCTION public.admin_update_product_if_unchanged_secure(uuid,
 GRANT EXECUTE ON FUNCTION public.admin_update_product_if_unchanged_secure(uuid,jsonb,jsonb) TO authenticated;
 REVOKE EXECUTE ON FUNCTION public.admin_register_inventory_sale_idempotent(uuid,uuid,integer,date,text,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_register_inventory_sale_idempotent(uuid,uuid,integer,date,text,text) TO authenticated;
+
+COMMIT;
