@@ -20,10 +20,15 @@ All applied WhatsApp and handoff-Push SQL is now represented by exact-version so
 | Guarded product details RPC | 20261227031747 | 20261227031750 | 0443e4ad965534d295279d6d270301a0 |
 | Revoke legacy product-details RPCs | 20261227031849 | 20261227031852 | f0b71fd486a246afa86f982428ad92ca |
 
-The two source-hash regression tests verify these exact local files against the recorded fingerprints without connecting to Supabase or executing SQL.
+The Production and Sandbox source-hash regression tests verify these exact local files against the recorded fingerprints without connecting to Supabase or executing SQL.
 
 ## Explicitly not deployable
 
 The three general Admin Push order-notification migrations remain as `.sql.local-only` fixtures. They add triggers on `public.orders` and `public.web_orders`; the orders trigger could enter the Wompi path. They were not applied in either project and are deliberately excluded from the Supabase CLI migration glob. Their scratch tests still read them as local fixtures.
 
 No Wompi checkout, webhook, reservation, payment setting, order, or transaction logic was modified by this reconciliation. The public product-details RPC now filters against the live public catalog and uses a fixed `pg_catalog, public, pg_temp` search path; the unused legacy detail RPCs are no longer executable by anon/authenticated.
+
+
+## One-time bootstrap history
+
+The two one-time runtime-secret bootstrap migrations are also preserved under `docs/deployment/applied-migration-sources/`, outside active Supabase migration discovery. Their exact MD5 fingerprints are `7651e84c04f019535198d6834c22b402` and `fe32049cde0b36373a5c6bfd70bf05f5`. A third local-only regression checks them. The helper function created by the first migration was dropped by the second; the temporary Edge bootstrap endpoint was subsequently replaced with a 404/JWT-required handler. Neither migration is reapplied.
