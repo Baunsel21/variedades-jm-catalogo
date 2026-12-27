@@ -15,7 +15,7 @@ const manifestPath = join(root, "tests", "fixtures", "sandbox_migration_history.
 const appliedMigrations = readFileSync(manifestPath, "utf8").split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
 const pendingManifestPath = join(root, "tests", "fixtures", "sandbox_pending_migrations.manifest");
 const pendingMigrations = readFileSync(pendingManifestPath, "utf8").split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
-assert.equal(appliedMigrations.length, 103, "Applied-history manifest must include the configurable homepage, section/media contract, and confirmed presentation/category migrations.");
+assert.equal(appliedMigrations.length, 116, "Applied-history manifest must include the configurable homepage, section/media contract, and confirmed presentation/category migrations.");
 assert.ok(appliedMigrations.includes("20261204210357_sandbox_configurable_storefront_homepage.sql"), "The configurable homepage migration is applied only to Sandbox.");
 assert.ok(appliedMigrations.includes("20261205033753_sandbox_homepage_video_section_order_20261204.sql"), "The applied Sandbox media/section-order contract must remain in its version history.");
 assert.ok(appliedMigrations.includes("20261205052759_sandbox_homepage_video_upload_bucket_20261205.sql"), "The applied Sandbox homepage video bucket migration source must remain traceable.");
@@ -30,6 +30,19 @@ assert.ok(appliedMigrations.includes("20261205181721_sandbox_storefront_shipping
 assert.ok(appliedMigrations.includes("20261205210347_sandbox_realtime_public_catalog_policies_20261205.sql"), "The exact applied Sandbox migration source is preserved.");
 assert.ok(appliedMigrations.includes("20261211171135_admin_catalog_backup_restore_v1_sandbox_check.sql"), "The exact applied Sandbox migration source is preserved.");
 assert.ok(appliedMigrations.includes("20261211171432_admin_catalog_backup_restore_v1_final_sandbox_validation.sql"), "The exact applied Sandbox migration source is preserved.");
+assert.ok(appliedMigrations.includes("20261227025323_20261225010000_whatsapp_ai_inbox_outbox_base.sql"), "The exact applied WhatsApp/Push migration source is recorded in Sandbox history.");
+assert.ok(appliedMigrations.includes("20261227025326_20261225012000_whatsapp_ai_handoff_dispatch.sql"), "The exact applied WhatsApp/Push migration source is recorded in Sandbox history.");
+assert.ok(appliedMigrations.includes("20261227025411_20261225012500_whatsapp_sender_hash_processing_lease.sql"), "The exact applied WhatsApp/Push migration source is recorded in Sandbox history.");
+assert.ok(appliedMigrations.includes("20261227025413_20261225021000_whatsapp_sender_lease_fencing.sql"), "The exact applied WhatsApp/Push migration source is recorded in Sandbox history.");
+assert.ok(appliedMigrations.includes("20261227025625_20261225011000_admin_push_subscriptions_encrypted.sql"), "The exact applied WhatsApp/Push migration source is recorded in Sandbox history.");
+assert.ok(appliedMigrations.includes("20261227025630_whatsapp_handoff_push_subscription_generation.sql"), "The exact applied WhatsApp/Push migration source is recorded in Sandbox history.");
+assert.ok(appliedMigrations.includes("20261227025636_20261226090000_whatsapp_provider_status_receipts.sql"), "The exact applied WhatsApp/Push migration source is recorded in Sandbox history.");
+assert.ok(appliedMigrations.includes("20261227025639_20261226100000_whatsapp_ai_handoff_resume.sql"), "The exact applied WhatsApp/Push migration source is recorded in Sandbox history.");
+assert.ok(appliedMigrations.includes("20261227025642_20261226110000_whatsapp_ai_human_manual_reply.sql"), "The exact applied WhatsApp/Push migration source is recorded in Sandbox history.");
+assert.ok(appliedMigrations.includes("20261227025647_20261226120000_whatsapp_ai_customer_opt_out.sql"), "The exact applied WhatsApp/Push migration source is recorded in Sandbox history.");
+assert.ok(appliedMigrations.includes("20261227025650_20261226130000_whatsapp_ai_inbox_enqueue_ordering.sql"), "The exact applied WhatsApp/Push migration source is recorded in Sandbox history.");
+assert.ok(appliedMigrations.includes("20261227025654_20261226140000_whatsapp_ai_handoff_admin_push.sql"), "The exact applied WhatsApp/Push migration source is recorded in Sandbox history.");
+assert.ok(appliedMigrations.includes("20261227030018_whatsapp_sequence_acl_hardening.sql"), "The exact applied WhatsApp/Push migration source is recorded in Sandbox history.");
 assert.equal(new Set(appliedMigrations).size, appliedMigrations.length, "Applied Sandbox history must not contain duplicate versions.");
 assert.equal(new Set([...appliedMigrations, ...pendingMigrations]).size, appliedMigrations.length + pendingMigrations.length,
   "Applied and pending Sandbox migration manifests must not overlap.");
