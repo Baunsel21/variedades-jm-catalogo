@@ -95,7 +95,7 @@ La reconciliación de fuentes históricas sigue siendo parcial. No ejecutar `sup
 
 Nueva consulta de solo lectura al historial remoto de `xfrxvpzmderenmudegqt` devolvió **128 versiones aplicadas**. Se compararon por el timestamp remoto las tres fuentes de inventario del workdir aislado y se encontraron dos versiones posteriores que estaban aplicadas en Supabase, pero todavía no tenían archivo dentro de `supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations`.
 
-Las dos fuentes se recuperaron desde los SQL versionados ya existentes en `supabase/migrations`, sin reescribir su contenido. Para cada una, el MD5 calculado localmente coincide con `md5(array_to_string(schema_migrations.statements, E'\\n'))` del registro remoto:
+Las dos fuentes se recuperaron desde los SQL versionados ya existentes en `supabase/migrations`, sin reescribir su contenido. Para cada una, el MD5 calculado localmente coincide con `md5(array_to_string(schema_migrations.statements, E'\n'))` del registro remoto:
 
 | Versión remota | Archivo Sandbox recuperado | MD5 remoto y local |
 |---|---|---|
