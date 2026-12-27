@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const migrationPath = 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261209210000_sandbox_homepage_category_options.sql';
+const migrationPath = 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261209204557_sandbox_homepage_category_options_20261209.sql';
 const baseMigrationPath = 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261204210357_sandbox_configurable_storefront_homepage.sql';
 const fixturePath = fs.existsSync('fixtures/storefront_homepage_scratch_setup.sql')
   ? 'fixtures/storefront_homepage_scratch_setup.sql'
