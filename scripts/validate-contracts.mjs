@@ -40,6 +40,7 @@ try{
   'tests/storefront_homepage_production_editor_recovery_regression.mjs',
   'tests/storefront_homepage_connected_editor_regression.mjs',
   'tests/seo_404_route_fallback_regression.mjs',
+  'tests/public_multifoto_stable_order_contract_regression.mjs',
   'tests/public_catalog_readonly_rpc_regression.mjs',
   'tests/wompi_edge_fail_closed_regression.mjs',
   'tests/wompi_checkout_quote_integration_regression.mjs',
