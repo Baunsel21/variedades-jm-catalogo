@@ -77,6 +77,10 @@ assert.ok(ga4Script.includes('send_page_view:false'),
   'La aplicación debe controlar manualmente las vistas iniciales para evitar duplicados.');
 assert.ok(ga4Script.includes('page_location:location.origin+page,page_path:page'),
   'Las vistas manuales deben enviar solo el pathname y omitir parámetros de URL.');
+assert.ok(ga4Script.includes("params.get('producto')") && ga4Script.includes("page='/producto/'+productId"),
+  'Las fichas de producto deben producir rutas virtuales solo con UUID público válido.');
+assert.ok(ga4Script.includes("params.get('categoria')") && ga4Script.includes("page='/categoria/'+categorySlug"),
+  'Las categorías conocidas deben producir rutas virtuales saneadas.');
 assert.ok(!ga4Script.includes('location.search') && !ga4Script.includes('page_location:location.href'),
   'Los parámetros de URL no deben enviarse como page_location o page_path manual.');
 assert.ok(ga4Script.includes('const referrer=new URL(document.referrer);') && ga4Script.includes('page_referrer:referrer'),
@@ -129,7 +133,7 @@ function runGa4Runtime(hostname, granted) {
     storefrontAnalyticsConsentGranted() { return state.analytics; },
     readStorefrontCookieConsent() { return state.analytics ? { analytics: true } : null; },
   };
-  vm.runInNewContext(ga4Script, { window, location, history, document, URL });
+  vm.runInNewContext(ga4Script, { window, location, history, document, URL, URLSearchParams });
   return {
     state, location, calls, appendedScripts, listeners, window,
     flush() {
