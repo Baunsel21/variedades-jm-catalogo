@@ -1,4 +1,4 @@
-# Contrato candidato: seguimiento de pedidos web y registro de cambios
+# Contrato implementado: seguimiento de pedidos web y registro de cambios
 
 **Estado actualizado (2026-12-27):** la migración está aplicada en Producción y Sandbox; las dos tablas y las tres RPC están presentes, RLS está habilitado y `anon` no puede ejecutar las RPC. El panel contiene el formulario de guía y el historial. Ambos entornos tienen actualmente cero filas de tracking y cero eventos de bitácora; no se creó ningún pedido para simularlo. Falta validar el recorrido con una sesión administrativa y un pedido web existente. No hay integración con API de transportadora ni actualización automática del estado de entrega.
 
@@ -8,7 +8,7 @@ El contrato se apoya únicamente en `public.web_orders.id` (UUID, clave primaria
 
 La bitácora guarda eventos de creación de nuevos pedidos web, cambios de `status` y altas/ediciones de guía. No contiene snapshots de nombre, teléfono, cédula, dirección, productos, importe, pagos ni URL de tracking; en la guía histórica registra solo un booleano que indica si cambió el enlace. La URL vigente existe únicamente en la fila de tracking. No hace backfill: los pedidos existentes no reciben eventos históricos ficticios. `inventory_movements` sigue siendo la bitácora existente de movimientos de inventario y no se duplica.
 
-## Esquema candidato
+## Esquema aplicado
 
 - `web_order_tracking`: una fila actual por pedido, transportadora, número, URL HTTPS opcional y metadatos de creación/edición. FK `ON DELETE RESTRICT`, para no borrar trazabilidad accidentalmente.
 - `storefront_change_log`: tabla append-only para eventos admitidos, valores anterior/nuevo de estado, transportadora/número de guía, booleano de cambio de enlace y actor UUID. Nunca almacena URL snapshots. Índice por pedido/fecha.
@@ -35,4 +35,4 @@ Estas pruebas no conectan con Supabase, una API de transportadora ni la tienda r
 
 ## Activación futura
 
-Migración candidata: `20261112015220_20261114010000_web_order_tracking_and_change_log.sql`. Antes de aplicarla se requiere una restauración verificable, reconcile metadata-only del historial DDL y aprobación explícita del lote de migraciones pendientes. No ejecutar el archivo mediante SQL Editor en producción durante esta fase.
+Migración aplicada y verificada en Producción y Sandbox. Las versiones remotas son `20261112015220` y `20261129031849`; el Git blob SHA calculado sobre el SQL remoto coincide exactamente con el archivo local (`74aebc7058dab639dfe6fb416c245bff8062b5b4`). El comentario `Candidate only` que conserva el archivo es histórico y no describe el estado actual. No volver a ejecutar el SQL ni hacer backfill. La validación autenticada con un pedido real sigue pendiente porque ambos proyectos tienen cero filas en `web_orders`.
