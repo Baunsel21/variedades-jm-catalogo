@@ -55,6 +55,18 @@ BEGIN
     RAISE EXCEPTION 'TEST FAILED: permisos de CAS no son authenticated-only.';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc
+    WHERE oid = 'public.admin_update_product_if_unchanged_secure(uuid,jsonb,jsonb)'::regprocedure
+      AND prosecdef AND proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_proc
+    WHERE oid = 'public.admin_register_inventory_sale_idempotent(uuid,uuid,integer,date,text,text)'::regprocedure
+      AND prosecdef AND proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
+  ) THEN
+    RAISE EXCEPTION 'TEST FAILED: las RPC SECURITY DEFINER deben fijar search_path con pg_catalog primero.';
+  END IF;
+
   v_result := public.admin_register_inventory_sale_idempotent(
     v_request_id,v_product_id,1,current_date,'Azul','L'
   );

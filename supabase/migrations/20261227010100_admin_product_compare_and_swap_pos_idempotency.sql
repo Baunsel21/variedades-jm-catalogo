@@ -29,7 +29,7 @@ CREATE OR REPLACE FUNCTION public.admin_update_product_if_unchanged_secure(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public', 'pg_temp'
+SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS $function$
 DECLARE
   v_current public.products%ROWTYPE;
@@ -114,7 +114,7 @@ CREATE OR REPLACE FUNCTION public.admin_register_inventory_sale_idempotent(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public', 'pg_temp'
+SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS $function$
 DECLARE
   v_actor uuid;

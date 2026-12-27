@@ -51,6 +51,7 @@ try{
   'tests/admin_product_gallery_controls_regression.mjs',
   'tests/admin_product_image_removal_regression.mjs',
   'tests/admin_product_image_cas_regression.mjs',
+  'tests/admin_product_photo_retry_cas_regression.mjs',
   'tests/admin_pos_idempotency_regression.mjs',
   'tests/admin_product_cas_pos_scratch_regression.mjs',
   'tests/admin_variant_stock_edit_regression.mjs',

@@ -51,4 +51,6 @@ PSQL+=(--dbname=sirevya_analytics_scratch)
 
 "${PSQL[@]}" --file="${ROOT}/tests/fixtures/storefront_marketing_analytics_scratch_setup.sql"
 "${PSQL[@]}" --file="${ROOT}/supabase/migrations/20261227040000_storefront_marketing_analytics.sql"
+# Reaplicación idempotente: simula un entorno donde la tabla ya existe (Production/Sandbox).
+"${PSQL[@]}" --file="${ROOT}/supabase/migrations/20261227040000_storefront_marketing_analytics.sql"
 "${PSQL[@]}" --file="${ROOT}/tests/storefront_marketing_analytics_scratch_regression.sql"

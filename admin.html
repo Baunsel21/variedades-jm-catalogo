@@ -4345,7 +4345,7 @@ async function uploadProductImages(productId, files, userId,isCurrent=()=>true,e
    }ensureAdminOperationCurrent(isCurrent);
 	   const key=imageObjectKey(uploaded.key||path)||path;
 	   let confirmed=false,updateError=null;
-	   try{if(expectedSnapshot){await saveAdminProductCompareAndSwap(productId,expectedSnapshot,{image_url:key},isCurrent);confirmed=true}else{const {data,error}=await sb.from("products").update({image_url:key}).eq("id",productId).select("id").maybeSingle();ensureAdminOperationCurrent(isCurrent);confirmed=!!data?.id;updateError=error}}
+	   try{if(expectedSnapshot){await saveAdminProductCompareAndSwap(productId,expectedSnapshot,{image_url:key},isCurrent);confirmed=true}else{throw new Error("No se pudo verificar la versión actual del producto (image_url); no se actualizó la referencia. Cierra y vuelve a abrir el producto antes de reintentar.")}}
 	   catch(error){updateError=error}
 	   if(updateError||!confirmed){
 	    const cleanup=await cleanupFailedAdminImageUpload(productId,key,isCurrent);
@@ -4748,7 +4748,7 @@ async function uploadSizeGuidePhoto(productId,file,isCurrent=()=>true,expectedSn
 	 ensureAdminOperationCurrent(isCurrent);
 	 const key=imageObjectKey(uploaded.key||path)||path;
 	 let confirmed=false,updateError=null;
-	 try{if(expectedSnapshot){await saveAdminProductCompareAndSwap(productId,expectedSnapshot,{size_guide_image:key},isCurrent);confirmed=true}else{const {data,error}=await sb.from("products").update({size_guide_image:key}).eq("id",productId).select("id").maybeSingle();ensureAdminOperationCurrent(isCurrent);confirmed=!!data?.id;updateError=error}}
+	 try{if(expectedSnapshot){await saveAdminProductCompareAndSwap(productId,expectedSnapshot,{size_guide_image:key},isCurrent);confirmed=true}else{throw new Error("No se pudo verificar la versión actual del producto (size_guide_image); no se actualizó la referencia. Cierra y vuelve a abrir el producto antes de reintentar.")}}
 	 catch(error){updateError=error}
 	 if(updateError||!confirmed){const cleanup=await cleanupFailedAdminImageUpload(productId,key,isCurrent);throw new Error("La foto se subió a R2, pero Supabase no confirmó su referencia en el producto. "+adminImageCleanupNote(cleanup)+(updateError?" "+(updateError.message||updateError):""))}
 		editingSizeGuideImagePath=key;sizeGuideImageRemoveRequested=false;
