@@ -9025,12 +9025,20 @@ function createStorefrontCookieBanner(){
  const host=String(location.hostname||'').toLowerCase();
  if(host!=='sirevya.com.co'&&host!=='www.sirevya.com.co')return;
  let loaded=false,lastPage='';
- function pageView(){
+ function safeReferrer(){
+  try{
+   if(!document.referrer)return '';
+   const referrer=new URL(document.referrer);
+   return referrer.origin+referrer.pathname;
+  }catch{return '';}
+ }
+ function pageView(previousPage=''){
   if(!loaded||!window.gtag||window['ga-disable-'+MEASUREMENT_ID])return;
   const page=location.pathname;
   if(page===lastPage)return;
+  const referrer=previousPage?location.origin+previousPage:safeReferrer();
   lastPage=page;
-  window.gtag('event','page_view',{page_title:document.title,page_location:location.origin+page,page_path:page});
+  window.gtag('event','page_view',{page_title:document.title,page_location:location.origin+page,page_path:page,page_referrer:referrer});
  }
  window.__sirevyaInitGA4=function(){
   if(typeof window.readStorefrontCookieConsent==='function'&&!window.readStorefrontCookieConsent()?.analytics)return;
@@ -9059,19 +9067,21 @@ function createStorefrontCookieBanner(){
  };
  const originalPushState=history.pushState;
  history.pushState=function(){
+  const previousPage=lastPage;
   const result=originalPushState.apply(this,arguments);
   lastPage='';
-  pageView();
+  pageView(previousPage);
   return result;
  };
  const originalReplaceState=history.replaceState;
  history.replaceState=function(){
+  const previousPage=lastPage;
   const result=originalReplaceState.apply(this,arguments);
   lastPage='';
-  pageView();
+  pageView(previousPage);
   return result;
  };
- window.addEventListener('popstate',function(){lastPage='';pageView();});
+ window.addEventListener('popstate',function(){const previousPage=lastPage;lastPage='';pageView(previousPage);});
  if(typeof window.storefrontAnalyticsConsentGranted==='function'&&window.storefrontAnalyticsConsentGranted())window.__sirevyaInitGA4();
  if(location.hash==='#configurar-cookies'){
   const openSettings=()=>window.openCookieSettings?.();
