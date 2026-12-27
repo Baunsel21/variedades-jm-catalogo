@@ -5727,15 +5727,19 @@ function renderSaleVariantSelector(){
  if(!p||!sourceVariants.length){wrap.style.display="none";select.innerHTML="";select.value="";return}
  const previous=String(select.value||"");
  wrap.style.display="block";
+ // Una venta cuya respuesta se perdió debe poder reintentarse aunque su variante
+ // ya tenga stock cero: esa variante se muestra habilitada y se preselecciona.
+ let pendingVariant=null;try{const pending=readAdminPosPendingRequest();if(pending&&String(pending.product_id||"")===String(p.id))pendingVariant=variantKey(pending.color||"",pending.size||"")}catch{pendingVariant=null}
  const options=sourceVariants.map(v=>{
-   const stock=Math.max(0,Number(v.stock)||0),key=variantKey(v.color,v.size);
+   const stock=Math.max(0,Number(v.stock)||0),key=variantKey(v.color,v.size),isPending=key===pendingVariant;
    const label=[v.color||"Sin color",v.size||"Única"].join(" / ");
-   return `<option value="${esc(key)}" ${stock<=0?'disabled':''}>${esc(label)} — ${stock} disponible(s)</option>`;
+   return `<option value="${esc(key)}" ${stock<=0&&!isPending?'disabled':''}>${esc(label)} — ${isPending&&stock<=0?'venta pendiente de confirmar':stock+' disponible(s)'}</option>`;
  }).join("");
  select.innerHTML=options;
  const keep=sourceVariants.find(v=>variantKey(v.color,v.size)===previous&&availableVariantStock(p,v.color,v.size)>0);
  const first=sourceVariants.find(v=>availableVariantStock(p,v.color,v.size)>0);
- const selected=keep||first;
+ const pendingSelected=sourceVariants.find(v=>variantKey(v.color,v.size)===pendingVariant);
+ const selected=pendingSelected||keep||first;
  select.value=selected?variantKey(selected.color,selected.size):"";
  select.setAttribute('aria-label','Variante seleccionada: '+(selected?[selected.color||'Sin color',selected.size||'Única'].join(' / '):'sin stock disponible'));
 }
@@ -5835,13 +5839,20 @@ function createAdminPosRequestId(){
 	 const bytes=cryptoApi.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&0x0f)|0x40;bytes[8]=(bytes[8]&0x3f)|0x80;
 	 const hex=[...bytes].map(value=>value.toString(16).padStart(2,'0')).join('');return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
 }
-function getOrCreateAdminPosPendingRequest(input){
+function readAdminPosPendingRequest(){
 	 let raw='';try{raw=localStorage.getItem(SIREVYA_ADMIN_POS_PENDING_KEY)||''}catch{throw new Error('No se pudo leer el identificador persistente de la venta. No se envió una segunda solicitud.')}
-	 if(raw){
-	  let pending;try{pending=JSON.parse(raw)}catch{throw new Error('La venta POS anterior tiene un estado local ilegible. No se enviará otra venta para evitar duplicar inventario.')}
-	  const valid=pending&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(pending.request_id||''))&&String(pending.product_id||'')===input.product_id&&Number(pending.quantity)===input.quantity&&String(pending.color||'')===input.color&&String(pending.size||'')===input.size&&String(pending.sale_date_input||'')===input.sale_date_input&&/^\d{4}-\d{2}-\d{2}$/.test(String(pending.sale_date||''));
-	  if(!valid)throw new Error('Hay una venta POS anterior cuya respuesta no se confirmó. Restaura exactamente el producto, cantidad, variante y fecha usados en ese intento antes de registrar otra venta.');
-	  return pending;
+	 if(!raw)return null;
+	 let pending;try{pending=JSON.parse(raw)}catch{throw new Error('La venta POS anterior tiene un estado local ilegible. No se enviará otra venta para evitar duplicar inventario.')}
+	 return pending||null;
+}
+function adminPosPendingMatchesRequest(pending,input){
+	 return !!pending&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(pending.request_id||''))&&String(pending.product_id||'')===input.product_id&&Number(pending.quantity)===input.quantity&&String(pending.color||'')===input.color&&String(pending.size||'')===input.size&&String(pending.sale_date_input||'')===input.sale_date_input&&/^\d{4}-\d{2}-\d{2}$/.test(String(pending.sale_date||''));
+}
+function getOrCreateAdminPosPendingRequest(input){
+	 const existing=readAdminPosPendingRequest();
+	 if(existing){
+	  if(!adminPosPendingMatchesRequest(existing,input))throw new Error('Hay una venta POS anterior cuya respuesta no se confirmó. Restaura exactamente el producto, cantidad, variante y fecha usados en ese intento antes de registrar otra venta.');
+	  return existing;
 	 }
 	 const pending={...input,request_id:createAdminPosRequestId(),sale_date:input.sale_date_input||orderDateKeyColombia(new Date())};
 	 try{localStorage.setItem(SIREVYA_ADMIN_POS_PENDING_KEY,JSON.stringify(pending))}catch{throw new Error('No se pudo guardar el identificador idempotente local. No se envió la venta.')}
@@ -5859,16 +5870,30 @@ async function registrarVenta(){
 	try{
 	 const pid=$("vProducto").value,q=Number($("vCantidad").value)||0,p=productos.find(x=>String(x.id)===String(pid));
 	 if(!p||q<1)return alert("Selecciona un producto y una cantidad válida.");
-	 let color="",size="";
-	 const variants=parseVariants(p.variants);
-	 if(variants.length){
-	   const chosen=availableVariants(p).find(v=>variantKey(v.color,v.size)===$("vVariant")?.value);
-	   if(!chosen||availableVariantStock(p,chosen.color,chosen.size)<q)return alert("La cantidad de esa variante no está disponible o está reservada temporalmente.");
-	   color=chosen.color;size=chosen.size;
-	 }else if(availableQuantity(p)<q){
-	   return alert("La cantidad no está disponible o está reservada temporalmente.");
-	 }
-		 const saleDateInput=String($("vFecha").value||'').trim();let pendingRequest;
+	// La variante se resuelve desde el JSON del producto (no desde la disponibilidad):
+	// el reintento de una venta ya confirmada puede tener stock cero en el catálogo.
+	let color="",size="";
+	const variants=parseVariants(p.variants);
+	if(variants.length){
+	  const chosen=variants.find(v=>variantKey(v.color,v.size)===$("vVariant")?.value);
+	  if(!chosen)return alert("Selecciona la variante de la venta.");
+	  color=chosen.color;size=chosen.size;
+	}
+	const saleDateInput=String($("vFecha").value||'').trim();
+	// 1) Si existe una solicitud pendiente, manda ella: un reintento idéntico debe
+	//    llegar al RPC con el mismo request_id aunque el stock ya esté en cero;
+	//    cualquier payload distinto se bloquea. 2) Solo las ventas nuevas se
+	//    validan contra el stock disponible.
+	let pendingExisting;
+	try{pendingExisting=readAdminPosPendingRequest()}catch(error){return alert(error?.message||String(error))}
+	if(pendingExisting){
+	  if(!adminPosPendingMatchesRequest(pendingExisting,{product_id:String(p.id),quantity:q,sale_date_input:saleDateInput,color,size}))return alert('Hay una venta POS anterior cuya respuesta no se confirmó. Restaura exactamente el producto, cantidad, variante y fecha usados en ese intento antes de registrar otra venta.');
+	}else if(variants.length){
+	  if(availableVariantStock(p,color,size)<q)return alert("La cantidad de esa variante no está disponible o está reservada temporalmente.");
+	}else if(availableQuantity(p)<q){
+	  return alert("La cantidad no está disponible o está reservada temporalmente.");
+	}
+	let pendingRequest;
 		 try{pendingRequest=getOrCreateAdminPosPendingRequest({product_id:String(p.id),quantity:q,sale_date_input:saleDateInput,color,size})}
 		 catch(error){return alert(error?.message||String(error))}
 		 let response;

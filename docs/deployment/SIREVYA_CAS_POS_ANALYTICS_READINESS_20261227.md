@@ -44,3 +44,7 @@ Conclusión: la migración de Analytics ya está aplicada en Producción; su pre
 3. Solo después, fusionar PR #339 (el push a `main` despliega en sirevya.com.co).
 
 **Riesgo si se invierte el orden:** el `admin.html` de #339 exige `admin_update_product_if_unchanged_secure` para guardar productos y `admin_register_inventory_sale_idempotent` para vender en POS. Sin las migraciones, ambas operaciones muestran un mensaje claro y no escriben nada, pero el administrador no podrá editar productos ni registrar ventas hasta aplicarlas.
+
+## Iteración 3: respuesta perdida con stock cero (2026-12-27)
+
+`registrarVenta()` ahora consulta primero la solicitud POS pendiente (`readAdminPosPendingRequest`). Si existe, exige que producto, cantidad, color, talla y fecha coincidan exactamente (`adminPosPendingMatchesRequest`) y, solo entonces, envía el reintento a la RPC idempotente con el mismo `request_id`, sin validar el stock local. Si el payload difiere, la venta se bloquea sin llamar a la RPC. Las ventas nuevas siguen validándose con `availableVariantStock` / `availableQuantity`. La variante se resuelve desde el JSON del producto, y el selector de variante muestra la variante pendiente aunque tenga stock 0. La RPC canónica no cambió. Prueba integrada: `tests/admin_pos_lost_response_recovery_regression.mjs`.
