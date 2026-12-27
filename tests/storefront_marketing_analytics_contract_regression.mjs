@@ -237,6 +237,10 @@ assert.equal(deniedRuntime.globalParams.page_location, 'https://sirevya.com.co/p
   'Los eventos automáticos deben heredar la ruta virtual segura y la atribución UTM del producto.');
 assert.equal(deniedRuntime.globalParams.page_referrer, 'https://sirevya.com.co/inicio',
   'Los eventos automáticos deben heredar el referrer virtual sin parámetros.');
+deniedRuntime.window.history.replaceState({}, '', deniedRuntime.location.pathname + deniedRuntime.location.search);
+deniedRuntime.flush();
+assert.equal(deniedRuntime.calls.filter(call => call[0] === 'event' && call[1] === 'page_view').length, 2,
+  'Un replaceState que no cambia la ruta virtual no debe generar una vista de página duplicada.');
 deniedRuntime.window.gtag('event','scroll',{percent_scrolled:90});
 const automaticScroll = deniedRuntime.resolvedEvents.find(event => event.name === 'scroll');
 assert.equal(automaticScroll.params.page_location, 'https://sirevya.com.co/producto/'+productId+'?utm_source=instagram&utm_medium=social&utm_campaign=summer-sale',
