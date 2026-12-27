@@ -162,3 +162,48 @@ Esta sección reemplaza cualquier estado anterior de suite integral, galería o 
 - Las regresiones Wompi de suite son mockeadas y no llaman al proveedor; ningún archivo/configuración/secret de implementación Wompi, pago o checkout fue modificado.
 - `main` permanece en `c2f1df8a8a1cbbd34c2745d8697c737a498d5490`; candidata integral permanece en `dbaa2989ecac7d3b968f91f8ddbc9f185a2369c0`. No hubo merge ni despliegue.
 - PR #328 sigue Draft. Su alcance es solo harnesses, workflows y documentación; no es autorización para fusionar la rama funcional candidata.
+
+
+---
+
+## Revisión integral final y relectura remota — 26-dic-2026
+
+Esta actualización reemplaza los estados de ejecución anteriores cuando exista contradicción.
+
+### PR integral #330 y CI del HEAD
+
+- PR #330: abierto, Draft, mergeable, sin merge. Base `main` = `c2f1df8a8a1cbbd34c2745d8697c737a498d5490`; HEAD revisado = `c2d5e9ebf1611c746ef6d13802d8846e9ef40183`.
+- Comparación: 259 commits ahead, 0 behind; 80 archivos cambiados.
+- Checks del HEAD: **20 success, 0 failure, 0 pending, 1 skipped**. El skipped es el workflow de despliegue; no hubo deploy.
+- Tres ejecuciones que estaban pendientes finalizaron correctamente:
+  - `52034280441`: suite integral de contratos/infrastructure; log final `PASS: suite all completada.`
+  - `52034280575`: regresiones completas Sandbox (65 pasos) y scratch Wompi PostgreSQL 17 (17 pasos), ambos jobs success.
+  - `52034280365`: Chromium y storefront; gestos con 50 repeticiones de escenarios críticos, transición 720 ms sin cambios, y `index.html` real con Supabase simulado; swipe horizontal, toque primario/secundario, scroll vertical y restauración estable.
+- Las pruebas Wompi incluidas en esta matriz son regresiones aisladas/mockeadas o scratch PostgreSQL 17. El test de compra nueva reemplaza `fetch`; las pruebas de recuperación usan endpoints sintéticos y la scratch usa un contenedor desechable. No hubo requests reales a Wompi, pedidos/cobros ni cambios de inventario.
+- Se mantiene Draft; no se ha autorizado ni ejecutado merge o despliegue.
+
+### Supabase — estado remoto comprobado en solo lectura
+
+- Producción `hnlbbtnfmbnbkcgegufa`: `ACTIVE_HEALTHY`, PostgreSQL 17.6.1, 101 registros de migración, 8 Edge Functions activas enumeradas y 44 tablas enumeradas.
+- Sandbox `xfrxvpzmderenmudegqt`: `ACTIVE_HEALTHY`, PostgreSQL 17.11, 109 registros de migración, 11 Edge Functions activas enumeradas y 39 tablas enumeradas.
+- Las tablas enumeradas tienen RLS habilitado; no se encontró ninguna tabla WhatsApp en ninguno de los dos proyectos.
+- No se encontraron Edge Functions `whatsapp-ai-webhook`, `whatsapp-ai-worker`, `whatsapp-ai-dispatcher`, `whatsapp-ai-human-queue` ni `whatsapp-handoff-push-dispatcher` desplegadas en Producción o Sandbox.
+- Producción conserva `whatsapp-reserve-order` como función ACTIVE v13 con verify_jwt=true; se descargó su código desplegado y coincide exactamente con los dos archivos del repositorio. Su handler es el endpoint retirado: las peticiones no OPTIONS devuelven HTTP 410 `WHATSAPP_RESERVATION_ENDPOINT_RETIRED`; no hace reservas ni modifica inventario. No se invocó ni se alteró.
+- El directorio de migraciones de Producción tiene 109 archivos y 2 colisiones locales de timestamp (`20261114010000`, `20261210180000`); solo 17 versiones coinciden exactamente con el historial remoto de 101. Sandbox tiene 101 archivos para 109 entradas remotas: 94 coincidencias exactas, 15 versiones remotas sin archivo local y 7 archivos locales sin registro remoto. Hay nombres similares con timestamps diferentes. Detalle y listas en `supabase-migration-history-state-20261226.md`.
+- **No ejecutar** `db push`, `migration up`, `migration repair` ni aplicar directorios completos. Los historiales deben reconstruirse y conciliarse por entorno antes de desplegar SQL nuevo.
+
+### Security Advisor — revisión de advertencias
+
+- No se devolvieron hallazgos críticos en Producción ni Sandbox. Los checks Security, Performance y Health informaron estado complete.
+- Producción: advertencias de 23 funciones SECURITY DEFINER ejecutables por anon, 84 ejecutables por authenticated, protección de contraseñas filtradas desactivada y 2 helpers con search_path mutable.
+- Sandbox: advertencias de 20 funciones SECURITY DEFINER ejecutables por anon, 67 ejecutables por authenticated y protección de contraseñas filtradas desactivada.
+- Las alertas de SECURITY DEFINER no equivalen automáticamente a una vulnerabilidad: incluyen RPC públicas necesarias para catálogo/cotización/COD y RPC administrativas protegidas en su cuerpo. Se verificó que `is_store_admin()` solo devuelve true si existe `auth.uid()` y coincide con `store_settings.admin_user_id`. No se revocaron permisos porque podría romper checkout/panel.
+- Los dos helpers de historial de ventas señalados por search_path en Producción son funciones SQL STABLE invoker; su ACL revoca EXECUTE a PUBLIC, anon, authenticated y service_role. Las RPC externas que los llaman verifican `auth.uid()` y `is_store_admin()`. Aun así, el linter conserva la advertencia de search_path mutable y debe quedar como hardening pendiente en una migración futura después de reconciliar el historial.
+- La protección de contraseñas filtradas está desactivada en ambos proyectos. La documentación vigente de Supabase indica que este control está disponible en Pro o superior; no se habilitó ni se cambió el plan, respetando la prohibición de activar facturación/Pro.
+
+### Límites sin cambios
+
+- Esta relectura fue de solo lectura: no se ejecutaron mutaciones SQL, aplicación de migraciones, despliegues Edge, cambios Auth, rotación/lectura de secretos, envío Meta/Telegram, compras ni llamadas a Wompi.
+- No se tocaron pedidos, clientes, inventario, reservas, productos, datos productivos, archivos R2 ni configuración de pagos.
+- WhatsApp sigue sin conexión oficial Meta y sus funciones/tablas no están desplegadas. No declarar bot operativo.
+- Supabase continúa sin reconciliación segura de migraciones. No desplegar hasta resolverla.
