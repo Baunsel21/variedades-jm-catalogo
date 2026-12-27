@@ -95,8 +95,11 @@ assert.ok(ga4Script.includes("params.get('categoria')") && ga4Script.includes("p
 assert.ok(ga4Script.includes('window.__sirevyaTrackVirtualPageView=function(){pageView(lastPage);};')
   && storefront.includes('window.__sirevyaTrackVirtualPageView?.();'),
   'Las categorías profundas iniciales deben medirse cuando el catálogo termina de cargar sus opciones.');
-assert.ok(!ga4Script.includes('location.search') && !ga4Script.includes('page_location:location.href'),
-  'Los parámetros de URL no deben enviarse como page_location o page_path manual.');
+assert.ok(!ga4Script.includes('page_location:location.href')
+  && !ga4Script.includes('page_path:location.pathname+location.search')
+  && ga4Script.includes('page_location:location.origin+context.page')
+  && ga4Script.includes('page_path:context.page'),
+  'Las vistas deben enviar rutas virtuales saneadas, nunca la URL completa ni sus parámetros originales.');
 assert.ok(ga4Script.includes('const referrer=new URL(document.referrer);') && ga4Script.includes('page_referrer:safeReferrer(previousPage)'),
   'El referrer de las vistas debe quitar query strings antes de enviarse a GA4.');
 assert.ok(!ga4Script.includes('page_referrer:document.referrer'),
