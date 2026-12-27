@@ -739,6 +739,11 @@
     const remoteReady = !state.localMode && state.serverAuthorized && state.loaded && !state.saving && state.uploading === 0 && !!state.session && !state.remoteDraftPendingRestore;
     saveButton.hidden = state.localMode;
     saveButton.disabled = !remoteReady || !state.dirty;
+    saveButton.title = state.remoteDraftPendingRestore
+      ? 'Antes de guardar, elige “Usar lo cargado y renovar respaldo” o “Reaplicar respaldo anterior”.'
+      : (!state.dirty
+        ? 'No hay cambios pendientes para guardar. Modifica un campo de la portada primero.'
+        : (!remoteReady ? 'El guardado requiere sesión Producción autorizada, configuración cargada y ninguna carga en curso.' : 'Guardar y verificar la portada en Producción.'));
     localSaveButton.hidden = !state.localMode;
     localSaveButton.disabled = !state.dirty;
     reloadButton.textContent = state.localMode ? 'Descartar y recargar' : 'Recargar';
@@ -747,7 +752,9 @@
     if (state.localMode) updateLocalDirtyLabel();
     else {
       const dirty = $('dirty-label');
-      dirty.textContent = state.dirty ? 'Cambios sin guardar' : (state.loaded ? 'Sin cambios pendientes' : 'Sin configuración');
+      dirty.textContent = state.remoteDraftPendingRestore
+        ? 'Respaldo anterior pendiente de decisión'
+        : (state.dirty ? 'Cambios sin guardar' : (state.loaded ? 'Sin cambios pendientes' : 'Sin configuración'));
       dirty.classList.toggle('is-dirty', state.dirty);
     }
   }
@@ -1638,8 +1645,19 @@
       setStatus('El guardado requiere una sesión autenticada que haya superado admin_get_homepage_config_v2.', 'error');
       return;
     }
-    let payload;
-    try { payload = buildRemotePayload(); }
+    if (state.remoteDraftPendingRestore) {
+      setStatus('Antes de guardar, elige reaplicar el respaldo anterior o conservar lo cargado y renovar el respaldo.', 'error');
+      return;
+    }
+    if (!state.dirty) {
+      setStatus('No hay cambios pendientes para guardar.', 'working');
+      return;
+    }
+    let payload, submitted;
+    try {
+      payload = buildRemotePayload();
+      submitted = normalizeRemoteConfig(payload);
+    }
     catch (error) { setStatus(String(error?.message || error), 'error'); return; }
     const generation = state.generation;
     const user = state.userId;
@@ -1656,12 +1674,17 @@
       if (saved?.error) throw saved.error;
       const savedData = saved?.data;
       if (savedData && typeof savedData === 'object' && savedData.success === false) throw new Error(String(savedData.message || 'El servidor no confirmó el guardado.'));
+      let returned;
+      try { returned = normalizeRemoteConfig(savedData); }
+      catch (error) { throw new Error(`La RPC admin_save_homepage_config devolvió una respuesta inválida: ${String(error?.message || error)}`); }
+      if (JSON.stringify(returned) !== JSON.stringify(submitted)) {
+        throw new Error('La respuesta de admin_save_homepage_config no coincide con la configuración enviada. Los cambios locales se conservaron.');
+      }
       const verified = await state.client.rpc('admin_get_homepage_config_v2');
       assertProductionTarget();
       if (generation !== state.generation || user !== state.userId || epoch !== state.sessionEpoch || !activeRemoteContext()) return;
       if (verified?.error) throw verified.error;
       const persisted = normalizeRemoteConfig(verified?.data);
-      const submitted = normalizeRemoteConfig(payload);
       if (JSON.stringify(persisted) !== JSON.stringify(submitted)) throw new Error('La lectura posterior no coincide con el borrador enviado. Los cambios locales se conservaron.');
       if (state.revision !== revision) {
         state.dirty = true;
