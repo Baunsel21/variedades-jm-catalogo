@@ -47,4 +47,39 @@ assert.match(normalized, /p_campaign_type = 'combo'[\s\S]*v_campaign_id !~\* '\^
 assert.doesNotMatch(migration, /DROP POLICY|FORCE ROW LEVEL SECURITY|DELETE FROM/,
   'La migración no debe borrar policies/datos ni forzar RLS fuera del esquema observado.');
 
-console.log('PASS storefront_marketing_analytics_contract_regression: consentimiento, RPC, deduplicación, límites y ACL.');
+
+const privacy = fs.readFileSync(path.join(root, 'politica-privacidad.html'), 'utf8');
+const ga4Script = storefront.match(/<script id="sirevya-google-analytics-4">([\\s\\S]*?)<\\/script>/)?.[1] || '';
+assert.ok(ga4Script, 'La tienda debe contener el instalador GA4 independiente.');
+assert.match(ga4Script, /const MEASUREMENT_ID='G-LKTQF191FK'/,
+  'GA4 debe reutilizar la propiedad y flujo existentes de Sirevya.');
+assert.match(ga4Script, /host!=='sirevya\\.com\\.co'&&host!=='www\\.sirevya\\.com\\.co'/,
+  'GA4 solo debe activarse en los dominios oficiales.');
+assert.match(ga4Script, /window\\.__sirevyaInitGA4=function\\(\\)/,
+  'La carga del tag debe estar encapsulada en la función de consentimiento.');
+assert.match(ga4Script, /script\\.src='https:\\/\\/www\\.googletagmanager\\.com\\/gtag\\/js\\?id='/,
+  'El tag remoto se debe inyectar dinámicamente tras conceder el consentimiento.');
+assert.doesNotMatch(storefront, /<script[^>]+src=['"]https:\\/\\/www\\.googletagmanager\\.com\\/gtag\\/js/,
+  'No debe haber un tag GA4 estático que se cargue antes del consentimiento.');
+assert.match(storefront, /if\\(value\\.analytics===true\\)window\\.__sirevyaInitGA4\\?\\.\\(\\);\\s*else window\\.__sirevyaDisableGA4\\?\\.\\(\\);/,
+  'Aceptar y retirar el consentimiento deben activar/desactivar GA4 en el mismo flujo.');
+assert.match(ga4Script, /analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'/,
+  'El consentimiento de analítica no debe habilitar almacenamiento o personalización publicitaria.');
+assert.match(ga4Script, /analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'/,
+  'Al retirar el consentimiento deben denegarse todas las categorías de almacenamiento.');
+assert.match(ga4Script, /send_page_view:false/,
+  'La aplicación debe controlar manualmente las vistas iniciales para evitar duplicados.');
+assert.match(ga4Script, /page_location:location\\.origin\\+page,page_path:page/,
+  'Las vistas manuales deben enviar solo el pathname y omitir parámetros de URL.');
+assert.doesNotMatch(ga4Script, /location\\.search|page_location:location\\.href/,
+  'Los parámetros de URL no deben enviarse como page_location o page_path manual.');
+assert.match(ga4Script, /history\\.pushState|history\\.replaceState|popstate/,
+  'Las rutas internas deben registrarse al navegar dentro del catálogo.');
+assert.match(privacy, /Configurar cookies y analítica/,
+  'La política independiente debe ofrecer acceso visible a las preferencias.');
+assert.match(privacy, /href="\\/index\\.html#configurar-cookies"/,
+  'La configuración desde la política independiente debe abrir el control del catálogo.');
+assert.match(ga4Script, /location\\.hash==='#configurar-cookies'/,
+  'El catálogo debe abrir las preferencias al volver desde la política independiente.');
+
+console.log('PASS storefront_marketing_analytics_contract_regression: consentimiento GA4, consentimiento RPC, deduplicación, límites y ACL.');
