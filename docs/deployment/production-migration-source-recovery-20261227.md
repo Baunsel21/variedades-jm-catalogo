@@ -4,7 +4,7 @@
 
 Corrección documental/local de tres rutas de migración no relacionadas con Wompi, pagos o checkout. Se comparó el MD5 de las fuentes locales con `md5(array_to_string(statements, E'\\n'))` de los registros aplicados en `supabase_migrations.schema_migrations` de Producción. **No se ejecutó SQL ni se escribió en Supabase.**
 
-## Seis fuentes recuperadas con hash exacto
+## Nueve fuentes recuperadas con hash exacto
 
 1. Remoto `20261214001519 / public_catalog_rpc_cleanup_separation`
    - Archivo anterior: `supabase/migrations/20261214010000_public_catalog_rpc_cleanup_separation.sql`
@@ -28,6 +28,20 @@ Corrección documental/local de tres rutas de migración no relacionadas con Wom
    - Archivo corregido: `supabase/migrations/20261114175050_admin_suppliers_expenses.sql`
    - MD5 exacto: `fbfe6d3c8c8cdc78c3a6dadad1ac1e8a`
    - La única diferencia local era un salto de línea final; se restauró exactamente la fuente aplicada.
+
+7. Remoto `20261108012529 / disable_legacy_business_reset`
+   - Archivo restaurado: `supabase/migrations/20261108012529_disable_legacy_business_reset.sql`
+   - MD5 exacto: `d540dcaf4aa0766083d8b59741bc03c4`
+   - La fuente aplicada revoca la ejecución pública/autenticada del reset legado.
+8. Remoto `20261211024733 / homepage_admin_legacy_contract_compat_20261211`
+   - Archivo restaurado: `supabase/migrations/20261211024733_homepage_admin_legacy_contract_compat_20261211.sql`
+   - MD5 exacto: `32319875db76cd59594e60f8dea3a253`
+   - Compatibilidad del editor antiguo que preserva la configuración del ticker al guardar; fuente recuperada exactamente desde el historial remoto.
+9. Remoto `20261224182527 / reject_non_finite_admin_amounts_20261224`
+   - Archivo anterior: `supabase/migrations/20261224130000_reject_non_finite_admin_amounts.sql`
+   - Archivo corregido: `supabase/migrations/20261224182527_reject_non_finite_admin_amounts_20261224.sql`
+   - MD5 exacto: `ece97cd6a2ce1e022a0610d2afd49de9`
+   - El SQL local ya coincidía exactamente; solo se alineó el nombre/versionado remoto y las referencias de pruebas.
 5. Remoto `20261210131233 / enable_editorial_homepage_carousel`
    - Archivo anterior: `supabase/migrations/20261210180000_enable_editorial_homepage_carousel.sql`
    - Archivo corregido: `supabase/migrations/20261210131233_enable_editorial_homepage_carousel.sql`
@@ -44,18 +58,18 @@ Las rutas antiguas se retiraron del workdir de Producción, sin cambiar los byte
 - `tests/storefront_combo_flow_regression.mjs`
 - `.github/workflows/arma-tu-combo-validation.yml`
 
-Se añadió `tests/production_applied_migration_source_hash_regression.mjs` con seis huellas, integrado a `scripts/validate-infrastructure.mjs`. La regresión lee archivos locales y no se conecta a Supabase.
+Se añadió `tests/production_applied_migration_source_hash_regression.mjs` con nueve huellas, integrado a `scripts/validate-infrastructure.mjs`. La regresión lee archivos locales y no se conecta a Supabase.
 
 ## Estado de reconciliación
 
-- Producción mantiene 101 registros de migración remotos y 109 archivos locales totales. Seis fuentes no-Wompi quedaron verificadas por MD5 exacto en una regresión local y sus rutas se alinearon con la versión remota.
+- Producción mantiene 101 registros de migración remotos; el directorio contiene 105 archivos SQL en esta rama. Nueve fuentes no-Wompi quedaron verificadas por igualdad byte a byte y huella MD5 en una regresión local; sus rutas se alinearon con la versión remota.
 - La colisión `20261114010000` quedó resuelta para tracking y proveedores/gastos con sus versiones remotas exactas. El par `20261210180000` también quedó resuelto: ambas fuentes se recuperaron con sus versiones remotas correctas. Las diferencias encontradas eran un salto de línea final y un comentario local posterior a la aplicación.
 - Otras fuentes con nombres similares no se renombraron porque su MD5 difiere de la fuente aplicada.
 - No se recuperaron archivos Wompi/payment/checkout, no se modificó su implementación y no se cambia ninguna migración Sandbox en este PR.
 
 ## Reconciliación todavía parcial
 
-Las seis fuentes verificadas no significan que todo el historial esté reconciliado. Aún quedan versiones remotas y archivos locales que requieren cotejo individual; no se habilita `db push` ni se considera completa la paridad de Producción por este cambio.
+Las nueve fuentes verificadas no significan que todo el historial esté reconciliado. Aún quedan versiones remotas y archivos locales que requieren cotejo individual; no se habilita `db push` ni se considera completa la paridad de Producción por este cambio.
 
 ## Límites
 
