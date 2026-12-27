@@ -21,7 +21,7 @@ printf 'Scratch PostgreSQL: %s; base: %s; socket privado: %s\n' "$SCRATCH_PG_VER
 "${PSQL[@]}" -f "$ROOT/tests/fixtures/telegram_outbox_schema.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/migrations/20261109055000_telegram_notification_outbox.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/migrations/20261111010000_telegram_notifications_professional_payload.sql"
-"${PSQL[@]}" -f "$ROOT/supabase/migrations/20261114010000_web_order_tracking_and_change_log.sql"
+"${PSQL[@]}" -f "$ROOT/supabase/migrations/20261112015220_20261114010000_web_order_tracking_and_change_log.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/migrations/20261211190000_disable_telegram_reservation_noise.sql"
 "${PSQL[@]}" -f "$ROOT/tests/fixtures/telegram_fail_open_legacy_payload.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/migrations/20261213170000_telegram_dispatch_lock_quarantine.sql"

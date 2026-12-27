@@ -9,7 +9,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DB="sirevya_phase2_scratch_$$_$(date +%s)"
 ADMIN="00000000-0000-0000-0000-000000000001"
 OTHER="00000000-0000-0000-0000-000000000002"
-MIGRATION_FILE="${SIREVYA_MIGRATION_FILE:-$ROOT/supabase/migrations/20261114010000_admin_suppliers_expenses.sql}"
+MIGRATION_FILE="${SIREVYA_MIGRATION_FILE:-$ROOT/supabase/migrations/20261114175050_admin_suppliers_expenses.sql}"
 scratch_pg_initialize system
 scratch_pg_create_database "$DB"
 

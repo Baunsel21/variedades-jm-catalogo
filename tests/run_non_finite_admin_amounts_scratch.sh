@@ -53,7 +53,7 @@ GRANT USAGE ON SCHEMA public,auth TO authenticated,anon;
 GRANT EXECUTE ON FUNCTION auth.uid() TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_store_admin() TO authenticated;
 SQL
-psql -X -v ON_ERROR_STOP=1 -d "$DB" -f "$ROOT/supabase/migrations/20261224130000_reject_non_finite_admin_amounts.sql"
+psql -X -v ON_ERROR_STOP=1 -d "$DB" -f "$ROOT/supabase/migrations/20261224182527_reject_non_finite_admin_amounts_20261224.sql"
 admin_cmd(){ psql -X -v ON_ERROR_STOP=1 -d "$DB" -c "SET ROLE authenticated; SET request.jwt.claim.sub='$ADMIN'; $1"; }
 expect_error(){
   local label="$1" expected="$2"; shift 2
