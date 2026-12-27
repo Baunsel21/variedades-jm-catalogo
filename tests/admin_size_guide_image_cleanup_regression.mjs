@@ -78,11 +78,11 @@ assert.doesNotMatch(productDeleteSource, /deleteProductImagesFromR2\(/,
   'Borrar el producto no intenta limpiar objetos R2 desde el navegador.');
 assert.match(admin, /Si la RPC rechaza el lote o la importación queda interrumpida o incierta, los objetos físicos R2 se conservan y su limpieza queda pendiente/,
   'La descripción de importación CSV no promete limpiar físicamente las imágenes de staging.');
-const productReferenceUpdate = saveSource.indexOf('sb.from("products").update(obj)');
-const guideUpload = saveSource.indexOf('uploadSizeGuidePhoto(originalProductId,sizeGuideFile,isCurrent)');
+const productReferenceUpdate = saveSource.indexOf('await saveAdminProductCompareAndSwap(originalProductId,editingProductSnapshot,obj,isCurrent)');
+const guideUpload = saveSource.indexOf('await uploadSizeGuidePhoto(originalProductId,sizeGuideFile,isCurrent,editingProductSnapshot)');
 const cleanupCall = saveSource.indexOf('deleteOrphanedAdminProductImageIfUnreferenced(originalProductId,previousGuideImage,isCurrent)');
 assert.ok(productReferenceUpdate >= 0 && guideUpload > productReferenceUpdate && cleanupCall > guideUpload,
-  'La referencia nueva o vacía debe guardarse antes de comprobar otras referencias y dejar pendiente la limpieza física.');
+  'El CAS debe confirmar la referencia nueva o vacía antes de subir la guía y revisar la referencia anterior para limpieza física.');
 assert.match(saveSource, /sizeGuideImageRemoveRequested/,
   'La retirada explícita de la guía también debe entrar al proceso de limpieza segura.');
 

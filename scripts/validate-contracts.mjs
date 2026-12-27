@@ -25,6 +25,7 @@ try{
 	  'tests/catalog_availability_filter_regression.mjs',
 	  'tests/storefront_homepage_all_categories_regression.mjs',
 	  'tests/production_editorial_homepage_regression.mjs',
+	  'tests/homepage_banner_fit_regression.mjs',
 	  'tests/storefront_combo_flow_regression.mjs',
   'tests/admin_city_shipping_ui_regression.mjs',
   'tests/admin_dashboard_sales_periods_regression.mjs',
@@ -43,6 +44,11 @@ try{
   'tests/wompi_checkout_quote_integration_regression.mjs',
   'tests/admin_product_export_csv_regression.mjs',
   'tests/admin_product_save_lock_regression.mjs',
+  'tests/admin_product_editor_save_confirmation_regression.mjs',
+  'tests/admin_product_write_confirmation_regression.mjs',
+  'tests/admin_product_compare_and_swap_regression.mjs',
+  'tests/admin_pos_idempotency_regression.mjs',
+  'tests/admin_product_cas_pos_scratch_regression.mjs',
   'tests/admin_variant_stock_edit_regression.mjs',
   'tests/admin_variant_legacy_color_resolution_regression.mjs',
   'tests/admin_settings_accordion_regression.mjs',
@@ -112,7 +118,7 @@ try{
  assert.ok(admin.includes("sb.rpc('is_store_admin')"));
  assert.ok(admin.includes('onAuthStateChange')&&admin.includes("signOut({scope:'local'})"));
  assert.ok(!/async function signup\(/.test(admin),'No alta pública oculta');
- for(const rpc of ['admin_update_web_order_status_secure','admin_adjust_inventory_movement_secure','admin_register_inventory_sale_secure','admin_delete_product_secure','admin_archive_sales'])assert.ok(admin.includes(rpc),rpc);
+ for(const rpc of ['admin_update_web_order_status_secure','admin_adjust_inventory_movement_secure','admin_register_inventory_sale_idempotent','admin_delete_product_secure','admin_archive_sales'])assert.ok(admin.includes(rpc),rpc);
  assert.ok(catalog.includes("sb.rpc('get_public_category_order')"));
  assert.ok(catalog.includes('mailto:sirevya99@gmail.com')&&!catalog.includes('573128561773'));
  assert.ok(catalog.includes('refreshInventoryStatus()},15000)'));
