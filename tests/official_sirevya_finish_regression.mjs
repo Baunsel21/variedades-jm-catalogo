@@ -580,6 +580,12 @@ assert.match(adminDashboardCss, /--sirevya-dashboard-ruby:#7b1730/);
 assert.match(adminDashboardCss, /--sirevya-dashboard-blush:#fff1f4/);
 assert.doesNotMatch(adminDashboardCss, /#a64f2b|#fff3eb|#ecd8cc|#71351f|#bd825d|#dcae96|rgba\(166,79,43/,
   'The overview stylesheet loaded last must not reintroduce the retired burnt-orange palette.');
+assert.match(admin, /\.orderTrackingSummary\{[^}]*border:1px solid #ead8de;background:#fff1f4/,
+  'Order tracking summaries must use the same blush surface as the administrator.');
+assert.match(admin, /\.adminColorDisclosure\{[^}]*background:linear-gradient\(135deg,#fff8fa,#fff1f4\)/,
+  'The color manager disclosure must match the Ruby/Blush theme.');
+assert.match(admin, /\.floatingCampaignAdminBox\{[^}]*border:1px solid #ead8de/,
+  'The promotion editor must not restore the old beige/brown surfaces.');
 assert.match(index, /sirevya-official-finish\.css\?v=20261218-monochrome-product-detail2/);
 assert.match(index, /storefront-homepage\.css\?v=20261216-desktop-fullbleed1/,
   'The mobile hero spacing refinement must use a fresh stylesheet cache key.');
