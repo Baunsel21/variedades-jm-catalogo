@@ -20,6 +20,17 @@ const excludedManifestPath = join(root, "tests", "fixtures", "sandbox_excluded_a
 const excludedMigrations = readFileSync(excludedManifestPath, "utf8").split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
 assert.equal(excludedMigrations.length, 8, "Exactly eight remote Sandbox versions are deliberately excluded from the active workdir: six protected Wompi versions and two archived one-time secret bootstrap migrations.");
 const excludedVersions = excludedMigrations.map(line => line.split(/\s+/, 1)[0]);
+
+assert.deepEqual([...excludedVersions].sort(), [
+  "20261204163554",
+  "20261204193515",
+  "20261205043500",
+  "20261205060218",
+  "20261206212732",
+  "20261214011150",
+  "20261227032507",
+  "20261227032528",
+].sort(), "Only the six explicitly protected Wompi versions and two archived one-time bootstrap versions may be excluded.");
 assert.equal(new Set([...appliedMigrations, ...excludedVersions]).size, appliedMigrations.length + excludedVersions.length,
   "The safe active workdir and excluded remote versions must not overlap.");
 assert.equal(appliedMigrations.length + excludedVersions.length, 126,
