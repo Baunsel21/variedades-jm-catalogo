@@ -80,8 +80,14 @@ assert.ok(ga4Script.includes("window['ga-disable-'+MEASUREMENT_ID]=true;\n  last
   'Al retirar el consentimiento debe reiniciarse la deduplicación para registrar la página al volver a autorizar.');
 assert.ok(ga4Script.includes('send_page_view:false'),
   'La aplicación debe controlar manualmente las vistas iniciales para evitar duplicados.');
-assert.ok(ga4Script.includes('page_location:location.origin+page,page_path:page'),
-  'Las vistas manuales deben enviar solo el pathname y omitir parámetros de URL.');
+assert.ok(ga4Script.includes('page_location:location.origin+context.page')
+  && ga4Script.includes('page_path:context.page'),
+  'Las vistas manuales deben enviar solo rutas virtuales saneadas y omitir parámetros de URL.');
+assert.ok(ga4Script.includes("window.gtag('set',safeEventContext());")
+  && ga4Script.includes("window.gtag('set',params);"),
+  'Las URLs y referencias saneadas deben establecerse globalmente antes de la configuración y actualizarse en cada vista para proteger también los eventos automáticos.');
+assert.ok(ga4Script.includes("if(context.pendingCategory)return;"),
+  'Una categoría profunda debe esperar a que el catálogo cargue las opciones válidas antes de emitir su vista.');
 assert.ok(ga4Script.includes("params.get('producto')") && ga4Script.includes("page='/producto/'+productId"),
   'Las fichas de producto deben producir rutas virtuales solo con UUID público válido.');
 assert.ok(ga4Script.includes("params.get('categoria')") && ga4Script.includes("page='/categoria/'+categorySlug"),
@@ -91,7 +97,7 @@ assert.ok(ga4Script.includes('window.__sirevyaTrackVirtualPageView=function(){pa
   'Las categorías profundas iniciales deben medirse cuando el catálogo termina de cargar sus opciones.');
 assert.ok(!ga4Script.includes('location.search') && !ga4Script.includes('page_location:location.href'),
   'Los parámetros de URL no deben enviarse como page_location o page_path manual.');
-assert.ok(ga4Script.includes('const referrer=new URL(document.referrer);') && ga4Script.includes('page_referrer:referrer'),
+assert.ok(ga4Script.includes('const referrer=new URL(document.referrer);') && ga4Script.includes('page_referrer:safeReferrer(previousPage)'),
   'El referrer de las vistas debe quitar query strings antes de enviarse a GA4.');
 assert.ok(!ga4Script.includes('page_referrer:document.referrer'),
   'No se debe enviar el referrer original con sus parámetros de URL.');
@@ -134,6 +140,8 @@ function runGa4Runtime(hostname, granted) {
     hash: '',
   };
   const calls = [];
+  const resolvedEvents = [];
+  const globalParams = {};
   const appendedScripts = [];
   const listeners = {};
   const categorySelect = { options: [{ value: '' }] };
@@ -159,13 +167,21 @@ function runGa4Runtime(hostname, granted) {
   };
   vm.runInNewContext(ga4Script, { window, location, history, document, URL, URLSearchParams, console });
   return {
-    state, location, calls, appendedScripts, listeners, window, categorySelect,
+    state, location, calls, resolvedEvents, globalParams, appendedScripts, listeners, window, categorySelect,
     flush() {
+      const applyCall = args => {
+        calls.push(args);
+        if (args[0] === 'set') {
+          if (args[1] && typeof args[1] === 'object') Object.assign(globalParams, args[1]);
+          else if (typeof args[1] === 'string') globalParams[args[1]] = args[2];
+        }
+        if (args[0] === 'event') resolvedEvents.push({ name: args[1], params: { ...globalParams, ...(args[2] || {}) } });
+      };
       if (typeof window.gtag === 'function') {
         const original = window.dataLayer || [];
-        calls.push(...original.map(entry => Array.from(entry)));
+        for (const entry of original) applyCall(Array.from(entry));
         window.dataLayer = [];
-        window.gtag = function() { calls.push(Array.from(arguments)); };
+        window.gtag = function() { applyCall(Array.from(arguments)); };
       }
     },
   };
@@ -188,6 +204,12 @@ assert.equal(pageViews[0][2].page_location, 'https://sirevya.com.co/inicio',
   'La URL enviada a GA4 no debe contener parámetros de consulta.');
 assert.equal(pageViews[0][2].page_referrer, 'https://external.example/landing',
   'El referrer inicial debe excluir parámetros y fragmentos.');
+assert.equal(deniedRuntime.globalParams.page_location, 'https://sirevya.com.co/inicio',
+  'La URL global de GA4 debe eliminar los parámetros antes de inicializar el tag.');
+assert.equal(deniedRuntime.globalParams.page_referrer, 'https://external.example/landing',
+  'El referrer global de GA4 debe eliminar query strings y fragmentos antes de inicializar el tag.');
+assert.ok(deniedRuntime.calls.findIndex(call => call[0] === 'set') < deniedRuntime.calls.findIndex(call => call[0] === 'config'),
+  'Los parámetros globales saneados deben establecerse antes de configurar el destino GA4.');
 
 const productId='11111111-1111-4111-8111-111111111111';
 deniedRuntime.location.search = '?producto='+productId+'&cedula=123456';
@@ -200,6 +222,16 @@ assert.equal(afterProductOpen[1][2].page_location, 'https://sirevya.com.co/produ
   'La ficha debe registrar la ruta virtual del UUID público, nunca el query string original.');
 assert.equal(afterProductOpen[1][2].page_referrer, 'https://sirevya.com.co/inicio',
   'El referrer de la ficha debe ser la ruta anterior sin parámetros.');
+assert.equal(deniedRuntime.globalParams.page_location, 'https://sirevya.com.co/producto/'+productId,
+  'Los eventos automáticos deben heredar la ruta virtual segura del producto.');
+assert.equal(deniedRuntime.globalParams.page_referrer, 'https://sirevya.com.co/inicio',
+  'Los eventos automáticos deben heredar el referrer virtual sin parámetros.');
+deniedRuntime.window.gtag('event','scroll',{percent_scrolled:90});
+const automaticScroll = deniedRuntime.resolvedEvents.find(event => event.name === 'scroll');
+assert.equal(automaticScroll.params.page_location, 'https://sirevya.com.co/producto/'+productId,
+  'Un evento automático posterior al cambio de URL debe heredar page_location saneado.');
+assert.equal(automaticScroll.params.page_referrer, 'https://sirevya.com.co/inicio',
+  'Un evento automático posterior al cambio de URL debe heredar page_referrer saneado.');
 
 deniedRuntime.categorySelect.options = [{ value: '' }, { value: 'CORSET' }];
 deniedRuntime.location.search = '?categoria=CORSET&email=must-not-leak';
