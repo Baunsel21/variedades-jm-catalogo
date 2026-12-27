@@ -70,6 +70,8 @@ assert.ok(ga4Script.includes("analytics_storage:'granted',ad_storage:'denied',ad
   'El consentimiento de analítica no debe habilitar almacenamiento o personalización publicitaria.');
 assert.ok(ga4Script.includes("analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'"),
   'Al retirar el consentimiento deben denegarse todas las categorías de almacenamiento.');
+assert.ok(ga4Script.includes("window['ga-disable-'+MEASUREMENT_ID]=true;\n  lastPage='';"),
+  'Al retirar el consentimiento debe reiniciarse la deduplicación para registrar la página al volver a autorizar.');
 assert.ok(ga4Script.includes('send_page_view:false'),
   'La aplicación debe controlar manualmente las vistas iniciales para evitar duplicados.');
 assert.ok(ga4Script.includes('page_location:location.origin+page,page_path:page'),
