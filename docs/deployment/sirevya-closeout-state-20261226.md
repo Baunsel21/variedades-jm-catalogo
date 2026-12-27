@@ -126,3 +126,39 @@ Esta sección **prevalece sobre los estados de pruebas anteriores** de este docu
 - `52025769798` fue cancelado por la concurrencia de Actions; no se cuenta como PASS ni como fallo funcional. Los intentos anteriores de la aserción SQL defectuosa tampoco se usan como evidencia.
 - El resultado PASS del scratch del editor de portada sigue siendo `52025399103`; los tres grupos scratch WhatsApp PASS siguen siendo los del run candidato `52021127155`.
 - No se ha fusionado ningún PR ni desplegado. La rama principal continúa como base `c2f1df8a8a1cbbd34c2745d8697c737a498d5490` según PR #321. Wompi productivo, pagos y checkout no se modificaron ni recibieron llamadas externas.
+
+---
+
+## Cierre de harnesses de validación — 27-dic-2026, 00:09 UTC
+
+Esta sección reemplaza cualquier estado anterior de suite integral, galería o lazy loading que aparezca en los addendums previos.
+
+### Resultado final en la rama de seguimiento
+
+- HEAD validado: `080f87b8f8218c271d3eb76621426644b332af92`.
+- PR #328 continúa Draft, abierto, sin merge, base `assist/sirevya-integral-hardening-20261226`.
+- Suite integral `node scripts/validate.mjs --suite=all`: **PASS**, run `52028614308`; job `human-manual-reply` success, mensaje final `PASS: suite all completada.`, 16 marcadores PASS y cero líneas de error.
+- Suite aislada de compra/catálogo WhatsApp: **PASS**, run `52028614301`.
+- Prueba Chromium de catálogo en página completa:
+  - run pull_request `52028614323`: **PASS**;
+  - run push `52028606924`: **PASS** sobre el commit con el mismo test y una definición anterior del workflow. Ambos reportan las mismas verificaciones del storefront.
+- La prueba de galería fixture: 50 repeticiones por escenarios críticos; primer toque, cambio de foto, restauración, secuencia A→B→C, timing, pointercancel, drag, scroll y mouse; transición de 720 ms conservada; cero errores de consola.
+- La prueba de storefront completo usó `index.html` real, render y CSS reales, modal real y Supabase simulado; verificó ruta `/categorias/corsets/`, cuadrícula visible, imágenes principales A/B, primer toque en foto principal y secundaria, swipe horizontal en ambos sentidos, scroll vertical nativo, restauración de scroll y apertura con primer toque después de restaurar.
+- Scratch PostgreSQL 17 del editor de portada: **PASS**, run `52025399103`.
+- Tres grupos scratch PostgreSQL 17 de WhatsApp (recibos/leases/cola humana; consentimiento y respuesta manual; handoff Push): **PASS**, run `52021127155`.
+- 15 regresiones aisladas WhatsApp (catálogo/compra, medios, dispatcher simulado, proveedor/status/webhook, CAS/paginación de cola, precio NULL y límites webhook): **PASS**, run `52026727848`.
+
+### Hallazgos de las correcciones de prueba
+
+- El timeout de la segunda imagen no era del Worker: el test usaba la portada `/`, donde el CSS oculta intencionalmente `#grid`; el elemento B quedaba en 0×0. El test ahora reproduce la ruta canónica de categoría y exige que el router active `sirevya-category-view`.
+- Chromium calcula `touch-action` como `pan-y pinch-zoom`; la aserción ahora exige `pan-y` y descarta `pan-x`, `auto` o `manipulation`, conservando el zoom accesible.
+- El fixture confirma que la transición de galería de 720 ms permanece sin cambios.
+
+### Límites y estado de producción
+
+- Estos resultados son pruebas locales/sintéticas. No demuestran una conexión operativa con Meta ni activan WhatsApp AI, sender, Push o programación automática.
+- En las 11 migraciones WhatsApp de la candidata no se encontró `pg_cron`, `cron.schedule` ni llamada de red de scheduler; no se instaló worker/dispatcher periódico.
+- No se aplicó SQL ni migración a Supabase remoto; no se cambió inventario, pedidos, clientes, secretos, R2 ni datos productivos.
+- Las regresiones Wompi de suite son mockeadas y no llaman al proveedor; ningún archivo/configuración/secret de implementación Wompi, pago o checkout fue modificado.
+- `main` permanece en `c2f1df8a8a1cbbd34c2745d8697c737a498d5490`; candidata integral permanece en `dbaa2989ecac7d3b968f91f8ddbc9f185a2369c0`. No hubo merge ni despliegue.
+- PR #328 sigue Draft. Su alcance es solo harnesses, workflows y documentación; no es autorización para fusionar la rama funcional candidata.
