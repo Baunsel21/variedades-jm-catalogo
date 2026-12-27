@@ -97,6 +97,19 @@ assert.ok(!ga4Script.includes('page_referrer:document.referrer'),
   'No se debe enviar el referrer original con sus parámetros de URL.');
 assert.ok(ga4Script.includes('history.pushState') && ga4Script.includes('history.replaceState') && ga4Script.includes('popstate'),
   'Las rutas internas deben registrarse al navegar dentro del catálogo.');
+function extractParagraphContaining(html, phrase) {
+  const phraseIndex = html.indexOf(phrase);
+  if (phraseIndex < 0) return '';
+  const start = html.lastIndexOf('<p', phraseIndex);
+  const end = html.indexOf('</p>', phraseIndex);
+  return start >= 0 && end >= 0 ? html.slice(start, end + 4).replace(/\\s+/g, ' ').trim() : '';
+}
+assert.equal(extractParagraphContaining(storefront, 'Con tu autorización opcional'),
+  extractParagraphContaining(privacy, 'Con tu autorización opcional'),
+  'La divulgación principal de Google Analytics debe ser idéntica en la tienda y la política independiente.');
+assert.equal(extractParagraphContaining(storefront, 'Google Analytics 4 y las métricas opcionales'),
+  extractParagraphContaining(privacy, 'Google Analytics 4 y las métricas opcionales'),
+  'Las reglas de consentimiento y revocación deben coincidir en ambas políticas.');
 assert.ok(privacy.includes('Configurar cookies y analítica'),
   'La política independiente debe ofrecer acceso visible a las preferencias.');
 assert.ok(privacy.includes('Última actualización: 27 de diciembre de 2026')
