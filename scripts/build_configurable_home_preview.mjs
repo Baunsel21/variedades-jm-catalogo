@@ -121,9 +121,16 @@ demo = setCanonicalToDemo(demo);
 demo = replaceMeta(demo, 'robots', '<meta name="robots" content="noindex,nofollow">');
 demo = demo
   .replace('</head>', '<meta name="sirevya-environment" content="sandbox"><meta name="sirevya-build-target" content="preview-local"><meta name="sirevya-preview-build" content="true"><link rel="stylesheet" href="/preview-review.css"></head>')
-  .replace('<title>Sirevya — Tu estilo, nuestra pasión</title>', '<title>Sirevya · DEMO local</title>')
   .replace('<body>', '<body><div class="preview-review-note" role="note"><span>DEMO LOCAL · catálogo estático de muestra; no es el Sandbox real. No se crean pedidos ni se realizan pagos.</span><a href="/">Abrir Sandbox real</a><a href="/sandbox/_admin.html?preview=local">Editor · borrador local</a></div>')
   .replace('</body>', '<script src="/preview-review.js"></script></body>');
+// DEMO keeps its own title regardless of the official SEO title wording: replace the
+// single <title> element by pattern (fail-closed if zero or several are present).
+{
+  const titles = demo.match(/<title>[^<]*<\/title>/gi) || [];
+  if (titles.length !== 1) throw new Error(`DEMO must contain exactly one <title> element, found ${titles.length}`);
+  demo = demo.replace(/<title>[^<]*<\/title>/i, '<title>Sirevya · DEMO local</title>');
+  if (!demo.includes('<title>Sirevya · DEMO local</title>')) throw new Error('DEMO title override failed');
+}
 demo = guardCheckout(demo, 'local');
 // Keep the original category-view router from main (#227) active in the DEMO shell.
 if (!demo.includes('src="/sirevya-category-view-router.js')) throw new Error('The main #227 category-view router must remain wired in the DEMO');
