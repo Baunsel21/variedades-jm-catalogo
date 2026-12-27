@@ -35,4 +35,4 @@ Estas pruebas no conectan con Supabase, una API de transportadora ni la tienda r
 
 ## Activación futura
 
-Migración candidata: `20261114010000_web_order_tracking_and_change_log.sql`. Antes de aplicarla se requiere una restauración verificable, reconcile metadata-only del historial DDL y aprobación explícita del lote de migraciones pendientes. No ejecutar el archivo mediante SQL Editor en producción durante esta fase.
+Migración candidata: `20261112015220_20261114010000_web_order_tracking_and_change_log.sql`. Antes de aplicarla se requiere una restauración verificable, reconcile metadata-only del historial DDL y aprobación explícita del lote de migraciones pendientes. No ejecutar el archivo mediante SQL Editor en producción durante esta fase.
