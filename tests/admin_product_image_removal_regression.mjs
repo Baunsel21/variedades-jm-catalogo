@@ -44,8 +44,12 @@ assert.match(saveProduct, /for\(const file of selectedUploadFiles\)await prepare
 
 assert.match(removeProductPhoto, /const photo=editingProductImages\[index\]/,
   'gallery removal must operate on the existing selected gallery record, not a new file');
-assert.match(removeProductPhoto, /if\(removingPrimary\)[\s\S]*?sb\.from\('products'\)\.update\(\{image_url:nextPrimary\}\)/,
-  'the main product reference must be updated before deleting the old primary image');
+assert.match(removeProductPhoto, /if\(removingPrimary\)[\s\S]*?saveAdminProductCompareAndSwap\(productId,editingProductSnapshot,\{image_url:nextPrimary\},isEditorCurrent\)/,
+  'the main product reference must use the loaded snapshot before deleting the old primary image');
+assert.match(removeProductPhoto, /saveAdminProductCompareAndSwap\(productId,primarySnapshotAfterChange,\{image_url:oldPrimary\},isEditorCurrent\)/,
+  'a failed reference removal may roll back only if the CAS version is still unchanged');
+assert.doesNotMatch(removeProductPhoto, /from\(['"]products['"]\)\.update\(\{image_url:/,
+  'changing or rolling back the main image must not use an unconditional product update');
 assert.match(removeProductPhoto, /if\(photo\.inGallery\)[\s\S]*?sb\.from\('product_images'\)\.delete\(\)/,
   'gallery references must be removed through the authenticated database path');
 assert.match(removeProductPhoto, /removed\.data\.length===0/,

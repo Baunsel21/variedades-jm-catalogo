@@ -18,5 +18,7 @@ assert.match(renderer, /setProperty\(`--home-\$\{device\}-position`,\s*position\
   'El renderer ya guarda object_position en las variables consumidas por CSS.');
 assert.match(css, /@media\(max-width:760px\)/,
   'La regla móvil independiente debe seguir presente.');
+assert.match(css, /#homepageBannerRegion \.homepage-slide\[hidden\]\s*\{\s*display:\s*none\s*!important;/,
+  'El estado hidden del renderer debe prevalecer sobre display:grid !important en escritorio.');
 
-console.log('PASS homepage_banner_fit_regression: el hero desktop consume fit/position guardados y la regla móvil independiente permanece presente.');
+console.log('PASS homepage_banner_fit_regression: el hero desktop respeta fit/position, oculta slides inactivos y mantiene independiente la regla móvil.');

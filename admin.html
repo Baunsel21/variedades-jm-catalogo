@@ -4545,12 +4545,18 @@ async function setPrimaryProductPhoto(index){
  const oldPrimary=String(product?.image_url||'').trim();
  if(oldPrimary===photo.path)return false;
  productPhotoOrderSaving=true;renderExistingProductPhotoPreview();
+ const originalSnapshot=editingProductSnapshot;
+ let primarySnapshotAfterChange=null,primaryChanged=false;
  try{
   const galleryResult=await sb.from('product_images').select('image_path,sort_order')
    .eq('product_id',productId).order('sort_order',{ascending:true});
   if(!isEditorCurrent())return false;
   if(galleryResult.error)throw new Error('No se pudo leer la galería antes de cambiar la foto principal: '+galleryResult.error.message);
   const rows=Array.isArray(galleryResult.data)?galleryResult.data:[];
+  primarySnapshotAfterChange=await saveAdminProductCompareAndSwap(productId,editingProductSnapshot,{image_url:photo.path},isEditorCurrent);
+  if(!isEditorCurrent())return false;
+  primaryChanged=true;
+  if(product)Object.assign(product,primarySnapshotAfterChange);
   if(oldPrimary){
    const oldRow=rows.find(row=>String(row.image_path||'')===oldPrimary);
    const minimumOrder=rows.reduce((minimum,row)=>{
@@ -4575,13 +4581,6 @@ async function setPrimaryProductPhoto(index){
     }
    }
   }
-  const updated=await sb.from('products').update({image_url:photo.path})
-   .eq('id',productId).select('id').maybeSingle();
-  if(!isEditorCurrent())return false;
-  if(updated.error||!updated.data?.id){
-   throw new Error(updated.error?.message||'Supabase no confirmó el cambio de foto principal.');
-  }
-  if(product)product.image_url=photo.path;
   photo.isPrimary=true;
   const oldPhoto=editingProductImages.find(item=>item.path===oldPrimary);
   if(oldPhoto&&oldPhoto!==photo){
@@ -4603,8 +4602,17 @@ async function setPrimaryProductPhoto(index){
   toast('Foto principal actualizada. La anterior se conservó en la galería.');
   return true;
  }catch(error){
+  let rollbackWarning='';
+  if(primaryChanged&&isEditorCurrent()){
+   try{
+    const rollback=await saveAdminProductCompareAndSwap(productId,primarySnapshotAfterChange,{image_url:originalSnapshot?.image_url??null},isEditorCurrent);
+    if(!isEditorCurrent())return false;
+    if(product)Object.assign(product,rollback);
+    primaryChanged=false;
+   }catch(rollbackError){rollbackWarning='\\n\\nNo se pudo restaurar automáticamente la foto principal tras el fallo de la galería: '+(rollbackError?.message||rollbackError)}
+  }
   if(isEditorCurrent()){
-   alert('No se pudo cambiar la foto principal. No se eliminó ningún archivo.\\n\\n'+(error?.message||error));
+   alert('No se pudo cambiar la foto principal. No se eliminó ningún archivo.\\n\\n'+(error?.message||error)+rollbackWarning);
    await loadExistingProductImages(productId,productos.find(row=>String(row.id)===String(productId))?.image_url||'');
   }
   return false;
@@ -4653,17 +4661,16 @@ async function eliminarFotoProducto(index){
 	 const removingPrimary=!!photo.isPrimary||String(oldPrimary||'')===String(photo.path);
  const replacement=removingPrimary?editingProductImages.find((item,i)=>i!==index)||null:null;
  const nextPrimary=removingPrimary?(replacement?.path||null):oldPrimary;
- let primaryChanged=false,referenceRemovalConfirmed=false;
+ let primaryChanged=false,referenceRemovalConfirmed=false,primarySnapshotAfterChange=null;
  if(!removingPrimary&&!photo.inGallery)return alert('Supabase no muestra una referencia editable para esta foto. No se modificó ninguna referencia ni se tocó el objeto físico R2.');
  try{
   // If the main image is being removed, choose the next saved product image first.
   // That ensures the database never intentionally points at the image being unlinked.
   if(removingPrimary){
-   const updated=await sb.from('products').update({image_url:nextPrimary}).eq('id',productId).select('id').maybeSingle();
+   primarySnapshotAfterChange=await saveAdminProductCompareAndSwap(productId,editingProductSnapshot,{image_url:nextPrimary},isEditorCurrent);
    if(!isEditorCurrent())return false;
-   if(updated.error)throw new Error('No se pudo actualizar la foto principal en Supabase: '+updated.error.message);
-   if(String(updated.data?.id||'')!==String(productId))throw new Error('Supabase no confirmó el cambio de referencia de la foto principal. El objeto físico R2 no se tocó.');
    primaryChanged=true;
+   if(product)Object.assign(product,primarySnapshotAfterChange);
   }
   if(photo.inGallery){
    // Confirmar que Supabase quitó la referencia de galería; este DELETE solo toca la fila.
@@ -4672,9 +4679,11 @@ async function eliminarFotoProducto(index){
    if(!isEditorCurrent())return false;
    if(removed.error||!Array.isArray(removed.data)||removed.data.length===0){
     if(primaryChanged){
-     const rollback=await sb.from('products').update({image_url:oldPrimary}).eq('id',productId);
-     if(!isEditorCurrent())return false;
-     if(rollback.error)console.error('No se pudo restaurar la foto principal tras el error de galería:',rollback.error);
+     try{
+      const rollback=await saveAdminProductCompareAndSwap(productId,primarySnapshotAfterChange,{image_url:oldPrimary},isEditorCurrent);
+      if(!isEditorCurrent())return false;
+      if(product)Object.assign(product,rollback);
+     }catch(rollbackError){console.error('No se pudo restaurar la foto principal tras el error de galería:',rollbackError)}
     }
     throw new Error(removed.error
      ?'No se pudo quitar la referencia de la galería en Supabase: '+removed.error.message

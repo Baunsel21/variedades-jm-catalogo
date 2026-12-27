@@ -473,7 +473,19 @@ def main():
             )
             if not page.locator("#productDetailModal .detailName").inner_text().strip():
                 raise AssertionError("El primer toque abrió el modal, pero no mostró información de producto.")
+            if page.locator("#galleryModal").evaluate("(el) => el.classList.contains('open')"):
+                raise AssertionError("El click de compatibilidad del primer toque abrió también el visor de galería.")
             print("[storefront] first tap on primary image opened the real product detail", flush=True)
+            page.evaluate("closeProductDetail(null)")
+            page.wait_for_function("() => !document.getElementById('productDetailModal')?.classList.contains('open')")
+
+            # Una tarjeta también debe poder abrirse con teclado en pantallas de escritorio.
+            card = page.locator(card_selector)
+            card.focus()
+            page.keyboard.press("Enter")
+            page.wait_for_function("() => document.getElementById('productDetailModal')?.classList.contains('open')")
+            if page.locator("#galleryModal").evaluate("(el) => el.classList.contains('open')"):
+                raise AssertionError("La activación por teclado abrió el visor de galería en lugar de solo la ficha.")
             page.evaluate("closeProductDetail(null)")
             page.wait_for_function("() => !document.getElementById('productDetailModal')?.classList.contains('open')")
 

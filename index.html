@@ -1140,6 +1140,7 @@ body{background:linear-gradient(180deg,#fffaf0 0%,#fff6e6 55%,#f8ecd7 100%);colo
   .cartTop{width:42px;height:42px}
 }
 @media(prefers-reduced-motion:reduce){.categoryBtn,.mobileMenuPanel{scroll-behavior:auto!important;transition:none!important}}
+#grid .card[role="button"]:focus-visible{outline:3px solid #7b1730;outline-offset:3px}
 </style>
 
 
@@ -3294,6 +3295,25 @@ function installCatalogCardGestureController(){
   }
  }
 
+ function onSuppressedTouchCardClick(event){
+  const touchGenerated=event.pointerType==='touch'||event.sourceCapabilities?.firesTouchEvents===true;
+  if(!suppressNextCardClick||!touchGenerated)return;
+  suppressNextCardClick=false;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+ }
+ function onCatalogCardKeydown(event){
+  const card=cardForTarget(event.target);
+  if(!card||event.target!==card||event.defaultPrevented)return;
+  if(event.key!=='Enter'&&event.key!==' ')return;
+  const id=String(card.dataset.productId||'');
+  if(!id)return;
+  event.preventDefault();event.stopPropagation();
+  openProductDetail(id,event);
+  restoreOtherCard(card);
+ }
+
+ document.addEventListener('click',onSuppressedTouchCardClick,{capture:true});
  document.addEventListener('touchstart',onTouchStart,{capture:true,passive:true});
  document.addEventListener('touchmove',onTouchMove,{capture:true,passive:true});
  document.addEventListener('touchend',onTouchEnd,{capture:true,passive:true});
@@ -3303,6 +3323,7 @@ function installCatalogCardGestureController(){
  document.addEventListener('pointerup',onPointerUp,{capture:true,passive:true});
  document.addEventListener('pointercancel',onPointerCancel,{capture:true,passive:true});
  document.addEventListener('click',onCatalogCardClick);
+ document.addEventListener('keydown',onCatalogCardKeydown);
  window.addEventListener('scroll',onDocumentScroll,{passive:true});
  return true;
 }
@@ -5332,7 +5353,7 @@ function render(){
  $('grid').innerHTML=arr.length?arr.map(p=>{
    const imgs=productImages(p);
    const key='photo_'+p.id;
-return `<article class="card" data-product-id="${esc(p.id)}"><div class="photo photoSwipe" data-photo="${esc(key)}" data-index="0">${imgs.length?`<img data-src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="showCardImageFallback(this)" onload="clearCardImageFallback(this)">${imgs.length>1?``:''}`:'<div class="noimg">📦</div>'}</div><div class="body"><div class="catalogCardTitle"><div class="name">${esc(elegantProductTitle(p.name))}</div></div><div class="price">${money(p.sale_price)}</div>${renderVariantOptions(p)}</div></article>`
+return `<article class="card" data-product-id="${esc(p.id)}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Ver ficha de ${esc(elegantProductTitle(p.name))}"><div class="photo photoSwipe" data-photo="${esc(key)}" data-index="0">${imgs.length?`<img data-src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="showCardImageFallback(this)" onload="clearCardImageFallback(this)">${imgs.length>1?``:''}`:'<div class="noimg">📦</div>'}</div><div class="body"><div class="catalogCardTitle"><div class="name">${esc(elegantProductTitle(p.name))}</div></div><div class="price">${money(p.sale_price)}</div>${renderVariantOptions(p)}</div></article>`
   }).join(''):'<div class="empty">No encontramos productos con esos filtros.</div>';
   activateFirstCatalogImage();
   document.querySelectorAll('#grid .card').forEach(card=>{const p=productos.find(x=>String(x.id)===String(card.dataset.productId));if(p)updateVariantAvailability(card,p)});
