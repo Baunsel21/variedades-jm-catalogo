@@ -9078,11 +9078,6 @@ function createStorefrontCookieBanner(){
    page_title:context.pageTitle
   };
  }
- function setSafeEventContext(previousPage=''){
-  const params=safeEventContext(previousPage);
-  window.gtag('set',params);
-  return params;
- }
  function pageView(previousPage=''){
   if(!loaded||!window.gtag||window['ga-disable-'+MEASUREMENT_ID])return;
   const context=currentPageContext();
@@ -9142,7 +9137,6 @@ function createStorefrontCookieBanner(){
  history.pushState=function(){
   const previousPage=lastPage;
   const result=originalPushState.apply(this,arguments);
-  lastPage='';
   pageView(previousPage);
   return result;
  };
@@ -9150,11 +9144,10 @@ function createStorefrontCookieBanner(){
  history.replaceState=function(){
   const previousPage=lastPage;
   const result=originalReplaceState.apply(this,arguments);
-  lastPage='';
   pageView(previousPage);
   return result;
  };
- window.addEventListener('popstate',function(){const previousPage=lastPage;lastPage='';pageView(previousPage);});
+ window.addEventListener('popstate',function(){const previousPage=lastPage;pageView(previousPage);});
  if(typeof window.storefrontAnalyticsConsentGranted==='function'&&window.storefrontAnalyticsConsentGranted())window.__sirevyaInitGA4();
  if(location.hash==='#configurar-cookies'){
   const openSettings=()=>window.openCookieSettings?.();
