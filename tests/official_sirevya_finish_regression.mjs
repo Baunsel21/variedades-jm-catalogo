@@ -15,6 +15,7 @@ const homepageJs = readFileSync(new URL('../sirevya-official-homepage.js', impor
 const router = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
 const viewRouter = readFileSync(new URL('../sirevya-category-view-router.js', import.meta.url), 'utf8');
 const adminCss = readFileSync(new URL('../admin-sirevya-official-finish.css', import.meta.url), 'utf8');
+const adminDashboardCss = readFileSync(new URL('../admin-dashboard-overview.css', import.meta.url), 'utf8');
 const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
 const usesEditorialHomepageRenderer = /src="\/storefront-homepage\.js\?v=20261226-public-availability1"/.test(index);
 
@@ -574,6 +575,11 @@ assert.doesNotMatch(adminCss, /#a64f2b|#c87545|#71351f|#fff3eb|#ecd8cc/,
 assert.doesNotMatch(homepageAdminCss, /#a64f2b|#c87545|#71351f|#fff3eb|#ecd8cc/,
   'The homepage editor must use the same ruby/blush palette as the main administrator.');
 assert.match(admin, /admin-sirevya-official-finish\.css\?v=20261227-ruby-blush-admin1/);
+assert.match(admin, /admin-dashboard-overview\.css\?v=20261227-ruby-blush-admin1/);
+assert.match(adminDashboardCss, /--sirevya-dashboard-ruby:#7b1730/);
+assert.match(adminDashboardCss, /--sirevya-dashboard-blush:#fff1f4/);
+assert.doesNotMatch(adminDashboardCss, /#a64f2b|#fff3eb|#ecd8cc|#71351f|#bd825d|#dcae96|rgba\(166,79,43/,
+  'The overview stylesheet loaded last must not reintroduce the retired burnt-orange palette.');
 assert.match(index, /sirevya-official-finish\.css\?v=20261218-monochrome-product-detail2/);
 assert.match(index, /storefront-homepage\.css\?v=20261216-desktop-fullbleed1/,
   'The mobile hero spacing refinement must use a fresh stylesheet cache key.');
