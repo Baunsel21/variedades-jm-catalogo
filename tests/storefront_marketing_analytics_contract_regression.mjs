@@ -81,6 +81,9 @@ assert.ok(ga4Script.includes("params.get('producto')") && ga4Script.includes("pa
   'Las fichas de producto deben producir rutas virtuales solo con UUID público válido.');
 assert.ok(ga4Script.includes("params.get('categoria')") && ga4Script.includes("page='/categoria/'+categorySlug"),
   'Las categorías conocidas deben producir rutas virtuales saneadas.');
+assert.ok(ga4Script.includes('window.__sirevyaTrackVirtualPageView=function(){pageView(lastPage);};')
+  && storefront.includes('window.__sirevyaTrackVirtualPageView?.();'),
+  'Las categorías profundas iniciales deben medirse cuando el catálogo termina de cargar sus opciones.');
 assert.ok(!ga4Script.includes('location.search') && !ga4Script.includes('page_location:location.href'),
   'Los parámetros de URL no deben enviarse como page_location o page_path manual.');
 assert.ok(ga4Script.includes('const referrer=new URL(document.referrer);') && ga4Script.includes('page_referrer:referrer'),
@@ -135,7 +138,7 @@ function runGa4Runtime(hostname, granted) {
   };
   vm.runInNewContext(ga4Script, { window, location, history, document, URL, URLSearchParams });
   return {
-    state, location, calls, appendedScripts, listeners, window,
+    state, location, calls, appendedScripts, listeners, window, categorySelect,
     flush() {
       if (typeof window.gtag === 'function') {
         const original = window.dataLayer || [];
@@ -177,8 +180,9 @@ assert.equal(afterProductOpen[1][2].page_location, 'https://sirevya.com.co/produ
 assert.equal(afterProductOpen[1][2].page_referrer, 'https://sirevya.com.co/inicio',
   'El referrer de la ficha debe ser la ruta anterior sin parámetros.');
 
+deniedRuntime.categorySelect.options = [{ value: '' }, { value: 'CORSET' }];
 deniedRuntime.location.search = '?categoria=CORSET&email=must-not-leak';
-deniedRuntime.window.history.replaceState({}, '', deniedRuntime.location.pathname + deniedRuntime.location.search);
+deniedRuntime.window.__sirevyaTrackVirtualPageView();
 deniedRuntime.flush();
 const afterCategoryOpen = deniedRuntime.calls.filter(call => call[0] === 'event' && call[1] === 'page_view');
 assert.equal(afterCategoryOpen.length, 3,
