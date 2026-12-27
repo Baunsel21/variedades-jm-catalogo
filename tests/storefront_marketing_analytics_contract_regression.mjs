@@ -94,6 +94,9 @@ assert.ok(ga4Script.includes('history.pushState') && ga4Script.includes('history
   'Las rutas internas deben registrarse al navegar dentro del catálogo.');
 assert.ok(privacy.includes('Configurar cookies y analítica'),
   'La política independiente debe ofrecer acceso visible a las preferencias.');
+assert.ok(privacy.includes('Última actualización: 27 de diciembre de 2026')
+  && storefront.includes('Última actualización: 27 de diciembre de 2026'),
+  'Las dos versiones de la política deben reflejar la fecha de revisión de esta actualización.');
 assert.ok(privacy.includes('href="https://policies.google.com/privacy"') && privacy.includes('href="https://policies.google.com/technologies/partner-sites"'),
   'La política independiente debe enlazar directamente las políticas de Google citadas.');
 assert.ok(privacy.includes('href="/index.html#configurar-cookies"'),
