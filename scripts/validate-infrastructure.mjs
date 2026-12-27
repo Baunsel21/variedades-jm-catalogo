@@ -57,6 +57,42 @@ for (const [relative, source] of sources) {
     continue;
   }
   if (!connectionClients.test(source)) continue;
+  if (relative === 'tests/run_storefront_marketing_analytics_scratch.sh') {
+    // This runner owns a native cluster under a unique temp directory; verify
+    // each isolation boundary instead of banning its required initdb/pg_ctl calls.
+    assert.match(source, /candidate="\/usr\/lib\/postgresql\/\$\{major\}\/bin"/,
+      `${relative}: solo acepta binarios PostgreSQL instalados en rutas conocidas.`);
+    assert.match(source, /TMP_DIR="\$\(mktemp -d "\$\{TMPDIR:-\/tmp\}\/sirevya-analytics-pg-scratch\.XXXXXX"\)"/,
+      `${relative}: el clúster debe crearse en un directorio temporal único.`);
+    assert.match(source, /PG_DATA="\$\{TMP_DIR\}\/data"/,
+      `${relative}: PGDATA debe quedar dentro del directorio temporal propio.`);
+    assert.match(source, /"\$\{BIN_DIR\}\/initdb" -D "\$PG_DATA"/,
+      `${relative}: initdb debe inicializar únicamente el PGDATA privado.`);
+    assert.match(source, /"\$\{BIN_DIR\}\/pg_ctl" -D "\$PG_DATA"/,
+      `${relative}: pg_ctl debe operar únicamente sobre el PGDATA privado.`);
+    assert.match(source, /-h 127\.0\.0\.1 .*listen_addresses=127\.0\.0\.1/,
+      `${relative}: el servidor scratch solo puede escuchar en localhost.`);
+    assert.match(source, /--host=127\.0\.0\.1 --port="\$PORT"/,
+      `${relative}: psql debe fijar el endpoint localhost y puerto efímero.`);
+    assert.match(source, /trap cleanup EXIT/,
+      `${relative}: el cleanup debe ejecutarse también ante fallos.`);
+    assert.match(source, /rm -rf -- "\$TMP_DIR"/,
+      `${relative}: el cleanup debe limitarse al directorio temporal propio.`);
+    assert.doesNotMatch(source, unsafeEndpointAssignment,
+      `${relative}: no debe permitir endpoints heredados configurables.`);
+    assert.doesNotMatch(source, /SCRATCH_PGDATABASE|SCRATCH_PGSOCKET/,
+      `${relative}: no se aceptan bases o sockets arbitrarios de entorno.`);
+    const executableSource = source.split(/\r?\n/)
+      .filter((line) => !line.trim().startsWith('#') && !line.trim().startsWith('echo "SKIP:'))
+      .join('\n')
+      .replaceAll('${candidate}/initdb', 'PRIVATE_INITDB')
+      .replaceAll('${candidate}/pg_ctl', 'PRIVATE_PG_CTL')
+      .replaceAll('"${BIN_DIR}/initdb"', 'PRIVATE_INITDB')
+      .replaceAll('"${BIN_DIR}/pg_ctl"', 'PRIVATE_PG_CTL');
+    assert.doesNotMatch(executableSource, directClusterControl,
+      `${relative}: no debe descubrir ni gestionar clústeres PostgreSQL del sistema.`);
+    continue;
+  }
   assert.doesNotMatch(source, directClusterControl, `${relative}: no debe gestionar ni descubrir el clúster del sistema.`);
   assert.doesNotMatch(source, unsafeEndpointAssignment, `${relative}: no debe definir un endpoint PostgreSQL heredado.`);
   assert.doesNotMatch(source, /SCRATCH_PGDATABASE|SCRATCH_PGSOCKET/, `${relative}: no se acepta una base/socket de entorno arbitrario.`);
