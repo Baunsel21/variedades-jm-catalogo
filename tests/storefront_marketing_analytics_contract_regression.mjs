@@ -58,6 +58,8 @@ assert.ok(ga4Script.includes("const MEASUREMENT_ID='G-LKTQF191FK'"),
   'GA4 debe reutilizar la propiedad y flujo existentes de Sirevya.');
 assert.ok(ga4Script.includes("host!=='sirevya.com.co'&&host!=='www.sirevya.com.co'"),
   'GA4 solo debe activarse en los dominios oficiales.');
+assert.ok(ga4Script.includes('scriptLoading=false,configured=false') && ga4Script.includes('function loadGoogleTag()'),
+  'El tag debe diferenciar carga activa, configuración y carga completada para reintentar errores.');
 assert.ok(ga4Script.includes('window.__sirevyaInitGA4=function()'),
   'La carga del tag debe estar encapsulada en la función de consentimiento.');
 assert.ok(ga4Script.includes("script.src='https://www.googletagmanager.com/gtag/js?id='"),
@@ -139,7 +141,7 @@ function runGa4Runtime(hostname, granted) {
     storefrontAnalyticsConsentGranted() { return state.analytics; },
     readStorefrontCookieConsent() { return state.analytics ? { analytics: true } : null; },
   };
-  vm.runInNewContext(ga4Script, { window, location, history, document, URL, URLSearchParams });
+  vm.runInNewContext(ga4Script, { window, location, history, document, URL, URLSearchParams, console });
   return {
     state, location, calls, appendedScripts, listeners, window, categorySelect,
     flush() {
