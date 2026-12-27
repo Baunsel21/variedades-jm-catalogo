@@ -46,11 +46,11 @@ const sectionRenderer = renderer.slice(renderer.indexOf('function renderEditoria
 assert.match(sectionRenderer, /homepageConfig\.labels\?\.product_image_placeholder/,
   'A changed missing-image label must invalidate the product-block rendering signature.');
 
-assert.match(adminHtml, /_storefront-homepage-admin\.css\?v=20261210-homepage-copy5-zapote1/,
+assert.match(adminHtml, /_storefront-homepage-admin\.css\?v=20261227-ruby-blush-admin1/,
   'The Production homepage editor must load the restored zapote admin palette.');
-assert.match(adminCss, /--ruby: #a64f2b/);
-assert.match(adminCss, /--ruby-dark: #71351f/);
-assert.match(adminCss, /--gold: #c87545/);
+assert.match(adminCss, /--ruby: #7b1730/);
+assert.match(adminCss, /--ruby-dark: #5b1024/);
+assert.match(adminCss, /--accent: #c88d9e/);
 assert.match(adminHtml, /_storefront-homepage-admin\.js\?v=20261226-draft-recovery2/,
   'The Production admin must request the debounced preview script rather than a cached earlier build.');
 assert.match(adminHtml, /id="store-preview"[^>]*loading="eager"/,
