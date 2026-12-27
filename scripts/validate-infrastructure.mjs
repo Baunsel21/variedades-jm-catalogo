@@ -131,6 +131,14 @@ assert.equal(migrationSourceRegression.status, 0,
 process.stdout.write(migrationSourceRegression.stdout);
 process.stderr.write(migrationSourceRegression.stderr);
 
+const runtimeBootstrapRegression = spawnSync(process.execPath, ['tests/runtime_bootstrap_applied_source_regression.mjs'], {
+  cwd: root, encoding: 'utf8',
+});
+assert.equal(runtimeBootstrapRegression.status, 0,
+  `Fuentes históricas de bootstrap temporal: ${runtimeBootstrapRegression.stderr}\\n${runtimeBootstrapRegression.stdout}`);
+process.stdout.write(runtimeBootstrapRegression.stdout);
+process.stderr.write(runtimeBootstrapRegression.stderr);
+
 console.log('PASS: inventario dinámico y guardas de aislamiento PostgreSQL comprobados; solo mocks estáticos, sin servicios reales.');
 
 const migrationSources = spawnSync(process.execPath, ['tests/production_applied_migration_source_hash_regression.mjs'], {
