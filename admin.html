@@ -4439,7 +4439,7 @@ async function retryProductPhoto(index){
    Object.assign(product,editingProductSnapshot);
   }
   setProductPhotoState(index,'success');toast('Foto subida correctamente.');notifyPublicCatalogChanged('product-images-changed',{productId,refreshImages:true});
- }catch(error){setProductPhotoState(index,'error');alert('No se pudo subir esta foto. El producto se conserva y puedes reintentarlo sin duplicarlo.\\n\\n'+(error?.message||error))}
+ }catch(error){setProductPhotoState(index,'error');alert('No se pudo subir esta foto. El producto se conserva y puedes reintentarlo sin duplicarlo.\n\n'+(error?.message||error))}
 }
 async function loadExistingProductImages(productId,primaryImage){
  const userId=adminSessionUserId,authEpoch=adminAuthEpoch;
