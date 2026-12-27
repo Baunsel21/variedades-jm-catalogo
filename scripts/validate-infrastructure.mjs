@@ -151,4 +151,4 @@ assert.equal(migrationSources.status, 0,
   `Fuentes históricas aplicadas en Producción: ${migrationSources.stderr}\\n${migrationSources.stdout}`);
 process.stdout.write(migrationSources.stdout);
 process.stderr.write(migrationSources.stderr);
-console.log('PASS: nueve fuentes SQL locales coinciden con las huellas exactas de Producción; sin conexión a Supabase ni DDL.');
+console.log('PASS: 24 fuentes SQL locales coinciden con las huellas exactas de Producción; sin conexión a Supabase ni DDL.');
