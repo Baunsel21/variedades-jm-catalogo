@@ -25,6 +25,8 @@ const pieces = [
   sliceFunction(admin, 'function orderDateKeyColombia(', 'orderDateKeyColombia'),
   constantLine,
   sliceFunction(admin, 'function createAdminPosRequestId(', 'createAdminPosRequestId'),
+  sliceFunction(admin, 'function readAdminPosPendingRequest(', 'readAdminPosPendingRequest'),
+  sliceFunction(admin, 'function adminPosPendingMatchesRequest(', 'adminPosPendingMatchesRequest'),
   sliceFunction(admin, 'function getOrCreateAdminPosPendingRequest(', 'getOrCreateAdminPosPendingRequest'),
   sliceFunction(admin, 'function clearAdminPosPendingRequest(', 'clearAdminPosPendingRequest'),
 ].join('\n');

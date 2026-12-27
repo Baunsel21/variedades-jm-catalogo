@@ -32,6 +32,8 @@ function extractFunction(signature) {
 const block = [
   extractFunction('function orderDateKeyColombia(value)'),
   extractFunction('function createAdminPosRequestId()'),
+  extractFunction('function readAdminPosPendingRequest()'),
+  extractFunction('function adminPosPendingMatchesRequest(pending,input)'),
   extractFunction('function getOrCreateAdminPosPendingRequest(input)'),
   extractFunction('function clearAdminPosPendingRequest(requestId)'),
 ].join('\n');
