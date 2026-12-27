@@ -18,7 +18,7 @@ const appliedSources = [
   ['20261209203734_sandbox_homepage_presentation_20261209.sql', '6336b4c27b0dbe2d734b6221bf6cf656'],
   ['20261209204557_sandbox_homepage_category_options_20261209.sql', '6311ead63f7a31a32d664f584d2da7d3'],
   ['20261211171135_admin_catalog_backup_restore_v1_sandbox_check.sql', '63f78672891177d60dcb5783ce53cc95'],
-  ['20261211171432_admin_catalog_backup_restore_v1_final_sandbox_validation.sql', '1a96825a21c6a6e5a4e6a33358a5e8a2'],
+  ['20261211171432_admin_catalog_backup_restore_v1_final_sandbox_validation.sql', '1a96825a21c6d7835383870a29871b73'],
   ['20261213195831_remove_favorites_from_homepage_default.sql', 'ae3611cf7d715cb13cd59eba33798b01'],
 ];
 
