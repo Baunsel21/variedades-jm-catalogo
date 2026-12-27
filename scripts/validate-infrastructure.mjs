@@ -124,3 +124,15 @@ assert.equal(regression.status, 0, `Regresión mock/static PostgreSQL CI: ${regr
 process.stdout.write(regression.stdout);
 process.stderr.write(regression.stderr);
 console.log('PASS: inventario dinámico y guardas de aislamiento PostgreSQL comprobados; solo mocks estáticos, sin servicios reales.');
+
+const migrationSources = spawnSync(process.execPath, ['tests/production_applied_migration_source_hash_regression.mjs'], {
+  cwd: root,
+  encoding: 'utf8',
+  env: Object.fromEntries(Object.entries(process.env).filter(([name]) =>
+    !name.startsWith('PG') && !name.startsWith('SCRATCH_PG') && !['DATABASE_URL', 'SUPABASE_DB_URL'].includes(name))),
+});
+assert.equal(migrationSources.status, 0,
+  `Fuentes históricas aplicadas en Producción: ${migrationSources.stderr}\\n${migrationSources.stdout}`);
+process.stdout.write(migrationSources.stdout);
+process.stderr.write(migrationSources.stderr);
+console.log('PASS: nueve fuentes SQL locales coinciden con las huellas exactas de Producción; sin conexión a Supabase ni DDL.');
