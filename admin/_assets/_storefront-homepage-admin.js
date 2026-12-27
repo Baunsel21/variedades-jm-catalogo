@@ -1554,6 +1554,7 @@
       previewSendTimer = 0;
     }
     state.generation += 1;
+    state.sessionEpoch += 1;
     state.data = null;
     state.localProducts = [];
     state.catalogCategories = [];
@@ -1727,10 +1728,11 @@
       return;
     }
     const userId = String(session.user.id);
-    if (state.userId && state.userId !== userId) clearRemoteState();
+    const userChanged = state.userId !== userId;
+    if (state.userId && userChanged) clearRemoteState();
     state.session = session;
     state.userId = userId;
-    state.sessionEpoch += 1;
+    if (userChanged || state.sessionEpoch === 0) state.sessionEpoch += 1;
     updateEditorModeMarker();
     authPanel.hidden = true;
     editorPanel.hidden = false;
@@ -2134,6 +2136,11 @@
       } catch (error) {
         setStatus(`No se pudo cerrar la sesión Producción: ${String(error?.message || error)}`, 'error');
       }
+    });
+    window.addEventListener('beforeunload', event => {
+      if (!state.dirty) return;
+      event.preventDefault();
+      event.returnValue = '';
     });
   }
 
