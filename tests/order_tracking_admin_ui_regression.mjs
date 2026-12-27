@@ -4,7 +4,7 @@ import vm from 'node:vm';
 
 const [admin, migration] = await Promise.all([
   readFile(new URL('../admin.html', import.meta.url), 'utf8'),
-  readFile(new URL('../supabase/migrations/20261114010000_web_order_tracking_and_change_log.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261112015220_20261114010000_web_order_tracking_and_change_log.sql', import.meta.url), 'utf8'),
 ]);
 
 function extractFunction(name) {

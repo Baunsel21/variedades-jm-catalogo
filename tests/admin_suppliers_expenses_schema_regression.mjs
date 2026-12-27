@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const admin = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
-const migration = fs.readFileSync(new URL('../supabase/migrations/20261114010000_admin_suppliers_expenses.sql', import.meta.url), 'utf8');
+const migration = fs.readFileSync(new URL('../supabase/migrations/20261114175050_admin_suppliers_expenses.sql', import.meta.url), 'utf8');
 
 for (const table of ['suppliers', 'expenses']) {
   assert.match(migration, new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${table}`));

@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.admin_reset_business_data(text) FROM PUBLIC, anon, authenticated;

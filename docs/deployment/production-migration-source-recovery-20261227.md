@@ -1,0 +1,93 @@
+# Recuperación de fuentes exactas de migración de Producción — 27-dic-2026
+
+## Alcance
+
+Corrección documental y de archivos locales para recuperar **nueve fuentes de migración ya aplicadas en Producción**, ajenas a Wompi, pagos, checkout, cotizaciones y reservas. Se comparó cada archivo completo con `array_to_string(statements, E'\\n')` en `supabase_migrations.schema_migrations`. Las nueve comparaciones dieron igualdad byte por byte y sus MD5 se fijan en una prueba automática. **No se ejecutó SQL ni se escribió en Supabase.**
+
+## Nueve fuentes recuperadas y verificadas
+
+1. Remoto `20261108012529 / disable_legacy_business_reset`
+   - Archivo: `supabase/migrations/20261108012529_disable_legacy_business_reset.sql`
+   - MD5: `d540dcaf4aa0766083d8b59741bc03c4`
+   - Revoca la ejecución pública/autenticada del reset legado.
+
+2. Remoto `20261112015220 / 20261114010000_web_order_tracking_and_change_log`
+   - Archivo: `supabase/migrations/20261112015220_20261114010000_web_order_tracking_and_change_log.sql`
+   - MD5: `462341195b26097ac5ecf5005124d450`
+   - Crea las tablas de seguimiento y bitácora, sus políticas RLS, funciones administrativas y triggers de auditoría. No fue aplicada ahora; la verificación de su contenido solo fue de lectura.
+
+3. Remoto `20261114175050 / admin_suppliers_expenses`
+   - Archivo: `supabase/migrations/20261114175050_admin_suppliers_expenses.sql`
+   - MD5: `fbfe6d3c8c8cdc78c3a6dadad1ac1e8a`
+   - El archivo anterior solo difería por un salto de línea final; se restauró la fuente exacta.
+
+4. Remoto `20261210131233 / enable_editorial_homepage_carousel`
+   - Archivo: `supabase/migrations/20261210131233_enable_editorial_homepage_carousel.sql`
+   - MD5: `10a2032a8643b9d669b925508a41c1fa`
+   - Se quitó un comentario local añadido después de la aplicación y se restauró el SQL remoto exacto.
+
+5. Remoto `20261210165616 / public_catalog_readonly_seo_rpc`
+   - Archivo: `supabase/migrations/20261210165616_public_catalog_readonly_seo_rpc.sql`
+   - MD5: `4634cca44809588cc75fd2cb206e94fa`
+   - El archivo anterior solo difería por un salto de línea final; se restauró la fuente exacta.
+
+6. Remoto `20261211024733 / homepage_admin_legacy_contract_compat_20261211`
+   - Archivo: `supabase/migrations/20261211024733_homepage_admin_legacy_contract_compat_20261211.sql`
+   - MD5: `32319875db76cd59594e60f8dea3a253`
+   - Recupera la compatibilidad del editor de portada anterior y preserva la configuración del ticker al guardar.
+
+7. Remoto `20261213164053 / revoke_anon_combo_admin_list_access`
+   - Archivo: `supabase/migrations/20261213164053_revoke_anon_combo_admin_list_access.sql`
+   - MD5: `d615e3fe363caf8ed256e3ee9474c6af`
+   - Revoca el listado administrativo de combos a PUBLIC/anon y conserva el acceso de los roles autorizados.
+
+8. Remoto `20261214001519 / public_catalog_rpc_cleanup_separation`
+   - Archivo: `supabase/migrations/20261214001519_public_catalog_rpc_cleanup_separation.sql`
+   - MD5: `d4c8eb925270baa1fc788a17da2bae55`
+   - Separa RPC de lectura del catálogo público; la fuente no contiene limpieza de reservas ni DML.
+
+9. Remoto `20261224182527 / reject_non_finite_admin_amounts_20261224`
+   - Archivo: `supabase/migrations/20261224182527_reject_non_finite_admin_amounts_20261224.sql`
+   - MD5: `ece97cd6a2ce1e022a0610d2afd49de9`
+   - El SQL anterior ya era idéntico byte por byte; se alineó el nombre/versionado con el registro aplicado y se actualizaron sus referencias de pruebas.
+
+## Prueba automática
+
+`tests/production_applied_migration_source_hash_regression.mjs` comprueba los nueve MD5 sobre los bytes de los archivos locales y no se conecta a Supabase. Se invoca desde `scripts/validate-infrastructure.mjs`, que forma parte de `node scripts/validate.mjs` y del workflow de regresiones. La prueba falla si cambia o falta cualquiera de las nueve fuentes.
+
+Se actualizaron las referencias afectadas en:
+- `tests/admin_suppliers_expenses_schema_regression.mjs`
+- `tests/non_finite_admin_amounts_regression.mjs`
+- `tests/order_tracking_admin_ui_regression.mjs`
+- `tests/production_editorial_homepage_regression.mjs`
+- `tests/public_catalog_readonly_rpc_regression.mjs`
+- `tests/run_admin_suppliers_expenses_scratch.sh`
+- `tests/run_financial_costs_supplier_scratch.sh`
+- `tests/run_non_finite_admin_amounts_scratch.sh`
+- `tests/run_order_tracking_audit_scratch.sh`
+- `tests/run_telegram_notifications_fail_open_scratch.sh`
+- `.github/workflows/seo-pages.yml`
+- `.github/workflows/arma-tu-combo-validation.yml`
+- `tests/storefront_combo_flow_regression.mjs`
+
+## Estado de reconciliación
+
+- Producción tiene 101 registros remotos de migración; este árbol contiene 105 archivos SQL.
+- Nueve fuentes ajenas a los flujos protegidos quedaron restauradas y verificadas por igualdad byte por byte.
+- La versión remota del historial paginado de ventas es `20261225030322`; su SQL de 39.003 bytes coincide exactamente con el archivo local `20261224143300_admin_list_sales_history_paged.sql`. El timestamp del archivo local difiere del número de versión remoto. No se cambió ese archivo ni su historial porque el RPC contiene fuentes de ventas COD/Wompi y se mantiene la instrucción de no tocar Wompi.
+- Otras versiones remotas corresponden a reservas, permisos de envío/COD, cotización/checkout, permisos de inventario, archivo/restauración de pedidos y recuperación Wompi. No se restauraron, renombraron ni modificaron en esta propuesta. No se presume equivalencia solo por similitud de nombres.
+- No se declara reconciliado todo el historial de Producción. La paridad total requiere un cotejo fuente por fuente de los registros protegidos y autorización específica para cualquier cambio relacionado con ellos.
+
+## Hallazgos separados por entorno
+
+- Producción tiene las funciones paginadas del historial de ventas y sus cuatro índices. Sandbox no las tiene; no se aplicó allí la migración.
+- Las tablas de seguimiento `web_order_tracking` y `storefront_change_log`, sus tres RPC y sus políticas de lectura RLS existen en ambos entornos. Las RPC verificadas son `SECURITY DEFINER`, no ejecutables por `anon`, y ejecutables por `authenticated`.
+- No se desplegó código nuevo de WhatsApp ni se aplicaron las migraciones de esa etapa en Producción o Sandbox.
+
+## Límites de seguridad y despliegue
+
+- Solo hubo consultas de lectura a `schema_migrations`, metadatos PostgreSQL y archivos GitHub.
+- No se ejecutó DDL, `db push`, `migration up` ni `migration repair`.
+- No se modificaron Wompi, PSE, checkout, pagos, reservas, cotizaciones, pedidos, clientes, productos, inventario, secretos, Edge Functions, Auth, Storage o R2.
+- No se fusionó ni desplegó ningún PR. Esta propuesta permanece Draft para revisión y CI.
+- Esta corrección recupera fuentes históricas y mejora la trazabilidad; no certifica que toda la tienda esté desplegada ni que los canales externos estén conectados.

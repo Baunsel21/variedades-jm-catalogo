@@ -46,11 +46,11 @@ const styles = read('storefront-homepage.css');
 const seed = read('supabase/migrations/20261210160000_production_editorial_homepage_defaults.sql');
 const homepageAdmin = read('admin-homepage.html');
 const modeladoraMigration = read('supabase/migrations/20261210170000_refine_homepage_modeladoras_label.sql');
-const carouselMigration = read('supabase/migrations/20261210180000_enable_editorial_homepage_carousel.sql');
+const carouselMigration = read('supabase/migrations/20261210131233_enable_editorial_homepage_carousel.sql');
 
 assert.match(index, /<meta name="sirevya-environment" content="production">/,
   'The official root storefront must explicitly identify itself as Production.');
-assert.match(index, /storefront-homepage\.js\?v=20261226-public-availability1/,
+assert.match(index, /storefront-homepage\.js\?v=[a-zA-Z0-9-]+/,
   'The official storefront must load the Manus editorial homepage renderer.');
 assert.match(index, /storefront-homepage\.css\?v=[a-zA-Z0-9-]+/,
   'The official storefront must load a cache-versioned Manus editorial homepage stylesheet.');

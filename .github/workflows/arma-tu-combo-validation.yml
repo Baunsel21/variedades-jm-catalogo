@@ -13,7 +13,25 @@ on:
       - 'tests/fixtures/sandbox_migration_history.manifest'
       - 'supabase/migrations/20261212010000_storefront_combo_flow_steps.sql'
       - 'supabase/migrations/20261212011000_catalog_backup_combo_flows.sql'
-      - 'supabase/migrations/20261213064500_revoke_anon_combo_admin_list_access.sql'
+      - 'supabase/migrations/20261213164053_revoke_anon_combo_admin_list_access.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261213064500_revoke_anon_combo_admin_list_access.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212023630_storefront_combo_flow_steps_sandbox.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212023913_sandbox_backup_combo_flows.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212024858_sandbox_combo_flow_step_limit_50.sql'
+      - '.github/workflows/arma-tu-combo-validation.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - 'admin.html'
+      - 'tests/storefront_combo_flow_regression.mjs'
+      - 'tests/public_catalog_readonly_rpc_regression.mjs'
+      - 'tests/production_applied_migration_source_hash_regression.mjs'
+      - 'supabase/migrations/20261213164053_revoke_anon_combo_admin_list_access.sql'
+      - 'supabase/migrations/20261214001519_public_catalog_rpc_cleanup_separation.sql'
+      - 'supabase/migrations/20261212010000_storefront_combo_flow_steps.sql'
+      - 'supabase/migrations/20261212011000_catalog_backup_combo_flows.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261213064500_revoke_anon_combo_admin_list_access.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212023630_storefront_combo_flow_steps_sandbox.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212023913_sandbox_backup_combo_flows.sql'
@@ -39,5 +57,7 @@ jobs:
           node-version: '22'
       - name: Validate storefront, admin and commercial regressions
         run: node tests/storefront_combo_flow_regression.mjs
+      - name: Verify exact Production migration source fingerprints (local only)
+        run: node tests/production_applied_migration_source_hash_regression.mjs
       - name: Validate Sandbox migration isolation manifest
         run: node tests/sandbox_migration_isolation_regression.mjs
