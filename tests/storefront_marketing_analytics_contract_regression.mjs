@@ -115,7 +115,7 @@ function runGa4Runtime(hostname, granted) {
   const calls = [];
   const appendedScripts = [];
   const listeners = {};
-  const categorySelect = { options: [{ value: '' }, { value: 'CORSET' }, { value: 'Lencería' }] };
+  const categorySelect = { options: [{ value: '' }] };
   const document = {
     title: 'Sirevya | Inicio',
     referrer: 'https://external.example/landing?email=private@example.com#section',
@@ -194,6 +194,7 @@ assert.equal(afterCategoryOpen[2][2].page_title, 'Categoría: CORSET',
 assert.equal(afterCategoryOpen[2][2].page_referrer, 'https://sirevya.com.co/producto/'+productId,
   'El referrer de categoría debe ser la ruta virtual anterior.');
 
+deniedRuntime.categorySelect.options = [{ value: '' }, { value: 'CORSET' }, { value: 'Lencería' }];
 deniedRuntime.location.search = '?categoria=Lencería&email=must-not-leak';
 deniedRuntime.window.__sirevyaTrackVirtualPageView();
 deniedRuntime.flush();
