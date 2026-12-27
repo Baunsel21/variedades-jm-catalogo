@@ -11,7 +11,7 @@ const appliedSources = [
 ];
 
 for (const [filename, expected] of appliedSources) {
-  const file = path.join(root, 'supabase', 'migrations', filename);
+  const file = path.join(root, 'docs', 'deployment', 'applied-migration-sources', filename);
   const actual = createHash('md5').update(readFileSync(file)).digest('hex');
   assert.equal(actual, expected, `${filename} must match the exact SQL source applied in both Supabase environments.`);
 }
