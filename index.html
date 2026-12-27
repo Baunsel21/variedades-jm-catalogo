@@ -9086,6 +9086,9 @@ function createStorefrontCookieBanner(){
   else pageView();
  };
  window.__sirevyaTrackVirtualPageView=function(){pageView(lastPage);};
+ window.addEventListener('online',function(){
+  if(typeof window.storefrontAnalyticsConsentGranted==='function'&&window.storefrontAnalyticsConsentGranted())window.__sirevyaInitGA4();
+ });
  window.__sirevyaDisableGA4=function(){
   window['ga-disable-'+MEASUREMENT_ID]=true;
   lastPage='';
