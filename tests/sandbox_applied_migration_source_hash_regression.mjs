@@ -35,6 +35,8 @@ const appliedSources = [
   ['20261227030018_whatsapp_sequence_acl_hardening.sql', '1c4c34affa80b6e29558f509efd1b790'],
   ['20261227031750_whatsapp_public_product_details_guarded.sql', '0443e4ad965534d295279d6d270301a0'],
   ['20261227031852_revoke_legacy_public_product_details_rpc.sql', 'f0b71fd486a246afa86f982428ad92ca'],
+  ['20261227214214_admin_product_compare_and_swap_pos_idempotency_20261227010100.sql', '836c6b8376529af536ebab1bc1dd629d'],
+  ['20261227214217_storefront_marketing_analytics_20261227040000.sql', 'daed540a0f40cd816084e21e367d2337'],
 ];
 
 for (const [filename, expected] of appliedSources) {
