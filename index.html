@@ -9025,7 +9025,7 @@ function createStorefrontCookieBanner(){
  const MEASUREMENT_ID='G-LKTQF191FK';
  const host=String(location.hostname||'').toLowerCase();
  if(host!=='sirevya.com.co'&&host!=='www.sirevya.com.co')return;
- let loaded=false,lastPage='';
+ let loaded=false,scriptLoading=false,configured=false,lastPage='';
  function safeReferrer(){
   try{
    if(!document.referrer)return '';
@@ -9055,26 +9055,35 @@ function createStorefrontCookieBanner(){
   lastPage=page;
   window.gtag('event','page_view',{page_title:pageTitle,page_location:location.origin+page,page_path:page,page_referrer:referrer});
  }
+ function loadGoogleTag(){
+  if(loaded||scriptLoading)return;
+  scriptLoading=true;
+  const script=document.createElement('script');
+  script.async=true;
+  script.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(MEASUREMENT_ID);
+  script.onload=function(){scriptLoading=false;loaded=true;pageView();};
+  script.onerror=function(){
+   scriptLoading=false;
+   script.remove?.();
+   console.warn('No se pudo cargar Google Analytics 4; se podrá reintentar cuando vuelva a estar disponible la conexión.');
+  };
+  document.head.appendChild(script);
+ }
  window.__sirevyaInitGA4=function(){
   if(typeof window.readStorefrontCookieConsent==='function'&&!window.readStorefrontCookieConsent()?.analytics)return;
   window['ga-disable-'+MEASUREMENT_ID]=false;
   if(!window.gtag){
    window.dataLayer=window.dataLayer||[];
    window.gtag=function(){window.dataLayer.push(arguments);};
-   window.gtag('js',new Date());
-   window.gtag('consent','update',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
-   window.gtag('config',MEASUREMENT_ID,{send_page_view:false});
-   const script=document.createElement('script');
-   script.async=true;
-   script.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(MEASUREMENT_ID);
-   script.onload=function(){loaded=true;pageView();};
-   script.onerror=function(){console.warn('No se pudo cargar Google Analytics 4.');};
-   document.head.appendChild(script);
-  }else{
-   window.gtag('consent','update',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
-   loaded=true;
-   pageView();
   }
+  if(!configured){
+   window.gtag('js',new Date());
+   window.gtag('config',MEASUREMENT_ID,{send_page_view:false});
+   configured=true;
+  }
+  window.gtag('consent','update',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+  if(!loaded)loadGoogleTag();
+  else pageView();
  };
  window.__sirevyaTrackVirtualPageView=function(){pageView(lastPage);};
  window.__sirevyaDisableGA4=function(){
