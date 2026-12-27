@@ -3,7 +3,7 @@ import fs from 'node:fs';
 
 const migrationPath = new URL('../supabase/migrations/20261210180000_public_catalog_readonly_seo_rpc.sql', import.meta.url);
 const sql = fs.readFileSync(migrationPath, 'utf8');
-const productionCompatibilityMigration = fs.readFileSync(new URL('../supabase/migrations/20261214010000_public_catalog_rpc_cleanup_separation.sql', import.meta.url), 'utf8');
+const productionCompatibilityMigration = fs.readFileSync(new URL('../supabase/migrations/20261214001519_public_catalog_rpc_cleanup_separation.sql', import.meta.url), 'utf8');
 
 assert.match(sql, /CREATE OR REPLACE FUNCTION public\.get_public_catalog_readonly\(\)/i);
 assert.match(sql, /LANGUAGE plpgsql\s+STABLE\s+SECURITY DEFINER/i);
