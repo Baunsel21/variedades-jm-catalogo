@@ -66,8 +66,12 @@ assert.match(singlePhotoSource, /sb\.from\('product_images'\)\.delete\(\)/,
   'El DELETE permitido de la galería solo retira la referencia guardada en Supabase.');
 assert.match(singlePhotoSource, /Quitar únicamente la referencia de esta foto/);
 assert.match(singlePhotoSource, /El objeto físico R2 se conservará; su limpieza queda pendiente/);
-assert.match(singlePhotoSource, /String\(updated\.data\?\.id\|\|''\)!==String\(productId\)/,
-  'La retirada de la referencia principal requiere confirmación de la fila esperada.');
+assert.match(singlePhotoSource, /saveAdminProductCompareAndSwap\(productId,editingProductSnapshot,\{image_url:nextPrimary\},isEditorCurrent\)/,
+  'La retirada de la referencia principal requiere CAS sobre el snapshot cargado.');
+assert.match(singlePhotoSource, /saveAdminProductCompareAndSwap\(productId,primarySnapshotAfterChange,\{image_url:oldPrimary\},isEditorCurrent\)/,
+  'El rollback de la referencia principal solo procede si la versión CAS sigue igual.');
+assert.doesNotMatch(singlePhotoSource, /from\(['"]products['"]\)\.update\(\{image_url:/,
+  'La referencia principal no usa updates ciegos por ID.');
 assert.match(singlePhotoSource, /referenceRemovalConfirmed=removingPrimary\|\|photo\.inGallery/);
 assert.match(singlePhotoSource, /Referencia de la foto quitada de Supabase; objeto físico R2 conservado\. Limpieza pendiente\./);
 assert.doesNotMatch(singlePhotoSource, /Foto eliminada correctamente/,
