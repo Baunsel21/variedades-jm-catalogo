@@ -64,7 +64,7 @@ DECLARE
     'sale_price','location','description','size_guide','size_guide_image','image_url'
   ];
 BEGIN
-  IF NOT public.is_store_admin() THEN
+  IF public.is_store_admin() IS DISTINCT FROM true THEN
     RETURN jsonb_build_object('success',false,'code','FORBIDDEN','message','No tienes autorización para editar productos.');
   END IF;
   IF p_product_id IS NULL
@@ -143,7 +143,7 @@ DECLARE
   v_request sirevya_private.admin_pos_sale_requests%ROWTYPE;
   v_result jsonb;
 BEGIN
-  IF NOT public.is_store_admin() THEN
+  IF public.is_store_admin() IS DISTINCT FROM true THEN
     RETURN jsonb_build_object('success',false,'code','FORBIDDEN','message','No tienes autorización para registrar ventas de inventario.');
   END IF;
   v_actor := auth.uid();

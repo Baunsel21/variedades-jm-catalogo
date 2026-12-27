@@ -32,6 +32,8 @@ assert.match(normalized, /CONSTRAINT storefront_marketing_events_campaign_id_che
   'La migración debe declarar el CHECK de campaign_id.');
 assert.match(normalized, /VALIDATE CONSTRAINT storefront_marketing_events_campaign_id_check/,
   'Los CHECK deben validarse tras el preflight.');
+assert.match(normalized, /pg_get_constraintdef\(oid\) = v_expected_campaign_id_def/,
+  'La migración debe verificar la definición real del CHECK campaign_id, no solo su nombre.');
 assert.match(normalized, /no cumplen el contrato de campañas; no se aplicaron cambios/,
   'El preflight debe fallar cerrado si hay filas existentes fuera del contrato.');
 assert.match(normalized, /REVOKE ALL ON FUNCTION public\.admin_get_storefront_marketing_metrics\(integer\) FROM PUBLIC, anon, authenticated, service_role/);

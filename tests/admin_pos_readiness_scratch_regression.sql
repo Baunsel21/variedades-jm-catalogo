@@ -197,4 +197,44 @@ END;
 $pos_readiness_forbidden$;
 COMMIT;
 
+-- 9. is_store_admin() devolviendo NULL (p. ej. store_settings sin admin_user_id):
+--    ambas RPC administrativas deben fallar cerradas (FORBIDDEN), nunca omitir la guarda.
+BEGIN;
+CREATE OR REPLACE FUNCTION public.is_store_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+AS $$ SELECT NULL::boolean $$;
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+DO $pos_readiness_null_admin$
+DECLARE
+  v_snapshot jsonb;
+  v_cas jsonb;
+  v_pos jsonb;
+BEGIN
+  SELECT to_jsonb(p) INTO v_snapshot FROM public.products AS p WHERE p.id = '11111111-1111-4111-8111-111111111111';
+  v_cas := public.admin_update_product_if_unchanged_secure(
+    '11111111-1111-4111-8111-111111111111',
+    v_snapshot,
+    '{"name":"Bypass NULL"}'::jsonb
+  );
+  IF v_cas->>'code' IS DISTINCT FROM 'FORBIDDEN' THEN
+    RAISE EXCEPTION 'TEST FAILED: CAS no falló cerrado cuando is_store_admin() devolvió NULL: %', v_cas;
+  END IF;
+  v_pos := public.admin_register_inventory_sale_idempotent(
+    'f1f1f1f1-f1f1-41f1-81f1-f1f1f1f1f1f1',
+    '11111111-1111-4111-8111-111111111111',
+    1,
+    current_date,
+    '',
+    ''
+  );
+  IF v_pos->>'code' IS DISTINCT FROM 'FORBIDDEN' THEN
+    RAISE EXCEPTION 'TEST FAILED: POS no falló cerrado cuando is_store_admin() devolvió NULL: %', v_pos;
+  END IF;
+END;
+$pos_readiness_null_admin$;
+ROLLBACK;
+
 SELECT 'PASS admin_pos_readiness_scratch_regression mode=' || :'mode' AS result;

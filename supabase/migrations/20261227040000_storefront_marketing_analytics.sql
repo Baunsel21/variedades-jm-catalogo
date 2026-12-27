@@ -126,10 +126,18 @@ $preflight$;
 -- Restricciones CHECK del contrato de la tabla. Si un entorno ya contiene la tabla
 -- (como Production), primero se comprueban las filas existentes y se falla cerrado
 -- antes de tocar nada; la restricción se agrega NOT VALID y luego se valida para
--- no bloquear escrituras durante la comprobación.
+-- no bloquear escrituras durante la comprobación. Además se verifica la definición
+-- real de cada CHECK (no solo su nombre): si existe con una definición más débil,
+-- se reemplaza sin modificar ni borrar filas existentes.
 DO $checks$
 DECLARE
   v_invalid bigint;
+  v_campaign_type_def text;
+  v_event_type_def text;
+  v_campaign_id_def text;
+  v_expected_campaign_type_def constant text := $$CHECK ((campaign_type = ANY (ARRAY['popup'::text, 'combo'::text])))$$;
+  v_expected_event_type_def constant text := $$CHECK ((event_type = ANY (ARRAY['impression'::text, 'click'::text])))$$;
+  v_expected_campaign_id_def constant text := $$CHECK ((((length(campaign_id) >= 1) AND (length(campaign_id) <= 80)) AND (((campaign_type = 'popup'::text) AND (campaign_id = 'seasonal'::text)) OR ((campaign_type = 'combo'::text) AND (campaign_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text)))))$$;
 BEGIN
   SELECT count(*) INTO v_invalid
   FROM public.storefront_marketing_events AS e
@@ -147,31 +155,46 @@ BEGIN
     RAISE EXCEPTION 'Analytics: % filas existentes de storefront_marketing_events no cumplen el contrato de campañas; no se aplicaron cambios.', v_invalid;
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid = 'public.storefront_marketing_events'::regclass
-      AND conname = 'storefront_marketing_events_campaign_type_check'
-  ) THEN
+  SELECT pg_get_constraintdef(oid) INTO v_campaign_type_def
+  FROM pg_constraint
+  WHERE conrelid = 'public.storefront_marketing_events'::regclass
+    AND conname = 'storefront_marketing_events_campaign_type_check'
+    AND contype = 'c';
+  IF v_campaign_type_def IS DISTINCT FROM v_expected_campaign_type_def THEN
+    IF v_campaign_type_def IS NOT NULL THEN
+      ALTER TABLE public.storefront_marketing_events
+        DROP CONSTRAINT storefront_marketing_events_campaign_type_check;
+    END IF;
     ALTER TABLE public.storefront_marketing_events
       ADD CONSTRAINT storefront_marketing_events_campaign_type_check
       CHECK (campaign_type IN ('popup', 'combo')) NOT VALID;
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid = 'public.storefront_marketing_events'::regclass
-      AND conname = 'storefront_marketing_events_event_type_check'
-  ) THEN
+  SELECT pg_get_constraintdef(oid) INTO v_event_type_def
+  FROM pg_constraint
+  WHERE conrelid = 'public.storefront_marketing_events'::regclass
+    AND conname = 'storefront_marketing_events_event_type_check'
+    AND contype = 'c';
+  IF v_event_type_def IS DISTINCT FROM v_expected_event_type_def THEN
+    IF v_event_type_def IS NOT NULL THEN
+      ALTER TABLE public.storefront_marketing_events
+        DROP CONSTRAINT storefront_marketing_events_event_type_check;
+    END IF;
     ALTER TABLE public.storefront_marketing_events
       ADD CONSTRAINT storefront_marketing_events_event_type_check
       CHECK (event_type IN ('impression', 'click')) NOT VALID;
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid = 'public.storefront_marketing_events'::regclass
-      AND conname = 'storefront_marketing_events_campaign_id_check'
-  ) THEN
+  SELECT pg_get_constraintdef(oid) INTO v_campaign_id_def
+  FROM pg_constraint
+  WHERE conrelid = 'public.storefront_marketing_events'::regclass
+    AND conname = 'storefront_marketing_events_campaign_id_check'
+    AND contype = 'c';
+  IF v_campaign_id_def IS DISTINCT FROM v_expected_campaign_id_def THEN
+    IF v_campaign_id_def IS NOT NULL THEN
+      ALTER TABLE public.storefront_marketing_events
+        DROP CONSTRAINT storefront_marketing_events_campaign_id_check;
+    END IF;
     ALTER TABLE public.storefront_marketing_events
       ADD CONSTRAINT storefront_marketing_events_campaign_id_check
       CHECK (
@@ -196,16 +219,19 @@ BEGIN
     WHERE conrelid = 'public.storefront_marketing_events'::regclass
       AND conname = 'storefront_marketing_events_campaign_type_check'
       AND contype = 'c' AND convalidated
+      AND pg_get_constraintdef(oid) = v_expected_campaign_type_def
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conrelid = 'public.storefront_marketing_events'::regclass
       AND conname = 'storefront_marketing_events_event_type_check'
       AND contype = 'c' AND convalidated
+      AND pg_get_constraintdef(oid) = v_expected_event_type_def
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conrelid = 'public.storefront_marketing_events'::regclass
       AND conname = 'storefront_marketing_events_campaign_id_check'
       AND contype = 'c' AND convalidated
+      AND pg_get_constraintdef(oid) = v_expected_campaign_id_def
   ) THEN
     RAISE EXCEPTION 'Analytics requiere las restricciones CHECK de campaña validadas; no se aplicaron cambios.';
   END IF;
