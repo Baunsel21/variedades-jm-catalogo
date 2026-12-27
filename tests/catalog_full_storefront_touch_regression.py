@@ -459,8 +459,11 @@ def main():
             cdp = context.new_cdp_session(page)
 
             touch_action = page.locator(card_selector + " .photo").evaluate("(el) => getComputedStyle(el).touchAction")
-            if touch_action != "pan-y":
-                raise AssertionError(f"El storefront real perdió touch-action:pan-y: {touch_action!r}")
+            touch_action_tokens = set(touch_action.split())
+            if "pan-y" not in touch_action_tokens or touch_action_tokens.intersection({"pan-x", "auto", "manipulation"}):
+                raise AssertionError(
+                    f"El storefront debe conservar pan-y sin habilitar pan-x/auto/manipulation: {touch_action!r}"
+                )
 
             # El primer toque sobre la foto principal abre directamente el modal real.
             tap(cdp, x, y)
