@@ -9034,11 +9034,25 @@ function createStorefrontCookieBanner(){
  }
  function pageView(previousPage=''){
   if(!loaded||!window.gtag||window['ga-disable-'+MEASUREMENT_ID])return;
-  const page=location.pathname;
+  const params=new URLSearchParams(location.search||'');
+  const productId=String(params.get('producto')||'').trim().toLowerCase();
+  const validProductId=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(productId);
+  const category=String(params.get('categoria')||'').trim();
+  const categorySelect=document.getElementById('category');
+  const knownCategory=!!category&&!!categorySelect&&Array.from(categorySelect.options||[]).some(option=>String(option.value||'').trim().toLocaleLowerCase()===category.toLocaleLowerCase());
+  let page=location.pathname;
+  let pageTitle=document.title;
+  if(validProductId){
+   page='/producto/'+productId;
+   pageTitle='Producto';
+  }else if(knownCategory){
+   const categorySlug=category.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
+   if(categorySlug){page='/categoria/'+categorySlug;pageTitle='Categoría: '+category;}
+  }
   if(page===lastPage)return;
   const referrer=previousPage?location.origin+previousPage:safeReferrer();
   lastPage=page;
-  window.gtag('event','page_view',{page_title:document.title,page_location:location.origin+page,page_path:page,page_referrer:referrer});
+  window.gtag('event','page_view',{page_title:pageTitle,page_location:location.origin+page,page_path:page,page_referrer:referrer});
  }
  window.__sirevyaInitGA4=function(){
   if(typeof window.readStorefrontCookieConsent==='function'&&!window.readStorefrontCookieConsent()?.analytics)return;
