@@ -20,9 +20,22 @@ const appliedSources = [
   ['20261211171135_admin_catalog_backup_restore_v1_sandbox_check.sql', '63f78672891177d60dcb5783ce53cc95'],
   ['20261211171432_admin_catalog_backup_restore_v1_final_sandbox_validation.sql', '1a96825a21c6d7835383870a29871b73'],
   ['20261213195831_remove_favorites_from_homepage_default.sql', 'ae3611cf7d715cb13cd59eba33798b01'],
+  ['20261227025323_20261225010000_whatsapp_ai_inbox_outbox_base.sql', '1987b70eb817800fab037bcbcee19561'],
+  ['20261227025625_20261225011000_admin_push_subscriptions_encrypted.sql', '2e72a2d336018e1bbb1fa7008c3b819b'],
+  ['20261227025326_20261225012000_whatsapp_ai_handoff_dispatch.sql', '3db4284707380a9b1bf0fba90b414f03'],
+  ['20261227025630_whatsapp_handoff_push_subscription_generation.sql', 'fcd2156b0e4e40f0a4491441ef5f6629'],
+  ['20261227025411_20261225012500_whatsapp_sender_hash_processing_lease.sql', '84d8a40a5fde095a5c3576c9c1164d7b'],
+  ['20261227025413_20261225021000_whatsapp_sender_lease_fencing.sql', 'fe4fb52641f98a78820128d4d9be5218'],
+  ['20261227025636_20261226090000_whatsapp_provider_status_receipts.sql', '8053bca91bd815851a72277d0cbf1a13'],
+  ['20261227025639_20261226100000_whatsapp_ai_handoff_resume.sql', 'cd983df28e15adae6c087be020c1ad16'],
+  ['20261227025642_20261226110000_whatsapp_ai_human_manual_reply.sql', '81e078fab8627029b721470097001f77'],
+  ['20261227025647_20261226120000_whatsapp_ai_customer_opt_out.sql', '036a064fa025e5ac3c8ebe948e503443'],
+  ['20261227025650_20261226130000_whatsapp_ai_inbox_enqueue_ordering.sql', '521de5eb94cdd80ca401aa02f50c2c8a'],
+  ['20261227025654_20261226140000_whatsapp_ai_handoff_admin_push.sql', '5908b61c0c7d75b0a9f2f3d94a8d2ef6'],
+  ['20261227030018_whatsapp_sequence_acl_hardening.sql', '1c4c34affa80b6e29558f509efd1b790'],
 ];
 
-for (const [filename, expected] of appliedSources) {
+for (const [filename, expected] of appliedSources {
   const file = path.join(root, project, filename);
   const actual = createHash('md5').update(readFileSync(file)).digest('hex');
   assert.equal(actual, expected, `${filename} must preserve the exact applied Sandbox SQL source.`);

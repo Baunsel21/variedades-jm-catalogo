@@ -14,7 +14,7 @@ const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
 const endpoint = read('../supabase/functions/whatsapp-ai-human-queue/index.ts');
 const admin = read('../admin-whatsapp-handoff.js');
 const html = read('../admin.html');
-const migration = read('../supabase/migrations/20261225012000_whatsapp_ai_handoff_dispatch.sql');
+const migration = read('../supabase/migrations/20261227025836_20261225012000_whatsapp_ai_handoff_dispatch.sql');
 
 assert.equal(WHATSAPP_HUMAN_QUEUE_PAGE_SIZE, 50);
 const row = { created_at: '2026-12-26T14:12:48.123456+00:00', id: '9007199254740993' };

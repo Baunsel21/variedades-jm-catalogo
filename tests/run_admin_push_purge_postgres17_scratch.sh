@@ -22,11 +22,11 @@ printf 'SHOW server_version: %s; base: %s; locale: %s; socket: %s\n' "$SCRATCH_P
 echo 'SQL 1/5: fixture sintético'
 "${DB_PSQL[@]}" -f tests/fixtures/admin_push_purge_scratch_setup.sql
 echo 'SQL 2/5: migración de suscripciones cifradas'
-"${DB_PSQL[@]}" -f supabase/migrations/20261225011000_admin_push_subscriptions_encrypted.sql
+"${DB_PSQL[@]}" -f supabase/migrations/20261227025833_20261225011000_admin_push_subscriptions_encrypted.sql
 echo 'SQL 3/5: migración de outbox/dispatcher'
-"${DB_PSQL[@]}" -f supabase/migrations/20261225013000_admin_push_dispatch.sql
+"${DB_PSQL[@]}" -f supabase/migrations/20261225013000_admin_push_dispatch.sql.local-only
 echo 'SQL 4/5: migración de purga segura'
-"${DB_PSQL[@]}" -f supabase/migrations/20261225014000_admin_push_expired_subscription_purge.sql
+"${DB_PSQL[@]}" -f supabase/migrations/20261225014000_admin_push_expired_subscription_purge.sql.local-only
 echo 'SQL 5/5: regresión de purga, leases y triggers'
 "${DB_PSQL[@]}" -f tests/admin_push_purge_scratch_regression.sql
 

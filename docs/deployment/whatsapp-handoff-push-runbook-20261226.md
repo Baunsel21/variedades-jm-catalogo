@@ -4,7 +4,7 @@
 
 El aviso Push de handoff usa una tabla, RPCs y Edge Function separadas de la outbox/dispatcher de pedidos:
 
-- Migración: `supabase/migrations/20261226140000_whatsapp_ai_handoff_admin_push.sql`.
+- Migración: `supabase/migrations/20261227025915_20261226140000_whatsapp_ai_handoff_admin_push.sql`.
 - Edge Function: `whatsapp-handoff-push-dispatcher`.
 - Service worker: `sw.js`, que muestra únicamente un aviso genérico y abre `/admin.html`.
 - Suscripciones: reutiliza las suscripciones cifradas de administradores ya registradas en `private.admin_push_subscriptions`; no modifica esa tabla ni la outbox de pedidos.

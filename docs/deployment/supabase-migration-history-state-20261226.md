@@ -23,7 +23,7 @@ Directorio local: `supabase/migrations`.
 
 No asumir que una migración local con nombre similar sea idéntica a la versión remota. El timestamp es la identidad con la que Supabase compara el historial. Tampoco se debe renombrar una migración ya aplicada sin comprobar su contenido histórico y el estado de cada proyecto.
 
-En la rama de continuación se añadieron las migraciones locales `20261226110000_whatsapp_ai_human_manual_reply.sql`, `20261226120000_whatsapp_ai_customer_opt_out.sql`, `20261226130000_whatsapp_ai_inbox_enqueue_ordering.sql` y `20261226140000_whatsapp_ai_handoff_admin_push.sql`. Ninguna debe aplicarse a un entorno remoto hasta completar la reconciliación. El prefijo `20261226110000` se dejó único tras corregir una colisión local previa.
+En la rama de continuación se añadieron las migraciones locales `20261227025902_20261226110000_whatsapp_ai_human_manual_reply.sql`, `20261227025905_20261226120000_whatsapp_ai_customer_opt_out.sql`, `20261227025912_20261226130000_whatsapp_ai_inbox_enqueue_ordering.sql` y `20261227025915_20261226140000_whatsapp_ai_handoff_admin_push.sql`. Ninguna debe aplicarse a un entorno remoto hasta completar la reconciliación. El prefijo `20261226110000` se dejó único tras corregir una colisión local previa.
 
 ## Sandbox
 

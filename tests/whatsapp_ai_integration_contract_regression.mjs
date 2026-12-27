@@ -6,11 +6,11 @@ const webhook = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai-webho
 const webhookCore = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai/webhook-core.mjs', import.meta.url), 'utf8');
 const worker = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai-worker/index.ts', import.meta.url), 'utf8');
 const sender = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai-dispatcher/index.ts', import.meta.url), 'utf8');
-const migration = fs.readFileSync(new URL('../supabase/migrations/20261225010000_whatsapp_ai_inbox_outbox_base.sql', import.meta.url), 'utf8');
-const senderLeaseMigration = fs.readFileSync(new URL('../supabase/migrations/20261225012500_whatsapp_sender_hash_processing_lease.sql', import.meta.url), 'utf8');
-const senderFencingMigration = fs.readFileSync(new URL('../supabase/migrations/20261225021000_whatsapp_sender_lease_fencing.sql', import.meta.url), 'utf8');
+const migration = fs.readFileSync(new URL('../supabase/migrations/20261227025830_20261225010000_whatsapp_ai_inbox_outbox_base.sql', import.meta.url), 'utf8');
+const senderLeaseMigration = fs.readFileSync(new URL('../supabase/migrations/20261227025846_20261225012500_whatsapp_sender_hash_processing_lease.sql', import.meta.url), 'utf8');
+const senderFencingMigration = fs.readFileSync(new URL('../supabase/migrations/20261227025851_20261225021000_whatsapp_sender_lease_fencing.sql', import.meta.url), 'utf8');
 const detailsMigration = fs.readFileSync(new URL('../supabase/migrations/20261225010500_whatsapp_public_product_details.sql', import.meta.url), 'utf8');
-const statusMigration = fs.readFileSync(new URL('../supabase/migrations/20261226090000_whatsapp_provider_status_receipts.sql', import.meta.url), 'utf8');
+const statusMigration = fs.readFileSync(new URL('../supabase/migrations/20261227025854_20261226090000_whatsapp_provider_status_receipts.sql', import.meta.url), 'utf8');
 const cryptoSource = fs.readFileSync(new URL('../supabase/functions/_shared/whatsapp-crypto.ts', import.meta.url), 'utf8');
 const provider = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai/provider.mjs', import.meta.url), 'utf8');
 const recommendation = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai/recommendation.mjs', import.meta.url), 'utf8');
@@ -156,7 +156,7 @@ assert.match(senderLeaseMigration, /ON DELETE RESTRICT/);
 assert.match(senderLeaseMigration, /interval '30 days'/, 'sender_hash se conserva con TTL de 30 días tras inactividad');
 assert.match(senderLeaseMigration, /PERFORM public\.whatsapp_ai_purge_sender_leases/, 'la recuperación se ejecuta al reclamar inbox, sin scheduler');
 assert.match(senderLeaseMigration, /REVOKE INSERT, UPDATE, DELETE ON public\.whatsapp_ai_sender_leases FROM service_role/);
-const outboxMigration = fs.readFileSync(new URL('../supabase/migrations/20261225012000_whatsapp_ai_handoff_dispatch.sql', import.meta.url), 'utf8');
+const outboxMigration = fs.readFileSync(new URL('../supabase/migrations/20261227025836_20261225012000_whatsapp_ai_handoff_dispatch.sql', import.meta.url), 'utf8');
 assert.match(outboxMigration, /lease_token uuid/);
 assert.match(outboxMigration, /whatsapp_ai_claim_outbox_fenced/);
 assert.match(outboxMigration, /whatsapp_ai_claim_outbox\(p_limit integer[\s\S]*?RETURN;/,
