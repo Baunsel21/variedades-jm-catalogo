@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 const html = fs.readFileSync('sandbox/_admin.html', 'utf8');
 const js = fs.readFileSync('sandbox/_assets/_storefront-homepage-admin.js', 'utf8');
 const css = fs.readFileSync('sandbox/_assets/_storefront-homepage-admin.css', 'utf8');
-const migration = fs.readFileSync('supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261209203000_sandbox_homepage_presentation.sql', 'utf8');
+const migration = fs.readFileSync('supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261209203734_sandbox_homepage_presentation_20261209.sql', 'utf8');
 const baseMigration = fs.readFileSync('supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261209090000_sandbox_homepage_favorites_order_compat.sql', 'utf8');
 new vm.Script(js);
 assert.match(html, /sirevya-build-target" content="preview-local/);
@@ -111,7 +111,7 @@ function runLocalPostgresScratch() {
 
     const aclQuery = `SELECT string_agg(p.oid::regprocedure::text||':'||p.proowner::text||':'||p.prosecdef::text||':'||coalesce(array_to_string(p.proconfig,','),'')||':'||coalesce(p.proacl::text,'<default>'),'|' ORDER BY p.oid::regprocedure::text) FROM pg_catalog.pg_proc p WHERE p.oid IN ('public.admin_save_homepage_config(jsonb)'::regprocedure,'public.get_public_homepage_config()'::regprocedure)`;
     const aclBefore = psql(['-A', '-t', '-d', 'postgres', '-c', aclQuery]).trim();
-    psql(['-d', 'postgres', '-f', 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261209203000_sandbox_homepage_presentation.sql']);
+    psql(['-d', 'postgres', '-f', 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261209203734_sandbox_homepage_presentation_20261209.sql']);
     const aclAfter = psql(['-A', '-t', '-d', 'postgres', '-c', aclQuery]).trim();
     assert.equal(aclAfter, aclBefore, 'CREATE OR REPLACE must preserve function owner, SECURITY DEFINER settings, and existing ACLs');
 
