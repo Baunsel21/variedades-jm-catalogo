@@ -9113,7 +9113,7 @@ function createStorefrontCookieBanner(){
   document.head.appendChild(script);
  }
  window.__sirevyaInitGA4=function(){
-  if(typeof window.readStorefrontCookieConsent==='function'&&!window.readStorefrontCookieConsent()?.analytics)return;
+  if(typeof window.readStorefrontCookieConsent!=='function'||window.readStorefrontCookieConsent()?.analytics!==true)return;
   window['ga-disable-'+MEASUREMENT_ID]=false;
   if(!window.gtag){
    window.dataLayer=window.dataLayer||[];
