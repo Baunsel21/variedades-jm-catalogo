@@ -285,6 +285,34 @@ assert.throws(() => mergeSitemap(baseSitemap, [], ['https://outside.example.test
 
 const built = await buildSite({ root, outDir: output, products: fixture });
 assert.equal(built.productCount, 2);
+// Published artifact closure: every same-origin resource referenced by the public
+// shell and admin.html, and every static ES import of its module scripts, must
+// exist in _site (otherwise GitHub Pages serves 404s in the admin panel).
+{
+  const exists = async rel => { try { await fs.stat(path.join(output, rel)); return true; } catch { return false; } };
+  const pending = new Set();
+  for (const htmlFile of ['index.html', 'admin.html', 'admin-homepage.html']) {
+    const html = await fs.readFile(path.join(output, htmlFile), 'utf8');
+    for (const match of html.matchAll(/(?:src|href)=["']([^"']+)["']/g)) {
+      const ref = match[1].split(/[?#]/)[0];
+      if (!ref || /^(?:[a-z]+:|\/\/|#)/i.test(ref) || /\$\{/.test(ref)) continue;
+      pending.add(path.posix.normalize(ref).replace(/^\/+/, ''));
+    }
+  }
+  const visited = new Set();
+  while (pending.size) {
+    const rel = pending.values().next().value;
+    pending.delete(rel);
+    if (visited.has(rel) || !/\.(?:m?js)$/.test(rel)) continue;
+    visited.add(rel);
+    assert.ok(await exists(rel), `Published module ${rel} is referenced but missing from _site`);
+    const source = await fs.readFile(path.join(output, rel), 'utf8');
+    for (const match of source.matchAll(/(?:^|\n)\s*(?:import|export)\s[^;'"]*?from\s+["'](\.{1,2}\/[^"']+)["']/g)) {
+      pending.add(path.posix.normalize(path.posix.join(path.posix.dirname(rel), match[1])));
+    }
+  }
+  assert.ok(visited.has('scripts/admin_csv_preview.mjs'), 'admin CSV preview module must ship with its imports');
+}
 assert.equal(built.excludedOutOfStockCount, 2,
   'The SEO build excludes rows with zero aggregate stock or zero available variant stock.');
 await assert.rejects(fs.stat(path.join(output, 'productos', zeroStockRpcProductId, 'index.html')), error => error.code === 'ENOENT');

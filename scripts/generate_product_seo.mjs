@@ -19,6 +19,8 @@ const STATIC_FILES = [
   'scripts/admin_catalog_backup_archive.mjs',
   'scripts/admin_catalog_backup_restore.mjs',
   'scripts/admin_csv_preview.mjs',
+  'scripts/csv_zip_images.mjs',
+  'scripts/fase7_csv_preview.mjs',
   'admin-homepage.html',
   'admin-dashboard-overview.css',
   'admin-dashboard-overview.js',
