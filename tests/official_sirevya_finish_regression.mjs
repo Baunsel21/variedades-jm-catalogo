@@ -39,14 +39,14 @@ assert.match(storefrontCss, /#grid \.card \.photo img \{ display:block!important
   'Live category cards use the same stable full-frame crop.');
 assert.match(storefrontCss, /#grid \.card\.is-visible \.photo img \{ animation:none!important; \}/,
   'Reloading a category must not animate the image into a different apparent framing.');
-assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261211-orders-filters-disclosure1"/,
+assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261227-ruby-blush-admin1"/,
   'The main administrator must request the current visual theme and collapsible order filters.');
-assert.match(homepageAdmin, /storefront-homepage-admin\.css\?v=20261210-homepage-copy5-zapote1/,
+assert.match(homepageAdmin, /storefront-homepage-admin\.css\?v=20261227-ruby-blush-admin1/,
   'The homepage administrator must request the restored zapote editor theme.');
 const homepageAdminCss = readFileSync(new URL('../admin/_assets/_storefront-homepage-admin.css', import.meta.url), 'utf8');
-assert.match(homepageAdminCss, /--ruby: #a64f2b/);
-assert.match(homepageAdminCss, /--ruby-dark: #71351f/);
-assert.match(homepageAdminCss, /--gold: #c87545/);
+assert.match(homepageAdminCss, /--ruby: #7b1730/);
+assert.match(homepageAdminCss, /--ruby-dark: #5b1024/);
+assert.match(homepageAdminCss, /--accent: #c88d9e/);
 if (usesEditorialHomepageRenderer) {
   assert.match(index, /storefront-homepage\.js\?v=20261226-public-availability1/,
     'Official storefront must load Manus’s original editorial homepage renderer');
@@ -173,11 +173,11 @@ assert.match(storefrontCss, /FINAL BLACK\/WHITE PRODUCT DETAIL OVERRIDES[\s\S]*?
 assert.match(storefrontCss, /html body #checkoutModal\.checkoutModal[\s\S]*?width: 100vw[\s\S]*?height: 100dvh/,
   'Mobile checkout must fill the viewport edge to edge');
 
-assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261211-orders-filters-disclosure1"/,
+assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261227-ruby-blush-admin1"/,
   'Official administrator must load the Sirevya theme');
-assert.match(admin, /--primary:#a64f2b/,
+assert.match(admin, /--primary:#7b1730/,
   'Admin fallback colors must stay on Sirevya ruby rather than purple');
-assert.match(admin, /linear-gradient\(120deg,#71351f,#a64f2b 62%,#c87545\)/,
+assert.match(admin, /linear-gradient\(120deg,#5b1024,#7b1730 62%,#9b3954\)/,
   'Admin dashboard welcome panel must use the original zapote/ruby identity');
 assert.doesNotMatch(admin, /#7c3aed|#d946ef|#2563eb|#3b82f6/,
   'Admin must not retain violet or blue default accents');
@@ -200,7 +200,7 @@ assert.match(storefrontCss, /\.floatingPromoAction[\s\S]*?background:linear-grad
 assert.match(storefrontCss, /\.floatingPromoAction--outline[\s\S]*?background:#fff!important/,
   'Outline promotion actions must use a clean white/ruby treatment');
 
-for (const token of ['--primary: #a64f2b', '.navbtn.active', '.primary {', '.loginScreen', '.adminColorSwatch[aria-pressed="true"]', '#productModal .photoPreview .photoItem', '.variantPhotoPreview img']) {
+for (const token of ['--primary: #7b1730', '.navbtn.active', '.primary {', '.loginScreen', '.adminColorSwatch[aria-pressed="true"]', '#productModal .photoPreview .photoItem', '.variantPhotoPreview img']) {
   assert.ok(adminCss.includes(token), 'Admin theme must include ' + token);
 }
 
@@ -567,9 +567,9 @@ assert.match(storefrontCss, /#checkoutModal\.checkoutModal[\s\S]*?height: 100dvh
 assert.match(storefrontCss, /#productDetailModal[\s\S]*?#detailAdd[\s\S]*?background: linear-gradient\(135deg, #5b1024/);
 assert.match(viewRouter, /window\.navigateSirevyaCategory = navigateCategory/);
 assert.match(viewRouter, /history\.pushState\(\{ sirevyaView: 'category', category: clean \}/);
-assert.match(adminCss, /--primary: #a64f2b/);
-assert.match(adminCss, /linear-gradient\(120deg,#71351f,#a64f2b 62%,#c87545\)/);
-assert.match(admin, /admin-sirevya-official-finish\.css\?v=20261211-orders-filters-disclosure1/);
+assert.match(adminCss, /--primary: #7b1730/);
+assert.match(adminCss, /linear-gradient\(120deg,#5b1024,#7b1730 62%,#9b3954\)/);
+assert.match(admin, /admin-sirevya-official-finish\.css\?v=20261227-ruby-blush-admin1/);
 assert.match(index, /sirevya-official-finish\.css\?v=20261218-monochrome-product-detail2/);
 assert.match(index, /storefront-homepage\.css\?v=20261216-desktop-fullbleed1/,
   'The mobile hero spacing refinement must use a fresh stylesheet cache key.');
