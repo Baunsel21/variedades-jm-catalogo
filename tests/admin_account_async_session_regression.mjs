@@ -246,21 +246,27 @@ const deletePhotoSource = extract(/async function eliminarFotoProducto\(index\)\
 const photoPrimaryA = deferredValue();
 const photoPrimaryStarted = deferredValue();
 let photoContext;
-let photoRenders = 0, photoNotifications = 0, photoFetches = 0;
+let photoRenders = 0, photoNotifications = 0, photoFetches = 0, photoAlerts = 0;
+let photoCasCall;
 const photoDelete = run(deletePhotoSource, {
   adminSessionAuthorized: true, adminSessionUserId: 'account-A', adminAuthEpoch: 150,
   adminAuthOperationStillCurrent: (userId, epoch) => authCurrent(photoContext, userId, epoch),
   editingId: 'A-product', editingProductImageLoadToken: 9, editingProductImagesLoadError: null,
+  editingProductSnapshot: { id: 'A-product', image_url: 'products/A/hero.jpg', variants: [] },
   editingProductImages: [{ path: 'products/A/hero.jpg', isPrimary: true, inGallery: false }],
   productos: [{ id: 'A-product', image_url: 'products/A/hero.jpg', variants: [] }],
-  sb: { from: () => ({ update: () => ({ eq: () => ({ select: () => ({ maybeSingle: () => { photoPrimaryStarted.resolve(); return photoPrimaryA.promise; } }) }) }) }) },
+  sb: { from: () => { throw new Error('La operación A→B no debe llegar a product_images después del cambio de sesión.'); } },
+  saveAdminProductCompareAndSwap: async (...args) => { photoCasCall = args; photoPrimaryStarted.resolve(); return photoPrimaryA.promise; },
   confirm: () => true, imageObjectKey: value => value, parseVariants: () => [],
   renderExistingProductPhotoPreview() { photoRenders++; }, notifyPublicCatalogChanged() { photoNotifications++; },
-  deleteSingleProductImageFromR2: async () => { photoFetches++; }, console: consoleStub,
+  deleteSingleProductImageFromR2: async () => { photoFetches++; }, alert() { photoAlerts++; }, console: consoleStub,
 });
 photoContext = photoDelete;
 const photoDeleteA = photoDelete.eliminarFotoProducto(0);
 await photoPrimaryStarted.promise;
+assert.equal(photoCasCall[0], 'A-product');
+assert.deepEqual(photoCasCall[1], photoDelete.editingProductSnapshot);
+assert.equal(photoCasCall[2].image_url, null, 'El CAS de la sesión A selecciona su snapshot antes del cambio de sesión.');
 photoDelete.adminAuthEpoch++;
 photoDelete.adminSessionAuthorized = false;
 photoDelete.adminSessionUserId = '';
@@ -271,13 +277,14 @@ photoDelete.adminSessionAuthorized = true;
 photoDelete.editingId = 'B-product';
 photoDelete.editingProductImages = [{ path: 'products/B/keep.jpg', isPrimary: true }];
 photoDelete.productos = [{ id: 'B-product', image_url: 'products/B/keep.jpg', variants: [] }];
-photoPrimaryA.resolve({ error: null, data: { id: 'A-product' } });
+photoPrimaryA.resolve({ id: 'A-product', image_url: null, variants: [] });
 assert.equal(await photoDeleteA, false);
 assert.equal(photoDelete.editingId, 'B-product');
 assert.deepEqual(Array.from(photoDelete.editingProductImages, row => row.path), ['products/B/keep.jpg']);
 assert.equal(photoRenders, 0);
 assert.equal(photoNotifications, 0);
 assert.equal(photoFetches, 0, 'La sesión nueva no ejecuta el borrado físico de la operación anterior.');
+assert.equal(photoAlerts, 0, 'Una respuesta tardía tras cambiar de sesión no muestra errores al nuevo administrador.');
 
 // Contratos estáticos para los demás guardados y las rutas de imágenes, que usan Supabase/R2 reales en el panel.
 for (const name of ['saveStorefrontShippingSettings', 'saveCODCitiesSettings', 'saveStorefrontProductCombo', 'saveSeasonalPromoSettings']) {
