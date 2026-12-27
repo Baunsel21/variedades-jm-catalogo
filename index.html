@@ -2013,7 +2013,7 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 <div id="privacyModal" class="privacyModal" onclick="closePrivacy(event)" aria-hidden="true">
   <div class="privacyBox">
     <div class="privacyHead"><div class="privacyTitle">🔒 Política de Tratamiento de Datos Personales</div><button class="privacyClose" type="button" onclick="closePrivacy()" aria-label="Cerrar">×</button></div>
-    <div class="privacyUpdated">Última actualización: 17 de diciembre de 2026</div>
+    <div class="privacyUpdated">Última actualización: 27 de diciembre de 2026</div>
     <p class="privacyPageLink"><a href="/politica-privacidad.html">Ver esta política como página independiente</a> · <a href="/preguntas-frecuentes.html">Preguntas frecuentes</a></p>
     <p class="privacyPageLink"><button type="button" onclick="openCookieSettings()" style="padding:0;border:0;background:transparent;color:#8f1630;font-weight:700;text-decoration:underline;text-underline-offset:2px">Configurar cookies</button></p>
     <p>En Sirevya nos comprometemos a proteger los datos personales de nuestros clientes y a utilizarlos únicamente para las finalidades informadas en esta política, de conformidad con la normativa colombiana aplicable sobre protección de datos personales.</p>
@@ -2040,11 +2040,11 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 
     <h3>5. Encargados y terceros</h3>
     <p>Para prestar el servicio podemos utilizar proveedores tecnológicos y de pago, como Supabase para servicios de almacenamiento y gestión de datos del sistema, y Wompi para el procesamiento de pagos. Estos proveedores podrán tratar información en la medida necesaria para prestar sus servicios y conforme a sus propias políticas y obligaciones aplicables.</p>
-    <p>El catálogo también puede registrar métricas limitadas de interacción con promociones y recomendaciones —por ejemplo, vistas y clics— mediante un identificador aleatorio de sesión y el día del evento. Estas métricas se usan para evaluar el rendimiento de las campañas y no incluyen nombre, teléfono, correo ni datos del pedido dentro del registro de analítica.</p>
+    <p>Con tu autorización opcional, Sirevya utiliza Google Analytics 4 (Google LLC) para medir visitas, páginas consultadas, interacción con el catálogo, tipo de dispositivo, ubicación geográfica aproximada, fuentes de tráfico y parámetros estándar de campañas como fuente, medio, nombre de campaña (UTM) e identificadores de clic publicitario, con el fin de comprender y mejorar el funcionamiento del sitio. Google puede tratar datos técnicos de navegación, como identificadores en línea, dirección IP (que Google indica que utiliza para derivar datos de ubicación y luego descarta en la recopilación de Analytics) e información del dispositivo, de acuerdo con sus condiciones y políticas. Además, el catálogo puede registrar métricas limitadas de interacción con promociones y recomendaciones —por ejemplo, vistas y clics— mediante un identificador aleatorio de sesión y el día del evento. No enviamos deliberadamente a Google Analytics nombres, teléfonos, correos, números de identificación, direcciones de entrega ni datos de pago.</p>
 
     <h3>6. Cookies y almacenamiento del navegador</h3>
     <p>El catálogo utiliza almacenamiento local del navegador para funciones esenciales como conservar el carrito, recordar el estado necesario de una compra y mantener controles de seguridad y recuperación. También guarda una cookie de preferencias durante seis meses para recordar la elección de consentimiento. Estas funciones esenciales no guardan en cookies el número de identificación, teléfono, dirección ni datos de tarjeta del cliente.</p>
-    <p>Las métricas opcionales de campañas (vistas y clics) solo se activan cuando el visitante las autoriza. Puedes aceptar todas las cookies, usar solo las necesarias o cambiar tu elección desde el enlace “Configurar cookies” de esta política. Si borras las cookies o los datos del sitio en el navegador, algunas preferencias y el carrito local pueden perderse.</p>
+    <p>Google Analytics 4 y las métricas opcionales de campañas solo se activan cuando el visitante autoriza la medición. Si rechazas o retiras ese consentimiento, no se cargará o se desactivará el seguimiento de Google Analytics en el navegador. Puedes aceptar la medición, usar solo las funciones necesarias o cambiar tu elección desde el enlace “Configurar cookies” de esta política. Para más información sobre el tratamiento de datos por Google, consulta la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Política de Privacidad de Google</a> y la información sobre <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">cómo Google utiliza datos de sitios y aplicaciones</a>. Si borras las cookies o los datos del sitio en el navegador, algunas preferencias y el carrito local pueden perderse.</p>
 
     <h3>7. Seguridad</h3>
     <p>Adoptamos medidas técnicas, humanas y administrativas razonables para proteger los datos personales frente a pérdida, uso indebido, acceso no autorizado, alteración o divulgación no autorizada. Ningún sistema conectado a Internet puede garantizar seguridad absoluta.</p>
@@ -4249,6 +4249,8 @@ function saveStorefrontCookieConsent({analytics=false}={}){
   document.cookie=SIREVYA_COOKIE_CONSENT_NAME+'='+encodeURIComponent(JSON.stringify(value))+'; Max-Age=15552000; Path=/; SameSite=Lax'+secure;
  }catch{}
  window.__sirevyaCookieConsent=value;
+ if(value.analytics===true)window.__sirevyaInitGA4?.();
+ else window.__sirevyaDisableGA4?.();
  const banner=document.getElementById('sirevyaCookieBanner');
  if(banner)banner.remove();
 }
@@ -7477,6 +7479,7 @@ function applyCatalogCategories(cats,initial=false,preserveSavedOrder=false){
  const fromUrl=initial?categoryFromUrl(clean):'';
  const wanted=clean.find(c=>normalizeText(c)===normalizeText(previous))||fromUrl||'';
  if(sel)sel.value=wanted;
+ window.__sirevyaTrackVirtualPageView?.();
  updateCategoryButtons();
  renderHeroProducts();
  return changed;
@@ -9030,7 +9033,7 @@ function createStorefrontCookieBanner(){
  banner.setAttribute('role','dialog');
  banner.setAttribute('aria-label','Preferencias de cookies');
  banner.setAttribute('aria-live','polite');
- banner.innerHTML=`<div class="cookieActions"><button type="button" class="cookiePrimary" data-cookie-all>Aceptar</button><button type="button" data-cookie-essential>Rechazar</button><button type="button" data-cookie-config>Configurar</button></div><div class="cookieSettings" hidden><div class="cookieSettingRow"><span><strong>Medición de campañas</strong><small>Permitir métricas anónimas de vistas y clics.</small></span><input type="checkbox" data-cookie-analytics aria-label="Permitir medición de campañas"></div><div class="cookieActions"><button type="button" class="cookiePrimary" data-cookie-save>Guardar</button></div></div>`;
+ banner.innerHTML=`<div class="cookieActions"><button type="button" class="cookiePrimary" data-cookie-all>Aceptar</button><button type="button" data-cookie-essential>Rechazar</button><button type="button" data-cookie-config>Configurar</button></div><div class="cookieSettings" hidden><div class="cookieSettingRow"><span><strong>Analítica del sitio y campañas</strong><small>Permitir Google Analytics: visitas, páginas vistas y uso del sitio, además de métricas de campañas.</small></span><input type="checkbox" data-cookie-analytics aria-label="Permitir analítica del sitio y campañas"></div><div class="cookieActions"><button type="button" class="cookiePrimary" data-cookie-save>Guardar</button></div></div>`;
  banner.addEventListener('click',event=>{
   const button=event.target.closest('button');if(!button)return;
   if(button.hasAttribute('data-cookie-essential'))saveStorefrontCookieConsent({analytics:false});
@@ -9049,6 +9052,152 @@ function createStorefrontCookieBanner(){
  // optional campaign analytics stay disabled until the visitor opts in from
  // the privacy policy's "Configurar cookies" control.
  window.__sirevyaCookieConsent={version:1,essential:true,analytics:false,implicit:true};
+})();
+</script>
+<script id="sirevya-google-analytics-4">
+(function(){
+ 'use strict';
+ const MEASUREMENT_ID='G-LKTQF191FK';
+ const host=String(location.hostname||'').toLowerCase();
+ if(host!=='sirevya.com.co'&&host!=='www.sirevya.com.co')return;
+ let loaded=false,scriptLoading=false,configured=false,lastPage='';
+ function safeReferrer(previousPage=''){
+  if(previousPage)return location.origin+previousPage;
+  try{
+   if(!document.referrer)return '';
+   const referrer=new URL(document.referrer);
+   return referrer.origin;
+  }catch{return '';}
+ }
+ function safeCampaignQuery(){
+  const allowed=new Set(['utm_source','utm_medium','utm_campaign','utm_id','utm_content','utm_source_platform','utm_creative_format','utm_marketing_tactic','gclid','dclid','gbraid','wbraid','msclkid','fbclid']);
+  const clickIds=new Set(['gclid','dclid','gbraid','wbraid','msclkid','fbclid']);
+  const source=new URLSearchParams(location.search||'');
+  const safe=new URLSearchParams();
+  for(const [key,value] of source.entries()){
+   const name=String(key||'').toLowerCase();
+   const content=String(value||'');
+   if(!allowed.has(name)||content.length>256||!/^[a-z0-9._~+-]+$/i.test(content))continue;
+   if(!clickIds.has(name)&&/\d{8,}/.test(content))continue;
+   safe.append(name,content);
+  }
+  const query=safe.toString();
+  return query?'?'+query:'';
+ }
+ function currentPageContext(){
+  const params=new URLSearchParams(location.search||'');
+  const productId=String(params.get('producto')||'').trim().toLowerCase();
+  const validProductId=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(productId);
+  const category=String(params.get('categoria')||'').trim();
+  const categorySelect=document.getElementById('category');
+  const categoryOptions=Array.from(categorySelect?.options||[]);
+  const knownCategory=!!category&&categoryOptions.some(option=>String(option.value||'').trim().toLocaleLowerCase()===category.toLocaleLowerCase());
+  const categoryStillLoading=!!category&&categoryOptions.length<=1;
+  let page=location.pathname;
+  let pageTitle=document.title;
+  if(validProductId){
+   page='/producto/'+productId;
+   pageTitle='Producto';
+  }else if(knownCategory){
+   const categorySlug=category.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
+   if(categorySlug){page='/categoria/'+categorySlug;pageTitle='Categoría: '+category;}
+  }
+  return {page,pageLocation:location.origin+page+safeCampaignQuery(),pageTitle,pendingCategory:categoryStillLoading&&!knownCategory};
+ }
+ function safeEventContext(previousPage=''){
+  const context=currentPageContext();
+  return {
+   page_location:context.pageLocation,
+   page_path:context.page,
+   page_referrer:safeReferrer(previousPage),
+   page_title:context.pageTitle
+  };
+ }
+ function pageView(previousPage=''){
+  if(!loaded||!window.gtag||window['ga-disable-'+MEASUREMENT_ID])return;
+  const context=currentPageContext();
+  if(context.pendingCategory)return;
+  const params={
+   page_title:context.pageTitle,
+   page_location:context.pageLocation,
+   page_path:context.page,
+   page_referrer:safeReferrer(previousPage)
+  };
+  if(context.page===lastPage){
+   // A same-route replaceState may change safe query parameters, but it is
+   // not a new navigation and must not replace the previous page referrer.
+   window.gtag('set',{
+    page_title:params.page_title,
+    page_location:params.page_location,
+    page_path:params.page_path
+   });
+   return;
+  }
+  lastPage=context.page;
+  window.gtag('set',params);
+  window.gtag('event','page_view',params);
+ }
+ function loadGoogleTag(){
+  if(loaded||scriptLoading)return;
+  scriptLoading=true;
+  const script=document.createElement('script');
+  script.async=true;
+  script.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(MEASUREMENT_ID);
+  script.onload=function(){scriptLoading=false;loaded=true;pageView();};
+  script.onerror=function(){
+   scriptLoading=false;
+   script.remove?.();
+   console.warn('No se pudo cargar Google Analytics 4; se podrá reintentar cuando vuelva a estar disponible la conexión.');
+  };
+  document.head.appendChild(script);
+ }
+ window.__sirevyaInitGA4=function(){
+  if(typeof window.readStorefrontCookieConsent!=='function'||window.readStorefrontCookieConsent()?.analytics!==true)return;
+  window['ga-disable-'+MEASUREMENT_ID]=false;
+  if(!window.gtag){
+   window.dataLayer=window.dataLayer||[];
+   window.gtag=function(){window.dataLayer.push(arguments);};
+  }
+  if(!configured){
+   window.gtag('set',safeEventContext());
+   window.gtag('js',new Date());
+   window.gtag('config',MEASUREMENT_ID,{send_page_view:false});
+   configured=true;
+  }
+  window.gtag('consent','update',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+  if(!loaded)loadGoogleTag();
+  else pageView();
+ };
+ window.__sirevyaTrackVirtualPageView=function(){pageView(lastPage);};
+ window.addEventListener('online',function(){
+  if(typeof window.storefrontAnalyticsConsentGranted==='function'&&window.storefrontAnalyticsConsentGranted())window.__sirevyaInitGA4();
+ });
+ window.__sirevyaDisableGA4=function(){
+  window['ga-disable-'+MEASUREMENT_ID]=true;
+  lastPage='';
+  if(window.gtag)window.gtag('consent','update',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+ };
+ const originalPushState=history.pushState;
+ history.pushState=function(){
+  const previousPage=lastPage;
+  const result=originalPushState.apply(this,arguments);
+  pageView(previousPage);
+  return result;
+ };
+ const originalReplaceState=history.replaceState;
+ history.replaceState=function(){
+  const previousPage=lastPage;
+  const result=originalReplaceState.apply(this,arguments);
+  pageView(previousPage);
+  return result;
+ };
+ window.addEventListener('popstate',function(){const previousPage=lastPage;pageView(previousPage);});
+ if(typeof window.storefrontAnalyticsConsentGranted==='function'&&window.storefrontAnalyticsConsentGranted())window.__sirevyaInitGA4();
+ if(location.hash==='#configurar-cookies'){
+  const openSettings=()=>window.openCookieSettings?.();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',openSettings,{once:true});
+  else openSettings();
+ }
 })();
 </script>
 </body></html>
