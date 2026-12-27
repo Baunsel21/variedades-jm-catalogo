@@ -43,7 +43,7 @@ assert.match(storefrontCss, /#grid \.card\.is-visible \.photo img \{ animation:n
 assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261227-ruby-blush-admin1"/,
   'The main administrator must request the current visual theme and collapsible order filters.');
 assert.match(homepageAdmin, /storefront-homepage-admin\.css\?v=20261227-ruby-blush-admin1/,
-  'The homepage administrator must request the restored zapote editor theme.');
+  'The homepage administrator must request the Ruby/Blush editor theme.');
 const homepageAdminCss = readFileSync(new URL('../admin/_assets/_storefront-homepage-admin.css', import.meta.url), 'utf8');
 assert.match(homepageAdminCss, /--ruby: #7b1730/);
 assert.match(homepageAdminCss, /--ruby-dark: #5b1024/);
@@ -179,7 +179,7 @@ assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261227-ruby
 assert.match(admin, /--primary:#7b1730/,
   'Admin fallback colors must stay on Sirevya ruby rather than purple');
 assert.match(admin, /linear-gradient\(120deg,#5b1024,#7b1730 62%,#9b3954\)/,
-  'Admin dashboard welcome panel must use the original zapote/ruby identity');
+  'Admin dashboard welcome panel must use the Ruby/Blush brand identity');
 assert.doesNotMatch(admin, /#7c3aed|#d946ef|#2563eb|#3b82f6/,
   'Admin must not retain violet or blue default accents');
 assert.match(admin, /let brandName="Sirevya"/,
