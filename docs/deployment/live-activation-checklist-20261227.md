@@ -53,3 +53,10 @@ La IA no es requisito para que funcione el bot determinista. No habilitarla hast
 ## Qué significa “terminado”
 
 El repositorio y los esquemas pueden quedar técnicamente preparados, y las pruebas sintéticas pueden pasar, pero no se declara 100 % operativo hasta completar la conexión real de Meta, scheduler, prueba de mensajería con número de prueba, prueba Push controlada (si se desea) y prueba autenticada de tracking con un pedido válido. La conexión Meta y el pedido de prueba no se pueden fabricar desde este repositorio.
+
+
+## Historial de ventas del panel administrativo
+
+- La paginación de historial y sus RPC auxiliares están presentes en Producción; Sandbox no tiene actualmente ninguna de las funciones `admin_*sales_history*` ni sus helpers. El archivo de migración de historial ya existe en el repositorio, pero no se aplicó a Sandbox.
+- En Producción, dos helpers internos invoker tenían `search_path` sin fijar. El nuevo archivo `20261227033000_harden_sales_history_helper_search_path.sql` propone fijarlo y está protegido con comprobaciones de existencia para que no falle en Sandbox. No está aplicado en ninguno de los entornos.
+- No activar una sincronización general de migraciones para resolver esta diferencia. Primero debe revisarse el plan específico de Sandbox y su workdir aislado, ya que existen migraciones históricas pendientes/excluidas que protegen Wompi.
