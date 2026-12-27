@@ -573,6 +573,21 @@ def main():
             )
             print("[storefront] first tap after stable scroll restoration opened detail", flush=True)
 
+            # Activación por teclado: la tarjeta es focusable y Enter/Espacio abren la ficha real.
+            card = page.locator('#grid .card[data-product-id]').first
+            if card.get_attribute("role") != "button" or card.get_attribute("tabindex") != "0":
+                raise AssertionError("La tarjeta del catálogo no es focusable (role=button, tabindex=0).")
+            for key in ("Enter", " "):
+                if page.evaluate("() => document.getElementById('productDetailModal')?.classList.contains('open')"):
+                    page.evaluate("() => document.getElementById('productDetailModal')?.classList.remove('open')")
+                card.focus()
+                page.keyboard.press(key)
+                page.wait_for_function(
+                    "() => document.getElementById('productDetailModal')?.classList.contains('open')",
+                    timeout=5000,
+                )
+                print(f"[storefront] keyboard {key!r} on focused card opened detail", flush=True)
+
             # Verifica que se utilizaron las tarjetas, modal, CSS y listeners reales del index.html.
             if not page.locator("#grid .card[data-product-id]").count() >= 2:
                 raise AssertionError("El catálogo real no produjo tarjetas.")
