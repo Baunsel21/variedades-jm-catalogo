@@ -216,6 +216,11 @@ deniedRuntime.state.analytics = false;
 deniedRuntime.window.__sirevyaDisableGA4();
 assert.equal(deniedRuntime.window['ga-disable-G-LKTQF191FK'], true,
   'Retirar el consentimiento debe bloquear inmediatamente el envío de datos.');
+deniedRuntime.location.search = '?producto=22222222-2222-4222-8222-222222222222&telefono=3001234567';
+deniedRuntime.window.history.pushState({}, '', deniedRuntime.location.pathname + deniedRuntime.location.search);
+deniedRuntime.flush();
+assert.equal(deniedRuntime.calls.filter(call => call[0] === 'event' && call[1] === 'page_view').length, 4,
+  'No deben enviarse vistas de página ni parámetros después de retirar el consentimiento.');
 deniedRuntime.state.analytics = true;
 deniedRuntime.window.__sirevyaInitGA4();
 deniedRuntime.flush();
@@ -238,6 +243,14 @@ assert.equal(retryRuntime.calls.filter(call => call[0] === 'config' && call[1] =
   'Reintentar la descarga no debe duplicar la configuración de GA4.');
 assert.equal(retryRuntime.calls.filter(call => call[0] === 'event' && call[1] === 'page_view').length, 1,
   'La carga recuperada debe enviar una sola vista inicial.');
+
+const revokedRetryRuntime = runGa4Runtime('sirevya.com.co', true);
+revokedRetryRuntime.appendedScripts[0].onerror();
+revokedRetryRuntime.state.analytics = false;
+revokedRetryRuntime.window.__sirevyaDisableGA4();
+revokedRetryRuntime.listeners.online();
+assert.equal(revokedRetryRuntime.appendedScripts.length, 1,
+  'Volver a estar en línea nunca debe reintentar la carga si el visitante retiró el consentimiento.');
 
 const sandboxRuntime = runGa4Runtime('preview.example.com', true);
 assert.equal(typeof sandboxRuntime.window.__sirevyaInitGA4, 'undefined',
