@@ -4,7 +4,7 @@
 
 Corrección documental/local de tres rutas de migración no relacionadas con Wompi, pagos o checkout. Se comparó el MD5 de las fuentes locales con `md5(array_to_string(statements, E'\\n'))` de los registros aplicados en `supabase_migrations.schema_migrations` de Producción. **No se ejecutó SQL ni se escribió en Supabase.**
 
-## Tres fuentes recuperadas con hash exacto
+## Seis fuentes recuperadas con hash exacto
 
 1. Remoto `20261214001519 / public_catalog_rpc_cleanup_separation`
    - Archivo anterior: `supabase/migrations/20261214010000_public_catalog_rpc_cleanup_separation.sql`
@@ -23,19 +23,39 @@ Corrección documental/local de tres rutas de migración no relacionadas con Wom
    - MD5 exacto: `462341195b26097ac5ecf5005124d450`
    - Contrato: tablas de seguimiento y bitácora para operaciones futuras; la fuente exacta fue cotejada íntegramente con el SQL remoto, sin ejecutarla.
 
+4. Remoto `20261114175050 / admin_suppliers_expenses`
+   - Archivo anterior: `supabase/migrations/20261114010000_admin_suppliers_expenses.sql`
+   - Archivo corregido: `supabase/migrations/20261114175050_admin_suppliers_expenses.sql`
+   - MD5 exacto: `fbfe6d3c8c8cdc78c3a6dadad1ac1e8a`
+   - La única diferencia local era un salto de línea final; se restauró exactamente la fuente aplicada.
+5. Remoto `20261210131233 / enable_editorial_homepage_carousel`
+   - Archivo anterior: `supabase/migrations/20261210180000_enable_editorial_homepage_carousel.sql`
+   - Archivo corregido: `supabase/migrations/20261210131233_enable_editorial_homepage_carousel.sql`
+   - MD5 exacto: `10a2032a8643b9d669b925508a41c1fa`
+   - Se quitó del archivo local un comentario posterior a la aplicación y se restauró la fuente remota original byte por byte; el comentario no altera el SQL ejecutable.
+6. Remoto `20261210165616 / public_catalog_readonly_seo_rpc`
+   - Archivo anterior: `supabase/migrations/20261210180000_public_catalog_readonly_seo_rpc.sql`
+   - Archivo corregido: `supabase/migrations/20261210165616_public_catalog_readonly_seo_rpc.sql`
+   - MD5 exacto: `4634cca44809588cc75fd2cb206e94fa`
+   - La única diferencia local era un salto de línea final; se restauró exactamente la fuente aplicada.
+
 Las rutas antiguas se retiraron del workdir de Producción, sin cambiar los bytes SQL. Las pruebas que dependían de las rutas se actualizaron:
 - `tests/public_catalog_readonly_rpc_regression.mjs`
 - `tests/storefront_combo_flow_regression.mjs`
 - `.github/workflows/arma-tu-combo-validation.yml`
 
-Se añadió `tests/production_applied_migration_source_hash_regression.mjs` con las tres huellas, integrado a `scripts/validate-infrastructure.mjs`. La regresión lee archivos locales y no se conecta a Supabase.
+Se añadió `tests/production_applied_migration_source_hash_regression.mjs` con seis huellas, integrado a `scripts/validate-infrastructure.mjs`. La regresión lee archivos locales y no se conecta a Supabase.
 
 ## Estado de reconciliación
 
-- Producción mantiene 101 registros de migración remotos y 109 archivos locales totales; las dos fuentes anteriores aumentan de 17 a 20 las coincidencias exactas de timestamp/version cuando se compara este PR.
-- La colisión de nombre local `20261114010000` se resolvió al identificar y renombrar la fuente exacta de tracking; la fuente local `admin_suppliers_expenses` conserva contenido distinto del remoto y no se renombró. Sigue pendiente el par `20261210180000`: ninguna de las dos fuentes locales coincide por MD5 con las versiones remotas correspondientes.
+- Producción mantiene 101 registros de migración remotos y 109 archivos locales totales. Seis fuentes no-Wompi quedaron verificadas por MD5 exacto en una regresión local y sus rutas se alinearon con la versión remota.
+- La colisión `20261114010000` quedó resuelta para tracking y proveedores/gastos con sus versiones remotas exactas. El par `20261210180000` también quedó resuelto: ambas fuentes se recuperaron con sus versiones remotas correctas. Las diferencias encontradas eran un salto de línea final y un comentario local posterior a la aplicación.
 - Otras fuentes con nombres similares no se renombraron porque su MD5 difiere de la fuente aplicada.
 - No se recuperaron archivos Wompi/payment/checkout, no se modificó su implementación y no se cambia ninguna migración Sandbox en este PR.
+
+## Reconciliación todavía parcial
+
+Las seis fuentes verificadas no significan que todo el historial esté reconciliado. Aún quedan versiones remotas y archivos locales que requieren cotejo individual; no se habilita `db push` ni se considera completa la paridad de Producción por este cambio.
 
 ## Límites
 
