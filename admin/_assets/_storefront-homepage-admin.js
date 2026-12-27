@@ -739,6 +739,11 @@
     const remoteReady = !state.localMode && state.serverAuthorized && state.loaded && !state.saving && state.uploading === 0 && !!state.session && !state.remoteDraftPendingRestore;
     saveButton.hidden = state.localMode;
     saveButton.disabled = !remoteReady || !state.dirty;
+    saveButton.title = state.remoteDraftPendingRestore
+      ? 'Antes de guardar, elige “Usar lo cargado y renovar respaldo” o “Reaplicar respaldo anterior”.'
+      : (!state.dirty
+        ? 'No hay cambios pendientes para guardar. Modifica un campo de la portada primero.'
+        : (!remoteReady ? 'El guardado requiere sesión Producción autorizada, configuración cargada y ninguna carga en curso.' : 'Guardar y verificar la portada en Producción.'));
     localSaveButton.hidden = !state.localMode;
     localSaveButton.disabled = !state.dirty;
     reloadButton.textContent = state.localMode ? 'Descartar y recargar' : 'Recargar';
@@ -747,7 +752,9 @@
     if (state.localMode) updateLocalDirtyLabel();
     else {
       const dirty = $('dirty-label');
-      dirty.textContent = state.dirty ? 'Cambios sin guardar' : (state.loaded ? 'Sin cambios pendientes' : 'Sin configuración');
+      dirty.textContent = state.remoteDraftPendingRestore
+        ? 'Respaldo anterior pendiente de decisión'
+        : (state.dirty ? 'Cambios sin guardar' : (state.loaded ? 'Sin cambios pendientes' : 'Sin configuración'));
       dirty.classList.toggle('is-dirty', state.dirty);
     }
   }
