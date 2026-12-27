@@ -132,7 +132,7 @@ assert.equal(favorites.show_view_more, false);
 assert.equal(favorites.sort_order, 99);
 assert.equal(favorites.layout, 'rail');
 assert.deepEqual(JSON.parse(JSON.stringify(favorites.product_ids)), []);
-assert.deepEqual(normalized.sections.filter(row => ['best_sellers', 'promotions', 'special_offers'].includes(row.key)).map(row => row.key),
+assert.deepEqual(JSON.parse(JSON.stringify(normalized.sections.filter(row => ['best_sellers', 'promotions', 'special_offers'].includes(row.key)).map(row => row.key))),
   ['best_sellers', 'promotions', 'special_offers'], 'the three commercial sections keep their visible order');
 
 harness.state.data = normalized;
