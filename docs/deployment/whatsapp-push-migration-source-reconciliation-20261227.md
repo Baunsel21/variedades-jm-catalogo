@@ -17,6 +17,8 @@ All applied WhatsApp and handoff-Push SQL is now represented by exact-version so
 | Inbox enqueue ordering | 20261227025912 | 20261227025650 | 521de5eb94cdd80ca401aa02f50c2c8a |
 | Handoff Push outbox | 20261227025915 | 20261227025654 | 5908b61c0c7d75b0a9f2f3d94a8d2ef6 |
 | Sequence ACL hardening | 20261227030016 | 20261227030018 | 1c4c34affa80b6e29558f509efd1b790 |
+| Guarded product details RPC | 20261227031747 | 20261227031750 | 0443e4ad965534d295279d6d270301a0 |
+| Revoke legacy product-details RPCs | 20261227031849 | 20261227031852 | f0b71fd486a246afa86f982428ad92ca |
 
 The two source-hash regression tests verify these exact local files against the recorded fingerprints without connecting to Supabase or executing SQL.
 
@@ -24,4 +26,4 @@ The two source-hash regression tests verify these exact local files against the 
 
 The three general Admin Push order-notification migrations remain as `.sql.local-only` fixtures. They add triggers on `public.orders` and `public.web_orders`; the orders trigger could enter the Wompi path. They were not applied in either project and are deliberately excluded from the Supabase CLI migration glob. Their scratch tests still read them as local fixtures.
 
-No Wompi checkout, webhook, reservation, payment setting, order, or transaction logic was modified by this reconciliation.
+No Wompi checkout, webhook, reservation, payment setting, order, or transaction logic was modified by this reconciliation. The public product-details RPC now filters against the live public catalog and uses a fixed `pg_catalog, public, pg_temp` search path; the unused legacy detail RPCs are no longer executable by anon/authenticated.

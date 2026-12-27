@@ -9,7 +9,7 @@ const sender = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai-dispat
 const migration = fs.readFileSync(new URL('../supabase/migrations/20261227025830_20261225010000_whatsapp_ai_inbox_outbox_base.sql', import.meta.url), 'utf8');
 const senderLeaseMigration = fs.readFileSync(new URL('../supabase/migrations/20261227025846_20261225012500_whatsapp_sender_hash_processing_lease.sql', import.meta.url), 'utf8');
 const senderFencingMigration = fs.readFileSync(new URL('../supabase/migrations/20261227025851_20261225021000_whatsapp_sender_lease_fencing.sql', import.meta.url), 'utf8');
-const detailsMigration = fs.readFileSync(new URL('../supabase/migrations/20261225010500_whatsapp_public_product_details.sql', import.meta.url), 'utf8');
+const detailsMigration = fs.readFileSync(new URL('../supabase/migrations/20261227031747_whatsapp_public_product_details_guarded.sql', import.meta.url), 'utf8');
 const statusMigration = fs.readFileSync(new URL('../supabase/migrations/20261227025854_20261226090000_whatsapp_provider_status_receipts.sql', import.meta.url), 'utf8');
 const cryptoSource = fs.readFileSync(new URL('../supabase/functions/_shared/whatsapp-crypto.ts', import.meta.url), 'utf8');
 const provider = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai/provider.mjs', import.meta.url), 'utf8');
@@ -174,7 +174,11 @@ assert.doesNotMatch(sender, /supabase\.from\('whatsapp_ai_outbox'\)\.update/, 'l
 assert.match(sender, /if \(!dispatcherIsEnabled\(env\)\)[\s\S]*?rpc\('whatsapp_ai_claim_outbox_fenced'/, 'el dispatcher sigue desactivado sin configuración explícita');
 assert.doesNotMatch(worker, /api\.openai\.com|generativelanguage\.googleapis\.com|api\.anthropic\.com|graph\.facebook\.com/);
 assert.match(detailsMigration, /get_public_product_details_for_product/);
-assert.match(detailsMigration, /c\.quantity>0/);
+assert.match(detailsMigration, /c\.quantity\s*>\s*0/);
+assert.match(detailsMigration, /SET search_path TO 'pg_catalog', 'public', 'pg_temp'/);
+const legacyDetailsAclMigration = readFileSync(new URL('../supabase/migrations/20261227031849_revoke_legacy_public_product_details_rpc.sql', import.meta.url), 'utf8');
+assert.match(legacyDetailsAclMigration, /REVOKE ALL ON FUNCTION public\.get_public_product_details\(\) FROM PUBLIC, anon, authenticated/);
+assert.match(legacyDetailsAclMigration, /get_public_product_details_for_product\(text\)/);
 assert.match(cryptoSource, /AES-GCM/);
 assert.match(cryptoSource, /difference \|= a\[index\] \^ b\[index\]/);
 console.log('PASS whatsapp_ai_integration_contract_regression: mensajes y statuses[], idempotencia, firma, cifrado, outbox fenced, permisos, detalles y cero conexiones externas.');
