@@ -49,37 +49,40 @@ assert.doesNotMatch(migration, /DROP POLICY|FORCE ROW LEVEL SECURITY|DELETE FROM
 
 
 const privacy = fs.readFileSync(path.join(root, 'politica-privacidad.html'), 'utf8');
-const ga4Script = storefront.match(/<script id="sirevya-google-analytics-4">([\\s\\S]*?)<\\/script>/)?.[1] || '';
+const ga4Start = storefront.indexOf('<script id="sirevya-google-analytics-4">');
+const ga4End = storefront.indexOf('</script>', ga4Start);
+const ga4Script = ga4Start >= 0 && ga4End > ga4Start ? storefront.slice(ga4Start, ga4End) : '';
 assert.ok(ga4Script, 'La tienda debe contener el instalador GA4 independiente.');
-assert.match(ga4Script, /const MEASUREMENT_ID='G-LKTQF191FK'/,
+assert.ok(ga4Script.includes("const MEASUREMENT_ID='G-LKTQF191FK'"),
   'GA4 debe reutilizar la propiedad y flujo existentes de Sirevya.');
-assert.match(ga4Script, /host!=='sirevya\\.com\\.co'&&host!=='www\\.sirevya\\.com\\.co'/,
+assert.ok(ga4Script.includes("host!=='sirevya.com.co'&&host!=='www.sirevya.com.co'"),
   'GA4 solo debe activarse en los dominios oficiales.');
-assert.match(ga4Script, /window\\.__sirevyaInitGA4=function\\(\\)/,
+assert.ok(ga4Script.includes('window.__sirevyaInitGA4=function()'),
   'La carga del tag debe estar encapsulada en la función de consentimiento.');
-assert.match(ga4Script, /script\\.src='https:\\/\\/www\\.googletagmanager\\.com\\/gtag\\/js\\?id='/,
+assert.ok(ga4Script.includes("script.src='https://www.googletagmanager.com/gtag/js?id='"),
   'El tag remoto se debe inyectar dinámicamente tras conceder el consentimiento.');
-assert.doesNotMatch(storefront, /<script[^>]+src=['"]https:\\/\\/www\\.googletagmanager\\.com\\/gtag\\/js/,
+assert.ok(!storefront.includes('<script src="https://www.googletagmanager.com/gtag/js'),
   'No debe haber un tag GA4 estático que se cargue antes del consentimiento.');
-assert.match(storefront, /if\\(value\\.analytics===true\\)window\\.__sirevyaInitGA4\\?\\.\\(\\);\\s*else window\\.__sirevyaDisableGA4\\?\\.\\(\\);/,
+assert.ok(storefront.includes('if(value.analytics===true)window.__sirevyaInitGA4?.();')
+  && storefront.includes('else window.__sirevyaDisableGA4?.();'),
   'Aceptar y retirar el consentimiento deben activar/desactivar GA4 en el mismo flujo.');
-assert.match(ga4Script, /analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'/,
+assert.ok(ga4Script.includes("analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'"),
   'El consentimiento de analítica no debe habilitar almacenamiento o personalización publicitaria.');
-assert.match(ga4Script, /analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'/,
+assert.ok(ga4Script.includes("analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'"),
   'Al retirar el consentimiento deben denegarse todas las categorías de almacenamiento.');
-assert.match(ga4Script, /send_page_view:false/,
+assert.ok(ga4Script.includes('send_page_view:false'),
   'La aplicación debe controlar manualmente las vistas iniciales para evitar duplicados.');
-assert.match(ga4Script, /page_location:location\\.origin\\+page,page_path:page/,
+assert.ok(ga4Script.includes('page_location:location.origin+page,page_path:page'),
   'Las vistas manuales deben enviar solo el pathname y omitir parámetros de URL.');
-assert.doesNotMatch(ga4Script, /location\\.search|page_location:location\\.href/,
+assert.ok(!ga4Script.includes('location.search') && !ga4Script.includes('page_location:location.href'),
   'Los parámetros de URL no deben enviarse como page_location o page_path manual.');
-assert.match(ga4Script, /history\\.pushState|history\\.replaceState|popstate/,
+assert.ok(ga4Script.includes('history.pushState') && ga4Script.includes('history.replaceState') && ga4Script.includes('popstate'),
   'Las rutas internas deben registrarse al navegar dentro del catálogo.');
-assert.match(privacy, /Configurar cookies y analítica/,
+assert.ok(privacy.includes('Configurar cookies y analítica'),
   'La política independiente debe ofrecer acceso visible a las preferencias.');
-assert.match(privacy, /href="\\/index\\.html#configurar-cookies"/,
+assert.ok(privacy.includes('href="/index.html#configurar-cookies"'),
   'La configuración desde la política independiente debe abrir el control del catálogo.');
-assert.match(ga4Script, /location\\.hash==='#configurar-cookies'/,
+assert.ok(ga4Script.includes("location.hash==='#configurar-cookies'"),
   'El catálogo debe abrir las preferencias al volver desde la política independiente.');
 
 console.log('PASS storefront_marketing_analytics_contract_regression: consentimiento GA4, consentimiento RPC, deduplicación, límites y ACL.');
