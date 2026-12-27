@@ -46,7 +46,7 @@ const styles = read('storefront-homepage.css');
 const seed = read('supabase/migrations/20261210160000_production_editorial_homepage_defaults.sql');
 const homepageAdmin = read('admin-homepage.html');
 const modeladoraMigration = read('supabase/migrations/20261210170000_refine_homepage_modeladoras_label.sql');
-const carouselMigration = read('supabase/migrations/20261210180000_enable_editorial_homepage_carousel.sql');
+const carouselMigration = read('supabase/migrations/20261210131233_enable_editorial_homepage_carousel.sql');
 
 assert.match(index, /<meta name="sirevya-environment" content="production">/,
   'The official root storefront must explicitly identify itself as Production.');
