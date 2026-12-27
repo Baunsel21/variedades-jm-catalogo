@@ -30,11 +30,11 @@ jobs:
       - name: Run both environment contracts with no network access
         run: |
           docker run --rm --network none --user postgres \
-            --mount "type=bind,src=\${GITHUB_WORKSPACE},dst=/workspace,readonly" \
+            --mount "type=bind,src=${GITHUB_WORKSPACE},dst=/workspace,readonly" \
             --workdir /workspace \
             postgres:17 bash -Eeuo pipefail -c '
-              if [[ "\${PGDATA:-}" != "/var/lib/postgresql/data" || "\${PG_MAJOR:-}" != "17" || ! "\${PG_VERSION:-}" =~ ^17\.[0-9]+ ]]; then
-                printf "FAIL: PGDATA/PG_MAJOR/PG_VERSION inesperados para postgres:17; no se ejecuta SQL.\\n" >&2
+              if [[ "${PGDATA:-}" != "/var/lib/postgresql/data" || "${PG_MAJOR:-}" != "17" || ! "${PG_VERSION:-}" =~ ^17\.[0-9]+ ]]; then
+                printf "FAIL: PGDATA/PG_MAJOR/PG_VERSION inesperados para postgres:17; no se ejecuta SQL.\n" >&2
                 exit 2
               fi
               unset PGDATA PG_MAJOR PG_VERSION PG_SHA256
