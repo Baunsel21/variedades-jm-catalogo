@@ -102,7 +102,7 @@ function extractParagraphContaining(html, phrase) {
   if (phraseIndex < 0) return '';
   const start = html.lastIndexOf('<p', phraseIndex);
   const end = html.indexOf('</p>', phraseIndex);
-  return start >= 0 && end >= 0 ? html.slice(start, end + 4).replace(/\\s+/g, ' ').trim() : '';
+  return start >= 0 && end >= 0 ? html.slice(start, end + 4).replace(/\s+/g, ' ').trim() : '';
 }
 assert.equal(extractParagraphContaining(storefront, 'Con tu autorización opcional'),
   extractParagraphContaining(privacy, 'Con tu autorización opcional'),
