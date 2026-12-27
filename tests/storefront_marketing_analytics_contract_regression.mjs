@@ -220,6 +220,20 @@ assert.equal(afterRegrant.length, 5,
 assert.equal(deniedRuntime.window['ga-disable-G-LKTQF191FK'], false,
   'Volver a autorizar debe retirar el bloqueo de medición.');
 
+const retryRuntime = runGa4Runtime('sirevya.com.co', true);
+assert.equal(retryRuntime.appendedScripts.length, 1,
+  'Con consentimiento previo se inicia una sola carga del tag.');
+retryRuntime.appendedScripts[0].onerror();
+retryRuntime.window.__sirevyaInitGA4();
+assert.equal(retryRuntime.appendedScripts.length, 2,
+  'Un error transitorio debe permitir reintentar la carga del tag.');
+retryRuntime.appendedScripts[1].onload();
+retryRuntime.flush();
+assert.equal(retryRuntime.calls.filter(call => call[0] === 'config' && call[1] === 'G-LKTQF191FK').length, 1,
+  'Reintentar la descarga no debe duplicar la configuración de GA4.');
+assert.equal(retryRuntime.calls.filter(call => call[0] === 'event' && call[1] === 'page_view').length, 1,
+  'La carga recuperada debe enviar una sola vista inicial.');
+
 const sandboxRuntime = runGa4Runtime('preview.example.com', true);
 assert.equal(typeof sandboxRuntime.window.__sirevyaInitGA4, 'undefined',
   'Un host de preview no debe inicializar GA4 ni siquiera con consentimiento previo.');
