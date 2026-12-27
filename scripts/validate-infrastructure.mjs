@@ -144,3 +144,14 @@ assert.equal(migrationSources.status, 0,
 process.stdout.write(migrationSources.stdout);
 process.stderr.write(migrationSources.stderr);
 console.log('PASS: nueve fuentes SQL locales coinciden con las huellas exactas de Producción; sin conexión a Supabase ni DDL.');
+
+const publicProductDetailsSources = spawnSync(process.execPath, ['tests/whatsapp_public_product_details_applied_source_regression.mjs'], {
+  cwd: root,
+  encoding: 'utf8',
+  env: Object.fromEntries(Object.entries(process.env).filter(([name]) =>
+    !name.startsWith('PG') && !name.startsWith('SCRATCH_PG') && !['DATABASE_URL', 'SUPABASE_DB_URL'].includes(name))),
+});
+assert.equal(publicProductDetailsSources.status, 0,
+  `Fuentes exactas de detalle público aplicadas: ${publicProductDetailsSources.stderr}\\n${publicProductDetailsSources.stdout}`);
+process.stdout.write(publicProductDetailsSources.stdout);
+process.stderr.write(publicProductDetailsSources.stderr);
