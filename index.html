@@ -7444,6 +7444,7 @@ function applyCatalogCategories(cats,initial=false,preserveSavedOrder=false){
  const fromUrl=initial?categoryFromUrl(clean):'';
  const wanted=clean.find(c=>normalizeText(c)===normalizeText(previous))||fromUrl||'';
  if(sel)sel.value=wanted;
+ window.__sirevyaTrackVirtualPageView?.();
  updateCategoryButtons();
  renderHeroProducts();
  return changed;
@@ -9075,6 +9076,7 @@ function createStorefrontCookieBanner(){
    pageView();
   }
  };
+ window.__sirevyaTrackVirtualPageView=function(){pageView(lastPage);};
  window.__sirevyaDisableGA4=function(){
   window['ga-disable-'+MEASUREMENT_ID]=true;
   lastPage='';
