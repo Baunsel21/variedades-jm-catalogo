@@ -1,0 +1,11 @@
+# Applied remote Sandbox versions deliberately excluded from the active isolated workdir.
+# Six Wompi-related versions are protected and must not be moved, renamed, or replayed.
+# Two one-time runtime-secret bootstrap migrations are archived under docs/deployment/applied-migration-sources/.
+20261204163554 sandbox_wompi_pending_reconciliation_throttle_20261204
+20261204193515 sandbox_wompi_inventory_finalizer_ledger
+20261205043500 sandbox_admin_wompi_reconciliation_read_rpc
+20261205060218 20261205060000_sandbox_admin_wompi_orders_read_rpc
+20261206212732 sandbox_product_promotions_checkout_quote_20261206
+20261214011150 wompi_converted_reservation_original_ttl_sandbox
+20261227032507 sirevya_runtime_secret_bootstrap_once
+20261227032528 drop_sirevya_runtime_secret_bootstrap_once
