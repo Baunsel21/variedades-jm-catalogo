@@ -22,7 +22,9 @@ fi
 
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/sirevya-analytics-pg-scratch.XXXXXX")"
 PG_DATA="${TMP_DIR}/data"
-PORT="$(python3 - <<'PY'
+PORT=""
+if command -v python3 >/dev/null 2>&1; then
+  PORT="$(python3 - <<'PY'
 import socket
 sock = socket.socket()
 sock.bind(('127.0.0.1', 0))
@@ -30,6 +32,11 @@ print(sock.getsockname()[1])
 sock.close()
 PY
 )"
+fi
+if [[ -z "$PORT" ]]; then
+  # Respaldos sin Python (p. ej. imagen postgres:17); puerto efímero alto en localhost.
+  PORT=$((20000 + (RANDOM % 40000)))
+fi
 cleanup() {
   if [[ -n "${PG_DATA:-}" && -f "${PG_DATA}/postmaster.pid" ]]; then
     "${BIN_DIR}/pg_ctl" -D "$PG_DATA" -m immediate -w stop >/dev/null 2>&1 || true

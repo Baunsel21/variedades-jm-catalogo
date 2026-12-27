@@ -24,22 +24,21 @@ sleep 0.15
 psql -A -t -d "$SCRATCH_PG_DATABASE" -c "$second_sql" > "$SCRATCH_PG_BASE/pos-second.log" & second_pid=$!
 wait "$first_pid"
 wait "$second_pid"
-python3 - "$SCRATCH_PG_BASE/pos-first.log" "$SCRATCH_PG_BASE/pos-second.log" <<'PY'
-import json
-import sys
-
-def result(path):
-    with open(path, encoding='utf-8') as handle:
-        rows = [line.strip() for line in handle if line.strip().startswith('{')]
-    if len(rows) != 1:
-        raise SystemExit(f'FAIL: se esperaba un resultado JSON en {path}, se encontraron {rows!r}')
-    return json.loads(rows[0])
-
-first, second = result(sys.argv[1]), result(sys.argv[2])
-if first != second or first.get('success') is not True:
-    raise SystemExit(f'FAIL: resultados concurrentes no fueron idénticos y exitosos: {first!r} / {second!r}')
-print(f'PASS concurrent request_id: respuesta idéntica {first!r}')
-PY
+# Comparación en bash puro para funcionar también en imágenes sin Python (postgres:17).
+json_rows() {
+  grep -E '^\{' "$1" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' || true
+}
+first_json="$(json_rows "$SCRATCH_PG_BASE/pos-first.log")"
+second_json="$(json_rows "$SCRATCH_PG_BASE/pos-second.log")"
+if [[ "$(printf '%s\n' "$first_json" | grep -c .)" != 1 || "$(printf '%s\n' "$second_json" | grep -c .)" != 1 ]]; then
+  printf 'FAIL: se esperaba un único resultado JSON por sesión concurrente; first=%s second=%s\n' "$first_json" "$second_json" >&2
+  exit 1
+fi
+if [[ "$first_json" != "$second_json" || "$first_json" != *'"success": true'* ]]; then
+  printf 'FAIL: resultados concurrentes no fueron idénticos y exitosos: %s / %s\n' "$first_json" "$second_json" >&2
+  exit 1
+fi
+printf 'PASS concurrent request_id: respuesta idéntica %s\n' "$first_json"
 stock_and_sales="$(psql -A -t -d "$SCRATCH_PG_DATABASE" -c "SELECT (SELECT count(*) FROM public.sales WHERE product_id='22222222-2222-4222-8222-222222222222')::text||'|'||(SELECT quantity::text FROM public.products WHERE id='22222222-2222-4222-8222-222222222222')")"
 [[ "$stock_and_sales" == '1|0' ]] || { printf 'FAIL: la venta concurrente debía crear una sola fila y descontar una unidad; observado %s\n' "$stock_and_sales" >&2; exit 1; }
 printf 'PASS: dos sesiones concurrentes produjeron una venta POS y quantity=0 (observado %s).\n' "$stock_and_sales"
