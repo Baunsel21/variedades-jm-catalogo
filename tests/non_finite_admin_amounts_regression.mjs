@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const cost = fs.readFileSync('supabase/migrations/20261116010000_financial_costs_supplier_links.sql','utf8');
 const combo = fs.readFileSync('supabase/migrations/20261108090000_storefront_combo_calendar_priority.sql','utf8');
 const flow = fs.readFileSync('supabase/migrations/20261212010000_storefront_combo_flow_steps.sql','utf8');
-const patch = fs.readFileSync('supabase/migrations/20261224130000_reject_non_finite_admin_amounts.sql','utf8');
+const patch = fs.readFileSync('supabase/migrations/20261224182527_reject_non_finite_admin_amounts_20261224.sql','utf8');
 
 for (const field of ['p_purchase_cost','p_import_cost','p_other_cost','p_discount_value','p_combo_price']) {
   assert.ok(patch.includes(field + "::text IN ('NaN','Infinity','-Infinity')"), field + ' rejects non-finite values');
