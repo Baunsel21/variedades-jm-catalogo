@@ -20,8 +20,8 @@ assert.ok(appliedMigrations.includes("20261204210357_sandbox_configurable_storef
 assert.ok(appliedMigrations.includes("20261205033753_sandbox_homepage_video_section_order_20261204.sql"), "The applied Sandbox media/section-order contract must remain in its version history.");
 assert.ok(appliedMigrations.includes("20261205052759_sandbox_homepage_video_upload_bucket_20261205.sql"), "The applied Sandbox homepage video bucket migration source must remain traceable.");
 assert.ok(appliedMigrations.includes("20261207033159_sandbox_r2_image_deletion_serialization.sql"), "The applied Sandbox R2 deletion serialization migration source must remain traceable.");
-assert.ok(appliedMigrations.includes("20261209203000_sandbox_homepage_presentation.sql"), "The presentation migration was applied only to Sandbox.");
-assert.ok(appliedMigrations.includes("20261209210000_sandbox_homepage_category_options.sql"), "The category-options migration was applied only to Sandbox.");
+assert.ok(appliedMigrations.includes("20261209203734_sandbox_homepage_presentation_20261209.sql"), "The presentation migration was applied only to Sandbox.");
+assert.ok(appliedMigrations.includes("20261209204557_sandbox_homepage_category_options_20261209.sql"), "The category-options migration was applied only to Sandbox.");
 assert.ok(appliedMigrations.includes("20261213064500_revoke_anon_combo_admin_list_access.sql"), "The anonymous execute grant is removed from the Sandbox admin combo RPC.");
 assert.ok(appliedMigrations.includes("20261218192836_sandbox_restrict_direct_table_acl.sql"), "The table ACL migration is recorded with the exact applied Sandbox version.");
 assert.equal(new Set(appliedMigrations).size, appliedMigrations.length, "Applied Sandbox history must not contain duplicate versions.");
