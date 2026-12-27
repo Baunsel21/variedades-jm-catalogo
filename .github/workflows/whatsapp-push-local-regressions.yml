@@ -1,6 +1,31 @@
 name: Local WhatsApp and Push regressions
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'admin.html'
+      - 'admin-whatsapp-handoff.js'
+      - 'sw.js'
+      - 'supabase/functions/whatsapp-ai/**'
+      - 'supabase/functions/whatsapp-ai-*/**'
+      - 'supabase/functions/whatsapp-handoff-push-dispatcher/**'
+      - 'supabase/functions/_shared/whatsapp-crypto.ts'
+      - 'supabase/functions/_shared/admin-push-crypto.ts'
+      - 'supabase/functions/admin-push-dispatcher/**'
+      - 'supabase/migrations/*whatsapp*'
+      - 'supabase/migrations/*admin_push*'
+      - 'tests/whatsapp_ai_*.mjs'
+      - 'tests/whatsapp_ai_*.sql'
+      - 'tests/whatsapp_*.mjs'
+      - 'tests/whatsapp_*.sql'
+      - 'tests/admin_push_*.mjs'
+      - 'tests/admin_push_*.sql'
+      - 'tests/admin_notifications_push_coexistence_regression.mjs'
+      - 'tests/run_whatsapp_*.sh'
+      - 'tests/run_admin_push_*.sh'
+      - 'tests/fixtures/whatsapp_*'
+      - '.github/workflows/whatsapp-push-local-regressions.yml'
   workflow_dispatch:
 
 permissions:
