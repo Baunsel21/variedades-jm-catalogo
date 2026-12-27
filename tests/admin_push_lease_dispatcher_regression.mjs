@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const dispatcher=readFileSync(new URL('../supabase/functions/admin-push-dispatcher/index.ts',import.meta.url),'utf8');
-const migration=readFileSync(new URL('../supabase/migrations/20261225015000_admin_push_lease_fencing.sql',import.meta.url),'utf8');
-const subscriptionMigration=readFileSync(new URL('../supabase/migrations/20261225011000_admin_push_subscriptions_encrypted.sql',import.meta.url),'utf8');
+const migration=readFileSync(new URL('../supabase/migrations/20261225015000_admin_push_lease_fencing.sql.local-only',import.meta.url),'utf8');
+const subscriptionMigration=readFileSync(new URL('../supabase/migrations/20261227025833_20261225011000_admin_push_subscriptions_encrypted.sql',import.meta.url),'utf8');
 
 const auth=dispatcher.indexOf("if(!bearerIsValid(request.headers.get('authorization'),env.ADMIN_PUSH_WORKER_TOKEN))");
 const disabledGate=dispatcher.indexOf('if(!pushDispatcherIsEnabled(env))');

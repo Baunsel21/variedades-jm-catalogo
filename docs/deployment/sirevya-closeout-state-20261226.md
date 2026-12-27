@@ -30,8 +30,8 @@ Fecha de corte: 26-dic-2026
 - El timestamp de ventana se toma del evento original de Meta, no del momento de proceso del worker.
 - Los reintentos de una respuesta manual usan clave idempotente; repetir la misma solicitud no crea otra salida. Cambiar el texto genera otra clave.
 - El manejo de `STOP`, `BAJA` y `UNSUBSCRIBE` ya está implementado: registra la baja por HMAC, encola una sola confirmación dentro de la ventana, bloquea salidas nuevas, pone en cuarentena salidas anteriores y suprime mensajes posteriores. `START`/`INICIAR`/`REANUDAR` solo restablece respuestas de soporte iniciadas por el cliente, con auditoría; no concede permiso de marketing. Los detectores pasaron 15 casos directos; la regresión Node y el runner SQL sintético PostgreSQL 17 están preparados, pero no se ejecutaron completos en esta etapa.
-- Añadí un aviso Push genérico para nuevas solicitudes de WhatsApp, dirigido a suscripciones administrativas con opt-in. No contiene número, texto, ID de conversación ni adjuntos. Tiene outbox, RPCs y dispatcher separados de las notificaciones de pedidos; no cambia la outbox ni el dispatcher existentes. El código y la migración `20261226140000_whatsapp_ai_handoff_admin_push.sql` están preparados, con runner y job manual de PostgreSQL 17. Las comprobaciones estáticas y sintácticas pasaron; el workflow no se ejecutó y no se probó en un dispositivo. Su runbook está en `whatsapp-handoff-push-runbook-20261226.md`.
-- La migración `20261226120000_whatsapp_ai_customer_opt_out.sql` y la `20261226130000_whatsapp_ai_inbox_enqueue_ordering.sql` ya están en la rama. La primera bloquea envíos tras `STOP`/`BAJA` y registra reactivación explícita de soporte; la segunda serializa eventos entrantes frente al inicio de envíos. El runner de PostgreSQL 17 está preparado, pero no se ejecutó durante esta etapa.
+- Añadí un aviso Push genérico para nuevas solicitudes de WhatsApp, dirigido a suscripciones administrativas con opt-in. No contiene número, texto, ID de conversación ni adjuntos. Tiene outbox, RPCs y dispatcher separados de las notificaciones de pedidos; no cambia la outbox ni el dispatcher existentes. El código y la migración `20261227025915_20261226140000_whatsapp_ai_handoff_admin_push.sql` están preparados, con runner y job manual de PostgreSQL 17. Las comprobaciones estáticas y sintácticas pasaron; el workflow no se ejecutó y no se probó en un dispositivo. Su runbook está en `whatsapp-handoff-push-runbook-20261226.md`.
+- La migración `20261227025905_20261226120000_whatsapp_ai_customer_opt_out.sql` y la `20261227025912_20261226130000_whatsapp_ai_inbox_enqueue_ordering.sql` ya están en la rama. La primera bloquea envíos tras `STOP`/`BAJA` y registra reactivación explícita de soporte; la segunda serializa eventos entrantes frente al inicio de envíos. El runner de PostgreSQL 17 está preparado, pero no se ejecutó durante esta etapa.
 - La regresión aislada de respuesta humana y su workflow están añadidos; la sintaxis del panel, service worker, test y dispatcher TypeScript pasó las comprobaciones disponibles, junto con las aserciones de contrato. El workflow no se ha ejecutado en Actions y la migración SQL no se ha probado contra PostgreSQL en esta sesión.
 
 ## Validación de esta continuación
@@ -207,3 +207,21 @@ Esta actualización reemplaza los estados de ejecución anteriores cuando exista
 - No se tocaron pedidos, clientes, inventario, reservas, productos, datos productivos, archivos R2 ni configuración de pagos.
 - WhatsApp sigue sin conexión oficial Meta y sus funciones/tablas no están desplegadas. No declarar bot operativo.
 - Supabase continúa sin reconciliación segura de migraciones. No desplegar hasta resolverla.
+
+
+---
+
+## Actualización de cierre — 27-dic-2026
+
+Esta actualización prevalece sobre los snapshots anteriores de este documento.
+
+- PR #330 y PR #331 fueron integradas; PR #334 también fue integrada en `main` (HEAD `c93538ecc66e51acef735084c1315facb35989c1`). La consolidación de storefront/WhatsApp, la reconciliación Sandbox y la recuperación de fuentes Production quedaron incorporadas.
+- Las migraciones de WhatsApp, atención humana, consentimiento/STOP-BAJA, recibos y handoff Push están aplicadas en ambos proyectos; las fuentes versionadas por entorno y sus huellas se están consolidando en PR #335. Las dos migraciones de bootstrap temporal están archivadas, no en el directorio activo.
+- Se desplegaron seis Edge Functions de WhatsApp/Push en ambos proyectos. Las pruebas sin credenciales fueron rechazadas con 401; el GET de webhook sin token fue rechazado con 403. Las colas permanecen vacías, no hay jobs pg_cron de WhatsApp/Push y no se enviaron mensajes.
+- El canal real sigue sin conectar: faltan credenciales verificadas de Meta/WhatsApp Business y no se confirmó una entrega real. El proveedor de IA tampoco se declara activo.
+- Push permanece sin activar: `ADMIN_PUSH_ENABLED` en Vault de Producción está en `false`, no hay suscripciones y el dispatcher no tiene jobs. El endpoint temporal de bootstrap quedó protegido por JWT y devuelve 401 sin autorización.
+- El módulo de seguimiento logístico existe en Producción y Sandbox con RLS y RPC administrativas; el panel tiene formulario e historial. No hay filas de seguimiento ni bitácora y falta una prueba autenticada con un pedido web existente.
+- La reconciliación de fuentes SQL sigue parcial: 118 registros remotos en Producción y 126 en Sandbox; el workdir Sandbox conserva 118 fuentes aplicadas seguras, 4 pendientes y 8 versiones históricas explícitamente excluidas (6 Wompi protegidas y 2 bootstrap archivadas). No ejecutar db push ni reparar historial global.
+- No se modificó Wompi, PSE, checkout, reservas, configuración de pagos, transacciones, pedidos, clientes ni inventario.
+
+**Estado:** código y esquema avanzados e integrados en parte, pero Sirevya no puede declararse 100 % operativo todavía. La conexión Meta, scheduler, prueba real de WhatsApp, prueba admin de tracking y reconciliación histórica restante siguen abiertas.

@@ -4,7 +4,7 @@
 
 El aviso Push de handoff usa una tabla, RPCs y Edge Function separadas de la outbox/dispatcher de pedidos:
 
-- Migración: `supabase/migrations/20261226140000_whatsapp_ai_handoff_admin_push.sql`.
+- Migración: `supabase/migrations/20261227025915_20261226140000_whatsapp_ai_handoff_admin_push.sql`.
 - Edge Function: `whatsapp-handoff-push-dispatcher`.
 - Service worker: `sw.js`, que muestra únicamente un aviso genérico y abre `/admin.html`.
 - Suscripciones: reutiliza las suscripciones cifradas de administradores ya registradas en `private.admin_push_subscriptions`; no modifica esa tabla ni la outbox de pedidos.
@@ -55,3 +55,10 @@ El workflow manual `.github/workflows/whatsapp-push-local-regressions.yml` inclu
 - comprobaciones de autorización de administrador, payload genérico, fencing, retry/quarantine, lease vencido y purga.
 
 No se ejecutó este workflow durante esta etapa. No se aplicó la migración en Producción o Sandbox y no se enviaron notificaciones reales.
+
+
+## Estado verificado — 27-dic-2026
+
+La migración de suscripciones cifradas, la migración de handoff Push y la Edge Function whatsapp-handoff-push-dispatcher ya están desplegadas en Producción y Sandbox. La función responde 401 sin el token Bearer interno. ADMIN_PUSH_ENABLED permanece en false en Vault de Producción; no hay suscripciones ni eventos Push pendientes. Los nombres de claves VAPID existen en Vault de Producción, pero no se verificó que estén cargadas como secretos del runtime Edge. Sandbox no tiene estos secretos en Vault.
+
+No hay jobs pg_cron de Push/WhatsApp en ninguno de los proyectos. Por tanto, la cola no se despacha automáticamente. El orden de despliegue anterior queda como historial; no volver a aplicar la migración. La activación sigue bloqueada hasta validar runtime Edge, scheduler, opt-in de administrador y entrega en un dispositivo de prueba. No se ha enviado ninguna notificación real.

@@ -7,8 +7,8 @@ on:
       - 'supabase/functions/whatsapp-ai-worker/index.ts'
       - 'supabase/functions/whatsapp-ai-webhook/index.ts'
       - 'supabase/functions/whatsapp-ai-dispatcher/index.ts'
-      - 'supabase/migrations/20261226120000_whatsapp_ai_customer_opt_out.sql'
-      - 'supabase/migrations/20261226130000_whatsapp_ai_inbox_enqueue_ordering.sql'
+      - 'supabase/migrations/20261227025905_20261226120000_whatsapp_ai_customer_opt_out.sql'
+      - 'supabase/migrations/20261227025912_20261226130000_whatsapp_ai_inbox_enqueue_ordering.sql'
       - 'tests/whatsapp_ai_opt_out_regression.mjs'
       - '.github/workflows/whatsapp-opt-out-regression.yml'
   workflow_dispatch:

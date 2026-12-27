@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 const notifications = fs.readFileSync(new URL('../admin-notifications.js', import.meta.url), 'utf8');
 const worker = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-const pushMigration = fs.readFileSync(new URL('../supabase/migrations/20261225011000_admin_push_subscriptions_encrypted.sql', import.meta.url), 'utf8');
+const pushMigration = fs.readFileSync(new URL('../supabase/migrations/20261227025833_20261225011000_admin_push_subscriptions_encrypted.sql', import.meta.url), 'utf8');
 
 assert.match(html, /<script src="\/admin-notifications\.js\?v=20261225-opt-in"><\/script>/,
   'el controlador se carga en el administrador, no en el storefront');

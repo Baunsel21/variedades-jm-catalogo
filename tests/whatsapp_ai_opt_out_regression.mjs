@@ -7,10 +7,10 @@ const core = read('../supabase/functions/whatsapp-ai/core.mjs');
 const worker = read('../supabase/functions/whatsapp-ai-worker/index.ts');
 const webhook = read('../supabase/functions/whatsapp-ai-webhook/index.ts');
 const dispatcher = read('../supabase/functions/whatsapp-ai-dispatcher/index.ts');
-const migration = read('../supabase/migrations/20261226120000_whatsapp_ai_customer_opt_out.sql');
-const orderingMigration = read('../supabase/migrations/20261226130000_whatsapp_ai_inbox_enqueue_ordering.sql');
-const manualReplyMigration = read('../supabase/migrations/20261226110000_whatsapp_ai_human_manual_reply.sql');
-const outboxMigration = read('../supabase/migrations/20261225010000_whatsapp_ai_inbox_outbox_base.sql');
+const migration = read('../supabase/migrations/20261227025905_20261226120000_whatsapp_ai_customer_opt_out.sql');
+const orderingMigration = read('../supabase/migrations/20261227025912_20261226130000_whatsapp_ai_inbox_enqueue_ordering.sql');
+const manualReplyMigration = read('../supabase/migrations/20261227025902_20261226110000_whatsapp_ai_human_manual_reply.sql');
+const outboxMigration = read('../supabase/migrations/20261227025830_20261225010000_whatsapp_ai_inbox_outbox_base.sql');
 
 assert.equal(detectWhatsAppOptOutRequest('STOP'), 'stop');
 assert.equal(detectWhatsAppOptOutRequest('stop por favor'), 'stop');

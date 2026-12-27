@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const source = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai-human-queue/index.ts', import.meta.url), 'utf8');
 const ui = fs.readFileSync(new URL('../admin-whatsapp-handoff.js', import.meta.url), 'utf8');
 const worker = fs.readFileSync(new URL('../supabase/functions/whatsapp-ai-worker/index.ts', import.meta.url), 'utf8');
-const resumeMigration = fs.readFileSync(new URL('../supabase/migrations/20261226100000_whatsapp_ai_handoff_resume.sql', import.meta.url), 'utf8');
+const resumeMigration = fs.readFileSync(new URL('../supabase/migrations/20261227025857_20261226100000_whatsapp_ai_handoff_resume.sql', import.meta.url), 'utf8');
 const assignBlock = source.match(/if\(action==='assign'\)\{([\s\S]*?)\n  \}/)?.[1] ?? '';
 const resolveBlock = source.match(/if\(action==='resolve'\)\{([\s\S]*?)\n  \}/)?.[1] ?? '';
 const resumeBlock = source.match(/if\(action==='resume'\)\{([\s\S]*?)\n  \}/)?.[1] ?? '';

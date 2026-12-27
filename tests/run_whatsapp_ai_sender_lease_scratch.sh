@@ -17,14 +17,14 @@ DB="sirevya_whatsapp_scratch"
 scratch_pg_create_database "$DB"
 printf 'Scratch PostgreSQL: %s; base: %s; socket: %s\n' "$SCRATCH_PG_VERSION" "$DB" "$SCRATCH_PG_SOCKET"
 psql --dbname "$DB" -f "$ROOT/tests/fixtures/whatsapp_ai_sender_lease_scratch_setup.sql"
-psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261225010000_whatsapp_ai_inbox_outbox_base.sql"
-psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261225012000_whatsapp_ai_handoff_dispatch.sql"
+psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261227025830_20261225010000_whatsapp_ai_inbox_outbox_base.sql"
+psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261227025836_20261225012000_whatsapp_ai_handoff_dispatch.sql"
 psql --dbname "$DB" -f "$ROOT/tests/whatsapp_ai_human_queue_pagination_regression.sql"
 
 # Preflight de la migración inicial: un índice requerido ausente debe detenerla
 # antes de añadir columnas/tablas o reemplazar los RPCs heredados.
 psql --dbname "$DB" -c 'DROP INDEX public.whatsapp_ai_inbox_dispatch_idx'
-if psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261225012500_whatsapp_sender_hash_processing_lease.sql" >"$SCRATCH_PG_BASE/lease_preflight.log" 2>&1; then
+if psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261227025846_20261225012500_whatsapp_sender_hash_processing_lease.sql" >"$SCRATCH_PG_BASE/lease_preflight.log" 2>&1; then
   echo 'FAIL: la migración sender lease pasó el preflight con un índice requerido ausente.' >&2
   exit 1
 fi
@@ -52,13 +52,13 @@ $assert_lease_preflight_no_mutation$;
 SQL
 echo 'PASS: sender lease preflight fail-closed verified before any migration DDL.'
 psql --dbname "$DB" -c 'CREATE INDEX whatsapp_ai_inbox_dispatch_idx ON public.whatsapp_ai_inbox(status, available_at, created_at)'
-psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261225012500_whatsapp_sender_hash_processing_lease.sql"
+psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261227025846_20261225012500_whatsapp_sender_hash_processing_lease.sql"
 
 # Provoca un prerequisite roto y comprueba que el preflight detiene la migración
 # antes de sus DROP/REVOKE/FUNCTION DDL. El fallo esperado queda capturado en el
 # log scratch, y el índice se restaura únicamente en esta base sintética.
 psql --dbname "$DB" -c 'DROP INDEX public.whatsapp_ai_inbox_dispatch_idx'
-if psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261225021000_whatsapp_sender_lease_fencing.sql" >"$SCRATCH_PG_BASE/preflight.log" 2>&1; then
+if psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261227025851_20261225021000_whatsapp_sender_lease_fencing.sql" >"$SCRATCH_PG_BASE/preflight.log" 2>&1; then
   echo 'FAIL: WhatsApp migration pasó el preflight con un índice requerido ausente.' >&2
   exit 1
 fi
@@ -84,10 +84,10 @@ SQL
 echo 'PASS: preflight fail-closed verificado antes de DROP/REVOKE con una dependencia ausente.'
 psql --dbname "$DB" -c 'CREATE INDEX whatsapp_ai_inbox_dispatch_idx ON public.whatsapp_ai_inbox(status, available_at, created_at)'
 
-psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261225021000_whatsapp_sender_lease_fencing.sql"
-psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261226090000_whatsapp_provider_status_receipts.sql"
+psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261227025851_20261225021000_whatsapp_sender_lease_fencing.sql"
+psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261227025854_20261226090000_whatsapp_provider_status_receipts.sql"
 psql --dbname "$DB" -f "$ROOT/tests/whatsapp_ai_provider_status_receipts_regression.sql"
 psql --dbname "$DB" -f "$ROOT/tests/whatsapp_ai_sender_lease_regression.sql"
-psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261226100000_whatsapp_ai_handoff_resume.sql"
+psql --dbname "$DB" -f "$ROOT/supabase/migrations/20261227025857_20261226100000_whatsapp_ai_handoff_resume.sql"
 psql --dbname "$DB" -f "$ROOT/tests/whatsapp_ai_human_queue_resume_regression.sql"
 echo 'PASS: migraciones WhatsApp, recibos Meta sintéticos, lease, reanudación atómica y preflight fail-closed en PostgreSQL scratch aislado; sin proveedores externos.'

@@ -36,6 +36,13 @@ if [[ "${SUPABASE_PROJECT_REF:-}" != "$EXPECTED_PROJECT_REF" || "${SIREVYA_SANDB
   echo "FAIL: --apply requiere SUPABASE_PROJECT_REF y SIREVYA_SANDBOX_MIGRATIONS_CONFIRM iguales al ref Sandbox autorizado." >&2
   exit 2
 fi
+PENDING_MANIFEST="$ROOT/tests/fixtures/sandbox_pending_migrations.manifest"
+if [[ -f "$PENDING_MANIFEST" ]] && grep -qEv '^[[:space:]]*(#|$)' "$PENDING_MANIFEST"; then
+  echo "FAIL: el workdir conserva migraciones pendientes sin reconciliar; no se permite db push masivo." >&2
+  echo "Revisa cada fuente por separado; Wompi y los cambios de checkout/reservas permanecen protegidos." >&2
+  exit 2
+fi
+
 if ! command -v supabase >/dev/null 2>&1; then
   echo "FAIL: instala o habilita Supabase CLI antes de aplicar." >&2
   exit 2

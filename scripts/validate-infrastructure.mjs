@@ -131,6 +131,22 @@ assert.equal(migrationSourceRegression.status, 0,
 process.stdout.write(migrationSourceRegression.stdout);
 process.stderr.write(migrationSourceRegression.stderr);
 
+const runtimeBootstrapRegression = spawnSync(process.execPath, ['tests/runtime_bootstrap_applied_source_regression.mjs'], {
+  cwd: root, encoding: 'utf8',
+});
+assert.equal(runtimeBootstrapRegression.status, 0,
+  `Fuentes históricas de bootstrap temporal: ${runtimeBootstrapRegression.stderr}\\n${runtimeBootstrapRegression.stdout}`);
+process.stdout.write(runtimeBootstrapRegression.stdout);
+process.stderr.write(runtimeBootstrapRegression.stderr);
+
+const disabledBootstrapEdgeRegression = spawnSync(process.execPath, ['tests/runtime_bootstrap_edge_function_disabled_regression.mjs'], {
+  cwd: root, encoding: 'utf8',
+});
+assert.equal(disabledBootstrapEdgeRegression.status, 0,
+  `Edge bootstrap temporal desactivado: ${disabledBootstrapEdgeRegression.stderr}\\n${disabledBootstrapEdgeRegression.stdout}`);
+process.stdout.write(disabledBootstrapEdgeRegression.stdout);
+process.stderr.write(disabledBootstrapEdgeRegression.stderr);
+
 console.log('PASS: inventario dinámico y guardas de aislamiento PostgreSQL comprobados; solo mocks estáticos, sin servicios reales.');
 
 const migrationSources = spawnSync(process.execPath, ['tests/production_applied_migration_source_hash_regression.mjs'], {
@@ -143,4 +159,4 @@ assert.equal(migrationSources.status, 0,
   `Fuentes históricas aplicadas en Producción: ${migrationSources.stderr}\\n${migrationSources.stdout}`);
 process.stdout.write(migrationSources.stdout);
 process.stderr.write(migrationSources.stderr);
-console.log('PASS: nueve fuentes SQL locales coinciden con las huellas exactas de Producción; sin conexión a Supabase ni DDL.');
+console.log('PASS: 24 fuentes SQL locales coinciden con las huellas exactas de Producción; sin conexión a Supabase ni DDL.');

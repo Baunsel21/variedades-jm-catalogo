@@ -23,7 +23,7 @@ Directorio local: `supabase/migrations`.
 
 No asumir que una migración local con nombre similar sea idéntica a la versión remota. El timestamp es la identidad con la que Supabase compara el historial. Tampoco se debe renombrar una migración ya aplicada sin comprobar su contenido histórico y el estado de cada proyecto.
 
-En la rama de continuación se añadieron las migraciones locales `20261226110000_whatsapp_ai_human_manual_reply.sql`, `20261226120000_whatsapp_ai_customer_opt_out.sql`, `20261226130000_whatsapp_ai_inbox_enqueue_ordering.sql` y `20261226140000_whatsapp_ai_handoff_admin_push.sql`. Ninguna debe aplicarse a un entorno remoto hasta completar la reconciliación. El prefijo `20261226110000` se dejó único tras corregir una colisión local previa.
+En la rama de continuación se añadieron las migraciones locales `20261227025902_20261226110000_whatsapp_ai_human_manual_reply.sql`, `20261227025905_20261226120000_whatsapp_ai_customer_opt_out.sql`, `20261227025912_20261226130000_whatsapp_ai_inbox_enqueue_ordering.sql` y `20261227025915_20261226140000_whatsapp_ai_handoff_admin_push.sql`. Ninguna debe aplicarse a un entorno remoto hasta completar la reconciliación. El prefijo `20261226110000` se dejó único tras corregir una colisión local previa.
 
 ## Sandbox
 
@@ -60,3 +60,33 @@ Antes de desplegar cualquier SQL:
 La consulta de funciones Edge y tablas no encontró tablas ni funciones `whatsapp-ai` desplegadas en Producción o Sandbox. Las migraciones nuevas de bot permanecen en GitHub, sin aplicación remota. La respuesta humana, el bot, la outbox y el scheduler no deben declararse operativos hasta que su secuencia de migración se valide y despliegue de forma aislada.
 
 No se aplicaron migraciones ni SQL remoto, no se desplegaron Edge Functions, no se alteraron datos, pedidos, inventario, secretos, configuración de pagos o buckets.
+
+
+## Actualización de reconciliación por proyecto — 27-dic-2026
+
+Esta sección supersede los recuentos y el estado WhatsApp del corte 26-dic anterior.
+
+| Entorno | Registros remotos actuales | Archivos SQL activos locales | Alcance de trazabilidad fijado |
+|---|---:|---:|---|
+| Producción | 118 | 111 | 24 fuentes exactas cubiertas por regresión; no es paridad completa |
+| Sandbox | 126 | 122 (118 aplicadas en el workdir seguro + 4 pendientes locales) | 24 fuentes exactas cubiertas por regresión; 8 versiones remotas excluidas explícitamente |
+
+### Sandbox: 8 versiones remotas excluidas del workdir seguro
+
+El manifiesto `tests/fixtures/sandbox_migration_history.manifest` enumera 118 fuentes aplicadas permitidas en el workdir aislado. No representa por sí solo todas las filas remotas: `tests/fixtures/sandbox_excluded_applied_migrations.manifest` registra las 8 versiones restantes que completan las 126 filas remotas:
+
+- Seis versiones relacionadas con Wompi/checkout/reservas quedan protegidas y fuera de cualquier modificación o replay.
+- Dos migraciones temporales de bootstrap de secretos (`20261227032507` y `20261227032528`) se preservan como SQL histórico bajo `docs/deployment/applied-migration-sources/`; no están en el glob activo de Supabase CLI. El RPC temporal ya no existe y el helper Edge de bootstrap quedó desactivado.
+
+La regresión `tests/sandbox_migration_isolation_regression.mjs` comprueba 118 fuentes aplicadas del workdir + 4 pendientes + 8 versiones excluidas, sin que las excluidas entren en el directorio activo.
+
+### Fuentes y estado de WhatsApp
+
+- Las fuentes exactas de 15 migraciones WhatsApp/Push/seguridad de catálogo se encuentran en los directorios versionados específicos de Producción y Sandbox; las pruebas de huellas fijan 24 fuentes totales por entorno (9 fuentes históricas anteriores + 15 nuevas).
+- Los dos SQL de bootstrap temporal se archivan y se verifican por huella en una tercera prueba; no se ejecutan ni se reponen.
+- Las seis Edge Functions de WhatsApp/Push están desplegadas en ambos proyectos, pero el canal no está conectado: no se confirmaron credenciales Meta, no hay jobs `pg_cron` de WhatsApp/Push y las colas están vacías. No se enviaron mensajes.
+- `ADMIN_PUSH_ENABLED` en Vault de Producción se dejó en `false`; no hay suscripciones Push. El helper de bootstrap Push responde `401` sin JWT y ya no puede escribir secretos.
+
+### Decisión operativa
+
+La reconciliación de fuentes históricas sigue siendo parcial. No ejecutar `supabase db push`, `migration up` ni `migration repair` hasta cotejar individualmente las fuentes restantes por entorno. El helper `scripts/supabase-sandbox-migrations.sh --apply` ahora falla de forma cerrada mientras `sandbox_pending_migrations.manifest` contenga cualquier pendiente; `--check` sigue siendo solo lectura. Esto impide que las dos migraciones Wompi Sandbox pendientes o cualquier candidato no reconciliado entren en un `db push` masivo. Los cambios de este corte no modificaron Wompi, PSE, checkout, reservas, pedidos, pagos ni inventario.

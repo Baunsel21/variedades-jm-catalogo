@@ -1,0 +1,1 @@
+DROP FUNCTION IF EXISTS public.store_sirevya_push_secrets(jsonb);

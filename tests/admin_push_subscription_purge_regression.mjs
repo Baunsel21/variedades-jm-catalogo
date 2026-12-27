@@ -11,8 +11,8 @@ for(const invalid of [now-1,'2026-12-25T20:01:00.000Z',NaN,Infinity,now+0.5,8.65
 }
 
 const subscriptionEndpoint=readFileSync(new URL('../supabase/functions/admin-push-subscriptions/index.ts',import.meta.url),'utf8');
-const dispatchMigration=readFileSync(new URL('../supabase/migrations/20261225013000_admin_push_dispatch.sql',import.meta.url),'utf8');
-const purgeMigration=readFileSync(new URL('../supabase/migrations/20261225014000_admin_push_expired_subscription_purge.sql',import.meta.url),'utf8');
+const dispatchMigration=readFileSync(new URL('../supabase/migrations/20261225013000_admin_push_dispatch.sql.local-only',import.meta.url),'utf8');
+const purgeMigration=readFileSync(new URL('../supabase/migrations/20261225014000_admin_push_expired_subscription_purge.sql.local-only',import.meta.url),'utf8');
 assert.ok(subscriptionEndpoint.includes("await userClient.auth.getUser()"));
 assert.ok(subscriptionEndpoint.includes("userClient.rpc('is_store_admin')"));
 assert.ok(subscriptionEndpoint.includes('normalizeAdminPushExpiration(subscription.expirationTime)'));

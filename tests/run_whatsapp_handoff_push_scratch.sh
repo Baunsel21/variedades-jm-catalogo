@@ -13,7 +13,7 @@ scratch_pg_assert_identity "$DB"
 printf 'PASS: PostgreSQL 17 scratch verified (%s).\n' "$SCRATCH_PG_VERSION"
 
 psql --dbname="$DB" -f tests/fixtures/whatsapp_handoff_push_scratch_setup.sql
-psql --dbname="$DB" -f supabase/migrations/20261226140000_whatsapp_ai_handoff_admin_push.sql
+psql --dbname="$DB" -f supabase/migrations/20261227025915_20261226140000_whatsapp_ai_handoff_admin_push.sql
 psql --dbname="$DB" -f tests/whatsapp_handoff_push_scratch_regression.sql
 
 echo 'PASS: isolated WhatsApp handoff Push PostgreSQL 17 scratch; no order Push or payment contracts executed.'

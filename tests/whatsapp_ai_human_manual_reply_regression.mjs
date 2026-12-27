@@ -3,8 +3,8 @@ import fs from 'node:fs';
 
 const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
 const endpoint = read('../supabase/functions/whatsapp-ai-human-queue/index.ts');
-const migration = read('../supabase/migrations/20261226110000_whatsapp_ai_human_manual_reply.sql');
-const outboxSchema = read('../supabase/migrations/20261225010000_whatsapp_ai_inbox_outbox_base.sql');
+const migration = read('../supabase/migrations/20261227025902_20261226110000_whatsapp_ai_human_manual_reply.sql');
+const outboxSchema = read('../supabase/migrations/20261227025830_20261225010000_whatsapp_ai_inbox_outbox_base.sql');
 const admin = read('../admin-whatsapp-handoff.js');
 const adminHtml = read('../admin.html');
 const dispatcher = read('../supabase/functions/whatsapp-ai-dispatcher/index.ts');
@@ -13,7 +13,7 @@ const scratch = read('./whatsapp_ai_human_manual_reply_scratch_regression.sql');
 const scratchRunner = read('./run_whatsapp_ai_opt_out_scratch.sh');
 
 const migrationDirectory = new URL('../supabase/migrations/', import.meta.url);
-const migrationFilename = '20261226110000_whatsapp_ai_human_manual_reply.sql';
+const migrationFilename = '20261227025902_20261226110000_whatsapp_ai_human_manual_reply.sql';
 const migrationVersion = migrationFilename.slice(0, 14);
 const collidingMigrations = fs.readdirSync(migrationDirectory)
   .filter(name => name.startsWith(migrationVersion + '_'));
