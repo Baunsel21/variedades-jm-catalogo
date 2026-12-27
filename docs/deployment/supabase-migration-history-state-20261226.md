@@ -113,3 +113,19 @@ Las dos fuentes se recuperaron desde los SQL versionados ya existentes en `supab
 Las pruebas `sandbox_migration_isolation_regression.mjs` y `sandbox_applied_migration_source_hash_regression.mjs` se actualizaron para exigir la cuenta de 128, la presencia de ambas versiones nuevas y sus dos huellas exactas. La recuperación solo modifica fuentes y manifiestos locales; **no ejecuta DDL, no altera `schema_migrations`, no ejecuta `db push`, no toca Wompi y no cambia Production**.
 
 Este corte es una reconciliación de fuentes de Sandbox, no una autorización para desplegar archivos pendientes ni para reproducir migraciones.
+
+## Equivalencia de los cinco candidatos pendientes — verificación de huellas remotas
+
+Se compararon los cinco archivos de `sandbox_pending_migrations.manifest` contra las 128 filas remotas de `supabase_migrations.schema_migrations`, usando `md5(array_to_string(statements, E'\\n'))`. Para equivalencias donde el archivo local contiene una línea en blanco final adicional, también se comparó el contenido con `trimEnd()`; no se alteró el SQL.
+
+| Candidato local | Resultado de comparación | Versión remota | Huella comparada | Decisión |
+|---|---|---:|---|---|
+| `20261204000400_sandbox_restore_public_coupon_settings_rpc.sql` | El contenido normalizado coincide tras eliminar únicamente una línea en blanco final | `20261204163529` y `20261204211508` | `6007bf18123f0af893196b6c9d50f1a2` | Ambas versiones ya están en el manifiesto aplicado; mantener el candidato sin aplicar |
+| `20261204010300_sandbox_wompi_pending_reconciliation_throttle.sql` | Coincide tras normalizar el espacio final | `20261204163554` | `6cf63e93185caa6dd13e4647745c765f` | Ya excluida como migración Wompi protegida; no mover ni reproducir |
+| `20261209090000_sandbox_homepage_favorites_order_compat.sql` | Sin coincidencia de huella entre las 128 versiones | — | `d9e2c171108aa7a45760ca35592fafb6` (contenido sin espacio final) | Pendiente, no aplicada |
+| `20261214011005_sandbox_wompi_converted_reservation_original_ttl.sql` | Coincidencia exacta de contenido | `20261214011150` | `fbc8577018a378e2854368bdc87c7c17` | Ya excluida como migración Wompi protegida; no mover ni reproducir |
+| `20261227035001_public_multifoto_stable_order_harden_path.sql` | Sin coincidencia de huella entre las 128 versiones | — | `c7b39d32d7125221b2ea97f78627d998` (contenido sin espacio final) | Pendiente, no aplicada |
+
+La candidata de cupones es una duplicación de dos versiones remotas que ya constan como aplicadas. No se elimina de la lista pending en este corte para preservar la protección fail-closed del script de despliegue hasta la integración y revisión del manifiesto. Las dos candidatas Wompi siguen en pending y sus fuentes/versiones remotas protegidas continúan en el manifiesto de excluidas; no se movió ni editó ningún SQL Wompi. Las dos candidatas sin correspondencia también siguen pendientes.
+
+**Resultado operativo:** no se demuestra que las cinco candidatas deban aplicarse. El inventario queda en 120 fuentes aplicadas activas + 8 remotas excluidas = 128; las 5 candidatas continúan bloqueando cualquier `db push`. La comparación no autoriza replay, renombrado, `migration repair` ni cambio remoto.
