@@ -127,6 +127,13 @@ assert.match(deployScript, /SIREVYA_SANDBOX_MIGRATIONS_CONFIRM/);
 assert.match(deployScript, /supabase --workdir "\$WORKDIR" db push --remote="\$EXPECTED_PROJECT_REF"/);
 assert.doesNotMatch(deployScript, /--include-all/);
 
+assert.match(deployScript, /PENDING_MANIFEST=.*sandbox_pending_migrations\.manifest/,
+  "The explicit Sandbox apply helper reads the pending-migration manifest.");
+assert.match(deployScript, /grep -qEv.*\(#\|\$\)/,
+  "The apply helper refuses bulk db push while any pending migration remains.");
+assert.ok(deployScript.indexOf("PENDING_MANIFEST") < deployScript.indexOf('exec supabase'),
+  "The pending-migration guard runs before the only remote db push command.");
+
 for (const workflowPath of [
   ".github/workflows/sandbox-regressions.yml",
   ".github/workflows/wompi-sandbox-exceptional-recovery-scratch.yml",
