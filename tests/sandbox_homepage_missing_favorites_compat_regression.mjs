@@ -104,7 +104,17 @@ const harness = vm.runInNewContext(`(() => {
     if (!Number.isInteger(number) || number < min || number > max) throw new Error(label + ': integer out of range');
     return number;
   }
-  ${extractFunction(runtime, 'httpsUrl')}
+  function httpsUrl(value, { allowEmpty = false } = {}) {
+    const text = String(value ?? '').trim();
+    if (allowEmpty && text === '') return '';
+    try {
+      const parsed = new URL(text);
+      if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password) return '';
+      return parsed.href;
+    } catch {
+      return '';
+    }
+  }
   ${extractFunction(runtime, 'safeVideoUrl')}
   ${extractFunction(runtime, 'normalizePresentation')}
   ${extractFunction(runtime, 'normalizeRemoteConfig')}
