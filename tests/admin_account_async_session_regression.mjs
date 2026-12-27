@@ -201,11 +201,18 @@ const productFields = {
 const productSaver = run(saveProductSource, {
   adminSessionAuthorized: true, adminSessionUserId: 'account-A', adminAuthEpoch: 140,
   adminAuthOperationStillCurrent: (userId, epoch) => authCurrent(productSaveContext, userId, epoch),
-  editingProductImageLoadToken: 4, editingId: 'A-product', editingSizeGuideImagePath: '', sizeGuideImageRemoveRequested: false,
+  editingProductImageLoadToken: 4, editingId: 'A-product', editingProductSnapshot: { id: 'A-product', category: 'Ropa' }, editingSizeGuideImagePath: '', sizeGuideImageRemoveRequested: false,
   productos: [{ id: 'A-product', image_url: 'a.jpg', size_guide_image: '' }], variantDraft: [], variantMemory: [], variantEditorCollisionError: '',
   sb: {
     auth: { getUser: async () => ({ data: { user: { id: 'account-A' } }, error: null }) },
-    from: () => ({ update: () => ({ eq: () => ({ select: () => ({ maybeSingle: () => { productUpdateStarted.resolve(); return productUpdateA.promise; } }) }) }) }),
+  },
+  saveAdminProductCompareAndSwap: (productId, expectedSnapshot, patch, isCurrent) => {
+    assert.equal(productId, 'A-product');
+    assert.equal(expectedSnapshot?.id, 'A-product');
+    assert.equal(patch?.name, 'Producto A');
+    assert.equal(isCurrent(), true);
+    productUpdateStarted.resolve();
+    return productUpdateA.promise;
   },
   $: id => productFields[id] || (id === 'formTitle' ? { textContent: '' } : null),
   document: { querySelector: () => null }, collectVariantDraft: () => [], hiddenAdminVariantsWithData: () => [], selectedVariantFiles: () => ({}), totalVariantStock: () => 1,
@@ -225,7 +232,7 @@ productSaver.adminSessionUserId = 'account-B';
 productSaver.adminSessionAuthorized = true;
 productSaver.editingId = 'B-product';
 productSaver.productos = [{ id: 'B-product', image_url: 'b.jpg' }];
-productUpdateA.resolve({ data: { id: 'A-product', category: 'Ropa' }, error: null });
+productUpdateA.resolve({ id: 'A-product', category: 'Ropa' });
 assert.equal(await productSaveA, false);
 assert.equal(productSaver.editingId, 'B-product');
 assert.deepEqual(Array.from(productSaver.productos, row => row.id), ['B-product']);
@@ -293,8 +300,8 @@ for (const name of ['uploadProductImages', 'uploadVariantPhotos', 'uploadSizeGui
       'La limpieza física deshabilitada descarta explícitamente una operación obsoleta sin borrar en R2.');
   } else assert.match(source, /ensureAdminOperationCurrent/);
 }
-assert.match(saveProductSource, /uploadProductImages\([^;]*,isCurrent\)/);
+assert.match(saveProductSource, /uploadProductImages\(originalProductId,files,user\.id,isCurrent,editingProductSnapshot\)/);
 assert.match(saveProductSource, /uploadVariantPhotos\([^;]*,isCurrent\)/);
-assert.match(saveProductSource, /uploadSizeGuidePhoto\([^;]*,isCurrent\)/);
+assert.match(saveProductSource, /uploadSizeGuidePhoto\((?:originalProductId|savedProductId),sizeGuideFile,isCurrent,editingProductSnapshot\)/);
 
 console.log('OK admin_account_async_session_regression: pagos, Wompi, categorías, métricas, editor de producto y galería A→B; sin llamadas reales.');

@@ -20,9 +20,11 @@ const save = html.slice(start, end);
 const priceRead = save.indexOf('const salePrice=Number($("pVenta").value);');
 const priceReject = save.indexOf('if(!Number.isFinite(salePrice)||salePrice<=0)');
 const imageUpload = save.indexOf('const selectedUploadFiles=');
-const databaseWrite = save.indexOf('sb.from("products").update(obj)');
+const compareAndSwapWrite = save.indexOf('saveAdminProductCompareAndSwap(originalProductId,editingProductSnapshot,obj,isCurrent)');
+const productInsert = save.indexOf('sb.from("products").insert(obj)');
 assert.ok(priceRead >= 0 && priceReject > priceRead, 'product save must reject empty, invalid, zero and negative sale prices');
-assert.ok(imageUpload > priceReject && databaseWrite > priceReject, 'price validation must run before image uploads or product database writes');
+assert.ok(imageUpload > priceReject && compareAndSwapWrite > priceReject && productInsert > priceReject,
+  'price validation must run before image preparation, CAS edits, or product inserts');
 assert.match(save, /sale_price:salePrice/,
   'the exact validated sale price must be persisted');
 console.log('PASS admin product price validation: invalid sale prices rejected before storage or database writes.');
