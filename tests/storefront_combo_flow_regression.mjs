@@ -14,7 +14,7 @@ const backupMigration=read('supabase/migrations/20261212011000_catalog_backup_co
 const sandboxMigration=read('supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212023630_storefront_combo_flow_steps_sandbox.sql');
 const sandboxLimitMigration=read('supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212024858_sandbox_combo_flow_step_limit_50.sql');
 const sandboxBackup=read('supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261212023913_sandbox_backup_combo_flows.sql');
-const comboAclMigration=read('supabase/migrations/20261213064500_revoke_anon_combo_admin_list_access.sql');
+const comboAclMigration=read('supabase/migrations/20261213164053_revoke_anon_combo_admin_list_access.sql');
 const sandboxComboAclMigration=read('supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261213064500_revoke_anon_combo_admin_list_access.sql');
 
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'sirevya-flow-'));
