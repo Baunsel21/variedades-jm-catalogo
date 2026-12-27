@@ -1835,6 +1835,13 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
   </div>
 </div>
 <main id="inicio" class="wrap">
+<div id="abandonedCartBanner" class="abandonedCartBanner" role="region" aria-label="Retomar compra" hidden style="display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px auto 6px;padding:10px 14px;border:1px solid #edd6dd;border-radius:14px;background:#fff8fa;color:#2f2428;box-shadow:0 4px 14px rgba(123,23,48,.07);font-size:13px;line-height:1.4">
+  <span id="abandonedCartBannerText" style="font-weight:650">Tienes prendas esperándote en tu bolsa.</span>
+  <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
+    <button id="abandonedCartBannerCta" type="button" onclick="resumeAbandonedCartBanner()" style="border:0;border-radius:999px;background:#7b1730;color:#fff;padding:7px 14px;font-size:12px;font-weight:750;cursor:pointer">Retomar compra</button>
+    <button id="abandonedCartBannerDismiss" type="button" onclick="dismissAbandonedCartBanner()" aria-label="Cerrar aviso de bolsa" style="border:1px solid #e4cbd3;border-radius:999px;background:#fff;color:#6f5b62;width:28px;height:28px;font-size:16px;line-height:1;cursor:pointer">×</button>
+  </div>
+</div>
 <section id="storefrontHomepage" class="storefrontHomepage" aria-label="Portada editorial" hidden>
   <section id="homepageBannerRegion" aria-label="Promociones destacadas" hidden>
     <div id="homepageSlider" class="homepage-slider" tabindex="0" aria-roledescription="carrusel"></div>
@@ -5538,10 +5545,37 @@ function calculateStorefrontComboPricing(items){
  const discountTotal=lines.reduce((sum,line)=>sum+line.lineDiscount,0);
  return {lines:lines.map(line=>({...line,lineDiscount:Math.min(line.originalSubtotal,line.lineDiscount),netSubtotal:Math.max(0,line.originalSubtotal-line.lineDiscount)})),originalSubtotal,discountTotal,subtotal:Math.max(0,originalSubtotal-discountTotal),applied};
 }
+let restoredCartHadItemsOnBoot=false;
 try{
  const savedCart=JSON.parse(localStorage.getItem(WOMPI_CART_KEY)||'null');
- if(Array.isArray(savedCart)) cart=savedCart;
+ if(Array.isArray(savedCart)){ cart=savedCart; restoredCartHadItemsOnBoot=savedCart.some(item=>Number(item?.qty)>0); }
 }catch(e){ console.warn('No se pudo restaurar el carrito de Wompi.',e); }
+const ABANDONED_CART_DISMISS_KEY='sirevya_abandoned_cart_banner_dismissed_v1';
+function updateAbandonedCartBanner(){
+ const banner=$('abandonedCartBanner');
+ if(!banner)return;
+ let dismissed=false;
+ try{ dismissed=sessionStorage.getItem(ABANDONED_CART_DISMISS_KEY)==='1'; }catch{}
+ const availableUnits=(Array.isArray(cart)?cart:[]).reduce((sum,item)=>sum+(Number(item?.max)===0?0:Math.max(0,Number(item?.qty)||0)),0);
+ const cartOpen=$('cartDrawer')?.classList.contains('open')||$('cartModal')?.classList.contains('open');
+ const hasActiveWompi=(typeof getActiveReservationReference==='function'&&!!getActiveReservationReference())||(typeof hasWompiRecoveryRecord==='function'&&hasWompiRecoveryRecord());
+ const shouldShow=restoredCartHadItemsOnBoot&&!dismissed&&availableUnits>0&&!cartOpen&&!hasActiveWompi;
+ banner.hidden=!shouldShow;
+ banner.style.display=shouldShow?'flex':'none';
+ if(shouldShow){
+  const label=$('abandonedCartBannerText');
+  if(label)label.textContent=availableUnits===1?'Tienes 1 prenda esperándote en tu bolsa.':'Tienes '+availableUnits+' prendas esperándote en tu bolsa.';
+ }
+}
+function dismissAbandonedCartBanner(){
+ try{ sessionStorage.setItem(ABANDONED_CART_DISMISS_KEY,'1'); }catch{}
+ restoredCartHadItemsOnBoot=false;
+ updateAbandonedCartBanner();
+}
+function resumeAbandonedCartBanner(){
+ dismissAbandonedCartBanner();
+ if(typeof toggleCart==='function')toggleCart();
+}
 function reconcileRestoredCartWithCatalog(){
  const empty={priceChanges:0,stockChanges:0,missingProducts:0,skipped:false};
  try{
@@ -7305,6 +7339,7 @@ async function load(){
     colors:parseVariantList(p.colors),sizes:parseVariantList(p.sizes),variants:normalizeVariants(p.variants),image_paths:[]
   }));
   reconcileRestoredCartWithCatalog();
+  updateAbandonedCartBanner();
   catalogInitialLoadComplete=true;
   window.refreshStorefrontHomepage?.();
   const initialCats=[...new Set(productos.map(p=>String(p.category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
