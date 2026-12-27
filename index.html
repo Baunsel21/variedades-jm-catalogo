@@ -9026,21 +9026,23 @@ function createStorefrontCookieBanner(){
  const host=String(location.hostname||'').toLowerCase();
  if(host!=='sirevya.com.co'&&host!=='www.sirevya.com.co')return;
  let loaded=false,scriptLoading=false,configured=false,lastPage='';
- function safeReferrer(){
+ function safeReferrer(previousPage=''){
+  if(previousPage)return location.origin+previousPage;
   try{
    if(!document.referrer)return '';
    const referrer=new URL(document.referrer);
    return referrer.origin+referrer.pathname;
   }catch{return '';}
  }
- function pageView(previousPage=''){
-  if(!loaded||!window.gtag||window['ga-disable-'+MEASUREMENT_ID])return;
+ function currentPageContext(){
   const params=new URLSearchParams(location.search||'');
   const productId=String(params.get('producto')||'').trim().toLowerCase();
   const validProductId=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(productId);
   const category=String(params.get('categoria')||'').trim();
   const categorySelect=document.getElementById('category');
-  const knownCategory=!!category&&!!categorySelect&&Array.from(categorySelect.options||[]).some(option=>String(option.value||'').trim().toLocaleLowerCase()===category.toLocaleLowerCase());
+  const categoryOptions=Array.from(categorySelect?.options||[]);
+  const knownCategory=!!category&&categoryOptions.some(option=>String(option.value||'').trim().toLocaleLowerCase()===category.toLocaleLowerCase());
+  const categoryStillLoading=!!category&&categoryOptions.length<=1;
   let page=location.pathname;
   let pageTitle=document.title;
   if(validProductId){
@@ -9050,10 +9052,36 @@ function createStorefrontCookieBanner(){
    const categorySlug=category.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
    if(categorySlug){page='/categoria/'+categorySlug;pageTitle='Categoría: '+category;}
   }
-  if(page===lastPage)return;
-  const referrer=previousPage?location.origin+previousPage:safeReferrer();
-  lastPage=page;
-  window.gtag('event','page_view',{page_title:pageTitle,page_location:location.origin+page,page_path:page,page_referrer:referrer});
+  return {page,pageTitle,pendingCategory:categoryStillLoading&&!knownCategory};
+ }
+ function safeEventContext(previousPage=''){
+  const context=currentPageContext();
+  return {
+   page_location:location.origin+context.page,
+   page_path:context.page,
+   page_referrer:safeReferrer(previousPage),
+   page_title:context.pageTitle
+  };
+ }
+ function setSafeEventContext(previousPage=''){
+  const params=safeEventContext(previousPage);
+  window.gtag('set',params);
+  return params;
+ }
+ function pageView(previousPage=''){
+  if(!loaded||!window.gtag||window['ga-disable-'+MEASUREMENT_ID])return;
+  const context=currentPageContext();
+  if(context.pendingCategory)return;
+  const params={
+   page_title:context.pageTitle,
+   page_location:location.origin+context.page,
+   page_path:context.page,
+   page_referrer:safeReferrer(previousPage)
+  };
+  window.gtag('set',params);
+  if(context.page===lastPage)return;
+  lastPage=context.page;
+  window.gtag('event','page_view',params);
  }
  function loadGoogleTag(){
   if(loaded||scriptLoading)return;
@@ -9077,6 +9105,7 @@ function createStorefrontCookieBanner(){
    window.gtag=function(){window.dataLayer.push(arguments);};
   }
   if(!configured){
+   window.gtag('set',safeEventContext());
    window.gtag('js',new Date());
    window.gtag('config',MEASUREMENT_ID,{send_page_view:false});
    configured=true;
