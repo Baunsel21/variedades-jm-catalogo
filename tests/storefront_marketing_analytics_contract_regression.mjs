@@ -87,6 +87,8 @@ assert.ok(ga4Script.includes('history.pushState') && ga4Script.includes('history
   'Las rutas internas deben registrarse al navegar dentro del catálogo.');
 assert.ok(privacy.includes('Configurar cookies y analítica'),
   'La política independiente debe ofrecer acceso visible a las preferencias.');
+assert.ok(privacy.includes('href="https://policies.google.com/privacy"') && privacy.includes('href="https://policies.google.com/technologies/partner-sites"'),
+  'La política independiente debe enlazar directamente las políticas de Google citadas.');
 assert.ok(privacy.includes('href="/index.html#configurar-cookies"'),
   'La configuración desde la política independiente debe abrir el control del catálogo.');
 assert.ok(ga4Script.includes("location.hash==='#configurar-cookies'"),
