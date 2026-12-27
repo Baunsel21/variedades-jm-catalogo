@@ -9088,9 +9088,18 @@ function createStorefrontCookieBanner(){
    page_path:context.page,
    page_referrer:safeReferrer(previousPage)
   };
-  window.gtag('set',params);
-  if(context.page===lastPage)return;
+  if(context.page===lastPage){
+   // A same-route replaceState may change safe query parameters, but it is
+   // not a new navigation and must not replace the previous page referrer.
+   window.gtag('set',{
+    page_title:params.page_title,
+    page_location:params.page_location,
+    page_path:params.page_path
+   });
+   return;
+  }
   lastPage=context.page;
+  window.gtag('set',params);
   window.gtag('event','page_view',params);
  }
  function loadGoogleTag(){
