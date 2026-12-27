@@ -42,6 +42,6 @@ assert.ok(admin.indexOf('id="wompiOrdersList"') > wompiPanelEnd, "Wompi order li
 assert.ok(css.includes(".ordersFilterDisclosure {"));
 assert.ok(css.includes(".ordersFilterDisclosure[open] > summary"));
 assert.ok(css.includes(".ordersFilterDisclosure > summary:focus-visible"));
-assert.ok(admin.includes("admin-sirevya-official-finish.css?v=20261211-orders-filters-disclosure1"));
+assert.ok(admin.includes("admin-sirevya-official-finish.css?v=20261227-ruby-blush-admin1"));
 
 console.log("admin_order_filters_collapsible_regression: PASS (COD and Wompi filters collapse independently; order lists and existing handlers remain intact).");
