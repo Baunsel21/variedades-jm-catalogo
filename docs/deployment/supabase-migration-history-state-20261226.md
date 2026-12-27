@@ -90,3 +90,26 @@ La regresión `tests/sandbox_migration_isolation_regression.mjs` comprueba 118 f
 ### Decisión operativa
 
 La reconciliación de fuentes históricas sigue siendo parcial. No ejecutar `supabase db push`, `migration up` ni `migration repair` hasta cotejar individualmente las fuentes restantes por entorno. El helper `scripts/supabase-sandbox-migrations.sh --apply` ahora falla de forma cerrada mientras `sandbox_pending_migrations.manifest` contenga cualquier pendiente; `--check` sigue siendo solo lectura. Esto impide que las dos migraciones Wompi Sandbox pendientes o cualquier candidato no reconciliado entren en un `db push` masivo. Los cambios de este corte no modificaron Wompi, PSE, checkout, reservas, pedidos, pagos ni inventario.
+
+## Reconciliación adicional de Sandbox — 27-dic-2026, corte posterior a PR #339
+
+Nueva consulta de solo lectura al historial remoto de `xfrxvpzmderenmudegqt` devolvió **128 versiones aplicadas**. Se compararon por el timestamp remoto las tres fuentes de inventario del workdir aislado y se encontraron dos versiones posteriores que estaban aplicadas en Supabase, pero todavía no tenían archivo dentro de `supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations`.
+
+Las dos fuentes se recuperaron desde los SQL versionados ya existentes en `supabase/migrations`, sin reescribir su contenido. Para cada una, el MD5 calculado localmente coincide con `md5(array_to_string(schema_migrations.statements, E'\\n'))` del registro remoto:
+
+| Versión remota | Archivo Sandbox recuperado | MD5 remoto y local |
+|---|---|---|
+| `20261227214214` | `20261227214214_admin_product_compare_and_swap_pos_idempotency_20261227010100.sql` | `836c6b8376529af536ebab1bc1dd629d` |
+| `20261227214217` | `20261227214217_storefront_marketing_analytics_20261227040000.sql` | `daed540a0f40cd816084e21e367d2337` |
+
+### Estado después de la recuperación de fuentes
+
+- Manifiesto aplicado del workdir Sandbox: **120**.
+- Manifiesto de fuentes locales pendientes: **5**. Son archivos candidatos aún no aplicados; no forman parte del historial remoto aplicado y el script de despliegue continúa bloqueando `db push` mientras sigan listados.
+- Manifiesto de versiones remotas excluidas del workdir: **8** (seis fuentes protegidas de Wompi/checkout y dos bootstrap temporales archivados).
+- Historial remoto: **128 = 120 aplicadas con fuente activa + 8 excluidas**.
+- Archivos SQL dentro del workdir aislado: **125 = 120 aplicadas + 5 pendientes**.
+
+Las pruebas `sandbox_migration_isolation_regression.mjs` y `sandbox_applied_migration_source_hash_regression.mjs` se actualizaron para exigir la cuenta de 128, la presencia de ambas versiones nuevas y sus dos huellas exactas. La recuperación solo modifica fuentes y manifiestos locales; **no ejecuta DDL, no altera `schema_migrations`, no ejecuta `db push`, no toca Wompi y no cambia Production**.
+
+Este corte es una reconciliación de fuentes de Sandbox, no una autorización para desplegar archivos pendientes ni para reproducir migraciones.
