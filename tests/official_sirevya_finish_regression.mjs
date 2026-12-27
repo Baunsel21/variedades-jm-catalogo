@@ -569,6 +569,10 @@ assert.match(viewRouter, /window\.navigateSirevyaCategory = navigateCategory/);
 assert.match(viewRouter, /history\.pushState\(\{ sirevyaView: 'category', category: clean \}/);
 assert.match(adminCss, /--primary: #7b1730/);
 assert.match(adminCss, /linear-gradient\(120deg,#5b1024,#7b1730 62%,#9b3954\)/);
+assert.doesNotMatch(adminCss, /#a64f2b|#c87545|#71351f|#fff3eb|#ecd8cc/,
+  'The main administrator must not regress to the retired burnt-orange palette.');
+assert.doesNotMatch(homepageAdminCss, /#a64f2b|#c87545|#71351f|#fff3eb|#ecd8cc/,
+  'The homepage editor must use the same ruby/blush palette as the main administrator.');
 assert.match(admin, /admin-sirevya-official-finish\.css\?v=20261227-ruby-blush-admin1/);
 assert.match(index, /sirevya-official-finish\.css\?v=20261218-monochrome-product-detail2/);
 assert.match(index, /storefront-homepage\.css\?v=20261216-desktop-fullbleed1/,
