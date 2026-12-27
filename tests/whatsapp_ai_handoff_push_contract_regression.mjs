@@ -89,7 +89,11 @@ assert.ok(handoffPushMigration.includes('whatsapp_handoff_push_purge_expired'),'
 assert.ok(handoffPushScratch.includes('expired processing Push lease was reclaimed'),'El scratch cubre la prevención de duplicados tras expirar un lease.');
 assert.ok(handoffPushWorkflow.includes('whatsapp-handoff-push-postgres17-scratch'),'El workflow manual incluye el scratch PostgreSQL 17 aislado.');
 assert.ok(handoffPushWorkflow.includes('bash tests/run_whatsapp_handoff_push_scratch.sh'));
-assert.doesNotMatch(handoffPushWorkflow,/wompi|pull_request/i,'La regresión manual de WhatsApp/Push no dispara workflows de pagos.');
+assert.match(handoffPushWorkflow,/pull_request:\s*\n\s+branches:\s*\[main\]/,'Los contratos WhatsApp/Push corren automáticamente en PR hacia main.');
+const pullRequestPaths=handoffPushWorkflow.match(/^\s+paths:\s*\n([\s\S]*?)^\s+workflow_dispatch:/m)?.[1]??'';
+assert.ok(pullRequestPaths,'El workflow limita el disparo automático a rutas explícitas.');
+assert.doesNotMatch(pullRequestPaths,/wompi|payment|checkout|reservation|quote/i,'El disparador automático no se activa por cambios en pagos, Wompi, reservas o checkout.');
+assert.match(handoffPushWorkflow,/workflow_dispatch:/,'Se conserva la opción de ejecución manual.');
 assert.doesNotMatch(handoffPushMigration,/admin_push_outbox|wompi/i,'La migración nueva no modifica la outbox ni los contratos de pedidos existentes.');
 assert.match(handoffPushMigration,/EXCEPTION WHEN OTHERS THEN[\s\S]*?RETURN NEW/,'Un fallo Push no revierte el handoff humano.');
 assert.doesNotMatch(handoffPushMigration,/recipient_ciphertext|message_ciphertext|customer_phone|customer_name|NEW\.sender_hash.*payload/i,'La notificación no copia PII ni datos del mensaje al payload.');
