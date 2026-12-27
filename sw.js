@@ -35,15 +35,27 @@ self.addEventListener('push', event => {
   if (!event.data) return;
   let payload;
   try { payload = event.data.json(); } catch (_) { return; }
-  if (payload?.type !== 'sirevya-admin-order') return;
-  event.waitUntil(self.registration.showNotification('Sirevya · Pedido nuevo', {
-    body: 'Hay un pedido nuevo. Abre el administrador para revisarlo.',
-    icon: '/assets/pwa/icon-192.png',
-    badge: '/assets/pwa/icon-192.png',
-    tag: 'sirevya-admin-new-order',
-    renotify: false,
-    data: { url: '/admin.html' },
-  }));
+  if (payload?.type === 'sirevya-admin-order') {
+    event.waitUntil(self.registration.showNotification('Sirevya · Pedido nuevo', {
+      body: 'Hay un pedido nuevo. Abre el administrador para revisarlo.',
+      icon: '/assets/pwa/icon-192.png',
+      badge: '/assets/pwa/icon-192.png',
+      tag: 'sirevya-admin-new-order',
+      renotify: false,
+      data: { url: '/admin.html' },
+    }));
+    return;
+  }
+  if (payload?.type === 'sirevya-whatsapp-handoff') {
+    event.waitUntil(self.registration.showNotification('Sirevya · Nueva solicitud de WhatsApp', {
+      body: 'Hay una conversación que necesita atención humana. Abre el administrador para revisarla.',
+      icon: '/assets/pwa/icon-192.png',
+      badge: '/assets/pwa/icon-192.png',
+      tag: 'sirevya-admin-whatsapp-handoff',
+      renotify: true,
+      data: { url: '/admin.html' },
+    }));
+  }
 });
 
 self.addEventListener('notificationclick', event => {

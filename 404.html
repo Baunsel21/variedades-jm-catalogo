@@ -28,6 +28,38 @@ nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:28px}
 @media(max-width:480px){main{padding:28px 20px;border-radius:18px}nav{display:grid}.link{width:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
+  <script id="sirevya-pages-route-fallback">
+    (function () {
+      try {
+        const current = new URL(window.location.href);
+        const categoryMatch = current.pathname.match(/^\/categorias\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/i);
+        const productMatch = current.pathname.match(/^\/productos\/([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})\/?$/i);
+        let target = null;
+
+        if (categoryMatch) {
+          target = new URL('/', current.origin);
+          current.searchParams.forEach((value, key) => {
+            if (key !== '__sirevya_category_path' && key !== 'producto') target.searchParams.append(key, value);
+          });
+          target.searchParams.set('__sirevya_category_path', categoryMatch[1].toLowerCase());
+        } else if (productMatch) {
+          target = new URL('/', current.origin);
+          current.searchParams.forEach((value, key) => {
+            if (key !== 'producto' && key !== '__sirevya_category_path') target.searchParams.append(key, value);
+          });
+          target.searchParams.set('producto', productMatch[1].toLowerCase());
+        }
+
+        if (!target) return;
+        target.hash = current.hash;
+        const destination = target.pathname + target.search + target.hash;
+        const currentPath = current.pathname + current.search + current.hash;
+        if (destination !== currentPath) window.location.replace(destination);
+      } catch (_) {
+        // Preserve the ordinary 404 page if URL parsing or navigation is unavailable.
+      }
+    })();
+  </script>
 </head>
 <body>
   <main aria-labelledby="not-found-title">

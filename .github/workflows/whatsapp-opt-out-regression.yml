@@ -1,0 +1,29 @@
+name: WhatsApp STOP BAJA opt-out isolated regression
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/functions/whatsapp-ai/core.mjs'
+      - 'supabase/functions/whatsapp-ai-worker/index.ts'
+      - 'supabase/functions/whatsapp-ai-webhook/index.ts'
+      - 'supabase/functions/whatsapp-ai-dispatcher/index.ts'
+      - 'supabase/migrations/20261226120000_whatsapp_ai_customer_opt_out.sql'
+      - 'supabase/migrations/20261226130000_whatsapp_ai_inbox_enqueue_ordering.sql'
+      - 'tests/whatsapp_ai_opt_out_regression.mjs'
+      - '.github/workflows/whatsapp-opt-out-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  opt-out:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify customer STOP and BAJA suppression
+        run: node tests/whatsapp_ai_opt_out_regression.mjs

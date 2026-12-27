@@ -1,0 +1,36 @@
+name: WhatsApp human manual reply isolated regression
+
+on:
+  pull_request:
+    paths:
+      - 'admin.html'
+      - 'admin-whatsapp*'
+      - 'supabase/functions/whatsapp-ai-*/**'
+      - 'supabase/migrations/*whatsapp*'
+      - 'tests/whatsapp_ai_**'
+      - 'scripts/**'
+      - '.github/workflows/whatsapp-human-manual-reply-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  human-manual-reply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Set up Python for browser and integration contracts
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Chromium regression dependencies
+        run: |
+          python -m pip install --upgrade pip playwright
+          python -m playwright install --with-deps chromium
+      - name: Run full repository contract and infrastructure suites
+        run: node scripts/validate.mjs --suite=all

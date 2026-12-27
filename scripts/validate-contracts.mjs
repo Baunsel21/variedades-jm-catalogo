@@ -20,6 +20,7 @@ try{
  }
 	 // Keep the product-photo cold-load regression ahead of browser-only probes.
 	 const productAndCheckoutRegressions = [
+	  'tests/wompi_production_new_purchase_regression.mjs',
 	  'tests/catalog_public_sellability_regression.mjs',
 	  'tests/catalog_availability_filter_regression.mjs',
 	  'tests/storefront_homepage_all_categories_regression.mjs',
@@ -33,6 +34,10 @@ try{
   'tests/wompi_orphan_manual_attestation_contract_regression.mjs',
   'tests/admin_wompi_approved_orphan_recovery_regression.mjs',
   'tests/admin_homepage_readonly_catalog_regression.mjs',
+  'tests/admin_homepage_preview_and_filter_regression.mjs',
+  'tests/storefront_homepage_production_editor_recovery_regression.mjs',
+  'tests/storefront_homepage_connected_editor_regression.mjs',
+  'tests/seo_404_route_fallback_regression.mjs',
   'tests/public_catalog_readonly_rpc_regression.mjs',
   'tests/wompi_edge_fail_closed_regression.mjs',
   'tests/wompi_checkout_quote_integration_regression.mjs',
@@ -74,8 +79,27 @@ try{
   'tests/admin_customer_receipt_privacy_regression.mjs',
   'tests/admin_r2_upload_compensation_regression.mjs',
   'tests/wompi_checkout_optional_data_regression.mjs',
+  'tests/whatsapp_ai_base_contract_regression.mjs',
+  'tests/whatsapp_ai_conversation_regression.mjs',
+  'tests/whatsapp_ai_opt_out_regression.mjs',
+  'tests/whatsapp_ai_human_manual_reply_regression.mjs',
+  'tests/whatsapp_ai_worker_purchase_catalog_regression.mjs',
+  'tests/whatsapp_ai_handoff_push_contract_regression.mjs',
+  'tests/whatsapp_ai_media_handoff_regression.mjs',
+  'tests/whatsapp_ai_dispatch_core_regression.mjs',
+  'tests/whatsapp_ai_integration_contract_regression.mjs',
+  'tests/whatsapp_ai_provider_adapter_regression.mjs',
+  'tests/whatsapp_ai_provider_status_webhook_regression.mjs',
+  'tests/whatsapp_ai_size_followup_last_product_regression.mjs',
+  'tests/whatsapp_ai_human_queue_assignment_cas_regression.mjs',
+  'tests/whatsapp_ai_human_queue_pagination_regression.mjs',
   'tests/whatsapp_ai_webhook_body_limit_regression.mjs',
+  'tests/whatsapp_null_catalog_price_regression.mjs',
+  'tests/whatsapp_webhook_message_batch_regression.mjs',
+  'tests/admin_notifications_push_coexistence_regression.mjs',
+  'tests/admin_push_dispatch_core_regression.mjs',
   'tests/admin_push_lease_dispatcher_regression.mjs',
+  'tests/admin_push_subscription_purge_regression.mjs',
  ];
  for (const regression of securityAndIntegrationRegressions) {
 		  const result=spawnSync(process.execPath,[path.join(root,regression)],{cwd:root,encoding:'utf8'});

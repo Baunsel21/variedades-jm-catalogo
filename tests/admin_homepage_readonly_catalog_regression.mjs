@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../admin-homepage.html', import.meta.url), 'utf8');
 const editor = readFileSync(new URL('../admin/_assets/_storefront-homepage-admin.js', import.meta.url), 'utf8');
 
-assert.ok(html.includes('_storefront-homepage-admin.js?v=20261214-readonly-catalog1'));
+assert.ok(html.includes('_storefront-homepage-admin.js?v=20261226-draft-recovery2'));
 assert.ok(editor.includes("callPublicCatalogRpc('get_public_catalog_readonly')"));
 assert.ok(editor.includes("['get_public_catalog_readonly', 'get_public_category_order']"));
 assert.ok(!editor.includes("callPublicCatalogRpc('get_public_catalog')"),
