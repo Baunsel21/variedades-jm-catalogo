@@ -194,6 +194,15 @@ assert.equal(afterCategoryOpen[2][2].page_title, 'Categoría: CORSET',
 assert.equal(afterCategoryOpen[2][2].page_referrer, 'https://sirevya.com.co/producto/'+productId,
   'El referrer de categoría debe ser la ruta virtual anterior.');
 
+deniedRuntime.location.search = '?categoria=Lencería&email=must-not-leak';
+deniedRuntime.window.__sirevyaTrackVirtualPageView();
+deniedRuntime.flush();
+const afterAccentedCategory = deniedRuntime.calls.filter(call => call[0] === 'event' && call[1] === 'page_view');
+assert.equal(afterAccentedCategory.length, 4,
+  'Las categorías en español con tilde también deben medirse.');
+assert.equal(afterAccentedCategory[3][2].page_location, 'https://sirevya.com.co/categoria/lenceria',
+  'La ruta virtual debe eliminar tildes sin enviar parámetros originales.');
+
 deniedRuntime.state.analytics = false;
 deniedRuntime.window.__sirevyaDisableGA4();
 assert.equal(deniedRuntime.window['ga-disable-G-LKTQF191FK'], true,
@@ -202,7 +211,7 @@ deniedRuntime.state.analytics = true;
 deniedRuntime.window.__sirevyaInitGA4();
 deniedRuntime.flush();
 const afterRegrant = deniedRuntime.calls.filter(call => call[0] === 'event' && call[1] === 'page_view');
-assert.equal(afterRegrant.length, 4,
+assert.equal(afterRegrant.length, 5,
   'Volver a autorizar debe reanudar la medición de la página actual.');
 assert.equal(deniedRuntime.window['ga-disable-G-LKTQF191FK'], false,
   'Volver a autorizar debe retirar el bloqueo de medición.');
