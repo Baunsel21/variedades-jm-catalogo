@@ -63,6 +63,8 @@ assert.ok(ga4Script.includes("window.addEventListener('online'")
   'La carga fallida debe reintentarse automáticamente cuando el navegador vuelva a estar en línea y exista consentimiento.');
 assert.ok(ga4Script.includes('scriptLoading=false,configured=false') && ga4Script.includes('function loadGoogleTag()'),
   'El tag debe diferenciar carga activa, configuración y carga completada para reintentar errores.');
+assert.ok(ga4Script.includes("typeof window.readStorefrontCookieConsent!=='function'||window.readStorefrontCookieConsent()?.analytics!==true"),
+  'La ausencia del lector de preferencias debe bloquear GA4 por defecto.');
 assert.ok(ga4Script.includes('window.__sirevyaInitGA4=function()'),
   'La carga del tag debe estar encapsulada en la función de consentimiento.');
 assert.ok(ga4Script.includes("script.src='https://www.googletagmanager.com/gtag/js?id='"),
@@ -320,6 +322,13 @@ assert.equal(delayedCategoryView.length, 1,
   'La categoría profunda debe generar una sola vista después de cargar sus opciones.');
 assert.equal(delayedCategoryView[0][2].page_location, 'https://sirevya.com.co/categoria/lenceria',
   'La vista diferida debe usar slug público y no enviar email ni cédula.');
+
+const missingConsentReaderRuntime = runGa4Runtime('sirevya.com.co', false);
+delete missingConsentReaderRuntime.window.readStorefrontCookieConsent;
+missingConsentReaderRuntime.state.analytics = true;
+missingConsentReaderRuntime.window.__sirevyaInitGA4();
+assert.equal(missingConsentReaderRuntime.appendedScripts.length, 0,
+  'Si el lector de preferencias no existe, GA4 debe fallar cerrado y no cargar el script.');
 
 const sandboxRuntime = runGa4Runtime('preview.example.com', true);
 assert.equal(typeof sandboxRuntime.window.__sirevyaInitGA4, 'undefined',
