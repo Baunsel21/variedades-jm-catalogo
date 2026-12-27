@@ -22,7 +22,18 @@ assert.match(normalized, /CREATE TABLE IF NOT EXISTS public\.storefront_marketin
 assert.match(normalized, /UNIQUE \(campaign_type, campaign_id, event_type, session_key, event_day\)/);
 assert.match(normalized, /CREATE INDEX IF NOT EXISTS storefront_marketing_events_report_idx ON public\.storefront_marketing_events \(event_day, campaign_type, campaign_id, event_type\)/);
 assert.match(normalized, /ALTER TABLE public\.storefront_marketing_events ENABLE ROW LEVEL SECURITY/);
-assert.match(normalized, /SECURITY DEFINER SET search_path TO 'public', 'pg_temp'/);
+assert.match(normalized, /SECURITY DEFINER SET search_path TO 'pg_catalog', 'public', 'pg_temp'/,
+  'Las RPC SECURITY DEFINER deben fijar search_path con pg_catalog primero.');
+assert.match(normalized, /CONSTRAINT storefront_marketing_events_campaign_type_check CHECK \(campaign_type IN \('popup', 'combo'\)\) NOT VALID/,
+  'La migración debe declarar el CHECK de campaign_type.');
+assert.match(normalized, /CONSTRAINT storefront_marketing_events_event_type_check CHECK \(event_type IN \('impression', 'click'\)\) NOT VALID/,
+  'La migración debe declarar el CHECK de event_type.');
+assert.match(normalized, /CONSTRAINT storefront_marketing_events_campaign_id_check CHECK \( length\(campaign_id\) BETWEEN 1 AND 80/,
+  'La migración debe declarar el CHECK de campaign_id.');
+assert.match(normalized, /VALIDATE CONSTRAINT storefront_marketing_events_campaign_id_check/,
+  'Los CHECK deben validarse tras el preflight.');
+assert.match(normalized, /no cumplen el contrato de campañas; no se aplicaron cambios/,
+  'El preflight debe fallar cerrado si hay filas existentes fuera del contrato.');
 assert.match(normalized, /REVOKE ALL ON FUNCTION public\.admin_get_storefront_marketing_metrics\(integer\) FROM PUBLIC, anon, authenticated, service_role/);
 assert.match(normalized, /GRANT EXECUTE ON FUNCTION public\.record_storefront_marketing_event\(text, text, text, uuid\) TO anon, authenticated, service_role/);
 assert.match(normalized, /GRANT EXECUTE ON FUNCTION public\.admin_get_storefront_marketing_metrics\(integer\) TO authenticated, service_role/);

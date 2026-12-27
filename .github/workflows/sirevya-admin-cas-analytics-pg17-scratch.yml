@@ -1,0 +1,44 @@
+name: Admin CAS and storefront analytics PostgreSQL 17 scratch regressions
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/fixtures/admin_product_cas_pos_scratch_setup.sql'
+      - 'tests/fixtures/storefront_marketing_analytics_scratch_setup.sql'
+      - 'supabase/migrations/20261227010100_admin_product_compare_and_swap_pos_idempotency.sql'
+      - 'supabase/migrations/20261227040000_storefront_marketing_analytics.sql'
+      - 'tests/admin_product_cas_pos_scratch_regression.sql'
+      - 'tests/storefront_marketing_analytics_scratch_regression.sql'
+      - 'tests/run_admin_product_cas_pos_scratch.sh'
+      - 'tests/run_storefront_marketing_analytics_scratch.sh'
+      - '.github/workflows/sirevya-admin-cas-analytics-pg17-scratch.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  admin-cas-analytics-pg17-scratch:
+    name: Admin CAS and analytics SQL on isolated native PostgreSQL 17
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run isolated scratch clusters with no network access
+        run: |
+          docker run --rm --network none --user postgres \
+            --mount "type=bind,src=${GITHUB_WORKSPACE},dst=/workspace,readonly" \
+            --workdir /workspace \
+            postgres:17 bash -Eeuo pipefail -c '
+              if [[ "${PGDATA:-}" != "/var/lib/postgresql/data" || "${PG_MAJOR:-}" != "17" || ! "${PG_VERSION:-}" =~ ^17\.[0-9]+ ]]; then
+                printf "FAIL: PGDATA/PG_MAJOR/PG_VERSION inesperados para postgres:17; no se ejecuta SQL.\n" >&2
+                exit 2
+              fi
+              unset PGDATA PG_MAJOR PG_VERSION PG_SHA256
+              pg_config --version
+              bash tests/run_admin_product_cas_pos_scratch.sh
+              bash tests/run_storefront_marketing_analytics_scratch.sh
+            '

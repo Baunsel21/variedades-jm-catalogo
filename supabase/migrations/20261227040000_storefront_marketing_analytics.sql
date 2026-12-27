@@ -123,6 +123,95 @@ BEGIN
 END
 $preflight$;
 
+-- Restricciones CHECK del contrato de la tabla. Si un entorno ya contiene la tabla
+-- (como Production), primero se comprueban las filas existentes y se falla cerrado
+-- antes de tocar nada; la restricción se agrega NOT VALID y luego se valida para
+-- no bloquear escrituras durante la comprobación.
+DO $checks$
+DECLARE
+  v_invalid bigint;
+BEGIN
+  SELECT count(*) INTO v_invalid
+  FROM public.storefront_marketing_events AS e
+  WHERE e.campaign_type IS NULL
+     OR e.campaign_type NOT IN ('popup', 'combo')
+     OR e.event_type IS NULL
+     OR e.event_type NOT IN ('impression', 'click')
+     OR e.campaign_id IS NULL
+     OR length(e.campaign_id) < 1
+     OR length(e.campaign_id) > 80
+     OR (e.campaign_type = 'popup' AND e.campaign_id <> 'seasonal')
+     OR (e.campaign_type = 'combo'
+         AND e.campaign_id !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
+  IF v_invalid > 0 THEN
+    RAISE EXCEPTION 'Analytics: % filas existentes de storefront_marketing_events no cumplen el contrato de campañas; no se aplicaron cambios.', v_invalid;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.storefront_marketing_events'::regclass
+      AND conname = 'storefront_marketing_events_campaign_type_check'
+  ) THEN
+    ALTER TABLE public.storefront_marketing_events
+      ADD CONSTRAINT storefront_marketing_events_campaign_type_check
+      CHECK (campaign_type IN ('popup', 'combo')) NOT VALID;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.storefront_marketing_events'::regclass
+      AND conname = 'storefront_marketing_events_event_type_check'
+  ) THEN
+    ALTER TABLE public.storefront_marketing_events
+      ADD CONSTRAINT storefront_marketing_events_event_type_check
+      CHECK (event_type IN ('impression', 'click')) NOT VALID;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.storefront_marketing_events'::regclass
+      AND conname = 'storefront_marketing_events_campaign_id_check'
+  ) THEN
+    ALTER TABLE public.storefront_marketing_events
+      ADD CONSTRAINT storefront_marketing_events_campaign_id_check
+      CHECK (
+        length(campaign_id) BETWEEN 1 AND 80
+        AND (
+          (campaign_type = 'popup' AND campaign_id = 'seasonal')
+          OR (campaign_type = 'combo'
+              AND campaign_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+        )
+      ) NOT VALID;
+  END IF;
+
+  ALTER TABLE public.storefront_marketing_events
+    VALIDATE CONSTRAINT storefront_marketing_events_campaign_type_check;
+  ALTER TABLE public.storefront_marketing_events
+    VALIDATE CONSTRAINT storefront_marketing_events_event_type_check;
+  ALTER TABLE public.storefront_marketing_events
+    VALIDATE CONSTRAINT storefront_marketing_events_campaign_id_check;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.storefront_marketing_events'::regclass
+      AND conname = 'storefront_marketing_events_campaign_type_check'
+      AND contype = 'c' AND convalidated
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.storefront_marketing_events'::regclass
+      AND conname = 'storefront_marketing_events_event_type_check'
+      AND contype = 'c' AND convalidated
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.storefront_marketing_events'::regclass
+      AND conname = 'storefront_marketing_events_campaign_id_check'
+      AND contype = 'c' AND convalidated
+  ) THEN
+    RAISE EXCEPTION 'Analytics requiere las restricciones CHECK de campaña validadas; no se aplicaron cambios.';
+  END IF;
+END
+$checks$;
+
 REVOKE ALL ON TABLE public.storefront_marketing_events FROM PUBLIC, anon, authenticated;
 GRANT ALL ON TABLE public.storefront_marketing_events TO service_role;
 
@@ -135,7 +224,7 @@ CREATE OR REPLACE FUNCTION public.record_storefront_marketing_event(
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public', 'pg_temp'
+SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS $function$
 DECLARE
   v_inserted integer;
@@ -181,7 +270,7 @@ RETURNS TABLE (
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path TO 'public', 'pg_temp'
+SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS $function$
 DECLARE
   v_admin_user_id uuid;

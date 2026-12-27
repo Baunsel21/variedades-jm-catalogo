@@ -23,8 +23,56 @@ BEGIN
      OR NOT has_function_privilege('authenticated', 'public.admin_get_storefront_marketing_metrics(integer)', 'EXECUTE') THEN
     RAISE EXCEPTION 'ACL de las RPC no coincide con el contrato esperado';
   END IF;
+  IF (SELECT count(*) FROM pg_constraint
+      WHERE conrelid = 'public.storefront_marketing_events'::regclass
+        AND conname IN (
+          'storefront_marketing_events_campaign_type_check',
+          'storefront_marketing_events_event_type_check',
+          'storefront_marketing_events_campaign_id_check'
+        )
+        AND contype = 'c' AND convalidated) <> 3 THEN
+    RAISE EXCEPTION 'Faltan las restricciones CHECK validadas de la tabla de campañas';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc
+    WHERE oid = 'public.record_storefront_marketing_event(text,text,text,uuid)'::regprocedure
+      AND proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_proc
+    WHERE oid = 'public.admin_get_storefront_marketing_metrics(integer)'::regprocedure
+      AND proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
+  ) THEN
+    RAISE EXCEPTION 'Las RPC deben fijar search_path con pg_catalog primero';
+  END IF;
 END
 $assert_schema$;
+
+-- La tabla rechaza directamente campañas fuera del contrato.
+DO $assert_checks$
+BEGIN
+  BEGIN
+    INSERT INTO public.storefront_marketing_events (campaign_type, campaign_id, event_type, session_key)
+    VALUES ('evil', 'x', 'impression', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+    RAISE EXCEPTION 'campaign_type inválido debía violar CHECK';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+  BEGIN
+    INSERT INTO public.storefront_marketing_events (campaign_type, campaign_id, event_type, session_key)
+    VALUES ('popup', 'other', 'impression', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+    RAISE EXCEPTION 'popup con id distinto de seasonal debía violar CHECK';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+  BEGIN
+    INSERT INTO public.storefront_marketing_events (campaign_type, campaign_id, event_type, session_key)
+    VALUES ('combo', repeat('a', 81), 'click', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+    RAISE EXCEPTION 'campaign_id demasiado largo debía violar CHECK';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+END
+$assert_checks$;
 
 SET ROLE anon;
 DO $assert_public_rpc$
