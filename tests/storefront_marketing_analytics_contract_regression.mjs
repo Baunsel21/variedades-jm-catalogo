@@ -51,9 +51,14 @@ assert.doesNotMatch(migration, /DROP POLICY|FORCE ROW LEVEL SECURITY|DELETE FROM
 
 const privacy = fs.readFileSync(path.join(root, 'politica-privacidad.html'), 'utf8');
 const ga4Start = storefront.indexOf('<script id="sirevya-google-analytics-4">');
-const ga4End = storefront.indexOf('</script>', ga4Start);
-const ga4Script = ga4Start >= 0 && ga4End > ga4Start ? storefront.slice(ga4Start, ga4End) : '';
+const ga4OpenTagEnd = ga4Start >= 0 ? storefront.indexOf('>', ga4Start) : -1;
+const ga4CodeStart = ga4OpenTagEnd >= 0 ? ga4OpenTagEnd + 1 : -1;
+const ga4End = ga4CodeStart >= 0 ? storefront.indexOf('</script>', ga4CodeStart) : -1;
+const ga4Script = ga4CodeStart >= 0 && ga4End > ga4CodeStart
+  ? storefront.slice(ga4CodeStart, ga4End)
+  : '';
 assert.ok(ga4Script, 'La tienda debe contener el instalador GA4 independiente.');
+assert.ok(!ga4Script.trimStart().startsWith('<script'), 'El runtime de GA4 debe extraer solo JavaScript, sin la etiqueta HTML de apertura.');
 assert.ok(ga4Script.includes("const MEASUREMENT_ID='G-LKTQF191FK'"),
   'GA4 debe reutilizar la propiedad y flujo existentes de Sirevya.');
 assert.ok(ga4Script.includes("host!=='sirevya.com.co'&&host!=='www.sirevya.com.co'"),
