@@ -26,6 +26,29 @@ const aggregateZeroId = fixture[3].id;
 const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'sirevya-seo-prerender-'));
 const output = path.join(tempRoot, 'site');
 
+const homepageHtml = await fs.readFile(path.join(root, 'index.html'), 'utf8');
+const homepageTitle = homepageHtml.match(/<title>([^<]+)<\\/title>/i)?.[1] || '';
+const homepageDescription = homepageHtml.match(/<meta name="description" content="([^"]+)"/i)?.[1] || '';
+const homepageKeywords = homepageHtml.match(/<meta name="keywords" content="([^"]+)"/i)?.[1] || '';
+const homepageOgTitle = homepageHtml.match(/<meta property="og:title" content="([^"]+)"/i)?.[1] || '';
+const homepageTwitterTitle = homepageHtml.match(/<meta name="twitter:title" content="([^"]+)"/i)?.[1] || '';
+const homepageOgDescription = homepageHtml.match(/<meta property="og:description" content="([^"]+)"/i)?.[1] || '';
+const homepageTwitterDescription = homepageHtml.match(/<meta name="twitter:description" content="([^"]+)"/i)?.[1] || '';
+assert.ok(homepageTitle.length >= 30 && homepageTitle.length <= 60, 'La portada debe mantener un title SEO legible.');
+assert.match(homepageTitle, /corsets, bodys y moda femenina/i, 'El title debe describir las categorías comerciales reales.');
+assert.ok(homepageDescription.length >= 50 && homepageDescription.length <= 160, 'La descripción SEO debe respetar la longitud recomendada.');
+for (const term of ['corsets', 'bodys', 'conjuntos', 'lencería']) {
+  assert.ok(homepageDescription.toLocaleLowerCase('es-CO').includes(term), 'La descripción debe representar las categorías reales de Sirevya: ' + term);
+}
+assert.ok(homepageKeywords.split(',').filter(value => value.trim()).length <= 8, 'La lista de palabras clave no debe convertirse en una lista excesiva.');
+assert.equal(homepageOgTitle, homepageTitle, 'Open Graph debe compartir el título canónico de la portada.');
+assert.equal(homepageTwitterTitle, homepageTitle, 'Twitter debe compartir el título canónico de la portada.');
+assert.equal(homepageOgDescription, homepageDescription, 'Open Graph debe compartir la descripción de la portada.');
+assert.equal(homepageTwitterDescription, homepageDescription, 'Twitter debe compartir la descripción de la portada.');
+const organizationSchemaText = homepageHtml.match(/<script type="application\\/ld\\+json">([\\s\\S]*?)<\\/script>/i)?.[1];
+assert.ok(organizationSchemaText, 'La portada debe conservar sus datos estructurados.');
+assert.equal(JSON.parse(organizationSchemaText).description, homepageDescription, 'Los datos estructurados deben reflejar la descripción SEO publicada.');
+
 assert.equal(escapeHtml('<a & "b">'), '&lt;a &amp; &quot;b&quot;&gt;');
 assert.equal(productPath(fixture[0]), `/productos/${firstId}/`);
 assert.equal(PUBLIC_CATALOG_RPC, 'get_public_catalog_readonly',
