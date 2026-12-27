@@ -9063,6 +9063,7 @@ function createStorefrontCookieBanner(){
  };
  window.__sirevyaDisableGA4=function(){
   window['ga-disable-'+MEASUREMENT_ID]=true;
+  lastPage='';
   if(window.gtag)window.gtag('consent','update',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
  };
  const originalPushState=history.pushState;
