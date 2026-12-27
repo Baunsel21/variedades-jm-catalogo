@@ -72,7 +72,7 @@ Se actualizaron las referencias afectadas en:
 
 ## Estado de reconciliación
 
-- Producción tiene 101 registros remotos de migración; este árbol contiene 105 archivos SQL.
+- En el corte original de esta recuperación se registraron 101 versiones remotas y 105 archivos SQL locales. El recuento cambió después de las migraciones de WhatsApp y los despliegues del 27-dic; consultar la actualización al final de este documento.
 - Nueve fuentes ajenas a los flujos protegidos quedaron restauradas y verificadas por igualdad byte por byte.
 - La versión remota del historial paginado de ventas es `20261225030322`; su SQL de 39.003 bytes coincide exactamente con el archivo local `20261224143300_admin_list_sales_history_paged.sql`. El timestamp del archivo local difiere del número de versión remoto. No se cambió ese archivo ni su historial porque el RPC contiene fuentes de ventas COD/Wompi y se mantiene la instrucción de no tocar Wompi.
 - Otras versiones remotas corresponden a reservas, permisos de envío/COD, cotización/checkout, permisos de inventario, archivo/restauración de pedidos y recuperación Wompi. No se restauraron, renombraron ni modificaron en esta propuesta. No se presume equivalencia solo por similitud de nombres.
@@ -82,7 +82,7 @@ Se actualizaron las referencias afectadas en:
 
 - Producción tiene las funciones paginadas del historial de ventas y sus cuatro índices. Sandbox no las tiene; no se aplicó allí la migración.
 - Las tablas de seguimiento `web_order_tracking` y `storefront_change_log`, sus tres RPC y sus políticas de lectura RLS existen en ambos entornos. Las RPC verificadas son `SECURITY DEFINER`, no ejecutables por `anon`, y ejecutables por `authenticated`.
-- No se desplegó código nuevo de WhatsApp ni se aplicaron las migraciones de esa etapa en Producción o Sandbox.
+- Este párrafo describe el corte original del PR y queda supersedido por la actualización de despliegue del 27-dic al final de este documento.
 
 ## Límites de seguridad y despliegue
 
