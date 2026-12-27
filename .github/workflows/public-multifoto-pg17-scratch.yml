@@ -1,0 +1,43 @@
+name: Public multifoto ordering and function contracts PostgreSQL 17 scratch
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261227035000_public_multifoto_stable_order_harden_path.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261227035001_public_multifoto_stable_order_harden_path.sql'
+      - 'tests/fixtures/public_multifoto_production_scratch_setup.sql'
+      - 'tests/fixtures/public_multifoto_sandbox_scratch_setup.sql'
+      - 'tests/public_multifoto_stable_order_scratch_regression.sql'
+      - 'tests/public_multifoto_stable_order_contract_regression.mjs'
+      - 'tests/fixtures/sandbox_pending_migrations.manifest'
+      - 'tests/run_public_multifoto_stable_order_scratch.sh'
+      - '.github/workflows/public-multifoto-pg17-scratch.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  public-multifoto-pg17:
+    name: Public multifoto contracts on isolated native PostgreSQL 17
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run both environment contracts with no network access
+        run: |
+          docker run --rm --network none --user postgres \
+            --mount "type=bind,src=\${GITHUB_WORKSPACE},dst=/workspace,readonly" \
+            --workdir /workspace \
+            postgres:17 bash -Eeuo pipefail -c '
+              if [[ "\${PGDATA:-}" != "/var/lib/postgresql/data" || "\${PG_MAJOR:-}" != "17" || ! "\${PG_VERSION:-}" =~ ^17\.[0-9]+ ]]; then
+                printf "FAIL: PGDATA/PG_MAJOR/PG_VERSION inesperados para postgres:17; no se ejecuta SQL.\\n" >&2
+                exit 2
+              fi
+              unset PGDATA PG_MAJOR PG_VERSION PG_SHA256
+              pg_config --version
+              bash tests/run_public_multifoto_stable_order_scratch.sh
+            '
