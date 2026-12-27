@@ -2944,7 +2944,7 @@ async function startApp(){
   $("accountEmail").textContent=user.email||"Cuenta de negocio";
   const securityEmail=$('securityAccountEmail');if(securityEmail)securityEmail.textContent=user.email||"Cuenta de negocio";
  loadAdminBrandForUser(user);
-  $("vFecha").value=new Date().toISOString().slice(0,10);$("gFecha").value=new Date().toISOString().slice(0,10);setDateText();
+  $("vFecha").value=orderDateKeyColombia(new Date());$("gFecha").value=orderDateKeyColombia(new Date());setDateText();
   void cargarTodo(user.id,authEpoch).then(()=>{
    if(!adminAuthOperationStillCurrent(user.id,authEpoch))return;
    setInventoryMode(inventoryMode,false);
@@ -5843,7 +5843,7 @@ function getOrCreateAdminPosPendingRequest(input){
 	  if(!valid)throw new Error('Hay una venta POS anterior cuya respuesta no se confirmó. Restaura exactamente el producto, cantidad, variante y fecha usados en ese intento antes de registrar otra venta.');
 	  return pending;
 	 }
-	 const pending={...input,request_id:createAdminPosRequestId(),sale_date:input.sale_date_input||new Date().toISOString().slice(0,10)};
+	 const pending={...input,request_id:createAdminPosRequestId(),sale_date:input.sale_date_input||orderDateKeyColombia(new Date())};
 	 try{localStorage.setItem(SIREVYA_ADMIN_POS_PENDING_KEY,JSON.stringify(pending))}catch{throw new Error('No se pudo guardar el identificador idempotente local. No se envió la venta.')}
 	 return pending;
 }
@@ -5876,7 +5876,7 @@ async function registrarVenta(){
 		   p_request_id:pendingRequest.request_id,p_product_id:p.id,p_quantity:q,p_sale_date:pendingRequest.sale_date,p_color:color,p_size:size
 		 })}catch(error){return alert("No se pudo confirmar la venta. El intento se conserva para reintentar sin duplicar inventario: "+(error?.message||error))}
 		 const {data,error}=response||{};
-		 if(error)return alert("No se pudo confirmar la venta. El intento se conserva para reintentar sin duplicar inventario: "+error.message);
+		 if(error){if(error.code==='PGRST202'||/could not find the function|function .* does not exist|schema cache/i.test(String(error.message||'')))return alert("No se registró la venta. La protección idempotente de ventas POS (admin_register_inventory_sale_idempotent) todavía no está instalada en Supabase. Solicita aplicar supabase/migrations/20261227010100_admin_product_compare_and_swap_pos_idempotency.sql antes de registrar ventas.");return alert("No se pudo confirmar la venta. El intento se conserva para reintentar sin duplicar inventario: "+error.message)}
 		 const result=Array.isArray(data)?data[0]:data;
 		 if(!result?.success){if(result?.code!=='IDEMPOTENCY_KEY_REUSED')clearAdminPosPendingRequest(pendingRequest.request_id);return alert(result?.message||"No se pudo registrar la venta.")}
 		 clearAdminPosPendingRequest(pendingRequest.request_id);

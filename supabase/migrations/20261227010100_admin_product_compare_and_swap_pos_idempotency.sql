@@ -154,11 +154,32 @@ BEGIN
     RETURN v_request.result;
   END IF;
 
-  v_result := public.admin_register_inventory_sale_secure(
-    p_product_id,p_quantity,p_sale_date,coalesce(p_color,''),coalesce(p_size,'')
-  );
+  -- Producción y Sandbox no tienen la misma firma canónica de inventario:
+  --   * 6 argumentos (...text,text,uuid p_request_id): idempotente por operation_key (Sandbox).
+  --   * 5 argumentos (...text,text): sin clave de operación (Producción).
+  -- Se elige en tiempo de ejecución para que el mismo archivo sea seguro en ambos entornos.
+  IF to_regprocedure('public.admin_register_inventory_sale_secure(uuid,integer,date,text,text,uuid)') IS NOT NULL THEN
+    v_result := public.admin_register_inventory_sale_secure(
+      p_product_id,p_quantity,p_sale_date,coalesce(p_color,''),coalesce(p_size,''),p_request_id
+    );
+    IF v_result->>'code'='SALE_REQUEST_ID_REUSED' THEN
+      v_result := jsonb_set(v_result,'{code}','"IDEMPOTENCY_KEY_REUSED"');
+    END IF;
+  ELSIF to_regprocedure('public.admin_register_inventory_sale_secure(uuid,integer,date,text,text)') IS NOT NULL THEN
+    v_result := public.admin_register_inventory_sale_secure(
+      p_product_id,p_quantity,p_sale_date,coalesce(p_color,''),coalesce(p_size,'')
+    );
+  ELSE
+    v_result := jsonb_build_object('success',false,'code','INVENTORY_RPC_MISSING','message','La RPC canónica de inventario no está instalada en este entorno; no se registró ninguna venta.');
+  END IF;
   IF v_result IS NULL THEN
     v_result := jsonb_build_object('success',false,'code','NO_RESULT','message','La RPC canónica de inventario no devolvió una confirmación.');
+  END IF;
+  -- Un resultado fallido no modificó inventario: se libera la clave para que un
+  -- reintento con los mismos datos vuelva a evaluarse en lugar de repetir el error.
+  IF v_result->>'success' IS DISTINCT FROM 'true' THEN
+    DELETE FROM sirevya_private.admin_pos_sale_requests WHERE request_id=p_request_id;
+    RETURN v_result;
   END IF;
   UPDATE sirevya_private.admin_pos_sale_requests
   SET result=v_result
@@ -168,7 +189,7 @@ END;
 $function$;
 
 COMMENT ON FUNCTION public.admin_register_inventory_sale_idempotent(uuid,uuid,integer,date,text,text) IS
-  'Serializa reintentos por request_id y delega el único cambio de inventario a la RPC segura canónica de cinco argumentos.';
+  'Serializa reintentos por request_id y delega el único cambio de inventario a la RPC segura canónica (6 argumentos idempotente si existe; si no, 5 argumentos). Los fallos liberan la clave.';
 
 REVOKE EXECUTE ON FUNCTION public.admin_update_product_if_unchanged_secure(uuid,jsonb,jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_update_product_if_unchanged_secure(uuid,jsonb,jsonb) TO authenticated;

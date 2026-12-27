@@ -95,6 +95,8 @@ BEGIN
   END IF;
   SELECT count(*) INTO v_count FROM public.sales WHERE product_id=v_product_id;
   IF v_count<>1 THEN RAISE EXCEPTION 'TEST FAILED: la operación sin stock insertó una venta.'; END IF;
+  -- (El libro sirevya_private no es legible por authenticated; el runner comprueba
+  -- que el fallo no dejó la clave bloqueada con una consulta del propietario.)
 
   v_new_sale := public.admin_register_inventory_sale_idempotent(
     'dddddddd-dddd-4ddd-8ddd-dddddddddddd',v_product_id,1,current_date,'Azul','L'
