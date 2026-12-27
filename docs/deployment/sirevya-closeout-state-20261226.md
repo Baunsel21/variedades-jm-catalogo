@@ -207,3 +207,21 @@ Esta actualización reemplaza los estados de ejecución anteriores cuando exista
 - No se tocaron pedidos, clientes, inventario, reservas, productos, datos productivos, archivos R2 ni configuración de pagos.
 - WhatsApp sigue sin conexión oficial Meta y sus funciones/tablas no están desplegadas. No declarar bot operativo.
 - Supabase continúa sin reconciliación segura de migraciones. No desplegar hasta resolverla.
+
+
+---
+
+## Actualización de cierre — 27-dic-2026
+
+Esta actualización prevalece sobre los snapshots anteriores de este documento.
+
+- PR #330 y PR #331 fueron integradas; PR #334 también fue integrada en `main` (HEAD `c93538ecc66e51acef735084c1315facb35989c1`). La consolidación de storefront/WhatsApp, la reconciliación Sandbox y la recuperación de fuentes Production quedaron incorporadas.
+- Las migraciones de WhatsApp, atención humana, consentimiento/STOP-BAJA, recibos y handoff Push están aplicadas en ambos proyectos; las fuentes versionadas por entorno y sus huellas se están consolidando en PR #335. Las dos migraciones de bootstrap temporal están archivadas, no en el directorio activo.
+- Se desplegaron seis Edge Functions de WhatsApp/Push en ambos proyectos. Las pruebas sin credenciales fueron rechazadas con 401; el GET de webhook sin token fue rechazado con 403. Las colas permanecen vacías, no hay jobs pg_cron de WhatsApp/Push y no se enviaron mensajes.
+- El canal real sigue sin conectar: faltan credenciales verificadas de Meta/WhatsApp Business y no se confirmó una entrega real. El proveedor de IA tampoco se declara activo.
+- Push permanece sin activar: `ADMIN_PUSH_ENABLED` en Vault de Producción está en `false`, no hay suscripciones y el dispatcher no tiene jobs. El endpoint temporal de bootstrap quedó protegido por JWT y devuelve 401 sin autorización.
+- El módulo de seguimiento logístico existe en Producción y Sandbox con RLS y RPC administrativas; el panel tiene formulario e historial. No hay filas de seguimiento ni bitácora y falta una prueba autenticada con un pedido web existente.
+- La reconciliación de fuentes SQL sigue parcial: 118 registros remotos en Producción y 126 en Sandbox; el workdir Sandbox conserva 118 fuentes aplicadas seguras, 4 pendientes y 8 versiones históricas explícitamente excluidas (6 Wompi protegidas y 2 bootstrap archivadas). No ejecutar db push ni reparar historial global.
+- No se modificó Wompi, PSE, checkout, reservas, configuración de pagos, transacciones, pedidos, clientes ni inventario.
+
+**Estado:** código y esquema avanzados e integrados en parte, pero Sirevya no puede declararse 100 % operativo todavía. La conexión Meta, scheduler, prueba real de WhatsApp, prueba admin de tracking y reconciliación histórica restante siguen abiertas.
