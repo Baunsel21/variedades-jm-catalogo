@@ -356,6 +356,16 @@ assert.match(index, /id="detailBuyNow" class="detailBuyNow" type="button" onclic
   'Buy now must use the elegant text-only label without the lightning emoji');
 assert.doesNotMatch(index, /⚡|class="checkoutPrivacyNote"/,
   'The lightning icon and duplicated red checkout privacy paragraph must stay removed');
+assert.match(index, /class="footerContactLink" href="https:\/\/www\.facebook\.com\/share\/1FDRRXzGTb\/" target="_blank" rel="noopener noreferrer"/,
+  'The Facebook contact destination is visibly styled as an external link and opens safely in a new tab');
+assert.match(index, /class="footerContactLink" href="mailto:sirevya99@gmail\.com"/,
+  'The contact email remains a working mailto link with explicit link styling');
+assert.match(index, /class="footerLinkGroup" aria-labelledby="footerHelpTitle"/,
+  'FAQ, purchase conditions and shipping are grouped under one compact help section');
+assert.match(index, /class="footerLinkGroup" aria-labelledby="footerPoliciesTitle"/,
+  'Privacy, payments, garment care and returns remain grouped and accessible');
+assert.match(index, /sirevya-footer-contact-links-and-compact-help-20261228/,
+  'The footer contact and compact navigation styling is present');
 assert.match(index, /class="footerPolicyLinks"/,
   'Privacy, returns and FAQ links must remain available in the site footer');
 assert.match(index, /<button type="button" class="footerPolicyLink" onclick="openPrivacy\(event\)">/,
