@@ -1,0 +1,289 @@
+"""Regresión del rediseño visual aprobado de Sirevya (dorado / negro elegante).
+
+Sirve el index.html real con el SDK de Supabase sustituido por el mock aislado
+de la prueba táctil de la tienda y tres banners sintéticos desde la RPC
+get_public_homepage_config. Comprueba en Chromium (Pixel 7, iPhone 13,
+escritorio) que la hoja ``sirevya-gold-redesign.css``:
+
+- aplica los acabados aprobados: barra de anuncios marrón muy oscuro con texto
+  dorado claro, títulos serif negros, línea dorada con estrella en «Nuestras
+  Colecciones» y en las secciones de productos, botones «Ver más» con borde
+  dorado, botón del banner con acabado dorado y precios en tipografía dorada
+  sin cápsulas, fondos, bordes ni recuadros;
+- NO cambia ninguna dimensión: con la hoja activa y desactivada se comparan el
+  banner, las flechas, la altura del documento y, en el catálogo, cada tarjeta
+  con su foto, nombre y precio (deben ser idénticos); el botón del banner sigue
+  dentro del banner;
+- en el catálogo, los precios son dorados sin fondo y el botón de filtro
+  conserva su contenido original («Filtrar») sin añadir «Ordenar por» ni iconos;
+- en la ficha, el precio es dorado sin cápsula y los botones conservan su
+  diseño monocromo aprobado (idénticos con y sin la hoja).
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import mimetypes
+import re
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+_spec = importlib.util.spec_from_file_location(
+    "storefront_touch_regression", ROOT / "tests" / "catalog_full_storefront_touch_regression.py"
+)
+touch = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(touch)
+
+DEVICES = {
+    "Pixel 7": {"viewport": {"width": 412, "height": 800}, "device_scale_factor": 2.625, "is_mobile": True, "has_touch": True},
+    "iPhone 13": {"viewport": {"width": 390, "height": 800}, "device_scale_factor": 3, "is_mobile": True, "has_touch": True},
+    "Desktop 1366": {"viewport": {"width": 1366, "height": 800}, "device_scale_factor": 1},
+}
+
+GOLD_TEXT = "rgb(154, 116, 34)"
+GOLD = "rgb(180, 139, 47)"
+INK = "rgb(20, 18, 16)"
+BROWN = "rgb(51, 36, 7)"
+TICKER_TEXT = "rgb(241, 228, 195)"
+
+HERO_CONFIG = {
+    "version": 1,
+    "slide_interval_ms": 60000,
+    "banners": [
+        {
+            "id": f"qa-banner-{i}",
+            "title": f"Banner sintético {i}",
+            "subtitle": "Texto de prueba de la portada móvil para medir flechas y botón.",
+            "image_url": "/test-assets/hero.svg",
+            "mobile_image_url": "/test-assets/hero.svg",
+            "media_type": "image",
+            "button_label": "ver catalogo",
+            "link_type": "catalog",
+            "sort_order": i,
+            "active": True,
+        }
+        for i in range(3)
+    ],
+    "categories": [],
+    "sections": [],
+}
+
+ANCHOR = "get_public_catalog: products,"
+MOCK = touch.MOCK_SUPABASE.replace(
+    ANCHOR, ANCHOR + f"\n    get_public_homepage_config: {json.dumps(HERO_CONFIG, ensure_ascii=False)},", 1
+)
+assert "get_public_homepage_config" in MOCK
+
+_SDK = re.compile(r'<script\s+src="https://cdn\.jsdelivr\.net/npm/@supabase/supabase-js@[^"]+"[^>]*>\s*</script>', re.I)
+INDEX_HTML, _replaced = _SDK.subn(lambda _m: "<script>" + MOCK + "</script>", (ROOT / "index.html").read_text(encoding="utf-8"), count=1)
+assert _replaced == 1
+INDEX = INDEX_HTML.encode("utf-8")
+assert 'sirevya-gold-redesign.css' in INDEX_HTML, "index.html no carga sirevya-gold-redesign.css"
+
+HERO_SVG = b'<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000"><rect width="800" height="1000" fill="#7b1730"/></svg>'
+APP_ROUTES = ("/categorias/", "/producto/")
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):  # noqa: N802
+        path = unquote(urlsplit(self.path).path)
+        if path in ("/", "/index.html") or path.startswith(APP_ROUTES):
+            body, content_type = INDEX, "text/html; charset=utf-8"
+        elif path.startswith("/test-assets/"):
+            body, content_type = HERO_SVG, "image/svg+xml"
+        else:
+            candidate = (ROOT / path.lstrip("/")).resolve()
+            try:
+                candidate.relative_to(ROOT)
+            except ValueError:
+                self.send_error(403)
+                return
+            if not candidate.is_file():
+                self.send_error(404)
+                return
+            body = candidate.read_bytes()
+            content_type = mimetypes.guess_type(str(candidate))[0] or "application/octet-stream"
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_args):
+        return
+
+
+STYLE_PROBE = """(expected) => {
+  const out = {errors: []};
+  const cs = (sel, pseudo=null) => { const el = document.querySelector(sel); return el ? getComputedStyle(el, pseudo) : null; };
+  const check = (cond, msg) => { if (!cond) out.errors.push(msg); };
+  const link = document.querySelector('link[href*="sirevya-gold-redesign"]');
+  check(link && link.sheet, 'la hoja sirevya-gold-redesign.css no cargó');
+  // Barra de anuncios
+  const ticker = cs('#sirevyaTopChrome > .jmTicker');
+  check(ticker && ticker.backgroundColor === expected.brown, `barra de anuncios no es marrón muy oscuro (${ticker && ticker.backgroundColor})`);
+  const tickerSpan = cs('#sirevyaTopChrome > .jmTicker .jmTickerSequence span:not([hidden])');
+  check(tickerSpan && tickerSpan.color === expected.tickerText, `texto de la barra no es dorado claro (${tickerSpan && tickerSpan.color})`);
+  // Títulos
+  const title = cs('#homepageCollectionsTitle');
+  check(title && title.color === expected.ink, `«Nuestras Colecciones» no es negro (${title && title.color})`);
+  const star = cs('#homepageCollectionsTitle', '::after');
+  check(star && star.content === '""' && star.backgroundImage.includes('svg'), 'falta la línea dorada con estrella en «Nuestras Colecciones»');
+  // Botones
+  const viewMore = document.querySelector('.homepage-section-heading .homepage-view-more') || document.querySelector('.homepage-view-more');
+  const vm = viewMore && getComputedStyle(viewMore);
+  check(vm && vm.borderTopColor === expected.gold, `«Ver más» sin borde dorado (${vm && vm.borderTopColor})`);
+  const cta = cs('.homepage-cta');
+  check(cta && cta.borderTopColor === 'rgb(138, 106, 31)', `botón del banner sin borde dorado (${cta && cta.borderTopColor})`);
+  check(cta && cta.backgroundImage.includes('gradient'), 'botón del banner sin acabado dorado');
+  // Precios sin cápsulas (fixture con las clases reales de la sección de descuentos)
+  const fx = document.createElement('div');
+  fx.id = 'homepage-section-discounts'; fx.style.position = 'absolute'; fx.style.left = '-9999px';
+  fx.innerHTML = '<div class="homepage-product-card"><span class="homepage-product-price"><span class="commercialPromoPrice">$ 60.000</span><span class="commercialDiscountPercent">-20%</span></span></div>';
+  document.body.appendChild(fx);
+  for (const sel of ['.commercialPromoPrice', '.commercialDiscountPercent', '.homepage-product-price']) {
+    const s = cs(`#homepage-section-discounts ${sel}`);
+    check(s.color === expected.goldText, `precio ${sel} no es dorado (${s.color})`);
+    check(s.backgroundColor === 'rgba(0, 0, 0, 0)' && s.backgroundImage === 'none', `precio ${sel} tiene fondo`);
+    check(s.borderTopWidth === '0px' && s.borderRadius === '0px', `precio ${sel} tiene borde/recuadro`);
+  }
+  fx.remove();
+  return out.errors;
+}"""
+
+
+DIMS_PROBE = """() => {
+  // Dimensiones protegidas: banner, flechas y (en el catálogo) tarjetas completas.
+  const rects = {};
+  const put = (key, el) => { if (el) { const b = el.getBoundingClientRect(); rects[key] = [Math.round(b.width * 10), Math.round(b.height * 10)]; } };
+  const slider = document.querySelector('.homepage-slider');
+  put('slider', slider);
+  put('arrow', document.querySelector('.homepage-slider-arrow'));
+  document.querySelectorAll('#grid .card').forEach((card, i) => {
+    put(`card${i}`, card); put(`photo${i}`, card.querySelector('.photo'));
+    put(`name${i}`, card.querySelector('.name')); put(`price${i}`, card.querySelector('.price'));
+  });
+  const cta = document.querySelector('.homepage-cta');
+  let ctaInside = null;
+  if (cta && slider) { const a = cta.getBoundingClientRect(), b = slider.getBoundingClientRect(); ctaInside = a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom; }
+  return {rects, docHeight: Math.round(document.body.scrollHeight), ctaInside};
+}"""
+
+
+def dims_compare(page, name: str, label: str) -> None:
+    with_redesign = page.evaluate(DIMS_PROBE)
+    page.evaluate("() => { document.querySelectorAll('link[href*=\"sirevya-gold-redesign\"]').forEach(l => l.disabled = true); }")
+    page.wait_for_timeout(300)
+    without_redesign = page.evaluate(DIMS_PROBE)
+    page.evaluate("() => { document.querySelectorAll('link[href*=\"sirevya-gold-redesign\"]').forEach(l => l.disabled = false); }")
+    page.wait_for_timeout(300)
+    assert with_redesign == without_redesign, f"{name} ({label}): el rediseño altera dimensiones: {with_redesign} != {without_redesign}"
+    assert with_redesign["ctaInside"] is not False, f"{name} ({label}): el botón del banner se sale del banner"
+
+
+CATALOG_PROBE = """() => {
+  const errors = [];
+  const cards = [...document.querySelectorAll('#grid .card')];
+  if (cards.length < 2) errors.push(`catálogo sin tarjetas (${cards.length})`);
+  for (const card of cards) {
+    const price = card.querySelector('.price');
+    if (!price) { errors.push('tarjeta sin precio'); break; }
+    const s = getComputedStyle(price);
+    if (s.color !== 'rgb(154, 116, 34)') errors.push(`precio del catálogo no es dorado (${s.color})`);
+    if (s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none') errors.push('precio del catálogo tiene fondo');
+  }
+  const trigger = document.querySelector('#catalogFilterToggle');
+  if (!trigger) errors.push('no existe el botón de filtro (#catalogFilterToggle)');
+  else {
+    if (trigger.textContent.trim() !== 'Filtrar') errors.push(`el botón de filtro cambió su texto original («${trigger.textContent.trim()}»)`);
+    if (/ordenar/i.test(trigger.textContent)) errors.push('el botón de filtro muestra «Ordenar por»');
+    const b = getComputedStyle(trigger, '::before'), a = getComputedStyle(trigger, '::after');
+    if (b.content !== 'none' || a.content !== 'none') errors.push('el rediseño añade texto decorativo al botón de filtro');
+  }
+  return errors;
+}"""
+
+
+DETAIL_PROBE = """() => {
+  const errors = [];
+  const cs = sel => { const e = document.querySelector(sel); return e ? getComputedStyle(e) : null; };
+  const price = cs('.detailPrice');
+  if (!price) errors.push('ficha sin precio');
+  else {
+    if (price.color !== 'rgb(154, 116, 34)') errors.push(`precio de la ficha no es dorado (${price.color})`);
+    if (price.backgroundColor !== 'rgba(0, 0, 0, 0)' || price.backgroundImage !== 'none') errors.push('precio de la ficha tiene fondo');
+    if (price.borderRadius !== '0px' || price.borderTopWidth !== '0px') errors.push('precio de la ficha tiene cápsula/recuadro');
+  }
+  return errors;
+}"""
+
+
+def main() -> None:
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    origin = f"http://127.0.0.1:{server.server_address[1]}"
+    failures: list[str] = []
+    expected = {"goldText": GOLD_TEXT, "gold": GOLD, "ink": INK, "brown": BROWN, "tickerText": TICKER_TEXT}
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
+            for name, device in DEVICES.items():
+                mobile = device.get("is_mobile", False)
+                context = browser.new_context(service_workers="block", **device)
+                page = context.new_page()
+                errors: list[str] = []
+                page.route("https://**/*", lambda route: route.abort())
+                page.on("pageerror", lambda error: errors.append(str(error)))
+                try:
+                    page.goto(origin + "/", wait_until="load", timeout=30000)
+                    page.wait_for_function("() => document.querySelector('.homepage-slider-arrow')", timeout=15000)
+                    page.wait_for_timeout(500)
+                    style_errors = page.evaluate(STYLE_PROBE, expected)
+                    assert not style_errors, f"{name}: {style_errors}"
+
+                    dims_compare(page, name, "portada")
+
+                    # Catálogo (ruta de categoría real con el grid de productos del mock).
+                    page.goto(origin + "/categorias/corsets/", wait_until="load", timeout=30000)
+                    page.wait_for_function("() => document.body.classList.contains('sirevya-category-view')", timeout=15000)
+                    page.wait_for_function("() => document.querySelectorAll('#grid .card').length >= 2", timeout=15000)
+                    page.wait_for_timeout(500)
+                    dims_compare(page, name, "catálogo")
+                    catalog_errors = page.evaluate(CATALOG_PROBE)
+                    assert not catalog_errors, f"{name} (catálogo): {catalog_errors}"
+                    # Ficha de producto.
+                    page.locator('#grid .card').first.click()
+                    page.wait_for_function("() => { const e = document.querySelector('.detailPrice'); return e && e.getBoundingClientRect().height > 0; }", timeout=15000)
+                    page.wait_for_timeout(500)
+                    detail_errors = page.evaluate(DETAIL_PROBE)
+                    assert not detail_errors, f"{name} (ficha): {detail_errors}"
+                    buttons = "() => ['#detailAdd', '#detailBuyNow', '#detailName'].map(s => { const c = getComputedStyle(document.querySelector(s)); return [s, c.backgroundColor, c.borderTopColor, c.color, c.fontSize, c.fontWeight, c.borderRadius]; })"
+                    with_redesign = page.evaluate(buttons)
+                    page.evaluate("() => { document.querySelectorAll('link[href*=\"sirevya-gold-redesign\"]').forEach(l => l.disabled = true); }")
+                    page.wait_for_timeout(300)
+                    without_redesign = page.evaluate(buttons)
+                    page.evaluate("() => { document.querySelectorAll('link[href*=\"sirevya-gold-redesign\"]').forEach(l => l.disabled = false); }")
+                    assert with_redesign == without_redesign, f"{name} (ficha): el rediseño altera los botones monocromos: {with_redesign} != {without_redesign}"
+                    print(f"OK {name}: acabados dorados aplicados, dimensiones intactas, catálogo, filtro y ficha correctos", flush=True)
+                except AssertionError as error:
+                    failures.append(str(error))
+                if errors:
+                    failures.append(f"{name}: errores de página: {errors[:3]}")
+                context.close()
+            browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+    if failures:
+        raise SystemExit("\n".join(failures))
+    print("PASS: rediseño dorado/negro aplicado sin alterar dimensiones en Android, iPhone y escritorio.")
+
+
+if __name__ == "__main__":
+    main()

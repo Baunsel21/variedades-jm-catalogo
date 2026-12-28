@@ -1,0 +1,257 @@
+/* Sirevya — rediseño visual aprobado (dorado / negro elegante), 28-dic-2026.
+ *
+ * Solo acabado visual: colores, tipografía, bordes y detalles decorativos.
+ * No cambia dimensiones, alturas, proporciones, recortes, fotografías,
+ * tamaños de tarjetas ni la distribución de las secciones. Los detalles
+ * dorados (líneas con estrella) se dibujan con pseudo-elementos absolutos,
+ * por lo que no ocupan espacio en el layout.
+ *
+ * Cargado al final del <head> de index.html para ganar la cascada.
+ */
+
+:root {
+  --sirevya-gold: #b48b2f;
+  --sirevya-gold-bright: #d3ae57;
+  --sirevya-gold-deep: #8a6a1f;
+  --sirevya-gold-text: #9a7422;
+  --sirevya-gold-wash: #fbf6ea;
+  --sirevya-brown: #332407;
+  --sirevya-ink: #141210;
+  --sirevya-serif: Georgia, 'Times New Roman', serif;
+  --sirevya-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5c.7 4.6 2.4 7.6 4.6 8.9 1.4.8 3.2 1.3 5.9 1.6-4.6.7-7.6 2.4-8.9 4.6-.8 1.4-1.3 3.2-1.6 5.9-.7-4.6-2.4-7.6-4.6-8.9-1.4-.8-3.2-1.3-5.9-1.6 4.6-.7 7.6-2.4 8.9-4.6.8-1.4 1.3-3.2 1.6-5.9z' fill='%23b48b2f'/%3E%3C/svg%3E");
+}
+
+/* ── Barra superior de anuncios: marrón muy oscuro con detalles dorados ── */
+#sirevyaTopChrome > .jmTicker,
+.jmTicker {
+  background: var(--sirevya-brown) !important;
+  border-color: rgba(180, 139, 47, .45) !important;
+  color: #f1e4c3 !important;
+}
+#sirevyaTopChrome > .jmTicker .jmTickerSequence,
+#sirevyaTopChrome > .jmTicker .jmTickerSequence span,
+#sirevyaTopChrome > .jmTicker .jmTickerSequence span * {
+  color: #f1e4c3 !important;
+}
+#sirevyaTopChrome > .jmTicker .jmTickerSequence span svg,
+.jmTicker .jmTickerSequence span svg {
+  color: var(--sirevya-gold-bright) !important;
+  fill: var(--sirevya-gold-bright) !important;
+  stroke: var(--sirevya-gold-bright);
+}
+/* Separadores dorados entre anuncios, como en la maqueta aprobada. */
+.jmTicker .jmTickerSequence > span:not([hidden]) + span:not([hidden])::before {
+  content: "|";
+  margin-right: .95em;
+  color: rgba(211, 174, 87, .75);
+  font-weight: 300;
+}
+
+/* ── Títulos de sección: serif elegante en negro ── */
+.homepage-section-heading h2,
+#homepageCollectionsTitle {
+  color: var(--sirevya-ink) !important;
+  font-family: var(--sirevya-serif) !important;
+  font-weight: 600 !important;
+}
+
+/* «Nuestras Colecciones»: línea dorada centrada debajo del título con estrella al centro. */
+#homepageCollectionsTitle,
+.homepage-collections-title {
+  position: relative;
+}
+#homepageCollectionsTitle::after,
+.homepage-collections-title::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 4px);
+  width: min(62%, 260px);
+  height: 11px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background:
+    var(--sirevya-star) center / 11px 11px no-repeat,
+    linear-gradient(var(--sirevya-gold), var(--sirevya-gold)) left center / calc(50% - 9px) 1px no-repeat,
+    linear-gradient(var(--sirevya-gold), var(--sirevya-gold)) right center / calc(50% - 9px) 1px no-repeat;
+}
+
+/* Secciones de productos («Más Vendidos», «Descuentos», «Ofertas», …):
+   línea dorada a la derecha del título con la estrella en su extremo,
+   como en la maqueta. */
+.homepage-editorial-section .homepage-section-heading h2 {
+  position: relative;
+}
+.homepage-editorial-section .homepage-section-heading h2::after {
+  content: "";
+  position: absolute;
+  left: calc(100% + 14px);
+  top: 50%;
+  width: clamp(34px, 16vw, 120px);
+  height: 11px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  background:
+    var(--sirevya-star) right center / 11px 11px no-repeat,
+    linear-gradient(var(--sirevya-gold), var(--sirevya-gold)) left center / calc(100% - 9px) 1px no-repeat;
+}
+
+/* ── Botones «Ver más»: borde dorado ── */
+.homepage-view-more,
+.homepage-section-heading .homepage-view-more {
+  border: 1px solid var(--sirevya-gold) !important;
+  background: #fff !important;
+  color: var(--sirevya-ink) !important;
+  font-weight: 700 !important;
+}
+.homepage-view-more:hover,
+.homepage-section-heading .homepage-view-more:hover {
+  border-color: var(--sirevya-gold-deep) !important;
+  background: var(--sirevya-gold-wash) !important;
+}
+
+/* ── Botón del banner («Ver corsets», «ver catálogo»): acabado dorado ── */
+.homepage-cta,
+.homepage-cta:hover {
+  border: 1px solid var(--sirevya-gold-deep) !important;
+  background: linear-gradient(180deg, #e2c375 0%, #c9a24a 48%, #a9802a 100%) !important;
+  color: #fff !important;
+  font-family: var(--sirevya-serif) !important;
+  font-weight: 600 !important;
+  text-shadow: 0 1px 1px rgba(70, 48, 8, .45);
+  box-shadow: 0 8px 22px rgba(80, 56, 10, .22) !important;
+}
+.homepage-cta:hover {
+  filter: brightness(1.05);
+}
+.homepage-cta:focus-visible {
+  outline: 2px solid var(--sirevya-gold-deep);
+  outline-offset: 2px;
+}
+
+/* ── Texto del banner: serif elegante blanco ── */
+.homepage-slide-copy h2 {
+  font-family: var(--sirevya-serif) !important;
+  font-weight: 600 !important;
+  letter-spacing: -.005em;
+}
+
+/* ── Precios: tipografía dorada, sin cápsulas, fondos, etiquetas ni recuadros ── */
+.homepage-product-price,
+.homepage-product-price .commercialPromoPrice,
+#homepage-section-discounts .commercialPromoPrice,
+#grid .card .price,
+.card .price,
+.detailPrice,
+.detailRelatedPrice,
+.detailComboUnitPrice,
+.homepage-product-card .price,
+.homepage-product-card .commercialPromoPrice {
+  color: var(--sirevya-gold-text) !important;
+  background: transparent !important;
+  -webkit-text-fill-color: var(--sirevya-gold-text);
+}
+/* Tipografía serif en los precios de la portada (verificado: no altera alturas).
+   En el catálogo y la ficha solo cambia el color: ahí la fuente original define
+   la altura de las tarjetas y debe conservarse exactamente. */
+.homepage-product-price,
+.homepage-product-price .commercialPromoPrice,
+#homepage-section-discounts .commercialPromoPrice {
+  font-family: var(--sirevya-serif) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0;
+}
+#homepage-section-discounts .commercialDiscountPercent {
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--sirevya-gold-text) !important;
+  -webkit-text-fill-color: var(--sirevya-gold-text);
+  font-weight: 700 !important;
+}
+.homepage-product-price .commercialOldPrice,
+#homepage-section-discounts .commercialOldPrice {
+  background: transparent !important;
+  color: #8a8588 !important;
+  -webkit-text-fill-color: #8a8588;
+}
+
+/* ── Nombres de producto: serif negro elegante ── */
+.card .name,
+.catalogCardTitle .name,
+.detailName,
+.detailRelatedName,
+.homepage-product-card .name {
+  color: var(--sirevya-ink) !important;
+  font-family: var(--sirevya-serif) !important;
+}
+.detailSectionHeading h3 {
+  color: var(--sirevya-ink) !important;
+  font-family: var(--sirevya-serif) !important;
+  font-weight: 600 !important;
+}
+
+/* ── Etiquetas de categorías destacadas: serif negro sobre velo claro ── */
+#homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback) {
+  color: var(--sirevya-ink) !important;
+  background: linear-gradient(90deg, rgba(255, 253, 248, .92) 0%, rgba(255, 253, 248, .55) 62%, rgba(255, 253, 248, 0) 100%) !important;
+  font-family: var(--sirevya-serif) !important;
+  font-weight: 600 !important;
+  text-shadow: none !important;
+}
+
+/* ── Ficha de producto: botones con acabado uniforme dorado ── */
+.detailAdd,
+.detailAdd:hover {
+  border: 1px solid var(--sirevya-gold-deep) !important;
+  background: linear-gradient(180deg, #e2c375 0%, #c9a24a 48%, #a9802a 100%) !important;
+  color: #fff !important;
+  text-shadow: 0 1px 1px rgba(70, 48, 8, .45);
+}
+.detailBuyNow,
+.detailBuyNow:hover {
+  border: 1px solid var(--sirevya-gold) !important;
+  background: #fff !important;
+  color: var(--sirevya-ink) !important;
+}
+.detailComboButton {
+  border-color: var(--sirevya-gold) !important;
+  color: var(--sirevya-ink) !important;
+}
+
+/* ── Filtro del catálogo: borde dorado, icono original intacto ── */
+.catalogFilterTrigger {
+  border-color: var(--sirevya-gold) !important;
+}
+.catalogFilterTrigger:hover,
+.catalogFilterTrigger[aria-expanded="true"] {
+  border-color: var(--sirevya-gold-deep) !important;
+  background: var(--sirevya-gold-wash) !important;
+}
+
+/* ── Bloque de beneficios de la portada y pie: títulos serif negros ── */
+.benefits .benefit b,
+.footerFeature b {
+  color: var(--sirevya-ink) !important;
+  font-family: var(--sirevya-serif) !important;
+  font-weight: 600 !important;
+}
+.benefits .benefitIcon {
+  background: var(--sirevya-gold-wash) !important;
+  box-shadow: inset 0 0 0 1px rgba(180, 139, 47, .35) !important;
+}
+
+/* ── Ficha de producto (modal monocromo aprobado): solo el precio pasa a dorado.
+   Los botones conservan su diseño monocromo, verificado por sus propias pruebas. ── */
+html body #productDetailModal .detailInfo .detailPrice,
+html body #productDetailModal .detailInfo .detailRelatedPrice,
+html body #productDetailModal .detailInfo .detailComboUnitPrice,
+html body #productDetailModal .detailRelatedGrid .detailRelatedPrice {
+  color: var(--sirevya-gold-text) !important;
+  -webkit-text-fill-color: var(--sirevya-gold-text);
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+}
