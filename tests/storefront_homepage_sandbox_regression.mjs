@@ -5,6 +5,7 @@ import vm from 'node:vm';
 const html = fs.readFileSync('sandbox/index.html', 'utf8');
 const js = fs.readFileSync('sandbox/storefront-homepage.js', 'utf8');
 const css = fs.readFileSync('sandbox/storefront-homepage.css', 'utf8');
+const storefrontCss = fs.readFileSync('storefront-homepage.css', 'utf8');
 const rootHtml = fs.readFileSync('index.html', 'utf8');
 const sandboxHtml = fs.readFileSync('sandbox/index.html', 'utf8');
 
@@ -516,6 +517,15 @@ for (const [kind, expected] of [['hero', 'homepage-slide-image-fallback'], ['cat
   listeners.error();
   assert.equal(image.replacements.length, 1);
 }
+
+// The production ticker must override legacy hide rules, remain hidden in category routes, and keep a real motion diagnostic.
+assert.match(rootHtml, /class="jmTicker"/, 'The production homepage retains the shipping and benefits ticker markup.');
+assert.match(rootHtml, /sirevya-ticker-final-visibility-guard-20261228/, 'A final production style guard keeps the enabled ticker visible after legacy styles.');
+assert.match(rootHtml, /body\.sirevya-category-view #sirevyaTopChrome > \.jmTicker\{display:none!important\}/, 'Category routes continue to hide the home-only ticker.');
+assert.match(storefrontCss, /#sirevyaTopChrome > \.jmTicker:not\(\[hidden\]\)\s*\{[\s\S]*?display:\s*block\s*!important/, 'The production stylesheet forces the enabled ticker to render.');
+assert.match(storefrontCss, /#sirevyaTopChrome > \.jmTicker \.jmTickerTrack\s*\{[\s\S]*?animation:\s*jmTickerMove 28s linear infinite\s*!important/, 'The production ticker track retains continuous motion.');
+assert.match(rootHtml, /track\.getBoundingClientRect\(\)\.left/, 'The physical diagnostic measures the moving track rather than a potentially hidden message.');
+assert.match(rootHtml, /ticker: \$\{visibleStyle\.display\}\/\$\{visibleStyle\.visibility\}/, 'A failed diagnostic reports actual visibility and animation metrics.');
 
 // New homepage styling keeps the requested Ruby/blush/white palette and contains no demo fillers or brown/cream layer.
 assert.match(css, /--home-rose:\s*#7b1730/i);
