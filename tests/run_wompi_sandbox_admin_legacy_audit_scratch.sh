@@ -9,11 +9,13 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+PRIVATE_CLUSTER=false
 if [[ "${GITHUB_ACTIONS:-}" == 'true' && "${CI:-}" == 'true' ]]; then
   source "$ROOT/tests/postgres17_ci_scratch_database.sh"
 else
   source "$ROOT/tests/scratch_postgres_isolation.sh"
   scratch_pg_reject_inherited_database_environment
+  PRIVATE_CLUSTER=true
 fi
 scratch_pg_install_exit_trap
 scratch_pg_initialize 17
@@ -27,9 +29,11 @@ printf 'PASS: PostgreSQL scratch aislado verificado (%s).\n' "$SCRATCH_PG_VERSIO
 
 scratch_pg_create_database "$DB"
 db_psql(){ psql --no-psqlrc -X -v ON_ERROR_STOP=1 "$@"; }
-# Los fixtures de Wompi Sandbox conceden a "postgres" (el rol del servicio CI). En el
-# clúster privado local ese rol no existe; se crea solo dentro de este clúster desechable.
-db_psql -d postgres -c "DO \$\$BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'postgres') THEN CREATE ROLE postgres SUPERUSER LOGIN; END IF; END\$\$;"
+# Los fixtures de Wompi Sandbox conceden a "postgres" (el rol del servicio CI). El clúster
+# privado local no tiene ese rol; se crea solo en él, antes del primer SQL de la base scratch.
+if [[ "$PRIVATE_CLUSTER" == true ]]; then
+  db_psql -d postgres -c "DO \$\$BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'postgres') THEN CREATE ROLE postgres SUPERUSER LOGIN; END IF; END\$\$;"
+fi
 
 run_sql(){
   local file="$1" log="$SCRATCH_PG_BASE/$(basename "$file").log"
