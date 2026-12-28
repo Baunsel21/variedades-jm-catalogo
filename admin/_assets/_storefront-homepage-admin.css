@@ -127,3 +127,10 @@ footer { text-align: center; color: #81747a; font-size: 12px; padding: 12px 4px 
 @media(max-width:720px) {
   .discount-prices-editor { grid-template-columns: 1fr; padding: 11px; }
 }
+
+/* Aviso visible junto a Guardar cuando hay una copia local pendiente de decisión. */
+.backup-decision-notice{display:flex;align-items:center;gap:7px 12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 15px;border:1px solid #e8cbd3;border-left:4px solid var(--ruby);border-radius:12px;background:#fff6f8;color:#60434c;font-size:13px}
+.backup-decision-notice[hidden]{display:none}
+.backup-decision-notice strong{color:var(--ruby-dark)}
+.backup-decision-notice a{margin-left:auto;color:var(--ruby);font-weight:850;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:640px){.backup-decision-notice{align-items:flex-start;flex-direction:column;gap:5px;padding:11px 12px}.backup-decision-notice a{margin-left:0}}
