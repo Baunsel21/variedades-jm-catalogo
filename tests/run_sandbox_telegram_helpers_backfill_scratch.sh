@@ -17,6 +17,18 @@ scratch_pg_initialize system
 scratch_pg_create_database "$DB"
 run() { psql -X -v ON_ERROR_STOP=1 -d "$DB" "$@" >/dev/null; }
 run -f "$ROOT/tests/fixtures/sandbox_telegram_helpers_schema.sql"
+# Preflight: sin safe_numeric debe fallar con código explícito antes de crear helpers.
+psql -X -q -d "$DB" -c 'ALTER FUNCTION public._sirevya_telegram_safe_numeric(text) RENAME TO _sirevya_telegram_safe_numeric_off;' >/dev/null
+if output="$(psql -X -q -d "$DB" -f "$MIG" 2>&1)"; then
+  echo "El preflight no detectó _sirevya_telegram_safe_numeric ausente" >&2
+  exit 1
+fi
+grep -Fq "TELEGRAM_HELPERS_PREFLIGHT_SAFE_NUMERIC_MISSING" <<<"$output" || {
+  echo "El preflight rechazó safe_numeric por una razón inesperada: $output" >&2
+  exit 1
+}
+psql -X -q -d "$DB" -c 'ALTER FUNCTION public._sirevya_telegram_safe_numeric_off(text) RENAME TO _sirevya_telegram_safe_numeric;' >/dev/null
+
 # Preflight: sin inventory_reservations debe fallar con código explícito.
 psql -X -q -d "$DB" -c 'ALTER TABLE public.inventory_reservations RENAME TO inventory_reservations_off;' >/dev/null
 if psql -X -q -d "$DB" -f "$MIG" >/dev/null 2>&1; then echo "El preflight no detectó inventory_reservations ausente"; exit 1; fi
