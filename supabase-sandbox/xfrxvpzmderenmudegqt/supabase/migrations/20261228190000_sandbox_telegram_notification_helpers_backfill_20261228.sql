@@ -29,6 +29,9 @@ BEGIN
   IF to_regprocedure('public._sirevya_telegram_safe_integer(text)') IS NULL THEN
     RAISE EXCEPTION 'TELEGRAM_HELPERS_PREFLIGHT_SAFE_INTEGER_MISSING';
   END IF;
+  IF to_regprocedure('public._sirevya_telegram_safe_numeric(text)') IS NULL THEN
+    RAISE EXCEPTION 'TELEGRAM_HELPERS_PREFLIGHT_SAFE_NUMERIC_MISSING';
+  END IF;
 END
 $preflight$;
 
