@@ -642,6 +642,7 @@
   function connectedDraftPanel() {
     if (state.localMode || !state.loaded) return null;
     const panel = create('section', 'editor-card');
+    panel.id = 'remote-draft-panel';
     panel.append(create('h2', '', 'Respaldo del borrador'));
     panel.append(create('p', 'group-help', 'Los cambios se respaldan en este navegador y quedan separados de Producción. Solo se escriben en la tienda cuando pulsas “Guardar Producción”. El respaldo no contiene credenciales ni datos de clientes.'));
     const actions = create('div', 'row-actions');
@@ -744,6 +745,8 @@
       : (!state.dirty
         ? 'No hay cambios pendientes para guardar. Modifica un campo de la portada primero.'
         : (!remoteReady ? 'El guardado requiere sesión Producción autorizada, configuración cargada y ninguna carga en curso.' : 'Guardar y verificar la portada en Producción.'));
+    const backupNotice = $('backup-decision-notice');
+    if (backupNotice) backupNotice.hidden = state.localMode || !state.remoteDraftPendingRestore;
     localSaveButton.hidden = !state.localMode;
     localSaveButton.disabled = !state.dirty;
     reloadButton.textContent = state.localMode ? 'Descartar y recargar' : 'Recargar';
