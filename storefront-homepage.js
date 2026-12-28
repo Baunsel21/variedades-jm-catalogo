@@ -79,7 +79,11 @@
     notice.textContent = 'Vista previa del editor: los cambios aún no se han guardado en Producción.';
   }
   document.addEventListener('DOMContentLoaded', () => {
-    if (typeof catalogInitialLoadComplete !== 'undefined' && catalogInitialLoadComplete) refreshStorefrontHomepage();
+    // La configuración de la portada no depende del catálogo: se pide ya (en paralelo con
+    // las RPC del catálogo) para adelantar el banner que define el LCP. refreshStorefrontHomepage
+    // es idempotente y el catálogo la vuelve a llamar al terminar (index.html) para completar
+    // las secciones que listan productos.
+    refreshStorefrontHomepage();
   }, { once: true });
 
   function html(value) {
@@ -1220,7 +1224,8 @@ function bannerCopyMarkup(banner) {
       }
       if (!isSandboxStorefrontPage()) throw new Error('Storefront homepage is disabled outside an explicitly marked Sirevya storefront.');
       if (typeof sb === 'undefined' || !sb || typeof sb.rpc !== 'function') throw new Error('Public homepage RPC unavailable');
-      const { data, error } = await sb.rpc('get_public_homepage_config');
+      const early = window.__sirevyaEarlyHomepageConfigPromise;
+      const { data, error } = early ? await early : await sb.rpc('get_public_homepage_config');
       if (error) throw error;
       homepageConfig = normalizeConfig(connectedDraftConfig || data);
       if (!homepageConfig) throw new Error('Invalid public homepage config');

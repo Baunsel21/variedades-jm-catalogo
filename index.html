@@ -37,10 +37,10 @@
 <link rel="preconnect" href="https://hnlbbtnfmbnbkcgegufa.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="//hnlbbtnfmbnbkcgegufa.supabase.co">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<!-- Hojas de estilo descubiertas antes del CSS/JS en línea: mismo orden de cascada (van antes del <style>). -->
 <link rel="stylesheet" href="/sirevya-official-finish.css?v=20261218-monochrome-product-detail2">
 <link rel="stylesheet" href="/storefront-homepage.css?v=20261216-desktop-fullbleed1">
 <link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261211-category-search-reopen1">
-<!-- Hojas de estilo descubiertas antes del CSS/JS en línea: mismo orden de cascada (van antes del <style>). -->
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous">
 <link rel="preconnect" href="https://sirevya-images.variedadesjm99.workers.dev" crossorigin>
 <link rel="dns-prefetch" href="//sirevya-images.variedadesjm99.workers.dev">
@@ -2931,6 +2931,20 @@ function clearPendingWompiReference(){
 }
 
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+// Portada: la configuración pública se pide en paralelo con el catálogo. Antes esperaba a
+// que terminaran las 12 RPC del catálogo (~900 ms en móvil) y su imagen de banner define el
+// LCP. Es una sola lectura por visita; el editor conectado y la vista previa local conservan
+// su propio camino (no se llama aquí).
+window.__sirevyaEarlyHomepageConfigPromise=(()=>{
+ try{
+  const env=document.querySelector('meta[name="sirevya-environment"]')?.content;
+  const buildTarget=document.querySelector('meta[name="sirevya-build-target"]')?.content;
+  if(env!=='sandbox'&&env!=='production')return null;
+  if(buildTarget==='preview-local')return null;
+  if(new URLSearchParams(location.search).get('editor-preview')==='1'&&window.parent!==window)return null;
+  return sb.rpc('get_public_homepage_config').catch(error=>({data:null,error}));
+ }catch(_){return null}
+})();
 let productos=[];
 // Descripciones opcionales vienen por una RPC separada para no bloquear el catálogo
 // si aún no se ha aplicado la migración o si esa consulta falla.
@@ -2999,7 +3013,7 @@ function setPhotoImage(el,src){
  const animateLoadedImage=()=>{
   if(img.__catalogPhotoRequest!==requestToken||img.isConnected===false)return;
   img.__catalogPhotoRequest=null;
-  img.src=nextSrc;
+  if(typeof setCatalogImageSource==='function'&&img.closest('#grid .card'))setCatalogImageSource(img,nextSrc);else img.src=nextSrc;
   if(reduceMotion||typeof img.animate!=='function')return;
   // La imagen ya está decodificada: la transición no se consume mientras descarga.
    try{
@@ -3018,7 +3032,7 @@ function setPhotoImage(el,src){
  };
  if(reduceMotion||typeof img.animate!=='function'||typeof Image!=='function'){
   img.__catalogPhotoRequest=null;
-  img.src=nextSrc;
+  if(typeof setCatalogImageSource==='function'&&img.closest('#grid .card'))setCatalogImageSource(img,nextSrc);else img.src=nextSrc;
   return;
  }
  // Mantiene la foto actual visible hasta que la nueva esté cargada y decodificada.
@@ -3043,7 +3057,7 @@ function setPhotoImage(el,src){
   }
  }catch{
   img.__catalogPhotoRequest=null;
-  img.src=nextSrc;
+  if(typeof setCatalogImageSource==='function'&&img.closest('#grid .card'))setCatalogImageSource(img,nextSrc);else img.src=nextSrc;
  }
 }
 /* SIREVYA_CATALOG_CARD_GESTURES_START */
@@ -3467,9 +3481,34 @@ function closeGallery(event){const modal=$('galleryModal');if(event&&event.targe
 function activateFirstCatalogImage(){
  const img=document.querySelector('#grid img[data-src]');if(!img)return false;
  const src=img.dataset?.src;if(!src)return false;
- img.setAttribute('loading','eager');img.setAttribute('fetchpriority','high');img.src=src;img.removeAttribute('data-src');return true;
+ img.setAttribute('loading','eager');img.setAttribute('fetchpriority','high');setCatalogImageSource(img,src);img.removeAttribute('data-src');return true;
 }
 
+// Variantes de imagen para las tarjetas: la foto original (1080x1440, ~120 KB) se muestra en
+// ~200x270 px. Se pide la misma ruta con ?v=2&w=<ancho>; mientras el worker de imágenes no
+// soporte el parámetro devuelve los mismos bytes de siempre (sin cambiar URLs ni calidad).
+// El nuevo worker (infra/cloudflare/image-worker.mjs) redimensiona y convierte a WebP/AVIF.
+const CATALOG_IMAGE_WIDTHS=[320,480,560,720];
+const CATALOG_IMAGE_SIZES='(max-width:600px) 50vw, (max-width:1100px) 33vw, 300px';
+function catalogImageVariant(src,width){
+ const value=String(src||'');
+ if(!value||!/^https?:\/\//i.test(value))return '';
+ const url=new URL(value);
+ url.searchParams.set('v','2');
+ url.searchParams.set('w',String(width));
+ return url.toString();
+}
+function catalogImageSrcset(src){
+ return CATALOG_IMAGE_WIDTHS.map(width=>catalogImageVariant(src,width)+' '+width+'w').filter(Boolean).join(', ');
+}
+function setCatalogImageSource(img,src){
+ // Único punto donde se asigna la foto de una tarjeta (carga inicial, roce y reintentos).
+ if(!img||!src)return false;
+ img.sizes=CATALOG_IMAGE_SIZES;
+ img.srcset=catalogImageSrcset(src);
+ img.src=src;
+ return true;
+}
 let catalogLazyImageObserver=null;
 function activateCatalogLazyImages(){
  // render() replaces #grid contents; release the previous observer so detached
@@ -3481,7 +3520,7 @@ function activateCatalogLazyImages(){
  const imgs=document.querySelectorAll('#grid img[data-src]');
  if(!imgs.length)return;
  if(!('IntersectionObserver' in window)){
-   imgs.forEach(img=>{img.src=img.dataset.src;img.removeAttribute('data-src')});
+   imgs.forEach(img=>{setCatalogImageSource(img,img.dataset.src);img.removeAttribute('data-src')});
    return;
  }
  const observer=new IntersectionObserver((entries,obs)=>{
@@ -3490,7 +3529,7 @@ function activateCatalogLazyImages(){
      if(!entry.isIntersecting)return;
      const img=entry.target;
      const src=img.dataset.src;
-     if(src){img.src=src;img.removeAttribute('data-src')}
+     if(src){setCatalogImageSource(img,src);img.removeAttribute('data-src')}
      obs.unobserve(img);
      remainingCatalogLazyImages-=1;
    });
