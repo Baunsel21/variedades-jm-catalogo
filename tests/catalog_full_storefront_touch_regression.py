@@ -535,7 +535,7 @@ def main():
                 raise AssertionError("El swipe de regreso abrió el producto accidentalmente.")
             print("[storefront] reverse swipe restored the primary image without opening detail", flush=True)
 
-            # Scroll vertical nativo en la tarjeta conserva la foto y el siguiente toque funciona.
+            # Scroll vertical nativo: la página se desplaza y el roce muestra la segunda foto (comportamiento previo a #308).
             box = photo.bounding_box()
             x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
             before_scroll = page.evaluate("window.scrollY")
@@ -545,11 +545,11 @@ def main():
             after_scroll = page.evaluate("window.scrollY")
             if after_scroll <= before_scroll:
                 raise AssertionError("El gesto vertical sobre la foto no produjo scroll nativo.")
-            if page.locator(card_selector + " .photo").get_attribute("data-index") != "0":
-                raise AssertionError("El scroll vertical cambió la fotografía.")
+            if page.locator(card_selector + " .photo").get_attribute("data-index") != "1":
+                raise AssertionError("El roce vertical durante el scroll no mostró la segunda fotografía.")
             if page.locator("#productDetailModal").evaluate("(el) => el.classList.contains('open')"):
                 raise AssertionError("El scroll vertical abrió el producto.")
-            print("[storefront] native vertical scroll preserved the image and did not open detail", flush=True)
+            print("[storefront] native vertical scroll brushed the photo to the secondary image without opening detail", flush=True)
 
             # Deja terminar la inercia, vuelve arriba y comprueba la apertura al primer toque.
             page.wait_for_function(
@@ -596,7 +596,7 @@ def main():
             if errors:
                 raise AssertionError("Errores de navegador durante la integración: " + " | ".join(errors[:10]))
 
-            print("PASS catalog_full_storefront_touch_regression: real index.html, real render/cards/CSS/modal, primary and secondary first-tap, horizontal swipe both ways, native vertical scroll, stable scroll restoration, mocked Supabase only.")
+            print("PASS catalog_full_storefront_touch_regression: real index.html, real render/cards/CSS/modal, primary and secondary first-tap, horizontal swipe both ways, native vertical scroll brushing, stable scroll restoration, mocked Supabase only.")
             context.close()
             browser.close()
     finally:

@@ -11,6 +11,15 @@ Este documento es la referencia operativa actual para WhatsApp, Push y seguimien
 - No hay jobs pg_cron de WhatsApp o Push en ninguno de los dos proyectos. No se despachan automáticamente outbox, handoffs ni purgas.
 - No se detectaron filas en inbox/outbox/handoff/recibos/opt-out ni mensajes enviados en esta validación. El canal sigue desconectado.
 
+### Verificación adicional del 27-dic-2026 (solo lectura)
+
+- Las ocho tablas `whatsapp_ai_*` (consent_events, conversations, human_handoff_queue, inbox, opt_outs, outbox, provider_status_receipts, sender_leases) existen en Producción y tienen 0 filas. No existe `whatsapp_messages`.
+- Las 31 RPC `whatsapp_ai_*` de Producción tienen `md5(pg_get_functiondef)` idéntico a las construidas desde `supabase/migrations/*whatsapp*` en un PostgreSQL 17 local. Ninguna concede EXECUTE a anon o authenticated. Los 10 SQL y 2 scratch regressions pasan localmente; la suite scratch de handoff-push solo se ejecuta en runners GitHub.
+- El código desplegado de `whatsapp-ai-webhook` (index.ts, `_shared/whatsapp-crypto.ts`, `whatsapp-ai/webhook-core.mjs`) es idéntico byte a byte al repositorio.
+- `pg_cron` de Producción solo tiene liberar-reservas-inventario, sirevya-telegram-dispatch, sirevya-cron-history-retention y wompi-production-inbox-reconciler.
+- Plantilla de scheduler lista pero NO aplicada: `docs/deployment/whatsapp-ai-scheduler-template-20261227.sql` (fuera de `supabase/migrations`, sintaxis validada en PG17 scratch). Requiere aprobación expresa para ejecutarse en Producción.
+- Corrección en PR: `core.mjs` insertaba la secuencia literal `\n` (barra + n) en lugar de un salto de línea en las fichas de producto y enlaces de flow_steps, visible en el texto de WhatsApp. Ya está corregida en la rama `fix/whatsapp-ai-reply-newlines-20261227`; para que llegue a Producción hay que redeployar `whatsapp-ai-worker` con esa rama tras aprobación.
+
 ## Activación Meta — requiere acción del propietario de la cuenta
 
 Usar primero una app Meta y un número de prueba, nunca el número comercial hasta completar pruebas. No pegar secretos en ChatGPT, GitHub, Manus, documentos ni chats.
@@ -23,6 +32,13 @@ Usar primero una app Meta y un número de prueba, nunca el número comercial has
 4. Mantener WHATSAPP_SENDER_ENABLED=false. Probar primero verificación de webhook y recepción de un mensaje de prueba, confirmar inbox cifrado, deduplicación y opt-out. Solo tras la revisión del propietario y una prueba aislada, autorizar el envío de respuestas desde el número de prueba. No activar mensajes proactivos ni plantillas de marketing por inferencia.
 5. Configurar un scheduler autenticado y supervisado para worker, dispatcher y purgas. Usar tokens separados; no invocar workers con service-role en el navegador. Comprobar que una ejecución fallida no deja leases bloqueados y que las métricas/alertas permiten detectar backlog.
 6. Hacer prueba de ida y vuelta con un número de prueba autorizado: mensaje entrante, respuesta determinista, handoff humano, respuesta manual, STOP y recibo sent/delivered/read/failed. La aceptación HTTP de Meta no equivale a entrega. No usar clientes reales ni pedidos reales para esta prueba.
+
+### Lo mínimo que debe aportar el propietario (nada más)
+
+1. Meta: App Business, WhatsApp Business Account y número de prueba aprobado por Meta; Phone Number ID; token de sistema con permisos de mensajería; App Secret; versión de Graph API elegida.
+2. Valores aleatorios propios para WHATSAPP_VERIFY_TOKEN (el mismo en Meta y en Edge Secrets), WHATSAPP_WORKER_TOKEN, WHATSAPP_DISPATCHER_TOKEN y ADMIN_PUSH_WORKER_TOKEN (cada token también en Vault si se usa la plantilla de scheduler).
+3. Un número de prueba autorizado para la prueba de ida y vuelta.
+4. Decisión explícita por fases: (a) verificación de webhook, (b) recepción con WHATSAPP_SENDER_ENABLED=false, (c) envío desde el número de prueba, (d) scheduler de Producción, (e) Push, (f) IA.
 
 ## IA opcional
 
@@ -47,6 +63,7 @@ La IA no es requisito para que funcione el bot determinista. No habilitarla hast
 - No tocar Wompi, PSE, checkout, reservas, webhooks de pago, cotizaciones ni sus migraciones.
 - No crear pedidos o clientes ficticios en Producción; no borrar datos reales.
 - No activar Meta, IA, Push, scheduler ni costes externos sin consentimiento explícito del propietario.
+- No modificar Edge Functions desplegadas en Producción ni secretos sin aprobación; el fix de `core.mjs` se despliega solo tras aprobación.
 - No ejecutar db push ni migration repair mientras queden fuentes históricas pendientes.
 - Los cuatro HTML históricos de recuperación Wompi que están en un bucket público de Sandbox no se han movido ni borrado. El bucket también contiene un WebP legítimo. Se necesita una autorización específica para retirar o trasladar exactamente esos cuatro HTML, sin tocar la imagen ni otros objetos.
 

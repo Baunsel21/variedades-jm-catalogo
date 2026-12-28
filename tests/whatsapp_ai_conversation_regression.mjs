@@ -116,6 +116,17 @@ assert.match(flowPromotion.reply, /paso 1: Camisola Luna; paso 2: un producto de
 assert.match(flowPromotion.reply, /1 paso marcado como regalo en cada grupo elegible/);
 assert.match(flowPromotion.reply, /Productos de referencia: Ver producto: https:\/\/sirevya\.com\.co\/productos\/70d6700d-b8cb-44fa-9b09-ad7713b8035f\//);
 assert.doesNotMatch(flowPromotion.reply, /\$/, 'flow_steps explanation does not calculate a cart price');
+// Regresión 20261227: WhatsApp muestra el texto tal cual; los saltos de línea deben ser reales (\n), no la secuencia literal "\n".
+const newlineReplies = [
+  replyToSirevyaMessage({ message: '¿Tienes camisones?', catalog, state: {} }).reply,
+  replyToSirevyaMessage({ message: '¿Cuánto cuesta la Camisola Luna?', catalog, state: {} }).reply,
+  flowPromotion.reply,
+];
+for (const reply of newlineReplies) {
+  assert.doesNotMatch(reply, /\\n/, 'la respuesta no debe contener la secuencia literal \\n');
+}
+assert.match(newlineReplies[0], /·[^\n]+\n {2}Ver producto: https:\/\/sirevya\.com\.co/, 'ficha de producto: enlace en línea nueva');
+assert.match(flowPromotion.reply, /\n {2}Productos de referencia: Ver producto:/, 'flow_steps: enlaces en línea nueva');
 const unavailableFlow = sanitizePublicCombos([{
   id: 'flow-unavailable', rule_type: 'flow_steps', discount_type: 'percent', discount_value: 15,
   steps: [{ selection_type: 'product', product_id: 'sku-agotado' }, { selection_type: 'category', category: 'Accesorios' }],

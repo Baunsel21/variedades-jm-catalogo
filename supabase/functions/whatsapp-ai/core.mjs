@@ -222,7 +222,7 @@ function productUrl(product) {
 function productLink(product) { return `Ver producto: ${productUrl(product)}`; }
 function productLine(product) {
   const price = product.sale_price == null ? 'precio por confirmar en el catálogo' : money(product.sale_price);
-  return `${product.name}${product.category ? ` (${product.category})` : ''} · ${price}\\n  ${productLink(product)}`;
+  return `${product.name}${product.category ? ` (${product.category})` : ''} · ${price}\n  ${productLink(product)}`;
 }
 function withProductLink(reply, product) { return `${reply} ${productLink(product)}`; }
 function availableVariants(product) {
@@ -294,7 +294,7 @@ export function replyToSirevyaMessage({ message, catalog = [], catalogAvailable 
       const linkedProducts = combo.rule_type === 'flow_steps' ? combo.steps.map(step => step.product) : [combo.productA, combo.productB];
       const uniqueLinkedProducts = [...new Map(linkedProducts.filter(Boolean).map(item => [String(item.id), item])).values()];
       const links = uniqueLinkedProducts.map(product => productLink(product)).join(' · ');
-      return `• ${combo.title}: ${products}${benefit ? ` — Beneficio configurado: ${benefit}.` : ''}${combo.message ? ` ${combo.message}` : ''}${links ? `\\n  Productos de referencia: ${links}` : ''}`;
+      return `• ${combo.title}: ${products}${benefit ? ` — Beneficio configurado: ${benefit}.` : ''}${combo.message ? ` ${combo.message}` : ''}${links ? `\n  Productos de referencia: ${links}` : ''}`;
     });
     return { reply: `Combinaciones configuradas como activas en el catálogo:\n${lines.join('\n')}\nLa existencia, aplicación del beneficio y precio final se confirman en el catálogo y el checkout; no puedo reservar ni garantizar un descuento por chat.`, intent, handoff: false, state: { ...state, lastIntent: intent } };
   }
