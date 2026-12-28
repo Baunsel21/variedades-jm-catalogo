@@ -27,6 +27,7 @@ assert.match(worker, /let catalogPromise: Promise<\{ ok: boolean; rows: any\[\] 
 assert.match(core, /return 'purchase';/, 'the conversation engine must recognize purchase requests');
 assert.match(core, /if \(intent === 'purchase'\)/, 'the conversation engine must guide the customer to the official checkout');
 assert.match(core, /function productUrl\(product\)/, 'product links must pass through the UUID-safe URL builder');
+assert.doesNotMatch(core, /\\\\n/, 'WhatsApp product and flow-step replies must use real line breaks, not literal backslash-n sequences from double-escaped template strings');
 assert.match(core, /if \(intent === 'purchase' && wordsForProductSearch\(text\)\.length === 0 && !hasAvailableLastProduct\)/,
   'a purchase without a product or valid context must ask for clarification rather than choose an arbitrary item');
 
