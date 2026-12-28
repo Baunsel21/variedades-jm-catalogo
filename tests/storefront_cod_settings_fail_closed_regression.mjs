@@ -70,9 +70,9 @@ assert.equal(disabledResponse.context.codPaymentEnabled, false, 'Explicit server
 assert.equal(disabledResponse.calls.syncedEnabled, false);
 
 
-const syncMatch = html.match(/^function syncPaymentOptions\\(\\)\\{[\\s\\S]*?^\\}/m);
+const syncMatch = html.match(/^function syncPaymentOptions\(\)\{[\s\S]*?^\}/m);
 assert.ok(syncMatch, 'syncPaymentOptions actual presente');
-assert.match(syncMatch[0], /onlinePaymentsEnabled\\s*\\?/,
+assert.match(syncMatch[0], /onlinePaymentsEnabled\s*\?/,
   'La nota de COD debe distinguir pagos en línea activos/inactivos.');
 assert.match(syncMatch[0], /Comunícate con la tienda para consultar otra forma de pago/,
   'Cuando pagos en línea están desactivados, no debe sugerir un método que no está disponible.');
