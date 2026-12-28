@@ -1810,6 +1810,13 @@ main#inicio{min-height:100svh}
 
 
 
+<style id="sirevya-ticker-final-visibility-guard-20261228">
+/* Keep the enabled home ticker visible after all legacy styles; category views still hide it. */
+#sirevyaTopChrome > .jmTicker:not([hidden]){display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;min-height:30px!important}
+body.sirevya-category-view #sirevyaTopChrome > .jmTicker{display:none!important}
+#sirevyaTopChrome > .jmTicker .jmTickerTrack{display:flex!important;width:max-content!important;animation:jmTickerMove 28s linear infinite!important;-webkit-animation:jmTickerMove 28s linear infinite!important}
+@media(prefers-reduced-motion:reduce){#sirevyaTopChrome > .jmTicker .jmTickerTrack{animation:none!important;-webkit-animation:none!important;transform:none!important;-webkit-transform:none!important}#sirevyaTopChrome > .jmTicker{overflow-x:auto!important;scrollbar-width:none}}
+</style>
 </head>
 <body>
 <div class="sirevya-top-chrome" id="sirevyaTopChrome">
@@ -8160,8 +8167,7 @@ function runTickerPhysicalDiagnostic(){
  if(new URLSearchParams(location.search).get('verificarTicker')!=='1')return;
  const ticker=document.querySelector('.jmTicker');
  const track=document.querySelector('.jmTickerTrack');
- const tickerMessage=track?.querySelector('.jmTickerSequence span');
- if(!ticker||!track||!tickerMessage)return;
+ if(!ticker||!track)return;
  const panel=document.createElement('section');
  panel.setAttribute('role','status');panel.setAttribute('aria-live','polite');
  panel.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:#fffaf3;color:#302b27;border-bottom:1px solid #d9c69d;font:600 13px/1.45 system-ui,sans-serif';
@@ -8172,21 +8178,22 @@ function runTickerPhysicalDiagnostic(){
  let timer=0;
  close.addEventListener('click',()=>{if(timer)clearInterval(timer);panel.remove()},{once:true});
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const style=getComputedStyle(track);
- const hasOverflow=ticker.clientWidth>0&&ticker.scrollWidth>ticker.clientWidth+1;
+ const hasOverflow=()=>ticker.clientWidth>0&&track.scrollWidth>ticker.clientWidth+1;
  if(reduced){
-  const result=evaluateTickerPhysicalProbe({reducedMotion:true,animationName:style.animationName,hasOverflow});
+  const result=evaluateTickerPhysicalProbe({reducedMotion:true,animationName:getComputedStyle(track).animationName,hasOverflow:hasOverflow()});
   status.textContent=`${result.pass?'MOVIMIENTO REDUCIDO ACTIVO':'REVISAR'} — ${result.summary}`;status.style.color=result.pass?'#8a4b00':'#a32435';return;
  }
  const positions=[];let samples=0;
  timer=setInterval(()=>{
   if(document.hidden){clearInterval(timer);status.textContent='Vuelve a esta pestaña y actualiza para repetir la medición.';return}
-  positions.push(tickerMessage.getBoundingClientRect().left);samples++;
+  positions.push(track.getBoundingClientRect().left);samples++;
   if(samples<8)return;
   clearInterval(timer);timer=0;
   const current=getComputedStyle(track);
-  const result=evaluateTickerPhysicalProbe({reducedMotion:false,animationName:current.animationName,animationDuration:current.animationDuration,animationIterationCount:current.animationIterationCount,animationPlayState:current.animationPlayState,hasOverflow:ticker.clientWidth>0&&ticker.scrollWidth>ticker.clientWidth+1,positions});
-  status.textContent=`${result.pass?'PASS':'REVISAR'} — ${result.summary}`;status.style.color=result.pass?'#17633b':'#a32435';
+  const visibleStyle=getComputedStyle(ticker);
+  const result=evaluateTickerPhysicalProbe({reducedMotion:false,animationName:current.animationName,animationDuration:current.animationDuration,animationIterationCount:current.animationIterationCount,animationPlayState:current.animationPlayState,hasOverflow:hasOverflow(),positions});
+  status.textContent=result.pass?`PASS — ${result.summary}`:`REVISAR — ${result.summary} (ticker: ${visibleStyle.display}/${visibleStyle.visibility}, animación: ${current.animationName}, ancho: ${ticker.clientWidth}px, pista: ${track.scrollWidth}px)`;
+  status.style.color=result.pass?'#17633b':'#a32435';
  },300);
 }
 runTickerPhysicalDiagnostic();
