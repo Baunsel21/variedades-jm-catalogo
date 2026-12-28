@@ -1,15 +1,19 @@
-# Candidato para el worker sirevya-images (NO desplegado desde este repositorio).
+# Candidato para sirevya-images. NO desplegar desde este repositorio sin autorización.
 # Ver docs/deployment/sirevya-storefront-speed-runbook-20261227.md
 name = "sirevya-images"
 main = "image-worker.mjs"
 compatibility_date = "2026-11-10"
 workers_dev = true
 
-# Mismo bucket R2 que sirve hoy el worker. El nombre real debe confirmarse en el panel
-# de Cloudflare > R2 antes de desplegar (no se documenta aquí para no exponer el id).
+# Confirmar el bucket existente en Cloudflare R2; no inventar ni crear otro bucket.
 [[r2_buckets]]
 binding = "IMAGE_BUCKET"
 bucket_name = "REEMPLAZAR_CON_EL_BUCKET_ACTUAL"
 
-# Requisito: Image Resizing habilitado en la zona (plan de pago). Sin él, las peticiones
-# con ?w= devuelven 502 y la tienda cae a la imagen original (src sin srcset no cambia).
+# Images binding: procesa bytes/streams directamente, sin solicitar la URL del propio Worker.
+[images]
+binding = "IMAGES"
+
+# Cloudflare recomienda habilitar Workers Cache para evitar transformar cada petición repetida.
+[cache]
+enabled = true
