@@ -394,7 +394,12 @@ for (const filename of ['_storefront-homepage-admin.css', '_storefront-homepage-
     `The Production homepage editor asset must be included: ${filename}`);
 }
 
-assert.equal(await fs.readFile(path.join(output, 'sandbox/index.html'), 'utf8'), await fs.readFile(path.join(root, 'sandbox/index.html'), 'utf8'));
+{
+  const publishedSandbox = await fs.readFile(path.join(output, 'sandbox/index.html'), 'utf8');
+  const sourceSandboxHtml = await fs.readFile(path.join(root, 'sandbox/index.html'), 'utf8');
+  assert.equal(publishedSandbox, sourceSandboxHtml.replace('</head>', '<meta name="robots" content="noindex,nofollow"><meta name="sirevya-public-copy" content="sandbox-noindex">\n</head>'),
+    'The Sandbox storefront copy stays complete in the Pages artifact and is marked noindex');
+}
 for (const filename of ['cambios-devoluciones.html', 'politica-privacidad.html', 'preguntas-frecuentes.html', 'logo-sirevya-circular.webp', 'manifest.webmanifest']) {
   assert.equal(await fs.readFile(path.join(output, 'sandbox', filename), 'utf8'), await fs.readFile(path.join(root, 'sandbox', filename), 'utf8'));
 }
