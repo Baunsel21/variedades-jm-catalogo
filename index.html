@@ -3013,7 +3013,7 @@ function setPhotoImage(el,src){
  const animateLoadedImage=()=>{
   if(img.__catalogPhotoRequest!==requestToken||img.isConnected===false)return;
   img.__catalogPhotoRequest=null;
-  if(typeof setCatalogImageSource==='function'&&img.closest('#grid .card'))setCatalogImageSource(img,nextSrc);else img.src=nextSrc;
+  if(typeof window!=='undefined'&&typeof window.applyCatalogImageSource==='function'&&img.closest('#grid .card'))window.applyCatalogImageSource(img,nextSrc);else img.src=nextSrc;
   if(reduceMotion||typeof img.animate!=='function')return;
   // La imagen ya está decodificada: la transición no se consume mientras descarga.
    try{
@@ -3032,7 +3032,7 @@ function setPhotoImage(el,src){
  };
  if(reduceMotion||typeof img.animate!=='function'||typeof Image!=='function'){
   img.__catalogPhotoRequest=null;
-  if(typeof setCatalogImageSource==='function'&&img.closest('#grid .card'))setCatalogImageSource(img,nextSrc);else img.src=nextSrc;
+  if(typeof window!=='undefined'&&typeof window.applyCatalogImageSource==='function'&&img.closest('#grid .card'))window.applyCatalogImageSource(img,nextSrc);else img.src=nextSrc;
   return;
  }
  // Mantiene la foto actual visible hasta que la nueva esté cargada y decodificada.
@@ -3057,7 +3057,7 @@ function setPhotoImage(el,src){
   }
  }catch{
   img.__catalogPhotoRequest=null;
-  if(typeof setCatalogImageSource==='function'&&img.closest('#grid .card'))setCatalogImageSource(img,nextSrc);else img.src=nextSrc;
+  if(typeof window!=='undefined'&&typeof window.applyCatalogImageSource==='function'&&img.closest('#grid .card'))window.applyCatalogImageSource(img,nextSrc);else img.src=nextSrc;
  }
 }
 /* SIREVYA_CATALOG_CARD_GESTURES_START */
@@ -3430,9 +3430,10 @@ function closeGallery(event){const modal=$('galleryModal');if(event&&event.targe
 function activateFirstCatalogImage(){
  const img=document.querySelector('#grid img[data-src]');if(!img)return false;
  const src=img.dataset?.src;if(!src)return false;
- img.setAttribute('loading','eager');img.setAttribute('fetchpriority','high');setCatalogImageSource(img,src);img.removeAttribute('data-src');return true;
+ img.setAttribute('loading','eager');img.setAttribute('fetchpriority','high');applyCatalogImageSource(img,src);img.removeAttribute('data-src');return true;
 }
 
+let catalogLazyImageObserver=null;
 // Variantes de imagen para las tarjetas: la foto original (1080x1440, ~120 KB) se muestra en
 // ~200x270 px. Se pide la misma ruta con ?v=2&w=<ancho>; mientras el worker de imágenes no
 // soporte el parámetro devuelve los mismos bytes de siempre (sin cambiar URLs ni calidad).
@@ -3441,24 +3442,21 @@ const CATALOG_IMAGE_WIDTHS=[320,480,560,720];
 const CATALOG_IMAGE_SIZES='(max-width:600px) 50vw, (max-width:1100px) 33vw, 300px';
 function catalogImageVariant(src,width){
  const value=String(src||'');
- if(!value||!/^https?:\/\//i.test(value))return '';
- const url=new URL(value);
- url.searchParams.set('v','2');
- url.searchParams.set('w',String(width));
- return url.toString();
+ if(!/^https?:\/\//i.test(value))return '';
+ return value+(value.includes('?')?'&':'?')+'v=2&w='+width;
 }
 function catalogImageSrcset(src){
  return CATALOG_IMAGE_WIDTHS.map(width=>catalogImageVariant(src,width)+' '+width+'w').filter(Boolean).join(', ');
 }
-function setCatalogImageSource(img,src){
+function applyCatalogImageSource(img,src){
  // Único punto donde se asigna la foto de una tarjeta (carga inicial, roce y reintentos).
  if(!img||!src)return false;
- img.sizes=CATALOG_IMAGE_SIZES;
- img.srcset=catalogImageSrcset(src);
+ const srcset=catalogImageSrcset(src);
+ if(srcset){img.sizes=CATALOG_IMAGE_SIZES;img.srcset=srcset}else{img.sizes='';img.srcset=''}
  img.src=src;
  return true;
 }
-let catalogLazyImageObserver=null;
+if(typeof window!=='undefined')window.applyCatalogImageSource=applyCatalogImageSource;
 function activateCatalogLazyImages(){
  // render() replaces #grid contents; release the previous observer so detached
  // card images are not retained while repeated searches/filters create new cards.
@@ -3469,7 +3467,7 @@ function activateCatalogLazyImages(){
  const imgs=document.querySelectorAll('#grid img[data-src]');
  if(!imgs.length)return;
  if(!('IntersectionObserver' in window)){
-   imgs.forEach(img=>{setCatalogImageSource(img,img.dataset.src);img.removeAttribute('data-src')});
+   imgs.forEach(img=>{applyCatalogImageSource(img,img.dataset.src);img.removeAttribute('data-src')});
    return;
  }
  const observer=new IntersectionObserver((entries,obs)=>{
@@ -3478,7 +3476,7 @@ function activateCatalogLazyImages(){
      if(!entry.isIntersecting)return;
      const img=entry.target;
      const src=img.dataset.src;
-     if(src){setCatalogImageSource(img,src);img.removeAttribute('data-src')}
+     if(src){applyCatalogImageSource(img,src);img.removeAttribute('data-src')}
      obs.unobserve(img);
      remainingCatalogLazyImages-=1;
    });

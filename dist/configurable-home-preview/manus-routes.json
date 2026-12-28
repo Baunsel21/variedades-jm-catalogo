@@ -1,0 +1,72 @@
+{
+  "routes": [
+    {
+      "path": "/",
+      "title": "Sirevya · Diseño editorial Sandbox"
+    },
+    {
+      "path": "/sandbox/",
+      "title": "Sirevya · Sandbox real · revisión"
+    },
+    {
+      "path": "/sandbox/diseno/",
+      "title": "Sirevya · Diseño completo · muestras aisladas"
+    },
+    {
+      "path": "/demo/",
+      "title": "Sirevya · DEMO local separada"
+    },
+    {
+      "path": "/sandbox/qa/",
+      "title": "QA · Variantes y galería · datos sintéticos"
+    },
+    {
+      "path": "/live/",
+      "title": "Abrir Sandbox"
+    },
+    {
+      "path": "/sandbox/_admin.html",
+      "title": "Editor de portada Sandbox"
+    },
+    {
+      "path": "/sandbox/preguntas-frecuentes.html",
+      "title": "preguntas-frecuentes"
+    },
+    {
+      "path": "/sandbox/politica-privacidad.html",
+      "title": "politica-privacidad"
+    },
+    {
+      "path": "/sandbox/cambios-devoluciones.html",
+      "title": "cambios-devoluciones"
+    },
+    {
+      "path": "/preguntas-frecuentes.html",
+      "title": "Preguntas frecuentes"
+    },
+    {
+      "path": "/politica-privacidad.html",
+      "title": "Privacidad"
+    },
+    {
+      "path": "/cambios-devoluciones.html",
+      "title": "Cambios y devoluciones"
+    },
+    {
+      "path": "/condiciones-compra.html",
+      "title": "Condiciones de compra"
+    },
+    {
+      "path": "/envios-entregas.html",
+      "title": "Envíos y entregas"
+    },
+    {
+      "path": "/informacion-pagos.html",
+      "title": "Información sobre pagos"
+    },
+    {
+      "path": "/cuidado-prendas.html",
+      "title": "Cuidado de tus prendas"
+    }
+  ]
+}
