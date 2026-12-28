@@ -165,6 +165,8 @@ assert.doesNotMatch(src, /fetcher|new Request\\(originalUrl|cf:\\s*\\{\\s*image:
   assert.equal((await worker.fetch(new Request(`${ORIGIN}/robots.txt`), env)).status, 200);
   assert.equal((await worker.fetch(variant('w=320'), {})).status, 503);
   assert.equal((await worker.fetch(variant('w=320'), { IMAGE_BUCKET: mockBucket() })).status, 503, 'sin Images binding falla de forma segura');
+  const oversizedBucket = { head: async () => ({ size: 20 * 1024 * 1024 + 1 }), get: async () => { throw new Error('no debe leer el objeto grande'); } };
+  assert.equal((await worker.fetch(variant('w=320'), { IMAGE_BUCKET: oversizedBucket, IMAGES: mockImages() })).status, 413, 'rechaza el límite de 20 MB');
 }
 
 console.log('PASS image worker variants regression: R2 Images binding directo, sin self-fetch, caché por formato, CORS y fallos seguros');
