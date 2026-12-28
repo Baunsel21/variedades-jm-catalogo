@@ -47,7 +47,7 @@ BEGIN
   -- cualquier cliente anónimo puede llamar esta RPC con otra ciudad.
   IF public.normalize_storefront_delivery_city(coalesce(p_customer_city,'')) NOT IN
        ('cali','santiago de cali','cali valle del cauca') THEN
-    RETURN jsonb_build_object('success',false,'message','El pago contra entrega solo está disponible en las ciudades habilitadas por la tienda. Selecciona un pago en línea.');
+    RETURN jsonb_build_object('success',false,'message','El pago contra entrega solo está disponible en Cali. Para consultar otra forma de pago, comunícate con la tienda.');
   END IF;
 
   v_quote:=public.get_storefront_cart_quote(p_items,p_customer_city);
