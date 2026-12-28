@@ -484,17 +484,17 @@ try {
     const grid=document.querySelector('#grid');grid.style.display='flex';grid.style.gap='0';
     for(const item of grid.querySelectorAll('.card')){item.style.width='220px';item.style.flex='0 0 220px';item.style.margin='0'}
   })()`);
-  // Comportamiento previo a #308: un contacto que cruza A→B→C roza cada tarjeta y deja una sola secundaria activa.
+  // Un contacto continuo A→B→C solo puede cambiar una tarjeta; levantar el dedo habilita el siguiente gesto.
   await touch('touchStart', 100, 150, 71);
   await touch('touchMove', 310, 150, 71);
   assert.equal((await card('A')).index, '0', 'Al pasar a B, A vuelve a su foto principal.');
   assert.equal((await card('B')).index, '1', 'B cambia cuando el mismo contacto lo roza.');
   await touch('touchMove', 550, 150, 71);
   await touch('touchEnd', 550, 150, 71);
-  assert.equal((await card('B')).index, '0', 'Al pasar a C, B vuelve a su foto principal.');
-  assert.equal((await card('C')).index, '1', 'C cambia cuando el contacto lo roza.');
-  assert.equal((await state()).filter(item => item.index === '1').length, 1, 'El recorrido deja una sola tarjeta secundaria.');
-  assert.deepEqual(await previewCalls(), ['A', 'B', 'C'], 'Cada tarjeta rozada se previsualiza una sola vez.');
+  assert.equal((await card('B')).index, '1', 'B conserva el único cambio del contacto aunque el dedo continúe hacia C.');
+  assert.equal((await card('C')).index, '0', 'C no cambia durante el mismo contacto continuo.');
+  assert.equal((await state()).filter(item => item.index === '1').length, 1, 'El contacto A→B→C produce exactamente un cambio.');
+  assert.deepEqual(await previewCalls(), ['B'], 'Solo la primera tarjeta que cambia se previsualiza durante el contacto.');
   assert.deepEqual(await opened(), [], 'El roce horizontal no abre ninguna ficha.');
 
   // After release, a touch on B opens it on the first tap even if it already shows its second photo.
@@ -508,7 +508,7 @@ try {
   assert.deepEqual(await opened(), ['B'], 'Un toque normal abre B al primer intento aunque ya muestre su segunda foto.');
   assert.equal((await card('B')).index, '1', 'El toque de apertura no cambia la foto secundaria.');
 
-  // Al deslizar la página, las tarjetas que pasan bajo el dedo se rozan y cambian (lógica previa a #308).
+  // Al deslizar la página, el primer roce cambia una sola tarjeta; las demás no cambian hasta otro contacto.
   await openFixture();
   await evaluate("window.__testTouch('touchstart',100,150,74)");
   await evaluate("window.__testTouch('touchmove',100,152,74)");
@@ -518,20 +518,20 @@ try {
   await evaluate('window.scrollTo(0,240)');
   await sleep(40);
   await evaluate("window.__testTouch('touchmove',100,153,74)");
-  assert.equal((await card('A')).index, '0', 'A vuelve a la foto principal cuando B pasa bajo el dedo.');
-  assert.equal((await card('B')).index, '1', 'El contacto transferido roza B al desplazar la página.');
+  assert.equal((await card('A')).index, '1', 'A conserva el único cambio aunque B pase bajo el dedo.');
+  assert.equal((await card('B')).index, '0', 'B no cambia durante el mismo contacto continuo.');
   await evaluate('window.scrollTo(0,480)');
   await sleep(40);
   await evaluate("window.__testTouch('touchmove',100,153,74)");
-  assert.equal((await card('B')).index, '0', 'B se restaura cuando C pasa bajo el dedo.');
-  assert.equal((await card('C')).index, '1', 'C cambia al aparecer bajo el dedo.');
-  assert.deepEqual(await previewCalls(), ['A', 'B', 'C'], 'El hit-testing previsualiza cada tarjeta rozada una sola vez.');
+  assert.equal((await card('B')).index, '0', 'B sigue sin cambiar mientras el contacto continúa.');
+  assert.equal((await card('C')).index, '0', 'C tampoco cambia dentro del mismo contacto.');
+  assert.deepEqual(await previewCalls(), ['A'], 'El hit-testing registra un único cambio por contacto.');
   assert.equal((await state()).filter(item => item.index === '1').length, 1, 'El recorrido vertical deja una sola foto secundaria activa.');
   await evaluate("window.__testTouch('touchend',100,153,74)");
   await evaluate("document.elementFromPoint(100,153).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}))");
   assert.equal((await opened()).length, 0, 'El click sintético asociado al swipe no abre otro producto.');
 
-  // Si el contacto empieza fuera del catálogo, la tarjeta que entra bajo el dedo se roza.
+  // Si el contacto empieza fuera del catálogo, solo la primera tarjeta que entra bajo el dedo se roza.
   await openFixture();
   await evaluate("window.__testTouch('touchstart',100,20,75)");
   await evaluate('window.scrollTo(0,100)');
@@ -539,8 +539,8 @@ try {
   assert.equal((await card('A')).index, '1', 'El scroll que entra al catálogo roza la foto de A.');
   await evaluate('window.scrollTo(0,340)');
   await sleep(40);
-  assert.equal((await card('A')).index, '0', 'A vuelve a la foto principal.');
-  assert.equal((await card('B')).index, '1', 'B cambia al aparecer bajo el dedo.');
+  assert.equal((await card('A')).index, '1', 'A conserva el único cambio del contacto.');
+  assert.equal((await card('B')).index, '0', 'B no cambia durante el mismo contacto iniciado fuera del catálogo.');
   await evaluate("window.__testTouch('touchend',100,20,75)");
   assert.deepEqual(await opened(), [], 'El scroll iniciado fuera del catálogo no abre ninguna ficha.');
 
