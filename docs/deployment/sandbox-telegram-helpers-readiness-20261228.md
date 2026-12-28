@@ -12,6 +12,8 @@ La migración fail-open tiene dependencias separadas: requiere helpers privados 
 | `_sirevya_telegram_clean_reference(text)` | existe | falta |
 | `_sirevya_telegram_order_product_summary(jsonb)` | existe | falta |
 | `_sirevya_telegram_reservation_product_summary(text)` | existe | falta |
+| `_sirevya_telegram_safe_integer(text)` | existe | existe |
+| `_sirevya_telegram_safe_numeric(text)` | existe | existe |
 
 
 | Helper / objeto | Producción (solo lectura) | Sandbox (solo lectura) |
