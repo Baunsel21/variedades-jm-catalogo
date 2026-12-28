@@ -7,6 +7,8 @@ on:
       - 'index.html'
       - 'sirevya-catalog-filter.css'
       - 'tests/admin_homepage_preview_and_filter_regression.mjs'
+      - 'tests/pages_static_assets_completeness_regression.mjs'
+      - 'scripts/generate_product_seo.mjs'
       - 'supabase/migrations/20261210210000_homepage_editable_copy_and_empty_states.sql'
       - 'tests/homepage_complete_editable_content_regression.mjs'
       - 'supabase/migrations/20261210165616_public_catalog_readonly_seo_rpc.sql'
@@ -69,6 +71,8 @@ on:
       - 'index.html'
       - 'sirevya-catalog-filter.css'
       - 'tests/admin_homepage_preview_and_filter_regression.mjs'
+      - 'tests/pages_static_assets_completeness_regression.mjs'
+      - 'scripts/generate_product_seo.mjs'
       - 'supabase/migrations/20261210210000_homepage_editable_copy_and_empty_states.sql'
       - 'tests/homepage_complete_editable_content_regression.mjs'
       - 'tests/production_editorial_homepage_regression.mjs'
@@ -139,6 +143,8 @@ jobs:
           node tests/admin_catalog_backup_restore_ui_regression.mjs
       - name: Verify PWA shell cache, offline page and checkout navigation isolation
         run: node tests/pwa_shell_cache_regression.mjs
+      - name: Verify every local asset referenced by the published pages is copied
+        run: node tests/pages_static_assets_completeness_regression.mjs
       - name: Build fixture pages for pull-request checks
         if: github.event_name == 'pull_request'
         run: node scripts/generate_product_seo.mjs --out-dir _site --fixture tests/fixtures/seo_public_catalog.json

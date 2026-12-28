@@ -50,6 +50,7 @@ const STATIC_FILES = [
   'sitemap.xml',
   'sirevya-catalog-filter.css',
   'sirevya-category-view-router.js',
+  'sirevya-official-homepage.js',
   'sirevya-official-finish.css',
   'sw.js',
 ];
@@ -60,6 +61,10 @@ const SANDBOX_STATIC_FILES = [
   'preguntas-frecuentes.html',
   'logo-sirevya-circular.webp',
   'manifest.webmanifest',
+  // Hojas y scripts propios de la tienda de pruebas publicada (/sandbox/).
+  'storefront-homepage.css',
+  'storefront-homepage.js',
+  'storefront-experience.css',
 ];
 const UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
