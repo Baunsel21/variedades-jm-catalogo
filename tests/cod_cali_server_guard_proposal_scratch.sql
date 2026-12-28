@@ -31,7 +31,7 @@ BEGIN
     IF coalesce((v_payload->>'success')::boolean, false) IS NOT FALSE THEN
       RAISE EXCEPTION 'FAIL: COD aceptado fuera de Cali con ciudad %', v_msg;
     END IF;
-    IF coalesce(v_payload->>'message','') NOT LIKE 'El pago contra entrega solo está disponible%' THEN
+    IF coalesce(v_payload->>'message','') <> 'El pago contra entrega solo está disponible en Cali. Para consultar otra forma de pago, comunícate con la tienda.' THEN
       RAISE EXCEPTION 'FAIL: mensaje inesperado para %: %', v_msg, v_payload;
     END IF;
   END LOOP;
@@ -49,7 +49,7 @@ BEGIN
       'TEST-GUARD-CALI-'||md5(v_msg), 'Prueba', '1000000000', '3000000000', 'prueba@example.com',
       v_msg, 'Calle 1 #1-1', 'Centro', '[]'::jsonb, 0, 0);
     RESET ROLE;
-    IF coalesce(v_payload->>'message','') LIKE 'El pago contra entrega solo está disponible%' THEN
+    IF coalesce(v_payload->>'message','') = 'El pago contra entrega solo está disponible en Cali. Para consultar otra forma de pago, comunícate con la tienda.' THEN
       RAISE EXCEPTION 'FAIL: guard bloqueó una ciudad de Cali: %', v_msg;
     END IF;
   END LOOP;
