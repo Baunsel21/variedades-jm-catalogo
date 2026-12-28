@@ -3203,16 +3203,19 @@ function installCatalogCardGestureController(){
   activeGesture.startPhotoIndex=String(card?.querySelector('.photo')?.dataset.index||'0');
   activeGesture.horizontalDirection=0;
   activeGesture.photoAppliedDirection=0;
+  // Un contacto continuo puede cambiar como máximo una tarjeta, aunque cruce otras.
+  activeGesture.photoChangeConsumed=false;
   return activeGesture;
  }
  function previewCardUnderGesture(gesture){
-  if(!gesture||!gesture.horizontalDirection||gesture.scrolled||gesture.photoAppliedDirection===gesture.horizontalDirection)return false;
+  if(!gesture||gesture.photoChangeConsumed||!gesture.horizontalDirection||gesture.scrolled||gesture.photoAppliedDirection===gesture.horizontalDirection)return false;
   const id=String(gesture.productId||'');
   if(!id)return false;
   const photo=findCatalogCardPhoto(id);
   if(!photo)return false;
   const changed=advancePhotoFromElement(photo,gesture.horizontalDirection);
   gesture.photoAppliedDirection=gesture.horizontalDirection;
+  if(changed)gesture.photoChangeConsumed=true;
   return changed;
  }
  function brushDirection(dx,dy){
@@ -3224,7 +3227,7 @@ function installCatalogCardGestureController(){
  function brushCardUnderContact(gesture,pointX,pointY){
   // Al desplazar la página, el contacto sigue perteneciendo al elemento donde empezó el dedo;
   // se consulta la tarjeta que queda debajo para que las imágenes rocen y cambien (lógica previa a #308).
-  if(!gesture||activeGesture!==gesture||gesture.kind!=='touch'||typeof document.elementFromPoint!=='function')return false;
+  if(!gesture||gesture.photoChangeConsumed||activeGesture!==gesture||gesture.kind!=='touch'||typeof document.elementFromPoint!=='function')return false;
   const x=Number.isFinite(pointX)?pointX:gesture.lastX;
   const y=Number.isFinite(pointY)?pointY:gesture.lastY;
   const card=cardAtPoint(x,y,null);
@@ -3236,7 +3239,9 @@ function installCatalogCardGestureController(){
   gesture.moved=true;
   gesture.scrolled=true;
   gesture.horizontalDirection=1;
-  return advancePhotoFromElement(photo,1);
+  const changed=advancePhotoFromElement(photo,1);
+  if(changed)gesture.photoChangeConsumed=true;
+  return changed;
  }
  function scheduleBrushContact(gesture,x,y){
   // El hit-testing (elementFromPoint) fuerza sincronización de estilo/diseño; se agrupa
@@ -3255,7 +3260,7 @@ function installCatalogCardGestureController(){
   const dy=y-gesture.startY;
   const distance=Math.hypot(dx,dy);
   gesture.maxDistance=Math.max(gesture.maxDistance,distance);
-  if(distance>=BRUSH_THRESHOLD&&!gesture.photoAppliedDirection){
+  if(distance>=BRUSH_THRESHOLD&&!gesture.photoChangeConsumed&&!gesture.photoAppliedDirection){
    gesture.moved=true;
    gesture.horizontalDirection=brushDirection(dx,dy);
    gesture.lastX=x;gesture.lastY=y;
