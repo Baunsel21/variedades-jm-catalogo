@@ -1,0 +1,41 @@
+name: WhatsApp scheduler template PostgreSQL 17 scratch
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docs/deployment/whatsapp-ai-scheduler-template-20261227.sql'
+      - 'tests/fixtures/whatsapp_ai_scheduler_scratch_setup.sql'
+      - 'tests/whatsapp_ai_scheduler_template_scratch_regression.sql'
+      - 'tests/whatsapp_ai_scheduler_template_scratch_regression_phase2.sql'
+      - 'tests/run_whatsapp_ai_scheduler_template_scratch.sh'
+      - '.github/workflows/whatsapp-scheduler-template-pg17-scratch.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  whatsapp-scheduler-template-pg17-scratch:
+    name: WhatsApp scheduler template SQL on isolated native PostgreSQL 17
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run isolated scratch cluster with no network access
+        run: |
+          docker run --rm --network none --user postgres \
+            --mount "type=bind,src=${GITHUB_WORKSPACE},dst=/workspace,readonly" \
+            --workdir /workspace \
+            postgres:17 bash -Eeuo pipefail -c '
+              if [[ "${PGDATA:-}" != "/var/lib/postgresql/data" || "${PG_MAJOR:-}" != "17" || ! "${PG_VERSION:-}" =~ ^17\.[0-9]+ ]]; then
+                printf "FAIL: PGDATA/PG_MAJOR/PG_VERSION inesperados para postgres:17; no se ejecuta SQL.\n" >&2
+                exit 2
+              fi
+              unset PGDATA PG_MAJOR PG_VERSION PG_SHA256
+              printf "PostgreSQL binaries: "
+              pg_config --version
+              bash tests/run_whatsapp_ai_scheduler_template_scratch.sh
+            '

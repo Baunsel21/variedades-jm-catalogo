@@ -1,5 +1,5 @@
 # Candidato para el worker sirevya-images (NO desplegado desde este repositorio).
-# Ver docs/deployment/sirevya-images-worker-optimization-runbook-20261227.md
+# Ver docs/deployment/sirevya-storefront-speed-runbook-20261227.md
 name = "sirevya-images"
 main = "image-worker.mjs"
 compatibility_date = "2026-11-10"

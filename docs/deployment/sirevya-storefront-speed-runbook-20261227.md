@@ -44,9 +44,12 @@ Pasos (todos externos, requieren autorización):
 2. Habilitar *Image Resizing* en la zona (plan de pago, ≈5 USD/mes por 100 000 transformaciones únicas; cacheadas no se cobran de nuevo).
 3. `wrangler deploy` con `image-worker.wrangler.toml.example` → reemplazar el nombre del bucket. Desplegar como versión nueva del worker `sirevya-images`.
 4. Verificar:
-   - `curl -I "<worker>/<ruta>"` → idéntico a hoy (content-type, 86400 s).
-   - `curl -I "<worker>/<ruta>?v=2&w=480"` → `image/webp`, `x-sirevya-variant-cache: miss`; segunda llamada `hit`.
-   - `?w=99999` → 400; `../` → 404.
+   - `curl -I "<worker>/<ruta>"` → idéntico a hoy (content-type, 86400 s; `Vary: Origin` solo cuando llega un Origin permitido).
+   - `curl -sI -H 'Accept: image/webp,*/*' "<worker>/<ruta>?v=2&w=480"` → `image/webp`, `x-sirevya-variant-cache: miss`; segunda llamada `hit`.
+   - `curl -sI -H 'Accept: image/avif,image/webp,*/*' "...?w=480"` → `image/avif`, `miss` (representación distinta); sin `Accept` o con `image/jpeg` → `image/jpeg`.
+   - `curl -sI -H 'Origin: https://sirevya.com.co' "...?w=480"` → `access-control-allow-origin: https://sirevya.com.co`, `Vary: Origin, Accept`; con `Origin: https://otro.example` no hay `access-control-allow-origin`.
+   - `?w=99999` → 400; `../` → 404; `POST` → 405.
+   - Caché: la clave incluye ruta, `v`, `w` y formato (`f=avif|webp|jpeg`); el formato se pide fijo a Image Resizing (sin `format: auto`), y `Access-Control-Allow-Origin` no se almacena (se aplica por petición). Un AVIF en caché no se sirve a un cliente sin soporte AVIF. Regresión: `node tests/image_worker_variants_regression.mjs`.
 5. Medir de nuevo `tests/storefront_performance_audit.py`.
 6. Rollback: `wrangler rollback` a la versión anterior (las URLs `?w=` vuelven a servir el original).
 
