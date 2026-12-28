@@ -43,11 +43,14 @@ assert.match(privacy, /La autorización para recibir comunicaciones comerciales 
 assert.match(privacy, /nombre legal, identificación tributaria, domicilio para notificaciones/);
 
 const storefront = read('index.html');
-const facebookLinks = storefront.match(/<a\b[^>]*href="https:\/\/www\.facebook\.com\/share\/1FDRRXzGTb\/?"[^>]*>/g) || [];
+const facebookLinks = storefront.match(/<a\\b[^>]*href="https:\\/\\/www\\.facebook\\.com\\/share\\/1FDRRXzGTb\\/?"[^>]*>/g) || [];
 assert.equal(facebookLinks.length, 2, 'Storefront footer and contact modal both expose Facebook');
-for (const link of facebookLinks) {
-  assert.doesNotMatch(link, /target="_blank"/, 'Facebook opens in the current tab to avoid mobile popup blocking');
-}
+const footerFacebookLink = facebookLinks.find(link => /class="footerContactLink"/.test(link));
+const modalFacebookLink = facebookLinks.find(link => /class="contactLink"/.test(link));
+assert.ok(footerFacebookLink, 'Footer Facebook link remains present and visibly styled');
+assert.match(footerFacebookLink, /target="_blank" rel="noopener noreferrer"/, 'Footer Facebook opens safely in a new tab');
+assert.ok(modalFacebookLink, 'Contact modal Facebook link remains present');
+assert.doesNotMatch(modalFacebookLink, /target="_blank"/, 'Contact modal Facebook keeps its existing in-tab navigation');
 
 const faq = read('preguntas-frecuentes.html');
 assert.match(faq, /Preguntas frecuentes/);
