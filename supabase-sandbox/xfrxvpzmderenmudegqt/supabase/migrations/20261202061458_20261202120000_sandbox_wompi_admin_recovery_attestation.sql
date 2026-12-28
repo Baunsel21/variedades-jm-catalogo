@@ -10,7 +10,8 @@ BEGIN
      OR to_regclass('public.storefront_wompi_checkout_locks') IS NULL
      OR to_regclass('public.storefront_wompi_webhook_inbox') IS NULL
      OR to_regclass('public.orders') IS NULL
-     OR to_regprocedure('public.verify_storefront_wompi_no_transaction(text,uuid,boolean)') IS NULL THEN
+     OR (to_regprocedure('public.verify_storefront_wompi_no_transaction(text,uuid,boolean)') IS NULL
+       AND to_regprocedure('public.verify_storefront_wompi_no_transaction(text,text,uuid,boolean,boolean,text)') IS NULL) THEN
     RAISE EXCEPTION 'Sandbox-only migration refused: expected existing Wompi recovery objects are missing';
   END IF;
   IF EXISTS (
@@ -64,6 +65,17 @@ WHERE audit.action = 'NO_TRANSACTION_VERIFIED'
 ALTER TABLE public.storefront_wompi_recovery_audit
   DROP CONSTRAINT IF EXISTS storefront_wompi_recovery_audit_attestation_source_check;
 ALTER TABLE public.storefront_wompi_recovery_audit
+  DROP CONSTRAINT IF EXISTS storefront_wompi_recovery_audit_project_id_check,
+  DROP CONSTRAINT IF EXISTS storefront_wompi_recovery_audit_environment_check,
+  DROP CONSTRAINT IF EXISTS storefront_wompi_recovery_audit_currency_check,
+  DROP CONSTRAINT IF EXISTS storefront_wompi_recovery_audit_amount_check,
+  DROP CONSTRAINT IF EXISTS storefront_wompi_recovery_audit_method_check,
+  DROP CONSTRAINT IF EXISTS storefront_wompi_recovery_audit_type_check,
+  DROP CONSTRAINT IF EXISTS storefront_wompi_recovery_audit_result_check,
+  DROP CONSTRAINT IF EXISTS storefront_wompi_recovery_audit_wompi_reference_check,
+  DROP CONSTRAINT IF EXISTS storefront_wompi_recovery_audit_confirmations_check,
+  DROP CONSTRAINT IF EXISTS storefront_wompi_recovery_audit_support_reference_check;
+ALTER TABLE public.storefront_wompi_recovery_audit
   ADD CONSTRAINT storefront_wompi_recovery_audit_attestation_source_check
     CHECK (attestation_source IN ('WOMPI_TEST_MERCHANT_DASHBOARD','HOSTED_CHECKOUT_EXPIRED_BEFORE_CARD_SUBMISSION')),
   ADD CONSTRAINT storefront_wompi_recovery_audit_project_id_check
@@ -99,8 +111,8 @@ REVOKE ALL ON TABLE public.storefront_wompi_recovery_audit FROM PUBLIC, anon, au
 ALTER TABLE public.storefront_wompi_recovery_audit ENABLE ROW LEVEL SECURITY;
 
 -- Replace the existing RPC signature, not add a parallel/overloaded verification function.
-DROP FUNCTION public.verify_storefront_wompi_no_transaction(text,uuid,boolean);
-CREATE FUNCTION public.verify_storefront_wompi_no_transaction(
+DROP FUNCTION IF EXISTS public.verify_storefront_wompi_no_transaction(text,uuid,boolean);
+CREATE OR REPLACE FUNCTION public.verify_storefront_wompi_no_transaction(
   p_order_reference text,
   p_attempt_reference text,
   p_admin_user_id uuid,
