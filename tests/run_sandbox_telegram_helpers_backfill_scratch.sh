@@ -3,8 +3,7 @@
 # preflight, idempotencia (doble aplicación), igualdad md5 con Producción y comportamiento.
 set -euo pipefail
 TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$TESTS_DIR/scratch_postgres_isolation.sh"
-scratch_pg_reject_inherited_database_environment
+source "$TESTS_DIR/postgres17_ci_scratch_database.sh"
 scratch_pg_install_exit_trap
 ROOT="$(cd "$TESTS_DIR/.." && pwd)"
 DB="sirevya_telegram_helpers_$(date +%s)_$$"
@@ -13,7 +12,7 @@ MIG="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261228190
 grep -q "20261228190000_sandbox_telegram_notification_helpers_backfill_20261228.sql" "$ROOT/tests/fixtures/sandbox_pending_migrations.manifest" \
   || { echo "La migración debe estar en sandbox_pending_migrations.manifest"; exit 1; }
 [ ! -e "$ROOT/supabase/migrations/$(basename "$MIG")" ] || { echo "La migración Sandbox no puede estar en supabase/migrations"; exit 1; }
-scratch_pg_initialize system
+scratch_pg_initialize 17
 scratch_pg_create_database "$DB"
 run() { psql -X -v ON_ERROR_STOP=1 -d "$DB" "$@" >/dev/null; }
 run -f "$ROOT/tests/fixtures/sandbox_telegram_helpers_schema.sql"
