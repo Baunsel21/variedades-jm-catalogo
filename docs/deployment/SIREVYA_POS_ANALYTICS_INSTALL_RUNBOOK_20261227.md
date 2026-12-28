@@ -17,7 +17,7 @@ Sandbox `xfrxvpzmderenmudegqt` (PostgreSQL 17.11):
 
 - `admin_register_inventory_sale_secure(uuid,integer,date,text,text,uuid)` existe, `SECURITY DEFINER`, `search_path=public, pg_temp`, `EXECUTE` para `postgres` y `authenticated`. Bloquea por `pg_advisory_xact_lock(user:request_id)`, repite por `sales.operation_key` (`idempotent_replay=true`) y devuelve `SALE_REQUEST_ID_REUSED` si la clave se usó con otro payload.
 - `admin_adjust_inventory_movement_secure` tiene 7 argumentos (con `p_request_id`). No se usa en POS.
-- **No existen** `admin_update_product_if_unchanged_secure`, `admin_register_inventory_sale_idempotent` ni la tabla `storefront_marketing_events`.
+- **Actualizado 2026-12-27 19:57:** `admin_update_product_if_unchanged_secure(uuid,jsonb,jsonb)` y `admin_register_inventory_sale_idempotent(uuid,uuid,integer,date,text,text)` **ya existen** en Sandbox, y también la tabla `sirevya_private.admin_pos_sale_requests` (0 filas). Están fuera de `schema_migrations` (aplicadas manualmente en una sesión anterior). `md5(pg_get_functiondef(...))` en Sandbox es idéntico al que produce este archivo en PG 17 local (`1f04347b…` y `76536890…`), así que no hace falta reaplicarlo; reaplicarlo solo cambiaría la huella de migración registrada.
 - El esquema `sirevya_private` **ya existe** en Sandbox (tablas `r2_reference_serialization`, `r2_product_image_state`, solo propietario). La migración lo reutiliza con `IF NOT EXISTS` y no borra nada; solo restringe `PUBLIC/anon/authenticated`, que hoy ya no tienen acceso.
 - `store_settings`: `id smallint NOT NULL`, `admin_user_id uuid`; existe la fila `id=1`.
 - Ninguna de las dos migraciones aparece en `supabase_migrations.schema_migrations`.
@@ -101,3 +101,22 @@ En Production la tabla de Analytics ya existe con datos: **no** ejecutar DROP TA
 - **Analytics es pública (`anon`):** cualquiera puede invocar `record_storefront_marketing_event` con un `session_key` aleatorio y crear filas nuevas (una por sesión, campaña, tipo y día). No permite leer ni borrar datos; el riesgo es inflar métricas o el tamaño de la tabla. Las métricas solo las lee el administrador.
 - **`admin_get_storefront_marketing_metrics`** exige `auth.uid() = store_settings.admin_user_id` (fila id=1); si esa fila no existe, la consulta falla cerrada.
 - El panel POS depende de la migración 1; Analytics y el POS no se afectan entre sí. Checkout, Wompi, PSE, reservas y webhooks no se modifican.
+
+## 8. Evidencia funcional en Sandbox (2026-12-27 19:58, sin dejar datos)
+
+Ejecutado por el MCP de Supabase en una sola transacción que terminó con una excepción deliberada (rollback), con `request.jwt.claims.sub = store_settings.admin_user_id` y `SET LOCAL ROLE authenticated`. Un producto sintético `QA-CAS-POS` (3 unidades, sin variantes) dio estos resultados:
+
+| Caso | Resultado |
+|---|---|
+| Edición CAS con el snapshot abierto | `success=true`, nombre actualizado |
+| Segundo guardado con el snapshot viejo | `CONFLICT` («El producto cambió desde que se abrió el formulario.») |
+| Patch con una columna prohibida (`user_id`) | `INVALID_PATCH` |
+| Venta POS con cantidad 1 y talla con variantes | `VARIANT_NOT_SUPPORTED` y la clave liberada del libro (0 filas) |
+| Venta POS (1 unidad, sin variantes) | `success=true`, `stock_after=0` |
+| Reintento con el mismo `request_id` y el mismo payload | Devuelve el **mismo `sale_id`**; 1 fila en `sales`, stock 0 |
+| Mismo `request_id` con cantidad 2 | `IDEMPOTENCY_KEY_REUSED` |
+| `request_id` nuevo sin stock | `INSUFFICIENT_UNRESERVED_STOCK` |
+| Libro tras los casos | 1 fila, la de la venta confirmada |
+| Después del rollback | 0 productos `QA-CAS-POS`, libro con 0 filas (2 productos en total, los originales) |
+
+Con esto queda probado en Sandbox que la edición de productos y la venta POS funcionan con las definiciones de esta migración. Producción **no** se ha tocado.
