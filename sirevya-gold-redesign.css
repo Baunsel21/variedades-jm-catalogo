@@ -1,10 +1,10 @@
 /* Sirevya — rediseño visual aprobado (dorado / negro elegante), 28-dic-2026.
  *
- * Solo acabado visual: colores, tipografía, bordes y detalles decorativos.
- * No cambia dimensiones, alturas, proporciones, recortes, fotografías,
- * tamaños de tarjetas ni la distribución de las secciones. Los detalles
- * dorados (líneas con estrella) se dibujan con pseudo-elementos absolutos,
- * por lo que no ocupan espacio en el layout.
+ * Acabado visual: colores, tipografía, bordes y detalles decorativos.
+ * La única corrección geométrica es el mosaico de categorías a ancho completo
+ * en móvil; conserva el orden y las proporciones de las tarjetas. No cambia
+ * fotografías, recortes, tarjetas de producto ni el layout del catálogo.
+ * Los detalles dorados se dibujan con pseudo-elementos absolutos.
  *
  * Cargado al final del <head> de index.html para ganar la cascada.
  */
