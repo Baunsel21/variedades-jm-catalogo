@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prueba aislada (PostgreSQL 17 local) de la migración Sandbox de helpers de Telegram:
+# Prueba aislada en el servicio efímero PostgreSQL 17 CI de la migración Sandbox de helpers de Telegram:
 # preflight, idempotencia (doble aplicación), igualdad md5 con Producción y comportamiento.
 set -euo pipefail
 TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
