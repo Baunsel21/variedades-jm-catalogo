@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Prueba aislada (PostgreSQL 17 local) de la migración Sandbox de helpers de Telegram:
+# preflight, idempotencia (doble aplicación), igualdad md5 con Producción y comportamiento.
+set -euo pipefail
+TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$TESTS_DIR/scratch_postgres_isolation.sh"
+scratch_pg_reject_inherited_database_environment
+scratch_pg_install_exit_trap
+ROOT="$(cd "$TESTS_DIR/.." && pwd)"
+DB="sirevya_telegram_helpers_$(date +%s)_$$"
+MIG="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261228190000_sandbox_telegram_notification_helpers_backfill_20261228.sql"
+[ -f "$MIG" ] || { echo "Falta la migración Sandbox de helpers"; exit 1; }
+grep -q "20261228190000_sandbox_telegram_notification_helpers_backfill_20261228.sql" "$ROOT/tests/fixtures/sandbox_pending_migrations.manifest" \
+  || { echo "La migración debe estar en sandbox_pending_migrations.manifest"; exit 1; }
+[ ! -e "$ROOT/supabase/migrations/$(basename "$MIG")" ] || { echo "La migración Sandbox no puede estar en supabase/migrations"; exit 1; }
+scratch_pg_initialize system
+scratch_pg_create_database "$DB"
+run() { psql -X -v ON_ERROR_STOP=1 -d "$DB" "$@" >/dev/null; }
+run -f "$ROOT/tests/fixtures/sandbox_telegram_helpers_schema.sql"
+# Preflight: sin inventory_reservations debe fallar con código explícito.
+psql -X -q -d "$DB" -c 'ALTER TABLE public.inventory_reservations RENAME TO inventory_reservations_off;' >/dev/null
+if psql -X -q -d "$DB" -f "$MIG" >/dev/null 2>&1; then echo "El preflight no detectó inventory_reservations ausente"; exit 1; fi
+psql -X -q -d "$DB" -c 'ALTER TABLE public.inventory_reservations_off RENAME TO inventory_reservations;' >/dev/null
+# Aplicación dos veces (idempotente) y verificación.
+run -f "$MIG"
+run -f "$MIG"
+run -f "$ROOT/tests/sandbox_telegram_helpers_backfill_regression.sql"
+echo "PASS sandbox_telegram_helpers_backfill: preflight, idempotencia, md5 idéntico a Producción y comportamiento verificados en PostgreSQL $(psql -X -tA -d "$DB" -c 'show server_version' | cut -d. -f1)."

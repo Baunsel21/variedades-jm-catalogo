@@ -156,6 +156,7 @@ on:
       - 'tests/fixtures/wompi_production_return_state_rpc_scratch_data.sql'
       - 'tests/order_tracking_audit_local_regression.sql'
       - 'tests/run_category_reorder_scratch.sh'
+      - 'tests/run_sandbox_telegram_helpers_backfill_scratch.sh'
       - 'tests/run_order_tracking_audit_scratch.sh'
       - 'tests/run_sandbox_storefront_rpc_restore_scratch.sh'
       - 'tests/run_storefront_city_shipping_scratch.sh'
@@ -366,6 +367,7 @@ on:
       - 'tests/fixtures/wompi_production_return_state_rpc_scratch_data.sql'
       - 'tests/order_tracking_audit_local_regression.sql'
       - 'tests/run_category_reorder_scratch.sh'
+      - 'tests/run_sandbox_telegram_helpers_backfill_scratch.sh'
       - 'tests/run_order_tracking_audit_scratch.sh'
       - 'tests/run_sandbox_storefront_rpc_restore_scratch.sh'
       - 'tests/run_storefront_city_shipping_scratch.sh'
@@ -646,6 +648,13 @@ jobs:
           SCRATCH_PGUSER: postgres
           SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_category_reorder_scratch.sh
+      - name: Run isolated PostgreSQL 17 Sandbox Telegram helpers readiness regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_sandbox_telegram_helpers_backfill_scratch.sh
       - name: Run isolated PostgreSQL 17 order tracking and audit regression
         env:
           SCRATCH_PGHOST: 127.0.0.1
