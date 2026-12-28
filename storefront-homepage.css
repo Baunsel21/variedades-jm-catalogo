@@ -1532,3 +1532,8 @@ body.sirevya-category-view #sirevyaTopChrome > .jmTicker {
     scrollbar-width: none;
   }
 }
+/* The editorial monochrome strip is white; legacy official-finish rules forced white text on it. */
+#sirevyaTopChrome > .jmTicker .jmTickerSequence,
+#sirevyaTopChrome > .jmTicker .jmTickerSequence span {
+  color: #7b1730 !important;
+}

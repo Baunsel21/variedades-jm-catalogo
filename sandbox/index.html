@@ -7367,50 +7367,98 @@ startPublicCatalogRealtime();
 <script src="/sandbox/storefront-homepage.js?v=20261213-catalog-fallback1"></script>
 <script src="/sirevya-category-view-router.js"></script>
 <script>
+function tickerParseColor(value){
+ const match=String(value||'').match(/rgba?\(([^)]+)\)/);if(!match)return null;
+ const parts=match[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
+ return {r:parts[0]||0,g:parts[1]||0,b:parts[2]||0,a:parts.length>3&&Number.isFinite(parts[3])?parts[3]:1};
+}
+function tickerRelativeLuminance(color){
+ const channel=v=>{const c=v/255;return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4)};
+ return 0.2126*channel(color.r)+0.7152*channel(color.g)+0.0722*channel(color.b);
+}
+function tickerContrastRatio(foreground,background){
+ const fg=tickerParseColor(foreground),bg=tickerParseColor(background)||{r:255,g:255,b:255,a:1};
+ if(!fg)return null;
+ const blend=channel=>Math.round(channel*bg.a+255*(1-bg.a));
+ const l1=tickerRelativeLuminance({r:blend(bg.r),g:blend(bg.g),b:blend(bg.b)});
+ const fgA=fg.a<1?fg.a:1;
+ const f={r:Math.round(fg.r*fgA+blend(bg.r)*(1-fgA)),g:Math.round(fg.g*fgA+blend(bg.g)*(1-fgA)),b:Math.round(fg.b*fgA+blend(bg.b)*(1-fgA))};
+ const l2=tickerRelativeLuminance(f);
+ return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05);
+}
 function evaluateTickerPhysicalProbe(input){
  const positions=(Array.isArray(input.positions)?input.positions:[]).filter(Number.isFinite);
  const transitions=positions.slice(1).filter((value,index)=>Math.abs(value-positions[index])>0.05).length;
  const excursion=positions.length>1?Math.max(...positions)-Math.min(...positions):0;
+ if(!input.visible)return {pass:false,summary:'La franja no se muestra en esta página (estilos heredados o configuración de envíos).'};
+ if(typeof input.contrast==='number'&&input.contrast<3)return {pass:false,summary:`Los mensajes no se leen: contraste ${input.contrast.toFixed(2)}:1 entre texto y fondo.`};
  if(input.reducedMotion){
   const pass=input.animationName==='none'&&input.hasOverflow;
   return {pass,summary:pass?'La preferencia de movimiento reducido está activa: el autoplay se desactiva intencionalmente y este estado NO demuestra movimiento automático.':'Movimiento reducido activo, pero los mensajes no quedaron accesibles para desplazamiento.'};
  }
  const duration=parseFloat(input.animationDuration)||0;
- const pass=input.animationName==='jmTickerMove'&&duration>0&&input.animationIterationCount==='infinite'&&input.animationPlayState==='running'&&input.hasOverflow&&transitions>=4&&excursion>2;
- return {pass,summary:pass?`Movimiento continuo detectado (${excursion.toFixed(1)} px en 2.1 s).`:'No se confirmó movimiento continuo. Mantén la página activa y vuelve a probar.'};
+ const elapsed=Number(input.elapsedMs)||0;
+ const pass=input.animationName==='jmTickerMove'&&duration>0&&input.animationIterationCount==='infinite'&&input.animationPlayState==='running'&&input.hasOverflow&&elapsed>=1600&&transitions>=4&&excursion>2;
+ return {pass,summary:pass?`Movimiento continuo detectado (${excursion.toFixed(1)} px en ${(elapsed/1000).toFixed(1)} s).`:`No se confirmó movimiento continuo (${excursion.toFixed(1)} px en ${(elapsed/1000).toFixed(1)} s). Vuelve a probar con la página activa.`};
 }
 function runTickerPhysicalDiagnostic(){
  if(new URLSearchParams(location.search).get('verificarTicker')!=='1')return;
- const ticker=document.querySelector('.jmTicker');
- const track=document.querySelector('.jmTickerTrack');
- const tickerMessage=track?.querySelector('.jmTickerSequence span');
- if(!ticker||!track||!tickerMessage)return;
- const panel=document.createElement('section');
- panel.setAttribute('role','status');panel.setAttribute('aria-live','polite');
- panel.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:#fffaf3;color:#302b27;border-bottom:1px solid #d9c69d;font:600 13px/1.45 system-ui,sans-serif';
- const title=document.createElement('strong');title.textContent='Prueba del ticker';title.style.cssText='color:#785410';
- const status=document.createElement('span');status.textContent='Midiendo durante 2,1 segundos; mantén esta pestaña visible.';status.style.flex='1 1 190px';
- const close=document.createElement('button');close.type='button';close.textContent='Cerrar';close.setAttribute('aria-label','Cerrar resultado de la prueba del ticker');close.style.cssText='padding:6px 10px;border:1px solid #d9c69d;border-radius:999px;background:#fff;color:#302b27;font:inherit;cursor:pointer';
- panel.append(title,status,close);ticker.insertAdjacentElement('afterend',panel);
- let timer=0;
- close.addEventListener('click',()=>{if(timer)clearInterval(timer);panel.remove()},{once:true});
- const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const style=getComputedStyle(track);
- const hasOverflow=ticker.clientWidth>0&&ticker.scrollWidth>ticker.clientWidth+1;
- if(reduced){
-  const result=evaluateTickerPhysicalProbe({reducedMotion:true,animationName:style.animationName,hasOverflow});
-  status.textContent=`${result.pass?'MOVIMIENTO REDUCIDO ACTIVO':'REVISAR'} — ${result.summary}`;status.style.color=result.pass?'#8a4b00':'#a32435';return;
- }
- const positions=[];let samples=0;
- timer=setInterval(()=>{
-  if(document.hidden){clearInterval(timer);status.textContent='Vuelve a esta pestaña y actualiza para repetir la medición.';return}
-  positions.push(tickerMessage.getBoundingClientRect().left);samples++;
-  if(samples<8)return;
-  clearInterval(timer);timer=0;
-  const current=getComputedStyle(track);
-  const result=evaluateTickerPhysicalProbe({reducedMotion:false,animationName:current.animationName,animationDuration:current.animationDuration,animationIterationCount:current.animationIterationCount,animationPlayState:current.animationPlayState,hasOverflow:ticker.clientWidth>0&&ticker.scrollWidth>ticker.clientWidth+1,positions});
-  status.textContent=`${result.pass?'PASS':'REVISAR'} — ${result.summary}`;status.style.color=result.pass?'#17633b':'#a32435';
- },300);
+ const start=()=>{
+  const ticker=document.querySelector('.jmTicker');
+  const track=ticker&&ticker.querySelector('.jmTickerTrack');
+  if(!ticker||!track)return;
+  const panel=document.createElement('section');
+  panel.setAttribute('role','status');panel.setAttribute('aria-live','polite');
+  panel.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:#fffaf3;color:#302b27;border-bottom:1px solid #d9c69d;font:600 13px/1.45 system-ui,sans-serif';
+  const title=document.createElement('strong');title.textContent='Prueba del ticker';title.style.cssText='color:#785410';
+  const status=document.createElement('span');status.textContent='Midiendo durante unos 2 segundos con tiempos reales; mantén esta pestaña visible.';status.style.flex='1 1 190px';
+  const close=document.createElement('button');close.type='button';close.textContent='Cerrar';close.setAttribute('aria-label','Cerrar resultado de la prueba del ticker');close.style.cssText='padding:6px 10px;border:1px solid #d9c69d;border-radius:999px;background:#fff;color:#302b27;font:inherit;cursor:pointer';
+  panel.append(title,status,close);ticker.insertAdjacentElement('afterend',panel);
+  let frame=0,finished=false;
+  const stop=()=>{finished=true;if(frame)cancelAnimationFrame(frame);frame=0};
+  close.addEventListener('click',()=>{stop();panel.remove()},{once:true});
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hasOverflow=()=>ticker.clientWidth>0&&track.scrollWidth>ticker.clientWidth+1;
+  const tickerStyle=getComputedStyle(ticker);
+  const visible=ticker.getBoundingClientRect().height>0&&tickerStyle.display!=='none'&&tickerStyle.visibility!=='hidden'&&Number(tickerStyle.opacity||1)>0;
+  const sampleSpan=track.querySelector('.jmTickerSequence span:not([hidden])')||track.querySelector('span');
+  const contrast=sampleSpan?tickerContrastRatio(getComputedStyle(sampleSpan).color,tickerStyle.backgroundColor):null;
+  const runningState=()=>{
+   let animationName,playState;
+   if(typeof track.getAnimations==='function'){
+    const animations=track.getAnimations().filter(animation=>!animation.animationName||animation.animationName==='jmTickerMove');
+    if(animations.length){animationName='jmTickerMove';playState=animations[0].playState}
+   }
+   const computed=getComputedStyle(track);
+   return {animationName:animationName||computed.animationName,animationDuration:computed.animationDuration,animationIterationCount:computed.animationIterationCount,animationPlayState:playState||computed.animationPlayState};
+  };
+  if(reduced){
+   const result=evaluateTickerPhysicalProbe(Object.assign({reducedMotion:true,visible,contrast,hasOverflow:hasOverflow()},runningState()));
+   status.textContent=`${result.pass?'MOVIMIENTO REDUCIDO ACTIVO':'REVISAR'} — ${result.summary}`;status.style.color=result.pass?'#8a4b00':'#a32435';return;
+  }
+  const positions=[],stamps=[];
+  let lastSample=-Infinity;
+  const finish=()=>{
+   stop();
+   const current=runningState();
+   const visibleStyle=getComputedStyle(ticker);
+   const elapsed=stamps.length>1?stamps[stamps.length-1]-stamps[0]:0;
+   const result=evaluateTickerPhysicalProbe(Object.assign({reducedMotion:false,visible,contrast,hasOverflow:hasOverflow(),positions,elapsedMs:elapsed},current));
+   status.textContent=result.pass?`PASS — ${result.summary}`:`REVISAR — ${result.summary} (franja: ${visibleStyle.display}/${visibleStyle.visibility}, contraste: ${typeof contrast==='number'?contrast.toFixed(2):'n/d'}:1, animación: ${current.animationName}/${current.animationPlayState}, ancho: ${ticker.clientWidth}px, pista: ${track.scrollWidth}px)`;
+   status.style.color=result.pass?'#17633b':'#a32435';
+  };
+  const step=now=>{
+   if(finished)return;
+   if(document.hidden){stop();status.textContent='Vuelve a esta pestaña y actualiza para repetir la medición.';return}
+   if(now-lastSample>=280){
+    lastSample=now;positions.push(track.getBoundingClientRect().left);stamps.push(now);
+    if(stamps.length>=8){finish();return}
+   }
+   frame=requestAnimationFrame(step);
+  };
+  frame=requestAnimationFrame(step);
+ };
+ if(document.readyState==='complete')start();else window.addEventListener('load',start,{once:true});
 }
 runTickerPhysicalDiagnostic();
 </script>

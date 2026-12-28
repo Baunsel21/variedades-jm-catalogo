@@ -8,8 +8,13 @@ const tickerStyles = source.slice(tickerStyleStart, tickerStyleEnd);
 
 assert.doesNotMatch(source, /\.jmTicker\s*,[^{}]*\{[^}]*display\s*:\s*none/i,
   'El ticker no se oculta junto con otros elementos en breakpoints móviles.');
-assert.doesNotMatch(source, /\.jmTicker\s*\{[^}]*display\s*:\s*none/i,
-  'No hay una regla directa que oculte el ticker.');
+// Sólo se permite ocultar la franja en la vista de categoría; nunca en la portada.
+const globalTickerHides = [...source.matchAll(/([^{}]*)\.jmTicker\s*\{[^}]*display\s*:\s*none[^}]*\}/gi)]
+  .filter(match => !/\.sirevya-category-view\b/.test(match[1]))
+  .map(match => match[0]);
+assert.deepEqual(globalTickerHides, [], 'No hay una regla directa que oculte el ticker en la portada.');
+assert.match(source, /body\.sirevya-category-view #sirevyaTopChrome > \.jmTicker\{display:none!important\}/,
+  'La vista de categoría sigue ocultando la franja de la portada.');
 assert.match(source, /@media\(max-width:700px\)\{\s*\.jmTicker\{display:block!important/,
   'El ticker aparece explícitamente en móvil.');
 assert.ok(tickerStyleStart >= 0 && tickerStyleEnd > tickerStyleStart, 'Las reglas específicas del ticker móvil están presentes.');

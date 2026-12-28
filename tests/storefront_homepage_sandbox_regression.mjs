@@ -525,7 +525,13 @@ assert.match(rootHtml, /body\.sirevya-category-view #sirevyaTopChrome > \.jmTick
 assert.match(storefrontCss, /#sirevyaTopChrome > \.jmTicker:not\(\[hidden\]\)\s*\{[\s\S]*?display:\s*block\s*!important/, 'The production stylesheet forces the enabled ticker to render.');
 assert.match(storefrontCss, /#sirevyaTopChrome > \.jmTicker \.jmTickerTrack\s*\{[\s\S]*?animation:\s*jmTickerMove 28s linear infinite\s*!important/, 'The production ticker track retains continuous motion.');
 assert.match(rootHtml, /track\.getBoundingClientRect\(\)\.left/, 'The physical diagnostic measures the moving track rather than a potentially hidden message.');
-assert.match(rootHtml, /ticker: \$\{visibleStyle\.display\}\/\$\{visibleStyle\.visibility\}/, 'A failed diagnostic reports actual visibility and animation metrics.');
+assert.match(rootHtml, /franja: \$\{visibleStyle\.display\}\/\$\{visibleStyle\.visibility\}/, 'A failed diagnostic reports actual visibility and animation metrics.');
+assert.match(rootHtml, /#sirevyaTopChrome > \.jmTicker \.jmTickerSequence span\{color:#7b1730!important\}/, 'Ticker messages stay legible on the white editorial strip.');
+assert.match(storefrontCss, /#sirevyaTopChrome > \.jmTicker \.jmTickerSequence span \{\s*color: #7b1730 !important;/, 'The production stylesheet keeps ticker text in ruby over the white strip.');
+assert.match(rootHtml, /function tickerContrastRatio/, 'The diagnostic checks real text/background contrast.');
+assert.match(rootHtml, /requestAnimationFrame\(step\)/, 'The diagnostic samples motion with real animation frames.');
+assert.match(rootHtml, /elapsed>=1600/, 'The diagnostic requires at least 1.6 s of real elapsed time.');
+assert.match(rootHtml, /if\(document\.readyState==='complete'\)start\(\);else window\.addEventListener\('load',start/, 'The diagnostic waits for the page load before sampling.');
 
 // New homepage styling keeps the requested Ruby/blush/white palette and contains no demo fillers or brown/cream layer.
 assert.match(css, /--home-rose:\s*#7b1730/i);
