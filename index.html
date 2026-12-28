@@ -5056,6 +5056,15 @@ document.addEventListener('keydown',handleProductDetailKeydown);
 function toggleHeaderSearch(){
  const row=$('catalogSearchRow'),btn=$('headerSearchBtn'),input=$('search');
  if(!row||!input)return;
+ // Portada editorial: el catálogo y su buscador están ocultos por diseño.
+ // La lupa abre primero la vista de catálogo y deja el buscador listo con foco.
+ if(!document.body.classList.contains('sirevya-category-view')&&typeof window.showAllCatalog==='function'){
+  window.showAllCatalog();
+  row.classList.add('mobileSearchOpen');
+  if(btn)btn.setAttribute('aria-expanded','true');
+  requestAnimationFrame(()=>{requestAnimationFrame(()=>{row.scrollIntoView({behavior:'smooth',block:'nearest'});input.focus({preventScroll:false});});});
+  return;
+ }
  const opening=!row.classList.contains('mobileSearchOpen');
  row.classList.toggle('mobileSearchOpen',opening);
  if(btn)btn.setAttribute('aria-expanded',opening?'true':'false');

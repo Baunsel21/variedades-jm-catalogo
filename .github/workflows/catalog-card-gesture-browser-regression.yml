@@ -7,6 +7,7 @@ on:
       - 'tests/catalog_card_image_preview_regression.mjs'
       - 'tests/catalog_full_storefront_touch_regression.py'
       - 'tests/homepage_ticker_visible_motion_regression.py'
+      - 'tests/header_search_home_regression.py'
       - 'storefront-homepage.css'
       - '.github/workflows/catalog-card-gesture-browser-regression.yml'
   workflow_dispatch:
@@ -43,3 +44,5 @@ jobs:
         run: python tests/catalog_full_storefront_touch_regression.py
       - name: Verify the homepage ticker is visible, legible and moving (Android, iPhone, desktop)
         run: python tests/homepage_ticker_visible_motion_regression.py
+      - name: Verify the homepage search button opens a visible, focused and working search
+        run: python tests/header_search_home_regression.py
