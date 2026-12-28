@@ -6,6 +6,7 @@ on:
     paths:
       - 'index.html'
       - 'sirevya-catalog-filter.css'
+      - 'sirevya-gold-redesign.css'
       - 'tests/admin_homepage_preview_and_filter_regression.mjs'
       - 'tests/pages_static_assets_completeness_regression.mjs'
       - 'scripts/generate_product_seo.mjs'
@@ -70,6 +71,7 @@ on:
       - 'admin/_assets/_storefront-homepage-admin.js'
       - 'index.html'
       - 'sirevya-catalog-filter.css'
+      - 'sirevya-gold-redesign.css'
       - 'tests/admin_homepage_preview_and_filter_regression.mjs'
       - 'tests/pages_static_assets_completeness_regression.mjs'
       - 'scripts/generate_product_seo.mjs'
