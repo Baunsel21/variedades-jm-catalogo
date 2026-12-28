@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /admin.html
+Disallow: /admin-homepage.html
+Disallow: /sandbox
 
 Sitemap: https://sirevya.com.co/sitemap.xml
