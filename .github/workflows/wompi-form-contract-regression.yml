@@ -1,0 +1,42 @@
+name: Sirevya Wompi Web Checkout form contract
+
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'tests/checkout_cedula_regression.mjs'
+      - 'tests/wompi_checkout_async_snapshot_regression.mjs'
+      - 'tests/wompi_checkout_optional_data_regression.mjs'
+      - '.github/workflows/wompi-form-contract-regression.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - 'tests/checkout_cedula_regression.mjs'
+      - 'tests/wompi_checkout_async_snapshot_regression.mjs'
+      - 'tests/wompi_checkout_optional_data_regression.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wompi-form-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  form-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Checkout cédula contract
+        run: node tests/checkout_cedula_regression.mjs
+      - name: Wompi snapshot form contract (documented GET fields, no PII in the URL)
+        run: node tests/wompi_checkout_async_snapshot_regression.mjs
+      - name: Wompi Web Checkout omits optional customer/shipping PII
+        run: node tests/wompi_checkout_optional_data_regression.mjs

@@ -264,7 +264,25 @@ assert.equal(normalizedRefresh.context.selectWompiCheckoutRequest(reservationRef
 assert.equal(normalizedRefresh.metrics.reservationDraftWrites, 0, 'el reingreso no genera un nuevo borrador/reserva local');
 assert.equal(normalizedRefresh.metrics.submittedFields.currency, 'COP');
 assert.equal(normalizedRefresh.metrics.submittedFields['amount-in-cents'], '200000');
-assert.equal(normalizedRefresh.metrics.submittedFields['shipping-address:city'], 'Cali');
+// Contrato vigente del formulario Web Checkout (desde 1f958b73, 26-dic-2026:
+// «avoid redundant customer PII in Wompi checkout»): GET con solo los campos
+// documentados por Wompi; los datos de cliente y envío se omiten a propósito para
+// no exponer PII en la URL. Ver también tests/wompi_checkout_optional_data_regression.mjs.
+const submitted = normalizedRefresh.metrics.submittedFields;
+assert.deepEqual(Object.keys(submitted).sort(), [
+  'amount-in-cents', 'currency', 'expiration-time', 'public-key', 'redirect-url', 'reference', 'signature:integrity',
+].sort(), 'el formulario Wompi envía solo los campos documentados');
+assert.equal(submitted.reference, 'SW-' + 'A'.repeat(32), 'el formulario usa el attemptReference firmado por la Edge, no la reserva');
+assert.equal(submitted['public-key'], 'pub_prod_synthetic');
+assert.equal(submitted['signature:integrity'], 'firma-sintética-no-utilizable');
+const redirectUrl = new URL(submitted['redirect-url']);
+assert.equal(redirectUrl.origin, 'https://sirevya.com.co');
+assert.equal(redirectUrl.searchParams.get('sirevya_checkout_request_id'), normalizedRefresh.metrics.edgeRequestBody.checkout_request_id);
+assert.equal(redirectUrl.searchParams.get('sirevya_reference'), reservationReference);
+for (const field of Object.keys(submitted)) {
+  assert.doesNotMatch(field, /^(customer-data|shipping-address):/, `${field} no debe viajar en la URL GET`);
+}
+assert.doesNotMatch(submitted['redirect-url'], /Comprador|3001234567|checkout-test@example|Dirección sintética/i, 'la URL de retorno no contiene PII');
 assert.equal(normalizedRefresh.context.window.__sirevyaWompiInProgress, false, 'el guard se libera después de terminar');
 
 // Una actualización de opciones de pago que no toca datos comerciales deja pasar el mismo snapshot.
