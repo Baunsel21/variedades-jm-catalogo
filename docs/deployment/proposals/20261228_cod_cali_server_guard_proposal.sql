@@ -3,8 +3,8 @@
 -- Base: cuerpo de producción de create_contra_delivery_order_with_quote,
 -- md5(prosrc) = 09f385a8ccdd210353cbd142a5710505 (verificado por lectura el 28-12-2026).
 -- Ver docs/deployment/wompi-pse-checkout-cod-readiness-20261228.md
--- Si el propietario habilita más ciudades COD, el guard debe leer la misma fuente
--- que get_public_storefront_cod_settings en lugar de la lista fija de Cali.
+-- El guard reutiliza storefront_cod_city_allowed(), que lee la configuración COD
+-- administrable (enabled/allowed_cities, '*' y '__other__').
 
 CREATE OR REPLACE FUNCTION public.create_contra_delivery_order_with_quote(
   p_client_reference text,
