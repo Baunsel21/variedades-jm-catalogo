@@ -8,6 +8,7 @@ on:
       - 'tests/catalog_full_storefront_touch_regression.py'
       - 'tests/homepage_ticker_visible_motion_regression.py'
       - 'tests/header_search_home_regression.py'
+      - 'tests/homepage_hero_arrows_mobile_overlap_regression.py'
       - 'storefront-homepage.css'
       - '.github/workflows/catalog-card-gesture-browser-regression.yml'
   workflow_dispatch:
@@ -46,3 +47,5 @@ jobs:
         run: python tests/homepage_ticker_visible_motion_regression.py
       - name: Verify the homepage search button opens a visible, focused and working search
         run: python tests/header_search_home_regression.py
+      - name: Verify homepage carousel arrows never cover the banner title, text or button on mobile
+        run: python tests/homepage_hero_arrows_mobile_overlap_regression.py
