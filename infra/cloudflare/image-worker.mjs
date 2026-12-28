@@ -108,6 +108,7 @@ export function createImageWorker({ cache = globalThis.caches?.default } = {}) {
 
       const head = await env.IMAGE_BUCKET.head?.(key);
       if (!head) return new Response('Not found', { status: 404 });
+      if (Number(head.size) > 20 * 1024 * 1024) return new Response('Image exceeds 20 MB binding limit', { status: 413 });
       const object = await env.IMAGE_BUCKET.get(key);
       if (!object?.body) return new Response('Not found', { status: 404 });
 
