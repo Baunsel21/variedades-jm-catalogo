@@ -26,11 +26,6 @@ function mockBucket() {
   };
 }
 
-function mockCache() {
-  const store = new Map();
-  return { store, async match(url) { return store.get(url)?.clone() ?? null; }, async put(url, res) { store.set(url, res); } };
-}
-
 function mockImages({ fail = false } = {}) {
   const calls = [];
   return {
@@ -57,39 +52,44 @@ function mockImages({ fail = false } = {}) {
   };
 }
 
-const variant = (query, headers = {}) => new Request(`${ORIGIN}/${KEY}?${query}`, { headers });
+const variant = (query, headers = {}) => new Request(ORIGIN + '/' + KEY + '?' + query, { headers });
 const bytes = async (res) => Array.from(new Uint8Array(await res.arrayBuffer()));
 const src = readFileSync(new URL('../infra/cloudflare/image-worker.mjs', import.meta.url), 'utf8');
+const wrangler = readFileSync(new URL('../infra/cloudflare/image-worker.wrangler.toml.example', import.meta.url), 'utf8');
 
+assert.match(wrangler, /^\[cache\]\s*enabled\s*=\s*true/m, 'Workers Cache está habilitado');
+assert.doesNotMatch(src, /caches\.default|cache\.match|cache\.put/, 'no duplica Workers Cache con Cache API manual');
 assert.ok(src.includes('env.IMAGES.input(object.body)'), 'usa el stream original de R2');
 assert.ok(!src.includes('fetcher') && !src.includes('new Request(originalUrl') && !src.includes('cf: {'), 'no hace self-fetch ni usa URL Image Resizing');
 
 {
-  const bucket = mockBucket(); const cache = mockCache(); const images = mockImages();
-  const worker = createImageWorker({ cache });
-  const res = await worker.fetch(new Request(`${ORIGIN}/${KEY}`), { IMAGE_BUCKET: bucket, IMAGES: images });
+  const bucket = mockBucket();
+  const images = mockImages();
+  const worker = createImageWorker();
+  const res = await worker.fetch(new Request(ORIGIN + '/' + KEY), { IMAGE_BUCKET: bucket, IMAGES: images });
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('content-type'), 'image/jpeg');
   assert.equal(res.headers.get('cache-control'), 'public, max-age=86400');
   assert.equal(res.headers.get('etag'), '"e1"');
   assert.deepEqual(new Uint8Array(await res.arrayBuffer()), original);
   assert.equal(images.calls.length, 0, 'las URLs originales no se transforman');
-  const own = await worker.fetch(new Request(`${ORIGIN}/${KEY}`, { headers: { origin: SITE } }), { IMAGE_BUCKET: bucket, IMAGES: images });
+  const own = await worker.fetch(new Request(ORIGIN + '/' + KEY, { headers: { origin: SITE } }), { IMAGE_BUCKET: bucket, IMAGES: images });
   assert.equal(own.headers.get('access-control-allow-origin'), SITE);
   assert.equal(own.headers.get('vary'), 'Origin');
   assert.deepEqual(new Uint8Array(await own.arrayBuffer()), original);
 }
 
 {
-  const worker = createImageWorker({ cache: mockCache() });
-  const res = await worker.fetch(new Request(`${ORIGIN}/${KEY}`, { method: 'HEAD' }), { IMAGE_BUCKET: mockBucket() });
+  const worker = createImageWorker();
+  const res = await worker.fetch(new Request(ORIGIN + '/' + KEY, { method: 'HEAD' }), { IMAGE_BUCKET: mockBucket() });
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('content-length'), '5');
 }
 
 {
-  const bucket = mockBucket(); const cache = mockCache(); const images = mockImages();
-  const worker = createImageWorker({ cache });
+  const bucket = mockBucket();
+  const images = mockImages();
+  const worker = createImageWorker();
   const res = await worker.fetch(variant('v=2&w=480', { accept: 'image/avif,image/webp,*/*', origin: SITE }), { IMAGE_BUCKET: bucket, IMAGES: images });
   assert.equal(res.status, 200);
   assert.equal(images.calls.length, 1);
@@ -99,74 +99,64 @@ assert.ok(!src.includes('fetcher') && !src.includes('new Request(originalUrl') &
   assert.equal(res.headers.get('content-type'), 'image/avif');
   assert.equal(res.headers.get('access-control-allow-origin'), SITE);
   assert.equal(res.headers.get('vary'), 'Origin, Accept');
-  assert.equal(res.headers.get('x-sirevya-variant-cache'), 'miss');
   assert.equal(res.headers.get('cache-control'), 'public, max-age=2592000');
-  const again = await worker.fetch(variant('v=2&w=480', { accept: 'image/avif,image/webp,*/*' }), { IMAGE_BUCKET: bucket, IMAGES: images });
-  assert.equal(images.calls.length, 1, 'la segunda petición se sirve desde caché');
-  assert.equal(again.headers.get('x-sirevya-variant-cache'), 'hit');
 }
 
 {
-  const bucket = mockBucket(); const cache = mockCache(); const images = mockImages();
-  const worker = createImageWorker({ cache });
+  const bucket = mockBucket();
+  const images = mockImages();
+  const worker = createImageWorker();
   const cases = [
     { accept: 'image/avif,image/webp,*/*', format: 'avif' },
     { accept: 'image/webp,image/apng,*/*', format: 'webp' },
     { accept: 'image/png,image/jpeg', format: 'jpeg' },
     { accept: undefined, format: 'jpeg' }
   ];
-  for (const [index, item] of cases.entries()) {
+  for (const item of cases) {
     const res = await worker.fetch(variant('v=2&w=320', item.accept ? { accept: item.accept } : {}), { IMAGE_BUCKET: bucket, IMAGES: images });
     assert.equal(res.status, 200);
-    assert.equal(res.headers.get('content-type'), `image/${item.format}`);
-    assert.equal(res.headers.get('x-sirevya-variant-cache'), index === 3 ? 'hit' : 'miss');
+    assert.equal(res.headers.get('content-type'), 'image/' + item.format);
+    assert.deepEqual(await bytes(res), FORMAT_BYTES['image/' + item.format]);
+    assert.equal(res.headers.get('vary'), 'Origin, Accept');
   }
-  assert.equal(images.calls.length, 3);
-  for (const item of [...cases].reverse()) {
-    const res = await worker.fetch(variant('v=2&w=320', item.accept ? { accept: item.accept } : {}), { IMAGE_BUCKET: bucket, IMAGES: images });
-    assert.equal(res.headers.get('x-sirevya-variant-cache'), 'hit');
-    assert.equal(res.headers.get('content-type'), `image/${item.format}`);
-    assert.deepEqual(await bytes(res), FORMAT_BYTES[`image/${item.format}`]);
-  }
-  assert.equal(images.calls.length, 3);
+  assert.equal(images.calls.length, 4, 'el test directo no simula Workers Cache; la caché se valida en Preview local');
 }
 
 {
-  const bucket = mockBucket(); const cache = mockCache(); const images = mockImages();
-  const worker = createImageWorker({ cache });
-  await worker.fetch(variant('v=2&w=560', { accept: 'image/webp', origin: SITE }), { IMAGE_BUCKET: bucket, IMAGES: images });
-  const stored = [...cache.store.values()][0];
-  assert.equal(stored.headers.get('access-control-allow-origin'), null);
-  assert.equal(stored.headers.get('x-sirevya-variant-cache'), null);
+  const bucket = mockBucket();
+  const images = mockImages();
+  const worker = createImageWorker();
+  const own = await worker.fetch(variant('v=2&w=560', { accept: 'image/webp', origin: SITE }), { IMAGE_BUCKET: bucket, IMAGES: images });
+  assert.equal(own.headers.get('access-control-allow-origin'), SITE);
   const other = await worker.fetch(variant('v=2&w=560', { accept: 'image/webp', origin: WWW }), { IMAGE_BUCKET: bucket, IMAGES: images });
-  assert.equal(other.headers.get('x-sirevya-variant-cache'), 'hit');
   assert.equal(other.headers.get('access-control-allow-origin'), WWW);
   assert.notEqual(other.headers.get('access-control-allow-origin'), SITE);
   const evil = await worker.fetch(variant('v=2&w=560', { accept: 'image/webp', origin: EVIL }), { IMAGE_BUCKET: bucket, IMAGES: images });
   assert.equal(evil.headers.get('access-control-allow-origin'), null);
-  assert.equal(evil.headers.get('vary'), 'Origin, Accept');
+  assert.equal(own.headers.get('vary'), 'Origin, Accept');
+  assert.equal(other.headers.get('vary'), 'Origin, Accept');
 }
 
 {
-  const bucket = mockBucket(); const cache = mockCache(); const images = mockImages({ fail: true });
-  const worker = createImageWorker({ cache });
+  const bucket = mockBucket();
+  const images = mockImages({ fail: true });
+  const worker = createImageWorker();
   const res = await worker.fetch(variant('w=320'), { IMAGE_BUCKET: bucket, IMAGES: images });
   assert.equal(res.status, 502);
-  assert.equal(cache.store.size, 0, 'los errores no se guardan en caché');
 }
 
 {
-  const worker = createImageWorker({ cache: mockCache() });
+  const worker = createImageWorker();
   const env = { IMAGE_BUCKET: mockBucket(), IMAGES: mockImages() };
-  assert.equal((await worker.fetch(new Request(`${ORIGIN}/${KEY}?w=99999`), env)).status, 400);
-  assert.equal((await worker.fetch(new Request(`${ORIGIN}/products/..%2F..%2Fsecret`), env)).status, 404);
-  assert.equal((await worker.fetch(new Request(`${ORIGIN}/${KEY}`, { method: 'POST' }), env)).status, 405);
-  assert.equal((await worker.fetch(new Request(`${ORIGIN}/missing.jpg`), env)).status, 404);
-  assert.equal((await worker.fetch(new Request(`${ORIGIN}/robots.txt`), env)).status, 200);
+  assert.equal((await worker.fetch(new Request(ORIGIN + '/' + KEY + '?w=99999'), env)).status, 400);
+  assert.equal((await worker.fetch(new Request(ORIGIN + '/products/..%2F..%2Fsecret'), env)).status, 404);
+  assert.equal((await worker.fetch(new Request(ORIGIN + '/' + KEY, { method: 'POST' }), env)).status, 405);
+  assert.equal((await worker.fetch(new Request(ORIGIN + '/missing.jpg'), env)).status, 404);
+  assert.equal((await worker.fetch(new Request(ORIGIN + '/robots.txt'), env)).status, 200);
   assert.equal((await worker.fetch(variant('w=320'), {})).status, 503);
   assert.equal((await worker.fetch(variant('w=320'), { IMAGE_BUCKET: mockBucket() })).status, 503, 'sin Images binding falla de forma segura');
   const oversizedBucket = { head: async () => ({ size: 20 * 1024 * 1024 + 1 }), get: async () => { throw new Error('no debe leer el objeto grande'); } };
   assert.equal((await worker.fetch(variant('w=320'), { IMAGE_BUCKET: oversizedBucket, IMAGES: mockImages() })).status, 413, 'rechaza el límite de 20 MB');
 }
 
-console.log('PASS image worker variants regression: R2 Images binding directo, sin self-fetch, caché por formato, CORS y fallos seguros');
+console.log('PASS image worker variants regression: R2 Images binding directo, Workers Cache, negociación de formato, CORS y fallos seguros');
