@@ -29,6 +29,6 @@ Los montos coinciden. **Hallazgo:** `create_contra_delivery_order_with_quote` es
 
 ## 3. Acciones del propietario
 
-1. Decidir si el guard COD se aplica en Producción (requiere autorización explícita para ejecutarlo en `hnlbbtnfmbnbkcgegufa`). Si en el futuro habilita más ciudades COD, el guard debe leer la misma fuente que `get_public_storefront_cod_settings`.
+1. Decidir si el guard COD se aplica en Producción (requiere autorización explícita para ejecutarlo en `hnlbbtnfmbnbkcgegufa`). La propuesta ya reutiliza `storefront_cod_city_allowed(text)`, por lo que respeta los cambios que el administrador guarde en `storefront_cod_settings`, incluidos `*` y `__other__`.
 2. Para activar pagos online: llaves de producción de Wompi (pública, privada y de integridad) como Edge Function Secrets, validadas en el panel de Wompi (no en el chat ni en el repositorio), y luego cambiar `online_payments_enabled` desde la administración.
 3. Para PSE: confirmar en el panel de Wompi que el comercio tiene PSE habilitado y decidir si el checkout debe ofrecerlo explícitamente.
