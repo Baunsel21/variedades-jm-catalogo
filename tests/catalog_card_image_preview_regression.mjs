@@ -35,6 +35,8 @@ assert.ok(setPhotoImageSource.includes("{filter:'blur(0px)',transform:'scale(1)'
 assert.ok(/\.photoSwipe\{touch-action:pan-y(?:\s|;|})/.test(source), 'La tarjeta conserva scroll vertical nativo.');
 assert.ok(gestureSource.includes("document.addEventListener('touchmove',onTouchMove,{capture:true,passive:true})"), 'El touchmove se procesa en captura y de forma pasiva.');
 assert.ok(gestureSource.includes("window.addEventListener('scroll',onDocumentScroll,{passive:true})"), 'El hit-testing también sigue el desplazamiento de la página.');
+assert.ok(gestureSource.includes('photoChangeConsumed'), 'Un contacto continuo consume como máximo un cambio de foto en cualquier tarjeta.');
+assert.ok(gestureSource.includes('if(!gesture||gesture.photoChangeConsumed||activeGesture!==gesture'), 'Cruzar a otra tarjeta no dispara un segundo cambio dentro del mismo contacto.');
 
 const renderStart = source.indexOf('return `<article class="card"', source.indexOf('function render(){'));
 const renderEnd = source.indexOf('</article>`', renderStart);
