@@ -67,6 +67,7 @@ try{
   'tests/telegram_dispatch_production_contract_regression.mjs',
   'tests/storefront_mobile_presentation_regression.mjs',
   'tests/ticker_android_diagnostic_regression.mjs',
+  'tests/pages_static_assets_completeness_regression.mjs',
   'tests/catalog_card_image_preview_regression.mjs',
   'tests/ticker_animation_browser_regression.mjs',
   'tests/cloudflare/maintenance_worker_regression.mjs',
