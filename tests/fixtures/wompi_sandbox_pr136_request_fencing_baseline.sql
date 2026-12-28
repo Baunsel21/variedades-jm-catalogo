@@ -71,8 +71,8 @@ CREATE TABLE public.storefront_wompi_recovery_audit (
   order_reference text NOT NULL,
   attempt_reference text,
   admin_user_id uuid NOT NULL,
-  action text NOT NULL CHECK (action IN ('NO_TRANSACTION_VERIFIED','NO_ATTEMPT_ISSUED_VERIFIED')),
-  attestation_source text NOT NULL CHECK (attestation_source='WOMPI_TEST_MERCHANT_DASHBOARD'),
+  action text NOT NULL CHECK (action IN ('NO_TRANSACTION_VERIFIED','NO_ATTEMPT_ISSUED_VERIFIED','EXPIRED_BEFORE_SUBMISSION')),
+  attestation_source text NOT NULL CHECK (attestation_source IN ('WOMPI_TEST_MERCHANT_DASHBOARD','HOSTED_CHECKOUT_EXPIRED_BEFORE_CARD_SUBMISSION')),
   attested_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT storefront_wompi_recovery_audit_request_fk
     FOREIGN KEY (request_id) REFERENCES public.storefront_wompi_checkout_requests(request_id)
