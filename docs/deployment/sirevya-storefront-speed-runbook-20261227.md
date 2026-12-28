@@ -38,20 +38,17 @@ La tienda ya envía `srcset` con `?v=2&w=320|480|560|720` y `sizes="(max-width:6
 
 Estimación local (Pillow, WebP q82, mismas 90 fotos): mediana 16,6 KB a 320 px y 30,1 KB a 480 px. En móvil de 2 columnas el navegador elige 480–560 → **≈72 % menos bytes por tarjeta**, sin pérdida visible (se sirve al tamaño de pantalla, no recortado).
 
-Pasos (todos externos, requieren autorización):
+**Corrección técnica aplicada en la rama de preparación:** el Worker ya no solicita la URL del propio hostname (que podía provocar recursión/error 9403). Obtiene el objeto desde R2 y pasa `object.body` directamente a `env.IMAGES.input(...).transform(...).output(...)`. El binding Images admite streams de hasta 20 MB; el Worker rechaza objetos mayores con 413. El ejemplo Wrangler declara `[images] binding = "IMAGES"` y `[cache] enabled = true`. Documentación oficial: https://developers.cloudflare.com/images/optimization/binding/ (Images binding acepta bytes/streams desde R2; cachear explícitamente es recomendado; transformaciones se facturan por combinación única fuente/parámetros/mes).
 
-1. En Cloudflare → R2: confirmar el bucket actual y su binding.
-2. Habilitar *Image Resizing* en la zona (plan de pago, ≈5 USD/mes por 100 000 transformaciones únicas; cacheadas no se cobran de nuevo).
-3. `wrangler deploy` con `image-worker.wrangler.toml.example` → reemplazar el nombre del bucket. Desplegar como versión nueva del worker `sirevya-images`.
-4. Verificar:
-   - `curl -I "<worker>/<ruta>"` → idéntico a hoy (content-type, 86400 s; `Vary: Origin` solo cuando llega un Origin permitido).
-   - `curl -sI -H 'Accept: image/webp,*/*' "<worker>/<ruta>?v=2&w=480"` → `image/webp`, `x-sirevya-variant-cache: miss`; segunda llamada `hit`.
-   - `curl -sI -H 'Accept: image/avif,image/webp,*/*' "...?w=480"` → `image/avif`, `miss` (representación distinta); sin `Accept` o con `image/jpeg` → `image/jpeg`.
-   - `curl -sI -H 'Origin: https://sirevya.com.co' "...?w=480"` → `access-control-allow-origin: https://sirevya.com.co`, `Vary: Origin, Accept`; con `Origin: https://otro.example` no hay `access-control-allow-origin`.
-   - `?w=99999` → 400; `../` → 404; `POST` → 405.
-   - Caché: la clave incluye ruta, `v`, `w` y formato (`f=avif|webp|jpeg`); el formato se pide fijo a Image Resizing (sin `format: auto`), y `Access-Control-Allow-Origin` no se almacena (se aplica por petición). Un AVIF en caché no se sirve a un cliente sin soporte AVIF. Regresión: `node tests/image_worker_variants_regression.mjs`.
-5. Medir de nuevo `tests/storefront_performance_audit.py`.
-6. Rollback: `wrangler rollback` a la versión anterior (las URLs `?w=` vuelven a servir el original).
+Pasos (todos externos, requieren autorización expresa; NO ejecutar aún):
+
+1. Confirmar en Cloudflare el nombre exacto del bucket R2 existente, sin crear ni migrar buckets.
+2. Confirmar disponibilidad, plan y precio vigente del producto Images/Images binding en la cuenta. No asumir el precio antiguo de Image Resizing por zona: son interfaces y modelos de cobro distintos.
+3. Preparar un entorno Worker de desarrollo/preview separado del worker público. Configurar `IMAGE_BUCKET` con el bucket existente y `IMAGES` binding. Para probar la API completa localmente, Cloudflare documenta `remote = true` en `[images]`; esto usa el servicio remoto y puede generar cargos de transformación. Solicitar aprobación antes de esa prueba.
+4. Ejecutar `node tests/image_worker_variants_regression.mjs`, `npx wrangler deploy --dry-run` (si Wrangler está disponible) y `npx wrangler dev` con Images binding simulado/local. No usar `wrangler deploy` contra el worker público.
+5. Antes de cualquier despliegue real, verificar en preview: URL original intacta; variante 320/480; AVIF, WebP y JPEG; segunda llamada cache hit; CORS para ambos dominios permitidos y ausencia para origen ajeno; `?w=99999` 400, ruta inválida 404, POST 405, falta de binding 503, imagen >20 MB 413 y error de transformación 502 sin caché.
+6. Medir de nuevo `tests/storefront_performance_audit.py` en preview.
+7. Despliegue público y rollback solo con autorización específica del propietario. No modificar DNS, R2 originals, bucket, configuración de dominio ni worker actual durante la preparación.
 
 Sin este despliegue no se pierde nada: la tienda funciona igual y sin errores en consola.
 
