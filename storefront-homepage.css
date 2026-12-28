@@ -1538,14 +1538,21 @@ body.sirevya-category-view #sirevyaTopChrome > .jmTicker {
   color: #7b1730 !important;
 }
 
-/* Flechas de portada en móvil: van en la esquina inferior del banner.
-   Antes quedaban a la altura del bloque de texto y la flecha anterior tapaba
-   el botón "ver catálogo" (y parte del texto) en Pixel 7 e iPhone 13. */
+/* Flechas de portada en móvil: conservan su posición original a media altura
+   (top:56%, una a la izquierda y otra a la derecha). Para que no se superpongan
+   con el título, el texto ni el botón "ver catálogo"/"ver corsets" (Pixel 7,
+   iPhone 13 y textos largos), el bloque de texto reserva a la izquierda y a la
+   derecha el ancho de la flecha (38px + 8px de margen) más una separación.
+   Así las flechas nunca tocan el contenido, sea cual sea su longitud. */
 @media (max-width: 760px) {
   #homepageBannerRegion .homepage-slider-controls {
-    top: auto !important;
-    bottom: 16px !important;
-    transform: none !important;
+    top: 56% !important;
+    bottom: auto !important;
+    transform: translateY(-50%) !important;
+  }
+  #homepageBannerRegion .homepage-slide-copy {
+    padding-left: max(54px, 13vw);
+    padding-right: max(54px, 13vw);
   }
   /* Contorno suave: las flechas blancas se leen sobre banners claros u oscuros. */
   #homepageBannerRegion .homepage-slider-arrow {
