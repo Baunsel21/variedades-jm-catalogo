@@ -37,6 +37,11 @@
 <link rel="preconnect" href="https://hnlbbtnfmbnbkcgegufa.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="//hnlbbtnfmbnbkcgegufa.supabase.co">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="/sirevya-official-finish.css?v=20261218-monochrome-product-detail2">
+<link rel="stylesheet" href="/storefront-homepage.css?v=20261216-desktop-fullbleed1">
+<link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261211-category-search-reopen1">
+<!-- Hojas de estilo descubiertas antes del CSS/JS en línea: mismo orden de cascada (van antes del <style>). -->
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous">
 <link rel="preconnect" href="https://sirevya-images.variedadesjm99.workers.dev" crossorigin>
 <link rel="dns-prefetch" href="//sirevya-images.variedadesjm99.workers.dev">
 <!-- V8: reservas Wompi independientes por carrito durante 10 minutos; un nuevo pago no libera reservas anteriores. -->
@@ -1422,6 +1427,9 @@ main#inicio>.benefits .benefitIcon{font-size:23px!important;flex:none!important;
 main#inicio>.benefits .benefit b{font-size:13px!important;font-weight:700!important;color:#302b27!important}
 main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!important;font-size:11px!important;line-height:1.25!important;white-space:normal!important;color:#776f69!important}
 /* Las tarjetas de catálogo conservan su gesto breve y hover; la ficha tiene swipe horizontal propio. */
+/* Reserva al menos una pantalla para el contenido: mientras el catálogo carga el pie no salta
+   hacia abajo (CLS 0,67 -> ~0). El contenido de la tienda siempre es más alto, sin cambio visual. */
+main#inicio{min-height:100svh}
 .photoSwipe,#productDetailModal .detailImageWrap{touch-action:pan-y pinch-zoom}
 .photoSwipe img{backface-visibility:hidden;will-change:opacity,transform}
 @media(max-width:680px){
@@ -1735,9 +1743,6 @@ main#inicio>.benefits .benefit small{display:block!important;margin-top:3px!impo
 @media(max-width:390px){.footerFeatures{grid-template-columns:1fr!important;width:calc(100% - 24px)}.footerFeature{min-height:86px}.floatingPromoWidget{right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 44px);width:98px}.floatingPromoAction{width:98px;min-width:98px;height:38px;min-height:38px;padding:4px 6px;font-size:10px}.floatingPromoActionIcon{flex-basis:18px;width:18px;font-size:16px}}
 @media(prefers-reduced-motion:reduce){.footerFeature,.floatingPromoWidget,.floatingPromoAction{animation:none!important;transition:none!important}.footerFeature:hover,.floatingPromoAction:hover{transform:none}}
 </style>
-<link rel="stylesheet" href="/sirevya-official-finish.css?v=20261218-monochrome-product-detail2">
-<link rel="stylesheet" href="/storefront-homepage.css?v=20261216-desktop-fullbleed1">
-<link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261211-category-search-reopen1">
 <script src="/storefront-homepage.js?v=20261226-public-availability1" defer></script>
 <script src="/sirevya-category-view-router.js?v=20261218-category-spa-handoff1" defer></script>
 
@@ -2938,7 +2943,8 @@ let publicProductDetailsInitialLoading=false;
 let publicProductDetailsLoadGuard=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(n)||0);
+const moneyFormatter=new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0});
+const money=n=>moneyFormatter.format(Number(n)||0);
 
 function showToast(t){const el=$('toast');if(!el)return;el.textContent=t;el.style.display='block';requestAnimationFrame(()=>el.classList.add('show'));clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>{el.classList.remove('show');setTimeout(()=>{if(!el.classList.contains('show'))el.style.display='none'},230)},2600)}
 function publicImage(path){
@@ -3043,7 +3049,9 @@ function setPhotoImage(el,src){
 /* SIREVYA_CATALOG_CARD_GESTURES_START */
 let selectedCatalogCardImageProductId='';
 function findCatalogCardPhoto(productId){
- return [...document.querySelectorAll('#grid .photo[data-photo]')].find(photo=>String(photo.closest('.card')?.dataset.productId||'')===String(productId))||null;
+ const id=String(productId||'');
+ if(!id||typeof document.querySelector!=='function'||typeof CSS==='undefined'||typeof CSS.escape!=='function')return null;
+ return document.querySelector('#grid .card[data-product-id="'+CSS.escape(id)+'"] .photo[data-photo]');
 }
 function restoreCardMainPhoto(photo){
  if(!photo)return false;
@@ -3086,25 +3094,63 @@ function advancePhotoFromElement(el,direction=1){
  // El swipe izquierdo muestra la segunda foto; el swipe derecho vuelve a la principal.
  return Number(direction)<0?restoreCardMainPhoto(el):selectCatalogCardAlternative(el);
 }
+/* Precarga en reposo de la segunda foto de las tarjetas visibles: el roce la muestra
+   sin esperar la descarga (antes cada roce descargaba ~120 KB por primera vez). */
+function installCatalogSecondaryPhotoPreload(){
+ if(typeof document==='undefined'||typeof window==='undefined'||window.__sirevyaSecondaryPreload)return false;
+ window.__sirevyaSecondaryPreload=true;
+ if(!('IntersectionObserver' in window)||navigator.connection?.saveData===true)return false;
+ const preloaded=new Set();
+ let pending=[];
+ let idleScheduled=false;
+ const idle=cb=>{if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(cb,{timeout:1200});else setTimeout(cb,300)};
+ const flush=()=>{idleScheduled=false;const queue=pending.splice(0,3);queue.forEach(url=>{if(preloaded.has(url))return;preloaded.add(url);try{const img=new Image();img.decoding='async';img.fetchPriority='low';img.src=url}catch{}});if(pending.length){idleScheduled=true;idle(flush)}};
+ const observer=new IntersectionObserver(entries=>{
+  entries.forEach(entry=>{
+   if(!entry.isIntersecting)return;
+   const photo=entry.target;observer.unobserve(photo);
+   const id=String(photo.closest('.card')?.dataset.productId||'');
+   const product=productos.find(item=>String(item.id)===id);
+   const images=product?productImages(product):[];
+   if(images.length<2||preloaded.has(images[1]))return;
+   pending.push(images[1]);
+   if(!idleScheduled){idleScheduled=true;idle(flush)}
+  });
+ },{rootMargin:'300px 0px'});
+ const scan=()=>document.querySelectorAll('#grid .card .photo[data-photo]:not([data-secondaryObserved])').forEach(photo=>{photo.dataset.secondaryObserved='1';observer.observe(photo)});
+ scan();
+ if(typeof MutationObserver==='function'){
+  let queued=false;
+  new MutationObserver(()=>{if(queued)return;queued=true;setTimeout(()=>{queued=false;scan()},50)}).observe(document.getElementById('grid')||document.body,{childList:true});
+ }
+ return true;
+}
+installCatalogSecondaryPhotoPreload();
 function installCatalogCardGestureController(){
  if(typeof document==='undefined'||typeof window==='undefined'||window.__sirevyaCatalogCardGesturesInstalled)return false;
  window.__sirevyaCatalogCardGesturesInstalled=true;
- const HORIZONTAL_SWIPE_THRESHOLD=18;
- const VERTICAL_SCROLL_THRESHOLD=18;
- const HORIZONTAL_AXIS_RATIO=1.2;
+ // Antes de #308 cualquier touchmove sobre una tarjeta cambiaba la foto (0 px) y el toque
+ // seguía abriendo con hasta 6 px de deriva. Se recupera esa sensación con 3 px: el primer
+ // touchmove con 3 px ya roza en cualquier dirección, y por debajo de TAP_SLOP (12 px) el
+ // gesto sigue siendo también un toque: la foto cambia Y el producto abre al levantar el dedo.
+ const BRUSH_THRESHOLD=3;
+ const TAP_SLOP=12;
  let activeGesture=null;
  let suppressNextCardClick=false;
+ let brushFrame=0;
+ let brushPoint=null;
 
  function cardForTarget(target){
   return target?.closest?.('#grid .card[data-product-id]')||null;
  }
+ function cardForProductId(id){
+  const key=String(id||'');
+  if(!key||typeof document.querySelector!=='function'||typeof CSS==='undefined'||typeof CSS.escape!=='function')return null;
+  return document.querySelector('#grid .card[data-product-id="'+CSS.escape(key)+'"]');
+ }
  function cardAtPoint(x,y,fallbackTarget){
   const target=typeof document.elementFromPoint==='function'?document.elementFromPoint(x,y):fallbackTarget;
   return cardForTarget(target||fallbackTarget);
- }
- function cardPhotoIsTransitioning(card){
-  const image=card?.querySelector('.photo img');
-  return !!image&&(!!image.__catalogPhotoRequest||!!image.__catalogPhotoTransition);
  }
  function clearHold(gesture){
   if(gesture?.holdTimer){clearTimeout(gesture.holdTimer);gesture.holdTimer=null;}
@@ -3117,10 +3163,11 @@ function installCatalogCardGestureController(){
   selectedCatalogCardImageProductId='';
  }
  function openProductFromTouchTap(gesture){
-  if(!gesture||gesture.kind!=='touch'||gesture.moved||gesture.scrolled||gesture.ambiguous||gesture.horizontalDirection)return false;
+  // Un roce mínimo (< TAP_SLOP px) también es un toque: cambió la foto y ahora abre el producto.
+  if(!gesture||gesture.kind!=='touch'||gesture.scrolled||gesture.ambiguous||gesture.maxDistance>=TAP_SLOP)return false;
   const id=String(gesture.productId||'');
   if(!id)return false;
-  const card=Array.from(document.querySelectorAll('#grid .card[data-product-id]')).find(item=>String(item.dataset.productId||'')===id);
+  const card=cardForProductId(id);
   if(!card)return false;
   openProductDetail(id,null);
   restoreOtherCard(card);
@@ -3132,12 +3179,11 @@ function installCatalogCardGestureController(){
   clearHold(activeGesture);
   suppressNextCardClick=false;
   const card=cardAtPoint(x,y,target);
-  const photoTransitionAtStart=cardPhotoIsTransitioning(card);
   const scrollY=Number(window.scrollY||window.pageYOffset||0);
   activeGesture={
    kind,pointerId:source==='pointer'?id:null,touchId:source==='touch'?id:null,touchStartSeen:source==='touch',
    startedAt:Date.now(),startX:x,startY:y,lastX:x,lastY:y,productId:String(card?.dataset.productId||''),
-   startPhotoIndex:String(card?.querySelector('.photo')?.dataset.index||'0'),photoTransitionAtStart,
+   startPhotoIndex:String(card?.querySelector('.photo')?.dataset.index||'0'),
    lastScrollY:scrollY,pointerType,moved:false,held:false,scrolled:false,ambiguous:false,maxDistance:0,holdTimer:null
   };
   activeGesture.startPhotoIndex=String(card?.querySelector('.photo')?.dataset.index||'0');
@@ -3155,49 +3201,61 @@ function installCatalogCardGestureController(){
   gesture.photoAppliedDirection=gesture.horizontalDirection;
   return changed;
  }
- function restoreGestureStartingPhoto(gesture){
-  const photo=findCatalogCardPhoto(gesture?.productId||'');
-  if(!photo||String(photo.dataset.index||'0')===gesture.startPhotoIndex)return false;
-  return gesture.startPhotoIndex==='1'?selectCatalogCardAlternative(photo):restoreCardMainPhoto(photo);
+ function brushDirection(dx,dy){
+  // Cualquier roce muestra la segunda foto (izquierda, arriba, abajo, derecha corta o
+  // diagonales). Solo un desliz claro hacia la derecha (≥ TAP_SLOP) vuelve a la principal,
+  // como el swipe histórico; una deriva leve a la derecha al tocar no cambia la foto elegida.
+  return dx>=TAP_SLOP&&Math.abs(dx)>=Math.abs(dy)*1.2?-1:1;
+ }
+ function brushCardUnderContact(gesture,pointX,pointY){
+  // Al desplazar la página, el contacto sigue perteneciendo al elemento donde empezó el dedo;
+  // se consulta la tarjeta que queda debajo para que las imágenes rocen y cambien (lógica previa a #308).
+  if(!gesture||activeGesture!==gesture||gesture.kind!=='touch'||typeof document.elementFromPoint!=='function')return false;
+  const x=Number.isFinite(pointX)?pointX:gesture.lastX;
+  const y=Number.isFinite(pointY)?pointY:gesture.lastY;
+  const card=cardAtPoint(x,y,null);
+  const id=String(card?.dataset.productId||'');
+  if(!id||id===gesture.productId)return false;
+  const photo=card.querySelector?.('.photo[data-photo]');
+  if(!photo)return false;
+  gesture.productId=id;
+  gesture.moved=true;
+  gesture.scrolled=true;
+  gesture.horizontalDirection=1;
+  return advancePhotoFromElement(photo,1);
+ }
+ function scheduleBrushContact(gesture,x,y){
+  // El hit-testing (elementFromPoint) fuerza sincronización de estilo/diseño; se agrupa
+  // una vez por cuadro para no bloquear el desplazamiento nativo.
+  if(!gesture||activeGesture!==gesture)return;
+  gesture.lastX=x;gesture.lastY=y;
+  brushPoint={gesture,x,y};
+  if(brushFrame)return;
+  const run=()=>{brushFrame=0;const point=brushPoint;brushPoint=null;if(point)brushCardUnderContact(point.gesture,point.x,point.y);};
+  if(typeof window.requestAnimationFrame==='function')brushFrame=window.requestAnimationFrame(run);
+  else{brushFrame=setTimeout(run,16);brushFrame=1;}
  }
  function moveGesture(gesture,x,y){
   if(!gesture||activeGesture!==gesture||!Number.isFinite(x)||!Number.isFinite(y))return;
-  gesture.lastX=x;gesture.lastY=y;
   const dx=x-gesture.startX;
   const dy=y-gesture.startY;
-  const absX=Math.abs(dx);
-  const absY=Math.abs(dy);
   const distance=Math.hypot(dx,dy);
   gesture.maxDistance=Math.max(gesture.maxDistance,distance);
-  if(absX>=HORIZONTAL_SWIPE_THRESHOLD&&absX>absY*HORIZONTAL_AXIS_RATIO&&!gesture.scrolled&&!gesture.ambiguous){
+  if(distance>=BRUSH_THRESHOLD&&!gesture.photoAppliedDirection){
    gesture.moved=true;
-   gesture.horizontalDirection=dx<0?1:-1;
+   gesture.horizontalDirection=brushDirection(dx,dy);
+   gesture.lastX=x;gesture.lastY=y;
    previewCardUnderGesture(gesture);
-  }else if(absY>=VERTICAL_SCROLL_THRESHOLD&&absY>=absX){
-   gesture.moved=true;
-   gesture.scrolled=true;
-   gesture.horizontalDirection=0;
-   restoreGestureStartingPhoto(gesture);
-  }else if(Math.max(absX,absY)>=HORIZONTAL_SWIPE_THRESHOLD){
-   gesture.moved=true;
-   gesture.ambiguous=true;
-   gesture.horizontalDirection=0;
-   restoreGestureStartingPhoto(gesture);
   }
-  const scrollY=Number(window.scrollY||window.pageYOffset||0);
-  if(scrollY!==gesture.lastScrollY){
-   gesture.moved=true;
-   gesture.scrolled=true;
-   gesture.horizontalDirection=0;
-   gesture.lastScrollY=scrollY;
-   restoreGestureStartingPhoto(gesture);
-  }
+  scheduleBrushContact(gesture,x,y);
  }
  function finishGesture(gesture,cancelled=false){
   if(!gesture||activeGesture!==gesture)return;
   clearHold(gesture);
   activeGesture=null;
-  suppressNextCardClick=gesture.scrolled||gesture.ambiguous||(!cancelled&&!!gesture.horizontalDirection);
+  // Solo se bloquea el clic sintético del navegador si el gesto fue un desplazamiento,
+  // ambiguo o un roce con recorrido (≥ TAP_SLOP); un roce mínimo deja abrir el producto.
+  suppressNextCardClick=gesture.scrolled||gesture.ambiguous||(!cancelled&&gesture.maxDistance>=TAP_SLOP);
  }
  function sameContactStart(gesture,x,y){
   return gesture?.kind==='touch'&&Date.now()-gesture.startedAt<160&&Math.hypot(x-gesture.startX,y-gesture.startY)<=12;
@@ -3280,8 +3338,7 @@ function installCatalogCardGestureController(){
   gesture.moved=true;
   gesture.scrolled=true;
   clearHold(gesture);
-  gesture.horizontalDirection=0;
-  restoreGestureStartingPhoto(gesture);
+  scheduleBrushContact(gesture,gesture.lastX,gesture.lastY);
  }
  function onCatalogCardClick(event){
   const card=cardForTarget(event.target);
