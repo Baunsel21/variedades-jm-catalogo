@@ -306,28 +306,54 @@ try {
   const computedTouchAction = await evaluate("getComputedStyle(document.querySelector('.photoSwipe')).touchAction");
   assert.equal(computedTouchAction, 'pan-y', 'El navegador conserva el desplazamiento vertical nativo.');
 
-  // A quick tap (natural drift below 6 px) opens the product without changing its image.
-  await tapWithMovement(100, 150, 1, { dx: 3, dy: 3 });
+  // A quick tap (natural drift below the 4-px brush threshold) opens the product without changing its image.
+  await tapWithMovement(100, 150, 1, { dx: 2, dy: 2 });
   assert.deepEqual(await opened(), ['A'], 'Un toque rápido abre A una sola vez.');
   assert.equal((await card('A')).index, '0', 'El toque rápido no cambia la fotografía.');
+  // A tap with 3 px of leftward drift is also a brush (threshold 3 px) AND still opens the product on the first tap.
+  await openFixture();
+  await touch('touchStart', 100, 150, 2);
+  await touch('touchMove', 97, 150, 2);
+  assert.equal((await card('A')).index, '1', 'Deriva de 3 px hacia la izquierda cambia a la segunda foto durante el contacto.');
+  await touch('touchEnd', 97, 150, 2);
+  assert.deepEqual(await opened(), ['A'], 'Deriva de 3 px: el producto abre al primer toque tras el roce.');
+  assert.equal((await card('A')).index, '1', 'Igual que un toque normal, abrir A conserva la foto secundaria que rozó el dedo.');
 
   // Regresión 27-dic: un roce mínimo en cualquier dirección cambia la foto (antes exigía 18 px y eje horizontal).
+  // 7 px es un roce corto (< 12 px): cambia la foto y levantar el dedo abre A (un solo abrir).
   for (const [label, dx, dy] of [['izquierda', -7, 0], ['arriba', 0, -7], ['abajo', 0, 7], ['diagonal', 5, 5], ['diagonal inversa', -5, 5]]) {
     await openFixture();
     await swipeToSecondary('A', 100, 150, 800, dx, dy);
-    assert.deepEqual(await opened(), [], `Roce ${label}: no abre la ficha.`);
+    assert.deepEqual(await opened(), ['A'], `Roce corto ${label}: la foto cambia y el dedo levantado abre A una vez.`);
+    await evaluate('window.__opened=[]');
     await tap(100, 150, 801);
     assert.deepEqual(await opened(), ['A'], `Roce ${label}: el toque siguiente abre A.`);
     assert.equal((await card('A')).index, '1', `Roce ${label}: el toque no cambia la foto.`);
   }
+  // Un arrastre con recorrido (≥ 12 px) en cualquier dirección cambia la foto pero no abre.
+  // (Sin desplazamiento de página en esta matriz: un arrastre vertical real desplaza la tienda.)
+  for (const [label, dx, dy] of [['izquierda', -32, 0], ['abajo', 0, 32], ['diagonal', 24, 24], ['diagonal inversa', -24, 24]]) {
+    await openFixture();
+    await swipeToSecondary('A', 100, 150, 802, dx, dy);
+    assert.deepEqual(await opened(), [], `Arrastre ${label} (≥12 px): no abre la ficha.`);
+    await tap(100, 150, 803);
+    assert.deepEqual(await opened(), ['A'], `Arrastre ${label}: el toque siguiente abre A.`);
+  }
+  // Un desliz claro a la derecha (≥12 px) desde la foto 2 vuelve a la principal sin abrir.
   await openFixture();
-  await touch('touchStart', 100, 150, 850);
-  await touch('touchMove', 107, 150, 850);
-  await touch('touchEnd', 107, 150, 850);
-  assert.equal((await card('A')).index, '0', 'Roce a la derecha desde la foto 1 la deja en la foto principal.');
-  assert.deepEqual(await opened(), [], 'Roce a la derecha no abre la ficha.');
+  await swipeToSecondary('A', 100, 150, 848, -32, 0);
+  await evaluate('window.__opened=[]');
+  await swipeToPrimary('A', 100, 150, 850, 32, 0);
+  assert.deepEqual(await opened(), [], 'Desliz a la derecha (32 px): vuelve a la principal sin abrir.');
   await tap(100, 150, 851);
-  assert.deepEqual(await opened(), ['A'], 'Roce a la derecha: el toque siguiente abre A.');
+  assert.deepEqual(await opened(), ['A'], 'Desliz a la derecha: el toque siguiente abre A.');
+  // Un roce corto a la derecha (7 px) también muestra la foto 2 y el dedo levantado abre A.
+  await openFixture();
+  await touch('touchStart', 100, 150, 852);
+  await touch('touchMove', 107, 150, 852);
+  await touch('touchEnd', 107, 150, 852);
+  assert.equal((await card('A')).index, '1', 'Roce corto a la derecha (7 px): muestra la foto 2.');
+  assert.deepEqual(await opened(), ['A'], 'Roce corto a la derecha: el dedo levantado abre A.');
 
   // Swipe izquierdo selecciona únicamente la segunda foto y suprime la apertura accidental.
   await openFixture();
@@ -483,24 +509,24 @@ try {
   // Al deslizar la página, las tarjetas que pasan bajo el dedo se rozan y cambian (lógica previa a #308).
   await openFixture();
   await evaluate("window.__testTouch('touchstart',100,150,74)");
-  await evaluate("window.__testTouch('touchmove',100,154,74)");
-  assert.equal((await card('A')).index, '0', 'Una deriva de 4 px sigue siendo un toque.');
-  await evaluate("window.__testTouch('touchmove',100,156,74)");
-  assert.equal((await card('A')).index, '1', 'Un roce de 6 px ya muestra la segunda foto.');
+  await evaluate("window.__testTouch('touchmove',100,152,74)");
+  assert.equal((await card('A')).index, '0', 'Una deriva de 2 px no llega al umbral de roce.');
+  await evaluate("window.__testTouch('touchmove',100,153,74)");
+  assert.equal((await card('A')).index, '1', 'Un roce de 3 px ya muestra la segunda foto.');
   await evaluate('window.scrollTo(0,240)');
   await sleep(40);
-  await evaluate("window.__testTouch('touchmove',100,156,74)");
+  await evaluate("window.__testTouch('touchmove',100,153,74)");
   assert.equal((await card('A')).index, '0', 'A vuelve a la foto principal cuando B pasa bajo el dedo.');
   assert.equal((await card('B')).index, '1', 'El contacto transferido roza B al desplazar la página.');
   await evaluate('window.scrollTo(0,480)');
   await sleep(40);
-  await evaluate("window.__testTouch('touchmove',100,156,74)");
+  await evaluate("window.__testTouch('touchmove',100,153,74)");
   assert.equal((await card('B')).index, '0', 'B se restaura cuando C pasa bajo el dedo.');
   assert.equal((await card('C')).index, '1', 'C cambia al aparecer bajo el dedo.');
   assert.deepEqual(await previewCalls(), ['A', 'B', 'C'], 'El hit-testing previsualiza cada tarjeta rozada una sola vez.');
   assert.equal((await state()).filter(item => item.index === '1').length, 1, 'El recorrido vertical deja una sola foto secundaria activa.');
-  await evaluate("window.__testTouch('touchend',100,155,74)");
-  await evaluate("document.elementFromPoint(100,156).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}))");
+  await evaluate("window.__testTouch('touchend',100,153,74)");
+  await evaluate("document.elementFromPoint(100,153).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}))");
   assert.equal((await opened()).length, 0, 'El click sintético asociado al swipe no abre otro producto.');
 
   // Si el contacto empieza fuera del catálogo, la tarjeta que entra bajo el dedo se roza.
@@ -518,6 +544,23 @@ try {
 
   // Keep repeated browser navigation bounded while retaining every independent regression scenario.
   const repeatedScenarioCount = 50;
+
+  // Roce mínimo de 4 px en cinco direcciones, 50 repeticiones: cambia la foto; el primer toque abre.
+  const minimalBrushDirections = [['izquierda', -3, 0], ['derecha', 3, 0], ['arriba', 0, -3], ['abajo', 0, 3], ['diagonal', 3, 3]];
+  for (const [label, dx, dy] of minimalBrushDirections) {
+    for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
+      await openFixture();
+      const id = 9000 + repetition * 2 + minimalBrushDirections.findIndex(d => d[0] === label);
+      await evaluate('window.__opened=[]');
+      await touch('touchStart', 100, 150, id);
+      await touch('touchMove', 100 + dx, 150 + dy, id);
+      const duringIndex = (await card('A')).index;
+      await touch('touchEnd', 100 + dx, 150 + dy, id);
+      const expected = '1'; // toda dirección, también una deriva corta a la derecha, muestra la foto 2
+      assert.equal(duringIndex, expected, `Roce mínimo ${label} de 3 px, repetición ${repetition + 1}: la foto cambia durante el contacto.`);
+      assert.deepEqual(await opened(), ['A'], `Roce mínimo ${label}, repetición ${repetition + 1}: el primer toque tras el roce abre A.`);
+    }
+  }
   for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
     await openFixture();
     await tapWithMovement(100, 150, 5000 + repetition);
@@ -782,7 +825,7 @@ try {
   ]);
   assert.deepEqual(browserErrors, [], `No aparecen errores nuevos en consola: ${browserErrors.join(' | ')}`);
 
-  console.log(`PASS catalog_card_image_preview_regression: ${repeatedScenarioCount} repetitions per critical one-touch, photo-transition, restoration, A→B→C, timing, pointercancel, drag, scroll, and mouse scenario; 6-px brush in any direction and scroll brushing restored (pre-#308); 720-ms animation unchanged; zero console errors.`);
+  console.log(`PASS catalog_card_image_preview_regression: ${repeatedScenarioCount} repetitions per critical one-touch, photo-transition, restoration, A→B→C, timing, pointercancel, drag, scroll, and mouse scenario; 3-px minimal brush in five directions (photo change plus first-tap open), scroll brushing restored (pre-#308); 720-ms animation unchanged; zero console errors.`);
 } finally {
   try { socket?.close(); } catch {}
   const exited = new Promise(resolve => browser.once('exit', resolve));
