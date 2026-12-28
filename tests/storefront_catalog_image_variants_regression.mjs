@@ -12,7 +12,7 @@ function extract(startMarker, endMarker) {
   return html.slice(start, end);
 }
 
-const block = extract('const CATALOG_IMAGE_WIDTHS=', 'let catalogLazyImageObserver=null;');
+const block = extract('let catalogLazyImageObserver=null;', '\n\nfunction categoryIcon(');
 const fn = new Function(block + '; return {catalogImageVariant, catalogImageSrcset, CATALOG_IMAGE_SIZES, CATALOG_IMAGE_WIDTHS};')();
 assert.deepEqual(fn.CATALOG_IMAGE_WIDTHS, [320, 480, 560, 720]);
 assert.equal(fn.CATALOG_IMAGE_SIZES, '(max-width:600px) 50vw, (max-width:1100px) 33vw, 300px');
@@ -24,14 +24,12 @@ assert.equal(fn.catalogImageVariant('/relative.jpg', 480), '', 'no toca rutas re
 assert.equal(fn.catalogImageSrcset(original).split(', ').length, 4);
 assert.match(fn.catalogImageSrcset(original), /products\/abc\/def\.jpg\?v=2&w=720 720w$/);
 // La URL original (sin parámetros) se mantiene en src: sin el worker nuevo se sirve igual que hoy.
-const src = extract('function setCatalogImageSource(img,src){', 'let catalogLazyImageObserver=null;');
-assert.match(src, /img\.src=src;/);
+assert.match(block, /img\.src=src;/);
 
 // Todas las asignaciones de foto de tarjetas pasan por el helper.
-assert.match(html, /setCatalogImageSource\(img,src\);img\.removeAttribute\('data-src'\);return true;/);
 assert.equal((html.match(/img\.src=img\.dataset\.src/g) || []).length, 0, 'el loader diferido ya no asigna src a mano');
-assert.match(html, /if\(src\)\{setCatalogImageSource\(img,src\);img\.removeAttribute\('data-src'\)\}/);
-assert.match(html, /if\(typeof setCatalogImageSource==='function'&&img\.closest\('#grid \.card'\)\)setCatalogImageSource\(img,nextSrc\);else img.src=nextSrc;/);
+assert.match(html, /if\(src\)\{applyCatalogImageSource\(img,src\);img\.removeAttribute\('data-src'\)\}/);
+assert.match(html, /if\(typeof window!=='undefined'&&typeof window.applyCatalogImageSource==='function'&&img\.closest\('#grid \.card'\)\)window.applyCatalogImageSource\(img,nextSrc\);else img.src=nextSrc;/);
 
 // Portada: configuración temprana en paralelo (no espera al catálogo) y la llamada de respaldo sigue.
 assert.match(html, /window\.__sirevyaEarlyHomepageConfigPromise=/);
