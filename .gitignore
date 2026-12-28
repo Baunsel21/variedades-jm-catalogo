@@ -1,1 +1,5 @@
 dist/configurable-home-preview/
+
+# Generated Python bytecode and caches
+__pycache__/
+*.py[cod]
