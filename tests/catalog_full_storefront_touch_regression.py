@@ -588,6 +588,74 @@ def main():
                 )
                 print(f"[storefront] keyboard {key!r} on focused card opened detail", flush=True)
 
+            # Ficha de producto (galería de detalle): miniatura selecciona con un toque, roce sutil
+            # (>= 3 px) cambia la foto en ambas direcciones sin abrir la galería completa, toque abre,
+            # y el scroll vertical con leve componente horizontal no cambia la foto.
+            page.wait_for_function(
+                "() => document.querySelectorAll('#detailGalleryThumbs [data-detail-image-url]').length >= 2",
+                timeout=5000,
+            )
+            page.evaluate("""() => {
+              window.__detailKey = () => {
+                const img = document.getElementById('detailImage');
+                return typeof normalizeImageUrl === 'function'
+                  ? normalizeImageUrl(String(img?.currentSrc || img?.src || ''))
+                  : String(img?.src || '');
+              };
+              window.__thumbUrl = (i) => String(document.querySelectorAll('#detailGalleryThumbs [data-detail-image-url]')[i]?.dataset.detailImageUrl || '');
+              window.__thumbKey = (i) => typeof normalizeImageUrl === 'function'
+                ? normalizeImageUrl(window.__thumbUrl(i)) : window.__thumbUrl(i);
+            }""")
+            key = lambda: page.evaluate("() => window.__detailKey()")
+            thumb_key = lambda i: page.evaluate(f"() => window.__thumbKey({i})")
+            def center(selector, index=0):
+                locator = page.locator(selector).nth(index)
+                locator.scroll_into_view_if_needed()
+                page.wait_for_timeout(80)
+                return locator.bounding_box()
+            def image_point():
+                image = center('#detailImage')
+                return image["x"] + image["width"] / 2, image["y"] + image["height"] / 2
+            def assert_detail(expected, message):
+                if key() != expected:
+                    raise AssertionError(f"{message}: esperado {expected!r}, actual {key()!r}")
+            primary = key()
+            if primary == thumb_key(1):
+                raise AssertionError("La ficha abrió directamente en la segunda foto.")
+            second = center('#detailGalleryThumbs [data-detail-image-url]', 1)
+            tap(cdp, second["x"] + second["width"] / 2, second["y"] + second["height"] / 2)
+            page.wait_for_timeout(250)
+            assert_detail(thumb_key(1), "Un toque en la miniatura secundaria no la seleccionó")
+            first_thumb = center('#detailGalleryThumbs [data-detail-image-url]', 0)
+            tap(cdp, first_thumb["x"] + first_thumb["width"] / 2, first_thumb["y"] + first_thumb["height"] / 2)
+            page.wait_for_timeout(250)
+            assert_detail(primary, "Un toque en la miniatura principal no volvió a la foto principal")
+            page.wait_for_timeout(350)
+            x, y = image_point()
+            swipe(cdp, x, y, -6, 0)
+            page.wait_for_timeout(250)
+            assert_detail(thumb_key(1), "Un roce sutil a la izquierda no cambió a la segunda foto")
+            if page.evaluate("() => document.getElementById('galleryModal')?.classList.contains('open')"):
+                raise AssertionError("El roce sutil abrió la galería completa en lugar de solo cambiar la foto.")
+            page.wait_for_timeout(350)
+            x, y = image_point()
+            swipe(cdp, x, y, 6, 0)
+            page.wait_for_timeout(250)
+            assert_detail(primary, "Un roce sutil a la derecha no restauró la foto principal")
+            x, y = image_point()
+            swipe(cdp, x, y, 4, -60)
+            page.wait_for_timeout(250)
+            assert_detail(primary, "Un gesto vertical con leve componente horizontal cambió la foto")
+            page.wait_for_timeout(350)
+            x, y = image_point()
+            tap(cdp, x, y)
+            page.wait_for_function(
+                "() => document.getElementById('galleryModal')?.classList.contains('open')",
+                timeout=3000,
+            )
+            page.evaluate("() => { const m = document.getElementById('galleryModal'); m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); }")
+            print("[storefront] detail gallery: thumbnail tap selects, 6 px swipe both ways, tap opens, vertical untouched", flush=True)
+
             # Verifica que se utilizaron las tarjetas, modal, CSS y listeners reales del index.html.
             if not page.locator("#grid .card[data-product-id]").count() >= 2:
                 raise AssertionError("El catálogo real no produjo tarjetas.")
@@ -596,7 +664,7 @@ def main():
             if errors:
                 raise AssertionError("Errores de navegador durante la integración: " + " | ".join(errors[:10]))
 
-            print("PASS catalog_full_storefront_touch_regression: real index.html, real render/cards/CSS/modal, primary and secondary first-tap, horizontal swipe both ways, native vertical scroll brushing, stable scroll restoration, mocked Supabase only.")
+            print("PASS catalog_full_storefront_touch_regression: real index.html, real render/cards/CSS/modal, primary and secondary first-tap, horizontal swipe both ways, native vertical scroll brushing, stable scroll restoration, detail gallery thumbnail tap and 6 px swipe, mocked Supabase only.")
             context.close()
             browser.close()
     finally:
