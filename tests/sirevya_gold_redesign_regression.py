@@ -148,7 +148,7 @@ STYLE_PROBE = """(expected) => {
   check(cta && cta.backgroundImage.includes('gradient'), 'botón del banner sin acabado dorado');
   check(cta && cta.backgroundImage.includes('rgb(212, 175, 55)'), 'el botón del banner no conserva el dorado acordado');
   // Las etiquetas de categorías no llevan banda clara y tienen tamaño contenido.
-  const categoryGrid = cs('#homepageCategoryTiles');
+  const categoryGrid = document.querySelector('#homepageCategoryTiles');
   const categoryLabels = [...document.querySelectorAll('#homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback)')];
   check(categoryLabels.length === 3, `fixture de categorías incompleto (${categoryLabels.length})`);
   for (const label of categoryLabels) {
@@ -186,6 +186,9 @@ DIMS_PROBE = """() => {
   const slider = document.querySelector('.homepage-slider');
   put('slider', slider);
   put('arrow', document.querySelector('.homepage-slider-arrow'));
+  // #384 extiende a propósito el mosaico de categorías a los bordes en móvil: su delta de
+  // altura es la única diferencia admitida en la altura del documento (ver dims_compare).
+  put('categoryGrid', document.querySelector('#homepageCategoryTiles'));
   document.querySelectorAll('#grid .card').forEach((card, i) => {
     put(`card${i}`, card); put(`photo${i}`, card.querySelector('.photo'));
     put(`name${i}`, card.querySelector('.name')); put(`price${i}`, card.querySelector('.price'));
@@ -204,6 +207,14 @@ def dims_compare(page, name: str, label: str) -> None:
     without_redesign = page.evaluate(DIMS_PROBE)
     page.evaluate("() => { document.querySelectorAll('link[href*=\"sirevya-gold-redesign\"]').forEach(l => l.disabled = false); }")
     page.wait_for_timeout(300)
+    grid_delta = 0
+    if "categoryGrid" in with_redesign["rects"] and "categoryGrid" in without_redesign["rects"]:
+        grid_delta = (with_redesign["rects"]["categoryGrid"][1] - without_redesign["rects"]["categoryGrid"][1]) / 10
+        with_redesign["rects"].pop("categoryGrid"); without_redesign["rects"].pop("categoryGrid")
+        doc_delta = (with_redesign["docHeight"] - without_redesign["docHeight"]) - grid_delta
+        with_redesign["docHeight"] = without_redesign["docHeight"] = 0
+        assert abs(doc_delta) <= 1, \
+            f"{name} ({label}): la altura del documento cambia {doc_delta:.0f}px más allá del mosaico de categorías"
     assert with_redesign == without_redesign, f"{name} ({label}): el rediseño altera dimensiones: {with_redesign} != {without_redesign}"
     assert with_redesign["ctaInside"] is not False, f"{name} ({label}): el botón del banner se sale del banner"
 
