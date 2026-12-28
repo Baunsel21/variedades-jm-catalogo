@@ -4056,14 +4056,8 @@ async function getPublicProductDetailsRow(productId){
      if(outcome.matched&&outcome.complete)return {id,...combined,_complete:true};
    }else console.warn('RPC individual de detalles no disponible; se probará la consulta general.',result.error.message||result.error);
  }catch(error){console.warn('No se pudo ejecutar la RPC individual de detalles.',error)}
- // The general RPC is the function verified in Supabase and normally supplies all fields.
- try{
-   const result=await fetchAllRpcRows('get_public_product_details');
-   if(!result?.error){
-     const outcome=absorbRows(result?.data);
-     if(outcome.matched&&outcome.complete)return {id,...combined,_complete:true};
-   }else console.warn('RPC general de detalles no disponible.',result.error.message||result.error);
- }catch(error){console.warn('No se pudo ejecutar la RPC general de detalles.',error)}
+ // The legacy bulk RPC get_public_product_details() was revoked for anon/authenticated in Production
+ // (migration 20261227031849); calling it produced console 401s and no data.
  // Older deployments may have only the description RPC.
  try{
    const result=await fetchAllRpcRows('get_public_product_descriptions');
@@ -7330,7 +7324,7 @@ async function load(){
   const baseTask=fetchAllRpcRows('get_public_catalog');
   const multiTask=fetchAllRpcRows('get_public_catalog_multifotos');
   const categoriesTask=sb.rpc('get_public_category_order');
-  const detailsTask=fetchAllRpcRows('get_public_product_details');
+  const detailsTask=fetchAllRpcRows('get_public_product_descriptions');
   optionalTasks=Promise.allSettled([detailsTask,multiTask,categoriesTask]);
   const base=await baseTask;
   if(base.error)throw base.error;
@@ -7360,7 +7354,7 @@ async function load(){
   let detailResult=detailSettled.status==='fulfilled'?detailSettled.value:null;
   let detailRows=(!detailResult?.error&&Array.isArray(detailResult?.data))?detailResult.data:null;
   publicProductDetailsNeedsFallback=!!detailResult?.error||!Array.isArray(detailResult?.data)||detailResult.data.length===0;
-  if(!detailRows||detailRows.length===0){
+  if(!detailRows){
     try{
       const fallback=await fetchAllRpcRows('get_public_product_descriptions');
       if(!fallback.error&&Array.isArray(fallback.data)){
@@ -7489,7 +7483,7 @@ async function refreshCatalogEnrichment(expectedSignature){
  const requestId=++catalogEnrichmentSequence;
  try{
    const [detailsResult,multiResult]=await Promise.all([
-     fetchAllRpcRows('get_public_product_details'),
+     fetchAllRpcRows('get_public_product_descriptions'),
      fetchAllRpcRows('get_public_catalog_multifotos')
    ]);
    if(requestId!==catalogEnrichmentSequence)return;
