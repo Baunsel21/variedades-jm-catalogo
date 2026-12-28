@@ -23,7 +23,7 @@ assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.create_contra_delivery_orde
   'Los permisos deben quedar como en Producción (anon y authenticated pueden ejecutar).');
 
 // El cuerpo base (sin el guard) debe seguir siendo idéntico al de Producción.
-const guard = `  -- Usa la misma política dinámica que el panel y el frontend:\\n  -- enabled, ciudades concretas, '*', '__other__' y alias normalizados.\\n  IF NOT public.storefront_cod_city_allowed(coalesce(p_customer_city,'')) THEN\\n    RETURN jsonb_build_object('success',false,'message','El pago contra entrega no está habilitado para la ciudad seleccionada. Comunícate con la tienda para consultar otras alternativas.');\\n  END IF;\\n`;
+const guard = `  -- Usa la misma política dinámica que el panel y el frontend:\n  -- enabled, ciudades concretas, '*', '__other__' y alias normalizados.\n  IF NOT public.storefront_cod_city_allowed(coalesce(p_customer_city,'')) THEN\n    RETURN jsonb_build_object('success',false,'message','El pago contra entrega no está habilitado para la ciudad seleccionada. Comunícate con la tienda para consultar otras alternativas.');\n  END IF;\n`;
 assert.ok(sql.includes(guard), 'El guard de ciudad debe estar presente.');
 const i = sql.indexOf('CREATE OR REPLACE FUNCTION');
 const open = sql.indexOf('$function$', i) + '$function$'.length;
@@ -36,9 +36,9 @@ const quote = base.indexOf('get_storefront_cart_quote(');
 assert.ok(body.indexOf(guard) > body.indexOf('FOR SHARE;') && body.indexOf(guard) < body.indexOf('get_storefront_cart_quote('),
   'El guard va tras fijar la configuración y antes de cotizar; no consume inventario ni crea pedidos.');
 assert.equal(body.indexOf(guard), body.lastIndexOf(guard), 'Un único guard.');
-assert.match(sql, /public\\.storefront_cod_city_allowed\\(coalesce\\(p_customer_city,''\\)\\)/,
+assert.match(sql, /public\.storefront_cod_city_allowed\(coalesce\(p_customer_city,''\)\)/,
   'El servidor debe usar el helper que consulta la configuración COD administrable.');
-assert.doesNotMatch(sql, /normalize_storefront_delivery_city\\(coalesce\\(p_customer_city,''\\)\\) NOT IN/,
+assert.doesNotMatch(sql, /normalize_storefront_delivery_city\(coalesce\(p_customer_city,''\)\) NOT IN/,
   'No debe existir una lista fija de ciudades que contradiga la configuración del administrador.');
 
 // El frontend ya restringe COD por ciudad y falla cerrado.
