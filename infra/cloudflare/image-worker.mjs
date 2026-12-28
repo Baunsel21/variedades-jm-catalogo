@@ -1,15 +1,8 @@
 // Sirevya — Worker de imágenes (candidato; no desplegar sin autorización).
 //
-// GET /<ruta R2>            -> bytes originales de R2, sin transformación.
-// GET /<ruta R2>?w=<ancho>  -> variante AVIF/WebP/JPEG mediante Images binding,
-//                              alimentado directamente con el stream de R2.
-// No se hace fetch() a la propia URL del Worker: evita recursión y el error 9403.
-//
-// La tienda añade ?v=2&w=<ancho> solo a fotos de tarjetas. Sin el binding configurado,
-// las variantes responden 503; las URLs originales siguen funcionando sin cambios.
-//
-// Requisitos: R2 binding IMAGE_BUCKET e Images binding IMAGES (Wrangler config).
-// Images binding admite streams de hasta 20 MB. Los objetos mayores fallan de forma segura.
+// Las variantes toman bytes directamente de R2 y usan el Images binding.
+// Nunca se hace fetch() a la URL del propio Worker (evita recursión/error 9403).
+// Images binding admite streams de hasta 20 MB; los originales siguen intactos.
 
 const ALLOWED_WIDTHS = new Set([160, 240, 320, 400, 480, 560, 640, 720, 800, 960, 1080, 1200, 1440]);
 const ALLOWED_ORIGINS = new Set([
@@ -18,13 +11,13 @@ const ALLOWED_ORIGINS = new Set([
   'https://sirevya-images.variedadesjm99.workers.dev'
 ]);
 const VARIANT_CACHE_SECONDS = 2592000;
-const ROBOTS = 'User-agent: *\\nDisallow: /\\n';
+const ROBOTS = 'User-agent: *\nDisallow: /\n';
 const FORMAT_CONTENT_TYPES = { avif: 'image/avif', webp: 'image/webp', jpeg: 'image/jpeg' };
 
 function negotiateFormat(accept) {
   const value = String(accept || '').toLowerCase();
-  if (/(?:^|[\\s,])image\\/avif\\b/.test(value)) return 'avif';
-  if (/(?:^|[\\s,])image\\/webp\\b/.test(value)) return 'webp';
+  if (/(?:^|[\s,])image\/avif\b/.test(value)) return 'avif';
+  if (/(?:^|[\s,])image\/webp\b/.test(value)) return 'webp';
   return 'jpeg';
 }
 
@@ -34,10 +27,10 @@ function corsHeaders(origin) {
 }
 
 function objectKey(pathname) {
-  let key = pathname.replace(/^\\/+/, '');
+  let key = pathname.replace(/^\/+/, '');
   try { key = decodeURIComponent(key); } catch { return null; }
   if (!key || key.length > 512) return null;
-  if (key.includes('..') || key.includes('\\\\') || key.includes('\\0')) return null;
+  if (key.includes('..') || key.includes('\\') || key.includes('\0')) return null;
   if (key.split('/').some((part) => part === '' || part === '.')) return null;
   if (key.startsWith('cdn-cgi/')) return null;
   return key;
@@ -89,7 +82,7 @@ export function createImageWorker({ cache = globalThis.caches?.default } = {}) {
       if (!env.IMAGES?.input) return new Response('Images binding unavailable', { status: 503 });
 
       const format = negotiateFormat(request.headers.get('accept'));
-      // Esta URL solo identifica la entrada en Cache API; nunca se solicita vía fetch().
+      // URL interna solo como clave de Cache API; nunca se solicita con fetch().
       const cacheUrl = new URL(url.origin + '/' + key.split('/').map(encodeURIComponent).join('/'));
       cacheUrl.searchParams.set('v', url.searchParams.get('v') || '2');
       cacheUrl.searchParams.set('w', String(width));
@@ -118,7 +111,7 @@ export function createImageWorker({ cache = globalThis.caches?.default } = {}) {
           .output({ format: FORMAT_CONTENT_TYPES[format], quality: 82 })
           .response({
             headers: {
-              'cache-control': `public, max-age=${VARIANT_CACHE_SECONDS}`,
+              'cache-control': \`public, max-age=\${VARIANT_CACHE_SECONDS}\`,
               'x-content-type-options': 'nosniff',
               vary: 'Origin, Accept'
             }
@@ -127,7 +120,7 @@ export function createImageWorker({ cache = globalThis.caches?.default } = {}) {
         const headers = new Headers(transformed.headers);
         headers.delete('content-length');
         headers.delete('access-control-allow-origin');
-        headers.set('cache-control', `public, max-age=${VARIANT_CACHE_SECONDS}`);
+        headers.set('cache-control', \`public, max-age=\${VARIANT_CACHE_SECONDS}\`);
         headers.set('x-content-type-options', 'nosniff');
         headers.set('vary', 'Origin, Accept');
         const stored = new Response(transformed.body, { status: 200, headers });
