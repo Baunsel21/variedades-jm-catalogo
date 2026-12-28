@@ -106,6 +106,8 @@ await copy('sandbox/_admin.html');
 // Build the prior main-site shell exclusively as an isolated local DEMO.
 let demo = sourceMain
   .replace(/<link\b[^>]*rel=["'](?:preconnect|dns-prefetch|canonical|manifest)["'][^>]*>\s*/gi, '')
+  // El <head> precarga el SDK remoto (PR #356/#357): el DEMO no puede conservar esa URL.
+  .replace(/<link\b[^>]*rel=["']preload["'][^>]*>(?=\s*)/gi, (tag) => /@supabase\/supabase-js@/.test(tag) ? '' : tag)
   .replace(/<script\b[^>]*type=["']application\/ld\+json["'][\s\S]*?<\/script>/gi, '')
   .replace(/<script\b[^>]*src=["']https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"']+["'][^>]*><\/script>/i, '<script src="/preview-sdk.js"></script>')
   .replace(/const\s+SUPABASE_URL\s*=\s*["'][^"']+["']/, `const SUPABASE_URL=${JSON.stringify(sandboxUrl)}`)
@@ -183,9 +185,9 @@ await ensure('live/index.html', '<!doctype html><html lang="es"><head><meta char
 
 // Exercise the actual Sandbox detail/gallery without creating or mutating real inventory.
 // This copy alone loads a same-origin fixture; /sandbox/ keeps the real public client above.
-let syntheticQa = connected.replace(/<script\b[^>]*src=["']https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"']+["'][^>]*><\/script>/i,
+let syntheticQa = connected.replace(/<link\b[^>]*rel=["']preload["'][^>]*@supabase\/supabase-js@[^>]*>\s*/gi, '').replace(/<script\b[^>]*src=["']https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"']+["'][^>]*><\/script>/i,
   '<script>window.__SIREVYA_SYNTHETIC_QA=true;</script><script src="/preview-sdk.js"></script>');
-if (!syntheticQa.includes('window.__SIREVYA_SYNTHETIC_QA=true;') || /src=["']https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase/.test(syntheticQa)) {
+if (!syntheticQa.includes('window.__SIREVYA_SYNTHETIC_QA=true;') || /(?:src|href)=["']https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase/.test(syntheticQa)) {
   throw new Error('Synthetic QA must replace the remote SDK exactly once');
 }
 syntheticQa = syntheticQa
