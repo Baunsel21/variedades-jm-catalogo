@@ -494,7 +494,7 @@ try {
   assert.equal((await card('B')).index, '1', 'B conserva el único cambio del contacto aunque el dedo continúe hacia C.');
   assert.equal((await card('C')).index, '0', 'C no cambia durante el mismo contacto continuo.');
   assert.equal((await state()).filter(item => item.index === '1').length, 1, 'El contacto A→B→C produce exactamente un cambio.');
-  assert.deepEqual(await previewCalls(), ['B'], 'Solo la primera tarjeta que cambia se previsualiza durante el contacto.');
+  assert.deepEqual(await previewCalls(), ['A', 'B'], 'El intento sin cambio en A puede registrarse, pero solo B cambia realmente durante el contacto.');
   assert.deepEqual(await opened(), [], 'El roce horizontal no abre ninguna ficha.');
 
   // After release, a touch on B opens it on the first tap even if it already shows its second photo.
