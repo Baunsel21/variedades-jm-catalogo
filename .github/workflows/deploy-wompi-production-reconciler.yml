@@ -28,7 +28,7 @@ jobs:
     env:
       SUPABASE_PROJECT_REF: hnlbbtnfmbnbkcgegufa
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      CONFIRM_PRODUCTION: ${{ inputs.confirm_production }
+      CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
     steps:
       - name: Checkout exact selected commit
         uses: actions/checkout@v4
