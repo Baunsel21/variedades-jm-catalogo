@@ -43,6 +43,7 @@ _spec.loader.exec_module(touch)
 DEVICES = {
     "Pixel 7": {"viewport": {"width": 412, "height": 800}, "device_scale_factor": 2.625, "is_mobile": True, "has_touch": True},
     "iPhone 13": {"viewport": {"width": 390, "height": 800}, "device_scale_factor": 3, "is_mobile": True, "has_touch": True},
+    "Android pequeño 360": {"viewport": {"width": 360, "height": 800}, "device_scale_factor": 3, "is_mobile": True, "has_touch": True},
     "Desktop 1366": {"viewport": {"width": 1366, "height": 800}, "device_scale_factor": 1},
 }
 
@@ -139,6 +140,32 @@ PROBE = """() => {
 }"""
 
 
+WIDTH_PROBE = """() => {
+  const slide = document.querySelector('[data-home-slide]:not([hidden])') || document;
+  const copy = slide.querySelector('.homepage-slide-copy') || slide;
+  const cta = slide.querySelector('.homepage-cta');
+  const width = () => cta ? cta.getBoundingClientRect().width : 0;
+  const withRule = width();
+  copy.style.setProperty('padding-right', '18px');  // valor móvil previo a #376
+  const withoutRule = width();
+  copy.style.removeProperty('padding-right');
+  return {ctaWithRule: withRule, ctaWithoutRule: withoutRule};
+}"""
+
+LONG_TEXT_PROBE = """() => {
+  const slide = document.querySelector('[data-home-slide]:not([hidden])') || document;
+  const copy = slide.querySelector('.homepage-slide-copy') || slide;
+  let p = slide.querySelector('p');
+  if (!p) { p = document.createElement('p'); copy.appendChild(p); }
+  p.textContent = 'Vestidos elegantes para cada ocasión especial, con telas suaves y cortes que realzan tu figura en eventos, reuniones y salidas.'.repeat(3);
+  const r = p.getBoundingClientRect();
+  const arrows = [...document.querySelectorAll('.homepage-slider-arrow')];
+  const next = arrows[1].getBoundingClientRect();
+  const contentRight = copy.getBoundingClientRect().right - parseFloat(getComputedStyle(copy).paddingRight);
+  return {textRight: r.right, nextLeft: next.left, paddingRight: parseFloat(getComputedStyle(copy).paddingRight), contentRight};
+}"""
+
+
 ACTIVE_TITLE = "() => { const s = document.querySelector('[data-home-slide]:not([hidden]) h2'); return s ? s.textContent : ''; }"
 
 
@@ -185,6 +212,16 @@ def main() -> None:
                             f"{name}: el contenido entra en la flecha anterior ({probe['leftmost']:.0f} < {probe['previous']['right']:.0f}+4)"
                         assert probe["rightmost"] <= probe["next"]["left"] - 4, \
                             f"{name}: el contenido entra en la flecha siguiente ({probe['rightmost']:.0f} > {probe['next']['left']:.0f}-4)"
+                        # #376 reservaba padding derecho igual que el izquierdo y comprimía el
+                        # texto. Solo el lado izquierdo necesita el hueco de la flecha: el CTA
+                        # conserva su ancho intrínseco aunque se libere el padding derecho.
+                        useful = page.evaluate(WIDTH_PROBE)
+                        assert abs(useful["ctaWithRule"] - useful["ctaWithoutRule"]) <= 1, \
+                            f"{name}: el padding derecho reduce el botón {useful['ctaWithRule']:.0f} < {useful['ctaWithoutRule']:.0f}"
+                        # Peor caso: un párrafo largo (300 caracteres) no alcanza la flecha siguiente.
+                        long_text = page.evaluate(LONG_TEXT_PROBE)
+                        assert long_text["textRight"] <= long_text["nextLeft"] - 4, \
+                            f"{name}: un párrafo largo toca la flecha siguiente ({long_text['textRight']:.0f} > {long_text['nextLeft']:.0f}-4)"
                     # Ambas flechas siguen cambiando de banner.
                     for step in ("1", "-1"):
                         before = page.evaluate(ACTIVE_TITLE)
