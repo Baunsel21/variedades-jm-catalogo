@@ -8,7 +8,7 @@ const returnsHtml = await readFile(new URL('../cambios-devoluciones.html', impor
 const sitemapXml = await readFile(new URL('../sitemap.xml', import.meta.url), 'utf8');
 const robotsTxt = await readFile(new URL('../robots.txt', import.meta.url), 'utf8');
 
-const footerPolicyLinks = indexHtml.match(/<(?:div|nav) class="footerPolicyLinks"[^>]*>([\s\S]*?)<\/(?:div|nav)>/)?.[1] ?? '';
+const footerPolicyLinks = indexHtml.match(/<(?:div|nav) class="footerPolicyLinks"[^>]*>[\s\S]*?href="\/cambios-devoluciones\.html"/)?.[0] ?? '';
 const checkoutStart = indexHtml.indexOf('<div id="checkoutModal"');
 const orderSuccessStart = indexHtml.indexOf('<div id="orderSuccess"', checkoutStart);
 assert.ok(checkoutStart >= 0 && orderSuccessStart > checkoutStart, 'El modal de checkout debe existir.');
