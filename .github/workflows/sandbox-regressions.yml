@@ -4,6 +4,10 @@ on:
   pull_request:
     branches: [main, assist/sirevya-sandbox-experience-finish-20261209, assist/sirevya-sandbox-category-drawer-filter-20261209]
     paths:
+      - 'infra/cloudflare/image-worker.mjs'
+      - 'infra/cloudflare/image-worker.wrangler.toml.example'
+      - 'tests/image_worker_variants_regression.mjs'
+      - 'docs/deployment/sirevya-storefront-speed-runbook-20261227.md'
       - 'sandbox/**'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
       - 'supabase/functions/wompi-webhook-sandbox/index.ts'
@@ -196,6 +200,10 @@ on:
   push:
     branches: [main]
     paths:
+      - 'infra/cloudflare/image-worker.mjs'
+      - 'infra/cloudflare/image-worker.wrangler.toml.example'
+      - 'tests/image_worker_variants_regression.mjs'
+      - 'docs/deployment/sirevya-storefront-speed-runbook-20261227.md'
       - 'tests/storefront_no_product_favorites_regression.mjs'
       - 'tests/catalog_product_reference_regression.mjs'
       - 'tests/official_sirevya_finish_regression.mjs'
@@ -410,6 +418,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Cloudflare image Worker R2 Images binding regression
+        run: node tests/image_worker_variants_regression.mjs
       - name: Install browser regression dependencies
         run: |
           python -m pip install playwright==1.65.3
