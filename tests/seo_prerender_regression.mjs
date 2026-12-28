@@ -284,6 +284,20 @@ assert.throws(() => mergeSitemap(baseSitemap, [], ['https://sirevya.com.co/categ
 assert.throws(() => mergeSitemap(baseSitemap, [], ['https://outside.example.test/categorias/prueba/']), /ruta de categoría/);
 
 const built = await buildSite({ root, outDir: output, products: fixture });
+for (const filename of [
+  'admin-notifications.js',
+  'admin-push.js',
+  'admin-whatsapp-handoff.js',
+  'scripts/admin_csv_preview.mjs',
+  'scripts/fase7_csv_preview.mjs',
+  'scripts/csv_zip_images.mjs',
+]) {
+  assert.equal(
+    await fs.readFile(path.join(output, filename), 'utf8'),
+    await fs.readFile(path.join(root, filename), 'utf8'),
+    `The published administrator asset and its local dependencies must be included: ${filename}`,
+  );
+}
 assert.equal(built.productCount, 2);
 // Published artifact closure: every same-origin resource referenced by the public
 // shell and admin.html, and every static ES import of its module scripts, must
