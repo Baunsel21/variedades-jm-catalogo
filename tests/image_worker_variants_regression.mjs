@@ -61,8 +61,8 @@ const variant = (query, headers = {}) => new Request(`${ORIGIN}/${KEY}?${query}`
 const bytes = async (res) => Array.from(new Uint8Array(await res.arrayBuffer()));
 const src = readFileSync(new URL('../infra/cloudflare/image-worker.mjs', import.meta.url), 'utf8');
 
-assert.match(src, /env\\.IMAGES\\.input\\(object\\.body\\)/, 'usa el stream original de R2');
-assert.doesNotMatch(src, /fetcher|new Request\\(originalUrl|cf:\\s*\\{\\s*image:/, 'no hace self-fetch ni usa URL Image Resizing');
+assert.ok(src.includes('env.IMAGES.input(object.body)'), 'usa el stream original de R2');
+assert.ok(!src.includes('fetcher') && !src.includes('new Request(originalUrl') && !src.includes('cf: {'), 'no hace self-fetch ni usa URL Image Resizing');
 
 {
   const bucket = mockBucket(); const cache = mockCache(); const images = mockImages();
