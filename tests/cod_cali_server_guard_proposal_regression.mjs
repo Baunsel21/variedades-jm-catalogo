@@ -23,13 +23,14 @@ assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.create_contra_delivery_orde
   'Los permisos deben quedar como en Producción (anon y authenticated pueden ejecutar).');
 
 // El cuerpo base (sin el guard) debe seguir siendo idéntico al de Producción.
-const guard = `  -- Usa la misma política dinámica que el panel y el frontend:\n  -- enabled, ciudades concretas, '*', '__other__' y alias normalizados.\n  IF NOT public.storefront_cod_city_allowed(coalesce(p_customer_city,'')) THEN\n    RETURN jsonb_build_object('success',false,'message','El pago contra entrega no está habilitado para la ciudad seleccionada. Comunícate con la tienda para consultar otras alternativas.');\n  END IF;\n`;
+const guard = `  -- Usa la misma política dinámica que el panel y el frontend:\n  -- enabled, ciudades concretas, '*', '__other__' y alias normalizados.\n  IF NOT public.storefront_cod_city_allowed(coalesce(p_customer_city,'')) THEN\n    RETURN jsonb_build_object('success',false,'message','El pago contra entrega no está habilitado para la ciudad seleccionada. Comunícate con la tienda para consultar otras alternativas.');\n  END IF;\n\n`;
 assert.ok(sql.includes(guard), 'El guard de ciudad debe estar presente.');
 const i = sql.indexOf('CREATE OR REPLACE FUNCTION');
 const open = sql.indexOf('$function$', i) + '$function$'.length;
 const close = sql.indexOf('$function$', open);
 const body = sql.slice(open, close);
 const base = body.replace(guard, '');
+assert.notEqual(base, body, 'El guard debe quitarse exactamente una vez (incluido su salto de línea final).');
 assert.equal(createHash('md5').update(base).digest('hex'), '09f385a8ccdd210353cbd142a5710505', 'El cuerpo base debe coincidir byte a byte con Producción.');
 const lock = base.indexOf('FOR SHARE;');
 const quote = base.indexOf('get_storefront_cart_quote(');
