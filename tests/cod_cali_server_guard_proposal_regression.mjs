@@ -46,5 +46,9 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 assert.ok(html.includes("get_public_storefront_cod_settings"));
 assert.ok(html.includes("codPaymentEnabled=false;codAllowedCities=[];codPaymentSettingsLoaded=false;"));
 assert.ok(html.includes("const visible=codPaymentSettingsLoaded&&codPaymentEnabled===true&&allowed.length>0;"));
+const fixture = readFileSync(new URL('./fixtures/wompi_sandbox_pr136_scratch_schema.sql', import.meta.url), 'utf8');
+assert.ok(fixture.includes('CREATE OR REPLACE FUNCTION public.storefront_cod_city_allowed(p_city text)'),
+  'El scratch debe incluir el helper de autorización dinámica usado por Producción.');
+
 
 console.log('PASS cod_cali_server_guard_proposal_regression');
