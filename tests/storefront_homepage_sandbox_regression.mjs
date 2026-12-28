@@ -6,6 +6,7 @@ const html = fs.readFileSync('sandbox/index.html', 'utf8');
 const js = fs.readFileSync('sandbox/storefront-homepage.js', 'utf8');
 const css = fs.readFileSync('sandbox/storefront-homepage.css', 'utf8');
 const rootHtml = fs.readFileSync('index.html', 'utf8');
+const sandboxHtml = fs.readFileSync('sandbox/index.html', 'utf8');
 
 function extractFunction(source, name) {
   const start = source.indexOf(`function ${name}(`);
@@ -114,7 +115,10 @@ assert.match(js, /data-homepage-fallback="category"/);
 assert.match(js, /data-homepage-fallback="product"/);
 assert.match(js, /productPublicPriceMarkup\(product\)/);
 assert.match(js, /editorialProductPriceMarkup\(product\)/);
-assert.match(rootHtml, /const money=n=>new Intl\.NumberFormat\('es-CO',\{style:'currency',currency:'COP'/);
+// Desde la optimización de precios el formateador se crea una vez (Intl.NumberFormat es-CO/COP sin decimales)
+assert.match(rootHtml, /new Intl\.NumberFormat\('es-CO',\{style:'currency',currency:'COP',maximumFractionDigits:0\}\)/);
+assert.match(rootHtml, /const money=n=>\w+\.format\(Number\(n\)\|\|0\)/);
+assert.match(sandboxHtml, /const money=n=>new Intl\.NumberFormat\('es-CO',\{style:'currency',currency:'COP'/);
 assert.doesNotMatch(rootHtml, /function productPublicPriceMarkup\(/, 'root main does not define the Sandbox-only promotion markup helper');
 assert.match(js, /productStockTotal\(product\)/);
 assert.match(js, /productImages\(product\)/);

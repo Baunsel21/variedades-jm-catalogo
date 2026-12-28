@@ -20,6 +20,7 @@ on:
       - 'tests/wompi_orphan_manual_attestation_contract_regression.mjs'
       - 'tests/admin_wompi_manual_recovery_regression.mjs'
       - 'tests/catalog_clean_two_column_mobile_regression.mjs'
+      - 'tests/storefront_homepage_sandbox_regression.mjs'
       - 'tests/catalog_price_filter_regression.mjs'
       - 'tests/storefront_footer_line_icons_regression.mjs'
       - 'tests/public_information_pages_brand_regression.mjs'
@@ -495,6 +496,7 @@ jobs:
         run: node tests/admin_product_gallery_webp_regression.mjs
       - name: Whole-store mobile, filters, variants, accessibility and policy regressions
         run: |
+          node tests/storefront_homepage_sandbox_regression.mjs
           node tests/catalog_clean_two_column_mobile_regression.mjs
           node tests/catalog_price_filter_regression.mjs
           node tests/storefront_footer_line_icons_regression.mjs
