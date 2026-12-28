@@ -114,21 +114,28 @@ q "SELECT cron.unschedule(jobname) FROM cron.job WHERE jobname LIKE 'whatsapp-ai
 [[ "$(q 'SELECT count(*) FROM cron.job')" == 0 ]] || { echo 'FAIL: rollback dejó jobs.' >&2; exit 1; }
 echo 'PASS: rollback desprograma todos los jobs.'
 
-# 8) Validación estática: sin secretos en el repositorio y solo SQL dentro de comandos pg_cron.
-python3 - "$TEMPLATE" <<'PY'
-import re, sys
-text = open(sys.argv[1], encoding='utf-8').read()
-bad = re.findall(r'\b[0-9a-fA-F]{32,}\b', text)
-assert not bad, f'posibles valores de secretos en la plantilla: {bad[:2]}'
-assert 'PERFORM public.whatsapp' not in text, 'PERFORM dentro del SQL de pg_cron'
-jobs = re.findall(r'\$job\$(.*?)\$job\$', text, re.S)
-assert len(jobs) == 4, f'se esperaban 4 comandos pg_cron, hay {len(jobs)}'
-for cmd in jobs:
-    stmts = [s.strip() for s in cmd.split(';') if s.strip()]
-    assert stmts and all(s.upper().startswith('SELECT') for s in stmts), f'comando no SQL: {cmd[:80]}'
-assert 'vault.update_secret' in text and text.count('vault.create_secret') >= 1
-print('PASS: plantilla sin secretos; 4 comandos pg_cron solo SQL; 3 secretos creados/rotados.')
-PY
+# 8) Validación estática (POSIX/awk: la imagen postgres:17 de CI no trae Python).
+if grep -nE '\b[0-9a-fA-F]{32,}\b' "$TEMPLATE"; then echo 'FAIL: posibles valores de secretos en la plantilla.' >&2; exit 1; fi
+if grep -q 'PERFORM public.whatsapp' "$TEMPLATE"; then echo 'FAIL: PERFORM dentro del SQL de pg_cron.' >&2; exit 1; fi
+grep -q 'vault.update_secret' "$TEMPLATE" && grep -q 'vault.create_secret' "$TEMPLATE" || { echo 'FAIL: la plantilla no gestiona los secretos.' >&2; exit 1; }
+awk '
+  function check(text,    n, i, parts, stmt) {
+    n = split(text, parts, ";")
+    for (i = 1; i <= n; i++) {
+      stmt = parts[i]; sub(/^[ \t\n]+/, "", stmt); sub(/[ \t\n]+$/, "", stmt)
+      if (stmt != "" && toupper(substr(stmt, 1, 6)) != "SELECT") {
+        print "FAIL: comando pg_cron no SQL: " stmt > "/dev/stderr"; failed = 1
+      }
+    }
+  }
+  /\$job\$/ { if (inside) { check(buffer); inside = 0; buffer = "" } else { inside = 1; jobs++ }; next }
+  inside { buffer = buffer $0 "\n" }
+  END {
+    if (inside || failed) exit 1
+    if (jobs != 4) { print "FAIL: se esperaban 4 comandos pg_cron, hay " jobs > "/dev/stderr"; exit 1 }
+  }
+' "$TEMPLATE" || exit 1
+echo 'PASS: plantilla sin secretos; 4 comandos pg_cron solo SQL; 3 secretos creados/rotados.'
 
 rm -rf -- "$WORK"
 echo 'PASS: plantilla del scheduler WhatsApp validada en PostgreSQL aislado (sin red ni servicios reales).'
