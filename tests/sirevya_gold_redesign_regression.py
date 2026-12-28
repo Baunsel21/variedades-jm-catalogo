@@ -10,10 +10,10 @@ escritorio) que la hoja ``sirevya-gold-redesign.css``:
   Colecciones» y en las secciones de productos, botones «Ver más» con borde
   dorado, botón del banner con acabado dorado y precios en tipografía dorada
   sin cápsulas, fondos, bordes ni recuadros;
-- NO cambia ninguna dimensión: con la hoja activa y desactivada se comparan el
-  banner, las flechas, la altura del documento y, en el catálogo, cada tarjeta
-  con su foto, nombre y precio (deben ser idénticos); el botón del banner sigue
-  dentro del banner;
+- Conserva dimensiones del banner, flechas y tarjetas de producto: con la hoja
+  activa y desactivada se comparan esos elementos y la altura del documento.
+  El mosaico de categorías se valida por separado: ancho completo en móvil,
+  sin bandas blancas detrás del texto ni scroll horizontal;
 - en el catálogo, los precios son dorados sin fondo y el botón de filtro
   conserva su contenido original («Filtrar») sin añadir «Ordenar por» ni iconos;
 - en la ficha, el precio es dorado sin cápsula y los botones conservan su
