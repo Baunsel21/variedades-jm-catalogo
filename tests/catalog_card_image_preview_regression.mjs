@@ -306,10 +306,28 @@ try {
   const computedTouchAction = await evaluate("getComputedStyle(document.querySelector('.photoSwipe')).touchAction");
   assert.equal(computedTouchAction, 'pan-y', 'El navegador conserva el desplazamiento vertical nativo.');
 
-  // A quick tap opens the product without changing its image.
-  await tapWithMovement(100, 150, 1, { dx: 5, dy: 5 });
+  // A quick tap (natural drift below 6 px) opens the product without changing its image.
+  await tapWithMovement(100, 150, 1, { dx: 3, dy: 3 });
   assert.deepEqual(await opened(), ['A'], 'Un toque rápido abre A una sola vez.');
   assert.equal((await card('A')).index, '0', 'El toque rápido no cambia la fotografía.');
+
+  // Regresión 27-dic: un roce mínimo en cualquier dirección cambia la foto (antes exigía 18 px y eje horizontal).
+  for (const [label, dx, dy] of [['izquierda', -7, 0], ['arriba', 0, -7], ['abajo', 0, 7], ['diagonal', 5, 5], ['diagonal inversa', -5, 5]]) {
+    await openFixture();
+    await swipeToSecondary('A', 100, 150, 800, dx, dy);
+    assert.deepEqual(await opened(), [], `Roce ${label}: no abre la ficha.`);
+    await tap(100, 150, 801);
+    assert.deepEqual(await opened(), ['A'], `Roce ${label}: el toque siguiente abre A.`);
+    assert.equal((await card('A')).index, '1', `Roce ${label}: el toque no cambia la foto.`);
+  }
+  await openFixture();
+  await touch('touchStart', 100, 150, 850);
+  await touch('touchMove', 107, 150, 850);
+  await touch('touchEnd', 107, 150, 850);
+  assert.equal((await card('A')).index, '0', 'Roce a la derecha desde la foto 1 la deja en la foto principal.');
+  assert.deepEqual(await opened(), [], 'Roce a la derecha no abre la ficha.');
+  await tap(100, 150, 851);
+  assert.deepEqual(await opened(), ['A'], 'Roce a la derecha: el toque siguiente abre A.');
 
   // Swipe izquierdo selecciona únicamente la segunda foto y suprime la apertura accidental.
   await openFixture();
@@ -394,25 +412,23 @@ try {
   await tap(100, 150, 8);
   assert.deepEqual(await opened(), ['A'], 'El toque independiente posterior también abre inmediatamente.');
 
-  // Vertical movement above the classification threshold never changes the photo or opens accidentally.
+  // Comportamiento histórico restaurado: un roce vertical o diagonal también cambia la foto.
   await openFixture();
   await touch('touchStart', 100, 150, 9);
   await touch('touchMove', 100, 178, 9);
   await touch('touchEnd', 100, 178, 9);
-  assert.equal((await card('A')).index, '0', 'El desplazamiento vertical conserva la foto principal.');
+  assert.equal((await card('A')).index, '1', 'El roce vertical muestra la segunda foto.');
   assert.equal((await opened()).length, 0, 'El gesto vertical no dispara la apertura de producto.');
-
-  // A diagonal gesture with no clear dominant axis is inert and suppresses the synthetic click.
   await openFixture();
   await touch('touchStart', 100, 150, 91);
   await touch('touchMove', 124, 172, 91);
   await touch('touchEnd', 124, 172, 91);
-  assert.equal((await card('A')).index, '0', 'El movimiento diagonal ambiguo no cambia la foto.');
-  assert.deepEqual(await opened(), [], 'El movimiento diagonal ambiguo no abre accidentalmente el producto.');
+  assert.equal((await card('A')).index, '1', 'El movimiento diagonal muestra la segunda foto.');
+  assert.deepEqual(await opened(), [], 'El movimiento diagonal no abre accidentalmente el producto.');
   await tap(100, 150, 92);
-  assert.deepEqual(await opened(), ['A'], 'Un toque nuevo después del gesto ambiguo abre normalmente.');
+  assert.deepEqual(await opened(), ['A'], 'Un toque nuevo después del gesto diagonal abre normalmente.');
 
-  // If page scrolling begins during a horizontal preview, the original photo is restored.
+  // Si la página se desplaza durante un roce horizontal, la foto seleccionada se conserva.
   await openFixture();
   await touch('touchStart', 100, 150, 93);
   await touch('touchMove', 68, 150, 93);
@@ -420,10 +436,10 @@ try {
   await evaluate('window.scrollTo(0,120)');
   await sleep(40);
   await touch('touchEnd', 68, 150, 93);
-  assert.equal((await card('A')).index, '0', 'El scroll durante el gesto restaura la foto de inicio.');
+  assert.equal((await card('A')).index, '1', 'El scroll durante el gesto conserva la segunda foto.');
   assert.deepEqual(await opened(), [], 'El scroll durante un swipe no abre la ficha.');
 
-  // Native vertical page scrolling is still enabled on the product image.
+  // Native vertical page scrolling is still enabled and now also brushes the photos (comportamiento previo a #308).
   await openFixture();
   await touch('touchStart', 100, 250, 10);
   await touch('touchMove', 100, 170, 10);
@@ -431,7 +447,7 @@ try {
   await touch('touchEnd', 100, 85, 10);
   const scrollState = await evaluate('({y:window.scrollY,index:document.querySelector("#grid [data-product-id=A] .photo").dataset.index})');
   assert.ok(scrollState.y > 0, `El gesto vertical permite scroll nativo (scrollY=${scrollState.y}).`);
-  assert.equal(scrollState.index, '0', 'El scroll vertical no cambia la foto del producto.');
+  assert.equal(scrollState.index, '1', 'El roce vertical durante el scroll muestra la segunda foto.');
   assert.deepEqual(await opened(), [], 'El scroll vertical no abre accidentalmente la ficha.');
 
   // A touch that crosses horizontally over A -> B -> C remains owned by A.
@@ -440,63 +456,65 @@ try {
     const grid=document.querySelector('#grid');grid.style.display='flex';grid.style.gap='0';
     for(const item of grid.querySelectorAll('.card')){item.style.width='220px';item.style.flex='0 0 220px';item.style.margin='0'}
   })()`);
+  // Comportamiento previo a #308: un contacto que cruza A→B→C roza cada tarjeta y deja una sola secundaria activa.
   await touch('touchStart', 100, 150, 71);
   await touch('touchMove', 310, 150, 71);
-  assert.equal((await card('A')).index, '0', 'El swipe derecho sobre A no selecciona su segunda foto.');
-  assert.equal((await card('B')).index, '0', 'B no cambia cuando el mismo contacto cruza desde A.');
+  assert.equal((await card('A')).index, '0', 'Al pasar a B, A vuelve a su foto principal.');
+  assert.equal((await card('B')).index, '1', 'B cambia cuando el mismo contacto lo roza.');
   await touch('touchMove', 550, 150, 71);
   await touch('touchEnd', 550, 150, 71);
-  assert.equal((await card('A')).index, '0', 'A conserva la foto principal al terminar el swipe derecho.');
-  assert.equal((await card('B')).index, '0', 'B no se apropia del contacto iniciado en A.');
-  assert.equal((await card('C')).index, '0', 'C tampoco se apropia del mismo contacto.');
-  assert.deepEqual(await previewCalls(), ['A'], 'El contacto horizontal solo previsualiza el primer producto detectado.');
-  assert.equal((await state()).filter(item => item.index === '1').length, 0, 'El swipe derecho en foto 1 no activa una foto secundaria.');
+  assert.equal((await card('B')).index, '0', 'Al pasar a C, B vuelve a su foto principal.');
+  assert.equal((await card('C')).index, '1', 'C cambia cuando el contacto lo roza.');
+  assert.equal((await state()).filter(item => item.index === '1').length, 1, 'El recorrido deja una sola tarjeta secundaria.');
+  assert.deepEqual(await previewCalls(), ['A', 'B', 'C'], 'Cada tarjeta rozada se previsualiza una sola vez.');
+  assert.deepEqual(await opened(), [], 'El roce horizontal no abre ninguna ficha.');
 
-  // After release, a left swipe on B is owned by B and selects its second photo.
+  // After release, a touch on B opens it on the first tap even if it already shows its second photo.
   await touch('touchStart', 310, 150, 72);
-  assert.equal((await card('A')).index, '0', 'El simple pointer/touch down en B no cambia A.');
   await touch('touchMove', 278, 150, 72);
-  assert.equal((await card('A')).index, '0', 'El swipe de B no altera A, que sigue en foto principal.');
   await touch('touchEnd', 278, 150, 72);
-  assert.equal((await card('B')).index, '1', 'Un contacto independiente en B puede mostrar la segunda foto.');
+  assert.equal((await card('B')).index, '1', 'Un contacto independiente en B muestra su segunda foto.');
+  assert.equal((await card('C')).index, '0', 'C vuelve a la foto principal al seleccionar B.');
   assert.equal((await state()).filter(item => item.index === '1').length, 1, 'El cambio de propietario conserva una sola tarjeta secundaria.');
-  assert.deepEqual(await previewCalls(), ['A', 'B'], 'La tarjeta nueva solo se activa después de terminar el contacto previo.');
   await tap(310, 150, 73);
   assert.deepEqual(await opened(), ['B'], 'Un toque normal abre B al primer intento aunque ya muestre su segunda foto.');
   assert.equal((await card('B')).index, '1', 'El toque de apertura no cambia la foto secundaria.');
 
-  // Native page scrolling under a stationary contact cannot transfer ownership from A to B or C.
+  // Al deslizar la página, las tarjetas que pasan bajo el dedo se rozan y cambian (lógica previa a #308).
   await openFixture();
   await evaluate("window.__testTouch('touchstart',100,150,74)");
-  await evaluate("window.__testTouch('touchmove',100,155,74)");
-  assert.equal((await card('A')).index, '0', 'Un movimiento vertical pequeño no cambia la foto.');
+  await evaluate("window.__testTouch('touchmove',100,154,74)");
+  assert.equal((await card('A')).index, '0', 'Una deriva de 4 px sigue siendo un toque.');
+  await evaluate("window.__testTouch('touchmove',100,156,74)");
+  assert.equal((await card('A')).index, '1', 'Un roce de 6 px ya muestra la segunda foto.');
   await evaluate('window.scrollTo(0,240)');
   await sleep(40);
-  await evaluate("window.__testTouch('touchmove',100,155,74)");
-  assert.equal((await card('A')).index, '0', 'A conserva la foto principal mientras B pasa bajo el dedo.');
-  assert.equal((await card('B')).index, '0', 'El scroll no transfiere el mismo contacto a B.');
+  await evaluate("window.__testTouch('touchmove',100,156,74)");
+  assert.equal((await card('A')).index, '0', 'A vuelve a la foto principal cuando B pasa bajo el dedo.');
+  assert.equal((await card('B')).index, '1', 'El contacto transferido roza B al desplazar la página.');
   await evaluate('window.scrollTo(0,480)');
   await sleep(40);
-  await evaluate("window.__testTouch('touchmove',100,155,74)");
-  assert.equal((await card('A')).index, '0', 'A mantiene la foto principal al pasar C.');
-  assert.equal((await card('C')).index, '0', 'C no se apropia del contacto al aparecer bajo el dedo.');
-  assert.deepEqual(await previewCalls(), [], 'El hit-testing y scroll vertical no activan previews.');
-  assert.equal((await state()).filter(item => item.index === '1').length, 0, 'El recorrido vertical no deja fotos secundarias activas.');
+  await evaluate("window.__testTouch('touchmove',100,156,74)");
+  assert.equal((await card('B')).index, '0', 'B se restaura cuando C pasa bajo el dedo.');
+  assert.equal((await card('C')).index, '1', 'C cambia al aparecer bajo el dedo.');
+  assert.deepEqual(await previewCalls(), ['A', 'B', 'C'], 'El hit-testing previsualiza cada tarjeta rozada una sola vez.');
+  assert.equal((await state()).filter(item => item.index === '1').length, 1, 'El recorrido vertical deja una sola foto secundaria activa.');
   await evaluate("window.__testTouch('touchend',100,155,74)");
-  await evaluate("document.elementFromPoint(100,155).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}))");
+  await evaluate("document.elementFromPoint(100,156).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}))");
   assert.equal((await opened()).length, 0, 'El click sintético asociado al swipe no abre otro producto.');
 
-  // If the contact starts outside the grid, the first card entering under it captures the gesture.
+  // Si el contacto empieza fuera del catálogo, la tarjeta que entra bajo el dedo se roza.
   await openFixture();
   await evaluate("window.__testTouch('touchstart',100,20,75)");
   await evaluate('window.scrollTo(0,100)');
   await sleep(40);
-  assert.equal((await card('A')).index, '0', 'El scroll que entra al catálogo no cambia la foto de A.');
+  assert.equal((await card('A')).index, '1', 'El scroll que entra al catálogo roza la foto de A.');
   await evaluate('window.scrollTo(0,340)');
   await sleep(40);
-  assert.equal((await card('A')).index, '0', 'A conserva su foto durante el scroll iniciado fuera del catálogo.');
-  assert.equal((await card('B')).index, '0', 'B permanece intacta aunque aparezca bajo el dedo.');
+  assert.equal((await card('A')).index, '0', 'A vuelve a la foto principal.');
+  assert.equal((await card('B')).index, '1', 'B cambia al aparecer bajo el dedo.');
   await evaluate("window.__testTouch('touchend',100,20,75)");
+  assert.deepEqual(await opened(), [], 'El scroll iniciado fuera del catálogo no abre ninguna ficha.');
 
   // Keep repeated browser navigation bounded while retaining every independent regression scenario.
   const repeatedScenarioCount = 50;
@@ -556,10 +574,11 @@ try {
     await touch('touchStart', 100, 150, swipeId);
     await touch('touchMove', 100, 180, swipeId);
     await touch('touchEnd', 100, 180, swipeId);
-    assert.equal((await card('A')).index, '0', `Gesto vertical, repetición ${repetition + 1}: A conserva foto 1.`);
-    assert.deepEqual(await opened(), [], `Gesto vertical, repetición ${repetition + 1}: no abre accidentalmente.`);
+    assert.equal((await card('A')).index, '1', `Roce vertical, repetición ${repetition + 1}: A muestra la foto 2.`);
+    assert.deepEqual(await opened(), [], `Roce vertical, repetición ${repetition + 1}: no abre accidentalmente.`);
     await tap(100, 150, swipeId + 1);
-    assert.deepEqual(await opened(), ['A'], `Gesto vertical→toque nuevo, repetición ${repetition + 1}: abre al primer toque.`);
+    assert.deepEqual(await opened(), ['A'], `Roce vertical→toque nuevo, repetición ${repetition + 1}: abre al primer toque.`);
+    assert.equal((await card('A')).index, '1', `Roce vertical→toque nuevo, repetición ${repetition + 1}: el toque no cambia la foto.`);
   }
   for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {
     await openFixture();
@@ -575,7 +594,7 @@ try {
     await evaluate("window.scrollTo({top:0,left:0,behavior:'instant'})");
     await waitForStableScroll(0, 'scroll restoration to the catalog top');
     assert.equal(await evaluate('window.scrollY'), 0, `Scroll nativo, repetición ${repetition + 1}: el viewport permanece al inicio antes del toque independiente.`);
-    assert.equal((await card('A')).index, '0', `Scroll nativo, repetición ${repetition + 1}: no cambia la foto.`);
+    assert.deepEqual(await opened(), [], `Scroll nativo, repetición ${repetition + 1}: no abre la ficha.`);
     await tap(100, 150, touchId + 100);
     assert.deepEqual(await opened(), ['A'], `Scroll→toque nuevo, repetición ${repetition + 1}: abre al primer toque.`);
   }
@@ -763,7 +782,7 @@ try {
   ]);
   assert.deepEqual(browserErrors, [], `No aparecen errores nuevos en consola: ${browserErrors.join(' | ')}`);
 
-  console.log(`PASS catalog_card_image_preview_regression: ${repeatedScenarioCount} repetitions per critical one-touch, photo-transition, restoration, A→B→C, timing, pointercancel, drag, scroll, and mouse scenario; 720-ms animation unchanged; zero console errors.`);
+  console.log(`PASS catalog_card_image_preview_regression: ${repeatedScenarioCount} repetitions per critical one-touch, photo-transition, restoration, A→B→C, timing, pointercancel, drag, scroll, and mouse scenario; 6-px brush in any direction and scroll brushing restored (pre-#308); 720-ms animation unchanged; zero console errors.`);
 } finally {
   try { socket?.close(); } catch {}
   const exited = new Promise(resolve => browser.once('exit', resolve));
