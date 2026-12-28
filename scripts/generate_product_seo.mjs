@@ -583,6 +583,19 @@ async function copySandboxStaticFiles(root, outDir) {
   await fs.mkdir(targetDir, { recursive: true });
   for (const filename of SANDBOX_STATIC_FILES) {
     try {
+      if (filename === 'index.html') {
+        // La tienda Sandbox se publica (pruebas y recursos compartidos), pero no debe indexarse: evita que
+        // clientes y buscadores lleguen a la tienda de pruebas desde sirevya.com.co/sandbox/.
+        const sandboxHtml = await fs.readFile(path.join(sourceDir, filename), 'utf8');
+        if (!/<meta\s+name=["']robots["']/i.test(sandboxHtml)) {
+          if (!sandboxHtml.includes('</head>')) throw new Error('sandbox/index.html sin </head> para noindex.');
+          await fs.writeFile(path.join(targetDir, filename),
+            sandboxHtml.replace('</head>', '<meta name="robots" content="noindex,nofollow"><meta name="sirevya-public-copy" content="sandbox-noindex">\n</head>'));
+        } else {
+          await fs.writeFile(path.join(targetDir, filename), sandboxHtml);
+        }
+        continue;
+      }
       await fs.copyFile(path.join(sourceDir, filename), path.join(targetDir, filename));
     } catch (error) {
       if (error?.code === 'ENOENT') throw new Error(`Falta el archivo estático Sandbox requerido: ${filename}.`);
