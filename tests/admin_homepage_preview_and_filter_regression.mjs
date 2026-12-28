@@ -27,6 +27,14 @@ assert.match(sessionHandler, /previewFrame\.getAttribute\('src'\) !== previewUrl
 assert.match(sessionHandler, /else if \(state\.loaded\) sendConnectedPreview\(\)/);
 assert.doesNotMatch(sessionHandler, /previewFrame\.src = '\/\?editor-preview=1'/,
   'Session refreshes must not reload an already-loaded iframe.');
+assert.match(sessionHandler, /const userChanged = state\.userId !== userId;/,
+  'A same-user JWT refresh must be distinguished from an actual account switch.');
+assert.match(sessionHandler, /if \(userChanged \|\| state\.sessionEpoch === 0\) state\.sessionEpoch \+= 1;/,
+  'TOKEN_REFRESHED for the same user must not invalidate an in-flight homepage save.');
+assert.match(editor, /state\.generation \+= 1;\s*state\.sessionEpoch \+= 1;\s*state\.data = null;/,
+  'Changing or clearing the remote session must invalidate stale save operations.');
+assert.match(editor, /window\.addEventListener\('beforeunload', event => \{\s*if \(!state\.dirty\) return;/,
+  'The editor warns before navigating away with an unsaved homepage draft.');
 
 assert.doesNotMatch(editor, /editorContent\.addEventListener\('input'/,
   'Text editing must not redraw the preview on every keystroke.');
