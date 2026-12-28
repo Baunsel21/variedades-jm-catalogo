@@ -11,8 +11,11 @@ get_public_homepage_config, para que el carrusel real muestre sus flechas.
 Comprueba en Chromium, con perfiles móviles y escritorio, que:
 
 - el carrusel muestra dos flechas funcionales (siguiente cambia de banner);
-- en móvil (≤760 px) ninguna flecha se superpone con el título, el texto ni el
-  botón del banner, y quedan dentro del banner, cerca del borde inferior;
+- en móvil (≤760 px) las flechas se mantienen en su posición original a media
+  altura del banner (centro vertical en torno al 56 %, una a cada lado), dentro
+  del banner y sin superponerse con el título, el texto ni el botón: el bloque
+  de texto reserva espacio horizontal para la columna de las flechas;
+- ambas flechas cambian de banner (anterior y siguiente);
 - en escritorio las flechas se conservan como estaban (sin regresión): no se
   evalúa el solape con el párrafo sintético, más largo que el texto real, que
   ya tocaba la flecha antes de este cambio; el botón y el título sí se evalúan.
@@ -128,9 +131,15 @@ PROBE = """() => {
       if (rect && overlaps(arrow, rect)) collisions.push(`${label}×${target}`);
     }
   }
-  const activeTitle = (slide.querySelector && slide.querySelector('h2') || {}).textContent || '';
-  return {arrowCount: arrows.length, slider, previous, next, cta, activeTitle, collisions};
+  const title2 = box(slide.querySelector('h2'));
+  const text2 = box(slide.querySelector('p'));
+  const leftmost = Math.min(...[title2, text2, cta].filter(Boolean).map(r => r.left));
+  const rightmost = Math.max(...[title2, text2, cta].filter(Boolean).map(r => r.right));
+  return {arrowCount: arrows.length, slider, previous, next, cta, title: title2, text: text2, leftmost, rightmost, collisions};
 }"""
+
+
+ACTIVE_TITLE = "() => { const s = document.querySelector('[data-home-slide]:not([hidden]) h2'); return s ? s.textContent : ''; }"
 
 
 def main() -> None:
@@ -161,20 +170,30 @@ def main() -> None:
                         assert arrow["width"] >= 24 and arrow["height"] >= 24, f"{name}: flecha {key} demasiado pequeña {arrow}"
                         assert probe["slider"]["top"] - 1 <= arrow["top"] and arrow["bottom"] <= probe["slider"]["bottom"] + 1, \
                             f"{name}: flecha {key} fuera del banner"
+                    center_ratio = {
+                        key: (probe[key]["top"] + probe[key]["bottom"]) / 2 - probe["slider"]["top"]
+                    for key in ("previous", "next")}
+                    height = probe["slider"]["height"]
+                    for key, offset in center_ratio.items():
+                        ratio = offset / height
+                        assert 0.50 <= ratio <= 0.62, \
+                            f"{name}: la flecha {key} no está a media altura del banner (centro al {ratio:.0%})"
+                    assert probe["previous"]["right"] + 4 <= probe["next"]["left"], f"{name}: las flechas se cruzan"
                     if mobile:
-                        gap = probe["slider"]["bottom"] - max(probe["previous"]["bottom"], probe["next"]["bottom"])
-                        assert 0 <= gap <= 48, f"{name}: las flechas no quedan en la zona inferior del banner (separación {gap:.0f}px)"
-                        cta = probe["cta"]
-                        assert cta and probe["previous"]["top"] >= cta["bottom"] - 1, \
-                            f"{name}: la flecha anterior no queda debajo del botón del banner"
-                    # La flecha siguiente sigue cambiando de banner.
-                    before = probe["activeTitle"]
-                    page.locator(".homepage-slider-arrow[data-slide-step='1']").first.tap() if mobile else \
-                        page.locator(".homepage-slider-arrow[data-slide-step='1']").first.click()
-                    page.wait_for_function(
-                        "(before) => { const s = document.querySelector('[data-home-slide]:not([hidden]) h2'); return s && s.textContent !== before; }",
-                        arg=before, timeout=5000)
-                    print(f"OK {name}: flechas sin solape, dentro del banner, y la flecha siguiente cambia de banner")
+                        # El contenido no invade la columna de las flechas (sin importar su longitud).
+                        assert probe["leftmost"] >= probe["previous"]["right"] + 4, \
+                            f"{name}: el contenido entra en la flecha anterior ({probe['leftmost']:.0f} < {probe['previous']['right']:.0f}+4)"
+                        assert probe["rightmost"] <= probe["next"]["left"] - 4, \
+                            f"{name}: el contenido entra en la flecha siguiente ({probe['rightmost']:.0f} > {probe['next']['left']:.0f}-4)"
+                    # Ambas flechas siguen cambiando de banner.
+                    for step in ("1", "-1"):
+                        before = page.evaluate(ACTIVE_TITLE)
+                        arrow = page.locator(f".homepage-slider-arrow[data-slide-step='{step}']").first
+                        arrow.tap() if mobile else arrow.click()
+                        page.wait_for_function(
+                            "(before) => { const s = document.querySelector('[data-home-slide]:not([hidden]) h2'); return s && s.textContent !== before; }",
+                            arg=before, timeout=5000)
+                    print(f"OK {name}: flechas a media altura, sin solape, dentro del banner y ambas cambian de banner")
                 except AssertionError as error:
                     failures.append(str(error))
                 if errors:
