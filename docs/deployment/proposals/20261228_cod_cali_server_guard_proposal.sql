@@ -42,12 +42,10 @@ BEGIN
     RETURN jsonb_build_object('success',false,'message','La configuración de envíos no está disponible.');
   END IF;
 
-  -- 2026-12-28: regla de negocio COD (ciudades habilitadas en get_public_storefront_cod_settings)
-  -- aplicada también en el servidor. Hoy el frontend oculta el COD fuera de Cali, pero
-  -- cualquier cliente anónimo puede llamar esta RPC con otra ciudad.
-  IF public.normalize_storefront_delivery_city(coalesce(p_customer_city,'')) NOT IN
-       ('cali','santiago de cali','cali valle del cauca') THEN
-    RETURN jsonb_build_object('success',false,'message','El pago contra entrega solo está disponible en Cali. Para consultar otra forma de pago, comunícate con la tienda.');
+  -- Usa la misma política dinámica que el panel y el frontend:
+  -- enabled, ciudades concretas, '*', '__other__' y alias normalizados.
+  IF NOT public.storefront_cod_city_allowed(coalesce(p_customer_city,'')) THEN
+    RETURN jsonb_build_object('success',false,'message','El pago contra entrega no está habilitado para la ciudad seleccionada. Comunícate con la tienda para consultar otras alternativas.');
   END IF;
 
   v_quote:=public.get_storefront_cart_quote(p_items,p_customer_city);
