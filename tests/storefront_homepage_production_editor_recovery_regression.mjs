@@ -563,3 +563,12 @@ assert.match(runtime, /file\.text\(\)/);
 assert.doesNotMatch(runtime, /\.from\(\s*['"]products['"]\s*\)/, 'the editor continues to use guarded RPCs, not direct table writes or reads');
 
 console.log('PASS storefront_homepage_production_editor_recovery_regression: orphan reference remains rejected until explicit draft-only removal; existing references, discounts, local backup and production RPC guards are preserved.');
+
+assert.match(html, /id="backup-decision-notice" class="backup-decision-notice" role="alert" hidden/,
+  'A pending backup decision is surfaced immediately below the sticky save toolbar');
+assert.match(runtime, /backupNotice\.hidden = state\.localMode \|\| !state\.remoteDraftPendingRestore/,
+  'The backup decision notice is visible only when a connected editor has an unresolved previous backup');
+assert.match(runtime, /panel\.id = 'remote-draft-panel'/,
+  'The toolbar notice links directly to the existing backup decision controls');
+assert.match(css, /\.backup-decision-notice\[hidden\]\{display:none\}/,
+  'The notice respects its hidden state and does not occupy space when no decision is pending');
