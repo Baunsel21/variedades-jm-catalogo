@@ -10,14 +10,14 @@ if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
   source "$TESTS_DIR/postgres17_ci_scratch_database.sh"
   scratch_pg_install_exit_trap
   scratch_pg_initialize 17
-  DB="sirevya_telegram_helpers_${GITHUB_RUN_ID:-0}_${GITHUB_RUN_ATTEMPT:-0}_$"
+  DB="sirevya_telegram_helpers_${GITHUB_RUN_ID:-0}_${GITHUB_RUN_ATTEMPT:-0}_$$"
 else
   # Local: clúster PostgreSQL privado; se rechazan endpoints heredados.
   source "$TESTS_DIR/scratch_postgres_isolation.sh"
   scratch_pg_reject_inherited_database_environment
   scratch_pg_install_exit_trap
   scratch_pg_initialize system
-  DB="sirevya_telegram_helpers_$(date +%s)_$"
+  DB="sirevya_telegram_helpers_$(date +%s)_$$"
 fi
 MIG="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261228190000_sandbox_telegram_notification_helpers_backfill_20261228.sql"
 [ -f "$MIG" ] || { echo "Falta la migración Sandbox de helpers"; exit 1; }
