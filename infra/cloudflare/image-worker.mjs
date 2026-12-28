@@ -111,7 +111,7 @@ export function createImageWorker({ cache = globalThis.caches?.default } = {}) {
           .output({ format: FORMAT_CONTENT_TYPES[format], quality: 82 })
           .response({
             headers: {
-              'cache-control': \`public, max-age=\${VARIANT_CACHE_SECONDS}\`,
+              'cache-control': `public, max-age=${VARIANT_CACHE_SECONDS}`,
               'x-content-type-options': 'nosniff',
               vary: 'Origin, Accept'
             }
@@ -120,7 +120,7 @@ export function createImageWorker({ cache = globalThis.caches?.default } = {}) {
         const headers = new Headers(transformed.headers);
         headers.delete('content-length');
         headers.delete('access-control-allow-origin');
-        headers.set('cache-control', \`public, max-age=\${VARIANT_CACHE_SECONDS}\`);
+        headers.set('cache-control', `public, max-age=${VARIANT_CACHE_SECONDS}`);
         headers.set('x-content-type-options', 'nosniff');
         headers.set('vary', 'Origin, Accept');
         const stored = new Response(transformed.body, { status: 200, headers });
