@@ -42,7 +42,7 @@ function parseWidth(value) {
   return Number.isInteger(width) && ALLOWED_WIDTHS.has(width) ? width : null;
 }
 
-export function createImageWorker({ cache = globalThis.caches?.default } = {}) {
+export function createImageWorker() {
   async function serveOriginal(request, env, key, extra) {
     if (!env.IMAGE_BUCKET?.get) return new Response('Bucket unavailable', { status: 503 });
     const head = await env.IMAGE_BUCKET.head?.(key);
@@ -82,23 +82,6 @@ export function createImageWorker({ cache = globalThis.caches?.default } = {}) {
       if (!env.IMAGES?.input) return new Response('Images binding unavailable', { status: 503 });
 
       const format = negotiateFormat(request.headers.get('accept'));
-      // URL interna solo como clave de Cache API; nunca se solicita con fetch().
-      const cacheUrl = new URL(url.origin + '/' + key.split('/').map(encodeURIComponent).join('/'));
-      cacheUrl.searchParams.set('v', url.searchParams.get('v') || '2');
-      cacheUrl.searchParams.set('w', String(width));
-      cacheUrl.searchParams.set('f', format);
-      if (cache) {
-        const hit = await cache.match(cacheUrl.toString());
-        if (hit) {
-          const out = new Response(request.method === 'HEAD' ? null : hit.body, hit);
-          out.headers.delete('access-control-allow-origin');
-          for (const [name, value] of Object.entries(cors)) out.headers.set(name, value);
-          out.headers.set('vary', 'Origin, Accept');
-          out.headers.set('x-sirevya-variant-cache', 'hit');
-          return out;
-        }
-      }
-
       const head = await env.IMAGE_BUCKET.head?.(key);
       if (!head) return new Response('Not found', { status: 404 });
       if (Number(head.size) > 20 * 1024 * 1024) return new Response('Image exceeds 20 MB binding limit', { status: 413 });
@@ -119,16 +102,15 @@ export function createImageWorker({ cache = globalThis.caches?.default } = {}) {
         if (!transformed.ok) return new Response('Image resize failed', { status: 502 });
         const headers = new Headers(transformed.headers);
         headers.delete('content-length');
-        headers.delete('access-control-allow-origin');
         headers.set('cache-control', `public, max-age=${VARIANT_CACHE_SECONDS}`);
         headers.set('x-content-type-options', 'nosniff');
         headers.set('vary', 'Origin, Accept');
-        const stored = new Response(transformed.body, { status: 200, headers });
-        if (cache) await cache.put(cacheUrl.toString(), stored.clone());
-        const out = new Response(request.method === 'HEAD' ? null : stored.body, stored);
-        for (const [name, value] of Object.entries(cors)) out.headers.set(name, value);
-        out.headers.set('x-sirevya-variant-cache', 'miss');
-        return out;
+        for (const [name, value] of Object.entries(cors)) headers.set(name, value);
+        return new Response(request.method === 'HEAD' ? null : transformed.body, {
+          status: transformed.status,
+          statusText: transformed.statusText,
+          headers
+        });
       } catch {
         return new Response('Image resize failed', { status: 502 });
       }
