@@ -1,4 +1,10 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+// La vista previa (dist/configurable-home-preview/) no se versiona: se construye de forma determinista.
+if (!existsSync('dist/configurable-home-preview/index.html')) {
+  execFileSync(process.execPath, ['scripts/build_configurable_home_preview.mjs'], { cwd: process.cwd(), stdio: 'inherit' });
+}
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
