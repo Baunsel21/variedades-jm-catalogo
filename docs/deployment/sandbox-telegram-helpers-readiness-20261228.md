@@ -2,7 +2,9 @@
 
 ## Hallazgo
 
-`20261225020000_telegram_notifications_fail_open_minimal_payload.sql` está aplicada en Producción (versión remota `20261225030322`) pero **no en Sandbox**. Su preflight falla en Sandbox con `TELEGRAM_FAIL_OPEN_PREFLIGHT_HELPER_MISSING` porque faltan los helpers privados que Producción creó en `20261111010000_telegram_notifications_professional_payload.sql`:
+`20261225020000_telegram_notifications_fail_open_minimal_payload.sql` **no está aplicada ni en Producción ni en Sandbox** (comprobación read-only del historial `supabase_migrations.schema_migrations`, 28/12/2026). La versión remota `20261225030322` en Producción corresponde a `admin_list_sales_history_paged_20261224`, no a Telegram. También faltan en ambos ambientes los objetos que la propia migración fail-open agrega: `sirevya_telegram_notification_failure_signals`, `_sirevya_telegram_text_has_pii(text)` y `_sirevya_telegram_text_is_safe(text,integer)`. 
+
+La migración fail-open tiene dependencias separadas: requiere helpers privados del payload creados en Producción por `20261111010000_telegram_notifications_professional_payload.sql`. Esos helpers existen en Producción, pero faltan en Sandbox. Por tanto, el preflight de fail-open falla en Sandbox con `TELEGRAM_FAIL_OPEN_PREFLIGHT_HELPER_MISSING` hasta aplicar el backfill de helpers de esta rama:
 
 | Helper | Producción | Sandbox (antes) |
 |---|---|---|
@@ -10,6 +12,17 @@
 | `_sirevya_telegram_clean_reference(text)` | existe | falta |
 | `_sirevya_telegram_order_product_summary(jsonb)` | existe | falta |
 | `_sirevya_telegram_reservation_product_summary(text)` | existe | falta |
+
+
+| Helper / objeto | Producción (solo lectura) | Sandbox (solo lectura) |
+|---|---|---|
+| `_sirevya_telegram_clean_text(text,integer)` | existe | falta |
+| `_sirevya_telegram_clean_reference(text)` | existe | falta |
+| `_sirevya_telegram_order_product_summary(jsonb)` | existe | falta |
+| `_sirevya_telegram_reservation_product_summary(text)` | existe | falta |
+| `sirevya_telegram_notification_failure_signals` | falta; la fail-open no está aplicada | falta; la fail-open no está aplicada |
+| `_sirevya_telegram_text_has_pii(text)` | falta; la fail-open no está aplicada | falta; la fail-open no está aplicada |
+| `_sirevya_telegram_text_is_safe(text,integer)` | falta; la fail-open no está aplicada | falta; la fail-open no está aplicada |
 
 Efecto real en Sandbox (no es un fallo de escritura): `_capture_sirevya_telegram_tracking_event` empieza con una guarda `to_regprocedure(...) IS NULL → RETURN NEW`, así que **Sandbox nunca encola `order.tracking_created` / `order.tracking_updated`**; el resto de eventos sí se encolan. No rompe pedidos, pero las pruebas de seguimiento en Sandbox no reciben notificación.
 
