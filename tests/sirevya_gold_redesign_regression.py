@@ -45,10 +45,10 @@ DEVICES = {
     "Desktop 1366": {"viewport": {"width": 1366, "height": 800}, "device_scale_factor": 1},
 }
 
-GOLD_TEXT = "rgb(154, 116, 34)"
-GOLD = "rgb(180, 139, 47)"
+GOLD_TEXT = "rgb(164, 125, 19)"
+GOLD = "rgb(201, 162, 39)"
 INK = "rgb(20, 18, 16)"
-BROWN = "rgb(51, 36, 7)"
+BROWN = "rgb(23, 23, 23)"
 TICKER_TEXT = "rgb(241, 228, 195)"
 
 HERO_CONFIG = {
@@ -69,7 +69,11 @@ HERO_CONFIG = {
         }
         for i in range(3)
     ],
-    "categories": [],
+    "categories": [
+        {"category_id": "qa-cat-1", "category_name": "qa-corsets", "display_name": "Corsets", "image_url": "https://example.com/corsets.jpg", "alt_text": "Corsets", "sort_order": 1, "active": True, "is_featured": True},
+        {"category_id": "qa-cat-2", "category_name": "qa-body", "display_name": "Body Chain", "image_url": "https://example.com/body.jpg", "alt_text": "Body Chain", "sort_order": 2, "active": True, "is_featured": True},
+        {"category_id": "qa-cat-3", "category_name": "qa-cinturillas", "display_name": "Cinturillas", "image_url": "https://example.com/cinturillas.jpg", "alt_text": "Cinturillas", "sort_order": 3, "active": True, "is_featured": True},
+    ],
     "sections": [],
 }
 
@@ -140,8 +144,24 @@ STYLE_PROBE = """(expected) => {
   const vm = viewMore && getComputedStyle(viewMore);
   check(vm && vm.borderTopColor === expected.gold, `«Ver más» sin borde dorado (${vm && vm.borderTopColor})`);
   const cta = cs('.homepage-cta');
-  check(cta && cta.borderTopColor === 'rgb(138, 106, 31)', `botón del banner sin borde dorado (${cta && cta.borderTopColor})`);
+  check(cta && cta.borderTopColor === 'rgb(138, 107, 22)', `botón del banner sin borde dorado (${cta && cta.borderTopColor})`);
   check(cta && cta.backgroundImage.includes('gradient'), 'botón del banner sin acabado dorado');
+  // Categorías: texto blanco sin fondo y tipografía controlada.
+  const categoryGrid = cs('#homepageCategoryTiles');
+  const categoryLabels = [...document.querySelectorAll('#homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback)')];
+  check(categoryLabels.length === 3, `fixture de categorías incompleto (${categoryLabels.length})`);
+  for (const label of categoryLabels) {
+    const s = getComputedStyle(label);
+    check(s.color === 'rgb(255, 255, 255)', `nombre de categoría no es blanco (${s.color})`);
+    check(s.backgroundColor === 'rgba(0, 0, 0, 0)' && s.backgroundImage === 'none', 'nombre de categoría conserva una banda/fondo');
+    const maxFont = matchMedia('(max-width: 760px)').matches ? 19 : 30;
+    check(parseFloat(s.fontSize) <= maxFont + .1, `nombre de categoría demasiado grande (${s.fontSize})`);
+  }
+  if (matchMedia('(max-width: 760px)').matches && categoryGrid) {
+    const r = categoryGrid.getBoundingClientRect();
+    check(Math.abs(r.left) <= 1 && r.width >= innerWidth - 1, `mosaico no llega a los bordes del móvil (left=${r.left}, width=${r.width}, viewport=${innerWidth})`);
+    check(document.documentElement.scrollWidth <= innerWidth + 1, 'el mosaico genera desplazamiento horizontal');
+  }
   // Precios sin cápsulas (fixture con las clases reales de la sección de descuentos)
   const fx = document.createElement('div');
   fx.id = 'homepage-section-discounts'; fx.style.position = 'absolute'; fx.style.left = '-9999px';
