@@ -1495,3 +1495,9 @@ body.sirevya-editorial-home .jmTicker[hidden] {
     border-radius: 0 !important;
   }
 }
+
+
+/* Keep the live, enabled homepage ticker visible despite legacy editorial hide rules. */
+body:not(.sirevya-category-view) #sirevyaTopChrome > .jmTicker:not([hidden]){display:block!important;visibility:visible!important;}
+body:not(.sirevya-category-view) #sirevyaTopChrome > .jmTicker[hidden]{display:none!important;}
+#sirevyaTopChrome > .jmTicker .jmTickerTrack{display:flex!important;}
