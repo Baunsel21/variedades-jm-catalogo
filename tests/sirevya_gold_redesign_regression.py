@@ -10,10 +10,10 @@ escritorio) que la hoja ``sirevya-gold-redesign.css``:
   Colecciones» y en las secciones de productos, botones «Ver más» con borde
   dorado, botón del banner con acabado dorado y precios en tipografía dorada
   sin cápsulas, fondos, bordes ni recuadros;
-- Conserva dimensiones del banner, flechas y tarjetas de producto: con la hoja
-  activa y desactivada se comparan esos elementos y la altura del documento.
-  El mosaico de categorías se valida por separado: ancho completo en móvil,
-  sin bandas blancas detrás del texto ni scroll horizontal;
+- NO cambia ninguna dimensión: con la hoja activa y desactivada se comparan el
+  banner, las flechas, la altura del documento y, en el catálogo, cada tarjeta
+  con su foto, nombre y precio (deben ser idénticos); el botón del banner sigue
+  dentro del banner;
 - en el catálogo, los precios son dorados sin fondo y el botón de filtro
   conserva su contenido original («Filtrar») sin añadir «Ordenar por» ni iconos;
 - en la ficha, el precio es dorado sin cápsula y los botones conservan su
@@ -45,10 +45,10 @@ DEVICES = {
     "Desktop 1366": {"viewport": {"width": 1366, "height": 800}, "device_scale_factor": 1},
 }
 
-GOLD_TEXT = "rgb(164, 125, 19)"
-GOLD = "rgb(201, 162, 39)"
+GOLD_TEXT = "rgb(154, 116, 34)"
+GOLD = "rgb(180, 139, 47)"
 INK = "rgb(20, 18, 16)"
-BROWN = "rgb(23, 23, 23)"
+BROWN = "rgb(51, 36, 7)"
 TICKER_TEXT = "rgb(241, 228, 195)"
 
 HERO_CONFIG = {
@@ -144,9 +144,9 @@ STYLE_PROBE = """(expected) => {
   const vm = viewMore && getComputedStyle(viewMore);
   check(vm && vm.borderTopColor === expected.gold, `«Ver más» sin borde dorado (${vm && vm.borderTopColor})`);
   const cta = cs('.homepage-cta');
-  check(cta && cta.borderTopColor === 'rgb(138, 107, 22)', `botón del banner sin borde dorado (${cta && cta.borderTopColor})`);
+  check(cta && cta.borderTopColor === 'rgb(138, 106, 31)', `botón del banner sin borde dorado (${cta && cta.borderTopColor})`);
   check(cta && cta.backgroundImage.includes('gradient'), 'botón del banner sin acabado dorado');
-  // Categorías: texto blanco sin fondo y tipografía controlada.
+  // Las etiquetas de categorías no llevan banda clara y tienen tamaño contenido.
   const categoryGrid = cs('#homepageCategoryTiles');
   const categoryLabels = [...document.querySelectorAll('#homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback)')];
   check(categoryLabels.length === 3, `fixture de categorías incompleto (${categoryLabels.length})`);
