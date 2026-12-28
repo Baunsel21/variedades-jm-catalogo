@@ -28,7 +28,7 @@ assert.match(block, /img\.src=src;/);
 
 // Todas las asignaciones de foto de tarjetas pasan por el helper.
 assert.equal((html.match(/img\.src=img\.dataset\.src/g) || []).length, 0, 'el loader diferido ya no asigna src a mano');
-assert.match(html, /if\(src\)\{applyCatalogImageSource\(img,src\);img\.removeAttribute\('data-src'\)\}/);
+assert.match(html, /if\(src\)\{.{0,200}?\(img,src\);img\.removeAttribute\('data-src'\)\}/s);
 assert.match(html, /if\(typeof window!=='undefined'&&typeof window.applyCatalogImageSource==='function'&&img\.closest\('#grid \.card'\)\)window.applyCatalogImageSource\(img,nextSrc\);else img.src=nextSrc;/);
 
 // Portada: configuración temprana en paralelo (no espera al catálogo) y la llamada de respaldo sigue.

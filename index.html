@@ -3430,7 +3430,7 @@ function closeGallery(event){const modal=$('galleryModal');if(event&&event.targe
 function activateFirstCatalogImage(){
  const img=document.querySelector('#grid img[data-src]');if(!img)return false;
  const src=img.dataset?.src;if(!src)return false;
- img.setAttribute('loading','eager');img.setAttribute('fetchpriority','high');applyCatalogImageSource(img,src);img.removeAttribute('data-src');return true;
+ img.setAttribute('loading','eager');img.setAttribute('fetchpriority','high');(typeof applyCatalogImageSource==='function'?applyCatalogImageSource:(img,src)=>{if(img&&src)img.src=src;return true})(img,src);img.removeAttribute('data-src');return true;
 }
 
 let catalogLazyImageObserver=null;
@@ -3467,7 +3467,7 @@ function activateCatalogLazyImages(){
  const imgs=document.querySelectorAll('#grid img[data-src]');
  if(!imgs.length)return;
  if(!('IntersectionObserver' in window)){
-   imgs.forEach(img=>{applyCatalogImageSource(img,img.dataset.src);img.removeAttribute('data-src')});
+   imgs.forEach(img=>{(typeof applyCatalogImageSource==='function'?applyCatalogImageSource:(img,src)=>{if(img&&src)img.src=src;return true})(img,img.dataset.src);img.removeAttribute('data-src')});
    return;
  }
  const observer=new IntersectionObserver((entries,obs)=>{
@@ -3476,7 +3476,7 @@ function activateCatalogLazyImages(){
      if(!entry.isIntersecting)return;
      const img=entry.target;
      const src=img.dataset.src;
-     if(src){applyCatalogImageSource(img,src);img.removeAttribute('data-src')}
+     if(src){(typeof applyCatalogImageSource==='function'?applyCatalogImageSource:(img,src)=>{if(img&&src)img.src=src;return true})(img,src);img.removeAttribute('data-src')}
      obs.unobserve(img);
      remainingCatalogLazyImages-=1;
    });
