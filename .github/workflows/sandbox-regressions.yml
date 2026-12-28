@@ -654,6 +654,10 @@ jobs:
           SCRATCH_PGPORT: '5432'
           SCRATCH_PGUSER: postgres
           SCRATCH_PGPASSWORD: sirevya_scratch_only
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_sandbox_telegram_helpers_backfill_scratch.sh
       - name: Run isolated PostgreSQL 17 order tracking and audit regression
         env:
