@@ -6,6 +6,7 @@ const root = process.cwd();
 const runtime = fs.readFileSync(`${root}/admin/_assets/_storefront-homepage-admin.js`, 'utf8');
 const migration = fs.readFileSync(`${root}/supabase/migrations/20261210200000_homepage_video_and_promo_compare_prices.sql`, 'utf8');
 const html = fs.readFileSync(`${root}/admin-homepage.html`, 'utf8');
+const css = fs.readFileSync(`${root}/admin/_assets/_storefront-homepage-admin.css`, 'utf8');
 new vm.Script(runtime, { filename: 'admin/_assets/_storefront-homepage-admin.js' });
 
 function extractFunction(source, name) {
