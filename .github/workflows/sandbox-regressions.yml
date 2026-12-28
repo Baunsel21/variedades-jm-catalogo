@@ -431,6 +431,11 @@ jobs:
       - name: Cloudflare image Worker R2 Images binding regression
         run: node tests/image_worker_variants_regression.mjs
       - name: COD server city guard proposal (PostgreSQL 17)
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_cod_cali_server_guard_proposal_scratch.sh
       - name: Install browser regression dependencies
         run: |
