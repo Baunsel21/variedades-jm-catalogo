@@ -23,7 +23,7 @@ assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.create_contra_delivery_orde
   'Los permisos deben quedar como en Producción (anon y authenticated pueden ejecutar).');
 
 // El cuerpo base (sin el guard) debe seguir siendo idéntico al de Producción.
-const guard = `  -- 2026-12-28: regla de negocio COD (ciudades habilitadas en get_public_storefront_cod_settings)\n  -- aplicada también en el servidor. Hoy el frontend oculta el COD fuera de Cali, pero\n  -- cualquier cliente anónimo puede llamar esta RPC con otra ciudad.\n  IF public.normalize_storefront_delivery_city(coalesce(p_customer_city,'')) NOT IN\n       ('cali','santiago de cali','cali valle del cauca') THEN\n    RETURN jsonb_build_object('success',false,'message','El pago contra entrega solo está disponible en las ciudades habilitadas por la tienda. Selecciona un pago en línea.');\n  END IF;\n\n`;
+const guard = `  -- 2026-12-28: regla de negocio COD (ciudades habilitadas en get_public_storefront_cod_settings)\n  -- aplicada también en el servidor. Hoy el frontend oculta el COD fuera de Cali, pero\n  -- cualquier cliente anónimo puede llamar esta RPC con otra ciudad.\n  IF public.normalize_storefront_delivery_city(coalesce(p_customer_city,'')) NOT IN\n       ('cali','santiago de cali','cali valle del cauca') THEN\n    RETURN jsonb_build_object('success',false,'message','El pago contra entrega solo está disponible en Cali. Para consultar otra forma de pago, comunícate con la tienda.');\n  END IF;\n\n`;
 assert.ok(sql.includes(guard), 'El guard de ciudad debe estar presente.');
 const i = sql.indexOf('CREATE OR REPLACE FUNCTION');
 const open = sql.indexOf('$function$', i) + '$function$'.length;
