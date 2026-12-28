@@ -251,11 +251,11 @@ assert.ok(
   index.includes('if(y<=0)hiddenPixels=0;'),
   'The header and ticker scroll out progressively at the same rate as page movement, without a reserved white gap, and return progressively on reverse scroll'
 );
-assert.match(homepageRendererCss, /body:not\\(\\.sirevya-category-view\\) #sirevyaTopChrome > \\.jmTicker:not\\(\\[hidden\\]\\)\\{display:block!important;visibility:visible!important;\\}/,
+assert.ok(homepageRendererCss.includes('body:not(.sirevya-category-view) #sirevyaTopChrome > .jmTicker:not([hidden]){display:block!important;visibility:visible!important;}'),
   'The enabled Home ticker remains visible despite legacy CSS hide rules');
-assert.match(homepageRendererCss, /#sirevyaTopChrome > \\.jmTicker \\.jmTickerTrack\\{display:flex!important;\\}/,
+assert.ok(homepageRendererCss.includes('#sirevyaTopChrome > .jmTicker .jmTickerTrack{display:flex!important;}'),
   'The ticker track remains a flex strip so its CSS animation can move continuously');
-assert.match(homepageRendererCss, /body:not\\(\\.sirevya-category-view\\) #sirevyaTopChrome > \\.jmTicker\\[hidden\\]\\{display:none!important;\\}/,
+assert.ok(homepageRendererCss.includes('body:not(.sirevya-category-view) #sirevyaTopChrome > .jmTicker[hidden]{display:none!important;}'),
   'An explicitly disabled ticker remains hidden and category routes do not show it');
 assert.ok(
   index.includes('data-shipping-cali') &&
