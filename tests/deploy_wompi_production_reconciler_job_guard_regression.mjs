@@ -38,10 +38,10 @@ assert.equal((job.match(/supabase functions deploy/g) || []).length, 1,
   'El job no puede desplegar otra Edge Function.');
 assert.match(job, /functions download "\$slug"/,
   'El workflow debe descargar el bundle remoto después del deploy.');
-assert.match(job, /cmp --silent[\s\\\S]*?supabase\/functions\/wompi-production-reconciler\/index\.ts[\s\\\S]*?functions\/wompi-production-reconciler\/index\.ts/,
+assert.match(job, /cmp --silent[\s\S]*?supabase\/functions\/wompi-production-reconciler\/index\.ts[\s\S]*?functions\/wompi-production-reconciler\/index\.ts/,
   'El bundle remoto descargado debe compararse byte por byte con el commit seleccionado.');
-assert.doesNotMatch(job, /supabase db push|supabase secrets set|supabase secrets unset|wompi-webhook|wompi-create-checkout/,
-  'El workflow no debe modificar migraciones, secretos, webhook ni checkout.');
+assert.doesNotMatch(job, /supabase db push|supabase secrets set|supabase secrets unset|wompi-create-checkout/,
+  'El workflow no debe modificar migraciones, secretos ni checkout; la mención del webhook es solo un preflight de contrato.');
 
 assert.match(source, /WOMPI_INBOX_STATE_UPDATE_FAILED/,
   'El main source debe incluir el guard de persistencia de estado.');
