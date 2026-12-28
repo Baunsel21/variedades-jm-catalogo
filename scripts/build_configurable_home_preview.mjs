@@ -79,7 +79,7 @@ await fs.mkdir(output, { recursive: true });
 const sharedFiles = [
   'storefront-homepage.js', 'storefront-homepage.css',
   'sirevya-official-homepage.js', 'sirevya-official-finish.css',
-  'sirevya-catalog-filter.css',
+  'sirevya-catalog-filter.css', 'sirevya-gold-redesign.css',
   'sandbox/storefront-homepage.js', 'sandbox/storefront-homepage.css', 'sandbox/storefront-experience.css',
   'assets/sirevya-home-hero.webp', 'logo-sirevya.webp', 'logo-sirevya-circular.webp',
   'assets/editorial/sirevya-hero-editorial.webp', 'assets/editorial/sirevya-collection-corsets.webp',

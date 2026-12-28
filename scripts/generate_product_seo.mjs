@@ -49,6 +49,7 @@ const STATIC_FILES = [
   'storefront-homepage.js',
   'sitemap.xml',
   'sirevya-catalog-filter.css',
+  'sirevya-gold-redesign.css',
   'sirevya-category-view-router.js',
   'sirevya-official-homepage.js',
   'sirevya-official-finish.css',
