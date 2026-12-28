@@ -1,37 +1,43 @@
 #!/usr/bin/env bash
-set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# Valida la migración Sandbox de atestación de recuperación admin Wompi en un
+# PostgreSQL 17 aislado: replay dos veces, preservación de auditorías históricas
+# EXPIRED_BEFORE_SUBMISSION y rechazo seguro sobre esquema vacío.
+# Local: clúster privado temporal (tests/scratch_postgres_isolation.sh).
+# CI: servicio PostgreSQL 17 desechable verificado (tests/postgres17_ci_scratch_database.sh).
+# Nunca se ejecuta contra Sandbox ni Producción.
+set -Eeuo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-if ! command -v psql >/dev/null 2>&1; then
-  echo "FAIL: psql is required for the PostgreSQL 17 legacy-audit regression." >&2; exit 2
-fi
-DB="sirevya_sbx_legacy_audit_${RANDOM}_$$_$(date +%s)"
-EMPTY_DB="${DB}_empty"
-MIGRATION="supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261202061458_20261202120000_sandbox_wompi_admin_recovery_attestation.sql"
-if [[ -n "${SCRATCH_PGHOST:-}" ]]; then
-  case "$SCRATCH_PGHOST" in 127.0.0.1|localhost|::1) ;; *) echo "FAIL: SCRATCH_PGHOST must be loopback; remote hosts are prohibited." >&2; exit 2 ;; esac
-  PGHOST="$SCRATCH_PGHOST"; PGPORT="${SCRATCH_PGPORT:-5432}"; PGUSER="${SCRATCH_PGUSER:-postgres}"; PGPASSWORD="${SCRATCH_PGPASSWORD:-}"
-  export PGHOST PGPORT PGUSER PGPASSWORD
-  db_psql(){ psql -X -v ON_ERROR_STOP=1 "$@"; }
-  db_create(){ psql -X -v ON_ERROR_STOP=1 -d postgres -c "CREATE DATABASE \"$DB\"" >/dev/null; psql -X -v ON_ERROR_STOP=1 -d postgres -c "CREATE DATABASE \"$EMPTY_DB\"" >/dev/null; }
-  db_drop(){ psql -X -v ON_ERROR_STOP=1 -d postgres -c "DROP DATABASE IF EXISTS \"$DB\"" >/dev/null 2>&1 || true; psql -X -v ON_ERROR_STOP=1 -d postgres -c "DROP DATABASE IF EXISTS \"$EMPTY_DB\"" >/dev/null 2>&1 || true; }
-else
-  if ! command -v pg_lsclusters >/dev/null 2>&1; then echo "FAIL: configure a local PostgreSQL 17 cluster or SCRATCH_PGHOST loopback." >&2; exit 2; fi
-  port="$(pg_lsclusters --no-header | awk '$1==17 && $4=="online" { print $3; exit }')"
-  if [[ -z "$port" ]]; then echo "FAIL: no local PostgreSQL 17 cluster is online." >&2; exit 2; fi
-  db_psql(){ sudo -u postgres psql -X -v ON_ERROR_STOP=1 -p "$port" "$@"; }
-  db_create(){ sudo -u postgres createdb -p "$port" "$DB"; sudo -u postgres createdb -p "$port" "$EMPTY_DB"; }
-  db_drop(){ sudo -u postgres dropdb -p "$port" --if-exists "$DB" >/dev/null 2>&1 || true; sudo -u postgres dropdb -p "$port" --if-exists "$EMPTY_DB" >/dev/null 2>&1 || true; }
-fi
-cleanup(){ db_drop; }
-trap cleanup EXIT
-db_create
-major="$(db_psql -d postgres -A -t -c "SELECT current_setting('server_version_num')::integer / 10000;")"
-if [[ "$major" != 17 ]]; then echo "FAIL: PostgreSQL 17 required; detected $major." >&2; exit 2; fi
-if [[ ! -f "$MIGRATION" ]]; then echo "FAIL: registered Sandbox migration path does not exist: $MIGRATION" >&2; exit 2; fi
-run_sql(){ local file="$1" log; log="$(mktemp)"; if ! db_psql -d "$DB" -f "$file" >"$log" 2>&1; then cat "$log" >&2; rm -f "$log"; exit 1; fi; if grep -E 'NOTICE:  PASS:' "$log"; then :; fi; rm -f "$log"; }
 
-preflight_log="$(mktemp)"
+if [[ "${GITHUB_ACTIONS:-}" == 'true' && "${CI:-}" == 'true' ]]; then
+  source "$ROOT/tests/postgres17_ci_scratch_database.sh"
+else
+  source "$ROOT/tests/scratch_postgres_isolation.sh"
+  scratch_pg_reject_inherited_database_environment
+fi
+scratch_pg_install_exit_trap
+scratch_pg_initialize 17
+
+DB="sirevya_sbx_legacy_audit"
+# Base recién inicializada y vacía: el preflight debe rechazar la migración antes de crear objetos.
+EMPTY_DB="postgres"
+MIGRATION="supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261202061458_20261202120000_sandbox_wompi_admin_recovery_attestation.sql"
+
+printf 'PASS: PostgreSQL scratch aislado verificado (%s).\n' "$SCRATCH_PG_VERSION"
+
+scratch_pg_create_database "$DB"
+db_psql(){ psql --no-psqlrc -X -v ON_ERROR_STOP=1 "$@"; }
+# Los fixtures de Wompi Sandbox conceden a "postgres" (el rol del servicio CI). En el
+# clúster privado local ese rol no existe; se crea solo dentro de este clúster desechable.
+db_psql -d postgres -c "DO \$\$BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'postgres') THEN CREATE ROLE postgres SUPERUSER LOGIN; END IF; END\$\$;"
+
+run_sql(){
+  local file="$1" log="$SCRATCH_PG_BASE/$(basename "$file").log"
+  if ! db_psql -d "$DB" -f "$file" >"$log" 2>&1; then cat "$log" >&2; exit 1; fi
+  grep -E 'NOTICE:  PASS:' "$log" || true
+}
+
+preflight_log="$SCRATCH_PG_BASE/empty_schema_preflight.log"
 if db_psql -d "$EMPTY_DB" -f "$MIGRATION" >"$preflight_log" 2>&1; then
   echo "FAIL: Sandbox migration unexpectedly succeeded against an empty schema." >&2; cat "$preflight_log" >&2; rm -f "$preflight_log"; exit 1
 fi
