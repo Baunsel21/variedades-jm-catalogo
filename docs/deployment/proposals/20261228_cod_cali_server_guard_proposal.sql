@@ -3,8 +3,8 @@
 -- Base: cuerpo de producción de create_contra_delivery_order_with_quote,
 -- md5(prosrc) = 09f385a8ccdd210353cbd142a5710505 (verificado por lectura el 28-12-2026).
 -- Ver docs/deployment/wompi-pse-checkout-cod-readiness-20261228.md
--- Si el propietario habilita más ciudades COD, el guard debe leer la misma fuente
--- que get_public_storefront_cod_settings en lugar de la lista fija de Cali.
+-- El guard reutiliza storefront_cod_city_allowed(), que lee la configuración COD
+-- administrable (enabled/allowed_cities, '*' y '__other__').
 
 CREATE OR REPLACE FUNCTION public.create_contra_delivery_order_with_quote(
   p_client_reference text,
@@ -42,12 +42,10 @@ BEGIN
     RETURN jsonb_build_object('success',false,'message','La configuración de envíos no está disponible.');
   END IF;
 
-  -- 2026-12-28: regla de negocio COD (ciudades habilitadas en get_public_storefront_cod_settings)
-  -- aplicada también en el servidor. Hoy el frontend oculta el COD fuera de Cali, pero
-  -- cualquier cliente anónimo puede llamar esta RPC con otra ciudad.
-  IF public.normalize_storefront_delivery_city(coalesce(p_customer_city,'')) NOT IN
-       ('cali','santiago de cali','cali valle del cauca') THEN
-    RETURN jsonb_build_object('success',false,'message','El pago contra entrega solo está disponible en las ciudades habilitadas por la tienda. Selecciona un pago en línea.');
+  -- Usa la misma política dinámica que el panel y el frontend:
+  -- enabled, ciudades concretas, '*', '__other__' y alias normalizados.
+  IF NOT public.storefront_cod_city_allowed(coalesce(p_customer_city,'')) THEN
+    RETURN jsonb_build_object('success',false,'message','El pago contra entrega no está habilitado para la ciudad seleccionada. Comunícate con la tienda para consultar otras alternativas.');
   END IF;
 
   v_quote:=public.get_storefront_cart_quote(p_items,p_customer_city);
