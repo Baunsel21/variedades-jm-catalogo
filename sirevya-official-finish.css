@@ -2338,3 +2338,11 @@ html body #productDetailModal .detailPurchaseActions #detailAdd svg {
     min-height:74px!important;font-size:clamp(14px,3.7vw,17px)!important;
   }
 }
+
+
+/* Cart header copy requested: keep brand mark and close control; remove redundant labels only. */
+html body #cartBar .cartHead > div:first-child::before,
+html body #cartBar .cartTitle,
+html body #cartBar .cartSummary {
+  display: none !important;
+}
