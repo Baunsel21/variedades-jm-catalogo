@@ -145,6 +145,11 @@ STYLE_PROBE = """(expected) => {
   const viewMore = document.querySelector('.homepage-section-heading .homepage-view-more') || document.querySelector('.homepage-view-more');
   const vm = viewMore && getComputedStyle(viewMore);
   check(vm && vm.borderTopColor === expected.gold, `«Ver más» sin borde dorado (${vm && vm.borderTopColor})`);
+  const promoCta = cs('#seasonalPromoCta');
+  check(promoCta && promoCta.borderTopColor === 'rgb(215, 182, 106)', 'el CTA «Ver catálogo» debe usar el acabado marfil y borde dorado');
+  check(promoCta && promoCta.borderRadius === '999px', 'el CTA «Ver catálogo» debe tener forma de píldora');
+  check(promoCta && promoCta.color === 'rgb(64, 53, 42)', 'el CTA «Ver catálogo» debe conservar el texto grafito');
+  check(promoCta && promoCta.backgroundImage.includes('linear-gradient'), 'el CTA «Ver catálogo» debe tener el fondo marfil degradado');
   const cta = cs('.homepage-cta');
   check(cta && cta.borderTopColor === 'rgb(138, 106, 31)', `botón del banner sin borde dorado (${cta && cta.borderTopColor})`);
   check(cta && cta.backgroundImage.includes('gradient'), 'botón del banner sin acabado dorado');
@@ -239,6 +244,18 @@ CATALOG_PROBE = """() => {
     if (/ordenar/i.test(trigger.textContent)) errors.push('el botón de filtro muestra «Ordenar por»');
     const b = getComputedStyle(trigger, '::before'), a = getComputedStyle(trigger, '::after');
     if (b.content !== 'none' || a.content !== 'none') errors.push('el rediseño añade texto decorativo al botón de filtro');
+  }
+  if (matchMedia('(max-width: 760px)').matches) {
+    const grid = document.querySelector('#grid');
+    if (!grid) errors.push('no existe la cuadrícula de productos');
+    else {
+      const r = grid.getBoundingClientRect();
+      if (Math.abs(r.left) > 1 || Math.abs(r.right - innerWidth) > 1) {
+        errors.push('las tarjetas no llegan a los bordes del móvil: left=' + r.left.toFixed(1) + ', right=' + r.right.toFixed(1) + ', viewport=' + innerWidth);
+      }
+      if (document.documentElement.scrollWidth > innerWidth + 1) errors.push('la cuadrícula de categoría genera desplazamiento horizontal');
+      if (getComputedStyle(grid).gridTemplateColumns.split(' ').length !== 2) errors.push('la cuadrícula móvil dejó de mostrar dos columnas');
+    }
   }
   return errors;
 }"""
