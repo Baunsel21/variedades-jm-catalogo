@@ -1,0 +1,135 @@
+name: deploy-whatsapp-meta-coexistence-production
+
+# Despliegue manual y protegido (solo main) de las funciones de WhatsApp que
+# consumen los seis secretos Meta con respaldo en Vault:
+#   - whatsapp-ai-webhook    (verify_jwt=false: Meta firma con X-Hub-Signature-256)
+#   - whatsapp-ai-dispatcher (verify_jwt=false: invocado por cron con WHATSAPP_DISPATCHER_TOKEN)
+#   - whatsapp-ai-onboard    (verify_jwt=true: solo administradores autenticados)
+# No cambia cron, interruptores (WHATSAPP_SENDER_ENABLED), secretos ni migraciones.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Escribe yes para autorizar el despliegue manual de webhook, dispatcher y onboarding de WhatsApp en Producción."
+        required: true
+        type: choice
+        default: 'no'
+        options:
+          - 'no'
+          - 'yes'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sirevya-whatsapp-meta-coexistence-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm_production == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: sirevya-supabase-production
+    env:
+      SUPABASE_PROJECT_REF: hnlbbtnfmbnbkcgegufa
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - name: Checkout exact selected commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Verify explicit Production scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$SUPABASE_PROJECT_REF" = "hnlbbtnfmbnbkcgegufa"
+          test -n "${SUPABASE_ACCESS_TOKEN:-}"
+          for f in \
+            supabase/functions/whatsapp-ai-webhook/index.ts \
+            supabase/functions/whatsapp-ai-dispatcher/index.ts \
+            supabase/functions/whatsapp-ai-onboard/index.ts \
+            supabase/functions/whatsapp-ai/webhook-core.mjs \
+            supabase/functions/whatsapp-ai/dispatch-core.mjs \
+            supabase/functions/whatsapp-ai/meta-secrets.mjs \
+            supabase/functions/whatsapp-ai/onboard-core.mjs \
+            supabase/functions/_shared/whatsapp-crypto.ts \
+            supabase/migrations/20261229080000_whatsapp_ai_meta_coexistence.sql; do
+            test -s "$f"
+          done
+          grep -Fq 'resolveMetaSecrets' supabase/functions/whatsapp-ai-webhook/index.ts
+          grep -Fq 'resolveMetaSecrets' supabase/functions/whatsapp-ai-dispatcher/index.ts
+          grep -Fq 'resolveMetaSecrets' supabase/functions/whatsapp-ai-onboard/index.ts
+          grep -Fiq 'x-hub-signature-256' supabase/functions/whatsapp-ai/webhook-core.mjs
+          grep -Fq 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING' supabase/functions/whatsapp-ai/onboard-core.mjs
+          grep -Fq 'smb_app_state_sync' supabase/functions/whatsapp-ai/onboard-core.mjs
+          if grep -Eq 'sandbox|xfrxvpzmderenmudegqt' supabase/functions/whatsapp-ai-webhook/index.ts \
+              supabase/functions/whatsapp-ai-dispatcher/index.ts \
+              supabase/functions/whatsapp-ai-onboard/index.ts supabase/functions/whatsapp-ai/*.mjs; then
+            echo 'Sandbox-only references detected in the Production bundle.' >&2
+            exit 1
+          fi
+          sha256sum supabase/functions/whatsapp-ai-webhook/index.ts \
+            supabase/functions/whatsapp-ai-dispatcher/index.ts \
+            supabase/functions/whatsapp-ai-onboard/index.ts supabase/functions/whatsapp-ai/*.mjs
+
+      - name: Run WhatsApp Meta and base regressions
+        run: |
+          node tests/whatsapp_ai_meta_integration_regression.mjs
+          node tests/whatsapp_ai_base_contract_regression.mjs
+          node tests/whatsapp_ai_conversation_regression.mjs
+
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.1.0
+
+      - name: Deploy webhook and dispatcher (no JWT: Meta signature / internal token)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for slug in whatsapp-ai-webhook whatsapp-ai-dispatcher; do
+            supabase functions deploy "$slug" \
+              --project-ref "$SUPABASE_PROJECT_REF" \
+              --no-verify-jwt --use-api --yes
+          done
+
+      - name: Deploy onboarding (JWT required: administrators only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase functions deploy whatsapp-ai-onboard \
+            --project-ref "$SUPABASE_PROJECT_REF" \
+            --use-api --yes
+
+      - name: Verify deployed status and JWT policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          check() {
+            curl --fail --silent --show-error \
+              -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+              -H "Accept: application/json" \
+              "https://api.supabase.com/v1/projects/${SUPABASE_PROJECT_REF}/functions/$1" |
+              jq -e --argjson jwt "$2" '.status == "ACTIVE" and .verify_jwt == $jwt' >/dev/null
+            echo "Production $1 is ACTIVE (verify_jwt=$2)."
+          }
+          check whatsapp-ai-webhook false
+          check whatsapp-ai-dispatcher false
+          check whatsapp-ai-onboard true
+
+      - name: Confirm webhook rejects unsigned requests
+        shell: bash
+        run: |
+          set -euo pipefail
+          code="$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+            -H 'content-type: application/json' \
+            "https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/whatsapp-ai-webhook" \
+            --data '{"probe":"unsigned"}')"
+          test "$code" = "401"
+          echo 'Unsigned POST to the Production webhook is rejected with 401.'
