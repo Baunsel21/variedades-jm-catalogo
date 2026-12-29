@@ -49,8 +49,8 @@ assert.match(source, /catalogProductMatchesPriceBounds\(p,priceBounds\)/, 'El re
 const clearStart=source.indexOf('function clearCatalogFilters()');
 const clearEnd=source.indexOf('let catalogCardRevealObserver',clearStart);
 const clearFn=source.slice(clearStart,clearEnd);
-assert.match(clearFn, /filterMinPrice\)\)\$\('filterMinPrice'\)\.value=''/);
-assert.match(clearFn, /filterMaxPrice\)\)\$\('filterMaxPrice'\)\.value=''/);
+assert.ok(clearFn.includes("if($('filterMinPrice'))$('filterMinPrice').value='';"));
+assert.ok(clearFn.includes("if($('filterMaxPrice'))$('filterMaxPrice').value='';"));
 assert.match(source, /function restoreCatalogPublicFiltersFromUrl\(\)/);
 assert.match(source, /function syncCatalogPublicFilterUrlState\(\)/);
 assert.match(source, /url\.searchParams\.delete\('min_price'\);url\.searchParams\.delete\('max_price'\)/,
