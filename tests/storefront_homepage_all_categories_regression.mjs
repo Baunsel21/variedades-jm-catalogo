@@ -80,7 +80,7 @@ assert.deepEqual(Array.from(directory, row => row.categoryName),
 assert.deepEqual(Array.from(directory, row => row.displayName),
   ['', 'Cinturillas', 'Camisones', 'BODY CHAIN'],
   'a category with a title embedded in its image has no duplicate directory overlay; remaining editorial labels and fallback labels remain');
-assert.equal(directory[0].alt, 'Corsets', 'the hidden visual label still has a useful accessible alt label');
+assert.equal(directory[0].alt, 'Corset', 'the hidden visual label still has a useful accessible alt label');
 assert.equal(directory[2].image, 'https://images.example/camisones.webp',
   'a category without a configured homepage tile uses the first sellable catalog product photo, not a preceding exhausted one');
 assert.equal(directory[2].productsCount, 1,
