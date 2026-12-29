@@ -36,6 +36,8 @@
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const CATEGORY_ID_RE = /^(0|[1-9][0-9]{0,18})$/;
   const MAX_CATEGORY_ID = 9223372036854775807n;
+  // Invisible marker: DB requires a non-empty string; the storefront renders it as no overlay.
+  const HIDDEN_CATEGORY_LABEL_SENTINEL = '\u200B';
   const MAX_WEBP_BYTES = 5 * 1024 * 1024;
   const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
   const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
@@ -375,8 +377,9 @@
       const displayName = String(row.display_name || '').trim();
       const imageUrl = httpsUrl(row.image_url);
       const alt = String(row.alt_text || '').trim();
-      if (!CATEGORY_ID_RE.test(id) || BigInt(id) > MAX_CATEGORY_ID || displayName.length < 1 || displayName.length > 80 || !imageUrl || alt.length < 1 || alt.length > 200) throw new Error(`Categoría ${index + 1}: verifica ID, nombre, imagen HTTPS y texto alternativo.`);
-      return { category_id: id, display_name: displayName, image_url: imageUrl, alt_text: alt, is_featured: row.is_featured === true, sort_order: index, active: row.active === true };
+      const showName = displayName.length > 0 && displayName !== '\u200B';
+      if (!CATEGORY_ID_RE.test(id) || BigInt(id) > MAX_CATEGORY_ID || displayName.length > 80 || !imageUrl || alt.length < 1 || alt.length > 200) throw new Error(`Categoría ${index + 1}: verifica ID, nombre opcional, imagen HTTPS y texto alternativo.`);
+      return { category_id: id, display_name: showName ? displayName : '\u200B', image_url: imageUrl, alt_text: alt, is_featured: row.is_featured === true, sort_order: index, active: row.active === true };
     });
     if (new Set(categories.map(row => row.category_id)).size !== categories.length) throw new Error('No repitas el ID de una categoría.');
 
@@ -1020,7 +1023,13 @@
           : 'No hay IDs de categoría disponibles en las RPC; el ID puede escribirse manualmente. No se leen tablas.'
       }));
     }
-    fields.append(makeField('Nombre visible', row.display_name, { collection: 'categories', index, field: 'display_name', maxLength: 80 }));
+    const currentName = String(row.display_name ?? '').trim();
+    const showName = currentName.length > 0 && currentName !== '\u200B';
+    const nameField = makeField('Nombre visible (opcional)', showName ? row.display_name : '', { collection: 'categories', index, field: 'display_name', maxLength: 80 });
+    const nameInput = nameField.querySelector('input');
+    if (nameInput) nameInput.disabled = !showName;
+    fields.append(nameField);
+    fields.append(makeCheck('Mostrar nombre sobre la imagen', showName, { collection: 'categories', index, field: 'show_name' }));
     fields.append(makeField('Imagen HTTPS', row.image_url, { collection: 'categories', index, field: 'image_url', maxLength: 2048, full: true, placeholder: 'https://…' }));
     fields.append(makeField('Texto alternativo', row.alt_text, { collection: 'categories', index, field: 'alt_text', maxLength: 200 }));
     right.append(fields, makeCheck('Visible en la portada', row.active, { collection: 'categories', index, field: 'active' }), makeCheck('Destacada', row.is_featured, { collection: 'categories', index, field: 'is_featured' }));
@@ -2211,6 +2220,21 @@
         row.compare_prices ||= {};
         if (value === '') delete row.compare_prices[productId];
         else row.compare_prices[productId] = value;
+      } else if (collection === 'categories' && input.dataset.field === 'show_name') {
+        if (value === true) {
+          if (row.display_name === '\u200B' || !String(row.display_name ?? '').trim()) {
+            const catalogCategory = [...(state.catalogCategories || []), ...(state.adminCategoryOptions || [])]
+              .find(category => String(category?.category_id ?? '') === String(row.category_id ?? ''));
+            row.display_name = String(catalogCategory?.name ?? catalogCategory?.category_name ?? '').trim();
+          }
+        } else row.display_name = '\u200B';
+        const card = input.closest('article.editor-card');
+        const nameInput = card?.querySelector('[data-collection="categories"][data-field="display_name"]');
+        if (nameInput) { nameInput.disabled = value !== true; nameInput.value = value === true && row.display_name !== '\u200B' ? String(row.display_name ?? '') : ''; }
+      } else if (collection === 'categories' && input.dataset.field === 'display_name') {
+        row.display_name = String(value ?? '');
+        const toggle = input.closest('article.editor-card')?.querySelector('[data-collection="categories"][data-field="show_name"]');
+        if (toggle) toggle.checked = row.display_name.trim().length > 0 && row.display_name !== '\u200B';
       } else row[input.dataset.field] = value;
       if (collection === 'banners' && input.dataset.field === 'media_type' && value === 'image') row.video_url = '';
       if (collection === 'banners' && input.dataset.field === 'link_type') {

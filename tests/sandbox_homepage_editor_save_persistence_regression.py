@@ -257,6 +257,28 @@ def run_viewport_suite(browser, base_url, label, viewport):
     assert page.locator("[data-collection='categories'][data-index='0'][data-field='display_name']").input_value() == "Corsets Exclusivos"
     assert page.locator("#save-button").is_disabled(), f"[{label}] Save must be disabled after clean reload"
 
+    # 4b) Hide the overlaid category label when the image already contains its own title.
+    name_toggle = page.locator("[data-collection='categories'][data-index='0'][data-field='show_name']")
+    assert name_toggle.is_checked(), f"[{label}] Existing category label should be visible by default"
+    name_toggle.uncheck()
+    name_input = page.locator("[data-collection='categories'][data-index='0'][data-field='display_name']")
+    assert name_input.is_disabled() and name_input.input_value() == "", f"[{label}] Hidden label input should be blank and disabled"
+    page.locator("#save-button").click()
+    page.wait_for_function(
+        "() => (document.querySelector('#editor-status')?.textContent || '').includes('Portada guardada y verificada')",
+        timeout=15000,
+    )
+    hidden_saved = page.evaluate("() => window.__mockControls.lastSavedPayload.categories[0].display_name")
+    assert hidden_saved == "\u200b", f"[{label}] Hidden state must persist using the invisible compatibility marker"
+    page.reload(wait_until="domcontentloaded", timeout=20000)
+    page.wait_for_function("() => document.querySelector('#editor-content')?.children.length > 0", timeout=15000)
+    name_toggle = page.locator("[data-collection='categories'][data-index='0'][data-field='show_name']")
+    name_input = page.locator("[data-collection='categories'][data-index='0'][data-field='display_name']")
+    assert not name_toggle.is_checked(), f"[{label}] Hidden-label state must persist after reload"
+    assert name_input.is_disabled() and name_input.input_value() == "", f"[{label}] Hidden label should remain blank after reload"
+    name_toggle.check()
+    assert name_input.is_enabled() and name_input.input_value() == "Corsets", f"[{label}] Re-enabling the label should restore the catalog category name"
+
     # 5) Stale response protection: edit during in-flight save -> older response must NOT clear dirty or overwrite newer edit
     page.locator("[data-collection='banners'][data-index='0'][data-field='title']").fill("Version 1 en vuelo")
     page.evaluate("() => { window.__mockControls.saveMode = 'stale_edit'; }")

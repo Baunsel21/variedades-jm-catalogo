@@ -43,8 +43,10 @@ const category = (id, name, order, extra = {}) => ({ category_id: id, category_n
   display_name: name, active: true, is_featured: true,
   image_url: `https://images.example.test/${id}.webp`, sort_order: order, ...extra });
 const context = {
+  HIDDEN_CATEGORY_LABEL_SENTINEL: '\u200B',
   homepageConfig: { categories: [category('corsets', 'Corsets', 10), category('lingerie', 'Lencería', 20),
     category('bodys', 'Bodys', 30), category('empty', 'Sin productos', 40),
+    category('image-title-only', 'Etiqueta impresa', 45, { display_name: '\u200B' }),
     category('hidden', 'Oculta', 50, { active: false }),
     category('not-featured', 'No destacada', 60, { is_featured: false }),
     category('unnamed', '', 70)] },
@@ -58,12 +60,13 @@ const context = {
 vm.runInNewContext(renderer, context, { timeout: 1000 });
 context.renderFeaturedCategories();
 assert.equal(rendererRegion.hidden, false);
-assert.deepEqual(rendererGrid.buttons.map(button => button.dataset.homeCategory), ['Corsets', 'Lencería', 'Bodys', 'Sin productos'],
-  'Configured collections remain visible even without stock; inactive/unfeatured/unnamed entries stay hidden.');
+assert.deepEqual(rendererGrid.buttons.map(button => button.dataset.homeCategory), ['Corsets', 'Lencería', 'Bodys', 'Sin productos', 'Etiqueta impresa'],
+  'Configured collections remain visible without stock, including image-title-only tiles; inactive/unfeatured/unnamed entries stay hidden.');
+assert.doesNotMatch(rendererGrid.markup, new RegExp('<span>Etiqueta impresa</span>'), 'Image-embedded title must not be duplicated.');
 assert.match(rendererGrid.markup, /src="https:\/\/images\.example\.test\/corsets\.webp"/);
-assert.equal(new Set([...rendererGrid.markup.matchAll(/src="([^"]+)"/g)].map(match => match[1])).size, 4);
+assert.equal(new Set([...rendererGrid.markup.matchAll(/src="([^"]+)"/g)].map(match => match[1])).size, 5);
 for (const button of rendererGrid.buttons) button.click();
-assert.deepEqual(selectedCategory, ['Corsets', 'Lencería', 'Bodys', 'Sin productos']);
+assert.deepEqual(selectedCategory, ['Corsets', 'Lencería', 'Bodys', 'Sin productos', 'Etiqueta impresa']);
 context.homepageConfig.categories = [category('bodys', 'Bodys', 0), category('corsets', 'Corsets', 1)];
 context.renderFeaturedCategories();
 assert.equal(rendererGrid.buttons[0].dataset.homeCategory, 'Bodys', 'Changing administrator order changes the full-width lead tile.');
@@ -74,6 +77,8 @@ assert.equal(rendererGrid.innerHTML, '');
 
 const admin = read('sandbox/_assets/_storefront-homepage-admin.js');
 assert.match(admin, /La primera categoría visible y destacada ocupa todo el ancho/);
+assert.match(admin, /Mostrar nombre sobre la imagen/);
+assert.match(admin, /HIDDEN_CATEGORY_LABEL_SENTINEL/);
 assert.match(admin, /label:'Panorámica 21:9'/);
 assert.match(admin, /label:'Horizontal 16:9'/);
 assert.match(admin, /La descarga no cambia ninguna configuración ni sube archivos/);

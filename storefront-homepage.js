@@ -4,6 +4,7 @@
   const SECTION_KEYS = new Set(['best_sellers', 'promotions', 'discounts', 'special_offers']);
   const NON_COMMERCIAL_PRODUCT_CODES = new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']);
   const LINK_TYPES = new Set(['none', 'catalog', 'product', 'category', 'section', 'url']);
+  const HIDDEN_CATEGORY_LABEL_SENTINEL = '\u200B';
   let configPromise = null;
   let homepageConfig = null;
   let homepagePreviewProducts = null;
@@ -785,11 +786,13 @@ function bannerCopyMarkup(banner) {
         ? productImages(product).map(safeHttpsUrl).find(Boolean) || '' : '';
       const productsCount = homepageCatalogProducts().filter((item) =>
         categoryDirectoryKey(item?.category) === key && isHomepageProductAvailableForPurchase(item)).length;
+      const storedDisplayName = String(configured?.display_name ?? '').trim();
+      const hiddenDisplayName = storedDisplayName === '\u200B';
       return {
         categoryName,
-        displayName: String(configured?.display_name ?? '').trim() || fallbackName,
+        displayName: hiddenDisplayName ? '' : storedDisplayName || fallbackName,
         image: safeHttpsUrl(configured?.image_url) || imageFromProduct,
-        alt: String(configured?.alt_text ?? '').trim() || String(configured?.display_name ?? '').trim() || fallbackName,
+        alt: String(configured?.alt_text ?? '').trim() || (hiddenDisplayName ? fallbackName : storedDisplayName) || fallbackName,
         productsCount
       };
     });
@@ -842,12 +845,13 @@ function bannerCopyMarkup(banner) {
     grid.innerHTML = rows.map((category) => {
       const imageMarkup = category.image
         ? `<img src="${html(category.image)}" alt="${html(category.alt)}" data-homepage-fallback="category" loading="lazy" decoding="async">`
-        : `<span class="homepage-directory-category-placeholder" aria-hidden="true">${html(category.displayName.slice(0, 1))}</span>`;
+        : `<span class="homepage-directory-category-placeholder" aria-hidden="true">${html((category.displayName || category.categoryName).slice(0, 1))}</span>`;
       const countLabel = category.productsCount === 1 ? '1 producto' : `${category.productsCount} productos`;
+      const titleMarkup = category.displayName ? `<strong>${html(category.displayName)}</strong>` : '';
       return `<button type="button" class="homepage-directory-category" data-home-directory-category="${html(category.categoryName)}">
         ${imageMarkup}
         <span class="homepage-directory-category-copy">
-          <strong>${html(category.displayName)}</strong>
+          ${titleMarkup}
           <span>${html(countLabel)} · Explorar</span>
         </span>
       </button>`;
@@ -895,18 +899,21 @@ function bannerCopyMarkup(banner) {
 
     // The homepage mosaic remains intentionally limited to the three configured
     // featured tiles. The complete, ordered category directory opens from "Ver más".
-    const categories = homepageConfig.categories.filter((category) => category.active === true && category.is_featured === true && String(category.category_name ?? '').trim() && String(category.display_name ?? '').trim());
+    const categories = homepageConfig.categories.filter((category) => category.active === true && category.is_featured === true && String(category.category_name ?? '').trim());
     const signature = JSON.stringify([collectionsHeading, homepageConfig.labels?.view_more_label, homepageConfig.labels?.product_image_placeholder, categories.map((category) => [category.category_id, category.category_name, category.display_name, category.image_url, category.alt_text, category.sort_order])]);
     if (signature === categorySignature) return;
     categorySignature = signature;
     grid.innerHTML = categories.map((category) => {
-      const name = String(category.display_name ?? '').trim();
+      const storedName = String(category.display_name ?? '').trim();
+      const name = storedName === '\u200B' ? '' : storedName;
       const image = safeHttpsUrl(category.image_url);
-      const alt = String(category.alt_text ?? '').trim() || name;
+      const categoryName = String(category.category_name ?? '').trim();
+      const alt = String(category.alt_text ?? '').trim() || categoryName;
       const imageMarkup = image
         ? `<img src="${html(image)}" alt="${html(alt)}" data-homepage-fallback="category" loading="lazy" decoding="async">`
-        : `<span class="homepage-category-image-fallback" role="img" aria-label="Fotografía pendiente: ${html(name)}">${html(homepageConfig.labels?.product_image_placeholder || 'Imagen pendiente')}</span>`;
-      return `<button type="button" class="homepage-category-tile" data-home-category="${html(String(category.category_name).trim())}">${imageMarkup}<span>${html(name)}</span></button>`;
+        : `<span class="homepage-category-image-fallback" role="img" aria-label="Fotografía pendiente: ${html(alt || categoryName)}">${html(homepageConfig.labels?.product_image_placeholder || 'Imagen pendiente')}</span>`;
+      const labelMarkup = name ? `<span>${html(name)}</span>` : '';
+      return `<button type="button" class="homepage-category-tile" data-home-category="${html(categoryName)}">${imageMarkup}${labelMarkup}</button>`;
     }).join('');
     region.hidden = categories.length === 0;
     bindHomepageImageFallbacks(grid);
