@@ -23,6 +23,9 @@ function redirectFor(href) {
 }
 
 assert.equal(redirectFor('https://sirevya.com.co/categorias/camisones/'), '/?__sirevya_category_path=camisones');
+assert.equal(redirectFor('https://sirevya.com.co/categorias/corsets/'), '/categorias/corset/', 'the known legacy plural corsets URL resolves to the real published singular category page');
+assert.equal(redirectFor('https://sirevya.com.co/categorias/corsets/?utm_source=instagram&abrirFiltro=1#catalogo'), '/categorias/corset/?utm_source=instagram&abrirFiltro=1#catalogo', 'the corsets alias preserves campaign parameters, requested action and fragment');
+assert.equal(redirectFor('https://sirevya.com.co/categorias/corsets/?producto=70d6700d-b8cb-44fa-9b09-ad7713b8035f&__sirevya_category_path=obsolete'), '/categorias/corset/', 'stale route-bootstrap parameters do not leak into the canonical alias');
 assert.equal(redirectFor('https://sirevya.com.co/categorias/body-y-sets?abrirFiltro=1&utm_source=qr#catalogo'), '/?abrirFiltro=1&utm_source=qr&__sirevya_category_path=body-y-sets#catalogo');
 assert.equal(redirectFor('https://sirevya.com.co/productos/70d6700d-b8cb-44fa-9b09-ad7713b8035f/'), '/?producto=70d6700d-b8cb-44fa-9b09-ad7713b8035f');
 assert.equal(redirectFor('https://sirevya.com.co/productos/70D6700D-B8CB-44FA-9B09-AD7713B8035F/?utm_source=qr'), '/?utm_source=qr&producto=70d6700d-b8cb-44fa-9b09-ad7713b8035f');

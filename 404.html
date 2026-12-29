@@ -37,11 +37,23 @@ nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:28px}
         let target = null;
 
         if (categoryMatch) {
-          target = new URL('/', current.origin);
-          current.searchParams.forEach((value, key) => {
-            if (key !== '__sirevya_category_path' && key !== 'producto') target.searchParams.append(key, value);
-          });
-          target.searchParams.set('__sirevya_category_path', categoryMatch[1].toLowerCase());
+          const requestedSlug = categoryMatch[1].toLowerCase();
+          // Keep the previously shared plural URL working while the real catalog
+          // category is canonically stored and published as "corset" (singular).
+          const legacyCategoryAliases = { corsets: 'corset' };
+          const canonicalSlug = legacyCategoryAliases[requestedSlug] || requestedSlug;
+          if (canonicalSlug !== requestedSlug) {
+            target = new URL('/categorias/' + canonicalSlug + '/', current.origin);
+            current.searchParams.forEach((value, key) => {
+              if (key !== '__sirevya_category_path' && key !== 'producto') target.searchParams.append(key, value);
+            });
+          } else {
+            target = new URL('/', current.origin);
+            current.searchParams.forEach((value, key) => {
+              if (key !== '__sirevya_category_path' && key !== 'producto') target.searchParams.append(key, value);
+            });
+            target.searchParams.set('__sirevya_category_path', requestedSlug);
+          }
         } else if (productMatch) {
           target = new URL('/', current.origin);
           current.searchParams.forEach((value, key) => {
