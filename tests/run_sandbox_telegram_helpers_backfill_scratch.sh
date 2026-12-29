@@ -19,10 +19,10 @@ else
   scratch_pg_initialize system
   DB="sirevya_telegram_helpers_$(date +%s)_$$"
 fi
-MIG="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261228190000_sandbox_telegram_notification_helpers_backfill_20261228.sql"
+MIG="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261229012433_sandbox_telegram_helpers_backfill_20261228.sql"
 [ -f "$MIG" ] || { echo "Falta la migración Sandbox de helpers"; exit 1; }
-grep -q "20261228190000_sandbox_telegram_notification_helpers_backfill_20261228.sql" "$ROOT/tests/fixtures/sandbox_pending_migrations.manifest" \
-  || { echo "La migración debe estar en sandbox_pending_migrations.manifest"; exit 1; }
+grep -q "20261229012433_sandbox_telegram_helpers_backfill_20261228.sql" "$ROOT/tests/fixtures/sandbox_migration_history.manifest" \
+  || { echo "La migración aplicada debe estar en sandbox_migration_history.manifest"; exit 1; }
 [ ! -e "$ROOT/supabase/migrations/$(basename "$MIG")" ] || { echo "La migración Sandbox no puede estar en supabase/migrations"; exit 1; }
 scratch_pg_create_database "$DB"
 run() { psql -X -v ON_ERROR_STOP=1 -d "$DB" "$@" >/dev/null; }
