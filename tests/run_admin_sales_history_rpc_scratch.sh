@@ -30,9 +30,9 @@ printf 'SQL 1/3: tests/fixtures/admin_sales_history_rpc_scratch_setup.sql\n'
 "${DB_PSQL[@]}" -f tests/fixtures/admin_sales_history_rpc_scratch_setup.sql
 printf 'SQL 2/3: supabase/migrations/20261224143300_admin_list_sales_history_paged.sql\n'
 "${DB_PSQL[@]}" -f supabase/migrations/20261224143300_admin_list_sales_history_paged.sql
-printf 'SQL 3/4: supabase/migrations/20261227033000_harden_sales_history_helper_search_path.sql\n'
-"${DB_PSQL[@]}" -f supabase/migrations/20261227033000_harden_sales_history_helper_search_path.sql
-printf 'SQL 4/4: tests/admin_sales_history_helper_search_path_regression.sql\n'
+printf 'SQL 3/5: supabase/migrations/20261229062118_harden_sales_history_helper_search_path.sql\n'
+"${DB_PSQL[@]}" -f supabase/migrations/20261229062118_harden_sales_history_helper_search_path.sql
+printf 'SQL 4/5: tests/admin_sales_history_helper_search_path_regression.sql\n'
 "${DB_PSQL[@]}" -f tests/admin_sales_history_helper_search_path_regression.sql
 printf 'SQL 5/5: tests/admin_sales_history_rpc_scratch_regression.sql\n'
 "${DB_PSQL[@]}" -f tests/admin_sales_history_rpc_scratch_regression.sql
