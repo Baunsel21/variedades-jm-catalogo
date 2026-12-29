@@ -1,8 +1,7 @@
 BEGIN;
 
--- Production has both helpers; Sandbox currently has no sales-history RPC set.
--- Guard each ALTER so the migration is safe in both environments without
--- creating or replacing any function and without changing caller privileges.
+-- Applied to Production: the two internal sales-history helpers remain
+-- SECURITY INVOKER and are not directly executable by API roles.
 DO $migration$
 BEGIN
   IF to_regprocedure('public._admin_sales_history_page_candidates(uuid,integer,boolean,timestamptz,text,uuid,text,text,text,date,date,date,text,text)') IS NOT NULL THEN
@@ -17,8 +16,7 @@ BEGIN
       SET search_path = pg_catalog, public;
   END IF;
 
-  -- Sandbox's is_store_admin() previously used public, pg_temp without
-  -- pg_catalog first. Production already pins pg_catalog; leave it unchanged.
+  -- Production already pins is_store_admin() to pg_catalog; preserve it.
   IF to_regprocedure('public.is_store_admin()') IS NOT NULL
      AND NOT EXISTS (
        SELECT 1
