@@ -60,18 +60,18 @@ assert.match(adminPage, /_storefront-homepage-admin\.js\?v=20261229-device-image
 assert.match(adminPage, /_storefront-homepage-admin\.css\?v=20261229-device-image-preview1/);
 
 const sandboxBannerStart = sandboxAdmin.indexOf('function bannerCard(row, index, total) {');
-const sandboxBannerEnd = sandboxAdmin.indexOf('\\n  function categoryCard(', sandboxBannerStart);
+const sandboxBannerEnd = sandboxAdmin.indexOf('\n  function categoryCard(', sandboxBannerStart);
 assert.ok(sandboxBannerStart >= 0 && sandboxBannerEnd > sandboxBannerStart);
 const sandboxBanner = sandboxAdmin.slice(sandboxBannerStart, sandboxBannerEnd);
-assert.match(sandboxBanner, /Imagen para computador \\(HTTPS\\)/);
-assert.match(sandboxBanner, /Imagen para celular \\(opcional\\)/);
+assert.match(sandboxBanner, /Imagen para computador \(HTTPS\)/);
+assert.match(sandboxBanner, /Imagen para celular \(opcional\)/);
 assert.match(sandboxBanner, /Subir WebP para computador/);
 assert.match(sandboxBanner, /Subir WebP para celular/);
 assert.match(sandboxBanner, /Vista previa · computador/);
 assert.match(sandboxBanner, /Vista previa · celular/);
-assert.match(sandboxAdminCss, /\\.image-preview-device/);
-assert.match(sandboxAdminPage, /_storefront-homepage-admin\\.js\\?v=20261229-device-images1/);
-assert.match(sandboxAdminPage, /_storefront-homepage-admin\\.css\\?v=20261229-device-image-preview1/);
+assert.match(sandboxAdminCss, /\.image-preview-device/);
+assert.match(sandboxAdminPage, /_storefront-homepage-admin\.js\?v=20261229-device-images1/);
+assert.match(sandboxAdminPage, /_storefront-homepage-admin\.css\?v=20261229-device-image-preview1/);
 
 assert.match(homepageCss, /@media\s*\(min-width:\s*761px\)[\s\S]*#storefrontHomepage \.homepage-slider[\s\S]*max-height:\s*clamp\(320px,\s*31vw,\s*440px\)/,
   'El hero se compacta solo en escritorio.');
