@@ -74,6 +74,10 @@ assert.match(faq, /href="mailto:sirevya99@gmail\.com"/,
 assert.match(faq, /href="https:\/\/wa\.me\/573243683383"/,
   'FAQ offers the official WhatsApp contact');
 
+const sandboxStorefront = read('sandbox/index.html');
+assert.ok((sandboxStorefront.match(/573243683383/g) || []).length >= 5);
+assert.doesNotMatch(sandboxStorefront, /573025469983|302 546 9983/);
+
 const sandboxFaq = read('sandbox/preguntas-frecuentes.html');
 assert.match(sandboxFaq, /\+57 324 368 3383/);
 assert.doesNotMatch(sandboxFaq, /302 546 9983|573025469983/);
