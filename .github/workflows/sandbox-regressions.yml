@@ -7,8 +7,9 @@ on:
       - 'infra/cloudflare/image-worker.mjs'
       - 'infra/cloudflare/image-worker.wrangler.toml.example'
       - 'tests/image_worker_variants_regression.mjs'
+      - 'tests/image_worker_wrangler_config_regression.mjs'
 
-      - 'tests/image_worker_wrangler_config_regression.mjs'      - 'tests/cod_cali_server_guard_proposal_scratch.sql'
+      - 'tests/cod_cali_server_guard_proposal_scratch.sql'
       - 'tests/run_cod_cali_server_guard_proposal_scratch.sh'
       - 'tests/run_sandbox_telegram_helpers_backfill_scratch.sh'
       - 'docs/deployment/sirevya-storefront-speed-runbook-20261227.md'
@@ -211,6 +212,7 @@ on:
       - 'infra/cloudflare/image-worker.mjs'
       - 'infra/cloudflare/image-worker.wrangler.toml.example'
       - 'tests/image_worker_variants_regression.mjs'
+      - 'tests/image_worker_wrangler_config_regression.mjs'
       - 'docs/deployment/sirevya-storefront-speed-runbook-20261227.md'
       - 'tests/storefront_no_product_favorites_regression.mjs'
       - 'tests/catalog_product_reference_regression.mjs'
