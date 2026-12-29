@@ -145,6 +145,11 @@ STYLE_PROBE = """(expected) => {
   const viewMore = document.querySelector('.homepage-section-heading .homepage-view-more') || document.querySelector('.homepage-view-more');
   const vm = viewMore && getComputedStyle(viewMore);
   check(vm && vm.borderTopColor === expected.gold, `«Ver más» sin borde dorado (${vm && vm.borderTopColor})`);
+  const promoCta = cs('#seasonalPromoCta');
+  check(promoCta && promoCta.borderTopColor === 'rgb(215, 182, 106)', 'el CTA «Ver catálogo» debe usar el acabado marfil y borde dorado');
+  check(promoCta && promoCta.borderRadius === '999px', 'el CTA «Ver catálogo» debe tener forma de píldora');
+  check(promoCta && promoCta.color === 'rgb(64, 53, 42)', 'el CTA «Ver catálogo» debe conservar el texto grafito');
+  check(promoCta && promoCta.backgroundImage.includes('linear-gradient'), 'el CTA «Ver catálogo» debe tener el fondo marfil degradado');
   const cta = cs('.homepage-cta');
   check(cta && cta.borderTopColor === 'rgb(138, 106, 31)', `botón del banner sin borde dorado (${cta && cta.borderTopColor})`);
   check(cta && cta.backgroundImage.includes('gradient'), 'botón del banner sin acabado dorado');
@@ -188,6 +193,7 @@ DIMS_PROBE = """() => {
   const slider = document.querySelector('.homepage-slider');
   put('slider', slider);
   put('arrow', document.querySelector('.homepage-slider-arrow'));
+  put('productGrid', document.querySelector('#grid'));
   // #384 extiende a propósito el mosaico de categorías a los bordes en móvil: su delta de
   // altura es la única diferencia admitida en la altura del documento (ver dims_compare).
   put('categoryGrid', document.querySelector('#homepageCategoryTiles'));
@@ -213,11 +219,32 @@ def dims_compare(page, name: str, label: str) -> None:
     if "categoryGrid" in with_redesign["rects"] and "categoryGrid" in without_redesign["rects"]:
         grid_delta = (with_redesign["rects"]["categoryGrid"][1] - without_redesign["rects"]["categoryGrid"][1]) / 10
         with_redesign["rects"].pop("categoryGrid"); without_redesign["rects"].pop("categoryGrid")
-        doc_delta = (with_redesign["docHeight"] - without_redesign["docHeight"]) - grid_delta
-        with_redesign["docHeight"] = without_redesign["docHeight"] = 0
+    doc_delta = (with_redesign["docHeight"] - without_redesign["docHeight"]) - grid_delta
+
+    # The approved mobile category change deliberately widens the product grid.
+    # Permit the resulting card/photo reflow only on this route and viewport;
+    # keep every other protected element and the rest of document height fixed.
+    is_mobile = page.evaluate("() => matchMedia('(max-width: 760px)').matches")
+    permitted_doc_delta = 0
+    mobile_category_reflow = label == "catálogo" and is_mobile
+    if mobile_category_reflow:
+        before_grid = without_redesign["rects"].get("productGrid", [0, 0])[1]
+        after_grid = with_redesign["rects"].get("productGrid", [0, 0])[1]
+        permitted_doc_delta = max(0, (after_grid - before_grid) / 10)
+        for snapshot in (with_redesign, without_redesign):
+            snapshot["rects"].pop("productGrid", None)
+            for key in list(snapshot["rects"]):
+                if re.match(r"^(?:card|photo|name|price)\d+$", key):
+                    snapshot["rects"].pop(key, None)
+
+    with_redesign["docHeight"] = without_redesign["docHeight"] = 0
+    if mobile_category_reflow:
+        assert -1 <= doc_delta <= permitted_doc_delta + 1, \
+            f"{name} ({label}): la altura del documento cambia {doc_delta:.0f}px fuera del aumento previsto del catálogo (0 a {permitted_doc_delta:.0f}px)"
+    else:
         assert abs(doc_delta) <= 1, \
             f"{name} ({label}): la altura del documento cambia {doc_delta:.0f}px más allá del mosaico de categorías"
-    assert with_redesign == without_redesign, f"{name} ({label}): el rediseño altera dimensiones: {with_redesign} != {without_redesign}"
+    assert with_redesign == without_redesign, f"{name} ({label}): el rediseño altera dimensiones protegidas: {with_redesign} != {without_redesign}"
     assert with_redesign["ctaInside"] is not False, f"{name} ({label}): el botón del banner se sale del banner"
 
 
@@ -239,6 +266,26 @@ CATALOG_PROBE = """() => {
     if (/ordenar/i.test(trigger.textContent)) errors.push('el botón de filtro muestra «Ordenar por»');
     const b = getComputedStyle(trigger, '::before'), a = getComputedStyle(trigger, '::after');
     if (b.content !== 'none' || a.content !== 'none') errors.push('el rediseño añade texto decorativo al botón de filtro');
+  }
+  if (matchMedia('(max-width: 760px)').matches) {
+    const grid = document.querySelector('#grid');
+    if (!grid) errors.push('no existe la cuadrícula de productos');
+    else {
+      const r = grid.getBoundingClientRect();
+      if (Math.abs(r.left) > 1 || Math.abs(r.right - innerWidth) > 1) {
+        errors.push('las tarjetas no llegan a los bordes del móvil: left=' + r.left.toFixed(1) + ', right=' + r.right.toFixed(1) + ', viewport=' + innerWidth);
+      }
+      if (document.documentElement.scrollWidth > innerWidth + 1) errors.push('la cuadrícula de categoría genera desplazamiento horizontal');
+      if (getComputedStyle(grid).gridTemplateColumns.split(' ').length !== 2) errors.push('la cuadrícula móvil dejó de mostrar dos columnas');
+      for (const [index, card] of [...grid.querySelectorAll('.card')].entries()) {
+        const photo = card.querySelector('.photo');
+        if (!photo) errors.push('la tarjeta ' + index + ' no tiene foto');
+        else {
+          const cr = card.getBoundingClientRect(), pr = photo.getBoundingClientRect();
+          if (Math.abs(pr.width - cr.width) > 3 || Math.abs(pr.left - cr.left) > 2) errors.push('la foto de la tarjeta ' + index + ' no ocupa todo el ancho de su tarjeta');
+        }
+      }
+    }
   }
   return errors;
 }"""
