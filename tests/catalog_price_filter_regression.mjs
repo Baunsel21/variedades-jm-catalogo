@@ -40,6 +40,16 @@ assert.doesNotMatch(source, /[♥♡]/, 'No deben aparecer corazones en las tarj
 assert.doesNotMatch(source, /id="detailShare"|function shareProduct\(/,
   'No se reintroduce la acción de compartir producto que fue retirada del diseño.');
 assert.match(source, /function clearCatalogFilters\(\)/, 'La acción general de limpiar filtros se conserva.');
+assert.match(source, /id="filterMinPrice"/, 'El filtro lateral permite introducir un precio mínimo.');
+assert.match(source, /id="filterMaxPrice"/, 'El filtro lateral permite introducir un precio máximo.');
+assert.match(source, /function readCatalogPriceBounds\(\)/, 'El rango de precio se lee desde los controles del drawer.');
+assert.match(source, /function catalogProductMatchesPriceBounds\(product,bounds\)/, 'El rango de precio se aplica al catálogo.');
+assert.match(source, /catalogProductMatchesPriceBounds\(p,priceBounds\)/, 'El render filtra por los límites mínimo y máximo.');
+const clearStart=source.indexOf('function clearCatalogFilters()');
+const clearEnd=source.indexOf('\\nlet catalogCardRevealObserver',clearStart);
+const clearFn=source.slice(clearStart,clearEnd);
+assert.match(clearFn, /filterMinPrice\)\)\$\('filterMinPrice'\)\.value=''/);
+assert.match(clearFn, /filterMaxPrice\)\)\$\('filterMaxPrice'\)\.value=''/);
 assert.match(source, /function restoreCatalogPublicFiltersFromUrl\(\)/);
 assert.match(source, /function syncCatalogPublicFilterUrlState\(\)/);
 assert.match(source, /url\.searchParams\.delete\('min_price'\);url\.searchParams\.delete\('max_price'\)/,
