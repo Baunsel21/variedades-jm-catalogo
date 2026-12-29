@@ -77,4 +77,8 @@ assert.match(admin, /La primera categoría visible y destacada ocupa todo el anc
 assert.match(admin, /label:'Panorámica 21:9'/);
 assert.match(admin, /label:'Horizontal 16:9'/);
 assert.match(admin, /La descarga no cambia ninguna configuración ni sube archivos/);
+assert.match(admin, /Ocultar nombre sobre la foto/);
+assert.match(admin, /HIDE_CATEGORY_LABEL_SENTINEL/);
+assert.match(runtime, /homepage-category-tile--image-title/);
+assert.match(runtime, /const labelMarkup = hideName \? ''/);
 console.log('PASS category mosaic (#240 adapted): real renderer, administrator order/visibility/destinations, empty collections, independent photos, semantic heading and truthful aspect-ratio labels.');
