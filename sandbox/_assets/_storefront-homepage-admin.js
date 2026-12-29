@@ -198,8 +198,6 @@
     return out;
   }
 
-  const CTA_STYLE_PENDING_MIGRATION_HINT = 'La migración 20261229050000_sandbox_homepage_cta_style.sql de Supabase Sandbox aún no está aplicada; mientras no se aplique, Sandbox rechaza cta_style y la vista previa usa el rojo vino predeterminado.';
-
   function ctaStylePreviewNode(kind, label) {
     const button = create('span', 'cta-style-preview-button', label);
     button.setAttribute('aria-hidden', 'true');
@@ -283,7 +281,7 @@
     group.append(create('p', 'group-help', 'Vista previa inmediata de los dos botones:'), preview);
     const note = create('p', 'group-help cta-style-storage-note', state.localMode
       ? 'Modo preview-local: los colores se guardan solo en este navegador con el botón de guardado local.'
-      : `Guardado en Supabase Sandbox (requiere migración aplicada): ${CTA_STYLE_PENDING_MIGRATION_HINT}`);
+      : 'Modo conectado: los cambios se guardan en Supabase Sandbox al pulsar Guardar Sandbox. El editor verifica el resultado después del guardado.');
     note.dataset.ctaStyleStorage = '1';
     note.style.borderLeft = '3px solid #7b1730';
     note.style.paddingLeft = '10px';
