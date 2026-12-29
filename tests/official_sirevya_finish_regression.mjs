@@ -42,7 +42,7 @@ assert.match(storefrontCss, /#grid \.card\.is-visible \.photo img \{ animation:n
   'Reloading a category must not animate the image into a different apparent framing.');
 assert.match(admin, /href="\/admin-sirevya-official-finish\.css\?v=20261227-ruby-blush-admin1"/,
   'The main administrator must request the current visual theme and collapsible order filters.');
-assert.match(homepageAdmin, /storefront-homepage-admin\.css\?v=20261227-ruby-blush-admin1/,
+assert.match(homepageAdmin, /storefront-homepage-admin\.css\?v=20261229-device-image-preview1/,
   'The homepage administrator must request the Ruby/Blush editor theme.');
 const homepageAdminCss = readFileSync(new URL('../admin/_assets/_storefront-homepage-admin.css', import.meta.url), 'utf8');
 assert.match(homepageAdminCss, /--ruby: #7b1730/);
