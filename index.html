@@ -6117,7 +6117,13 @@ function syncPaymentOptions(){
  const codAllowed=isLocalCODCity(city);
  if(cod){cod.disabled=!codAllowed;if(codLabel)codLabel.classList.toggle('paymentUnavailable',!codAllowed);}
  const note=$('contraEntregaNote');
- if(note)note.textContent=codAllowed?'Disponible para esta ciudad.' :(city?'La tienda no habilitó contraentrega para esta ciudad. Selecciona un pago en línea.':'Selecciona una ciudad habilitada por la tienda.');
+ if(note){
+  if(codAllowed)note.textContent='Disponible para esta ciudad.';
+  else if(!city)note.textContent='Selecciona una ciudad habilitada por la tienda.';
+  else note.textContent=onlinePaymentsEnabled
+   ?'La tienda no habilitó contraentrega para esta ciudad. Selecciona un pago en línea.'
+   :'La tienda no habilitó contraentrega para esta ciudad. Comunícate con la tienda para consultar otra forma de pago.';
+ }
  const checkoutNote=$('checkoutPaymentNote');
  if(checkoutNote){
   const shippingPolicy=storefrontShippingPolicyText();
