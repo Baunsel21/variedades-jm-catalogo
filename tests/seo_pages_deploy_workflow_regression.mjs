@@ -44,8 +44,19 @@ assert.equal((workflow.match(/'tests\/seo_pages_deploy_workflow_regression\.mjs'
   'Changes to this regression must trigger the existing SEO workflow on pull_request and push path filters.');
 
 
-const pullRequest = topLevelBlock('pull_request');
-const push = topLevelBlock('push');
+function nestedTriggerBlock(name) {
+  const start = lines.findIndex(line => line === `  ${name}:`);
+  assert.notEqual(start, -1, `workflow must contain on.${name}:`);
+  const block = [];
+  for (let index = start + 1; index < lines.length; index += 1) {
+    if (/^  [A-Za-z0-9_-]+:\s*$/.test(lines[index])) break;
+    block.push(lines[index]);
+  }
+  return block.join('\n');
+}
+
+const pullRequest = nestedTriggerBlock('pull_request');
+const push = nestedTriggerBlock('push');
 for (const [name, block] of [['pull_request', pullRequest], ['push', push]]) {
   assert.ok(block.includes("- '404.html'"),
     `${name} path filter must trigger Pages when the published 404 fallback changes.`);
