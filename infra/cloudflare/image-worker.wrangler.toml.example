@@ -1,5 +1,12 @@
 # Candidato para sirevya-images. NO desplegar desde este repositorio sin autorización.
 # Ver docs/deployment/sirevya-storefront-speed-runbook-20261227.md
+#
+# Uso: copiar este archivo y image-worker.mjs a un directorio temporal como
+#   <tmp>/wrangler.toml   (nombre EXACTO; wrangler 4 ignora en silencio --config
+#   con otros nombres como wrangler.toml.tmp y falla con "Missing entry-point")
+# y ejecutar desde <tmp>:
+#   npx wrangler@4 deploy --dry-run --outdir <tmp>/out --config wrangler.toml
+# "main" se resuelve relativo a la ubicación del wrangler.toml.
 name = "sirevya-images"
 main = "image-worker.mjs"
 compatibility_date = "2026-11-10"
