@@ -25,6 +25,9 @@ on:
       - 'tests/deploy_wompi_webhook_production_job_guard_regression.mjs'
       - 'supabase/migrations/20261224090000_admin_list_wompi_orders_with_environment.sql'
       - 'tests/deploy_wompi_production_reconciler_job_guard_regression.mjs'
+      - 'supabase/functions/telegram-dispatch/core.mjs'
+      - '.github/workflows/deploy-telegram-dispatch-production.yml'
+      - 'tests/deploy_telegram_dispatch_production_guard_regression.mjs'
       - 'tests/deploy_whatsapp_ai_worker_production_guard_regression.mjs'
       - '.github/workflows/deploy-wompi-production-reconciler.yml'
       - '.github/workflows/deploy-wompi-webhook-production.yml'
@@ -63,6 +66,8 @@ jobs:
           node tests/storefront_support_card_copy_regression.mjs
       - name: Guard the manual Production Wompi reconciler deployment
         run: node tests/deploy_wompi_production_reconciler_job_guard_regression.mjs
+      - name: Telegram Production dispatcher deploy guard
+        run: node tests/deploy_telegram_dispatch_production_guard_regression.mjs
       - name: WhatsApp Production worker deploy guard
         run: node tests/deploy_whatsapp_ai_worker_production_guard_regression.mjs
       - name: Admin finance, image cleanup and Wompi source regressions
