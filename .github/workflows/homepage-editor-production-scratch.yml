@@ -23,7 +23,7 @@ on:
       - 'supabase/migrations/20261210210000_homepage_editable_copy_and_empty_states.sql'
       - 'supabase/migrations/20261210230000_homepage_ticker_copy_settings.sql'
       - 'supabase/migrations/20261210235430_allow_more_homepage_categories.sql'
-      - 'supabase/migrations/20261211024733_homepage_admin_legacy_contract_compat.sql'
+      - 'supabase/migrations/20261211024733_homepage_admin_legacy_contract_compat_20261211.sql'
       - 'tests/fixtures/storefront_homepage_scratch_setup.sql'
       - 'tests/fixtures/storefront_homepage_production_editor_scratch_setup.sql'
       - 'tests/storefront_homepage_production_editor_scratch_regression.sql'
