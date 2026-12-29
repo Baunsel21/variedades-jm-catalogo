@@ -200,9 +200,9 @@ body.sirevya-category-view #catalogSearchRow.mobileSearchOpen { display: block !
 
 /* Sirevya left-side catalog filter drawer: layered above the page, separate
    from the navigation menu, with the original category/color/size handlers. */
-body.catalogFilterDrawerOpen { overflow: hidden !important; }
-body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; z-index: 1300 !important; }
-.catalogFilterBackdrop {
+body.sirevya-filter-drawer.catalogFilterDrawerOpen { overflow: hidden !important; }
+body.sirevya-filter-drawer.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; z-index: 1300 !important; }
+body.sirevya-filter-drawer .catalogFilterBackdrop {
   position: fixed !important;
   inset: 0 !important;
   z-index: 1300 !important;
@@ -220,8 +220,8 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
   cursor: pointer;
   animation: sirevyaFilterBackdropIn .22s ease both;
 }
-.catalogFilterBackdrop[hidden] { display: none !important; }
-#filterPanel.filterPanel {
+body.sirevya-filter-drawer .catalogFilterBackdrop[hidden] { display: none !important; }
+body.sirevya-filter-drawer body.sirevya-filter-drawer #filterPanel.filterPanel {
   position: fixed !important;
   inset: 0 auto 0 0 !important;
   z-index: 1301 !important;
@@ -249,8 +249,8 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
   box-shadow: 16px 0 48px rgba(38, 17, 27, .2) !important;
   animation: sirevyaFilterDrawerIn .26s cubic-bezier(.22, .75, .24, 1) both;
 }
-#filterPanel[hidden] { display: none !important; }
-#filterPanel .filterDrawerHead {
+body.sirevya-filter-drawer #filterPanel[hidden] { display: none !important; }
+body.sirevya-filter-drawer #filterPanel .filterDrawerHead {
   position: sticky;
   top: calc(-1 * max(18px, env(safe-area-inset-top)));
   z-index: 2;
@@ -263,7 +263,7 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
   border-bottom: 1px solid #f0e6ea;
   background: rgba(255,255,255,.97);
 }
-#filterPanel .filterDrawerEyebrow {
+body.sirevya-filter-drawer #filterPanel .filterDrawerEyebrow {
   display: block;
   margin: 0 0 6px;
   color: #9a6676;
@@ -271,19 +271,19 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
   font-weight: 850;
   letter-spacing: .17em;
 }
-#filterPanel .filterDrawerHeading h2 {
+body.sirevya-filter-drawer #filterPanel .filterDrawerHeading h2 {
   margin: 0;
   color: #5b1024;
   font: 600 28px/1.1 Georgia, "Times New Roman", serif;
   letter-spacing: -.02em;
 }
-#filterPanel .filterDrawerHeading p {
+body.sirevya-filter-drawer #filterPanel .filterDrawerHeading p {
   margin: 6px 0 0;
   color: #897b82;
   font-size: 12px;
   line-height: 1.4;
 }
-#filterPanel .filterDrawerClose {
+body.sirevya-filter-drawer #filterPanel .filterDrawerClose {
   display: inline-flex;
   flex: 0 0 38px;
   align-items: center;
@@ -299,13 +299,13 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
   font: 400 26px/1 Arial, sans-serif;
   cursor: pointer;
 }
-#filterPanel .filterDrawerClose:focus-visible,
-#filterPanel .filterDrawerApply:focus-visible,
-#filterPanel .filterClear:focus-visible {
+body.sirevya-filter-drawer #filterPanel .filterDrawerClose:focus-visible,
+body.sirevya-filter-drawer #filterPanel .filterDrawerApply:focus-visible,
+body.sirevya-filter-drawer #filterPanel .filterClear:focus-visible {
   outline: 3px solid rgba(123,23,48,.2);
   outline-offset: 2px;
 }
-#filterPanel .filterField {
+body.sirevya-filter-drawer #filterPanel .filterField {
   display: flex !important;
   flex: 0 0 auto;
   flex-direction: column !important;
@@ -315,15 +315,15 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
   font-size: 12px !important;
   font-weight: 750 !important;
 }
-#filterPanel .filterFieldTitle,
-#filterPanel .filterPriceField > .filterFieldTitle {
+body.sirevya-filter-drawer #filterPanel .filterFieldTitle,
+body.sirevya-filter-drawer #filterPanel .filterPriceField > .filterFieldTitle {
   color: #6f5862 !important;
   font-size: 12px !important;
   font-weight: 850 !important;
   letter-spacing: .015em;
 }
-#filterPanel .filterField select,
-#filterPanel .filterColorDropdown {
+body.sirevya-filter-drawer #filterPanel .filterField select,
+body.sirevya-filter-drawer #filterPanel .filterColorDropdown {
   box-sizing: border-box !important;
   width: 100% !important;
   min-height: 44px !important;
@@ -335,14 +335,14 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
   font-family: inherit !important; font-size: 13px !important; font-weight: 600 !important; line-height: 1.25 !important;
   box-shadow: 0 2px 7px rgba(57, 24, 38, .035) !important;
 }
-#filterPanel .filterColorDropdown {
+body.sirevya-filter-drawer #filterPanel .filterColorDropdown {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
   gap: 10px !important;
   text-align: left !important;
 }
-#filterPanel .filterColorDropdownPanel {
+body.sirevya-filter-drawer #filterPanel .filterColorDropdownPanel {
   position: static !important;
   width: 100% !important;
   max-height: 190px !important;
@@ -352,14 +352,14 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
   border-radius: 11px !important;
   background: #fffafb !important;
 }
-#filterPanel .filterColorOptions {
+body.sirevya-filter-drawer #filterPanel .filterColorOptions {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   align-items: stretch !important;
   gap: 7px !important;
   width: 100% !important;
 }
-#filterPanel .filterColorOption {
+body.sirevya-filter-drawer #filterPanel .filterColorOption {
   display: flex !important;
   width: 100% !important;
   min-width: 0 !important;
@@ -373,15 +373,15 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
   color: #4d4147 !important;
   font-size: 11px !important;
 }
-#filterPanel .filterColorOption.selected {
+body.sirevya-filter-drawer #filterPanel .filterColorOption.selected {
   border-color: #c78a9a !important;
   background: #fff4f7 !important;
   color: #68162f !important;
 }
-#filterPanel .filterColorOption.unavailable {
+body.sirevya-filter-drawer #filterPanel .filterColorOption.unavailable {
   opacity: .55;
 }
-#filterPanel .filterColorHelp {
+body.sirevya-filter-drawer #filterPanel .filterColorHelp {
   display: block;
   margin-top: 8px;
   color: #90828a;
@@ -389,13 +389,13 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
   font-weight: 500;
   line-height: 1.45;
 }
-#filterPanel .filterPriceRangeFields {
+body.sirevya-filter-drawer #filterPanel .filterPriceRangeFields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   width: 100%;
 }
-#filterPanel .filterPriceInputField {
+body.sirevya-filter-drawer #filterPanel .filterPriceInputField {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -404,7 +404,7 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
   font-size: 11px;
   font-weight: 700;
 }
-#filterPanel .filterPriceInputWrap {
+body.sirevya-filter-drawer #filterPanel .filterPriceInputWrap {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -416,7 +416,7 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
   background: #fff;
   color: #9a7582;
 }
-#filterPanel .filterPriceInputWrap input {
+body.sirevya-filter-drawer #filterPanel .filterPriceInputWrap input {
   width: 100%;
   min-width: 0;
   height: 42px;
@@ -427,22 +427,22 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
   color: #3f3037;
   font-family: inherit; font-size: 13px; font-weight: 650; line-height: 1.2;
 }
-#filterPanel .filterPriceInputWrap:focus-within {
+body.sirevya-filter-drawer #filterPanel .filterPriceInputWrap:focus-within {
   border-color: #c78a9a;
   box-shadow: 0 0 0 3px rgba(199,138,154,.13);
 }
-#filterPanel .filterPriceHelp {
+body.sirevya-filter-drawer #filterPanel .filterPriceHelp {
   display: block;
   margin-top: -3px;
   color: #94868d;
   font-size: 10px;
   line-height: 1.4;
 }
-#filterPanel .filterPriceHelp.is-invalid {
+body.sirevya-filter-drawer #filterPanel .filterPriceHelp.is-invalid {
   color: #b42340;
   font-weight: 700;
 }
-#filterPanel .filterDrawerActions {
+body.sirevya-filter-drawer #filterPanel .filterDrawerActions {
   position: sticky;
   bottom: calc(-1 * max(18px, env(safe-area-inset-bottom)));
   z-index: 2;
@@ -454,8 +454,8 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
   border-top: 1px solid #f0e6ea;
   background: rgba(255,255,255,.98);
 }
-#filterPanel .filterClear,
-#filterPanel .filterDrawerApply {
+body.sirevya-filter-drawer #filterPanel .filterClear,
+body.sirevya-filter-drawer #filterPanel .filterDrawerApply {
   display: inline-flex;
   flex: 1 1 0;
   align-items: center;
@@ -471,7 +471,7 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
   font-weight: 750 !important;
   cursor: pointer;
 }
-#filterPanel .filterDrawerApply {
+body.sirevya-filter-drawer #filterPanel .filterDrawerApply {
   border-color: #741b36 !important;
   background: #741b36 !important;
   color: #fff !important;
@@ -480,10 +480,10 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
 @keyframes sirevyaFilterBackdropIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sirevyaFilterDrawerIn { from { transform: translateX(-103%); } to { transform: translateX(0); } }
 @media(max-width:640px) {
-  #filterPanel.filterPanel { width: min(390px, 91vw) !important; padding-left: 16px !important; padding-right: 16px !important; }
-  #filterPanel .filterDrawerHead { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
-  #filterPanel .filterDrawerActions { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
+  body.sirevya-filter-drawer body.sirevya-filter-drawer #filterPanel.filterPanel { width: min(390px, 91vw) !important; padding-left: 16px !important; padding-right: 16px !important; }
+  body.sirevya-filter-drawer #filterPanel .filterDrawerHead { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
+  body.sirevya-filter-drawer #filterPanel .filterDrawerActions { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .catalogFilterBackdrop, #filterPanel.filterPanel { animation: none !important; }
+  .catalogFilterBackdrop, body.sirevya-filter-drawer body.sirevya-filter-drawer #filterPanel.filterPanel { animation: none !important; }
 }
