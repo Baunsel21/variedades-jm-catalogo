@@ -66,7 +66,7 @@ for m in 20261210120000_production_configurable_storefront_homepage \
          20261210210000_homepage_editable_copy_and_empty_states \
          20261210230000_homepage_ticker_copy_settings \
          20261210235430_allow_more_homepage_categories \
-         20261211024733_homepage_admin_legacy_contract_compat; do
+         20261211024733_homepage_admin_legacy_contract_compat_20261211; do
   run_file "$PROD_DB" "supabase/migrations/$m.sql"
 done
 PROD_BASELINE='637013403c20e505f5a89f4118f1ef25'
