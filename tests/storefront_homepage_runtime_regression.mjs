@@ -117,6 +117,7 @@ function createRenderer() {
     ${extractFunction(rendererSource, 'numericSortOrder')}
     ${extractFunction(rendererSource, 'sortRows')}
     ${extractFunction(rendererSource, 'normalizeConfig')}
+    ${extractFunction(rendererSource, 'applyHomepageCtaStyle')}
     ${extractFunction(rendererSource, 'isCommercialHomepageProduct')}
     ${extractFunction(rendererSource, 'homepageCatalogProducts')}
     ${extractFunction(rendererSource, 'productById')}

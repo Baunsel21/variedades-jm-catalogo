@@ -53,10 +53,10 @@ function loadStorefrontNormalizer(source) {
     'const LINK_TYPES = new Set(["none","catalog","product","category","section","url"]);',
     'const SECTION_KEYS = new Set(["best_sellers","promotions","discounts","special_offers"]);',
     'const sortRows = rows => rows.slice().sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));',
-    sliceConst(source, 'HOMEPAGE_CTA_DEFAULTS'),
     sliceFunction(source, 'normalizeConfig')
   ].join('\n');
-  return new Function(`${code}\nreturn { HOMEPAGE_CTA_DEFAULTS, normalizeConfig };`)();
+  const localDefaults = source.match(/const ctaDefaults = Object\.freeze\(\{ fill: '(#[0-9a-f]{6})', border: '(#[0-9a-f]{6})' \}\);/g) || [];
+  return { normalizeConfig: new Function(`${code}\nreturn normalizeConfig;`)(), localDefaults };
 }
 
 const legacyValue = () => ({ version: 1, slide_interval_ms: 7000, banners: [], categories: [], sections: [] });
@@ -119,15 +119,16 @@ assert.match(sandboxEditor, /20261229050000_sandbox_homepage_cta_style\.sql/, 'L
 
 for (const [label, file] of [['production', '../storefront-homepage.js'], ['sandbox', '../sandbox/storefront-homepage.js']]) {
   const renderer = read(file);
-  const { HOMEPAGE_CTA_DEFAULTS, normalizeConfig } = loadStorefrontNormalizer(renderer);
-  assert.deepEqual({ ...HOMEPAGE_CTA_DEFAULTS }, { fill: '#7b1730', border: '#5b1024' }, `${label}: storefront con vino predeterminado`);
+  const { normalizeConfig, localDefaults } = loadStorefrontNormalizer(renderer);
+  assert.equal(localDefaults.length, 2, `${label}: storefront con vino predeterminado en normalizeConfig y applyHomepageCtaStyle`);
+  for (const line of localDefaults) assert.ok(line.includes("fill: '#7b1730', border: '#5b1024'"), `${label}: predeterminado vino #7b1730/#5b1024`);
   const legacy = normalizeConfig(legacyValue());
   assert.deepEqual(legacy.cta_style, { fill: '#7b1730', border: '#5b1024' }, `${label}: configuración antigua sin cta_style`);
   const custom = normalizeConfig({ ...legacyValue(), cta_style: { fill: '#1A2B3C', border: '#0A0B0C' } });
   assert.deepEqual(custom.cta_style, { fill: '#1a2b3c', border: '#0a0b0c' }, `${label}: colores válidos normalizados a minúsculas`);
   const partial = normalizeConfig({ ...legacyValue(), cta_style: { fill: 'javascript:alert(1)', border: '#5B1024' } });
   assert.deepEqual(partial.cta_style, { fill: '#7b1730', border: '#5b1024' }, `${label}: valores inválidos en base de datos se sustituyen por el vino`);
-  assert.match(renderer, /function applyHomepageCtaStyle\(\) \{[\s\S]*setProperty\('--sirevya-home-cta-fill', style\.fill\)[\s\S]*setProperty\('--sirevya-home-cta-border', style\.border\)/,
+  assert.match(renderer, /function applyHomepageCtaStyle\(\) \{[\s\S]*setProperty\('--sirevya-home-cta-fill', hex\(style\.fill, ctaDefaults\.fill\)\)[\s\S]*setProperty\('--sirevya-home-cta-border', hex\(style\.border, ctaDefaults\.border\)\)/,
     `${label}: aplica las variables CSS de los CTA`);
   assert.match(renderer, /function renderHomepage\(\) \{\n\s*if \(!homepageConfig\) return hideHomepage\(\);\n\s*applyHomepageCtaStyle\(\);/, `${label}: se aplica en cada render`);
 }

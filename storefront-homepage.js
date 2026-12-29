@@ -167,8 +167,6 @@
     return [...rows].sort((left, right) => numericSortOrder(left) - numericSortOrder(right));
   }
 
-  const HOMEPAGE_CTA_DEFAULTS = Object.freeze({ fill: '#7b1730', border: '#5b1024' });
-
   function normalizeConfig(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value) || value.version !== 1) return null;
     if (!Array.isArray(value.banners) || !Array.isArray(value.categories) || !Array.isArray(value.sections)) return null;
@@ -188,11 +186,13 @@
       view_more_label: String(rawLabels.view_more_label || 'Ver más').trim() || 'Ver más',
       product_image_placeholder: String(rawLabels.product_image_placeholder || 'Imagen pendiente').trim() || 'Imagen pendiente'
     };
+    // Wine-red homepage CTA defaults stay local so the pure normalizer can be evaluated in isolation by regressions.
+    const ctaDefaults = Object.freeze({ fill: '#7b1730', border: '#5b1024' });
     const rawCtaStyle = value.cta_style && typeof value.cta_style === 'object' && !Array.isArray(value.cta_style) ? value.cta_style : {};
     const ctaHex = (raw, fallback) => (typeof raw === 'string' && /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : fallback);
     const ctaStyle = {
-      fill: ctaHex(rawCtaStyle.fill, HOMEPAGE_CTA_DEFAULTS.fill),
-      border: ctaHex(rawCtaStyle.border, HOMEPAGE_CTA_DEFAULTS.border)
+      fill: ctaHex(rawCtaStyle.fill, ctaDefaults.fill),
+      border: ctaHex(rawCtaStyle.border, ctaDefaults.border)
     };
     return {
       slide_interval_ms: slideInterval,
@@ -1111,11 +1111,13 @@ function bannerCopyMarkup(banner) {
   }
 
   function applyHomepageCtaStyle() {
-    const style = homepageConfig?.cta_style || HOMEPAGE_CTA_DEFAULTS;
+    const ctaDefaults = Object.freeze({ fill: '#7b1730', border: '#5b1024' });
+    const style = homepageConfig?.cta_style && typeof homepageConfig.cta_style === 'object' ? homepageConfig.cta_style : {};
+    const hex = (value, fallback) => (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : fallback);
     const root = document.documentElement;
     if (!root?.style) return;
-    root.style.setProperty('--sirevya-home-cta-fill', style.fill);
-    root.style.setProperty('--sirevya-home-cta-border', style.border);
+    root.style.setProperty('--sirevya-home-cta-fill', hex(style.fill, ctaDefaults.fill));
+    root.style.setProperty('--sirevya-home-cta-border', hex(style.border, ctaDefaults.border));
   }
 
   function renderHomepage() {
