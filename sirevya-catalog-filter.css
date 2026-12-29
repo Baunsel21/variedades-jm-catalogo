@@ -221,7 +221,7 @@ body.sirevya-filter-drawer .catalogFilterBackdrop {
   animation: sirevyaFilterBackdropIn .22s ease both;
 }
 body.sirevya-filter-drawer .catalogFilterBackdrop[hidden] { display: none !important; }
-body.sirevya-filter-drawer body.sirevya-filter-drawer #filterPanel.filterPanel {
+body.sirevya-filter-drawer #filterPanel.filterPanel {
   position: fixed !important;
   inset: 0 auto 0 0 !important;
   z-index: 1301 !important;
@@ -480,10 +480,10 @@ body.sirevya-filter-drawer #filterPanel .filterDrawerApply {
 @keyframes sirevyaFilterBackdropIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sirevyaFilterDrawerIn { from { transform: translateX(-103%); } to { transform: translateX(0); } }
 @media(max-width:640px) {
-  body.sirevya-filter-drawer body.sirevya-filter-drawer #filterPanel.filterPanel { width: min(390px, 91vw) !important; padding-left: 16px !important; padding-right: 16px !important; }
+  body.sirevya-filter-drawer #filterPanel.filterPanel { width: min(390px, 91vw) !important; padding-left: 16px !important; padding-right: 16px !important; }
   body.sirevya-filter-drawer #filterPanel .filterDrawerHead { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
   body.sirevya-filter-drawer #filterPanel .filterDrawerActions { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .catalogFilterBackdrop, body.sirevya-filter-drawer body.sirevya-filter-drawer #filterPanel.filterPanel { animation: none !important; }
+  body.sirevya-filter-drawer .catalogFilterBackdrop, body.sirevya-filter-drawer #filterPanel.filterPanel { animation: none !important; }
 }
