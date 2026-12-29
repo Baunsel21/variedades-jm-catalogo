@@ -151,6 +151,6 @@ assert.match(css, /--sirevya-home-cta-fill: #7b1730;/, 'CSS predeterminado vino'
 assert.match(css, /--sirevya-home-cta-border: #5b1024;/, 'CSS predeterminado borde');
 assert.match(css, /#seasonalPromoCta\.sirevyaPromoCta \{\n\s*border: 1px solid var\(--sirevya-home-cta-border, #5b1024\)/, 'El CTA de la promoción comparte la configuración');
 const index = read('../index.html');
-assert.match(index, /sirevya-gold-redesign\\.css\\?v=20261229-gold9/, 'cache bust del CSS actualizado');
+assert.match(index, /sirevya-gold-redesign\.css\?v=20261229-gold9/, 'cache bust del CSS actualizado');
 
 console.log('homepage_cta_style_editor_regression: PASS (cta_style compatible con configs antiguas, validación HEX, editor Producción/Sandbox, storefront)');
