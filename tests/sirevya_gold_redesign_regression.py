@@ -5,8 +5,8 @@ de la prueba táctil de la tienda y tres banners sintéticos desde la RPC
 get_public_homepage_config. Comprueba en Chromium (Pixel 7, iPhone 13,
 escritorio) que la hoja ``sirevya-gold-redesign.css``:
 
-- aplica los acabados aprobados: barra de anuncios marrón muy oscuro con texto
-  dorado claro, títulos serif negros, línea dorada con estrella en «Nuestras
+- conserva la barra de anuncios original (fondo blanco, texto vino y borde claro),
+  mientras aplica títulos serif negros, línea dorada con estrella en «Nuestras
   Colecciones» y en las secciones de productos, botones «Ver más» con borde
   dorado, botón del banner con acabado dorado y precios en tipografía dorada
   sin cápsulas, fondos, bordes ni recuadros;
@@ -48,8 +48,6 @@ DEVICES = {
 GOLD_TEXT = "rgb(154, 116, 34)"
 GOLD = "rgb(180, 139, 47)"
 INK = "rgb(20, 18, 16)"
-BROWN = "rgb(51, 36, 7)"
-TICKER_TEXT = "rgb(241, 228, 195)"
 
 HERO_CONFIG = {
     "version": 1,
@@ -129,11 +127,14 @@ STYLE_PROBE = """(expected) => {
   const check = (cond, msg) => { if (!cond) out.errors.push(msg); };
   const link = document.querySelector('link[href*="sirevya-gold-redesign"]');
   check(link && link.sheet, 'la hoja sirevya-gold-redesign.css no cargó');
-  // Barra de anuncios
+  // La barra de anuncios conserva el estilo original de main: blanco/vino y borde claro.
   const ticker = cs('#sirevyaTopChrome > .jmTicker');
-  check(ticker && ticker.backgroundColor === expected.brown, `barra de anuncios no es marrón muy oscuro (${ticker && ticker.backgroundColor})`);
   const tickerSpan = cs('#sirevyaTopChrome > .jmTicker .jmTickerSequence span:not([hidden])');
-  check(tickerSpan && tickerSpan.color === expected.tickerText, `texto de la barra no es dorado claro (${tickerSpan && tickerSpan.color})`);
+  const tickerSeparator = tickerSpan ? getComputedStyle(tickerSpan, '::before') : null;
+  check(ticker && ticker.backgroundColor === 'rgb(255, 255, 255)', `la barra de anuncios dejó de ser blanca (${ticker && ticker.backgroundColor})`);
+  check(ticker && ticker.borderBottomColor === 'rgb(238, 230, 223)', `el borde original de la barra cambió (${ticker && ticker.borderBottomColor})`);
+  check(tickerSpan && tickerSpan.color === 'rgb(123, 23, 48)', `el texto del ticker dejó de ser vino (${tickerSpan && tickerSpan.color})`);
+  check(tickerSeparator && tickerSeparator.content === 'none', `se añadió un separador visual al ticker (${tickerSeparator && tickerSeparator.content})`);
   // Títulos
   const title = cs('#homepageCollectionsTitle');
   check(title && title.color === expected.ink, `«Nuestras Colecciones» no es negro (${title && title.color})`);
@@ -261,7 +262,7 @@ def main() -> None:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     origin = f"http://127.0.0.1:{server.server_address[1]}"
     failures: list[str] = []
-    expected = {"goldText": GOLD_TEXT, "gold": GOLD, "ink": INK, "brown": BROWN, "tickerText": TICKER_TEXT}
+    expected = {"goldText": GOLD_TEXT, "gold": GOLD, "ink": INK}
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
