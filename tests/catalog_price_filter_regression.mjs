@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -56,5 +57,57 @@ assert.match(source, /url\.searchParams\.delete\('min_price'\);url\.searchParams
   'Los enlaces antiguos dejan de aplicar el rango retirado.');
 assert.doesNotMatch(source, /searchParams\.(?:get|set)\('(min_price|max_price)'/,
   'El navegador no restaura ni genera un filtro de rango oculto.');
+
+
+// Exercise the actual price-bound helpers without invoking any backend or mutating catalog data.
+function extractFunction(name) {
+  const start = source.indexOf(`function ${name}(`);
+  assert.notEqual(start, -1, `missing ${name}`);
+  const open = source.indexOf('{', start);
+  let depth = 0, quote = '', escaped = false, lineComment = false, blockComment = false;
+  for (let i = open; i < source.length; i += 1) {
+    const ch = source[i], next = source[i + 1];
+    if (lineComment) { if (ch === '\n') lineComment = false; continue; }
+    if (blockComment) { if (ch === '*' && next === '/') { blockComment = false; i += 1; } continue; }
+    if (quote) {
+      if (escaped) { escaped = false; continue; }
+      if (ch === '\\') { escaped = true; continue; }
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '/' && next === '/') { lineComment = true; i += 1; continue; }
+    if (ch === '/' && next === '*') { blockComment = true; i += 1; continue; }
+    if (ch === '"' || ch === "'" || ch === '`') { quote = ch; continue; }
+    if (ch === '{') depth += 1;
+    if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  assert.fail(`unclosed function ${name}`);
+}
+const priceNodes = {
+  filterMinPrice: { value: '50000' },
+  filterMaxPrice: { value: '70000' },
+};
+const priceContext = vm.createContext({ $: id => priceNodes[id] ?? null });
+vm.runInContext([
+  extractFunction('readCatalogPriceBounds'),
+  extractFunction('catalogProductMatchesPriceBounds'),
+].join('\n'), priceContext);
+const selectedBounds = priceContext.readCatalogPriceBounds();
+assert.deepEqual({ min: selectedBounds.min, max: selectedBounds.max, valid: selectedBounds.valid },
+  { min: 50000, max: 70000, valid: true });
+assert.equal(priceContext.catalogProductMatchesPriceBounds({ sale_price: 60000 }, selectedBounds), true);
+assert.equal(priceContext.catalogProductMatchesPriceBounds({ sale_price: 49999 }, selectedBounds), false);
+assert.equal(priceContext.catalogProductMatchesPriceBounds({ sale_price: 70001 }, selectedBounds), false);
+priceNodes.filterMinPrice.value = '80000';
+priceNodes.filterMaxPrice.value = '40000';
+const invertedBounds = priceContext.readCatalogPriceBounds();
+assert.equal(invertedBounds.valid, false, 'An inverted range must not silently broaden the catalog.');
+assert.equal(priceContext.catalogProductMatchesPriceBounds({ sale_price: 60000 }, invertedBounds), false);
+priceNodes.filterMinPrice.value = '';
+priceNodes.filterMaxPrice.value = '';
+assert.equal(priceContext.catalogProductMatchesPriceBounds({ sale_price: 60000 }, priceContext.readCatalogPriceBounds()), true);
 
 console.log('catalog_price_filter_regression: OK (rango y favoritos retirados; orden por precio y categorías conservados; compartir producto retirado)');
