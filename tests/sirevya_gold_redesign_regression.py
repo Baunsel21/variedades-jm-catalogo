@@ -151,9 +151,9 @@ STYLE_PROBE = """(expected) => {
   check(promoCta && promoCta.color === 'rgb(64, 53, 42)', 'el CTA «Ver catálogo» debe conservar el texto grafito');
   check(promoCta && promoCta.backgroundImage.includes('linear-gradient'), 'el CTA «Ver catálogo» debe tener el fondo marfil degradado');
   const cta = cs('.homepage-cta');
-  check(cta && cta.borderTopColor === 'rgb(138, 106, 31)', `botón del banner sin borde dorado (${cta && cta.borderTopColor})`);
-  check(cta && cta.backgroundImage.includes('gradient'), 'botón del banner sin acabado dorado');
-  check(cta && cta.backgroundImage.includes('rgb(200, 170, 114)'), 'el botón del banner no conserva el dorado acordado');
+  check(cta && cta.borderTopColor === 'rgb(180, 139, 47)', `CTA del banner sin el mismo borde dorado que «Ver más» (${cta && cta.borderTopColor})`);
+  check(cta && cta.backgroundColor === 'rgb(255, 255, 255)' && cta.backgroundImage === 'none', 'CTA del banner debe tener fondo blanco como «Ver más»');
+  check(cta && cta.color === 'rgb(20, 18, 16)', 'CTA del banner debe usar texto grafito como «Ver más»');
   // Las etiquetas de categorías no llevan banda clara y tienen tamaño contenido.
   const categoryGrid = document.querySelector('#homepageCategoryTiles');
   const categoryLabels = [...document.querySelectorAll('#homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback)')];
