@@ -2,6 +2,11 @@
 -- PostgreSQL 17 scratch. Synthetic-only: no external calls, no real orders or inventory.
 BEGIN;
 
+-- auth.users es el padre de products.user_id y store_settings.admin_user_id en este fixture.
+INSERT INTO auth.users(id)
+VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO public.store_settings(id, admin_user_id, online_payments_enabled, storefront_coupons_enabled)
 VALUES (1, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', false, false)
 ON CONFLICT (id) DO UPDATE
