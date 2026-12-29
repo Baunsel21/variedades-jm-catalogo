@@ -17,6 +17,6 @@ db_psql -d "$DB" -q -f docs/deployment/proposals/20261228_cod_cali_server_guard_
 db_psql -d "$DB" -f tests/cod_cali_server_guard_proposal_scratch.sql
 # md5 esperado = md5 del cuerpo de Producción con el guard (calculado por la regresión node).
 expected="$(node -e "const c=require('crypto'),f=require('fs');const s=f.readFileSync('docs/deployment/proposals/20261228_cod_cali_server_guard_proposal.sql','utf8');const i=s.indexOf('\$function\$')+10,k=s.indexOf('\$function\$',i);process.stdout.write(c.createHash('md5').update(s.slice(i,k)).digest('hex'))")"
-actual="$(db_psql -d "$DB" -At -c "select md5(prosrc) from pg_proc where pronamespace='public'::regnamespace and proname='create_contra_delivery_order_with_quote'")"
+actual="$(db_psql -d "$DB" -At -c "select md5(prosrc) from pg_proc where pronamespace='public'::regnamespace and proname='create_contra_delivery_order_unpriced_20261015'")"
 [[ "$expected" == "$actual" ]] || { echo "FAIL: md5 instalado $actual <> propuesta $expected" >&2; exit 1; }
 echo "PASS: md5 instalado coincide con la propuesta ($actual)."
