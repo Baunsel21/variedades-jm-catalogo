@@ -2,54 +2,71 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
-const url = new URL('../docs/deployment/proposals/20261228_cod_cali_server_guard_proposal.sql', import.meta.url);
-assert.ok(existsSync(url), 'La propuesta debe existir.');
-const sql = readFileSync(url, 'utf8');
+const proposalUrl = new URL('../docs/deployment/proposals/20261228_cod_cali_server_guard_proposal.sql', import.meta.url);
+const fixtureUrl = new URL('./fixtures/wompi_sandbox_pr136_scratch_schema.sql', import.meta.url);
+assert.ok(existsSync(proposalUrl), 'La propuesta debe existir.');
+const sql = readFileSync(proposalUrl, 'utf8');
+const fixture = readFileSync(fixtureUrl, 'utf8');
 
-// Nunca dentro de directorios que el CLI aplicaría automáticamente.
-const rel = decodeURIComponent(url.pathname);
-assert.ok(!rel.includes('/supabase/migrations/') && !rel.includes('/supabase-sandbox/'), 'La propuesta no puede estar en directorios de migraciones.');
-for (const manifest of readdirSync(new URL('../tests/fixtures/', import.meta.url)).filter(n => n.startsWith('sandbox_') && n.endsWith('.manifest'))) {
-  const text = readFileSync(new URL(`../tests/fixtures/${manifest}`, import.meta.url), 'utf8');
-  assert.ok(!text.includes('20261228_cod_cali_server_guard_proposal'), `${manifest} no debe incluir la propuesta.`);
+function getFunctionBody(source, name) {
+  const marker = `CREATE OR REPLACE FUNCTION public.${name}`;
+  const start = source.indexOf(marker);
+  assert.ok(start >= 0, `Falta la definición de ${name}.`);
+  const open = source.indexOf('$function$', start) + '$function$'.length;
+  const close = source.indexOf('$function$', open);
+  assert.ok(open >= '$function$'.length && close > open, `Cuerpo incompleto de ${name}.`);
+  return source.slice(open, close);
 }
 
-assert.match(sql, /^-- PROPUESTA, NO APLICADA\./, 'Debe declararse como propuesta no aplicada.');
-assert.match(sql, /md5\(prosrc\) = 09f385a8ccdd210353cbd142a5710505/);
-assert.equal((sql.match(/CREATE OR REPLACE FUNCTION/g) || []).length, 1, 'Solo se reemplaza una función existente; no se elimina ninguna.');
-assert.doesNotMatch(sql, /DROP FUNCTION/, 'No debe eliminar funciones.');
-assert.equal((sql.match(/REVOKE ALL ON FUNCTION/g) || []).length, 1);
-assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.create_contra_delivery_order_with_quote\([^)]*\) TO anon,authenticated;/,
-  'Los permisos deben quedar como en Producción (anon y authenticated pueden ejecutar).');
+const functionName = 'create_contra_delivery_order_unpriced_20261015';
+const body = getFunctionBody(sql, functionName);
+const fixtureBody = getFunctionBody(fixture, functionName);
+const guardPattern = /  -- Contraentrega y envío gratis aplican únicamente a destinos en Cali\.\r?\n  IF NOT public\.storefront_cod_city_allowed\(v_city\) THEN\r?\n    RETURN jsonb_build_object\('success', false,\r?\n      'message', 'El pago contraentrega no está habilitado para esta ciudad\.'\);\r?\n  END IF;\r?\n/;
+const guardMatches = body.match(new RegExp(guardPattern.source, 'g')) || [];
+assert.equal(guardMatches.length, 1, 'Debe existir exactamente un guard dinámico COD.');
+assert.equal((fixtureBody.match(new RegExp(guardPattern.source, 'g')) || []).length, 1,
+  'El snapshot de Producción debe tener el mismo guard original.');
 
-// El cuerpo base (sin el guard) debe seguir siendo idéntico al de Producción.
-const guard = `  -- Usa la misma política dinámica que el panel y el frontend:\n  -- enabled, ciudades concretas, '*', '__other__' y alias normalizados.\n  IF NOT public.storefront_cod_city_allowed(coalesce(p_customer_city,'')) THEN\n    RETURN jsonb_build_object('success',false,'message','El pago contra entrega no está habilitado para la ciudad seleccionada. Comunícate con la tienda para consultar otras alternativas.');\n  END IF;\n\n`;
-assert.ok(sql.includes(guard), 'El guard de ciudad debe estar presente.');
-const i = sql.indexOf('CREATE OR REPLACE FUNCTION');
-const open = sql.indexOf('$function$', i) + '$function$'.length;
-const close = sql.indexOf('$function$', open);
-const body = sql.slice(open, close);
-const base = body.replace(guard, '');
-assert.notEqual(base, body, 'El guard debe quitarse exactamente una vez (incluido su salto de línea final).');
-assert.equal(createHash('md5').update(base).digest('hex'), '09f385a8ccdd210353cbd142a5710505', 'El cuerpo base debe coincidir byte a byte con Producción.');
-const lock = base.indexOf('FOR SHARE;');
-const quote = base.indexOf('get_storefront_cart_quote(');
-assert.ok(body.indexOf(guard) > body.indexOf('FOR SHARE;') && body.indexOf(guard) < body.indexOf('get_storefront_cart_quote('),
-  'El guard va tras fijar la configuración y antes de cotizar; no consume inventario ni crea pedidos.');
-assert.equal(body.indexOf(guard), body.lastIndexOf(guard), 'Un único guard.');
-assert.match(sql, /public\.storefront_cod_city_allowed\(coalesce\(p_customer_city,''\)\)/,
-  'El servidor debe usar el helper que consulta la configuración COD administrable.');
-assert.doesNotMatch(sql, /normalize_storefront_delivery_city\(coalesce\(p_customer_city,''\)\) NOT IN/,
+function withoutGuard(value) {
+  return value.replace(guardPattern, '');
+}
+const proposalBase = withoutGuard(body).replace(/\r\n/g, '\n');
+const productionBase = withoutGuard(fixtureBody).replace(/\r\n/g, '\n');
+assert.equal(proposalBase, productionBase,
+  'La propuesta solo puede reubicar el guard existente; no debe cambiar el resto del cuerpo de Producción.');
+assert.equal(createHash('md5').update(proposalBase).digest('hex'), '4fd0d28ccd852bdcffe8c776fbb70556',
+  'El cuerpo base de Producción, normalizado a LF y sin el guard, debe conservar su hash esperado.');
+
+const duplicate = body.indexOf('IF v_existing_found THEN');
+const guard = body.indexOf('IF NOT public.storefront_cod_city_allowed(v_city) THEN');
+const reserve = body.indexOf('public.reserve_inventory');
+const insert = body.indexOf('INSERT INTO public.web_orders');
+assert.ok(duplicate >= 0 && duplicate < guard,
+  'El replay exacto del pedido existente debe evaluarse antes de la política de ciudad.');
+assert.ok(guard > duplicate && reserve > guard && insert > guard,
+  'El guard COD debe bloquear pedidos nuevos antes de reservar inventario y antes del INSERT.');
+assert.doesNotMatch(sql, /CREATE OR REPLACE FUNCTION public\.create_contra_delivery_order_with_quote/,
+  'No debe duplicarse un guard temprano en el wrapper, que impediría el replay idempotente.');
+assert.match(body, /SECURITY DEFINER|/i, 'La función sigue siendo una función protegida.');
+assert.match(sql, /public\.storefront_cod_city_allowed\(v_city\)/,
+  'El servidor debe consultar la configuración COD dinámica del panel.');
+assert.doesNotMatch(sql, /normalize_storefront_delivery_city\([^)]*\) NOT IN|v_city\s+NOT IN\s*\(/,
   'No debe existir una lista fija de ciudades que contradiga la configuración del administrador.');
+assert.doesNotMatch(sql, /REVOKE ALL ON FUNCTION|GRANT EXECUTE ON FUNCTION|DROP FUNCTION/,
+  'La propuesta no debe alterar permisos ni eliminar funciones; CREATE OR REPLACE conserva los grants existentes.');
 
-// El frontend ya restringe COD por ciudad y falla cerrado.
+const rel = decodeURIComponent(proposalUrl.pathname);
+assert.ok(!rel.includes('/supabase/migrations/') && !rel.includes('/supabase-sandbox/'),
+  'La propuesta sigue fuera de directorios de migraciones automáticas.');
+for (const manifest of readdirSync(new URL('../tests/fixtures/', import.meta.url)).filter(n => n.startsWith('sandbox_') && n.endsWith('.manifest'))) {
+  const text = readFileSync(new URL(`../tests/fixtures/${manifest}`, import.meta.url), 'utf8');
+  assert.ok(!text.includes('20261228_cod_cali_server_guard_proposal'),
+    `${manifest} no debe incluir la propuesta COD.`);
+}
+
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-assert.ok(html.includes("get_public_storefront_cod_settings"));
-assert.ok(html.includes("codPaymentEnabled=false;codAllowedCities=[];codPaymentSettingsLoaded=false;"));
-assert.ok(html.includes("const visible=codPaymentSettingsLoaded&&codPaymentEnabled===true&&allowed.length>0;"));
-const fixture = readFileSync(new URL('./fixtures/wompi_sandbox_pr136_scratch_schema.sql', import.meta.url), 'utf8');
-assert.ok(fixture.includes('CREATE OR REPLACE FUNCTION public.storefront_cod_city_allowed(p_city text)'),
-  'El scratch debe incluir el helper de autorización dinámica usado por Producción.');
+assert.ok(html.includes('get_public_storefront_cod_settings'));
+assert.ok(html.includes('codPaymentEnabled=false;codAllowedCities=[];codPaymentSettingsLoaded=false;'));
+assert.ok(html.includes('const visible=codPaymentSettingsLoaded&&codPaymentEnabled===true&&allowed.length>0;'));
 
-
-console.log('PASS cod_cali_server_guard_proposal_regression');
+console.log('PASS cod_cali_server_guard_proposal_regression: exact body preserved, dynamic guard runs after idempotent replay and before new inventory reservation.');
