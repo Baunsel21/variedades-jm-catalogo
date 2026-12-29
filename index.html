@@ -1719,13 +1719,13 @@ main#inicio{min-height:100svh}
 /* Refinamiento visual aislado: títulos de catálogo y los cuatro beneficios existentes. */
 .catalogSeoHeading{margin:12px 0 8px;color:#785410;font:700 clamp(20px,3vw,27px)/1.2 Georgia,"Times New Roman",serif;text-align:center}
 .catalogCardTitle .name{font-family:Georgia,"Times New Roman",serif!important;font-size:clamp(12px,1vw,14px)!important;font-weight:600!important;line-height:1.25!important;letter-spacing:-.012em!important;text-transform:none!important;color:#342b27!important;overflow-wrap:anywhere}
-.footerFeatures{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:13px!important;width:min(1080px,calc(100% - 36px));margin:0 auto 24px;padding:0}
-.footerFeature{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:9px;min-width:0;min-height:108px;padding:16px;border:1px solid #efe6d8;border-radius:17px;background:linear-gradient(145deg,#fffdf9,#f9f5ee);box-shadow:0 8px 22px rgba(62,39,16,.065);color:#756c64;font-size:12px;line-height:1.4;text-align:left;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.footerFeatures{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important;width:min(1080px,calc(100% - 36px));margin:0 auto 20px;padding:0}
+.footerFeature{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px;min-width:0;min-height:100px;padding:14px;border:1px solid #efe6d8;border-radius:17px;background:linear-gradient(145deg,#fffdf9,#f9f5ee);box-shadow:0 8px 22px rgba(62,39,16,.065);color:#756c64;font-size:12px;line-height:1.4;text-align:left;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
 .footerFeature:hover{transform:translateY(-2px);border-color:#d8c29b;box-shadow:0 12px 25px rgba(62,39,16,.1)}
-.footerFeature b{display:flex;align-items:center;gap:9px;margin:0;color:#7b1730;font-family:Georgia,"Times New Roman",serif;font-size:15px;font-weight:700;letter-spacing:-.01em}
-.footerFeatureIcon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border:1px solid #ead9de;border-radius:11px;background:#fff7f9;color:#7b1730}
+.footerFeature b{display:flex;align-items:center;gap:9px;margin:0;color:#7b1730;font-family:Georgia,"Times New Roman",serif;font-size:14px;font-weight:700;letter-spacing:-.01em}
+.footerFeatureIcon{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border:1px solid #ead9de;border-radius:11px;background:#fff7f9;color:#7b1730}
  .footerFeatureIcon svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-.footerFeatureText{display:block;color:#766d65;font-size:12px;line-height:1.45}
+.footerFeatureText{display:block;color:#766d65;font-size:11.5px;line-height:1.4}
 #floatingPromoWidget[hidden]{display:none!important}
 .floatingPromoWidget{box-sizing:border-box;position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 46px);z-index:115;width:102px;padding:0;border:0;background:transparent;box-shadow:none;color:#32291f;pointer-events:none}
 .floatingPromoWidget.is-visible{animation:sirevyaFloatingPromoIn .18s ease-out both}
@@ -1739,8 +1739,8 @@ main#inicio{min-height:100svh}
 .floatingPromoAction--outline{background:linear-gradient(180deg,#fffefa 0%,#fbf7ee 100%)}
 .floatingPromoActionIcon{display:grid;place-items:center;flex:0 0 20px;width:20px;font-size:17px;line-height:1}
 .floatingPromoActionLabel{display:block;max-width:100%;overflow-wrap:anywhere}
-@media(max-width:760px){.footerFeatures{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;width:calc(100% - 28px)}.footerFeature{min-height:98px;padding:13px;border-radius:15px}}
-@media(max-width:390px){.footerFeatures{grid-template-columns:1fr!important;width:calc(100% - 24px)}.footerFeature{min-height:86px}.floatingPromoWidget{right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 44px);width:98px}.floatingPromoAction{width:98px;min-width:98px;height:38px;min-height:38px;padding:4px 6px;font-size:10px}.floatingPromoActionIcon{flex-basis:18px;width:18px;font-size:16px}}
+@media(max-width:760px){.footerFeatures{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;width:calc(100% - 28px)}.footerFeature{min-height:90px;padding:11px;border-radius:14px}}
+@media(max-width:390px){.footerFeatures{grid-template-columns:1fr!important;width:calc(100% - 24px)}.footerFeature{min-height:80px}.floatingPromoWidget{right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 44px);width:98px}.floatingPromoAction{width:98px;min-width:98px;height:38px;min-height:38px;padding:4px 6px;font-size:10px}.floatingPromoActionIcon{flex-basis:18px;width:18px;font-size:16px}}
 @media(prefers-reduced-motion:reduce){.footerFeature,.floatingPromoWidget,.floatingPromoAction{animation:none!important;transition:none!important}.footerFeature:hover,.floatingPromoAction:hover{transform:none}}
 </style>
 <script src="/storefront-homepage.js?v=20261226-public-availability1" defer></script>
