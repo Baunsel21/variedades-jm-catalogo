@@ -69,4 +69,13 @@ assert.equal(disabledResponse.result, true, 'A valid explicit disabled configura
 assert.equal(disabledResponse.context.codPaymentEnabled, false, 'Explicit server disable remains authoritative');
 assert.equal(disabledResponse.calls.syncedEnabled, false);
 
+
+const syncMatch = html.match(/^function syncPaymentOptions\(\)\{[\s\S]*?^\}/m);
+assert.ok(syncMatch, 'syncPaymentOptions actual presente');
+assert.match(syncMatch[0], /onlinePaymentsEnabled\s*\?/,
+  'La nota de COD debe distinguir pagos en línea activos/inactivos.');
+assert.match(syncMatch[0], /Comunícate con la tienda para consultar otra forma de pago/,
+  'Cuando pagos en línea están desactivados, no debe sugerir un método que no está disponible.');
+assert.match(syncMatch[0], /Selecciona un pago en línea/,
+  'Cuando pagos en línea están activos, puede indicar el método alternativo.');
 console.log('storefront_cod_settings_fail_closed_regression: PASS (synthetic RPC failure/malformed/valid responses; no network, order, or payment)');
