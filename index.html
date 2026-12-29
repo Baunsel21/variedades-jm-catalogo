@@ -40,7 +40,7 @@
 <!-- Hojas de estilo descubiertas antes del CSS/JS en línea: mismo orden de cascada (van antes del <style>). -->
 <link rel="stylesheet" href="/sirevya-official-finish.css?v=20261218-monochrome-product-detail2">
 <link rel="stylesheet" href="/storefront-homepage.css?v=20261229-desktop-hero-compact1">
-<link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261211-category-search-reopen1">
+<link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261229-left-filter-drawer1">
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous">
 <link rel="preconnect" href="https://sirevya-images.variedadesjm99.workers.dev" crossorigin>
 <link rel="dns-prefetch" href="//sirevya-images.variedadesjm99.workers.dev">
@@ -1895,48 +1895,74 @@ body.sirevya-category-view #sirevyaTopChrome > .jmTicker{display:none!important}
   <button id="catalogFilterToggle" class="catalogFilterTrigger" type="button" aria-label="Abrir filtros del catálogo" aria-controls="filterPanel" aria-expanded="false" onclick="toggleFilterPanel()">
     <span>Filtrar</span>
   </button>
-  <div class="filterPanel" id="filterPanel" hidden aria-label="Filtros del catálogo">
-      <label class="filterField filterCategoryField" for="filterCategory">Categoría
-        <select id="filterCategory" onchange="applyFilterCategory(this.value)">
-          <option value="">Todas las categorías</option>
-        </select>
-      </label>
-      <label class="filterField filterSortField" for="sort">Ordenar por
-        <select id="sort" onchange="syncPriceOrderFromSort();render()" aria-label="Ordenar productos">
-          <option value="recent">Más recientes</option>
-          <option value="best_selling">Más vendidos</option>
-          <option value="name_asc">Nombre A-Z</option>
-          <option value="price_asc">Precio menor → mayor</option>
-          <option value="price_desc">Precio mayor → menor</option>
-          <option value="stock_desc">Mayor stock</option>
-        </select>
-      </label>
-      <div class="filterField filterColorField">
-        <span class="filterFieldTitle">Filtrar por color</span>
-        <button id="filterColorToggle" class="filterColorDropdown" type="button" aria-expanded="false" aria-controls="filterColorDropdownPanel" onclick="toggleColorFilterOptions()">
-          <span id="filterColorSummary">Todos los colores</span><span class="filterColorChevron" aria-hidden="true">⌄</span>
-        </button>
-        <div id="filterColorDropdownPanel" class="filterColorDropdownPanel" hidden>
-          <div id="filterColorOptions" class="filterColorOptions" role="group" aria-label="Seleccionar colores disponibles">
-            <span class="filterColorEmpty">Cargando colores disponibles…</span>
-          </div>
-          <small class="filterColorHelp">Marca uno o varios tonos. Solo verás productos con stock en esos colores.</small>
-        </div>
+  <button id="catalogFilterBackdrop" class="catalogFilterBackdrop" type="button" aria-label="Cerrar filtros" hidden></button>
+  <aside class="filterPanel" id="filterPanel" hidden role="dialog" aria-modal="true" aria-labelledby="filterDrawerTitle">
+    <header class="filterDrawerHead">
+      <div class="filterDrawerHeading">
+        <span class="filterDrawerEyebrow">SIREVYA · CATÁLOGO</span>
+        <h2 id="filterDrawerTitle">Filtrar productos</h2>
+        <p>Encuentra la prenda ideal para ti.</p>
       </div>
-      <div class="filterField filterSizeField">
-        <span class="filterFieldTitle">Filtrar por talla</span>
-        <button id="filterSizeToggle" class="filterColorDropdown filterSizeDropdown" type="button" aria-expanded="false" aria-controls="filterSizeDropdownPanel" onclick="toggleSizeFilterOptions()">
-          <span id="filterSizeSummary">Todas las tallas</span><span class="filterColorChevron" aria-hidden="true">⌄</span>
-        </button>
-        <div id="filterSizeDropdownPanel" class="filterColorDropdownPanel filterSizeDropdownPanel" hidden>
-          <div id="filterSizeOptions" class="filterColorOptions filterSizeOptions" role="group" aria-label="Seleccionar tallas disponibles">
-            <span class="filterColorEmpty">Cargando tallas disponibles…</span>
-          </div>
-          <small class="filterColorHelp">Solo se muestran tallas con stock. Si combinas color y talla, deben coincidir en la misma variante.</small>
-        </div>
+      <button class="filterDrawerClose" type="button" onclick="toggleFilterPanel(false)" aria-label="Cerrar filtros">×</button>
+    </header>
+    <label class="filterField filterCategoryField" for="filterCategory">Categoría
+      <select id="filterCategory" onchange="applyFilterCategory(this.value)">
+        <option value="">Todas las categorías</option>
+      </select>
+    </label>
+    <label class="filterField filterSortField" for="sort">Ordenar por
+      <select id="sort" onchange="syncPriceOrderFromSort();render()" aria-label="Ordenar productos">
+        <option value="recent">Más recientes</option>
+        <option value="best_selling">Más vendidos</option>
+        <option value="name_asc">Nombre A-Z</option>
+        <option value="price_asc">Precio menor → mayor</option>
+        <option value="price_desc">Precio mayor → menor</option>
+        <option value="stock_desc">Mayor stock</option>
+      </select>
+    </label>
+    <section class="filterField filterPriceField" aria-labelledby="filterPriceTitle">
+      <span id="filterPriceTitle" class="filterFieldTitle">Rango de precio</span>
+      <div class="filterPriceRangeFields">
+        <label class="filterPriceInputField" for="filterMinPrice">
+          <span>Desde</span>
+          <span class="filterPriceInputWrap"><span aria-hidden="true">$</span><input id="filterMinPrice" type="number" inputmode="numeric" min="0" step="1000" placeholder="0" aria-label="Precio mínimo en pesos colombianos" oninput="render()"></span>
+        </label>
+        <label class="filterPriceInputField" for="filterMaxPrice">
+          <span>Hasta</span>
+          <span class="filterPriceInputWrap"><span aria-hidden="true">$</span><input id="filterMaxPrice" type="number" inputmode="numeric" min="0" step="1000" placeholder="Sin límite" aria-label="Precio máximo en pesos colombianos" oninput="render()"></span>
+        </label>
       </div>
-      <button class="filterClear" type="button" onclick="clearCatalogFilters()">Limpiar filtros</button>
+      <small id="filterPriceRangeHint" class="filterPriceHelp">Valores en pesos colombianos (COP).</small>
+    </section>
+    <div class="filterField filterColorField">
+      <span class="filterFieldTitle">Color</span>
+      <button id="filterColorToggle" class="filterColorDropdown" type="button" aria-expanded="false" aria-controls="filterColorDropdownPanel" onclick="toggleColorFilterOptions()">
+        <span id="filterColorSummary">Todos los colores</span><span class="filterColorChevron" aria-hidden="true">⌄</span>
+      </button>
+      <div id="filterColorDropdownPanel" class="filterColorDropdownPanel" hidden>
+        <div id="filterColorOptions" class="filterColorOptions" role="group" aria-label="Seleccionar colores disponibles">
+          <span class="filterColorEmpty">Cargando colores disponibles…</span>
+        </div>
+        <small class="filterColorHelp">Solo aparecen colores con unidades disponibles.</small>
+      </div>
     </div>
+    <div class="filterField filterSizeField">
+      <span class="filterFieldTitle">Talla</span>
+      <button id="filterSizeToggle" class="filterColorDropdown filterSizeDropdown" type="button" aria-expanded="false" aria-controls="filterSizeDropdownPanel" onclick="toggleSizeFilterOptions()">
+        <span id="filterSizeSummary">Todas las tallas</span><span class="filterColorChevron" aria-hidden="true">⌄</span>
+      </button>
+      <div id="filterSizeDropdownPanel" class="filterColorDropdownPanel filterSizeDropdownPanel" hidden>
+        <div id="filterSizeOptions" class="filterColorOptions filterSizeOptions" role="group" aria-label="Seleccionar tallas disponibles">
+          <span class="filterColorEmpty">Cargando tallas disponibles…</span>
+        </div>
+        <small class="filterColorHelp">Solo aparecen tallas con unidades disponibles. Color y talla deben coincidir en la misma variante.</small>
+      </div>
+    </div>
+    <footer class="filterDrawerActions">
+      <button class="filterClear" type="button" onclick="clearCatalogFilters()">Limpiar filtros</button>
+      <button class="filterDrawerApply" type="button" onclick="toggleFilterPanel(false)">Ver productos</button>
+    </footer>
+  </aside>
 </div>
 <section id="cartBar" class="cartBar" aria-hidden="true" onclick="if(event.target===this)hideCart()"><div class="cartPanel" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle"><div class="cartDrawerBody"><div class="cartHead"><div><div id="cartDrawerTitle" class="cartTitle">Tu carrito</div><div id="cartSummary" class="cartSummary">0 productos</div></div><button class="cartDrawerBrand" type="button" onclick="returnToCatalogHome(event)" aria-label="Sirevya, volver al inicio"><strong>Sirevya</strong><small>Tu estilo, nuestra pasión</small></button><button class="cartClose" type="button" onclick="hideCart()" aria-label="Cerrar carrito">×</button></div><div class="cartShippingBox" aria-live="polite"><div id="cartShippingMessage" class="cartShippingMessage">Consultando la tarifa vigente de envío…</div><div class="cartShippingTrack" style="display:none" hidden aria-hidden="true" role="progressbar" aria-label="Progreso para envío gratis fuera de Cali" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="cartShippingFill" class="cartShippingFill"></div><span id="cartShippingTruck" class="cartShippingTruck" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M2.5 6.5h11v10h-11zM13.5 10h4l4 4v2.5h-8z"/><circle cx="6.5" cy="18.5" r="1.8"/><circle cx="17.5" cy="18.5" r="1.8"/></svg></span></div><div class="cartShippingFoot"><span>La tarifa se confirma al seleccionar una ciudad</span><span id="cartShippingPercent">—</span></div><div class="cartShippingLocalNote" hidden>🚚 Envío gratis a Cali también</div></div><div id="cartItems" class="cartItems"></div><div class="cartFooter"><div class="cartFooterTotal"><span>Total estimado</span><strong id="cartDrawerTotal">$0</strong></div><div id="cartDiscountLine" class="cartDiscountSummary" hidden></div><p class="cartFooterNote">El envío se confirma según tu ciudad en el siguiente paso.</p><button id="cartSend" class="cartSend" type="button" onclick="sendCart()">Pagar pedido</button></div></div></div></section>
 <div id="storefrontComboCatalogStatus" class="storefrontComboCatalogStatus" role="status" aria-live="polite" hidden></div>
@@ -5335,9 +5361,19 @@ function toggleFilterPanel(force){
  const panel=$('filterPanel');
  if(!panel)return;
  const open=typeof force==='boolean'?force:panel.hidden;
- panel.hidden=!open;
+ const backdrop=$('catalogFilterBackdrop');
  const trigger=$('catalogFilterToggle');
+ panel.hidden=!open;
+ if(backdrop)backdrop.hidden=!open;
+ document.body?.classList.toggle('catalogFilterDrawerOpen',open);
  if(trigger)trigger.setAttribute('aria-expanded',String(open));
+ if(!open){
+  toggleColorFilterOptions(false);
+  toggleSizeFilterOptions(false);
+  if(panel.contains(document.activeElement)||document.activeElement===backdrop)trigger?.focus({preventScroll:true});
+  return;
+ }
+ window.requestAnimationFrame?.(()=>panel.querySelector('.filterDrawerClose')?.focus({preventScroll:true}));
 }
 function closeCatalogFilterPanelOnEscape(event){
  if(event.key!=='Escape')return;
@@ -5366,6 +5402,25 @@ function syncPriceOrderFromSort(){
  // El selector único del menú controla los órdenes generales y por precio.
  return $('sort')?.value||'recent';
 }
+function readCatalogPriceBounds(){
+ const read=id=>{
+  const raw=String($(id)?.value??'').trim();
+  if(!raw)return null;
+  const value=Number(raw);
+  return Number.isFinite(value)&&value>=0?Math.round(value):null;
+ };
+ const min=read('filterMinPrice'),max=read('filterMaxPrice');
+ return {min,max,valid:min===null||max===null||min<=max};
+}
+function catalogProductMatchesPriceBounds(product,bounds){
+ if(bounds?.valid===false)return false;
+ const price=Number(product?.sale_price);
+ if(!Number.isFinite(price)||price<=0)return false;
+ if(bounds?.min!==null&&bounds?.min!==undefined&&price<bounds.min)return false;
+ if(bounds?.max!==null&&bounds?.max!==undefined&&price>bounds.max)return false;
+ return true;
+}
+
 function applyPriceOrder(value){
  const sortSelect=$('sort');
  if(!sortSelect)return;
@@ -5378,6 +5433,8 @@ function clearCatalogFilters(){
  if($('filterCategory'))$('filterCategory').value='';
  if($('sort'))$('sort').value='recent';
  $('search').value='';
+ if($('filterMinPrice'))$('filterMinPrice').value='';
+ if($('filterMaxPrice'))$('filterMaxPrice').value='';
  selectedCatalogColors.clear();
  selectedCatalogColorNames.clear();
  selectedCatalogSizes.clear();
@@ -5462,12 +5519,19 @@ function render(){
  const q=normalizeText($('search').value),cat=$('category').value,sort=$('sort')?.value||'recent';
  const chosenColors=[...selectedCatalogColors];
  const chosenSizes=[...selectedCatalogSizes];
+ const priceBounds=readCatalogPriceBounds();
+ const priceHint=$('filterPriceRangeHint');
+ if(priceHint){
+  priceHint.textContent=priceBounds.valid?'Valores en pesos colombianos (COP).':'El precio mínimo no puede superar el precio máximo.';
+  priceHint.classList.toggle('is-invalid',!priceBounds.valid);
+ }
  syncCatalogPublicFilterUrlState();
  const title=$('productsHeadingTitle');
  if(title) title.textContent=cat?cat:'Todos los productos';
  let arr=productos.filter(p=>{
  const salePrice=Number(p?.sale_price);
  if(!Number.isFinite(salePrice)||salePrice<=0)return false;
+ if(!catalogProductMatchesPriceBounds(p,priceBounds))return false;
  if(!productIsPubliclyPurchasable(p))return false;
  if(editorialProductIds&&!editorialProductIds.has(String(p.id??'')))return false;
  const text=normalizeText((p.code||'')+' '+(p.name||'')+' '+(p.category||''));
