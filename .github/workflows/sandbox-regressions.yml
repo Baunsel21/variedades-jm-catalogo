@@ -1,4 +1,5 @@
 name: Sirevya Sandbox regressions
+# Re-run the full isolated suite when the category filter drawer contract changes.
 
 on:
   pull_request:
