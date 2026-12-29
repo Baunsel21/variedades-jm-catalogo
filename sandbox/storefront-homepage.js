@@ -725,7 +725,7 @@ function bannerCopyMarkup(banner) {
     categorySignature = signature;
     grid.innerHTML = categories.map((category) => {
       const storedName = String(category.display_name ?? '').trim();
-      const name = storedName === HIDDEN_CATEGORY_LABEL_SENTINEL ? '' : storedName;
+      const name = storedName === '\u200B' ? '' : storedName;
       const image = safeHttpsUrl(category.image_url);
       const categoryName = String(category.category_name ?? '').trim();
       const alt = String(category.alt_text ?? '').trim() || categoryName;
