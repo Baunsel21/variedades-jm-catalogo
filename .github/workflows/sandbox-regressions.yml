@@ -10,7 +10,7 @@ on:
       - 'tests/image_worker_wrangler_config_regression.mjs'
 
       - 'tests/cod_cali_server_guard_proposal_scratch.sql'
-      - 'supabase/migrations/20261229182000_cod_cali_idempotent_city_guard.sql'
+      - 'supabase/migrations/20261229181537_cod_cali_idempotent_city_guard_20261229.sql'
       - 'tests/cod_cali_server_guard_proposal_regression.mjs'
       - 'tests/run_cod_cali_server_guard_proposal_scratch.sh'
       - 'tests/run_sandbox_telegram_helpers_backfill_scratch.sh'
