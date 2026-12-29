@@ -65,7 +65,7 @@ jobs:
           grep -Fq 'resolveMetaSecrets' supabase/functions/whatsapp-ai-webhook/index.ts
           grep -Fq 'resolveMetaSecrets' supabase/functions/whatsapp-ai-dispatcher/index.ts
           grep -Fq 'resolveMetaSecrets' supabase/functions/whatsapp-ai-onboard/index.ts
-          grep -Fiq 'x-hub-signature-256' supabase/functions/whatsapp-ai/webhook-core.mjs
+          grep -Fq "x-hub-signature-256" supabase/functions/whatsapp-ai-webhook/index.ts
           grep -Fq 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING' supabase/functions/whatsapp-ai/onboard-core.mjs
           grep -Fq 'smb_app_state_sync' supabase/functions/whatsapp-ai/onboard-core.mjs
           if grep -Eq 'sandbox|xfrxvpzmderenmudegqt' supabase/functions/whatsapp-ai-webhook/index.ts \
