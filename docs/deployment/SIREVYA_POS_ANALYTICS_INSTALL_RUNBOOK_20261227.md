@@ -13,7 +13,9 @@ Producción registró la aplicación bajo la versión remota 20261229221608 (nom
 
 Las dos migraciones son transaccionales (`BEGIN`/`COMMIT`) y tienen preflight que falla cerrado **antes** de crear objetos. Pueden aplicarse en cualquier orden; se recomienda 1 → 2.
 
-## 2. Estado verificado (solo lectura, 2026-12-27)
+## 2. Estado verificado (corte histórico 2026-12-27)
+
+Esta sección describe la observación inicial; el estado actual de POS/CAS en Producción quedó actualizado en la sección 9.
 
 Sandbox `xfrxvpzmderenmudegqt` (PostgreSQL 17.11):
 
@@ -121,7 +123,7 @@ Ejecutado por el MCP de Supabase en una sola transacción que terminó con una e
 | Libro tras los casos | 1 fila, la de la venta confirmada |
 | Después del rollback | 0 productos `QA-CAS-POS`, libro con 0 filas (2 productos en total, los originales) |
 
-Con esto queda probado en Sandbox que la edición de productos y la venta POS funcionan con las definiciones de esta migración. Producción **no** se ha tocado.
+Esta evidencia corresponde al corte del 27-dic, cuando solo se había probado Sandbox. Quedó supersedida el 29-dic: la migración también se aplicó en Producción, según la sección 9.
 
 
 ## 9. Actualización operativa — 29-dic-2026
