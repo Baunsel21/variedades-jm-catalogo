@@ -3,9 +3,11 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const proposalUrl = new URL('../docs/deployment/proposals/20261228_cod_cali_server_guard_proposal.sql', import.meta.url);
+const migrationUrl = new URL('../supabase/migrations/20261229182000_cod_cali_idempotent_city_guard.sql', import.meta.url);
 const fixtureUrl = new URL('./fixtures/wompi_sandbox_pr136_scratch_schema.sql', import.meta.url);
 assert.ok(existsSync(proposalUrl), 'La propuesta debe existir.');
 const sql = readFileSync(proposalUrl, 'utf8');
+const migration = readFileSync(migrationUrl, 'utf8');
 const fixture = readFileSync(fixtureUrl, 'utf8');
 
 function getFunctionBody(source, name) {
@@ -20,7 +22,10 @@ function getFunctionBody(source, name) {
 
 const functionName = 'create_contra_delivery_order_unpriced_20261015';
 const body = getFunctionBody(sql, functionName);
+const migrationBody = getFunctionBody(migration, functionName);
 const fixtureBody = getFunctionBody(fixture, functionName);
+assert.equal(migrationBody, body, 'La migración formal debe aplicar exactamente la función validada en la propuesta.');
+assert.match(migration, /^-- Reubica el guard COD[\s\S]*BEGIN;[\s\S]*COMMIT;\s*$/, 'La migración formal debe conservar una transacción completa.');
 const guardPattern = /  -- Contraentrega y envío gratis aplican únicamente a destinos en Cali\.\r?\n  IF NOT public\.storefront_cod_city_allowed\(v_city\) THEN\r?\n    RETURN jsonb_build_object\('success', false,\r?\n      'message', 'El pago contraentrega no está habilitado para esta ciudad\.'\);\r?\n  END IF;\r?\n/;
 const guardMatches = body.match(new RegExp(guardPattern.source, 'g')) || [];
 assert.equal(guardMatches.length, 1, 'Debe existir exactamente un guard dinámico COD.');
