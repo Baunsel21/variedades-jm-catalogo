@@ -305,3 +305,133 @@ html body #seasonalPromoOverlay #seasonalPromoCta.sirevyaPromoCta:hover {
   transform: translateY(-1px);
   box-shadow: 0 6px 14px rgba(91, 16, 36, .28) !important;
 }
+/* Sirevya: restore the neutral ivory/gold treatment ONLY for the floating
+   category shortcuts above WhatsApp. The ruby homepage CTA styles remain
+   scoped to the two hero buttons and are intentionally untouched. */
+#floatingPromoWidget .floatingPromoAction,
+#floatingPromoWidget .floatingPromoAction:visited {
+  border: 1px solid #d7b66a !important;
+  background: linear-gradient(180deg, #fffefa 0%, #fbf7ee 100%) !important;
+  color: #40352a !important;
+  box-shadow: 0 2px 7px rgba(170,125,35,.2), inset 0 1px 0 rgba(255,255,255,.95) !important;
+}
+#floatingPromoWidget .floatingPromoAction:hover,
+#floatingPromoWidget .floatingPromoAction:focus-visible {
+  background: linear-gradient(180deg, #fffefa 0%, #fbf7ee 100%) !important;
+  color: #40352a !important;
+  border-color: #c6a15b !important;
+}
+#floatingPromoWidget .floatingPromoClose {
+  border: 1px solid #d79b16 !important;
+  background: linear-gradient(145deg,#fff8a6 0%,#ffd23f 42%,#e9a400 70%,#fff09a 100%) !important;
+  color: #4b2d00 !important;
+  box-shadow: 0 2px 8px rgba(184,124,0,.25) !important;
+}
+/* Los enlaces de contacto del pie se distinguen visualmente como URLs. */
+#contactanos .contactInfo .footerContactLink {
+  color: #1769c2 !important;
+  text-decoration: underline !important;
+  text-decoration-color: #1769c2 !important;
+  text-underline-offset: 3px !important;
+}
+#contactanos .contactInfo .footerContactLink:hover {
+  color: #0b4f9c !important;
+  text-decoration-color: #0b4f9c !important;
+}
+
+
+/* Categorías de la portada: retirar el marco claro y la pastilla blanca
+   detrás del nombre; conservar foto, tipografía y animaciones. */
+#homepageCategoryTiles .homepage-category-tile {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+#homepageCategoryTiles .homepage-category-tile:hover {
+  border-color: transparent !important;
+}
+#homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback) {
+  width: fit-content !important;
+  max-width: calc(100% - 20px) !important;
+  margin: 0 0 10px 10px !important;
+  padding: 5px 2px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  text-shadow: 0 2px 8px rgba(35, 15, 22, .72) !important;
+}
+
+/* Acercar moderadamente el precio al nombre en tarjetas de catálogo
+   y productos de portada, sin alterar imágenes ni transiciones. */
+#grid .card .name {
+  margin-bottom: 1px !important;
+}
+#grid .card .price {
+  margin-top: 0 !important;
+}
+.homepage-product-card .homepage-product-name,
+.homepage-product-card .name {
+  margin-bottom: 2px !important;
+}
+.homepage-product-card .homepage-product-price,
+.homepage-product-card .price {
+  margin-top: 0 !important;
+}
+
+
+/* The active category showcase uses the official Sirevya classes.
+   Remove only the unwanted white frame and label capsule; keep image,
+   crop, contrast overlay, typography and hover animations. */
+#sirevyaCategoryShowcase .sirevya-category-card {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+#sirevyaCategoryShowcase .sirevya-category-card--text-only::before {
+  display: none !important;
+}
+#sirevyaCategoryShowcase .sirevya-category-card span {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  text-shadow: 0 2px 12px rgba(20, 8, 15, .72) !important;
+}
+/* The alternate configurable category mosaic must not draw its inner white frame. */
+#homepageCategoryTiles .homepage-category-tile::after {
+  content: none !important;
+  display: none !important;
+}
+/* Reduce artificial empty vertical space between the catalog name and price.
+   Preserve the product photo ratio, card columns, type styling and interactions. */
+html body #grid .card .body {
+  gap: 1px !important;
+}
+html body #grid .card .catalogCardTitle .name {
+  min-height: 0 !important;
+  margin-bottom: 0 !important;
+}
+html body #grid .card .price {
+  margin-top: 1px !important;
+}
+/* Homepage cards: remove the reserved two-line blank row and bring price closer. */
+.homepage-product-card .homepage-product-name {
+  min-height: 0 !important;
+  margin-bottom: 0 !important;
+}
+.homepage-product-card .homepage-product-price {
+  margin: 4px 13px 0 !important;
+  padding-top: 0 !important;
+}
+@media (max-width: 760px) {
+  .homepage-product-card .homepage-product-name {
+    margin-bottom: 0 !important;
+  }
+  .homepage-product-card .homepage-product-price {
+    margin: 4px 9px 0 !important;
+    padding-top: 0 !important;
+  }
+}

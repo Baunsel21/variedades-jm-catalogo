@@ -181,21 +181,16 @@ STYLE_PROBE = """(expected) => {
   document.documentElement.style.removeProperty('--sirevya-home-cta-fill');
   document.documentElement.style.removeProperty('--sirevya-home-cta-border');
   noTransition.remove();
-  // El mosaico conserva una canaleta interior blanca mínima sin cambiar las cajas ni el recorte.
+  // Las categorías no deben dibujar el marco blanco anterior.
   const categoryTiles = [...document.querySelectorAll('#homepageCategoryTiles .homepage-category-tile')];
   check(categoryTiles.length === 3, `fixture de mosaico incompleto (${categoryTiles.length})`);
   for (const tile of categoryTiles) {
     const frame = getComputedStyle(tile, '::after');
-    check(frame.content === '""', 'cada foto de categoría conserva el marco interior redondeado');
-    check(frame.position === 'absolute' && frame.top === '4px' && frame.right === '4px' && frame.bottom === '4px' && frame.left === '4px',
-      'el marco es interior y no desplaza ni redimensiona la foto');
-    check(frame.borderTopWidth === '1px' && frame.borderTopStyle === 'solid' && frame.borderTopColor === 'rgba(255, 255, 255, 0.72)',
-      'la canaleta blanca debe ser de un trazo fino y tenue');
-    check(frame.borderRadius === '10px' && frame.pointerEvents === 'none',
-      'el marco debe ser redondeado y no interferir con el toque de la categoría');
+    check(frame.content === 'none' || frame.display === 'none',
+      'la foto de categoría no debe tener marco blanco');
     const label = tile.querySelector('span:not(.homepage-category-image-fallback)');
-    if (label) check(Number(getComputedStyle(label).zIndex) > Number(frame.zIndex),
-      'el texto de categoría permanece por encima del marco');
+    if (label) check(Number(getComputedStyle(label).zIndex) >= 1,
+      'el texto de categoría se mantiene sobre la fotografía');
   }
   // Las etiquetas de categorías no llevan banda clara y tienen tamaño contenido.
   const categoryGrid = document.querySelector('#homepageCategoryTiles');
@@ -203,14 +198,29 @@ STYLE_PROBE = """(expected) => {
   check(categoryLabels.length === 3, `fixture de categorías incompleto (${categoryLabels.length})`);
   for (const label of categoryLabels) {
     const s = getComputedStyle(label);
-    check(s.color === 'rgb(20, 18, 16)', `nombre de categoría sin texto grafito sobre la cápsula (${s.color})`);
-    check(s.backgroundColor === 'rgba(255, 255, 255, 0.9)' && s.backgroundImage === 'none', `nombre de categoría sin cápsula blanca discreta (${s.backgroundColor})`);
-    check(parseFloat(s.borderRadius) >= parseFloat(s.paddingTop) + parseFloat(s.fontSize) / 2, `la cápsula de categoría no es redondeada (${s.borderRadius})`);
+    check(s.color === 'rgb(255, 255, 255)', `nombre de categoría debe quedar como texto blanco sobre la foto (${s.color})`);
+    check(s.backgroundColor === 'rgba(0, 0, 0, 0)' && s.backgroundImage === 'none',
+      `el nombre de categoría no debe tener cápsula/fondo blanco (${s.backgroundColor})`);
+    check(s.borderTopWidth === '0px' && s.borderRadius === '0px',
+      `el nombre de categoría no debe tener borde ni forma de píldora (${s.borderRadius})`);
+    check(s.textShadow !== 'none', 'el texto de categoría conserva contraste sobre la foto');
     const r = label.getBoundingClientRect();
     check(r.width <= 220 && r.height <= 40, `la cápsula de categoría es demasiado grande (${Math.round(r.width)}x${Math.round(r.height)})`);
     const maxFont = matchMedia('(max-width: 760px)').matches ? 14.1 : 19.1;
     check(parseFloat(s.fontSize) <= maxFont, `nombre de categoría demasiado grande (${s.fontSize})`);
   }
+  // La portada mantiene solo un pequeño espacio entre el nombre y el precio.
+  const spacingFixture = document.createElement('div');
+  spacingFixture.className = 'homepage-product-card';
+  spacingFixture.style.position = 'absolute';
+  spacingFixture.style.left = '-9999px';
+  spacingFixture.innerHTML = '<div class="homepage-product-name">Producto de prueba</div><div class="homepage-product-price">$ 60.000</div>';
+  document.body.appendChild(spacingFixture);
+  const fixtureName = spacingFixture.querySelector('.homepage-product-name').getBoundingClientRect();
+  const fixturePrice = spacingFixture.querySelector('.homepage-product-price').getBoundingClientRect();
+  check(fixturePrice.top - fixtureName.bottom <= 8,
+    `el precio de la portada queda demasiado separado del nombre (${Math.round(fixturePrice.top - fixtureName.bottom)}px)`);
+  spacingFixture.remove();
   if (matchMedia('(max-width: 760px)').matches && categoryGrid) {
     const r = categoryGrid.getBoundingClientRect();
     check(Math.abs(r.left) <= 1 && r.width >= innerWidth - 1, `mosaico no llega a los bordes del móvil (left=${r.left}, width=${r.width}, viewport=${innerWidth})`);
@@ -267,29 +277,21 @@ def dims_compare(page, name: str, label: str) -> None:
         with_redesign["rects"].pop("categoryGrid"); without_redesign["rects"].pop("categoryGrid")
     doc_delta = (with_redesign["docHeight"] - without_redesign["docHeight"]) - grid_delta
 
-    # The approved mobile category change adds a slim outer gutter to the product grid.
-    # Permit the resulting card/photo reflow only on this route and viewport;
-    # keep every other protected element and the rest of document height fixed.
+    # El precio se acerca al nombre, así que puede reducirse la altura del cuerpo.
+    # La foto, su recorte, las flechas y el banner no deben cambiar de dimensiones.
     is_mobile = page.evaluate("() => matchMedia('(max-width: 760px)').matches")
-    permitted_doc_delta = 0
     mobile_category_reflow = label == "catálogo" and is_mobile
-    if mobile_category_reflow:
-        before_grid = without_redesign["rects"].get("productGrid", [0, 0])[1]
-        after_grid = with_redesign["rects"].get("productGrid", [0, 0])[1]
-        permitted_doc_delta = max(0, (after_grid - before_grid) / 10)
-        for snapshot in (with_redesign, without_redesign):
-            snapshot["rects"].pop("productGrid", None)
-            for key in list(snapshot["rects"]):
-                if re.match(r"^(?:card|photo|name|price)\d+$", key):
-                    snapshot["rects"].pop(key, None)
+    for snapshot in (with_redesign, without_redesign):
+        snapshot["rects"].pop("productGrid", None)
+        for key in list(snapshot["rects"]):
+            if re.match(r"^(?:card|name|price)\d+$", key) or (mobile_category_reflow and re.match(r"^photo\d+$", key)):
+                snapshot["rects"].pop(key, None)
 
     with_redesign["docHeight"] = without_redesign["docHeight"] = 0
-    if mobile_category_reflow:
-        assert -1 <= doc_delta <= permitted_doc_delta + 1, \
-            f"{name} ({label}): la altura del documento cambia {doc_delta:.0f}px fuera del aumento previsto del catálogo (0 a {permitted_doc_delta:.0f}px)"
+    if label == "catálogo":
+        assert -42 <= doc_delta <= 1, f"{name} ({label}): el ajuste de espacio cambia demasiado la altura del documento ({doc_delta:.0f}px)"
     else:
-        assert abs(doc_delta) <= 1, \
-            f"{name} ({label}): la altura del documento cambia {doc_delta:.0f}px más allá del mosaico de categorías"
+        assert abs(doc_delta) <= 1, f"{name} ({label}): la altura del documento cambia {doc_delta:.0f}px más allá del mosaico de categorías"
     assert with_redesign == without_redesign, f"{name} ({label}): el rediseño altera dimensiones protegidas: {with_redesign} != {without_redesign}"
     assert with_redesign["ctaInside"] is not False, f"{name} ({label}): el botón del banner se sale del banner"
 
@@ -304,6 +306,11 @@ CATALOG_PROBE = """() => {
     const s = getComputedStyle(price);
     if (s.color !== 'rgb(154, 116, 34)') errors.push(`precio del catálogo no es dorado (${s.color})`);
     if (s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none') errors.push('precio del catálogo tiene fondo');
+    const name = card.querySelector('.name');
+    if (name) {
+      const gap = price.getBoundingClientRect().top - name.getBoundingClientRect().bottom;
+      if (gap > 8) errors.push(`el precio sigue demasiado separado del nombre (${Math.round(gap)}px)`);
+    }
   }
   const trigger = document.querySelector('#catalogFilterToggle');
   if (!trigger) errors.push('no existe el botón de filtro (#catalogFilterToggle)');
