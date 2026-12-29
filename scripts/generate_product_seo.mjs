@@ -26,6 +26,7 @@ const STATIC_FILES = [
   'admin-dashboard-overview.js',
   'admin-notifications.js',
   'admin-push.js',
+  'admin-whatsapp-conexion.html',
   'admin-whatsapp-handoff.js',
   'admin-sirevya-official-finish.css',
   'admin/_assets/_storefront-homepage-admin.css',

@@ -1,0 +1,57 @@
+name: WhatsApp Meta coexistence migration isolated PostgreSQL 17
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261229080000_whatsapp_ai_meta_coexistence.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261229070052_sandbox_whatsapp_ai_meta_coexistence_20261229080000.sql'
+      - 'supabase/functions/whatsapp-ai/meta-secrets.mjs'
+      - 'supabase/functions/whatsapp-ai/onboard-core.mjs'
+      - 'supabase/functions/whatsapp-ai-onboard/**'
+      - 'supabase/functions/whatsapp-ai-webhook/**'
+      - 'supabase/functions/whatsapp-ai-dispatcher/**'
+      - 'admin-whatsapp-conexion.html'
+      - 'tests/whatsapp_ai_meta_*'
+      - 'tests/fixtures/whatsapp_ai_meta_scratch_setup.sql'
+      - '.github/workflows/whatsapp-meta-coexistence-scratch.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: whatsapp-meta-coexistence-scratch-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  scratch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: sirevya_scratch_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      SCRATCH_PGHOST: 127.0.0.1
+      SCRATCH_PGPORT: 5432
+      SCRATCH_PGUSER: postgres
+      SCRATCH_PGPASSWORD: sirevya_scratch_only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Node contract of the six Meta secrets and Embedded Signup Coexistence
+        run: node tests/whatsapp_ai_meta_integration_regression.mjs
+      - name: PostgreSQL 17 scratch migration (applied twice)
+        run: bash tests/run_whatsapp_ai_meta_coexistence_scratch.sh
