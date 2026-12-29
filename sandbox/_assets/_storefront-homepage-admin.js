@@ -835,8 +835,9 @@
     const nameField = makeField('Nombre visible (opcional)', showName ? row.display_name : '', { collection: 'categories', index, field: 'display_name', maxLength: 80 });
     const nameInput = nameField.querySelector('input');
     if (nameInput) nameInput.disabled = !showName;
-    fields.append(nameField);
-    fields.append(makeCheck('Mostrar nombre sobre la imagen', showName, { collection: 'categories', index, field: 'show_name' }));
+    const nameToggle = makeCheck('Mostrar nombre sobre la imagen', showName, { collection: 'categories', index, field: 'show_name' });
+    nameToggle.classList.add('category-name-toggle');
+    fields.append(nameField, nameToggle);
     fields.append(makeField('Imagen HTTPS', row.image_url, { collection: 'categories', index, field: 'image_url', maxLength: 2048, full: true, placeholder: 'https://…' }));
     fields.append(makeField('Texto alternativo', row.alt_text, { collection: 'categories', index, field: 'alt_text', maxLength: 200 }));
     right.append(fields, makeCheck('Visible en la portada', row.active, { collection: 'categories', index, field: 'active' }), makeCheck('Destacada', row.is_featured, { collection: 'categories', index, field: 'is_featured' }));

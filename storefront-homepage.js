@@ -971,8 +971,7 @@ function bannerCopyMarkup(banner) {
       const format = (amount) => html(typeof money === 'function'
         ? money(amount)
         : new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount));
-      const percentage = Math.round(((previousPrice - currentPrice) / previousPrice) * 100);
-      return `<del class="commercialOldPrice">${format(previousPrice)}</del><strong class="commercialPromoPrice">${format(currentPrice)}</strong><span class="commercialDiscountPercent">${percentage}% DTO.</span>`;
+      return `<del class="commercialOldPrice">${format(previousPrice)}</del><strong class="commercialPromoPrice">${format(currentPrice)}</strong>`;
     }
     if (typeof productPublicPriceMarkup === 'function') return productPublicPriceMarkup(product);
     const raw = product?.sale_price;

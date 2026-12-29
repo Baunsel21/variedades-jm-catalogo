@@ -34,8 +34,8 @@ assert.match(renderer, /<del class="commercialOldPrice">/,
   'The Discounts block must render the previous price with strike-through styling.');
 assert.match(renderer, /<strong class="commercialPromoPrice">/,
   'The Discounts block must emphasize the actual current sale price.');
-assert.match(renderer, /commercialDiscountPercent/,
-  'The Discounts block must calculate and display the discount percentage.');
+assert.doesNotMatch(renderer, /commercialDiscountPercent|DTO\./,
+  'The homepage must not display a percentage or DTO label beside promotional prices.');
 
 // Exercise the actual formatter used by the homepage cards.
 const formatterStart = renderer.indexOf('  function editorialProductPriceMarkup(product, section) {');
@@ -64,8 +64,8 @@ const discountSection = {
 };
 assert.equal(
   formatterContext.formatPrice(discountedProduct, discountSection),
-  '<del class="commercialOldPrice">$100,000</del><strong class="commercialPromoPrice">$75,000</strong><span class="commercialDiscountPercent">25% DTO.</span>',
-  'The real homepage formatter must display the previous price, current price and calculated discount.'
+  '<del class="commercialOldPrice">$100,000</del><strong class="commercialPromoPrice">$75,000</strong>',
+  'The homepage formatter must display only the crossed-out previous price and current catalog price.'
 );
 assert.equal(
   formatterContext.formatPrice({ ...discountedProduct, sale_price: 100000 }, discountSection),
@@ -80,7 +80,8 @@ assert.equal(
 
 assert.match(storefrontCss, /#homepage-section-discounts \.commercialOldPrice/);
 assert.match(storefrontCss, /#homepage-section-discounts \.commercialPromoPrice/);
-assert.match(storefrontCss, /#homepage-section-discounts \.commercialDiscountPercent/);
+assert.match(storefrontCss, /#homepage-section-promotions \.commercialDiscountPercent[\s\S]*?display: none !important/,
+  'Legacy percentage markup must remain hidden in Promotions.');
 assert.match(editorCss, /discount-prices-editor/,
   'The admin previous-price inputs must have a responsive layout.');
 
