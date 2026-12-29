@@ -26,15 +26,20 @@ async function fetchWithRetry(url, options = {}, label = 'request') {
 }
 
 function extractConstant(html, name) {
-  const pattern = new RegExp(`(?:const|let|var)\\s+${name}\\s*=\\s*["']([^"']+)["']`);
-  const match = html.match(pattern);
-  assert.ok(match, `The published storefront HTML must expose ${name}`);
-  return match[1];
+  const marker = `const ${name}=`;
+  const start = html.indexOf(marker);
+  assert.ok(start >= 0, `The published storefront HTML must expose ${name}`);
+  const rest = html.slice(start + marker.length).trimStart();
+  const quote = rest[0];
+  assert.ok(quote === '"' || quote === "'", `${name} must be a quoted string`);
+  const end = rest.indexOf(quote, 1);
+  assert.ok(end > 1, `${name} must have a closing quote`);
+  return rest.slice(1, end);
 }
 
 async function publicRpc(supabaseUrl, apiKey, name, args = {}) {
-  const url = `${supabaseUrl.replace(/\\/$/, '')}/rest/v1/rpc/${name}`;
-  const response = await fetchWithRetry(url, {
+  const base = supabaseUrl.endsWith('/') ? supabaseUrl.slice(0, -1) : supabaseUrl;
+  const response = await fetchWithRetry(`${base}/rest/v1/rpc/${name}`, {
     method: 'POST',
     headers: {
       apikey: apiKey,
@@ -60,10 +65,10 @@ function firstRow(value) {
 function workerKeyFromProductImage(value, workerUrl) {
   let raw = String(value ?? '').trim();
   if (!raw) return '';
-  if (/^https?:\\/\\//i.test(raw)) {
+  if (raw.startsWith('https://') || raw.startsWith('http://')) {
     const parsed = new URL(raw);
     const workerHost = new URL(workerUrl).hostname;
-    if (parsed.hostname === workerHost || /(^|\\.)r2\\.dev$/i.test(parsed.hostname)) {
+    if (parsed.hostname === workerHost || parsed.hostname.endsWith('.r2.dev')) {
       raw = parsed.pathname;
     } else if (parsed.pathname.includes('/product-images/')) {
       raw = parsed.pathname.slice(parsed.pathname.indexOf('/product-images/') + '/product-images/'.length);
@@ -75,12 +80,13 @@ function workerKeyFromProductImage(value, workerUrl) {
     if (raw.includes(marker)) raw = raw.slice(raw.indexOf(marker) + marker.length);
     else if (raw.startsWith('product-images/')) raw = raw.slice('product-images/'.length);
   }
-  raw = raw.split(/[?#]/)[0].replace(/^\\/+/, '');
+  raw = raw.split(/[?#]/)[0];
+  while (raw.startsWith('/')) raw = raw.slice(1);
   if (!raw) return '';
   try {
     raw = raw.split('/').map((part) => decodeURIComponent(part)).join('/');
   } catch {
-    // Keep a safe path and encode every component below.
+    // Keep the original path and encode each segment below.
   }
   return raw.split('/').map(encodeURIComponent).join('/');
 }
@@ -92,7 +98,8 @@ async function verifyImage(url, label) {
   }, label);
   assert.equal(response.status, 200, `${label} should return HTTP 200 (got ${response.status})`);
   const contentType = response.headers.get('content-type') || '';
-  assert.ok(contentType.toLowerCase().startsWith('image/'), `${label} should return an image content-type (got ${contentType || 'none'})`);
+  assert.ok(contentType.toLowerCase().startsWith('image/'),
+    `${label} should return an image content-type (got ${contentType || 'none'})`);
   const bytes = await response.arrayBuffer();
   assert.ok(bytes.byteLength > 100, `${label} returned an unexpectedly small body`);
   return { contentType, bytes: bytes.byteLength };
@@ -101,15 +108,18 @@ async function verifyImage(url, label) {
 console.log('LIVE STOREFRONT SMOKE — read-only public checks');
 const site = await fetchWithRetry(SITE_URL, {}, 'Storefront');
 assert.equal(site.status, 200, `Storefront should return HTTP 200 (got ${site.status})`);
-assert.match(site.headers.get('content-type') || '', /text\\/html/i, 'Storefront should return HTML');
+assert.ok((site.headers.get('content-type') || '').toLowerCase().startsWith('text/html'),
+  'Storefront should return HTML');
 const html = await site.text();
 
 const supabaseUrl = extractConstant(html, 'SUPABASE_URL');
 const apiKey = extractConstant(html, 'SUPABASE_KEY');
 const imageWorkerUrl = extractConstant(html, 'IMAGE_WORKER_URL');
 const supabaseHost = new URL(supabaseUrl).hostname;
-assert.ok(supabaseHost.startsWith(`${EXPECTED_PROJECT_REF}.`), 'Published storefront must point to the Production Supabase project');
-assert.ok(apiKey.startsWith('sb_publishable_') || apiKey.startsWith('eyJ'), 'Published storefront must use a browser-safe publishable/anonymous key');
+assert.ok(supabaseHost.startsWith(`${EXPECTED_PROJECT_REF}.`),
+  'Published storefront must point to the Production Supabase project');
+assert.ok(apiKey.startsWith('sb_publishable_') || apiKey.startsWith('eyJ'),
+  'Published storefront must use a browser-safe publishable/anonymous key');
 assert.equal(new URL(imageWorkerUrl).protocol, 'https:', 'Image Worker must use HTTPS');
 console.log('PASS storefront HTML, Production project URL and browser-safe API key');
 
@@ -121,7 +131,9 @@ console.log(`PASS public catalog RPC (${catalog.length} products)`);
 const homepageValue = await publicRpc(supabaseUrl, apiKey, 'get_public_homepage_config');
 const homepage = firstRow(homepageValue);
 assert.ok(homepage && Array.isArray(homepage.categories), 'Homepage config must expose category tiles');
-const activeCategories = homepage.categories.filter((category) => category?.active === true && category?.is_featured === true);
+const activeCategories = homepage.categories.filter(
+  (category) => category?.active === true && category?.is_featured === true,
+);
 assert.ok(activeCategories.length >= 3, 'Homepage should expose at least three active featured categories');
 for (const label of ['CORSET', 'CADENA DE CUERPO', 'CINTURILLA']) {
   assert.ok(activeCategories.some((category) => String(category.display_name || '').trim() === label),
@@ -133,29 +145,41 @@ const codRaw = await publicRpc(supabaseUrl, apiKey, 'get_public_storefront_cod_s
 const codRows = Array.isArray(codRaw) ? codRaw : [codRaw];
 const cod = codRows.find((row) => row && typeof row.enabled === 'boolean') || firstRow(codRaw);
 assert.ok(cod && typeof cod.enabled === 'boolean', 'Public COD settings should be readable');
-assert.ok(Array.isArray(cod.allowed_cities) && cod.allowed_cities.some((city) => String(city).trim().toLowerCase() === 'cali'),
+assert.ok(Array.isArray(cod.allowed_cities) &&
+  cod.allowed_cities.some((city) => String(city).trim().toLowerCase() === 'cali'),
   'COD settings should retain Cali as an allowed city');
 
 const shipping = await publicRpc(supabaseUrl, apiKey, 'get_public_storefront_shipping_settings');
 assert.ok(firstRow(shipping), 'Public shipping settings should be readable');
 const paymentRaw = await publicRpc(supabaseUrl, apiKey, 'get_online_payment_status');
 const payment = firstRow(paymentRaw);
-assert.ok(payment && typeof payment.online_payments_enabled === 'boolean', 'Online-payment status should be readable');
-assert.equal(payment.online_payments_enabled, false, 'Production online payments must remain disabled during this smoke test');
+assert.ok(payment && typeof payment.online_payments_enabled === 'boolean',
+  'Online-payment status should be readable');
+assert.equal(payment.online_payments_enabled, false,
+  'Production online payments must remain disabled during this smoke test');
 console.log('PASS COD, shipping and Production payment safety settings');
 
-const categoryImage = activeCategories.find((category) => String(category.image_url || '').startsWith('https://'))?.image_url;
+const categoryImage = activeCategories.find(
+  (category) => String(category.image_url || '').startsWith('https://'),
+)?.image_url;
 assert.ok(categoryImage, 'At least one homepage category must have a public image URL');
 const homepageImage = await verifyImage(categoryImage, 'Homepage category image');
 console.log(`PASS homepage image (${homepageImage.contentType}, ${homepageImage.bytes} bytes)`);
 
-const productWithImage = catalog.find((product) => workerKeyFromProductImage(product?.image_url, imageWorkerUrl)
-  || (Array.isArray(product?.image_paths) && product.image_paths.some((path) => workerKeyFromProductImage(path, imageWorkerUrl))));
+const productWithImage = catalog.find((product) =>
+  workerKeyFromProductImage(product?.image_url, imageWorkerUrl) ||
+  (Array.isArray(product?.image_paths) &&
+    product.image_paths.some((path) => workerKeyFromProductImage(path, imageWorkerUrl))),
+);
 assert.ok(productWithImage, 'Catalog must contain at least one product with an image key');
-const candidates = [productWithImage.image_url, ...(Array.isArray(productWithImage.image_paths) ? productWithImage.image_paths : [])];
+const candidates = [
+  productWithImage.image_url,
+  ...(Array.isArray(productWithImage.image_paths) ? productWithImage.image_paths : []),
+];
 const imageKey = candidates.map((value) => workerKeyFromProductImage(value, imageWorkerUrl)).find(Boolean);
 assert.ok(imageKey, 'A Worker image key must be derivable from the public catalog');
-const workerImageUrl = `${imageWorkerUrl.replace(/\\/$/, '')}/${imageKey}`;
+const workerBase = imageWorkerUrl.endsWith('/') ? imageWorkerUrl.slice(0, -1) : imageWorkerUrl;
+const workerImageUrl = `${workerBase}/${imageKey}`;
 const workerImage = await verifyImage(workerImageUrl, 'Product image Worker');
 console.log(`PASS product image Worker (${workerImage.contentType}, ${workerImage.bytes} bytes)`);
 
