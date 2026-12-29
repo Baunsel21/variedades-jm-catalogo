@@ -1,5 +1,7 @@
 # Cierre técnico y bloqueos externos de Sirevya — 29-dic-2026
 
+**Nota de vigencia:** las secciones iniciales describen la auditoría antes de instalar la migración POS/CAS. La actualización posterior al final de este documento es la fuente de verdad para ese componente.
+
 Este documento consolida evidencia de solo lectura y separa el trabajo que ya está implementado de las acciones que dependen de cuentas, dispositivos o datos del propietario. No autoriza despliegues, cambios de datos ni configuración sensible de Producción.
 
 ## Cambios de interfaz en curso
