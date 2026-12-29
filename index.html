@@ -1965,7 +1965,7 @@ body.sirevya-category-view #sirevyaTopChrome > .jmTicker{display:none!important}
     </footer>
   </aside>
 </div>
-<section id="cartBar" class="cartBar" aria-hidden="true" onclick="if(event.target===this)hideCart()"><div class="cartPanel" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle"><div class="cartDrawerBody"><div class="cartHead"><div><div id="cartDrawerTitle" class="cartTitle">Tu carrito</div><div id="cartSummary" class="cartSummary">0 productos</div></div><button class="cartDrawerBrand" type="button" onclick="returnToCatalogHome(event)" aria-label="Sirevya, volver al inicio"><strong>Sirevya</strong><small>Tu estilo, nuestra pasión</small></button><button class="cartClose" type="button" onclick="hideCart()" aria-label="Cerrar carrito">×</button></div><div class="cartShippingBox" aria-live="polite"><div id="cartShippingMessage" class="cartShippingMessage">Consultando la tarifa vigente de envío…</div><div class="cartShippingTrack" style="display:none" hidden aria-hidden="true" role="progressbar" aria-label="Progreso para envío gratis fuera de Cali" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="cartShippingFill" class="cartShippingFill"></div><span id="cartShippingTruck" class="cartShippingTruck" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M2.5 6.5h11v10h-11zM13.5 10h4l4 4v2.5h-8z"/><circle cx="6.5" cy="18.5" r="1.8"/><circle cx="17.5" cy="18.5" r="1.8"/></svg></span></div><div class="cartShippingFoot"><span>La tarifa se confirma al seleccionar una ciudad</span><span id="cartShippingPercent">—</span></div><div class="cartShippingLocalNote" hidden>🚚 Envío gratis a Cali también</div></div><div id="cartItems" class="cartItems"></div><div class="cartFooter"><div class="cartFooterTotal"><span>Total estimado</span><strong id="cartDrawerTotal">$0</strong></div><div id="cartDiscountLine" class="cartDiscountSummary" hidden></div><p class="cartFooterNote">El envío se confirma según tu ciudad en el siguiente paso.</p><button id="cartSend" class="cartSend" type="button" onclick="sendCart()">Pagar pedido</button></div></div></div></section>
+<section id="cartBar" class="cartBar" aria-hidden="true" onclick="if(event.target===this)hideCart()"><div class="cartPanel" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle"><div class="cartDrawerBody"><div class="cartHead"><div><div id="cartDrawerTitle" class="cartTitle">Tu carrito</div><div id="cartSummary" class="cartSummary">0 productos</div></div><button class="cartDrawerBrand" type="button" onclick="returnToCatalogHome(event)" aria-label="Sirevya, volver al inicio"><strong>Sirevya</strong><small>Tu estilo, nuestra pasión</small></button><button class="cartClose" type="button" onclick="hideCart()" aria-label="Cerrar carrito">×</button></div><div class="cartShippingBox" aria-live="polite"><div id="cartShippingMessage" class="cartShippingMessage">Consultando la tarifa vigente de envío…</div><div class="cartShippingTrack" style="display:none" hidden aria-hidden="true" role="progressbar" aria-label="Progreso para envío gratis fuera de Cali" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="cartShippingFill" class="cartShippingFill"></div><span id="cartShippingTruck" class="cartShippingTruck" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M2.5 6.5h11v10h-11zM13.5 10h4l4 4v2.5h-8z"/><circle cx="6.5" cy="18.5" r="1.8"/><circle cx="17.5" cy="18.5" r="1.8"/></svg></span></div><div class="cartShippingFoot"><span>La tarifa se confirma al seleccionar una ciudad</span><span id="cartShippingPercent">—</span></div><div class="cartShippingLocalNote" hidden>🚚 Envío gratis en todo Cali</div></div><div id="cartItems" class="cartItems"></div><div class="cartFooter"><div class="cartFooterTotal"><span>Total estimado</span><strong id="cartDrawerTotal">$0</strong></div><div id="cartDiscountLine" class="cartDiscountSummary" hidden></div><p class="cartFooterNote">El envío se confirma según tu ciudad en el siguiente paso.</p><button id="cartSend" class="cartSend" type="button" onclick="sendCart()">Pagar pedido</button></div></div></div></section>
 <div id="storefrontComboCatalogStatus" class="storefrontComboCatalogStatus" role="status" aria-live="polite" hidden></div>
 <section id="storefrontComboCatalogSection" class="storefrontComboCatalogSection" hidden aria-labelledby="storefrontComboCatalogTitle">
   <div id="storefrontComboCatalogIntro" class="storefrontComboCatalogIntro">
@@ -2692,7 +2692,7 @@ function updateStorefrontShippingCopy(){
   if(rules[1]){const h=rules[1].querySelector('b'),c=rules[1].querySelector('small');if(h)h.textContent='Tarifa por destino';if(c)c.textContent='El costo y el mínimo dependen de la ciudad o zona.';}
   if(paymentNote)paymentNote.textContent=`${policy} Wompi mostrará los medios de pago realmente habilitados para esta compra.`;
   if(track)track.setAttribute('aria-valuemax','1');
-  if(caliNote){caliNote.hidden=false;caliNote.textContent=caliIsFree?'🚚 Envío gratis a Cali también':'🚚 Cali tiene tarifa propia; consulta el costo al elegir la ciudad';}
+  if(caliNote){caliNote.hidden=false;caliNote.textContent=caliIsFree?'🚚 Envío gratis en todo Cali':'🚚 Cali tiene tarifa propia; consulta el costo al elegir la ciudad';}
   return;
  }
 	 setShippingTickerText(threshold===null?`✦ Envío a otras ciudades: ${money(storefrontShippingSettings.national_shipping_cost)}`:`✦ Envío gratis a otras ciudades desde ${money(threshold)}`);
@@ -2710,7 +2710,7 @@ function updateStorefrontShippingCopy(){
  }
  if(paymentNote)paymentNote.textContent=`${policy} Wompi mostrará los medios de pago realmente habilitados para esta compra.`;
  if(track)track.setAttribute('aria-valuemax',threshold===null?'1':String(threshold));
- if(caliNote){caliNote.hidden=false;caliNote.textContent=caliIsFree?'🚚 Envío gratis a Cali también':'🚚 Consulta la tarifa de Cali al seleccionar la ciudad';}
+ if(caliNote){caliNote.hidden=false;caliNote.textContent=caliIsFree?'🚚 Envío gratis en todo Cali':'🚚 Consulta la tarifa de Cali al seleccionar la ciudad';}
 }
 async function loadStorefrontShippingSettings(force=false){
  if(storefrontShippingSettingsPromise){if(force)storefrontShippingSettingsRefreshPending=true;return storefrontShippingSettingsPromise;}
@@ -5961,7 +5961,7 @@ function updateCartShippingProgress(total){
   if(truck)truck.style.left='3%';
   if(percent)percent.textContent='—';
   if(track){track.hidden=true;track.style.display='none';track.setAttribute('aria-hidden','true');track.setAttribute('aria-valuemax','1');track.setAttribute('aria-valuenow','0');track.setAttribute('aria-valuetext','El envío se confirma por ciudad o zona');}
-  if(caliNote){caliNote.hidden=false;caliNote.textContent=storefrontShippingSettings.free_shipping_in_cali===true?'🚚 Envío gratis a Cali también':'🚚 Consulta la tarifa de Cali al seleccionar la ciudad';}
+  if(caliNote){caliNote.hidden=false;caliNote.textContent=storefrontShippingSettings.free_shipping_in_cali===true?'🚚 Envío gratis en todo Cali':'🚚 Consulta la tarifa de Cali al seleccionar la ciudad';}
   return;
  }
  if(message){
@@ -5975,7 +5975,7 @@ function updateCartShippingProgress(total){
  if(truck)truck.style.left=Math.max(3,Math.min(97,progress))+'%';
  if(percent)percent.textContent=hasThreshold?Math.round(progress)+'%':'—';
  if(track){track.hidden=!hasThreshold;track.style.display=hasThreshold?'':'none';if(hasThreshold)track.removeAttribute('aria-hidden');else track.setAttribute('aria-hidden','true');track.setAttribute('aria-valuemax',hasThreshold?String(target):'1');track.setAttribute('aria-valuenow',String(hasThreshold?Math.round(Math.min(target,safeTotal)):0));track.setAttribute('aria-valuetext',!hasThreshold?'No hay mínimo de envío gratis configurado':safeTotal>=target?'Envío gratis desbloqueado':money(missing)+' para envío gratis');}
- if(caliNote){caliNote.hidden=false;caliNote.textContent=storefrontShippingSettings.free_shipping_in_cali===true?'🚚 Envío gratis a Cali también':'🚚 Consulta la tarifa de Cali al seleccionar la ciudad';}
+ if(caliNote){caliNote.hidden=false;caliNote.textContent=storefrontShippingSettings.free_shipping_in_cali===true?'🚚 Envío gratis en todo Cali':'🚚 Consulta la tarifa de Cali al seleccionar la ciudad';}
 }
 function renderCart(){
  const bar=$('cartBar'),items=$('cartItems'),sum=$('cartSummary');
