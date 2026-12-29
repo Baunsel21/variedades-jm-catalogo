@@ -52,3 +52,12 @@ Prioridad de lectura: Edge secret (`Deno.env`) → Vault (RPC `whatsapp_ai_meta_
 ## 5. Qué NO hace este cambio
 
 No toca Wompi, PSE, checkout, inventario, pedidos, DNS, Cloudflare, el diseño ni el rojo vino. No registra el número con `/register` (eso desconectaría WhatsApp Business del teléfono). No activa envíos masivos.
+
+## 6. Despliegue en Producción (protegido, solo main)
+
+Tras fusionar el PR en `main`:
+
+1. Aplicar la migración `20261229080000_whatsapp_ai_meta_coexistence.sql` en Producción (`apply_migration`), que crea la tabla `whatsapp_ai_meta_connection`, las RPCs de administrador y siembra `WHATSAPP_VERIFY_TOKEN` y `WHATSAPP_PSEUDONYM_KEY` en Vault solo si no existen (reaplicarla no duplica secretos).
+2. Ejecutar **Actions › deploy-whatsapp-meta-coexistence-production › Run workflow** en `main` con `confirm_production = yes`. El job usa el entorno `sirevya-supabase-production`, ejecuta las regresiones Meta y base, despliega `whatsapp-ai-webhook` y `whatsapp-ai-dispatcher` con `verify_jwt=false` y `whatsapp-ai-onboard` con JWT, verifica `ACTIVE` y que un POST sin firma al webhook recibe `401`.
+3. `whatsapp-ai-worker` no cambia: sigue sin leer los secretos Meta desde el entorno y el cron no se toca.
+4. `WHATSAPP_SENDER_ENABLED` no se modifica: los envíos siguen desactivados.
