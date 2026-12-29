@@ -282,16 +282,14 @@ def dims_compare(page, name: str, label: str) -> None:
     for snapshot in (with_redesign, without_redesign):
         snapshot["rects"].pop("productGrid", None)
         for key in list(snapshot["rects"]):
-            if re.match(r"^(?:card|name|price)\\d+$", key):
+            if re.match(r"^(?:card|name|price)\d+$", key):
                 snapshot["rects"].pop(key, None)
 
     with_redesign["docHeight"] = without_redesign["docHeight"] = 0
     if label == "catálogo":
-        assert -42 <= doc_delta <= 1, \\
-            f"{name} ({label}): el ajuste de espacio cambia demasiado la altura del documento ({doc_delta:.0f}px)"
+        assert -42 <= doc_delta <= 1, f"{name} ({label}): el ajuste de espacio cambia demasiado la altura del documento ({doc_delta:.0f}px)"
     else:
-        assert abs(doc_delta) <= 1, \\
-            f"{name} ({label}): la altura del documento cambia {doc_delta:.0f}px más allá del mosaico de categorías"
+        assert abs(doc_delta) <= 1, f"{name} ({label}): la altura del documento cambia {doc_delta:.0f}px más allá del mosaico de categorías"
     assert with_redesign == without_redesign, f"{name} ({label}): el rediseño altera dimensiones protegidas: {with_redesign} != {without_redesign}"
     assert with_redesign["ctaInside"] is not False, f"{name} ({label}): el botón del banner se sale del banner"
 
