@@ -115,7 +115,7 @@ assert.match(productionEditor, /Modo conectado: los cambios se guardan en Supaba
   'Producción identifica el guardado conectado y la verificación posterior');
 assert.match(productionEditor, /La configuración de colores está instalada en Producción/,
   'Los errores de contrato ya no presentan la migración como pendiente');
-assert.doesNotMatch(productionEditor, /Requiere autorización para guardarse en Supabase|20261229043000_homepage_cta_style\\.sql|aún no está autorizada/i,
+assert.doesNotMatch(productionEditor, /Requiere autorización para guardarse en Supabase|20261229043000_homepage_cta_style\.sql|aún no está autorizada/i,
   'Producción no muestra avisos de migración pendiente');
 assert.match(productionEditor, /const ctaPendingMigration = \/STOREFRONT_HOMEPAGE_\(CONFIG_INVALID_ROOT\|CTA_STYLE_\\w\+_INVALID\)\/i/,
   'Se conserva la detección de errores de contrato/validación CTA');
@@ -123,7 +123,7 @@ assert.match(productionEditor, /const ctaPendingMigration = \/STOREFRONT_HOMEPAG
 const sandboxEditor = read('../sandbox/_assets/_storefront-homepage-admin.js');
 assert.match(sandboxEditor, /Modo conectado: los cambios se guardan en Supabase Sandbox al pulsar Guardar Sandbox/,
   'Sandbox identifica el guardado conectado y la verificación posterior');
-assert.doesNotMatch(sandboxEditor, /20261229050000_sandbox_homepage_cta_style\\.sql|aún no está aplicada/i,
+assert.doesNotMatch(sandboxEditor, /20261229050000_sandbox_homepage_cta_style\.sql|aún no está aplicada/i,
   'Sandbox no muestra avisos de migración pendiente');
 
 for (const [label, file] of [['production', '../storefront-homepage.js'], ['sandbox', '../sandbox/storefront-homepage.js']]) {
