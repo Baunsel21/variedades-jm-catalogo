@@ -15,7 +15,7 @@ db_psql -d "$DB" -q -f tests/fixtures/wompi_sandbox_pr136_scratch_schema.sql >/t
 db_psql -d "$DB" -q -f docs/deployment/proposals/20261228_cod_cali_server_guard_proposal.sql >/tmp/cod_guard_apply1.log 2>&1 || { cat /tmp/cod_guard_apply1.log >&2; exit 1; }
 db_psql -d "$DB" -q -f docs/deployment/proposals/20261228_cod_cali_server_guard_proposal.sql >/tmp/cod_guard_apply2.log 2>&1 || { cat /tmp/cod_guard_apply2.log >&2; exit 1; }
 db_psql -d "$DB" -f tests/cod_cali_server_guard_proposal_scratch.sql
-# md5 esperado = md5 del cuerpo de Producción con el guard (calculado por la regresión node).
+# md5 esperado = md5 del cuerpo propuesto de create_contra_delivery_order_unpriced_20261015 con replay idempotente antes del guard.
 expected="$(node -e "const c=require('crypto'),f=require('fs');const s=f.readFileSync('docs/deployment/proposals/20261228_cod_cali_server_guard_proposal.sql','utf8');const i=s.indexOf('\$function\$')+10,k=s.indexOf('\$function\$',i);process.stdout.write(c.createHash('md5').update(s.slice(i,k)).digest('hex'))")"
 actual="$(db_psql -d "$DB" -At -c "select md5(prosrc) from pg_proc where pronamespace='public'::regnamespace and proname='create_contra_delivery_order_unpriced_20261015'")"
 [[ "$expected" == "$actual" ]] || { echo "FAIL: md5 instalado $actual <> propuesta $expected" >&2; exit 1; }
