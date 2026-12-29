@@ -11,7 +11,7 @@ psql -d "$SCRATCH_PG_DATABASE" -c 'SHOW server_version'
 printf '%s\n' '--- Synthetic fixture ---'
 psql -d "$SCRATCH_PG_DATABASE" -f tests/fixtures/admin_product_cas_pos_scratch_setup.sql
 printf '%s\n' '--- Local migration under test ---'
-psql -d "$SCRATCH_PG_DATABASE" -f supabase/migrations/20261227010100_admin_product_compare_and_swap_pos_idempotency.sql
+psql -d "$SCRATCH_PG_DATABASE" -f supabase/migrations/20261229221608_20261227010100_admin_product_compare_and_swap_pos_idempotency.sql
 printf '%s\n' '--- SQL regression ---'
 psql -d "$SCRATCH_PG_DATABASE" -f tests/admin_product_cas_pos_scratch_regression.sql
 
@@ -51,7 +51,7 @@ scratch_pg_create_database sirevya_admin_pos_request_id_scratch
 printf '%s\n' '--- Synthetic fixture (canonical 6-arg signature) ---'
 psql -d "$SCRATCH_PG_DATABASE" -f tests/fixtures/admin_pos_sale_secure_request_id_scratch_setup.sql
 printf '%s\n' '--- Local migration under test (6-arg environment) ---'
-psql -d "$SCRATCH_PG_DATABASE" -f supabase/migrations/20261227010100_admin_product_compare_and_swap_pos_idempotency.sql
+psql -d "$SCRATCH_PG_DATABASE" -f supabase/migrations/20261229221608_20261227010100_admin_product_compare_and_swap_pos_idempotency.sql
 printf '%s\n' '--- SQL regression (6-arg dispatch) ---'
 psql -d "$SCRATCH_PG_DATABASE" -f tests/admin_pos_sale_secure_request_id_scratch_regression.sql
 ledger_6="$(psql -A -t -d "$SCRATCH_PG_DATABASE" -c "SELECT count(*) FROM sirevya_private.admin_pos_sale_requests WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc'")"
