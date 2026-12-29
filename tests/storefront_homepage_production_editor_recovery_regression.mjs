@@ -558,7 +558,7 @@ assert.match(runtime, /state\.remoteDraftPendingRestore/);
 assert.match(runtime, /state\.remoteDraftBackupCurrent && !state\.remoteDraftPendingRestore/);
 assert.match(migration, /SECURITY DEFINER[\s\S]*?auth\.uid\(\) IS NULL OR NOT public\.is_store_admin\(\)/);
 assert.match(migration, /NOT EXISTS \(SELECT 1 FROM public\.products p WHERE p\.id=\(v_subitem\.value#>>'\{\}'\)::uuid\)/);
-assert.match(html, /_storefront-homepage-admin\.js\?v=20261229-cta-style2/);
+assert.match(html, /_storefront-homepage-admin\.js\?v=20261229-device-images1/);
 assert.match(runtime, /Reaplicar archivo JSON/);
 assert.match(runtime, /file\.text\(\)/);
 assert.doesNotMatch(runtime, /\.from\(\s*['"]products['"]\s*\)/, 'the editor continues to use guarded RPCs, not direct table writes or reads');

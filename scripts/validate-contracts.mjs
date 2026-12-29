@@ -25,6 +25,8 @@ try{
 	  'tests/catalog_availability_filter_regression.mjs',
 	  'tests/storefront_homepage_all_categories_regression.mjs',
 	  'tests/production_editorial_homepage_regression.mjs',
+  // Verify separate desktop/mobile hero assets and editor uploads in both Production and Sandbox editors, including their responsive previews.
+  'tests/homepage_desktop_mobile_assets_regression.mjs',
 	  'tests/homepage_banner_fit_regression.mjs',
 	  'tests/storefront_marketing_analytics_contract_regression.mjs',
 	  'tests/storefront_combo_flow_regression.mjs',
