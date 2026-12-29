@@ -83,25 +83,30 @@
   background: var(--sirevya-gold-wash) !important;
 }
 
-/* ── CTA principal del banner: mismo acabado claro de «Ver más» ── */
+/* CTA de portada: rojo vino de la referencia. Los «Ver más» mantienen
+   su acabado marfil y dorado en las reglas independientes anteriores. */
+:root {
+  --sirevya-home-cta-fill: #7b1730;
+  --sirevya-home-cta-border: #5b1024;
+}
 .homepage-cta {
-  border: 1px solid var(--sirevya-gold) !important;
-  background: #fff !important;
-  color: var(--sirevya-ink) !important;
+  border: 1px solid var(--sirevya-home-cta-border) !important;
+  background: var(--sirevya-home-cta-fill) !important;
+  color: #fff !important;
   font-weight: 700 !important;
-  text-shadow: none !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .2) !important;
   white-space: nowrap !important;
-  box-shadow: 0 2px 7px rgba(170, 125, 35, .14) !important;
+  box-shadow: 0 3px 10px rgba(91, 16, 36, .22) !important;
 }
 .homepage-cta:hover {
-  border-color: var(--sirevya-gold-deep) !important;
-  background: var(--sirevya-gold-wash) !important;
-  color: var(--sirevya-ink) !important;
-  filter: none !important;
+  border-color: var(--sirevya-home-cta-border) !important;
+  background: var(--sirevya-home-cta-fill) !important;
+  color: #fff !important;
+  filter: brightness(1.07) !important;
 }
 .homepage-cta:focus-visible {
-  outline: 2px solid var(--sirevya-gold-deep);
-  outline-offset: 2px;
+  outline: 2px solid var(--sirevya-home-cta-border);
+  outline-offset: 3px;
 }
 
 /* ── Texto del banner: serif elegante blanco ── */
@@ -285,20 +290,18 @@ html body #productDetailModal .detailRelatedGrid .detailRelatedPrice {
   }
 }
 
-/* «Ver catálogo» shares the same warm ivory surface and fine gold outline
-   as the three floating shortcuts above WhatsApp; its link, label and handler
-   are deliberately unchanged. Keep each popup size variant's own dimensions. */
+/* CTA secundario de la portada: comparte el rojo vino de la referencia. */
 html body #seasonalPromoOverlay #seasonalPromoCta.sirevyaPromoCta {
-  border: 1px solid #d7b66a !important;
+  border: 1px solid var(--sirevya-home-cta-border, #5b1024) !important;
   border-radius: 999px !important;
-  background: linear-gradient(180deg, #fffefa 0%, #fbf7ee 100%) !important;
-  color: #40352a !important;
-  box-shadow: 0 2px 7px rgba(170, 125, 35, .2), inset 0 1px 0 rgba(255, 255, 255, .95) !important;
-  text-shadow: none !important;
+  background: var(--sirevya-home-cta-fill, #7b1730) !important;
+  color: #fff !important;
+  box-shadow: 0 3px 10px rgba(91, 16, 36, .24) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .2) !important;
   white-space: nowrap !important;
 }
 html body #seasonalPromoOverlay #seasonalPromoCta.sirevyaPromoCta:hover {
-  filter: brightness(1.03) !important;
+  filter: brightness(1.07) !important;
   transform: translateY(-1px);
-  box-shadow: 0 6px 14px rgba(52, 35, 16, .17) !important;
+  box-shadow: 0 6px 14px rgba(91, 16, 36, .28) !important;
 }

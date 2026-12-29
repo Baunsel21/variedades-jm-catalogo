@@ -149,14 +149,38 @@ STYLE_PROBE = """(expected) => {
   const vm = viewMore && getComputedStyle(viewMore);
   check(vm && vm.borderTopColor === expected.gold, `«Ver más» sin borde dorado (${vm && vm.borderTopColor})`);
   const promoCta = cs('#seasonalPromoCta');
-  check(promoCta && promoCta.borderTopColor === 'rgb(215, 182, 106)', 'el CTA «Ver catálogo» debe usar el acabado marfil y borde dorado');
+  check(promoCta && promoCta.borderTopColor === 'rgb(91, 16, 36)', `el CTA «Ver catálogo» debe usar el borde vino #5b1024 (${promoCta && promoCta.borderTopColor})`);
   check(promoCta && promoCta.borderRadius === '999px', 'el CTA «Ver catálogo» debe tener forma de píldora');
-  check(promoCta && promoCta.color === 'rgb(64, 53, 42)', 'el CTA «Ver catálogo» debe conservar el texto grafito');
-  check(promoCta && promoCta.backgroundImage.includes('linear-gradient'), 'el CTA «Ver catálogo» debe tener el fondo marfil degradado');
+  check(promoCta && promoCta.color === 'rgb(255, 255, 255)', 'el CTA «Ver catálogo» debe usar texto blanco');
+  check(promoCta && promoCta.backgroundColor === 'rgb(123, 23, 48)' && promoCta.backgroundImage === 'none', `el CTA «Ver catálogo» debe tener relleno vino #7b1730 (${promoCta && promoCta.backgroundColor})`);
   const cta = cs('.homepage-cta');
-  check(cta && cta.borderTopColor === 'rgb(180, 139, 47)', `CTA del banner sin el mismo borde dorado que «Ver más» (${cta && cta.borderTopColor})`);
-  check(cta && cta.backgroundColor === 'rgb(255, 255, 255)' && cta.backgroundImage === 'none', 'CTA del banner debe tener fondo blanco como «Ver más»');
-  check(cta && cta.color === 'rgb(20, 18, 16)', 'CTA del banner debe usar texto grafito como «Ver más»');
+  check(cta && cta.borderTopColor === 'rgb(91, 16, 36)', `CTA del banner sin el borde vino #5b1024 (${cta && cta.borderTopColor})`);
+  check(cta && cta.backgroundColor === 'rgb(123, 23, 48)' && cta.backgroundImage === 'none', `CTA del banner debe tener relleno vino #7b1730 (${cta && cta.backgroundColor})`);
+  check(cta && cta.color === 'rgb(255, 255, 255)', 'CTA del banner debe usar texto blanco');
+  check(vm && vm.backgroundColor === 'rgb(255, 255, 255)', `«Ver más» debe seguir blanco (${vm && vm.backgroundColor})`);
+  check(vm && vm.color !== cta.color, '«Ver más» no debe adoptar el texto blanco de los CTA vino');
+  const rootVars = getComputedStyle(document.documentElement);
+  check(rootVars.getPropertyValue('--sirevya-home-cta-fill').trim() === '#7b1730', 'la variable de relleno del CTA debe ser #7b1730');
+  check(rootVars.getPropertyValue('--sirevya-home-cta-border').trim() === '#5b1024', 'la variable de borde del CTA debe ser #5b1024');
+  // Configuración personalizada del editor: ambos CTA siguen la variable; «Ver más» no.
+  // Se desactivan transiciones para leer el color final sin animación intermedia.
+  const noTransition = document.createElement('style');
+  noTransition.textContent = '*{transition:none!important;animation:none!important}';
+  document.head.append(noTransition);
+  document.documentElement.style.setProperty('--sirevya-home-cta-fill', '#1a2b3c');
+  document.documentElement.style.setProperty('--sirevya-home-cta-border', '#0a0b0c');
+  const customCta = cs('.homepage-cta');
+  const customPromo = cs('#seasonalPromoCta');
+  check(customCta && customCta.backgroundColor === 'rgb(26, 43, 60)' && customCta.borderTopColor === 'rgb(10, 11, 12)',
+    'el CTA del banner debe seguir la configuración de colores guardada');
+  check(customPromo && customPromo.backgroundColor === 'rgb(26, 43, 60)' && customPromo.borderTopColor === 'rgb(10, 11, 12)',
+    'el CTA de la promoción debe compartir la configuración de colores del banner');
+  const customVm = getComputedStyle(viewMore);
+  check(customVm.backgroundColor === 'rgb(255, 255, 255)' && customVm.borderTopColor === expected.gold,
+    '«Ver más» no debe cambiar con los colores de los CTA');
+  document.documentElement.style.removeProperty('--sirevya-home-cta-fill');
+  document.documentElement.style.removeProperty('--sirevya-home-cta-border');
+  noTransition.remove();
   // El mosaico conserva una canaleta interior blanca mínima sin cambiar las cajas ni el recorte.
   const categoryTiles = [...document.querySelectorAll('#homepageCategoryTiles .homepage-category-tile')];
   check(categoryTiles.length === 3, `fixture de mosaico incompleto (${categoryTiles.length})`);

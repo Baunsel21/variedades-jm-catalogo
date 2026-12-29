@@ -29,6 +29,8 @@ on:
       - 'tests/storefront_homepage_production_editor_scratch_regression.sql'
       - 'tests/run_storefront_homepage_production_editor_scratch.sh'
       - 'tests/postgres17_ci_scratch_guard.sh'
+      - 'supabase/migrations/20261229043000_homepage_cta_style.sql'
+      - 'tests/homepage_cta_style_editor_regression.mjs'
   workflow_dispatch:
 
 permissions:

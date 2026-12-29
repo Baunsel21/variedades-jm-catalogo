@@ -108,7 +108,7 @@ assert.match(migrationSource, /CREATE OR REPLACE FUNCTION public\.admin_save_hom
 assert.match(migrationSource, /auth\.uid\(\)[\s\S]*?public\.is_store_admin\(\)/i, 'homepage writes remain restricted to store admins');
 assert.match(read('index.html'), /sirevya-official-finish\.css\?v=20261218-monochrome-product-detail2/);
 const productionIndex = read('index.html');
-assert.match(productionIndex, /storefront-homepage\.js\?v=20261226-public-availability1/,
+assert.match(productionIndex, /storefront-homepage\.js\?v=20261229-cta-style1/,
   'The official storefront loads the original Manus editorial renderer.');
 assert.match(productionIndex, /storefront-homepage\.css\?v=[a-zA-Z0-9-]+/,
   'The official storefront loads a cache-versioned editorial stylesheet used by the renderer.');
