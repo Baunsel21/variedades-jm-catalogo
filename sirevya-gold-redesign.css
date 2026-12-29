@@ -250,17 +250,16 @@ html body #productDetailModal .detailRelatedGrid .detailRelatedPrice {
   border: 0 !important;
 }
 
-/* SIREVYA mobile category listing: let product photos reach the viewport edges.
-   The parent main has 5px inner padding on mobile; this offsets that padding and
-   overrides the narrower legacy #grid.grid width only on category routes.
-   Card count, two-column layout, crop and all product interactions stay intact. */
+/* SIREVYA mobile category listing: near edge-to-edge with a deliberate slim gutter.
+   Keep a small, even outer margin so product photos feel spacious without touching
+   the viewport edge. Two columns, card crop, image sizing and interactions stay intact. */
 @media (max-width: 760px) {
   html body.sirevya-category-view main#inicio.wrap > #grid.grid {
     box-sizing: border-box !important;
-    width: calc(100% + 10px) !important;
+    width: calc(100% - 10px) !important;
     max-width: none !important;
-    margin-left: -5px !important;
-    margin-right: -5px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
     padding-left: 0 !important;
     padding-right: 0 !important;
     gap: 8px !important;
