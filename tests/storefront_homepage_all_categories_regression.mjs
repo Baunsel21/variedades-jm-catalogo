@@ -40,7 +40,7 @@ function extractFunction(source, name) {
 }
 
 const categoryRows = [
-  { category_id: '7', category_name: 'CORSET', display_name: 'Corsets', active: true, is_featured: true, image_url: 'https://images.example/corsets.webp', sort_order: 0 },
+  { category_id: '7', category_name: 'CORSET', display_name: '\u200B', active: true, is_featured: true, image_url: 'https://images.example/corsets.webp', sort_order: 0 },
   { category_id: '39', category_name: 'CADENA DE CUERPO', display_name: 'BODY CHAIN', active: true, is_featured: true, image_url: 'https://images.example/body-chain.webp', sort_order: 1 },
   { category_id: '40', category_name: 'CINTURILLA', display_name: 'Cinturillas', active: true, is_featured: true, image_url: 'https://images.example/cinturillas.webp', sort_order: 2 }
 ];
@@ -78,8 +78,9 @@ assert.deepEqual(Array.from(directory, row => row.categoryName),
   ['CORSET', 'CINTURILLA', 'CAMISONES', 'CADENA DE CUERPO'],
   'the directory follows the catalog manager order');
 assert.deepEqual(Array.from(directory, row => row.displayName),
-  ['Corsets', 'Cinturillas', 'Camisones', 'BODY CHAIN'],
-  'configured editorial labels are retained and missing labels are presented cleanly');
+  ['', 'Cinturillas', 'Camisones', 'BODY CHAIN'],
+  'a category with a title embedded in its image has no duplicate directory overlay; remaining editorial labels and fallback labels remain');
+assert.equal(directory[0].alt, 'Corsets', 'the hidden visual label still has a useful accessible alt label');
 assert.equal(directory[2].image, 'https://images.example/camisones.webp',
   'a category without a configured homepage tile uses the first sellable catalog product photo, not a preceding exhausted one');
 assert.equal(directory[2].productsCount, 1,
