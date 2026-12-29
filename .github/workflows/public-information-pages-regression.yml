@@ -6,9 +6,14 @@ on:
     branches: [main]
     paths:
       - 'cambios-devoluciones.html'
+      - 'informacion-pagos.html'
+      - 'envios-entregas.html'
+      - 'condiciones-compra.html'
+      - 'cuidado-prendas.html'
       - 'politica-privacidad.html'
       - 'preguntas-frecuentes.html'
       - '404.html'
+      - 'tests/public_information_and_payment_contract_regression.mjs'
       - 'tests/public_information_pages_brand_regression.mjs'
       - 'index.html'
       - 'sirevya-catalog-filter.css'
@@ -19,6 +24,10 @@ on:
     branches: [main]
     paths:
       - 'cambios-devoluciones.html'
+      - 'informacion-pagos.html'
+      - 'envios-entregas.html'
+      - 'condiciones-compra.html'
+      - 'cuidado-prendas.html'
       - 'politica-privacidad.html'
       - 'preguntas-frecuentes.html'
       - '404.html'

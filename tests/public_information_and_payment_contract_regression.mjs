@@ -15,7 +15,10 @@ for (const page of pages) {
   assert.doesNotMatch(html, /Cali,\s*Colombia/i, `${page}: no debe presentar como confirmado el footer de ubicación retirado`);
 }
 const payments = fs.readFileSync(path.join(root, 'informacion-pagos.html'), 'utf8');
-assert.match(payments, /elegir la opción PSE no obliga a Wompi a abrir una transacción PSE separada/i);
+assert.match(payments, /única opción de pago en línea, Wompi/i);
+assert.doesNotMatch(payments, /elegir la opción PSE/i, 'El checkout no tiene selector PSE; el texto no debe sugerirlo.');
+const paymentOptions = [...fs.readFileSync(path.join(root, 'index.html'), 'utf8').matchAll(/name="paymentMethod" value="([^"]+)"/g)].map(m => m[1]);
+assert.deepEqual(paymentOptions.sort(), ['Contra entrega', 'Wompi'], 'Métodos del checkout: Wompi y contra entrega.');
 
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 for (const page of pages) assert.match(index, new RegExp(`href=["']/${page.replace('.', '\\.')}`), `footer sin ${page}`);
