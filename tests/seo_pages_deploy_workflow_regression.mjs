@@ -47,12 +47,12 @@ assert.equal((workflow.match(/'tests\/seo_pages_deploy_workflow_regression\.mjs'
 const pullRequest = topLevelBlock('pull_request');
 const push = topLevelBlock('push');
 for (const [name, block] of [['pull_request', pullRequest], ['push', push]]) {
-  assert.match(block, /- '404\\.html'/,
+  assert.ok(block.includes("- '404.html'"),
     `${name} path filter must trigger Pages when the published 404 fallback changes.`);
-  assert.match(block, /- 'tests\\/seo_404_route_fallback_regression\\.mjs'/,
+  assert.ok(block.includes("- 'tests/seo_404_route_fallback_regression.mjs'"),
     `${name} path filter must trigger Pages when the 404 fallback contract changes.`);
 }
-assert.match(build, /node tests\\/seo_404_route_fallback_regression\\.mjs/,
+assert.ok(build.includes('node tests/seo_404_route_fallback_regression.mjs'),
   'Run the category/product 404 fallback regression in the SEO build before deployment.');
 
 const deploy = jobBlock('deploy');
