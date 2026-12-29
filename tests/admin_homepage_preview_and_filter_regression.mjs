@@ -129,7 +129,7 @@ assert.match(sandboxRenderer, /function isConnectedEditorPreview\(\)/);
 assert.match(sandboxEditor, /const PREVIEW_UPDATE_DELAY_MS = 420/);
 
 
-assert.match(sandboxAdminHtml, /_storefront-homepage-admin\.js\?v=20261229-cta-style2/);
+assert.match(sandboxAdminHtml, /_storefront-homepage-admin\.js\?v=20261229-device-images1/);
 const sandboxInputHandler = sliceBetween(sandboxEditor, 'function handleEditorInput(event)', 'function handleEditorClick(event)');
 assert.doesNotMatch(sandboxInputHandler, /renderEditors\(\)/,
   'Sandbox selectors must not rebuild the full editor either.');
