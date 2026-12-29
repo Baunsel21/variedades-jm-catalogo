@@ -40,8 +40,10 @@ function extractFunction(source, name) {
 
 assert.match(html, /<meta name="sirevya-build-target" content="preview-local">/,
   'the preview-local build marker must remain compatible with existing sandbox guards');
-assert.match(html, /_storefront-homepage-admin\.js\?v=20261229-device-images1/,
-  'The Sandbox admin must request the refreshed debounced preview script.');
+assert.match(html, /_storefront-homepage-admin\.js\?v=20261229-category-toggle-switch1/,
+  'The Sandbox admin must request the visible category-name toggle script.');
+assert.match(runtime, /makeCheck\('Mostrar nombre sobre la imagen'/);
+assert.match(runtime, /nameToggle\.classList\.add\('category-name-toggle'\)/);
 assert.match(html, /id="editor-mode-marker"[^>]*data-mode="connected"/);
 assert.match(html, /SANDBOX CONECTADO/);
 assert.ok(runtime.includes("const previewUrl = '/sandbox/?editor-preview=1'"));
