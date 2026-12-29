@@ -146,7 +146,7 @@ STYLE_PROBE = """(expected) => {
   const cta = cs('.homepage-cta');
   check(cta && cta.borderTopColor === 'rgb(138, 106, 31)', `botón del banner sin borde dorado (${cta && cta.borderTopColor})`);
   check(cta && cta.backgroundImage.includes('gradient'), 'botón del banner sin acabado dorado');
-  check(cta && cta.backgroundImage.includes('rgb(212, 175, 55)'), 'el botón del banner no conserva el dorado acordado');
+  check(cta && cta.backgroundImage.includes('rgb(200, 170, 114)'), 'el botón del banner no conserva el dorado acordado');
   // Las etiquetas de categorías no llevan banda clara y tienen tamaño contenido.
   const categoryGrid = document.querySelector('#homepageCategoryTiles');
   const categoryLabels = [...document.querySelectorAll('#homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback)')];
