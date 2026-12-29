@@ -33,7 +33,7 @@ assert.match(html, /https:\/\/wa\.me\/573243683383/);
 
 assert.doesNotMatch(menu, /id="filterPanel"|mobileMenuFilterSection|Explora y filtra|Filtrar por color|Ordenar por/);
 assert.match(html, /mobileMenuCategories/);
-assert.match(html, /sirevya-catalog-filter\.css\?v=20261229-left-filter-drawer1/, 'Production must request the current left-side filter drawer stylesheet.');
+assert.match(html, /sirevya-catalog-filter\.css\?v=20261229-single-price-border-black-apply1/, 'Production must request the current left-side filter drawer stylesheet.');
 assert.doesNotMatch(html, /data-mobile-category=.{0,100}✦/s);
 
 const countStart = html.indexOf('<div class="catalogCountLine">');
@@ -91,6 +91,11 @@ assert.match(countLine, /id="filterMaxPrice"/);
 assert.match(css, /body\.sirevya-filter-drawer #filterPanel\.filterPanel\s*\{[\s\S]*?position:\s*fixed\s*!important;[\s\S]*?inset:\s*0 auto 0 0\s*!important;/);
 assert.match(css, /body\.sirevya-filter-drawer \.catalogFilterBackdrop\s*\{[\s\S]*?position:\s*fixed\s*!important;/);
 assert.match(css, /#filterPanel \.filterDrawerActions/);
+assert.match(css, /body\.sirevya-filter-drawer #filterPanel \.filterPriceInputWrap input\s*\{[\s\S]*?border:\s*0\s*!important;[\s\S]*?box-shadow:\s*none\s*!important;/,
+  'El campo de precio tiene un solo contorno exterior, sin borde interno anidado.');
+assert.match(css, /body\.sirevya-filter-drawer #filterPanel \.filterDrawerApply\s*\{[\s\S]*?background:\s*#111\s*!important;[\s\S]*?color:\s*#fff\s*!important;/,
+  'Ver productos usa fondo negro y texto blanco, igual que Comprar ahora.');
+assert.match(index, /sirevya-catalog-filter\.css\?v=20261229-single-price-border-black-apply1/);
 assert.match(index, /function readCatalogPriceBounds\(\)/);
 assert.match(index, /catalogProductMatchesPriceBounds\(p,priceBounds\)/);
 

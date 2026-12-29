@@ -487,3 +487,38 @@ body.sirevya-filter-drawer #filterPanel .filterDrawerApply {
 @media(prefers-reduced-motion:reduce) {
   body.sirevya-filter-drawer .catalogFilterBackdrop, body.sirevya-filter-drawer #filterPanel.filterPanel { animation: none !important; }
 }
+
+
+/* Final polish requested: one clean price-field border, with no nested input frame. */
+body.sirevya-filter-drawer #filterPanel .filterPriceInputWrap input {
+  box-sizing: border-box !important;
+  min-height: 0 !important;
+  height: 42px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  appearance: textfield !important;
+  -moz-appearance: textfield !important;
+}
+body.sirevya-filter-drawer #filterPanel .filterPriceInputWrap input::-webkit-outer-spin-button,
+body.sirevya-filter-drawer #filterPanel .filterPriceInputWrap input::-webkit-inner-spin-button {
+  margin: 0 !important;
+  -webkit-appearance: none !important;
+}
+
+/* Match the product-detail Comprar ahora CTA: black fill and white text. */
+body.sirevya-filter-drawer #filterPanel .filterDrawerApply {
+  border-color: #111 !important;
+  background: #111 !important;
+  background-image: none !important;
+  color: #fff !important;
+  box-shadow: 0 7px 17px rgba(0, 0, 0, .14) !important;
+}
+body.sirevya-filter-drawer #filterPanel .filterDrawerApply:hover {
+  border-color: #242424 !important;
+  background: #242424 !important;
+  color: #fff !important;
+}
