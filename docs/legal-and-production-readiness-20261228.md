@@ -6,7 +6,7 @@ Revisión de las páginas públicas de Sirevya. No se inventó ningún dato lega
 
 | Página | Contenido relevante |
 | --- | --- |
-| `index.html` (modal de privacidad) | Responsable: Sirevya; ciudad: Cali, Colombia; teléfono +57 302 546 9983; correo sirevya99@gmail.com. Datos recolectados, finalidades, cookies |
+| `index.html` (modal de privacidad) | Responsable: Sirevya; ciudad: Cali, Colombia; teléfono +57 324 368 3383 (actualizado en #406); correo sirevya99@gmail.com. Datos recolectados, finalidades, cookies |
 | `politica-privacidad.html` | Incluye un aviso de que, antes de usarla como aviso legal definitivo, el titular debe completar y verificar la razón social o nombre legal y su identificación |
 | `condiciones-compra.html` | Cotización y disponibilidad antes de crear el pedido COD o iniciar Wompi; pagos en línea vía Wompi; COD solo para ciudades permitidas |
 | `envios-entregas.html` | La tarifa se muestra en el resumen de compra; no promete plazos ni tarifas no confirmadas |

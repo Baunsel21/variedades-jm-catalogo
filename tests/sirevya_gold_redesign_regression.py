@@ -160,10 +160,13 @@ STYLE_PROBE = """(expected) => {
   check(categoryLabels.length === 3, `fixture de categorías incompleto (${categoryLabels.length})`);
   for (const label of categoryLabels) {
     const s = getComputedStyle(label);
-    check(s.color === 'rgb(255, 255, 255)', `nombre de categoría no es blanco (${s.color})`);
-    check(s.backgroundColor === 'rgba(0, 0, 0, 0)' && s.backgroundImage === 'none', 'nombre de categoría conserva una banda/fondo');
-    const maxFont = matchMedia('(max-width: 760px)').matches ? 19 : 30;
-    check(parseFloat(s.fontSize) <= maxFont + .1, `nombre de categoría demasiado grande (${s.fontSize})`);
+    check(s.color === 'rgb(20, 18, 16)', `nombre de categoría sin texto grafito sobre la cápsula (${s.color})`);
+    check(s.backgroundColor === 'rgba(255, 255, 255, 0.9)' && s.backgroundImage === 'none', `nombre de categoría sin cápsula blanca discreta (${s.backgroundColor})`);
+    check(parseFloat(s.borderRadius) >= parseFloat(s.paddingTop) + parseFloat(s.fontSize) / 2, `la cápsula de categoría no es redondeada (${s.borderRadius})`);
+    const r = label.getBoundingClientRect();
+    check(r.width <= 220 && r.height <= 40, `la cápsula de categoría es demasiado grande (${Math.round(r.width)}x${Math.round(r.height)})`);
+    const maxFont = matchMedia('(max-width: 760px)').matches ? 14.1 : 19.1;
+    check(parseFloat(s.fontSize) <= maxFont, `nombre de categoría demasiado grande (${s.fontSize})`);
   }
   if (matchMedia('(max-width: 760px)').matches && categoryGrid) {
     const r = categoryGrid.getBoundingClientRect();
