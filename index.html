@@ -5512,9 +5512,8 @@ function render(){
  const salePrice=Number(p?.sale_price);
  if(!Number.isFinite(salePrice)||salePrice<=0)return false;
  if(!productIsPubliclyPurchasable(p))return false;
- const price=catalogProductSortPrice(p);
- if(catalogPriceMin!==null&&(price===null||price<catalogPriceMin))return false;
- if(catalogPriceMax!==null&&(price===null||price>catalogPriceMax))return false;
+ if(catalogPriceMin!==null&&salePrice<catalogPriceMin)return false;
+ if(catalogPriceMax!==null&&salePrice>catalogPriceMax)return false;
  if(editorialProductIds&&!editorialProductIds.has(String(p.id??'')))return false;
  const text=normalizeText((p.code||'')+' '+(p.name||'')+' '+(p.category||''));
  if(!text.includes(q)||(cat&&p.category!==cat))return false;
