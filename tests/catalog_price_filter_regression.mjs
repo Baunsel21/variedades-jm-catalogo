@@ -6,8 +6,8 @@ const source = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'
 assert.match(source, /id="filterMinPrice"[^>]*type="number"/, 'El filtro permite definir precio mínimo en COP.');
 assert.match(source, /id="filterMaxPrice"[^>]*type="number"/, 'El filtro permite definir precio máximo en COP.');
 assert.match(source, /function updateCatalogPriceFilter\(\)/, 'El rango valida y aplica sus límites.');
-assert.match(source, /catalogPriceMin!==null&&\(price===null\|\|price<catalogPriceMin\)/);
-assert.match(source, /catalogPriceMax!==null&&\(price===null\|\|price>catalogPriceMax\)/);
+assert.match(source, /catalogPriceMin!==null&&salePrice<catalogPriceMin/);
+assert.match(source, /catalogPriceMax!==null&&salePrice>catalogPriceMax/);
 assert.match(source, /if\(!productIsPubliclyPurchasable\(p\)\)return false/, 'Los agotados continúan excluidos antes de aplicar los filtros.');
 assert.match(source, /function clearCatalogFilters\(\)/, 'La acción de limpiar filtros se conserva.');
 assert.match(source, /catalogPriceMin=null;catalogPriceMax=null/, 'Limpiar restablece el rango de precio.');
