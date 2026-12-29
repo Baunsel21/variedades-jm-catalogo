@@ -69,6 +69,17 @@ assert.match(css, /body\.sirevya-category-view \.catalogSearchRow\{display:block
 assert.match(css, /body\.sirevya-category-view #grid/);
 assert.match(catalogFilterCss, /body\.sirevya-category-view #sirevyaCategoryRouteHeader,[\s\S]*?body\.sirevya-category-view #catalogSearchRow \{\s*display: none !important;/,
   'The category view removes the redundant title/back banner and keeps the compact catalog controls.');
+const goldCss = read('sirevya-gold-redesign.css');
+assert.ok(html.includes('/sirevya-gold-redesign.css?v=20261229-gold3'),
+  'The mobile edge-to-edge refinement must use a fresh stylesheet cache key.');
+assert.ok(goldCss.includes('html body.sirevya-category-view main#inicio.wrap > #grid.grid'),
+  'The mobile category override must target the actual product grid on category routes.');
+assert.ok(goldCss.includes('width: calc(100% + 10px) !important;') && goldCss.includes('margin-left: -5px !important;') && goldCss.includes('margin-right: -5px !important;'),
+  'Mobile category cards must offset the main wrapper padding and reach both viewport edges.');
+assert.ok(goldCss.includes('html body #seasonalPromoOverlay #seasonalPromoCta.sirevyaPromoCta') && goldCss.includes('border: 1px solid #d7b66a !important;') && goldCss.includes('border-radius: 999px !important;') && goldCss.includes('background: linear-gradient(180deg, #fffefa 0%, #fbf7ee 100%) !important;') && goldCss.includes('color: #40352a !important;'),
+  'The «Ver catálogo» CTA must match the floating shortcuts ivory-and-gold style.');
+assert.ok(html.includes('id="seasonalPromoCta" class="sirevyaPromoCta" href="#catalogo" onclick="return handleSeasonalPromoAction(event)"'),
+  'The visual CTA update must preserve its existing destination and click handler.');
 const finishCss = read('sirevya-official-finish.css');
 assert.match(finishCss, /#grid \.card \.photo img \{[\s\S]*?object-fit:cover!important;[\s\S]*?object-position:50% 28%!important;/,
   'Category card images use one fixed, upper-biased full-card crop in both navigation paths.');
