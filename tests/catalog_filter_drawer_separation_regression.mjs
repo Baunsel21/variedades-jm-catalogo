@@ -49,6 +49,11 @@ assert.match(css, /catalogFilterToggle\.catalogFilterTrigger > svg\s*\{\s*displa
 assert.match(css, /body\.sirevya-category-view #sirevyaCategoryRouteHeader/, 'Category route header is visible only on the category/catalog view.');
 assert.match(countLine, /aria-controls="filterPanel"/);
 assert.match(countLine, /id="filterPanel"[^>]*hidden/);
+assert.match(countLine, /id="filterBackdrop"[^>]*hidden/);
+assert.match(countLine, /role="dialog" aria-modal="true"/);
+assert.match(countLine, /id="filterDrawerClose"/);
+assert.match(countLine, /id="filterMinPrice"/);
+assert.match(countLine, /id="filterMaxPrice"/);
 assert.match(countLine, /id="filterColorToggle"/);
 assert.match(countLine, /id="filterSizeToggle"/);
 assert.doesNotMatch(countLine, /catalogAvailabilityFilter|Agotados/);
@@ -70,6 +75,10 @@ assert.ok(html.includes("document.addEventListener('click',closeCatalogFilterPan
 
 
 assert.match(css, /\.catalogFilterTrigger/);
+assert.match(css, /#filterPanel\.filterPanel\s*\{[\s\S]*?inset: 0 auto 0 0/);
+assert.match(css, /#filterBackdrop\.filterBackdrop/);
+assert.match(css, /filterDrawerFooter/);
+assert.match(css, /sirevyaFilterDrawerIn/);
 assert.match(css, /#filterPanel\[hidden\]\s*\{\s*display:none!important/);
 assert.match(css, /#mobileMenu \.mobileMenuCategories button::after/);
 assert.match(css, /prefers-reduced-motion/);
