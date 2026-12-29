@@ -17,7 +17,7 @@ const viewRouter = readFileSync(new URL('../sirevya-category-view-router.js', im
 const adminCss = readFileSync(new URL('../admin-sirevya-official-finish.css', import.meta.url), 'utf8');
 const adminDashboardCss = readFileSync(new URL('../admin-dashboard-overview.css', import.meta.url), 'utf8');
 const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-const usesEditorialHomepageRenderer = /src="\/storefront-homepage\.js\?v=20261226-public-availability1"/.test(index);
+const usesEditorialHomepageRenderer = /src="\/storefront-homepage\.js\?v=20261229-cta-style1"/.test(index);
 
 assert.equal(manifest.theme_color, '#7b1730', 'Installed PWA theme color must match the Sirevya ruby brand');
 assert.equal(manifest.background_color, '#fbf7f8', 'Installed PWA background must match the light storefront theme');
@@ -49,7 +49,7 @@ assert.match(homepageAdminCss, /--ruby: #7b1730/);
 assert.match(homepageAdminCss, /--ruby-dark: #5b1024/);
 assert.match(homepageAdminCss, /--accent: #c88d9e/);
 if (usesEditorialHomepageRenderer) {
-  assert.match(index, /storefront-homepage\.js\?v=20261226-public-availability1/,
+  assert.match(index, /storefront-homepage\.js\?v=20261229-cta-style1/,
     'Official storefront must load Manus’s original editorial homepage renderer');
   for (const id of ['storefrontHomepage', 'homepageBannerRegion', 'homepageSlider', 'homepageFeaturedCategories', 'homepageCategoryTiles', 'homepageEditorialSections']) {
     assert.match(index, new RegExp('id="' + id + '"'), 'Editorial homepage mount must exist: ' + id);

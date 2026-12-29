@@ -167,6 +167,8 @@
     return [...rows].sort((left, right) => numericSortOrder(left) - numericSortOrder(right));
   }
 
+  const HOMEPAGE_CTA_DEFAULTS = Object.freeze({ fill: '#7b1730', border: '#5b1024' });
+
   function normalizeConfig(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value) || value.version !== 1) return null;
     if (!Array.isArray(value.banners) || !Array.isArray(value.categories) || !Array.isArray(value.sections)) return null;
@@ -186,10 +188,17 @@
       view_more_label: String(rawLabels.view_more_label || 'Ver más').trim() || 'Ver más',
       product_image_placeholder: String(rawLabels.product_image_placeholder || 'Imagen pendiente').trim() || 'Imagen pendiente'
     };
+    const rawCtaStyle = value.cta_style && typeof value.cta_style === 'object' && !Array.isArray(value.cta_style) ? value.cta_style : {};
+    const ctaHex = (raw, fallback) => (typeof raw === 'string' && /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : fallback);
+    const ctaStyle = {
+      fill: ctaHex(rawCtaStyle.fill, HOMEPAGE_CTA_DEFAULTS.fill),
+      border: ctaHex(rawCtaStyle.border, HOMEPAGE_CTA_DEFAULTS.border)
+    };
     return {
       slide_interval_ms: slideInterval,
       ticker,
       labels,
+      cta_style: ctaStyle,
       presentation: value.presentation && typeof value.presentation === 'object' && !Array.isArray(value.presentation) ? value.presentation : {},
       banners: sortRows(value.banners.filter((row) => row && typeof row === 'object' && row.active === true && LINK_TYPES.has(row.link_type))),
       categories: sortRows(value.categories.filter((row) => row && typeof row === 'object' && row.active === true)),
@@ -1101,8 +1110,17 @@ function bannerCopyMarkup(banner) {
     if (typeof window.updateCODPolicyTicker === 'function') window.updateCODPolicyTicker();
   }
 
+  function applyHomepageCtaStyle() {
+    const style = homepageConfig?.cta_style || HOMEPAGE_CTA_DEFAULTS;
+    const root = document.documentElement;
+    if (!root?.style) return;
+    root.style.setProperty('--sirevya-home-cta-fill', style.fill);
+    root.style.setProperty('--sirevya-home-cta-border', style.border);
+  }
+
   function renderHomepage() {
     if (!homepageConfig) return hideHomepage();
+    applyHomepageCtaStyle();
     renderHomepageTicker();
     renderBannerArea();
     renderFeaturedCategories();

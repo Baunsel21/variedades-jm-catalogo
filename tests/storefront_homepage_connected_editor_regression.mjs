@@ -40,7 +40,7 @@ function extractFunction(source, name) {
 
 assert.match(html, /<meta name="sirevya-build-target" content="preview-local">/,
   'the preview-local build marker must remain compatible with existing sandbox guards');
-assert.match(html, /_storefront-homepage-admin\.js\?v=20261210-preview-stable6/,
+assert.match(html, /_storefront-homepage-admin\.js\?v=20261229-cta-style1/,
   'The Sandbox admin must request the refreshed debounced preview script.');
 assert.match(html, /id="editor-mode-marker"[^>]*data-mode="connected"/);
 assert.match(html, /SANDBOX CONECTADO/);
@@ -290,11 +290,16 @@ const multiBannerFixture = {
 };
 
 const presentationEditorHarness = vm.runInNewContext(`(() => {
+  const CTA_STYLE_DEFAULTS = Object.freeze({ fill: '#7b1730', border: '#5b1024' });
+  const CTA_STYLE_FIELDS = Object.freeze({ fill: 'de relleno', border: 'del borde' });
+  const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
   const state = { data: ${JSON.stringify(multiBannerFixture)}, dirty: false };
   let renderCount = 0;
   function markDirty() { state.dirty = true; }
   function renderEditors() { renderCount += 1; }
   ${extractFunction(runtime, 'refreshDependentBannerCard')}
+  function normalizeCtaStyle(raw, options = {}) { void options; return Object.assign({ ...CTA_STYLE_DEFAULTS }, raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}); }
+  function setCtaStyleField() { return true; }
   ${extractFunction(runtime, 'handleEditorInput')}
   const input = {
     tagName: 'SELECT', type: 'select-one', multiple: false, value: 'contain',
@@ -319,6 +324,9 @@ const multiBannerPayloadHarness = vm.runInNewContext(`(() => {
   const VISIBLE_SECTION_KEYS = ['best_sellers', 'promotions', 'special_offers'];
   const SECTION_LABELS = { best_sellers: 'Best sellers', promotions: 'Promotions', special_offers: 'Special offers' };
   const OBJECT_POSITION_RE = /^([0-9]{1,2}|100)% ([0-9]{1,2}|100)%$/;
+  const CTA_STYLE_DEFAULTS = Object.freeze({ fill: '#7b1730', border: '#5b1024' });
+  const CTA_STYLE_FIELDS = Object.freeze({ fill: 'de relleno', border: 'del borde' });
+  const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
   const state = { data: ${JSON.stringify(multiBannerFixture)} };
   ${extractFunction(runtime, 'integer')}
   function httpsUrl(value, { allowEmpty = false } = {}) {
@@ -331,6 +339,7 @@ const multiBannerPayloadHarness = vm.runInNewContext(`(() => {
   }
   ${extractFunction(runtime, 'safeVideoUrl')}
   ${extractFunction(runtime, 'normalizePresentation')}
+  function normalizeCtaStyle(raw, options = {}) { void options; return Object.assign({ ...CTA_STYLE_DEFAULTS }, raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}); }
   ${extractFunction(runtime, 'buildRemotePayload')}
   return buildRemotePayload();
 })()`, { BigInt, Number, String, URL, Object, Set, Map });

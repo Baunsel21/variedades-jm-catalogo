@@ -19,6 +19,9 @@
     favorites: 'Legacy row',
     special_offers: 'Ofertas especiales'
   });
+  const CTA_STYLE_DEFAULTS = Object.freeze({ fill: '#7b1730', border: '#5b1024' });
+  const CTA_STYLE_FIELDS = Object.freeze({ fill: 'de relleno', border: 'del borde' });
+  const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
   const SECTION_OPTIONS = [5000, 7000, 10000];
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const CATEGORY_ID_RE = /^(0|[1-9][0-9]{0,18})$/;
@@ -173,10 +176,177 @@
     return defaults;
   }
 
+  function normalizeCtaStyle(raw, { strict = false } = {}) {
+    if (raw == null) return { ...CTA_STYLE_DEFAULTS };
+    if (typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(key => !Object.hasOwn(CTA_STYLE_FIELDS, key))) {
+      if (strict) throw new Error('El estilo de botones de portada debe contener solo fill y border en formato #RRGGBB.');
+      return { ...CTA_STYLE_DEFAULTS };
+    }
+    if (strict && !Object.keys(CTA_STYLE_FIELDS).every(key => Object.hasOwn(raw, key))) {
+      throw new Error('El estilo de botones de portada debe incluir fill y border en formato HEX #RRGGBB.');
+    }
+    const out = { ...CTA_STYLE_DEFAULTS };
+    for (const key of Object.keys(CTA_STYLE_FIELDS)) {
+      if (!Object.hasOwn(raw, key)) continue;
+      const value = raw[key];
+      if (typeof value !== 'string' || !HEX_COLOR_RE.test(value)) {
+        if (strict) throw new Error(`El color ${CTA_STYLE_FIELDS[key]} de los botones de portada debe tener el formato HEX #RRGGBB (por ejemplo #7b1730).`);
+        continue;
+      }
+      out[key] = value.toLowerCase();
+    }
+    return out;
+  }
+
+  const CTA_STYLE_PENDING_MIGRATION_HINT = 'La migración 20261229050000_sandbox_homepage_cta_style.sql de Supabase Sandbox aún no está aplicada; mientras no se aplique, Sandbox rechaza cta_style y la vista previa usa el rojo vino predeterminado.';
+
+  function ctaStylePreviewNode(kind, label) {
+    const button = create('span', 'cta-style-preview-button', label);
+    button.setAttribute('aria-hidden', 'true');
+    button.dataset.ctaStylePreview = kind;
+    button.style.display = 'inline-flex';
+    button.style.alignItems = 'center';
+    button.style.minHeight = '40px';
+    button.style.padding = '0 18px';
+    button.style.borderRadius = '999px';
+    button.style.fontWeight = '700';
+    button.style.fontSize = '14px';
+    button.style.color = '#fff';
+    button.style.whiteSpace = 'nowrap';
+    return button;
+  }
+
+  function ctaStyleFieldRow(style, key, label) {
+    const row = create('div', 'cta-style-field');
+    row.dataset.ctaStyle = key;
+    row.style.display = 'flex';
+    row.style.alignItems = 'center';
+    row.style.gap = '10px';
+    row.style.flexWrap = 'wrap';
+    row.style.margin = '6px 0';
+    const text = create('label', '', label);
+    text.style.minWidth = '90px';
+    const color = create('input');
+    color.type = 'color';
+    color.value = style[key];
+    color.dataset.ctaStyleColor = key;
+    color.setAttribute('aria-label', `${label}: selector de color`);
+    color.style.width = '48px';
+    color.style.height = '32px';
+    color.style.padding = '2px';
+    color.style.border = '1px solid #cbb98f';
+    color.style.borderRadius = '8px';
+    color.style.background = '#fff';
+    const hex = create('input');
+    hex.type = 'text';
+    hex.value = style[key];
+    hex.dataset.ctaStyleHex = key;
+    hex.dataset.collection = 'cta_style';
+    hex.dataset.index = '0';
+    hex.dataset.field = key;
+    hex.maxLength = 7;
+    hex.spellcheck = false;
+    hex.autocomplete = 'off';
+    hex.setAttribute('aria-label', `${label} en HEX (#RRGGBB)`);
+    hex.style.width = '110px';
+    hex.style.fontFamily = 'ui-monospace, monospace';
+    text.htmlFor = hex.id = `ctaStyleHex-${key}`;
+    row.append(text, color, hex);
+    return row;
+  }
+
+  function renderCtaStyleGroup() {
+    const style = normalizeCtaStyle(state.data?.cta_style);
+    const group = create('section', 'editor-card cta-style-group');
+    group.dataset.ctaStyleGroup = '1';
+    group.append(create('h2', '', 'Estilo de botones de portada'), create('p', 'group-help', 'Colores del botón del banner principal y del botón de la promoción. Ambos comparten esta configuración; los botones «Ver más» de las colecciones no cambian. El texto siempre es blanco.'));
+    const fields = create('div', 'fields cta-style-fields');
+    fields.append(ctaStyleFieldRow(style, 'fill', 'Relleno'), ctaStyleFieldRow(style, 'border', 'Borde'));
+    // El selector de color se previsualiza en vivo en la tarjeta del grupo;
+    // el guardado y el iframe se actualizan al confirmar (change).
+    fields.addEventListener('input', event => {
+      const colorInput = event.target.closest('input[type="color"][data-cta-style-color]');
+      if (colorInput) handleCtaColorInput(colorInput);
+    });
+    group.append(fields);
+    const preview = create('div', 'cta-style-preview');
+    preview.dataset.ctaStylePreviewGroup = '1';
+    preview.setAttribute('role', 'img');
+    preview.setAttribute('aria-label', `Vista previa: relleno ${style.fill}, borde ${style.border}, texto blanco`);
+    preview.style.display = 'flex';
+    preview.style.gap = '12px';
+    preview.style.flexWrap = 'wrap';
+    preview.style.padding = '14px';
+    preview.style.borderRadius = '12px';
+    preview.style.background = 'linear-gradient(135deg, #3a2a22, #6b5446)';
+    preview.append(ctaStylePreviewNode('hero', 'Ver colección'), ctaStylePreviewNode('promo', 'Ver promoción'));
+    group.append(create('p', 'group-help', 'Vista previa inmediata de los dos botones:'), preview);
+    const note = create('p', 'group-help cta-style-storage-note', state.localMode
+      ? 'Modo preview-local: los colores se guardan solo en este navegador con el botón de guardado local.'
+      : `Guardado en Supabase Sandbox (requiere migración aplicada): ${CTA_STYLE_PENDING_MIGRATION_HINT}`);
+    note.dataset.ctaStyleStorage = '1';
+    note.style.borderLeft = '3px solid #7b1730';
+    note.style.paddingLeft = '10px';
+    group.append(note);
+    applyCtaStylePreview(group, style);
+    return group;
+  }
+
+  function applyCtaStylePreview(scope, style) {
+    const fill = style?.fill || CTA_STYLE_DEFAULTS.fill;
+    const border = style?.border || CTA_STYLE_DEFAULTS.border;
+    for (const button of (scope || editorContent).querySelectorAll('[data-cta-style-preview]')) {
+      button.style.background = fill;
+      button.style.border = `1px solid ${border}`;
+      button.style.boxShadow = `0 3px 10px ${border}38`;
+    }
+    const group = (scope || editorContent).querySelector('[data-cta-style-preview-group]');
+    if (group) group.setAttribute('aria-label', `Vista previa: relleno ${fill}, borde ${border}, texto blanco`);
+  }
+
+  // Aplica un color validado. Devuelve false (y marca el campo) si el HEX no es válido.
+  function setCtaStyleField(field, value, input) {
+    if (!Object.hasOwn(CTA_STYLE_FIELDS, field)) return false;
+    const normalized = typeof value === 'string' && value.startsWith('#') ? value : `#${String(value ?? '')}`;
+    const hexInput = input?.closest?.('.cta-style-field')?.querySelector(`[data-cta-style-hex="${field}"]`);
+    if (!HEX_COLOR_RE.test(normalized)) {
+      if (hexInput) {
+        hexInput.setAttribute('aria-invalid', 'true');
+        hexInput.title = 'Usa el formato HEX #RRGGBB, por ejemplo #7b1730.';
+      }
+      setStatus(`Color ${CTA_STYLE_FIELDS[field]} no válido: usa el formato HEX #RRGGBB. No se cambió la configuración.`, 'error');
+      return false;
+    }
+    const lower = normalized.toLowerCase();
+    if (hexInput) {
+      hexInput.value = lower;
+      hexInput.removeAttribute('aria-invalid');
+      hexInput.removeAttribute('title');
+    }
+    const colorInput = input?.closest?.('.cta-style-field')?.querySelector(`[data-cta-style-color="${field}"]`);
+    if (colorInput) colorInput.value = lower;
+    state.data.cta_style = { ...normalizeCtaStyle(state.data?.cta_style), [field]: lower };
+    applyCtaStylePreview(null, state.data.cta_style);
+    markDirty();
+    return true;
+  }
+
+  function handleCtaColorInput(colorInput) {
+    const field = colorInput.dataset.ctaStyleColor;
+    if (!Object.hasOwn(CTA_STYLE_FIELDS, field) || !HEX_COLOR_RE.test(colorInput.value)) return;
+    const hexInput = colorInput.closest('.cta-style-field')?.querySelector(`[data-cta-style-hex="${field}"]`);
+    if (hexInput) { hexInput.value = colorInput.value.toLowerCase(); hexInput.removeAttribute('aria-invalid'); }
+    state.data.cta_style = { ...normalizeCtaStyle(state.data?.cta_style), [field]: colorInput.value.toLowerCase() };
+    // Solo la tarjeta de vista previa se redibuja en vivo; el iframe de la
+    // portada se actualiza al confirmar el color (change), sin reconstruir
+    // el banner en cada movimiento del selector.
+    applyCtaStylePreview(null, state.data.cta_style);
+  }
+
   function normalizeRemoteConfig(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Configuración: se esperaba un objeto.');
     const rootKeys = Object.keys(raw);
-    if (rootKeys.some(key => !['version','slide_interval_ms','banners','categories','sections','presentation'].includes(key)) || ['version','slide_interval_ms','banners','categories','sections'].some(key => !Object.hasOwn(raw,key))) throw new Error('Configuración: forma distinta al contrato instalado.');
+    if (rootKeys.some(key => !['version','slide_interval_ms','banners','categories','sections','presentation','cta_style'].includes(key)) || ['version','slide_interval_ms','banners','categories','sections'].some(key => !Object.hasOwn(raw,key))) throw new Error('Configuración: forma distinta al contrato instalado.');
     if (raw.version !== 1 || !SECTION_OPTIONS.includes(Number(raw.slide_interval_ms))) throw new Error('La configuración no coincide con la versión o intervalo admitidos.');
     if (!Array.isArray(raw.banners) || raw.banners.length > 20 || !Array.isArray(raw.categories) || raw.categories.length > 1000 || !Array.isArray(raw.sections) || ![3, 4].includes(raw.sections.length)) {
       throw new Error('Supabase devolvió listas de portada con tamaños no admitidos.');
@@ -265,7 +435,8 @@
     const sections = SECTION_KEYS.map(key => byKey.get(key)).sort((a, b) => a.sort_order - b.sort_order || SECTION_KEYS.indexOf(a.key) - SECTION_KEYS.indexOf(b.key));
     sections.filter(row => VISIBLE_SECTION_KEYS.includes(row.key)).forEach((row, index) => { row.sort_order = index; });
     const presentation = normalizePresentation(raw.presentation, banners);
-    return { version: 1, slide_interval_ms: Number(raw.slide_interval_ms), banners, categories, sections, presentation };
+    const ctaStyle = normalizeCtaStyle(raw.cta_style, { strict: true });
+    return { version: 1, slide_interval_ms: Number(raw.slide_interval_ms), banners, categories, sections, presentation, cta_style: ctaStyle };
   }
 
   function buildRemotePayload() {
@@ -346,7 +517,7 @@
       };
     });
     const presentation = normalizePresentation(state.data.presentation, banners);
-    const payload = { version: 1, slide_interval_ms: slideInterval, banners, categories, sections, presentation };
+    const payload = { version: 1, slide_interval_ms: slideInterval, banners, categories, sections, presentation, cta_style: normalizeCtaStyle(state.data.cta_style, { strict: true }) };
     return payload;
   }
 
@@ -783,6 +954,8 @@
     intervalGroup.append(makeSelect('Intervalo', state.data.slide_interval_ms, SECTION_OPTIONS.map(value => ({ value, label: `${value / 1000} segundos` })), { collection: 'root', index: 0, field: 'slide_interval_ms' }));
     content.append(intervalGroup);
 
+    content.append(renderCtaStyleGroup());
+
     const editorialPhotos = create('section', 'editor-card');
     editorialPhotos.append(create('h2', '', 'Fotografías editoriales'), create('p', 'group-help', 'Cuatro fotografías originales, independientes y con prendas opacas. Descarga cada WebP y usa “Subir imagen WebP” en su banner o colección para alojarla en Storage Sandbox. La descarga no cambia ninguna configuración ni sube archivos. El guardado sigue siendo explícito.'));
     const photoLinks = create('div', 'image-tools');
@@ -822,6 +995,7 @@
     const ids = products.map(row => row.id);
     return {
       version: 1, slide_interval_ms: 7000,
+      cta_style: { ...CTA_STYLE_DEFAULTS },
       banners: [{ id: '11111111-1111-4111-8111-111111111111', title: 'Nueva colección', subtitle: 'Descubre prendas y accesorios para tu estilo', image_url: image, mobile_image_url: '', media_type: 'image', video_url: '', alt_text: 'Imagen de portada de Sirevya', button_label: 'Ver colección', link_type: 'catalog', link_product_id: null, link_category_id: null, link_section_key: null, external_url: '', sort_order: 0, active: true }],
       categories: [{ category_id: '1', display_name: 'Novedades', image_url: image, alt_text: 'Categoría Novedades', is_featured: true, sort_order: 0, active: true }],
       sections: [
@@ -837,6 +1011,7 @@
     const fallback = makeDefaultLocalDraft(products);
     if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.version !== 1 || !Array.isArray(raw.banners) || !Array.isArray(raw.categories) || !Array.isArray(raw.sections)) return fallback;
     const clone = JSON.parse(JSON.stringify(raw));
+    clone.cta_style = normalizeCtaStyle(clone.cta_style);
     clone.slide_interval_ms = SECTION_OPTIONS.includes(Number(clone.slide_interval_ms)) ? Number(clone.slide_interval_ms) : 7000;
     clone.banners = clone.banners.slice(0, 20).map((row, index) => ({ ...fallback.banners[0], ...row, id: UUID_RE.test(String(row?.id || '')) ? String(row.id) : fallback.banners[0].id, sort_order: index }));
     clone.presentation = normalizePresentation(clone.presentation, clone.banners);
@@ -1458,7 +1633,9 @@
     else if (input.type === 'number') value = input.value === '' ? '' : Number(input.value);
     else value = input.value;
     if (collection === 'root' && input.dataset.field === 'slide_interval_ms') state.data.slide_interval_ms = Number(value);
-    else if (collection === 'presentation') {
+    else if (collection === 'cta_style') {
+      if (!setCtaStyleField(input.dataset.field, value, input)) return;
+    } else if (collection === 'presentation') {
       const banner = state.data?.banners?.[index];
       const [device, prop] = String(input.dataset.field || '').split('.');
       if (!banner || !['desktop','mobile'].includes(device) || !['aspect_ratio','object_fit','object_position'].includes(prop)) return;

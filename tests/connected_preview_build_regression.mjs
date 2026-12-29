@@ -29,7 +29,7 @@ for (const [route, html] of routePairs) {
   assert.match(html, /src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@/);
   assert.ok(html.includes('src="/sandbox/storefront-homepage.js'),
     'The real Sandbox renderer must load from its canonical path, with or without a cache-busting query.');
-  assert.ok(html.includes('href="/sandbox/storefront-experience.css?v=20261213-catalog-fallback1"'), "Sandbox-only experience styling is cache-busted");
+  assert.ok(html.includes('href="/sandbox/storefront-experience.css?v=20261229-cta-style1"'), "Sandbox-only experience styling is cache-busted");
   assert.match(html, /sirevya-build-target" content="review-sandbox-readonly/);
   assert.match(html, /REVISIÓN · Sandbox real conectado · 2 productos actuales/);
   assert.match(html, /Contenido en revisión; no se declara una versión terminada/);
@@ -108,7 +108,7 @@ assert.match(migrationSource, /CREATE OR REPLACE FUNCTION public\.admin_save_hom
 assert.match(migrationSource, /auth\.uid\(\)[\s\S]*?public\.is_store_admin\(\)/i, 'homepage writes remain restricted to store admins');
 assert.match(read('index.html'), /sirevya-official-finish\.css\?v=20261218-monochrome-product-detail2/);
 const productionIndex = read('index.html');
-assert.match(productionIndex, /storefront-homepage\.js\?v=20261226-public-availability1/,
+assert.match(productionIndex, /storefront-homepage\.js\?v=20261229-cta-style1/,
   'The official storefront loads the original Manus editorial renderer.');
 assert.match(productionIndex, /storefront-homepage\.css\?v=[a-zA-Z0-9-]+/,
   'The official storefront loads a cache-versioned editorial stylesheet used by the renderer.');
