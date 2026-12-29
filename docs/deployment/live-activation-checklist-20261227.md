@@ -74,14 +74,14 @@ El repositorio y los esquemas pueden quedar técnicamente preparados, y las prue
 
 ## Historial de ventas del panel administrativo
 
-- La paginación de historial y sus RPC auxiliares están presentes en Producción; Sandbox no tiene actualmente ninguna de las funciones `admin_*sales_history*` ni sus helpers. El archivo de migración de historial ya existe en el repositorio, pero no se aplicó a Sandbox.
-- En Producción, dos helpers internos invoker tenían `search_path` sin fijar. El nuevo archivo `20261227033000_harden_sales_history_helper_search_path.sql` propone fijarlo y está protegido con comprobaciones de existencia para que no falle en Sandbox. No está aplicado en ninguno de los entornos.
-- No activar una sincronización general de migraciones para resolver esta diferencia. Primero debe revisarse el plan específico de Sandbox y su workdir aislado, ya que existen migraciones históricas pendientes/excluidas que protegen Wompi.
+- La paginación de historial y sus RPC auxiliares están presentes en Producción; Sandbox no tiene actualmente las funciones `admin_*sales_history*` ni sus helpers.
+- El hardening ya se aplicó y se verificó en los dos entornos: Producción registró la versión remota `20261229062118` y Sandbox `20261229062252`. En Producción, `_admin_sales_history_page_candidates` y `_admin_sales_history_source_records` quedaron con `search_path=pg_catalog, public`, continúan como `SECURITY INVOKER` y no tienen EXECUTE para `anon`, `authenticated` ni `service_role`. En Sandbox, `is_store_admin()` quedó con `search_path=pg_catalog, public, pg_temp`.
+- Los archivos fuente con esos identificadores remotos y los manifiestos Sandbox se sincronizan en PR #415. No se realizó ninguna sincronización global de migraciones ni se tocó Wompi.
 
 
 ## Hardening de funciones administrativas
 
-- La revisión de funciones SECURITY DEFINER ejecutables por authenticated no encontró funciones `admin_*` sin una comprobación de identidad/administrador. No hay hallazgos críticos del advisor en ninguno de los proyectos.
-- En Sandbox, `is_store_admin()` tenía `search_path=public, pg_temp`; Production ya tenía `search_path=pg_catalog`. La migración propuesta `20261227033000_harden_sales_history_helper_search_path.sql` antepone `pg_catalog` en Sandbox y conserva el ajuste existente en Production. También fija el search_path de los dos helpers internos de historial en Production.
-- La protección de contraseñas filtradas de Supabase Auth sigue desactivada en ambos proyectos. La conexión administrativa disponible no expone una operación segura para cambiar esta configuración; debe activarse desde la configuración Auth del Dashboard, revisando antes el impacto sobre el registro/cambio de contraseña. No se modificó.
-- Las advertencias de funciones SECURITY DEFINER públicas restantes incluyen RPC de catálogo y creación/cotización de pedidos. No se revocaron permisos genéricos porque forman parte del flujo público y algunos tocan pedidos/checkout; requieren revisión individual y pruebas antes de cualquier cambio.
+- La revisión de las RPC administrativas `SECURITY DEFINER` ejecutables por `authenticated` encontró comprobaciones explícitas de identidad: algunas usan `is_store_admin()` y otras comparan `auth.uid()` con `store_settings.admin_user_id`. Las variantes de listar/eliminar/guardar combos y configuración de contraentrega revisadas comprueban esa identidad antes de devolver o cambiar datos.
+- La advertencia de `function_search_path_mutable` en Producción se resolvió al fijar el search_path de los dos helpers internos de historial. Sandbox también recibió el ajuste de `is_store_admin()`. La verificación confirmó los valores remotos indicados arriba.
+- Supabase Auth sigue reportando `Leaked Password Protection Disabled` en ambos proyectos. Esta opción no se modificó: requiere activación desde Authentication → Settings del Dashboard, con revisión del impacto en registro y cambio de contraseña.
+- Los avisos restantes de `SECURITY DEFINER` incluyen RPC públicas de catálogo, cotización y creación de pedidos contraentrega, además de wrappers administrativos. No se revocaron permisos genéricos porque romperían flujos existentes; requieren revisión individual y pruebas específicas antes de modificar grants.
