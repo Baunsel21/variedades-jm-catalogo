@@ -108,14 +108,23 @@ for (const [label, file] of [['production', '../admin/_assets/_storefront-homepa
   assert.match(editor, /Ver más» de las colecciones no cambia/, `${label}: explica que «Ver más» no cambia`);
 }
 
-// Dependencia explícita de autorización en el editor de Producción.
+// El editor debe reflejar el estado real: ambas migraciones ya están aplicadas.
+// No debe seguir mostrando mensajes que indiquen que requieren autorización o están pendientes.
 const productionEditor = read('../admin/_assets/_storefront-homepage-admin.js');
-assert.match(productionEditor, /Requiere autorización para guardarse en Supabase/, 'La nota debe identificar la dependencia de autorización');
-assert.match(productionEditor, /20261229043000_homepage_cta_style\.sql/, 'La nota nombra la migración de Producción');
+assert.match(productionEditor, /Modo conectado: los cambios se guardan en Supabase Producción al pulsar Guardar Producción/,
+  'Producción identifica el guardado conectado y la verificación posterior');
+assert.match(productionEditor, /La configuración de colores está instalada en Producción/,
+  'Los errores de contrato ya no presentan la migración como pendiente');
+assert.doesNotMatch(productionEditor, /Requiere autorización para guardarse en Supabase|20261229043000_homepage_cta_style\.sql|aún no está autorizada/i,
+  'Producción no muestra avisos de migración pendiente');
 assert.match(productionEditor, /const ctaPendingMigration = \/STOREFRONT_HOMEPAGE_\(CONFIG_INVALID_ROOT\|CTA_STYLE_\\w\+_INVALID\)\/i/,
-  'El error de guardado sin migración muestra la causa pendiente');
+  'Se conserva la detección de errores de contrato/validación CTA');
+
 const sandboxEditor = read('../sandbox/_assets/_storefront-homepage-admin.js');
-assert.match(sandboxEditor, /20261229050000_sandbox_homepage_cta_style\.sql/, 'La nota de Sandbox nombra su migración');
+assert.match(sandboxEditor, /Modo conectado: los cambios se guardan en Supabase Sandbox al pulsar Guardar Sandbox/,
+  'Sandbox identifica el guardado conectado y la verificación posterior');
+assert.doesNotMatch(sandboxEditor, /20261229050000_sandbox_homepage_cta_style\.sql|aún no está aplicada/i,
+  'Sandbox no muestra avisos de migración pendiente');
 
 for (const [label, file] of [['production', '../storefront-homepage.js'], ['sandbox', '../sandbox/storefront-homepage.js']]) {
   const renderer = read(file);

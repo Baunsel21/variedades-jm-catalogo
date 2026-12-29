@@ -1205,7 +1205,7 @@
     return group;
   }
 
-  const CTA_STYLE_PENDING_MIGRATION_HINT = 'La migración 20261229043000_homepage_cta_style.sql de Supabase Producción aún no está autorizada; mientras no se aplique, la base rechaza cta_style y la tienda muestra el rojo vino predeterminado.';
+  const CTA_STYLE_SAVE_GUIDANCE = 'La configuración de colores está instalada en Producción. Los cambios se guardan mediante Guardar Producción y se verifican con una lectura posterior.';
 
   function ctaStylePreviewNode(kind, label) {
     const button = create('span', 'cta-style-preview-button', label);
@@ -1290,7 +1290,7 @@
     group.append(create('p', 'group-help', 'Vista previa inmediata de los dos botones:'), preview);
     const note = create('p', 'group-help cta-style-storage-note', state.localMode
       ? 'Modo preview-local: los colores se guardan solo en este navegador con el botón de guardado local.'
-      : `Requiere autorización para guardarse en Supabase: ${CTA_STYLE_PENDING_MIGRATION_HINT}`);
+      : 'Modo conectado: los cambios se guardan en Supabase Producción al pulsar Guardar Producción. El editor verifica el resultado después del guardado.');
     note.dataset.ctaStyleStorage = '1';
     note.style.borderLeft = '3px solid #7b1730';
     note.style.paddingLeft = '10px';
@@ -1895,7 +1895,7 @@
         const guidance = invalidReference
           ? ' La validación de seguridad se mantiene; revisa las referencias marcadas y quita solo la que confirmes obsoleta.'
           : ctaPendingMigration
-            ? ` ${CTA_STYLE_PENDING_MIGRATION_HINT} No se guardó nada; los colores siguen solo en pantalla.`
+            ? ` ${CTA_STYLE_SAVE_GUIDANCE} El servidor rechazó el formato o contrato enviado; conserva el borrador y revisa la respuesta de la RPC antes de volver a guardar.`
             : '';
         const backup = state.remoteDraftBackupCurrent && !state.remoteDraftPendingRestore
           ? ' El borrador también quedó respaldado en este navegador.'
