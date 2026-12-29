@@ -127,6 +127,9 @@ STYLE_PROBE = """(expected) => {
   const check = (cond, msg) => { if (!cond) out.errors.push(msg); };
   const link = document.querySelector('link[href*="sirevya-gold-redesign"]');
   check(link && link.sheet, 'la hoja sirevya-gold-redesign.css no cargó');
+  const homepageStyleLink = document.querySelector('link[href*="storefront-homepage.css"]');
+  check(homepageStyleLink && homepageStyleLink.getAttribute('href') === '/storefront-homepage.css?v=20261229-home-category-gutter1',
+    'la portada debe usar una clave nueva para descargar el marco de categorías actualizado');
   // La barra de anuncios conserva el estilo original de main: blanco/vino y borde claro.
   const ticker = cs('#sirevyaTopChrome > .jmTicker');
   const tickerSpan = document.querySelector('#sirevyaTopChrome > .jmTicker .jmTickerSequence span:not([hidden])');
@@ -154,6 +157,22 @@ STYLE_PROBE = """(expected) => {
   check(cta && cta.borderTopColor === 'rgb(180, 139, 47)', `CTA del banner sin el mismo borde dorado que «Ver más» (${cta && cta.borderTopColor})`);
   check(cta && cta.backgroundColor === 'rgb(255, 255, 255)' && cta.backgroundImage === 'none', 'CTA del banner debe tener fondo blanco como «Ver más»');
   check(cta && cta.color === 'rgb(20, 18, 16)', 'CTA del banner debe usar texto grafito como «Ver más»');
+  // El mosaico conserva una canaleta interior blanca mínima sin cambiar las cajas ni el recorte.
+  const categoryTiles = [...document.querySelectorAll('#homepageCategoryTiles .homepage-category-tile')];
+  check(categoryTiles.length === 3, `fixture de mosaico incompleto (${categoryTiles.length})`);
+  for (const tile of categoryTiles) {
+    const frame = getComputedStyle(tile, '::after');
+    check(frame.content === '""', 'cada foto de categoría conserva el marco interior redondeado');
+    check(frame.position === 'absolute' && frame.top === '4px' && frame.right === '4px' && frame.bottom === '4px' && frame.left === '4px',
+      'el marco es interior y no desplaza ni redimensiona la foto');
+    check(frame.borderTopWidth === '1px' && frame.borderTopStyle === 'solid' && frame.borderTopColor === 'rgba(255, 255, 255, 0.72)',
+      'la canaleta blanca debe ser de un trazo fino y tenue');
+    check(frame.borderRadius === '10px' && frame.pointerEvents === 'none',
+      'el marco debe ser redondeado y no interferir con el toque de la categoría');
+    const label = tile.querySelector('span:not(.homepage-category-image-fallback)');
+    if (label) check(Number(getComputedStyle(label).zIndex) > Number(frame.zIndex),
+      'el texto de categoría permanece por encima del marco');
+  }
   // Las etiquetas de categorías no llevan banda clara y tienen tamaño contenido.
   const categoryGrid = document.querySelector('#homepageCategoryTiles');
   const categoryLabels = [...document.querySelectorAll('#homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback)')];
