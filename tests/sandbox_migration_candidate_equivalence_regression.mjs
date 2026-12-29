@@ -19,6 +19,7 @@ const equivalences = readLines("tests/fixtures/sandbox_migration_candidate_equiv
 assert.equal(equivalences.length, 5, "The candidate equivalence snapshot must cover every pending Sandbox candidate.");
 assert.equal(pending.length, 5, "Only the five historical Sandbox candidates remain pending after the individually approved Telegram helper backfill.");
 assert.ok(applied.some(line => line.startsWith("20261229012433_") && line.includes("sandbox_telegram_helpers_backfill_20261228.sql")), "The Telegram helper backfill must be recorded at its exact applied remote version.");
+assert.ok(applied.some(line => line.startsWith("20261229013206_") && line.includes("sandbox_telegram_fail_open_minimal_payload_20261229.sql")), "The Telegram fail-open migration must be recorded at its exact applied remote version.");
 assert.ok(!pending.includes("20261228190000_sandbox_telegram_notification_helpers_backfill_20261228.sql"), "The already-applied Telegram helper migration must not remain pending.");
 assert.equal(new Set(pending).size, pending.length, "Pending candidate filenames must remain unique.");
 
@@ -53,6 +54,6 @@ for (const [candidate, remoteCsv, status, expectedHash] of equivalences) {
   }
 }
 
-assert.equal(applied.length + excluded.length, 129,
-  "The active applied manifest plus protected/archived exclusions must remain equal to the 129-row remote snapshot after the approved Telegram helper backfill.");
+assert.equal(applied.length + excluded.length, 130,
+  "The active applied manifest plus protected/archived exclusions must remain equal to the 130-row remote snapshot after the approved Telegram helper backfill.");
 console.log("PASS sandbox_migration_candidate_equivalence_regression: all five historical candidates remain fail-closed and the individually applied Telegram helper migration is tracked; coupon/Wompi aliases and unmatched sources are classified without replay.");
