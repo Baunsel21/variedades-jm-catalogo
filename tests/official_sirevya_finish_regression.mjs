@@ -374,8 +374,13 @@ assert.match(footerPresentation, /\.footerFeature b\{[^}]*font-size:14px/);
 assert.match(footerPresentation, /\.footerFeatureIcon\{[^}]*width:32px;height:32px/);
 assert.match(footerPresentation, /@media\(max-width:760px\)[\s\S]*?\.footerFeature\{min-height:90px;padding:11px;border-radius:14px\}/,
   'Mobile footer feature cards keep the two-column layout with a more compact height.');
-assert.match(footerPresentation, /@media\(max-width:390px\)[\s\S]*?\.footerFeature\{min-height:80px\}/,
-  'Narrow phones retain the one-column layout with smaller footer cards.');
+assert.match(footerPresentation, /@media\(max-width:760px\)[\s\S]*?\.footerFeatures\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/,
+  'Phones retain two benefit columns across the normal mobile width range.');
+assert.match(footerPresentation, /@media\(max-width:340px\)\{\.footerFeatures\{grid-template-columns:1fr!important;width:calc\(100% - 24px\)\}\.footerFeature\{min-height:80px\}\}/,
+  'Only exceptionally narrow viewports switch footer benefits to a single column.');
+const narrowPromoRule = footerPresentation.match(/@media\(max-width:390px\)\{([^}]*\}[^}]*)\}/)?.[0] ?? '';
+assert.doesNotMatch(narrowPromoRule, /footerFeatures/,
+  'The compact floating WhatsApp/promo control must not change the footer column layout.');
 assert.match(index, /class="footerPolicyLinks"/,
   'Privacy, returns and FAQ links must remain available in the site footer');
 assert.match(index, /<button type="button" class="footerPolicyLink" onclick="openPrivacy\(event\)">/,
