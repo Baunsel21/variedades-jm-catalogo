@@ -58,6 +58,7 @@ DECLARE
   v_existing_id uuid;
   v_inventory_reference text;
   v_replay_count bigint;
+  v_replay_count_after bigint;
   v_new_orders bigint;
   v_new_reservations bigint;
 BEGIN
@@ -213,9 +214,9 @@ BEGIN
   IF v_after_orders<>v_before_orders OR v_after_reservations<>v_before_reservations THEN
     RAISE EXCEPTION 'FAIL: replay idempotente duplicó pedidos/reservas (%, %).',v_after_orders-v_before_orders,v_after_reservations-v_before_reservations;
   END IF;
-  SELECT count(*) INTO v_replay_count FROM public.inventory_reservations WHERE reference=v_inventory_reference;
-  IF v_replay_count<>(SELECT count(*) FROM public.inventory_reservations WHERE reference=v_inventory_reference) THEN
-    RAISE EXCEPTION 'FAIL: la cantidad de reservas de la referencia original cambió.';
+  SELECT count(*) INTO v_replay_count_after FROM public.inventory_reservations WHERE reference=v_inventory_reference;
+  IF v_replay_count_after<>v_replay_count THEN
+    RAISE EXCEPTION 'FAIL: la cantidad de reservas de la referencia original cambió (% a %).',v_replay_count,v_replay_count_after;
   END IF;
 
   -- La misma política que permite replay no debe permitir un pedido nuevo en Cali.
