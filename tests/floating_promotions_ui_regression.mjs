@@ -197,4 +197,38 @@ assert.equal(await secondCampaignLoad, true, 'la última lectura válida aplica'
 assert.deepEqual(appliedCampaignVersions, [2]);
 assert.equal(campaignRequestContext.floatingPromotionsSettingsLoaded, true);
 
-console.log('floating_promotions_ui_regression: PASS (three buttons, categories, dismissal, fail-closed, layout and admin load race)');
+
+const scheduleStart = index.indexOf('function scheduleFloatingPromoCycle(){');
+const scheduleEnd = index.indexOf('\nfunction hideFloatingPromoWidget', scheduleStart);
+assert.ok(scheduleStart >= 0 && scheduleEnd > scheduleStart, 'ciclo de aparición de campaña presente');
+const scheduleSource = index.slice(scheduleStart, scheduleEnd);
+assert.match(scheduleSource, /floatingPromoLastShownVersion===String\(campaign\.campaign_version\)/,
+  'la primera aparición de cada versión no espera el intervalo completo');
+const scheduleTimers = [];
+const scheduleHost = { hidden: true, classList: { remove() {}, add() {} }, replaceChildren() {} };
+const scheduleContext = vm.createContext({
+  floatingPromoStartTimer: null,
+  floatingPromoAutoCloseTimer: null,
+  floatingPromoCycleToken: 0,
+  floatingPromoCampaign: { enabled: true, campaign_version: '7', interval_seconds: 30, visible_seconds: 3 },
+  floatingPromoDismissedSessionVersion: '',
+  floatingPromoLastShownVersion: '',
+  setTimeout(callback, delay) { const timer = { callback, delay }; scheduleTimers.push(timer); return timer; },
+  clearTimeout() {},
+  floatingPromoDismissed() { return false; },
+  floatingPromoIsBlocked() { return false; },
+  floatingPromoCampaignCategoriesExist() { return true; },
+  renderFloatingPromoWidget() { scheduleHost.hidden = false; return true; },
+  $(id) { return id === 'floatingPromoWidget' ? scheduleHost : null; },
+});
+vm.runInContext(`${scheduleSource}
+globalThis.startCycle = scheduleFloatingPromoCycle;`, scheduleContext);
+scheduleContext.startCycle();
+assert.equal(scheduleTimers[0].delay, 0, 'la primera impresión se intenta inmediatamente cuando el catálogo está listo');
+scheduleTimers[0].callback();
+assert.equal(scheduleContext.floatingPromoLastShownVersion, '7');
+assert.equal(scheduleTimers[1].delay, 3000, 'la duración visible respeta los 3 segundos de la campaña');
+scheduleTimers[1].callback();
+assert.equal(scheduleTimers[2].delay, 30000, 'las apariciones siguientes respetan el intervalo de 30 segundos');
+
+console.log('floating_promotions_ui_regression: PASS (three buttons, categories, immediate first appearance, configured cadence, dismissal, fail-closed, layout and admin load race)');
