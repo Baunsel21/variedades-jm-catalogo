@@ -35,7 +35,7 @@ assert.equal(new Set([...appliedMigrations, ...excludedVersions]).size, appliedM
   "The safe active workdir and excluded remote versions must not overlap.");
 assert.equal(appliedMigrations.length + excludedVersions.length, 133,
   "The safe active workdir manifest plus explicitly excluded remote versions must account for all 133 Sandbox history rows.");
-assert.equal(appliedMigrations.length, 124, "Active Sandbox workdir manifest must include the configurable homepage, section/media contract, confirmed presentation/category migrations, POS idempotency, marketing analytics, CTA style and search_path hardening sources.");
+assert.equal(appliedMigrations.length, 125, "Active Sandbox workdir manifest must include the configurable homepage, section/media contract, confirmed presentation/category migrations, POS idempotency, marketing analytics, CTA style and search_path hardening sources.");
 assert.ok(appliedMigrations.includes("20261204210357_sandbox_configurable_storefront_homepage.sql"), "The configurable homepage migration is applied only to Sandbox.");
 assert.ok(appliedMigrations.includes("20261205033753_sandbox_homepage_video_section_order_20261204.sql"), "The applied Sandbox media/section-order contract must remain in its version history.");
 assert.ok(appliedMigrations.includes("20261205052759_sandbox_homepage_video_upload_bucket_20261205.sql"), "The applied Sandbox homepage video bucket migration source must remain traceable.");

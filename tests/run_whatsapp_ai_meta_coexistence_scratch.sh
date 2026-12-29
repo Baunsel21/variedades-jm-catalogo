@@ -14,7 +14,7 @@ printf 'PASS: PostgreSQL 17 scratch verified (%s).\n' "$SCRATCH_PG_VERSION"
 psql --dbname="$DB" -q -f tests/fixtures/whatsapp_ai_meta_scratch_setup.sql
 psql --dbname="$DB" -q -f supabase/migrations/20261229080000_whatsapp_ai_meta_coexistence.sql
 psql --dbname="$DB" -q -f supabase/migrations/20261229080000_whatsapp_ai_meta_coexistence.sql
-psql --dbname="$DB" -q -tAc "select count(*) from vault.secrets where name in ('WHATSAPP_VERIFY_TOKEN','WHATSAPP_PSEUDONYM_KEY')" | grep -qx 2 \
+psql --dbname="$DB" -q -tA -c "select count(*) from vault.secrets where name in ('WHATSAPP_VERIFY_TOKEN','WHATSAPP_PSEUDONYM_KEY')" | grep -qx 2 \
   || { echo 'FAIL: secretos duplicados al reaplicar'; exit 1; }
 psql --dbname="$DB" -q -f tests/whatsapp_ai_meta_coexistence_scratch_regression.sql
 echo 'PASS: WhatsApp Meta coexistence migration scratch OK.'

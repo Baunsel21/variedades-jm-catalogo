@@ -17,7 +17,7 @@ const dispatcher = read('supabase/functions/whatsapp-ai-dispatcher/index.ts');
 const onboard = read('supabase/functions/whatsapp-ai-onboard/index.ts');
 const page = read('admin-whatsapp-conexion.html');
 const migration = read('supabase/migrations/20261229080000_whatsapp_ai_meta_coexistence.sql');
-const sandboxMigration = read('supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261229081500_sandbox_whatsapp_ai_meta_coexistence_20261229080000.sql');
+const sandboxMigration = read('supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261229070052_sandbox_whatsapp_ai_meta_coexistence_20261229080000.sql');
 
 // 1. Los seis secretos exactos.
 assert.deepEqual([...WHATSAPP_META_SECRET_NAMES], [
