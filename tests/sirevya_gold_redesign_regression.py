@@ -8,15 +8,15 @@ escritorio) que la hoja ``sirevya-gold-redesign.css``:
 - conserva la barra de anuncios original (fondo blanco, texto vino y borde claro),
   mientras aplica títulos serif negros, línea dorada con estrella en «Nuestras
   Colecciones» y en las secciones de productos, botones «Ver más» con borde
-  dorado, botón del banner con acabado dorado y precios en tipografía dorada
+  dorado, botón del banner con acabado dorado y precios de productos en negro
   sin cápsulas, fondos, bordes ni recuadros;
 - NO cambia ninguna dimensión: con la hoja activa y desactivada se comparan el
   banner, las flechas, la altura del documento y, en el catálogo, cada tarjeta
   con su foto, nombre y precio (deben ser idénticos); el botón del banner sigue
   dentro del banner;
-- en el catálogo, los precios son dorados sin fondo y el botón de filtro
+- en el catálogo, los precios son negros sin fondo y el botón de filtro
   conserva su contenido original («Filtrar») sin añadir «Ordenar por» ni iconos;
-- en la ficha, el precio es dorado sin cápsula y los botones conservan su
+- en la ficha, el precio es negro sin cápsula, el envío tiene fondo blanco y borde dorado fino, y los botones conservan su
   diseño monocromo aprobado (idénticos con y sin la hoja).
 """
 from __future__ import annotations
@@ -233,7 +233,7 @@ STYLE_PROBE = """(expected) => {
   document.body.appendChild(fx);
   for (const sel of ['.commercialPromoPrice', '.commercialDiscountPercent', '.homepage-product-price']) {
     const s = cs(`#homepage-section-discounts ${sel}`);
-    check(s.color === expected.goldText, `precio ${sel} no es dorado (${s.color})`);
+    check(s.color === (sel === '.commercialDiscountPercent' ? expected.goldText : expected.ink), `color incorrecto en ${sel}: ${s.color}`);
     check(s.backgroundColor === 'rgba(0, 0, 0, 0)' && s.backgroundImage === 'none', `precio ${sel} tiene fondo`);
     check(s.borderTopWidth === '0px' && s.borderRadius === '0px', `precio ${sel} tiene borde/recuadro`);
   }
@@ -304,7 +304,7 @@ CATALOG_PROBE = """() => {
     const price = card.querySelector('.price');
     if (!price) { errors.push('tarjeta sin precio'); break; }
     const s = getComputedStyle(price);
-    if (s.color !== 'rgb(154, 116, 34)') errors.push(`precio del catálogo no es dorado (${s.color})`);
+    if (s.color !== 'rgb(20, 18, 16)') errors.push(`precio del catálogo no es negro (${s.color})`);
     if (s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none') errors.push('precio del catálogo tiene fondo');
     const name = card.querySelector('.name');
     if (name) {
@@ -342,6 +342,13 @@ CATALOG_PROBE = """() => {
       }
     }
   }
+  const shipping = cs('.checkoutBox .shippingBox');
+  if (!shipping) errors.push('checkout sin tarjeta de envío');
+  else {
+    if (shipping.backgroundColor !== 'rgb(255, 255, 255)') errors.push(`tarjeta de envío no tiene fondo blanco (${shipping.backgroundColor})`);
+    if (shipping.borderTopColor !== 'rgb(180, 139, 47)' || shipping.borderTopWidth !== '1px') errors.push(`tarjeta de envío no tiene borde dorado fino (${shipping.borderTopColor}/${shipping.borderTopWidth})`);
+    if (shipping.borderRadius !== '13px') errors.push(`la tarjeta de envío cambió su radio aprobado (${shipping.borderRadius})`);
+  }
   return errors;
 }"""
 
@@ -352,7 +359,7 @@ DETAIL_PROBE = """() => {
   const price = cs('.detailPrice');
   if (!price) errors.push('ficha sin precio');
   else {
-    if (price.color !== 'rgb(154, 116, 34)') errors.push(`precio de la ficha no es dorado (${price.color})`);
+    if (price.color !== 'rgb(20, 18, 16)') errors.push(`precio de la ficha no es negro (${price.color})`);
     if (price.backgroundColor !== 'rgba(0, 0, 0, 0)' || price.backgroundImage !== 'none') errors.push('precio de la ficha tiene fondo');
     if (price.borderRadius !== '0px' || price.borderTopWidth !== '0px') errors.push('precio de la ficha tiene cápsula/recuadro');
   }
