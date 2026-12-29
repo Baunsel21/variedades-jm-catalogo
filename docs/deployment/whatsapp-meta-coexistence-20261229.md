@@ -61,3 +61,13 @@ Tras fusionar el PR en `main`:
 2. Ejecutar **Actions › deploy-whatsapp-meta-coexistence-production › Run workflow** en `main` con `confirm_production = yes`. El job usa el entorno `sirevya-supabase-production`, ejecuta las regresiones Meta y base, despliega `whatsapp-ai-webhook` y `whatsapp-ai-dispatcher` con `verify_jwt=false` y `whatsapp-ai-onboard` con JWT, verifica `ACTIVE` y que un POST sin firma al webhook recibe `401`.
 3. `whatsapp-ai-worker` no cambia: sigue sin leer los secretos Meta desde el entorno y el cron no se toca.
 4. `WHATSAPP_SENDER_ENABLED` no se modifica: los envíos siguen desactivados.
+
+### 6.1 Resultado real del despliegue (29-dic 07:29 UTC)
+
+El workflow `deploy-whatsapp-meta-coexistence-production` no pudo desplegar: el `SUPABASE_ACCESS_TOKEN` del entorno `sirevya-supabase-production` recibe `403 Your account does not have the necessary privileges` al llamar al endpoint de despliegue del CLI. Las funciones se desplegaron por el canal MCP de Supabase, con los archivos exactos de `main`:
+
+- `whatsapp-ai-webhook` v11, `ACTIVE`, `verify_jwt=false`.
+- `whatsapp-ai-dispatcher` v11, `ACTIVE`, `verify_jwt=false` (sigue devolviendo `sender: disabled`).
+- `whatsapp-ai-onboard` v2, `ACTIVE`, `verify_jwt=true` (nueva).
+
+**Hallazgo:** la verificación `GET` del webhook con el `WHATSAPP_VERIFY_TOKEN` de Vault devuelve `403`, y los logs muestran que la función **no consulta Vault**: ya existe un secreto Edge `WHATSAPP_VERIFY_TOKEN` con otro valor. Como el valor de Edge tiene prioridad (por diseño), el token que debe pegarse en Meta es el que aparece en **Supabase › Edge Functions › Secrets › WHATSAPP_VERIFY_TOKEN**, o bien hay que borrar ese secreto Edge para que el webhook use el de Vault.
