@@ -39,7 +39,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <!-- Hojas de estilo descubiertas antes del CSS/JS en línea: mismo orden de cascada (van antes del <style>). -->
 <link rel="stylesheet" href="/sirevya-official-finish.css?v=20261218-monochrome-product-detail2">
-<link rel="stylesheet" href="/storefront-homepage.css?v=20261229-home-category-gutter1">
+<link rel="stylesheet" href="/storefront-homepage.css?v=20261229-desktop-hero-compact1">
 <link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261211-category-search-reopen1">
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous">
 <link rel="preconnect" href="https://sirevya-images.variedadesjm99.workers.dev" crossorigin>
@@ -7965,7 +7965,7 @@ window.openSirevyaCurrentPromotion=function(){
 };
 const FLOATING_PROMO_DISMISSAL_KEY='sirevya_floating_promo_dismissed_v1';
 const FLOATING_PROMO_KEYS=['best_selling','trending','top_product'];
-let floatingPromoCampaign=null,floatingPromoStartTimer=null,floatingPromoAutoCloseTimer=null,floatingPromoCycleToken=0,floatingPromoDismissedSessionVersion='';
+let floatingPromoCampaign=null,floatingPromoStartTimer=null,floatingPromoAutoCloseTimer=null,floatingPromoCycleToken=0,floatingPromoDismissedSessionVersion='',floatingPromoLastShownVersion='';
 function normalizeFloatingPromoCampaign(payload){
  if(payload?.success!==true||!payload.campaign||typeof payload.campaign!=='object')return null;
  const campaign=payload.campaign,buttons=campaign.buttons;
@@ -8038,19 +8038,24 @@ function scheduleFloatingPromoCycle(){
  if(floatingPromoAutoCloseTimer){clearTimeout(floatingPromoAutoCloseTimer);floatingPromoAutoCloseTimer=null}
  const token=++floatingPromoCycleToken,campaign=floatingPromoCampaign;
  if(!campaign?.enabled||floatingPromoDismissed(campaign.campaign_version))return;
+ // La primera impresión de cada versión se muestra en cuanto el catálogo esté listo.
+ // Después se conserva exactamente el intervalo y la duración configurados en Supabase.
+ const initialDelayMs=floatingPromoLastShownVersion===String(campaign.campaign_version)
+  ? campaign.interval_seconds*1000 : 0;
  const attempt=()=>{
   if(token!==floatingPromoCycleToken||!floatingPromoCampaign||floatingPromoCampaign.campaign_version!==campaign.campaign_version)return;
   if(floatingPromoDismissed(campaign.campaign_version))return;
   if(floatingPromoIsBlocked()){floatingPromoStartTimer=setTimeout(attempt,1000);return}
   if(!floatingPromoCampaignCategoriesExist(campaign)){const host=$('floatingPromoWidget');if(host){host.hidden=true;host.replaceChildren()}floatingPromoCampaign=null;return}
   if(!renderFloatingPromoWidget(campaign))return;
+  floatingPromoLastShownVersion=String(campaign.campaign_version);
   floatingPromoAutoCloseTimer=setTimeout(()=>{
    if(token!==floatingPromoCycleToken)return;
    const host=$('floatingPromoWidget');if(host){host.classList.remove('is-visible');host.hidden=true;host.replaceChildren()}
    floatingPromoAutoCloseTimer=null;scheduleFloatingPromoCycle();
   },campaign.visible_seconds*1000);
  };
- floatingPromoStartTimer=setTimeout(attempt,campaign.interval_seconds*1000);
+ floatingPromoStartTimer=setTimeout(attempt,initialDelayMs);
 }
 function hideFloatingPromoWidget(dismiss=false){
  const host=$('floatingPromoWidget'),version=floatingPromoCampaign?.campaign_version;
