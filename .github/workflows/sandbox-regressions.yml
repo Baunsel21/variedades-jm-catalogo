@@ -10,6 +10,8 @@ on:
       - 'tests/image_worker_wrangler_config_regression.mjs'
 
       - 'tests/cod_cali_server_guard_proposal_scratch.sql'
+      - 'supabase/migrations/20261229182000_cod_cali_idempotent_city_guard.sql'
+      - 'tests/cod_cali_server_guard_proposal_regression.mjs'
       - 'tests/run_cod_cali_server_guard_proposal_scratch.sh'
       - 'tests/run_sandbox_telegram_helpers_backfill_scratch.sh'
       - 'docs/deployment/sandbox-telegram-helpers-readiness-20261228.md'
@@ -440,6 +442,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: COD idempotent city guard migration contract
+        run: node tests/cod_cali_server_guard_proposal_regression.mjs
       - name: Cloudflare image Worker R2 Images binding regression
         run: node tests/image_worker_variants_regression.mjs
       - name: Image worker wrangler configuration
