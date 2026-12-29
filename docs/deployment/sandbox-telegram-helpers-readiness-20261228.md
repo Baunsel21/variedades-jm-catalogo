@@ -46,5 +46,5 @@ Comprobación agregada del 28/12/2026: 96 filas totales; 51 tienen al menos una 
 
 ## Riesgos
 
-- El historial de Sandbox es propio (128 versiones) y no coincide con el de Producción; no se aplican migraciones históricas grandes (p. ej. `20261111010000` completo).
+- El historial de Sandbox es propio (129 versiones tras el backfill de helpers) y no coincide con el de Producción; no se aplican migraciones históricas grandes (p. ej. `20261111010000` completo).
 - El backfill de helpers sí se aplicó únicamente en Sandbox el 29/12/2026. La migración fail-open de Telegram y cualquier despliegue de funciones siguen sin aplicar.
