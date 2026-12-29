@@ -54,7 +54,7 @@ const sectionRenderer = renderer.slice(renderer.indexOf('function renderEditoria
 assert.match(sectionRenderer, /homepageConfig\.labels\?\.product_image_placeholder/,
   'A changed missing-image label must invalidate the product-block rendering signature.');
 
-assert.match(adminHtml, /_storefront-homepage-admin\.css\?v=20261227-ruby-blush-admin1/,
+assert.match(adminHtml, /_storefront-homepage-admin\.css\?v=20261229-device-image-preview1/,
   'The Production homepage editor must load the Ruby/Blush admin palette.');
 assert.match(adminCss, /--ruby: #7b1730/);
 assert.match(adminCss, /--ruby-dark: #5b1024/);
