@@ -674,9 +674,19 @@ body.sirevya-category-view #storefrontHomepage,body.sirevya-category-view #homep
 #homepageCategoryTiles > .homepage-category-tile:first-child img {
   object-position: 74% 12%;
 }
+.homepage-category-tile::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 4px;
+  border: 1px solid rgba(255, 255, 255, .72);
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(123, 23, 48, .06);
+  pointer-events: none;
+}
 .homepage-category-tile > span:not(.homepage-category-image-fallback) {
   position: absolute;
-  z-index: 1;
+  z-index: 3;
   top: 50%;
   left: 20px;
   display: inline-flex;
