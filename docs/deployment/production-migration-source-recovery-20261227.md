@@ -120,3 +120,13 @@ Las dos fuentes son idénticas byte por byte entre Producción y Sandbox, aunque
 ### Alcance que sigue abierto
 
 Este trabajo no reconcilia automáticamente todas las versiones históricas. La lectura actual muestra 118 registros de migración en Producción y 126 en Sandbox; el recuento por sí solo no establece equivalencia porque los timestamps/versiones difieren entre entornos y algunos archivos locales son candidatos no aplicados. Los nueve archivos de la primera sección y estas dos fuentes nuevas tienen huellas exactas fijadas; las demás fuentes históricas aún requieren cotejo individual. No se debe ejecutar `db push`, `migration repair` ni renombrar fuentes protegidas para forzar paridad.
+
+
+## Actualización de fuente POS aplicada en Producción — 29-dic-2026
+
+Tras la reparación del administrador, se aplicó la migración lógica POS/CAS. Supabase registró la versión remota 20261229221608 con nombre 20261227010100_admin_product_compare_and_swap_pos_idempotency. Su fuente tiene 10.296 bytes UTF-8 y MD5 836c6b8376529af536ebab1bc1dd629d. Esa huella coincide con la fuente ya aplicada en Sandbox bajo la versión 20261227214214.
+
+Para que Supabase CLI no considere pendiente el antiguo prefijo 20261227010100, la carpeta activa de Producción archiva ahora la fuente con el prefijo remoto exacto:
+supabase/migrations/20261229221608_20261227010100_admin_product_compare_and_swap_pos_idempotency.sql
+
+La regresión tests/production_applied_migration_source_hash_regression.mjs incluye la huella. La cantidad actual de registros remotos es 123 en Producción y 133 en Sandbox; la carpeta activa de Producción tiene 117 archivos SQL. Esto mejora la trazabilidad de esta migración, pero **no declara reconciliado el historial completo**: quedan otras fuentes históricas por cotejar una por una. No ejecutar db push --include-all ni migration repair como sustituto de esa reconciliación.
