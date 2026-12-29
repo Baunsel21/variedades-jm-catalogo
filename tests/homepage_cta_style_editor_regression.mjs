@@ -125,6 +125,10 @@ assert.match(sandboxEditor, /Modo conectado: los cambios se guardan en Supabase 
   'Sandbox identifica el guardado conectado y la verificación posterior');
 assert.doesNotMatch(sandboxEditor, /20261229050000_sandbox_homepage_cta_style\.sql|aún no está aplicada/i,
   'Sandbox no muestra avisos de migración pendiente');
+for (const [label, editor] of [['production', productionEditor], ['sandbox', sandboxEditor]]) {
+  assert.match(editor, /function handleCtaColorInput\(colorInput\) \{[\s\S]*?if \(current\[field\] !== nextValue\) \{[\s\S]*?markDirty\(\);/,
+    `${label}: el selector de color nativo marca el borrador como modificado`);
+}
 
 for (const [label, file] of [['production', '../storefront-homepage.js'], ['sandbox', '../sandbox/storefront-homepage.js']]) {
   const renderer = read(file);

@@ -6,7 +6,7 @@ on:
     paths:
       - '.github/workflows/homepage-cta-style-scratch.yml'
       - 'supabase/migrations/20261229043000_homepage_cta_style.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261229050000_sandbox_homepage_cta_style.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261229054914_sandbox_homepage_cta_style_20261229050000.sql'
       - 'tests/homepage_cta_style_scratch_regression.sql'
       - 'tests/run_homepage_cta_style_scratch.sh'
       - 'tests/homepage_cta_style_editor_regression.mjs'
@@ -26,7 +26,7 @@ on:
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261205033753_sandbox_homepage_video_section_order_20261204.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261209203734_sandbox_homepage_presentation_20261209.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261210235405_sandbox_allow_more_homepage_categories.sql'
-      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261229050000_sandbox_homepage_cta_style.sql'
+      - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261229054914_sandbox_homepage_cta_style_20261229050000.sql'
       - 'tests/fixtures/storefront_homepage_scratch_setup.sql'
       - 'tests/fixtures/storefront_homepage_production_editor_scratch_setup.sql'
       - 'tests/homepage_cta_style_scratch_regression.sql'
