@@ -198,7 +198,7 @@
     return out;
   }
 
-  const CTA_STYLE_PENDING_MIGRATION_HINT = 'La migración 20261229050000_sandbox_homepage_cta_style.sql de Supabase Sandbox aún no está aplicada; mientras no se aplique, Sandbox rechaza cta_style y la vista previa usa el rojo vino predeterminado.';
+  const CTA_STYLE_PENDING_MIGRATION_HINT = 'Si Sandbox rechaza cta_style, la migración 20261229050000_sandbox_homepage_cta_style.sql (aplicada en remoto como 20261229054914) no está presente en este proyecto.';
 
   function ctaStylePreviewNode(kind, label) {
     const button = create('span', 'cta-style-preview-button', label);
@@ -283,7 +283,7 @@
     group.append(create('p', 'group-help', 'Vista previa inmediata de los dos botones:'), preview);
     const note = create('p', 'group-help cta-style-storage-note', state.localMode
       ? 'Modo preview-local: los colores se guardan solo en este navegador con el botón de guardado local.'
-      : `Guardado en Supabase Sandbox (requiere migración aplicada): ${CTA_STYLE_PENDING_MIGRATION_HINT}`);
+      : 'Los colores se guardan en Supabase Sandbox con el botón de guardado y se aplican a los dos botones de la portada.');
     note.dataset.ctaStyleStorage = '1';
     note.style.borderLeft = '3px solid #7b1730';
     note.style.paddingLeft = '10px';
@@ -336,10 +336,17 @@
     if (!Object.hasOwn(CTA_STYLE_FIELDS, field) || !HEX_COLOR_RE.test(colorInput.value)) return;
     const hexInput = colorInput.closest('.cta-style-field')?.querySelector(`[data-cta-style-hex="${field}"]`);
     if (hexInput) { hexInput.value = colorInput.value.toLowerCase(); hexInput.removeAttribute('aria-invalid'); }
-    state.data.cta_style = { ...normalizeCtaStyle(state.data?.cta_style), [field]: colorInput.value.toLowerCase() };
-    // Solo la tarjeta de vista previa se redibuja en vivo; el iframe de la
-    // portada se actualiza al confirmar el color (change), sin reconstruir
-    // el banner en cada movimiento del selector.
+    const nextValue = colorInput.value.toLowerCase();
+    const current = normalizeCtaStyle(state.data?.cta_style);
+    if (current[field] !== nextValue) {
+      state.data.cta_style = { ...current, [field]: nextValue };
+      // El selector nativo emite input mientras se arrastra y el input HEX
+      // sincronizado se actualiza por código (sin change), así que aquí se
+      // marca el borrador como modificado para habilitar Guardar y respaldarlo.
+      markDirty();
+    }
+    // Solo la tarjeta de vista previa se redibuja en vivo; markDirty programa
+    // también la actualización del iframe conectado.
     applyCtaStylePreview(null, state.data.cta_style);
   }
 

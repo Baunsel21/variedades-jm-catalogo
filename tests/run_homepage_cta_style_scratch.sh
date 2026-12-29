@@ -91,10 +91,10 @@ done
 SANDBOX_BASELINE='af72948ceaef082d05cc5a5bdb7c0f5f'
 capture_acl "$SANDBOX_DB"
 regression "$SANDBOX_DB" before sandbox "$SANDBOX_BASELINE"
-run_file "$SANDBOX_DB" "$SANDBOX_MIGRATIONS/20261229050000_sandbox_homepage_cta_style.sql"
+run_file "$SANDBOX_DB" "$SANDBOX_MIGRATIONS/20261229054914_sandbox_homepage_cta_style_20261229050000.sql"
 regression "$SANDBOX_DB" after sandbox "$SANDBOX_BASELINE"
 SANDBOX_AFTER="$(digest "$SANDBOX_DB")"
-run_file "$SANDBOX_DB" "$SANDBOX_MIGRATIONS/20261229050000_sandbox_homepage_cta_style.sql"
+run_file "$SANDBOX_DB" "$SANDBOX_MIGRATIONS/20261229054914_sandbox_homepage_cta_style_20261229050000.sql"
 [[ "$(digest "$SANDBOX_DB")" == "$SANDBOX_AFTER" ]] || { echo 'FAIL: Sandbox migration is not idempotent' >&2; exit 1; }
 echo "PASS: Sandbox cta_style migration applied on $SANDBOX_BASELINE -> $SANDBOX_AFTER and is idempotent"
 echo 'PASS: homepage cta_style SQL verified on disposable PostgreSQL 17 (Production and Sandbox chains).'

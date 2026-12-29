@@ -1205,7 +1205,7 @@
     return group;
   }
 
-  const CTA_STYLE_PENDING_MIGRATION_HINT = 'La migración 20261229043000_homepage_cta_style.sql de Supabase Producción aún no está autorizada; mientras no se aplique, la base rechaza cta_style y la tienda muestra el rojo vino predeterminado.';
+  const CTA_STYLE_PENDING_MIGRATION_HINT = 'Si Producción rechaza cta_style, la migración 20261229043000_homepage_cta_style.sql (aplicada en remoto como 20261229054907) no está presente en el proyecto.';
 
   function ctaStylePreviewNode(kind, label) {
     const button = create('span', 'cta-style-preview-button', label);
@@ -1290,7 +1290,7 @@
     group.append(create('p', 'group-help', 'Vista previa inmediata de los dos botones:'), preview);
     const note = create('p', 'group-help cta-style-storage-note', state.localMode
       ? 'Modo preview-local: los colores se guardan solo en este navegador con el botón de guardado local.'
-      : `Requiere autorización para guardarse en Supabase: ${CTA_STYLE_PENDING_MIGRATION_HINT}`);
+      : 'Los colores se guardan en Supabase Producción con «Guardar Producción» y se aplican a los dos botones de la portada pública.');
     note.dataset.ctaStyleStorage = '1';
     note.style.borderLeft = '3px solid #7b1730';
     note.style.paddingLeft = '10px';

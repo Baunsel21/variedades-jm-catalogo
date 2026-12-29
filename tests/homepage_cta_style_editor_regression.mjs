@@ -108,14 +108,20 @@ for (const [label, file] of [['production', '../admin/_assets/_storefront-homepa
   assert.match(editor, /Ver más» de las colecciones no cambia/, `${label}: explica que «Ver más» no cambia`);
 }
 
-// Dependencia explícita de autorización en el editor de Producción.
+// Migraciones aplicadas: la nota informa el guardado real y el hint queda solo como causa de error.
 const productionEditor = read('../admin/_assets/_storefront-homepage-admin.js');
-assert.match(productionEditor, /Requiere autorización para guardarse en Supabase/, 'La nota debe identificar la dependencia de autorización');
-assert.match(productionEditor, /20261229043000_homepage_cta_style\.sql/, 'La nota nombra la migración de Producción');
+assert.match(productionEditor, /Los colores se guardan en Supabase Producción con «Guardar Producción»/, 'La nota informa el guardado real');
+assert.doesNotMatch(productionEditor, /Requiere autorización para guardarse en Supabase/, 'La nota ya no anuncia una autorización pendiente');
+assert.match(productionEditor, /20261229043000_homepage_cta_style\.sql/, 'El hint de error nombra la migración de Producción');
 assert.match(productionEditor, /const ctaPendingMigration = \/STOREFRONT_HOMEPAGE_\(CONFIG_INVALID_ROOT\|CTA_STYLE_\\w\+_INVALID\)\/i/,
   'El error de guardado sin migración muestra la causa pendiente');
 const sandboxEditor = read('../sandbox/_assets/_storefront-homepage-admin.js');
-assert.match(sandboxEditor, /20261229050000_sandbox_homepage_cta_style\.sql/, 'La nota de Sandbox nombra su migración');
+assert.match(sandboxEditor, /Los colores se guardan en Supabase Sandbox con el botón de guardado/, 'La nota de Sandbox informa el guardado real');
+assert.match(sandboxEditor, /20261229050000_sandbox_homepage_cta_style\.sql/, 'El hint de error de Sandbox nombra su migración');
+for (const [label, editor] of [['production', productionEditor], ['sandbox', sandboxEditor]]) {
+  assert.match(editor, /function handleCtaColorInput\(colorInput\) \{[\s\S]*?if \(current\[field\] !== nextValue\) \{[\s\S]*?markDirty\(\);/,
+    `${label}: el selector de color nativo marca el borrador como modificado`);
+}
 
 for (const [label, file] of [['production', '../storefront-homepage.js'], ['sandbox', '../sandbox/storefront-homepage.js']]) {
   const renderer = read(file);
