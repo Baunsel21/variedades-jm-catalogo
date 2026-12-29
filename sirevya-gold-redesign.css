@@ -305,3 +305,38 @@ html body #seasonalPromoOverlay #seasonalPromoCta.sirevyaPromoCta:hover {
   transform: translateY(-1px);
   box-shadow: 0 6px 14px rgba(91, 16, 36, .28) !important;
 }
+
+
+/* Sirevya: restore the neutral ivory/gold treatment ONLY for the floating
+   category shortcuts above WhatsApp. The ruby homepage CTA styles remain
+   scoped to the two hero buttons and are intentionally untouched. */
+#floatingPromoWidget .floatingPromoAction,
+#floatingPromoWidget .floatingPromoAction:visited {
+  border: 1px solid #d7b66a !important;
+  background: linear-gradient(180deg, #fffefa 0%, #fbf7ee 100%) !important;
+  color: #40352a !important;
+  box-shadow: 0 2px 7px rgba(170,125,35,.2), inset 0 1px 0 rgba(255,255,255,.95) !important;
+}
+#floatingPromoWidget .floatingPromoAction:hover,
+#floatingPromoWidget .floatingPromoAction:focus-visible {
+  background: linear-gradient(180deg, #fffefa 0%, #fbf7ee 100%) !important;
+  color: #40352a !important;
+  border-color: #c6a15b !important;
+}
+#floatingPromoWidget .floatingPromoClose {
+  border: 1px solid #d79b16 !important;
+  background: linear-gradient(145deg,#fff8a6 0%,#ffd23f 42%,#e9a400 70%,#fff09a 100%) !important;
+  color: #4b2d00 !important;
+  box-shadow: 0 2px 8px rgba(184,124,0,.25) !important;
+}
+/* Los enlaces de contacto del pie se distinguen visualmente como URLs. */
+#contactanos .contactInfo .footerContactLink {
+  color: #1769c2 !important;
+  text-decoration: underline !important;
+  text-decoration-color: #1769c2 !important;
+  text-underline-offset: 3px !important;
+}
+#contactanos .contactInfo .footerContactLink:hover {
+  color: #0b4f9c !important;
+  text-decoration-color: #0b4f9c !important;
+}
