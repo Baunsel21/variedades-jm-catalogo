@@ -200,6 +200,7 @@ body.sirevya-category-view #catalogSearchRow.mobileSearchOpen { display: block !
 
 /* Sirevya category filter: a refined left-side drawer for desktop and mobile. */
 body.sirevya-filter-drawer-open { overflow: hidden !important; }
+body.sirevya-filter-drawer-open .catalogCountLine { z-index: 10000 !important; }
 #filterBackdrop.filterBackdrop {
   position: fixed !important;
   inset: 0 !important;
@@ -345,7 +346,10 @@ body.sirevya-filter-drawer-open { overflow: hidden !important; }
   border-radius: 11px;
   background: #fff;
   color: #392e33;
-  font: 600 13px/1.2 inherit;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 #filterPanel .filterPriceInputs input:focus,
 #filterPanel .filterField select:focus,
