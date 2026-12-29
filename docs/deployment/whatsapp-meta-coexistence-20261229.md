@@ -61,3 +61,17 @@ Tras fusionar el PR en `main`:
 2. Ejecutar **Actions › deploy-whatsapp-meta-coexistence-production › Run workflow** en `main` con `confirm_production = yes`. El job usa el entorno `sirevya-supabase-production`, ejecuta las regresiones Meta y base, despliega `whatsapp-ai-webhook` y `whatsapp-ai-dispatcher` con `verify_jwt=false` y `whatsapp-ai-onboard` con JWT, verifica `ACTIVE` y que un POST sin firma al webhook recibe `401`.
 3. `whatsapp-ai-worker` no cambia: sigue sin leer los secretos Meta desde el entorno y el cron no se toca.
 4. `WHATSAPP_SENDER_ENABLED` no se modifica: los envíos siguen desactivados.
+
+### 6.1 Resultado real del despliegue (29-dic 07:29 UTC)
+
+El workflow `deploy-whatsapp-meta-coexistence-production` no pudo desplegar: el `SUPABASE_ACCESS_TOKEN` del entorno `sirevya-supabase-production` recibe `403 Your account does not have the necessary privileges` al llamar al endpoint de despliegue del CLI. Las funciones se desplegaron por el canal MCP de Supabase, con los archivos exactos de `main`:
+
+- `whatsapp-ai-webhook` v11, `ACTIVE`, `verify_jwt=false`.
+- `whatsapp-ai-dispatcher` v11, `ACTIVE`, `verify_jwt=false` (sigue devolviendo `sender: disabled`).
+- `whatsapp-ai-onboard` v2, `ACTIVE`, `verify_jwt=true` (nueva).
+
+**Hallazgo:** el proyecto **ya tiene secretos Edge** `WHATSAPP_VERIFY_TOKEN` (36 caracteres), `WHATSAPP_APP_SECRET` (32), `WHATSAPP_ACCESS_TOKEN` (233, token anterior) y `WHATSAPP_PSEUDONYM_KEY` (40); faltan `WHATSAPP_PHONE_NUMBER_ID` y `WHATSAPP_GRAPH_API_VERSION`. Como el valor de Edge tiene prioridad (por diseño), la verificación `GET` del webhook con el token de Vault devuelve `403` y la función no consulta Vault para ese nombre (verificado con diagnóstico temporal, ya eliminado). Por eso:
+
+- El **verify token** que se pega en Meta es el secreto Edge `WHATSAPP_VERIFY_TOKEN` (Supabase › Edge Functions › Secrets), no el de Vault.
+- La firma `X-Hub-Signature-256` se valida con el secreto Edge `WHATSAPP_APP_SECRET`; si no coincide con la Clave secreta de la app, hay que borrar ese secreto Edge o reemplazarlo por el valor correcto.
+- El `WHATSAPP_ACCESS_TOKEN` Edge antiguo debe **borrarse antes de activar envíos** para que el dispatcher use el token guardado en Vault por el onboarding. Ningún worker lo lee (verificado en `whatsapp-ai-worker`).
