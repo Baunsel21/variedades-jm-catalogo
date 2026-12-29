@@ -25,6 +25,7 @@ try{
 	  'tests/catalog_availability_filter_regression.mjs',
 	  'tests/storefront_homepage_all_categories_regression.mjs',
 	  'tests/production_editorial_homepage_regression.mjs',
+  // Keep the separate desktop/mobile hero assets and editor uploads in the full contract suite.
   'tests/homepage_desktop_mobile_assets_regression.mjs',
 	  'tests/homepage_banner_fit_regression.mjs',
 	  'tests/storefront_marketing_analytics_contract_regression.mjs',
