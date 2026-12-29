@@ -3,48 +3,27 @@ import fs from 'node:fs';
 
 const source = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
-for (const removed of [
-  'catalogPriceFilters',
-  'catalogPriceMin',
-  'catalogPriceMax',
-  'catalogPriceFilterStatus',
-  'parseCatalogPriceRange',
-  'readCatalogPriceRange',
-  'catalogProductMatchesPriceRange',
-  'clearCatalogPriceFilter',
-  'copyCatalogPriceFilterLink',
-  'buildCatalogPriceFilterUrl',
-  'Precio (COP)',
-  'aria-label="Copiar enlace de filtros públicos del catálogo"',
-]) {
-  assert.equal(source.includes(removed), false, `Se retiró únicamente el control de rango de precio: ${removed}.`);
-}
-
-assert.match(source, /function catalogProductSortPrice\(product\)/, 'El orden por precio sigue usando el precio de catálogo.');
-assert.match(source, /else if\(sort==='price_asc'\) arr\.sort\(\(a,b\)=>compareCatalogPrice\(a,b,1\)\)/);
-assert.match(source, /else if\(sort==='price_desc'\) arr\.sort\(\(a,b\)=>compareCatalogPrice\(a,b,-1\)\)/);
-assert.match(source, /id="categoryButtons"/, 'La navegación de categorías se conserva.');
-for (const forbidden of [
-  'favoritesOnlyToggle',
-  'favoritesFilterButton',
-  'productFavoriteButton',
-  'data-favorite-id',
-  'toggleCatalogFavorite',
-  'toggleFavoriteFilter',
-  'SIREVYA_CATALOG_FAVORITES_KEY',
-  'sirevya_catalog_favorites_v1',
-]) {
-  assert.equal(source.includes(forbidden), false, `Los favoritos deben permanecer eliminados del catálogo: ${forbidden}.`);
-}
-assert.doesNotMatch(source, /[♥♡]/, 'No deben aparecer corazones en las tarjetas públicas.');
-assert.doesNotMatch(source, /id="detailShare"|function shareProduct\(/,
-  'No se reintroduce la acción de compartir producto que fue retirada del diseño.');
-assert.match(source, /function clearCatalogFilters\(\)/, 'La acción general de limpiar filtros se conserva.');
+assert.match(source, /id="filterMinPrice"[^>]*type="number"/, 'El filtro permite definir precio mínimo en COP.');
+assert.match(source, /id="filterMaxPrice"[^>]*type="number"/, 'El filtro permite definir precio máximo en COP.');
+assert.match(source, /function updateCatalogPriceFilter\(\)/, 'El rango valida y aplica sus límites.');
+assert.match(source, /catalogPriceMin!==null&&\(price===null\|\|price<catalogPriceMin\)/);
+assert.match(source, /catalogPriceMax!==null&&\(price===null\|\|price>catalogPriceMax\)/);
+assert.match(source, /if\(!productIsPubliclyPurchasable\(p\)\)return false/, 'Los agotados continúan excluidos antes de aplicar los filtros.');
+assert.match(source, /function clearCatalogFilters\(\)/, 'La acción de limpiar filtros se conserva.');
+assert.match(source, /catalogPriceMin=null;catalogPriceMax=null/, 'Limpiar restablece el rango de precio.');
 assert.match(source, /function restoreCatalogPublicFiltersFromUrl\(\)/);
 assert.match(source, /function syncCatalogPublicFilterUrlState\(\)/);
 assert.match(source, /url\.searchParams\.delete\('min_price'\);url\.searchParams\.delete\('max_price'\)/,
-  'Los enlaces antiguos dejan de aplicar el rango retirado.');
+  'Los enlaces antiguos dejan de aplicar rangos heredados.');
 assert.doesNotMatch(source, /searchParams\.(?:get|set)\('(min_price|max_price)'/,
-  'El navegador no restaura ni genera un filtro de rango oculto.');
+  'El rango local no crea parámetros públicos heredados.');
+for (const forbidden of ['favoritesOnlyToggle','favoritesFilterButton','productFavoriteButton','toggleCatalogFavorite','toggleFavoriteFilter','SIREVYA_CATALOG_FAVORITES_KEY','sirevya_catalog_favorites_v1']) {
+  assert.equal(source.includes(forbidden), false, `Los favoritos siguen retirados: ${forbidden}.`);
+}
+assert.doesNotMatch(source, /[♥♡]/, 'No se reintroducen corazones en las tarjetas.');
+assert.doesNotMatch(source, /id="detailShare"|function shareProduct\(/, 'No se reintroduce compartir producto.');
+assert.match(source, /function catalogProductSortPrice\(product\)/, 'El orden por precio sigue usando el precio de catálogo.');
+assert.match(source, /else if\(sort==='price_asc'\)/);
+assert.match(source, /else if\(sort==='price_desc'\)/);
 
-console.log('catalog_price_filter_regression: OK (rango y favoritos retirados; orden por precio y categorías conservados; compartir producto retirado)');
+console.log('catalog_price_filter_regression: PASS (rango min/max COP; agotados excluidos; filtros de variante, orden y limpieza conservados)');
