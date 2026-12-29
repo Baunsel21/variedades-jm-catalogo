@@ -7,6 +7,7 @@ on:
       - 'infra/cloudflare/image-worker.mjs'
       - 'infra/cloudflare/image-worker.wrangler.toml.example'
       - 'tests/image_worker_variants_regression.mjs'
+      - 'tests/run_sandbox_telegram_helpers_backfill_scratch.sh'
       - 'docs/deployment/sirevya-storefront-speed-runbook-20261227.md'
       - 'sandbox/**'
       - 'tests/sandbox_wompi_admin_panel_isolation_regression.mjs'
@@ -625,6 +626,13 @@ jobs:
           SCRATCH_PGUSER: postgres
           SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_non_finite_admin_amounts_scratch.sh
+      - name: Run isolated PostgreSQL 17 Sandbox Telegram helpers readiness regression
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_sandbox_telegram_helpers_backfill_scratch.sh
       - name: Run storefront city shipping PostgreSQL 17 scratch regression
         env:
           SCRATCH_PGHOST: 127.0.0.1
