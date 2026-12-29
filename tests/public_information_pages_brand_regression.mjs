@@ -74,4 +74,16 @@ assert.match(faq, /href="mailto:sirevya99@gmail\.com"/,
 assert.match(faq, /href="https:\/\/wa\.me\/573243683383"/,
   'FAQ offers the official WhatsApp contact');
 
+const sandboxFaq = read('sandbox/preguntas-frecuentes.html');
+assert.match(sandboxFaq, /\\+57 324 368 3383/);
+assert.doesNotMatch(sandboxFaq, /302 546 9983|573025469983/);
+
+const sandboxPrivacy = read('sandbox/politica-privacidad.html');
+assert.match(sandboxPrivacy, /\\+57 324 368 3383/);
+assert.doesNotMatch(sandboxPrivacy, /302 546 9983|573025469983/);
+
+const legalContactRegister = read('docs/legal/datos-del-responsable-pendientes.md');
+assert.match(legalContactRegister, /\\+57 324 368 3383/);
+assert.doesNotMatch(legalContactRegister, /302 546 9983|573025469983/);
+
 console.log('public_information_pages_brand_regression: PASS (ruby/blush palette, responsive metadata, focus and reduced-motion support, related navigation, and legal/FAQ copy preserved).');
