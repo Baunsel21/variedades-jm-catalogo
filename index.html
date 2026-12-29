@@ -39,7 +39,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <!-- Hojas de estilo descubiertas antes del CSS/JS en línea: mismo orden de cascada (van antes del <style>). -->
 <link rel="stylesheet" href="/sirevya-official-finish.css?v=20261218-monochrome-product-detail2">
-<link rel="stylesheet" href="/storefront-homepage.css?v=20261228-hero-arrows-center3">
+<link rel="stylesheet" href="/storefront-homepage.css?v=20261228-hero-arrows-center4">
 <link rel="stylesheet" href="/sirevya-catalog-filter.css?v=20261211-category-search-reopen1">
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous">
 <link rel="preconnect" href="https://sirevya-images.variedadesjm99.workers.dev" crossorigin>
@@ -1832,7 +1832,7 @@ body.sirevya-category-view #sirevyaTopChrome > .jmTicker{display:none!important}
 @media(max-width:560px){#contactanos .footerPolicyLinks{grid-template-columns:minmax(0,1fr);gap:9px;margin-top:15px;padding:0 14px}#contactanos .footerLinkGroup{padding:12px 14px}#contactanos .footerLinkGroupItems{gap:4px 12px}#contactanos .footerPolicyLink{font-size:12px;min-height:26px}#contactanos .contactInfo{gap:8px 14px}#contactanos .contactInfo .footerContactLink{font-size:13px}}
 @media(prefers-reduced-motion:reduce){#contactanos .footerContactLink{transition:none}}
 </style>
-<link rel="stylesheet" href="/sirevya-gold-redesign.css?v=20261228-gold1">
+<link rel="stylesheet" href="/sirevya-gold-redesign.css?v=20261229-gold2">
 </head>
 <body>
 <div class="sirevya-top-chrome" id="sirevyaTopChrome">
@@ -6117,7 +6117,13 @@ function syncPaymentOptions(){
  const codAllowed=isLocalCODCity(city);
  if(cod){cod.disabled=!codAllowed;if(codLabel)codLabel.classList.toggle('paymentUnavailable',!codAllowed);}
  const note=$('contraEntregaNote');
- if(note)note.textContent=codAllowed?'Disponible para esta ciudad.' :(city?'La tienda no habilitó contraentrega para esta ciudad. Selecciona un pago en línea.':'Selecciona una ciudad habilitada por la tienda.');
+ if(note){
+  if(codAllowed)note.textContent='Disponible para esta ciudad.';
+  else if(!city)note.textContent='Selecciona una ciudad habilitada por la tienda.';
+  else note.textContent=onlinePaymentsEnabled
+   ?'La tienda no habilitó contraentrega para esta ciudad. Selecciona un pago en línea.'
+   :'La tienda no habilitó contraentrega para esta ciudad. Comunícate con la tienda para consultar otra forma de pago.';
+ }
  const checkoutNote=$('checkoutPaymentNote');
  if(checkoutNote){
   const shippingPolicy=storefrontShippingPolicyText();

@@ -15,36 +15,9 @@
   --sirevya-gold-deep: #8a6a1f;
   --sirevya-gold-text: #9a7422;
   --sirevya-gold-wash: #fbf6ea;
-  --sirevya-brown: #332407;
   --sirevya-ink: #141210;
   --sirevya-serif: Georgia, 'Times New Roman', serif;
   --sirevya-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5c.7 4.6 2.4 7.6 4.6 8.9 1.4.8 3.2 1.3 5.9 1.6-4.6.7-7.6 2.4-8.9 4.6-.8 1.4-1.3 3.2-1.6 5.9-.7-4.6-2.4-7.6-4.6-8.9-1.4-.8-3.2-1.3-5.9-1.6 4.6-.7 7.6-2.4 8.9-4.6.8-1.4 1.3-3.2 1.6-5.9z' fill='%23b48b2f'/%3E%3C/svg%3E");
-}
-
-/* ── Barra superior de anuncios: marrón muy oscuro con detalles dorados ── */
-#sirevyaTopChrome > .jmTicker,
-.jmTicker {
-  background: var(--sirevya-brown) !important;
-  border-color: rgba(180, 139, 47, .45) !important;
-  color: #f1e4c3 !important;
-}
-#sirevyaTopChrome > .jmTicker .jmTickerSequence,
-#sirevyaTopChrome > .jmTicker .jmTickerSequence span,
-#sirevyaTopChrome > .jmTicker .jmTickerSequence span * {
-  color: #f1e4c3 !important;
-}
-#sirevyaTopChrome > .jmTicker .jmTickerSequence span svg,
-.jmTicker .jmTickerSequence span svg {
-  color: var(--sirevya-gold-bright) !important;
-  fill: var(--sirevya-gold-bright) !important;
-  stroke: var(--sirevya-gold-bright);
-}
-/* Separadores dorados entre anuncios, como en la maqueta aprobada. */
-.jmTicker .jmTickerSequence > span:not([hidden]) + span:not([hidden])::before {
-  content: "|";
-  margin-right: .95em;
-  color: rgba(211, 174, 87, .75);
-  font-weight: 300;
 }
 
 /* ── Títulos de sección: serif elegante en negro ── */
@@ -114,11 +87,11 @@
 .homepage-cta,
 .homepage-cta:hover {
   border: 1px solid var(--sirevya-gold-deep) !important;
-  background: linear-gradient(180deg, #e2c375 0%, #c9a24a 48%, #a9802a 100%) !important;
-  color: #fff !important;
+  background: linear-gradient(180deg, #e8d8b5 0%, #c8aa72 52%, #a88750 100%) !important;
+  color: #241b0c !important;
   font-family: var(--sirevya-serif) !important;
   font-weight: 600 !important;
-  text-shadow: 0 1px 1px rgba(70, 48, 8, .45);
+  text-shadow: none;
   box-shadow: 0 8px 22px rgba(80, 56, 10, .22) !important;
 }
 .homepage-cta:hover {
@@ -193,13 +166,33 @@
   font-weight: 600 !important;
 }
 
-/* ── Etiquetas de categorías destacadas: serif negro sobre velo claro ── */
+/* ── Etiquetas de categorías: texto blanco directamente sobre la fotografía. ── */
 #homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback) {
-  color: var(--sirevya-ink) !important;
-  background: linear-gradient(90deg, rgba(255, 253, 248, .92) 0%, rgba(255, 253, 248, .55) 62%, rgba(255, 253, 248, 0) 100%) !important;
+  color: #fff !important;
+  background: transparent !important;
+  background-image: none !important;
   font-family: var(--sirevya-serif) !important;
+  font-size: clamp(20px, 2.5vw, 30px) !important;
   font-weight: 600 !important;
-  text-shadow: none !important;
+  line-height: 1.15 !important;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .72), 0 2px 16px rgba(0, 0, 0, .28) !important;
+}
+
+/* Solo el mosaico de categorías se extiende hasta los bordes en móvil. */
+@media (max-width: 760px) {
+  #homepageCategoryTiles {
+    position: relative !important;
+    left: 50% !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    transform: translateX(-50%) !important;
+    box-sizing: border-box !important;
+  }
+  #homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback) {
+    font-size: clamp(16px, 3.8vw, 19px) !important;
+  }
 }
 
 /* ── Ficha de producto: botones con acabado uniforme dorado ── */

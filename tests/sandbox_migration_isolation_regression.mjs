@@ -33,9 +33,9 @@ assert.deepEqual([...excludedVersions].sort(), [
 ].sort(), "Only the six explicitly protected Wompi versions and two archived one-time bootstrap versions may be excluded.");
 assert.equal(new Set([...appliedMigrations, ...excludedVersions]).size, appliedMigrations.length + excludedVersions.length,
   "The safe active workdir and excluded remote versions must not overlap.");
-assert.equal(appliedMigrations.length + excludedVersions.length, 128,
-  "The safe active workdir manifest plus explicitly excluded remote versions must account for all 128 Sandbox history rows.");
-assert.equal(appliedMigrations.length, 120, "Active Sandbox workdir manifest must include the configurable homepage, section/media contract, confirmed presentation/category migrations, POS idempotency and marketing analytics sources.");
+assert.equal(appliedMigrations.length + excludedVersions.length, 130,
+  "The safe active workdir manifest plus explicitly excluded remote versions must account for all 130 Sandbox history rows.");
+assert.equal(appliedMigrations.length, 122, "Active Sandbox workdir manifest must include the configurable homepage, section/media contract, confirmed presentation/category migrations, POS idempotency and marketing analytics sources.");
 assert.ok(appliedMigrations.includes("20261204210357_sandbox_configurable_storefront_homepage.sql"), "The configurable homepage migration is applied only to Sandbox.");
 assert.ok(appliedMigrations.includes("20261205033753_sandbox_homepage_video_section_order_20261204.sql"), "The applied Sandbox media/section-order contract must remain in its version history.");
 assert.ok(appliedMigrations.includes("20261205052759_sandbox_homepage_video_upload_bucket_20261205.sql"), "The applied Sandbox homepage video bucket migration source must remain traceable.");
@@ -67,6 +67,8 @@ assert.ok(appliedMigrations.includes("20261227031750_whatsapp_public_product_det
 assert.ok(appliedMigrations.includes("20261227031852_revoke_legacy_public_product_details_rpc.sql"), "The legacy product-details ACL hardening source is recorded in Sandbox history.");
 assert.ok(appliedMigrations.includes("20261227214214_admin_product_compare_and_swap_pos_idempotency_20261227010100.sql"), "The exact applied POS idempotency source is recorded in Sandbox history.");
 assert.ok(appliedMigrations.includes("20261227214217_storefront_marketing_analytics_20261227040000.sql"), "The exact applied marketing analytics source is recorded in Sandbox history.");
+assert.ok(appliedMigrations.includes("20261229012433_sandbox_telegram_helpers_backfill_20261228.sql"), "The Telegram helper backfill must be recorded using its exact remote Sandbox version.");
+assert.ok(appliedMigrations.includes("20261229013206_sandbox_telegram_fail_open_minimal_payload_20261229.sql"), "The Telegram fail-open migration must be recorded using its exact remote Sandbox version.");
 assert.equal(new Set(appliedMigrations).size, appliedMigrations.length, "Applied Sandbox history must not contain duplicate versions.");
 assert.equal(new Set([...appliedMigrations, ...pendingMigrations]).size, appliedMigrations.length + pendingMigrations.length,
   "Applied and pending Sandbox migration manifests must not overlap.");

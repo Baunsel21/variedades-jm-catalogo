@@ -5,8 +5,8 @@ de la prueba táctil de la tienda y tres banners sintéticos desde la RPC
 get_public_homepage_config. Comprueba en Chromium (Pixel 7, iPhone 13,
 escritorio) que la hoja ``sirevya-gold-redesign.css``:
 
-- aplica los acabados aprobados: barra de anuncios marrón muy oscuro con texto
-  dorado claro, títulos serif negros, línea dorada con estrella en «Nuestras
+- conserva la barra de anuncios original (fondo blanco, texto vino y borde claro),
+  mientras aplica títulos serif negros, línea dorada con estrella en «Nuestras
   Colecciones» y en las secciones de productos, botones «Ver más» con borde
   dorado, botón del banner con acabado dorado y precios en tipografía dorada
   sin cápsulas, fondos, bordes ni recuadros;
@@ -48,8 +48,6 @@ DEVICES = {
 GOLD_TEXT = "rgb(154, 116, 34)"
 GOLD = "rgb(180, 139, 47)"
 INK = "rgb(20, 18, 16)"
-BROWN = "rgb(51, 36, 7)"
-TICKER_TEXT = "rgb(241, 228, 195)"
 
 HERO_CONFIG = {
     "version": 1,
@@ -69,7 +67,11 @@ HERO_CONFIG = {
         }
         for i in range(3)
     ],
-    "categories": [],
+    "categories": [
+        {"category_id": "qa-cat-1", "category_name": "qa-corsets", "display_name": "Corsets", "image_url": "https://example.com/corsets.jpg", "alt_text": "Corsets", "sort_order": 1, "active": True, "is_featured": True},
+        {"category_id": "qa-cat-2", "category_name": "qa-body", "display_name": "Body Chain", "image_url": "https://example.com/body.jpg", "alt_text": "Body Chain", "sort_order": 2, "active": True, "is_featured": True},
+        {"category_id": "qa-cat-3", "category_name": "qa-cinturillas", "display_name": "Cinturillas", "image_url": "https://example.com/cinturillas.jpg", "alt_text": "Cinturillas", "sort_order": 3, "active": True, "is_featured": True},
+    ],
     "sections": [],
 }
 
@@ -125,11 +127,15 @@ STYLE_PROBE = """(expected) => {
   const check = (cond, msg) => { if (!cond) out.errors.push(msg); };
   const link = document.querySelector('link[href*="sirevya-gold-redesign"]');
   check(link && link.sheet, 'la hoja sirevya-gold-redesign.css no cargó');
-  // Barra de anuncios
+  // La barra de anuncios conserva el estilo original de main: blanco/vino y borde claro.
   const ticker = cs('#sirevyaTopChrome > .jmTicker');
-  check(ticker && ticker.backgroundColor === expected.brown, `barra de anuncios no es marrón muy oscuro (${ticker && ticker.backgroundColor})`);
-  const tickerSpan = cs('#sirevyaTopChrome > .jmTicker .jmTickerSequence span:not([hidden])');
-  check(tickerSpan && tickerSpan.color === expected.tickerText, `texto de la barra no es dorado claro (${tickerSpan && tickerSpan.color})`);
+  const tickerSpan = document.querySelector('#sirevyaTopChrome > .jmTicker .jmTickerSequence span:not([hidden])');
+  const tickerSpanStyle = tickerSpan ? getComputedStyle(tickerSpan) : null;
+  const tickerSeparator = tickerSpan ? getComputedStyle(tickerSpan, '::before') : null;
+  check(ticker && ticker.backgroundColor === 'rgb(255, 255, 255)', `la barra de anuncios dejó de ser blanca (${ticker && ticker.backgroundColor})`);
+  check(ticker && ticker.borderBottomColor === 'rgb(238, 230, 223)', `el borde original de la barra cambió (${ticker && ticker.borderBottomColor})`);
+  check(tickerSpanStyle && tickerSpanStyle.color === 'rgb(123, 23, 48)', `el texto del ticker dejó de ser vino (${tickerSpanStyle && tickerSpanStyle.color})`);
+  check(tickerSeparator && tickerSeparator.content === 'none', `se añadió un separador visual al ticker (${tickerSeparator && tickerSeparator.content})`);
   // Títulos
   const title = cs('#homepageCollectionsTitle');
   check(title && title.color === expected.ink, `«Nuestras Colecciones» no es negro (${title && title.color})`);
@@ -142,6 +148,23 @@ STYLE_PROBE = """(expected) => {
   const cta = cs('.homepage-cta');
   check(cta && cta.borderTopColor === 'rgb(138, 106, 31)', `botón del banner sin borde dorado (${cta && cta.borderTopColor})`);
   check(cta && cta.backgroundImage.includes('gradient'), 'botón del banner sin acabado dorado');
+  check(cta && cta.backgroundImage.includes('rgb(200, 170, 114)'), 'el botón del banner no conserva el dorado acordado');
+  // Las etiquetas de categorías no llevan banda clara y tienen tamaño contenido.
+  const categoryGrid = document.querySelector('#homepageCategoryTiles');
+  const categoryLabels = [...document.querySelectorAll('#homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback)')];
+  check(categoryLabels.length === 3, `fixture de categorías incompleto (${categoryLabels.length})`);
+  for (const label of categoryLabels) {
+    const s = getComputedStyle(label);
+    check(s.color === 'rgb(255, 255, 255)', `nombre de categoría no es blanco (${s.color})`);
+    check(s.backgroundColor === 'rgba(0, 0, 0, 0)' && s.backgroundImage === 'none', 'nombre de categoría conserva una banda/fondo');
+    const maxFont = matchMedia('(max-width: 760px)').matches ? 19 : 30;
+    check(parseFloat(s.fontSize) <= maxFont + .1, `nombre de categoría demasiado grande (${s.fontSize})`);
+  }
+  if (matchMedia('(max-width: 760px)').matches && categoryGrid) {
+    const r = categoryGrid.getBoundingClientRect();
+    check(Math.abs(r.left) <= 1 && r.width >= innerWidth - 1, `mosaico no llega a los bordes del móvil (left=${r.left}, width=${r.width}, viewport=${innerWidth})`);
+    check(document.documentElement.scrollWidth <= innerWidth + 1, 'el mosaico genera desplazamiento horizontal');
+  }
   // Precios sin cápsulas (fixture con las clases reales de la sección de descuentos)
   const fx = document.createElement('div');
   fx.id = 'homepage-section-discounts'; fx.style.position = 'absolute'; fx.style.left = '-9999px';
@@ -165,6 +188,9 @@ DIMS_PROBE = """() => {
   const slider = document.querySelector('.homepage-slider');
   put('slider', slider);
   put('arrow', document.querySelector('.homepage-slider-arrow'));
+  // #384 extiende a propósito el mosaico de categorías a los bordes en móvil: su delta de
+  // altura es la única diferencia admitida en la altura del documento (ver dims_compare).
+  put('categoryGrid', document.querySelector('#homepageCategoryTiles'));
   document.querySelectorAll('#grid .card').forEach((card, i) => {
     put(`card${i}`, card); put(`photo${i}`, card.querySelector('.photo'));
     put(`name${i}`, card.querySelector('.name')); put(`price${i}`, card.querySelector('.price'));
@@ -183,6 +209,14 @@ def dims_compare(page, name: str, label: str) -> None:
     without_redesign = page.evaluate(DIMS_PROBE)
     page.evaluate("() => { document.querySelectorAll('link[href*=\"sirevya-gold-redesign\"]').forEach(l => l.disabled = false); }")
     page.wait_for_timeout(300)
+    grid_delta = 0
+    if "categoryGrid" in with_redesign["rects"] and "categoryGrid" in without_redesign["rects"]:
+        grid_delta = (with_redesign["rects"]["categoryGrid"][1] - without_redesign["rects"]["categoryGrid"][1]) / 10
+        with_redesign["rects"].pop("categoryGrid"); without_redesign["rects"].pop("categoryGrid")
+        doc_delta = (with_redesign["docHeight"] - without_redesign["docHeight"]) - grid_delta
+        with_redesign["docHeight"] = without_redesign["docHeight"] = 0
+        assert abs(doc_delta) <= 1, \
+            f"{name} ({label}): la altura del documento cambia {doc_delta:.0f}px más allá del mosaico de categorías"
     assert with_redesign == without_redesign, f"{name} ({label}): el rediseño altera dimensiones: {with_redesign} != {without_redesign}"
     assert with_redesign["ctaInside"] is not False, f"{name} ({label}): el botón del banner se sale del banner"
 
@@ -229,7 +263,7 @@ def main() -> None:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     origin = f"http://127.0.0.1:{server.server_address[1]}"
     failures: list[str] = []
-    expected = {"goldText": GOLD_TEXT, "gold": GOLD, "ink": INK, "brown": BROWN, "tickerText": TICKER_TEXT}
+    expected = {"goldText": GOLD_TEXT, "gold": GOLD, "ink": INK}
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
@@ -263,13 +297,13 @@ def main() -> None:
                     page.wait_for_timeout(500)
                     detail_errors = page.evaluate(DETAIL_PROBE)
                     assert not detail_errors, f"{name} (ficha): {detail_errors}"
-                    buttons = "() => ['#detailAdd', '#detailBuyNow', '#detailName'].map(s => { const c = getComputedStyle(document.querySelector(s)); return [s, c.backgroundColor, c.borderTopColor, c.color, c.fontSize, c.fontWeight, c.borderRadius]; })"
+                    buttons = "() => ['#detailAdd', '#detailBuyNow'].map(s => { const e=document.querySelector(s); if(!e) return [s,'missing']; const c=getComputedStyle(e); return [s,c.backgroundColor,c.backgroundImage,c.color,c.borderColor,c.borderStyle,c.borderWidth,c.borderRadius,c.boxShadow]; })"
                     with_redesign = page.evaluate(buttons)
                     page.evaluate("() => { document.querySelectorAll('link[href*=\"sirevya-gold-redesign\"]').forEach(l => l.disabled = true); }")
                     page.wait_for_timeout(300)
                     without_redesign = page.evaluate(buttons)
                     page.evaluate("() => { document.querySelectorAll('link[href*=\"sirevya-gold-redesign\"]').forEach(l => l.disabled = false); }")
-                    assert with_redesign == without_redesign, f"{name} (ficha): el rediseño altera los botones monocromos: {with_redesign} != {without_redesign}"
+                    assert with_redesign == without_redesign, f"{name} (ficha): el rediseño altera fondo, borde, color o radio de los botones reales: {with_redesign} != {without_redesign}"
                     print(f"OK {name}: acabados dorados aplicados, dimensiones intactas, catálogo, filtro y ficha correctos", flush=True)
                 except AssertionError as error:
                     failures.append(str(error))

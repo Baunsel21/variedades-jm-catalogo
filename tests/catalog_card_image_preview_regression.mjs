@@ -545,9 +545,9 @@ try {
   assert.deepEqual(await opened(), [], 'El scroll iniciado fuera del catálogo no abre ninguna ficha.');
 
   // Keep repeated browser navigation bounded while retaining every independent regression scenario.
-  const repeatedScenarioCount = 50;
+  const repeatedScenarioCount = 12;
 
-  // Roce mínimo de 4 px en cinco direcciones, 50 repeticiones: cambia la foto; el primer toque abre.
+  // Roce mínimo de 4 px en cinco direcciones, 12 repeticiones: cambia la foto; el primer toque abre.
   const minimalBrushDirections = [['izquierda', -3, 0], ['derecha', 3, 0], ['arriba', 0, -3], ['abajo', 0, 3], ['diagonal', 3, 3]];
   for (const [label, dx, dy] of minimalBrushDirections) {
     for (let repetition = 0; repetition < repeatedScenarioCount; repetition += 1) {

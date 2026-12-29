@@ -1562,3 +1562,11 @@ body.sirevya-category-view #sirevyaTopChrome > .jmTicker {
     text-shadow: 0 0 3px rgba(30,10,20,.8), 0 0 1px rgba(30,10,20,.9), 0 2px 11px rgba(30,10,20,.58);
   }
 }
+
+
+/* Escritorio (≥761 px): separar la flecha anterior del título del banner.
+   Conserva fotos, textos, tamaño de banner y posición del bloque de texto. */
+@media (min-width: 761px) {
+  #homepageBannerRegion .homepage-slider-controls { padding-left: 6px; padding-right: 6px; }
+  #homepageBannerRegion .homepage-slider-arrow { width: 30px; }
+}
