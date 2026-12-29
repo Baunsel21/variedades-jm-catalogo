@@ -207,6 +207,18 @@ def run_viewport_suite(browser, base_url, label, viewport):
     assert page.locator("#save-button").is_disabled(), f"[{label}] Save should start disabled"
     assert "Sin cambios pendientes" in page.locator("#dirty-label").inner_text(), f"[{label}] Unexpected initial dirty label"
 
+    # 1b) Native color picker change (input + change, HEX synced by code) must mark the draft dirty
+    page.evaluate(
+        "() => { const c = document.querySelector('input[type=\"color\"][data-cta-style-color=\"fill\"]');"
+        " c.value = '#1a2b3c'; c.dispatchEvent(new Event('input', { bubbles: true }));"
+        " c.dispatchEvent(new Event('change', { bubbles: true })); }"
+    )
+    assert not page.locator("#save-button").is_disabled(), f"[{label}] Save must enable after the CTA color picker changes"
+    assert "Cambios sin guardar" in page.locator("#dirty-label").inner_text(), f"[{label}] Color picker change must mark dirty"
+    assert page.evaluate("() => document.querySelector('[data-cta-style-hex=\"fill\"]').value") == "#1a2b3c", f"[{label}] HEX must stay synced"
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_function("() => (document.querySelector('#dirty-label')?.textContent || '').includes('Sin cambios pendientes')", timeout=15000)
+
     # 2) Edit banner title, mobile image, category name, section visibility & order -> Save enables
     title_input = page.locator("[data-collection='banners'][data-index='0'][data-field='title']")
     title_input.fill("Portada actualizada Sandbox")
