@@ -127,6 +127,9 @@ STYLE_PROBE = """(expected) => {
   const check = (cond, msg) => { if (!cond) out.errors.push(msg); };
   const link = document.querySelector('link[href*="sirevya-gold-redesign"]');
   check(link && link.sheet, 'la hoja sirevya-gold-redesign.css no cargó');
+  const homepageStyleLink = document.querySelector('link[href*="storefront-homepage.css"]');
+  check(homepageStyleLink && homepageStyleLink.getAttribute('href') === '/storefront-homepage.css?v=20261229-home-category-gutter1',
+    'la portada debe usar una clave nueva para descargar el marco de categorías actualizado');
   // La barra de anuncios conserva el estilo original de main: blanco/vino y borde claro.
   const ticker = cs('#sirevyaTopChrome > .jmTicker');
   const tickerSpan = document.querySelector('#sirevyaTopChrome > .jmTicker .jmTickerSequence span:not([hidden])');
