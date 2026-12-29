@@ -366,15 +366,15 @@ assert.match(index, /class="footerLinkGroup" aria-labelledby="footerPoliciesTitl
   'Privacy, payments, garment care and returns remain grouped and accessible');
 assert.match(index, /sirevya-footer-contact-links-and-compact-help-20261228/,
   'The footer contact and compact navigation styling is present');
-const footerPresentation = index.match(/<style id="sirevyaCampaignFooterPresentation">([\\s\\S]*?)<\\/style>/)?.[1] ?? '';
+const footerPresentation = index.match(/<style id="sirevyaCampaignFooterPresentation">([\s\S]*?)<\/style>/)?.[1] ?? '';
 assert.match(footerPresentation, /\.footerFeatures\{[^}]*gap:12px!important;[^}]*margin:0 auto 20px/);
 assert.match(footerPresentation, /\.footerFeature\{[^}]*min-height:100px;padding:14px/,
   'Desktop footer feature cards are slightly shorter and more compact.');
 assert.match(footerPresentation, /\.footerFeature b\{[^}]*font-size:14px/);
 assert.match(footerPresentation, /\.footerFeatureIcon\{[^}]*width:32px;height:32px/);
-assert.match(footerPresentation, /@media\(max-width:760px\)[\\s\\S]*?\.footerFeature\{min-height:90px;padding:11px;border-radius:14px\}/,
+assert.match(footerPresentation, /@media\(max-width:760px\)[\s\S]*?\.footerFeature\{min-height:90px;padding:11px;border-radius:14px\}/,
   'Mobile footer feature cards keep the two-column layout with a more compact height.');
-assert.match(footerPresentation, /@media\(max-width:390px\)[\\s\\S]*?\.footerFeature\{min-height:80px\}/,
+assert.match(footerPresentation, /@media\(max-width:390px\)[\s\S]*?\.footerFeature\{min-height:80px\}/,
   'Narrow phones retain the one-column layout with smaller footer cards.');
 assert.match(index, /class="footerPolicyLinks"/,
   'Privacy, returns and FAQ links must remain available in the site footer');
