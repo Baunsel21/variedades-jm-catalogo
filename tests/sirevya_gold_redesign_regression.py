@@ -194,7 +194,7 @@ DIMS_PROBE = """() => {
   put('slider', slider);
   put('arrow', document.querySelector('.homepage-slider-arrow'));
   put('productGrid', document.querySelector('#grid'));
-  // #384 extiende a propósito el mosaico de categorías a los bordes en móvil: su delta de
+  // #384 extiende el mosaico de categorías destacadas a los bordes en móvil: su delta de
   // altura es la única diferencia admitida en la altura del documento (ver dims_compare).
   put('categoryGrid', document.querySelector('#homepageCategoryTiles'));
   document.querySelectorAll('#grid .card').forEach((card, i) => {
@@ -221,7 +221,7 @@ def dims_compare(page, name: str, label: str) -> None:
         with_redesign["rects"].pop("categoryGrid"); without_redesign["rects"].pop("categoryGrid")
     doc_delta = (with_redesign["docHeight"] - without_redesign["docHeight"]) - grid_delta
 
-    # The approved mobile category change deliberately widens the product grid.
+    # The approved mobile category change adds a slim outer gutter to the product grid.
     # Permit the resulting card/photo reflow only on this route and viewport;
     # keep every other protected element and the rest of document height fixed.
     is_mobile = page.evaluate("() => matchMedia('(max-width: 760px)').matches")
@@ -272,8 +272,10 @@ CATALOG_PROBE = """() => {
     if (!grid) errors.push('no existe la cuadrícula de productos');
     else {
       const r = grid.getBoundingClientRect();
-      if (Math.abs(r.left) > 1 || Math.abs(r.right - innerWidth) > 1) {
-        errors.push('las tarjetas no llegan a los bordes del móvil: left=' + r.left.toFixed(1) + ', right=' + r.right.toFixed(1) + ', viewport=' + innerWidth);
+      const leftGutter = r.left;
+      const rightGutter = innerWidth - r.right;
+      if (Math.abs(leftGutter - 10) > 1.5 || Math.abs(rightGutter - 10) > 1.5) {
+        errors.push('las tarjetas deben conservar ~10px de margen simétrico: left=' + leftGutter.toFixed(1) + ', right=' + rightGutter.toFixed(1) + ', viewport=' + innerWidth);
       }
       if (document.documentElement.scrollWidth > innerWidth + 1) errors.push('la cuadrícula de categoría genera desplazamiento horizontal');
       if (getComputedStyle(grid).gridTemplateColumns.split(' ').length !== 2) errors.push('la cuadrícula móvil dejó de mostrar dos columnas');
