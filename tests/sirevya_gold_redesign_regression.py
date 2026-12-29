@@ -342,13 +342,6 @@ CATALOG_PROBE = """() => {
       }
     }
   }
-  const shipping = cs('.checkoutBox .shippingBox');
-  if (!shipping) errors.push('checkout sin tarjeta de envío');
-  else {
-    if (shipping.backgroundColor !== 'rgb(255, 255, 255)') errors.push(`tarjeta de envío no tiene fondo blanco (${shipping.backgroundColor})`);
-    if (shipping.borderTopColor !== 'rgb(180, 139, 47)' || shipping.borderTopWidth !== '1px') errors.push(`tarjeta de envío no tiene borde dorado fino (${shipping.borderTopColor}/${shipping.borderTopWidth})`);
-    if (shipping.borderRadius !== '13px') errors.push(`la tarjeta de envío cambió su radio aprobado (${shipping.borderRadius})`);
-  }
   return errors;
 }"""
 
@@ -362,6 +355,13 @@ DETAIL_PROBE = """() => {
     if (price.color !== 'rgb(20, 18, 16)') errors.push(`precio de la ficha no es negro (${price.color})`);
     if (price.backgroundColor !== 'rgba(0, 0, 0, 0)' || price.backgroundImage !== 'none') errors.push('precio de la ficha tiene fondo');
     if (price.borderRadius !== '0px' || price.borderTopWidth !== '0px') errors.push('precio de la ficha tiene cápsula/recuadro');
+  }
+  const shipping = cs('.checkoutBox .shippingBox');
+  if (!shipping) errors.push('checkout sin tarjeta de envío');
+  else {
+    if (shipping.backgroundColor !== 'rgb(255, 255, 255)') errors.push(`tarjeta de envío no tiene fondo blanco (${shipping.backgroundColor})`);
+    if (shipping.borderTopColor !== 'rgb(180, 139, 47)' || shipping.borderTopWidth !== '1px') errors.push(`tarjeta de envío no tiene borde dorado fino (${shipping.borderTopColor}/${shipping.borderTopWidth})`);
+    if (shipping.borderRadius !== '13px') errors.push(`la tarjeta de envío cambió su radio aprobado (${shipping.borderRadius})`);
   }
   return errors;
 }"""
