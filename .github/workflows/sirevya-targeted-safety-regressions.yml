@@ -25,6 +25,8 @@ on:
       - 'tests/deploy_wompi_webhook_production_job_guard_regression.mjs'
       - 'supabase/migrations/20261224090000_admin_list_wompi_orders_with_environment.sql'
       - 'tests/deploy_wompi_production_reconciler_job_guard_regression.mjs'
+      - 'docs/deployment/proposals/20261228_cod_cali_server_guard_proposal.sql'
+      - 'tests/cod_cali_server_guard_proposal_regression.mjs'
       - 'supabase/functions/whatsapp-ai/core.mjs'
       - '.github/workflows/deploy-whatsapp-ai-worker-production.yml'
       - 'tests/deploy_whatsapp_ai_worker_production_guard_regression.mjs'
@@ -70,6 +72,8 @@ jobs:
         run: node tests/deploy_telegram_dispatch_production_guard_regression.mjs
       - name: WhatsApp Production worker deploy guard
         run: node tests/deploy_whatsapp_ai_worker_production_guard_regression.mjs
+      - name: COD server city guard proposal
+        run: node tests/cod_cali_server_guard_proposal_regression.mjs
       - name: Admin finance, image cleanup and Wompi source regressions
         run: |
           node tests/admin_financial_actions_double_submit_regression.mjs
