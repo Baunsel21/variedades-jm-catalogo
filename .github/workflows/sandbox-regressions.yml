@@ -7,7 +7,8 @@ on:
       - 'infra/cloudflare/image-worker.mjs'
       - 'infra/cloudflare/image-worker.wrangler.toml.example'
       - 'tests/image_worker_variants_regression.mjs'
-      - 'tests/cod_cali_server_guard_proposal_scratch.sql'
+
+      - 'tests/image_worker_wrangler_config_regression.mjs'      - 'tests/cod_cali_server_guard_proposal_scratch.sql'
       - 'tests/run_cod_cali_server_guard_proposal_scratch.sh'
       - 'tests/run_sandbox_telegram_helpers_backfill_scratch.sh'
       - 'docs/deployment/sirevya-storefront-speed-runbook-20261227.md'
@@ -431,6 +432,8 @@ jobs:
           python-version: '3.12'
       - name: Cloudflare image Worker R2 Images binding regression
         run: node tests/image_worker_variants_regression.mjs
+      - name: Image worker wrangler configuration
+        run: node tests/image_worker_wrangler_config_regression.mjs
       - name: Install browser regression dependencies
         run: |
           python -m pip install playwright==1.65.3
