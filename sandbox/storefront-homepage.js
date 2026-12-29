@@ -4,6 +4,7 @@
   const SECTION_KEYS = new Set(['best_sellers', 'promotions', 'special_offers']);
   const NON_COMMERCIAL_PRODUCT_CODES = new Set(['SBX-WOMPI-001', 'SBX-WOMPI-002']);
   const LINK_TYPES = new Set(['none', 'catalog', 'product', 'category', 'section', 'url']);
+  const HIDDEN_CATEGORY_LABEL_SENTINEL = '\u200B';
   let configPromise = null;
   let homepageConfig = null;
   let homepagePreviewProducts = null;
@@ -718,18 +719,21 @@ function bannerCopyMarkup(banner) {
     if (!region || !grid) return;
     // A configured collection is navigation, not a claim about inventory. Keep it
     // visible even when its catalog is empty; the administrator controls order.
-    const categories = homepageConfig.categories.filter((category) => category.active === true && category.is_featured === true && String(category.category_name ?? '').trim() && String(category.display_name ?? '').trim());
+    const categories = homepageConfig.categories.filter((category) => category.active === true && category.is_featured === true && String(category.category_name ?? '').trim());
     const signature = JSON.stringify(categories.map((category) => [category.category_id, category.category_name, category.display_name, category.image_url, category.alt_text, category.sort_order]));
     if (signature === categorySignature) return;
     categorySignature = signature;
     grid.innerHTML = categories.map((category) => {
-      const name = String(category.display_name ?? '').trim();
+      const storedName = String(category.display_name ?? '').trim();
+      const name = storedName === HIDDEN_CATEGORY_LABEL_SENTINEL || category.show_name === false ? '' : storedName;
       const image = safeHttpsUrl(category.image_url);
-      const alt = String(category.alt_text ?? '').trim() || name;
+      const categoryName = String(category.category_name ?? '').trim();
+      const alt = String(category.alt_text ?? '').trim() || categoryName;
       const imageMarkup = image
         ? `<img src="${html(image)}" alt="${html(alt)}" data-homepage-fallback="category" loading="lazy" decoding="async">`
-        : `<span class="homepage-category-image-fallback" role="img" aria-label="Fotografía pendiente: ${html(name)}">Imagen pendiente</span>`;
-      return `<button type="button" class="homepage-category-tile" data-home-category="${html(String(category.category_name).trim())}">${imageMarkup}<span>${html(name)}</span></button>`;
+        : `<span class="homepage-category-image-fallback" role="img" aria-label="Fotografía pendiente: ${html(alt || categoryName)}">Imagen pendiente</span>`;
+      const labelMarkup = name ? `<span>${html(name)}</span>` : '';
+      return `<button type="button" class="homepage-category-tile" data-home-category="${html(categoryName)}">${imageMarkup}${labelMarkup}</button>`;
     }).join('');
     region.hidden = categories.length === 0;
     bindHomepageImageFallbacks(grid);
