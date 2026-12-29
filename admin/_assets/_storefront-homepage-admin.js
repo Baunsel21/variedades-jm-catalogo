@@ -271,8 +271,7 @@
       if (!CATEGORY_ID_RE.test(id) || BigInt(id) > MAX_CATEGORY_ID || categoryIds.has(id)) throw new Error(`La categoría ${index + 1} tiene un identificador inválido o repetido.`);
       categoryIds.add(id);
       if (typeof row.display_name !== 'string' || typeof row.image_url !== 'string' || typeof row.alt_text !== 'string' || typeof row.is_featured !== 'boolean' || typeof row.active !== 'boolean') throw new Error(`Los campos de la categoría ${index + 1} no cumplen el contrato.`);
-      const nameHidden = row.display_name === HIDDEN_CATEGORY_LABEL_SENTINEL || row.display_name.trim() === '';
-      return { category_id: id, display_name: nameHidden ? '' : row.display_name, show_name: !nameHidden, image_url: row.image_url, alt_text: row.alt_text, is_featured: row.is_featured, sort_order: integer(row.sort_order, 0, 999999, `Orden de categoría ${index + 1}`), active: row.active };
+      return { category_id: id, display_name: row.display_name, image_url: row.image_url, alt_text: row.alt_text, is_featured: row.is_featured, sort_order: integer(row.sort_order, 0, 999999, `Orden de categoría ${index + 1}`), active: row.active };
     }).sort((a, b) => a.sort_order - b.sort_order || a.category_id.localeCompare(b.category_id));
     categories.forEach((row, index) => { row.sort_order = index; });
 
@@ -378,7 +377,7 @@
       const displayName = String(row.display_name || '').trim();
       const imageUrl = httpsUrl(row.image_url);
       const alt = String(row.alt_text || '').trim();
-      const showName = row.show_name !== false && displayName.length > 0;
+      const showName = displayName.length > 0 && displayName !== HIDDEN_CATEGORY_LABEL_SENTINEL;
       if (!CATEGORY_ID_RE.test(id) || BigInt(id) > MAX_CATEGORY_ID || displayName.length > 80 || !imageUrl || alt.length < 1 || alt.length > 200) throw new Error(`Categoría ${index + 1}: verifica ID, nombre opcional, imagen HTTPS y texto alternativo.`);
       return { category_id: id, display_name: showName ? displayName : HIDDEN_CATEGORY_LABEL_SENTINEL, image_url: imageUrl, alt_text: alt, is_featured: row.is_featured === true, sort_order: index, active: row.active === true };
     });
@@ -1024,7 +1023,8 @@
           : 'No hay IDs de categoría disponibles en las RPC; el ID puede escribirse manualmente. No se leen tablas.'
       }));
     }
-    const showName = row.show_name !== false && String(row.display_name ?? '').trim().length > 0;
+    const currentName = String(row.display_name ?? '').trim();
+    const showName = currentName.length > 0 && currentName !== HIDDEN_CATEGORY_LABEL_SENTINEL;
     const nameField = makeField('Nombre visible (opcional)', showName ? row.display_name : '', { collection: 'categories', index, field: 'display_name', maxLength: 80 });
     const nameInput = nameField.querySelector('input');
     if (nameInput) nameInput.disabled = !showName;
@@ -2221,20 +2221,20 @@
         if (value === '') delete row.compare_prices[productId];
         else row.compare_prices[productId] = value;
       } else if (collection === 'categories' && input.dataset.field === 'show_name') {
-        row.show_name = value === true;
-        if (row.show_name && !String(row.display_name ?? '').trim()) {
-          const catalogCategory = [...(state.catalogCategories || []), ...(state.adminCategoryOptions || [])]
-            .find(category => String(category?.category_id ?? '') === String(row.category_id ?? ''));
-          row.display_name = String(catalogCategory?.name ?? catalogCategory?.category_name ?? '').trim();
-        }
+        if (value === true) {
+          if (row.display_name === HIDDEN_CATEGORY_LABEL_SENTINEL || !String(row.display_name ?? '').trim()) {
+            const catalogCategory = [...(state.catalogCategories || []), ...(state.adminCategoryOptions || [])]
+              .find(category => String(category?.category_id ?? '') === String(row.category_id ?? ''));
+            row.display_name = String(catalogCategory?.name ?? catalogCategory?.category_name ?? '').trim();
+          }
+        } else row.display_name = HIDDEN_CATEGORY_LABEL_SENTINEL;
         const card = input.closest('article.editor-card');
         const nameInput = card?.querySelector('[data-collection="categories"][data-field="display_name"]');
-        if (nameInput) { nameInput.disabled = !row.show_name; nameInput.value = row.show_name ? String(row.display_name ?? '') : ''; }
+        if (nameInput) { nameInput.disabled = value !== true; nameInput.value = value === true && row.display_name !== HIDDEN_CATEGORY_LABEL_SENTINEL ? String(row.display_name ?? '') : ''; }
       } else if (collection === 'categories' && input.dataset.field === 'display_name') {
         row.display_name = String(value ?? '');
-        row.show_name = row.display_name.trim().length > 0;
         const toggle = input.closest('article.editor-card')?.querySelector('[data-collection="categories"][data-field="show_name"]');
-        if (toggle) toggle.checked = row.show_name;
+        if (toggle) toggle.checked = row.display_name.trim().length > 0 && row.display_name !== HIDDEN_CATEGORY_LABEL_SENTINEL;
       } else row[input.dataset.field] = value;
       if (collection === 'banners' && input.dataset.field === 'media_type' && value === 'image') row.video_url = '';
       if (collection === 'banners' && input.dataset.field === 'link_type') {
