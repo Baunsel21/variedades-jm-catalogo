@@ -26,7 +26,7 @@ Los avisos del linter sobre ejecución pública incluyen RPC necesarias del cat�
 
 ### Protección de contraseñas filtradas
 
-El asesor de Supabase indica que **Leaked Password Protection está desactivada tanto en Producción como en Sandbox**. No existe una herramienta de configuración Auth disponible en esta conexión y el cambio puede afectar a inicios de sesión/cambios de contraseña. Activarla requiere hacerlo desde el panel de Auth con el administrador y validar el flujo de cambio/reset de contraseñas; no se simuló ni modificó la configuración remota.
+El asesor de Supabase indica que **Leaked Password Protection está desactivada tanto en Producción como en Sandbox**. La organización `Variedades JM` está en el plan **Free**; la documentación oficial de Supabase indica que la función solo está disponible en Pro y superiores ([Password security](https://supabase.com/docs/guides/auth/password-security)). Por tanto, no es activable mientras se mantenga el plan actual. Tras una eventual actualización de plan, se habilita en el panel del proyecto en Authentication → Providers → Email / Auth settings y se prueba login, registro y reset; no se modificó la configuración remota.
 
 ### Índices y claves foráneas
 
