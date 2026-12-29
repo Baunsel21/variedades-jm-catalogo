@@ -1,10 +1,12 @@
--- PROPUESTA, NO APLICADA. Requiere procedimiento formal y aprobación antes de ejecutarse en Producción.
+-- PROPUESTA, NO APLICADA. Requiere migración formal y revisión antes de ejecutarse en Producción.
 -- Objeto: public.create_contra_delivery_order_unpriced_20261015(...).
 -- Producción actual (lectura 29/12/2026): md5(prosrc)=4abfaf05e3a6379c3a88c4fab91fde5e.
--- Al retirar únicamente el bloque de política COD, el cuerpo base es md5=06354bf485a5608e348df805babbad55.
--- Esta propuesta mueve el mismo guard dinámico detrás de la rama que valida y devuelve un pedido existente.
--- Los pedidos nuevos siguen bloqueados antes de reserve_inventory y del INSERT en web_orders.
--- Conserva firma, SECURITY DEFINER, search_path y permisos del objeto existente.
+-- Cuerpo base sin el único guard COD: md5=06354bf485a5608e348df805babbad55.
+-- Reubica el mismo guard dinámico después del replay idempotente y antes de reserve_inventory.
+-- Así un pedido existente se devuelve si se perdió la respuesta original, aunque luego cambie la
+-- lista de ciudades permitidas; un pedido nuevo sigue bloqueado antes de reservar inventario/INSERT.
+-- La función conserva su firma, SECURITY DEFINER, search_path, propietario y permisos.
+-- El flujo con cupón ya verifica el pedido existente antes de cotizar y delegar; no se modifica.
 
 CREATE OR REPLACE FUNCTION public.create_contra_delivery_order_unpriced_20261015(p_client_reference text, p_customer_name text, p_customer_cedula text, p_customer_phone text, p_customer_email text, p_customer_city text, p_customer_address text, p_customer_neighborhood text, p_items jsonb)
  RETURNS jsonb
@@ -169,15 +171,11 @@ BEGIN
       'total', v_existing.total, 'message', 'El pedido ya estaba registrado; no se volvió a reservar inventario.');
   END IF;
 
-  -- Política COD: se valida después del replay idempotente para no rechazar
-  -- una respuesta perdida de un pedido ya confirmado si el administrador cambia
-  -- las ciudades permitidas. Para pedidos nuevos sigue bloqueando antes de reservar
-  -- inventario y antes del INSERT en web_orders.
+  -- Contraentrega y envío gratis aplican únicamente a destinos en Cali.
   IF NOT public.storefront_cod_city_allowed(v_city) THEN
     RETURN jsonb_build_object('success', false,
       'message', 'El pago contraentrega no está habilitado para esta ciudad.');
   END IF;
-
   -- Usa la misma función atómica de reserva que protege las compras Wompi; si
   -- cualquier variante está agotada o retenida por otro cliente, no se crea el pedido.
   SELECT * INTO v_reserve_result
