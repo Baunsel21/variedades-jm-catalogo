@@ -2,7 +2,7 @@ name: Admin sales history PostgreSQL 17 scratch regression
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/sandbox-cta-picker-dirty-and-cta-note-20261229]
     paths:
       - 'tests/fixtures/admin_sales_history_rpc_scratch_setup.sql'
       - 'supabase/migrations/20261224143300_admin_list_sales_history_paged.sql'
