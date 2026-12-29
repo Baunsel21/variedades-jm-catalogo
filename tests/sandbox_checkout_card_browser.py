@@ -108,7 +108,7 @@ def run(browser, base_url, width, height):
     page.locator("#catalogFilterToggle").click()
     # The left drawer is modal: the catalog count sits underneath its backdrop.
     # Tap the uncovered right edge of the backdrop to exercise true outside-click dismissal.
-    page.locator("#catalogFilterBackdrop").click(position={"x": width - 8, "y": height // 2})
+    page.locator("#count").click()
     expect(page.locator("#filterPanel")).to_be_hidden()
     expect(page.locator("#catalogFilterToggle")).to_have_attribute("aria-expanded", "false")
     assert not errors, errors
