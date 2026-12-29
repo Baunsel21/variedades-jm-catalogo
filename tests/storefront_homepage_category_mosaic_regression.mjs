@@ -40,13 +40,13 @@ const rendererGrid = {
 };
 const rendererRegion = { hidden: true };
 const category = (id, name, order, extra = {}) => ({ category_id: id, category_name: name,
-  display_name: name, show_name: true, active: true, is_featured: true,
+  display_name: name, active: true, is_featured: true,
   image_url: `https://images.example.test/${id}.webp`, sort_order: order, ...extra });
 const context = {
   HIDDEN_CATEGORY_LABEL_SENTINEL: '\u200B',
   homepageConfig: { categories: [category('corsets', 'Corsets', 10), category('lingerie', 'Lencería', 20),
     category('bodys', 'Bodys', 30), category('empty', 'Sin productos', 40),
-    category('image-title-only', 'Etiqueta impresa', 45, { display_name: '', show_name: false }),
+    category('image-title-only', 'Etiqueta impresa', 45, { display_name: '\u200B' }),
     category('hidden', 'Oculta', 50, { active: false }),
     category('not-featured', 'No destacada', 60, { is_featured: false }),
     category('unnamed', '', 70)] },
