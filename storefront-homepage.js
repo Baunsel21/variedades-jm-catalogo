@@ -900,13 +900,16 @@ function bannerCopyMarkup(banner) {
     if (signature === categorySignature) return;
     categorySignature = signature;
     grid.innerHTML = categories.map((category) => {
-      const name = String(category.display_name ?? '').trim();
+      const rawName = String(category.display_name ?? '').trim();
+      const hideName = rawName === '\u2063';
+      const name = hideName ? '' : rawName;
       const image = safeHttpsUrl(category.image_url);
-      const alt = String(category.alt_text ?? '').trim() || name;
+      const alt = String(category.alt_text ?? '').trim() || String(category.category_name ?? '').trim() || 'Colección';
       const imageMarkup = image
         ? `<img src="${html(image)}" alt="${html(alt)}" data-homepage-fallback="category" loading="lazy" decoding="async">`
-        : `<span class="homepage-category-image-fallback" role="img" aria-label="Fotografía pendiente: ${html(name)}">${html(homepageConfig.labels?.product_image_placeholder || 'Imagen pendiente')}</span>`;
-      return `<button type="button" class="homepage-category-tile" data-home-category="${html(String(category.category_name).trim())}">${imageMarkup}<span>${html(name)}</span></button>`;
+        : `<span class="homepage-category-image-fallback" role="img" aria-label="Fotografía pendiente: ${html(alt)}">${html(homepageConfig.labels?.product_image_placeholder || 'Imagen pendiente')}</span>`;
+      const labelMarkup = hideName ? '' : `<span>${html(name)}</span>`;
+      return `<button type="button" class="homepage-category-tile${hideName ? ' homepage-category-tile--image-title' : ''}" data-home-category="${html(String(category.category_name).trim())}">${imageMarkup}${labelMarkup}</button>`;
     }).join('');
     region.hidden = categories.length === 0;
     bindHomepageImageFallbacks(grid);
