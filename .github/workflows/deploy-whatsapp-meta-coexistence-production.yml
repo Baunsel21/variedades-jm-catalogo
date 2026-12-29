@@ -89,7 +89,7 @@ jobs:
         with:
           version: 3.1.0
 
-      - name: Deploy webhook and dispatcher (no JWT: Meta signature / internal token)
+      - name: "Deploy webhook and dispatcher (no JWT: Meta signature / internal token)"
         shell: bash
         run: |
           set -euo pipefail
@@ -99,7 +99,7 @@ jobs:
               --no-verify-jwt --use-api --yes
           done
 
-      - name: Deploy onboarding (JWT required: administrators only)
+      - name: "Deploy onboarding (JWT required: administrators only)"
         shell: bash
         run: |
           set -euo pipefail
