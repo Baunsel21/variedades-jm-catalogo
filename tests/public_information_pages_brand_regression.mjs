@@ -34,7 +34,7 @@ for (const path of paths) {
 const returns = read('cambios-devoluciones.html');
 assert.match(returns, /Cambios, devoluciones y reembolsos/);
 assert.match(returns, /Ninguna condición de esta página reduce los derechos que reconoce la ley colombiana/);
-assert.match(returns, /https:\/\/wa\.me\/573025469983/);
+assert.match(returns, /https:\/\/wa\.me\/573243683383/);
 assert.match(returns, /mailto:sirevya99@gmail\.com/);
 
 const privacy = read('politica-privacidad.html');
@@ -65,13 +65,13 @@ assert.doesNotMatch(notFound, /#805f1b|#9c772d|#b89449|#c18a47/i);
 
 assert.match(privacy, /href="mailto:sirevya99@gmail\.com"/,
   'Privacy requests expose a direct email action');
-assert.match(privacy, /href="tel:\+573025469983"/,
+assert.match(privacy, /href="tel:\+573243683383"/,
   'Privacy requests expose a direct phone action');
 assert.match(faq, /href="https:\/\/www\.facebook\.com\/share\/1FDRRXzGTb\//,
   'FAQ Facebook contact opens the official page');
 assert.match(faq, /href="mailto:sirevya99@gmail\.com"/,
   'FAQ email contact is tappable');
-assert.match(faq, /href="https:\/\/wa\.me\/573025469983"/,
+assert.match(faq, /href="https:\/\/wa\.me\/573243683383"/,
   'FAQ offers the official WhatsApp contact');
 
 console.log('public_information_pages_brand_regression: PASS (ruby/blush palette, responsive metadata, focus and reduced-motion support, related navigation, and legal/FAQ copy preserved).');
