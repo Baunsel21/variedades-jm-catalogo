@@ -2,7 +2,7 @@ name: Sirevya Sandbox regressions
 
 on:
   pull_request:
-    branches: [main, fix/sandbox-cta-picker-dirty-and-cta-note-20261229, assist/sirevya-sandbox-experience-finish-20261209, assist/sirevya-sandbox-category-drawer-filter-20261209]
+    branches: [main, assist/sirevya-sandbox-experience-finish-20261209, assist/sirevya-sandbox-category-drawer-filter-20261209]
     paths:
       - 'infra/cloudflare/image-worker.mjs'
       - 'infra/cloudflare/image-worker.wrangler.toml.example'
