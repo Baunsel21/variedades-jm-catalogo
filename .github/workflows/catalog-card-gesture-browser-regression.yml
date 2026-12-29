@@ -9,6 +9,7 @@ on:
       - 'tests/homepage_ticker_visible_motion_regression.py'
       - 'tests/header_search_home_regression.py'
       - 'tests/homepage_hero_arrows_mobile_overlap_regression.py'
+      - 'tests/homepage_hero_arrows_real_banner_clearance_regression.py'
       - 'tests/sirevya_gold_redesign_regression.py'
       - 'storefront-homepage.css'
       - 'sirevya-gold-redesign.css'
@@ -52,5 +53,7 @@ jobs:
         run: python tests/header_search_home_regression.py
       - name: Verify homepage carousel arrows never cover the banner title, text or button on mobile
         run: python tests/homepage_hero_arrows_mobile_overlap_regression.py
+      - name: Verify carousel arrows stay clear of the real production banner title and button
+        run: python tests/homepage_hero_arrows_real_banner_clearance_regression.py
       - name: Verify the approved gold/black redesign without changing any protected dimension
         run: python tests/sirevya_gold_redesign_regression.py
