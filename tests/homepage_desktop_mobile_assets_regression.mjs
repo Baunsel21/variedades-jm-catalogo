@@ -20,6 +20,7 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character
 const bannerContext = vm.createContext({
   homepageConfig: { banners: [{ id: 'banner-1' }] },
   window: { matchMedia: () => ({ matches: false }) },
+  URL,
   safeHttpsUrl: (value) => /^https:\/\//.test(String(value || '')) ? String(value) : '',
   safeVideoUrl: () => '',
   html: escapeHtml,
