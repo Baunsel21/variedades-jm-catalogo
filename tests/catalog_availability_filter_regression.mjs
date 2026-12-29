@@ -153,6 +153,8 @@ const filterContext = vm.createContext({
   chosenColors: ['Rojo'],
   chosenSizes: ['M'],
   editorialProductIds: null,
+  priceBounds: { min: null, max: null, valid: true },
+  catalogProductMatchesPriceBounds: () => true,
   normalizeText: value => String(value ?? '').toLocaleLowerCase('es'),
   productIsPubliclyPurchasable: availabilityContext.productIsPubliclyPurchasable,
   productMatchesCatalogVariantFilters: (_product, colors, sizes) => {
