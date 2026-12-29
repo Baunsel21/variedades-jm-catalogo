@@ -32,7 +32,7 @@ assert.match(html, /https:\/\/wa\.me\/573243683383/);
 
 assert.doesNotMatch(menu, /id="filterPanel"|mobileMenuFilterSection|Explora y filtra|Filtrar por color|Ordenar por/);
 assert.match(html, /mobileMenuCategories/);
-assert.match(html, /sirevya-catalog-filter\.css\?v=20261211-category-search-reopen1/, 'Production must request the current text-only filter stylesheet.');
+assert.match(html, /sirevya-catalog-filter\.css\?v=20261229-left-filter-drawer1/, 'Production must request the current left-side filter drawer stylesheet.');
 assert.doesNotMatch(html, /data-mobile-category=.{0,100}✦/s);
 
 const countStart = html.indexOf('<div class="catalogCountLine">');
