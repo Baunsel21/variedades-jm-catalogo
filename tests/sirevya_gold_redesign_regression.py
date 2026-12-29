@@ -154,6 +154,22 @@ STYLE_PROBE = """(expected) => {
   check(cta && cta.borderTopColor === 'rgb(180, 139, 47)', `CTA del banner sin el mismo borde dorado que «Ver más» (${cta && cta.borderTopColor})`);
   check(cta && cta.backgroundColor === 'rgb(255, 255, 255)' && cta.backgroundImage === 'none', 'CTA del banner debe tener fondo blanco como «Ver más»');
   check(cta && cta.color === 'rgb(20, 18, 16)', 'CTA del banner debe usar texto grafito como «Ver más»');
+  // El mosaico conserva una canaleta interior blanca mínima sin cambiar las cajas ni el recorte.
+  const categoryTiles = [...document.querySelectorAll('#homepageCategoryTiles .homepage-category-tile')];
+  check(categoryTiles.length === 3, `fixture de mosaico incompleto (${categoryTiles.length})`);
+  for (const tile of categoryTiles) {
+    const frame = getComputedStyle(tile, '::after');
+    check(frame.content === '""', 'cada foto de categoría conserva el marco interior redondeado');
+    check(frame.position === 'absolute' && frame.top === '4px' && frame.right === '4px' && frame.bottom === '4px' && frame.left === '4px',
+      'el marco es interior y no desplaza ni redimensiona la foto');
+    check(frame.borderTopWidth === '1px' && frame.borderTopStyle === 'solid' && frame.borderTopColor === 'rgba(255, 255, 255, 0.72)',
+      'la canaleta blanca debe ser de un trazo fino y tenue');
+    check(frame.borderRadius === '10px' && frame.pointerEvents === 'none',
+      'el marco debe ser redondeado y no interferir con el toque de la categoría');
+    const label = tile.querySelector('span:not(.homepage-category-image-fallback)');
+    if (label) check(Number(getComputedStyle(label).zIndex) > Number(frame.zIndex),
+      'el texto de categoría permanece por encima del marco');
+  }
   // Las etiquetas de categorías no llevan banda clara y tienen tamaño contenido.
   const categoryGrid = document.querySelector('#homepageCategoryTiles');
   const categoryLabels = [...document.querySelectorAll('#homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback)')];
