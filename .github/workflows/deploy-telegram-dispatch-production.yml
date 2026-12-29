@@ -1,0 +1,130 @@
+name: deploy-telegram-dispatch-production
+
+# Despliegue manual y protegido del dispatcher de Telegram en Producción.
+# Reemplaza la versión remota 9 (que todavía muestra cliente, ciudad, teléfono,
+# dirección y botones con el teléfono del cliente) por el código de main, que
+# minimiza el payload (safeDeliveryMode, containsLikelyPii). No cambia cron,
+# secretos ni migraciones.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Escribe yes para autorizar el despliegue manual del dispatcher Telegram de Producción."
+        required: true
+        type: choice
+        default: 'no'
+        options:
+          - 'no'
+          - 'yes'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sirevya-telegram-dispatch-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # The condition is evaluated before a runner or the protected Production Environment is allocated.
+    if: github.ref == 'refs/heads/main' && inputs.confirm_production == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: sirevya-supabase-production
+    env:
+      SUPABASE_PROJECT_REF: hnlbbtnfmbnbkcgegufa
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
+      FUNCTION_SLUG: telegram-dispatch
+    steps:
+      - name: Checkout exact selected commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Verify explicit Production scope and privacy-minimized dispatcher bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$CONFIRM_PRODUCTION" = "yes"
+          test "$SUPABASE_PROJECT_REF" = "hnlbbtnfmbnbkcgegufa"
+          test "$FUNCTION_SLUG" = "telegram-dispatch"
+          test -n "${SUPABASE_ACCESS_TOKEN:-}"
+
+          target="supabase/functions/${FUNCTION_SLUG}"
+          test -s "$target/index.ts"
+          test -s "$target/core.mjs"
+          files="$(find "$target" -type f -printf '%P\n' | LC_ALL=C sort)"
+          test "$files" = "$(printf '%s\n' core.mjs index.ts | LC_ALL=C sort)"
+
+          # Contrato de autenticación server-to-server y secreto en Vault.
+          grep -Fq 'get_sirevya_telegram_dispatch_secret' "$target/core.mjs"
+          grep -Fq 'p_dispatch_lock_token' "$target/core.mjs"
+          grep -Fq 'TELEGRAM_BOT_TOKEN' "$target/core.mjs"
+          grep -Fq 'TELEGRAM_CHAT_ID' "$target/core.mjs"
+          # Minimización de datos: sin PII del cliente en el mensaje ni en botones.
+          grep -Fq 'safeDeliveryMode' "$target/core.mjs"
+          grep -Fq 'containsLikelyPii' "$target/core.mjs"
+          if grep -Eq 'payload\.(customer_name|customer_phone|delivery_address|city)\b|safeWhatsAppUrl|safeTrackingUrl|Contactar cliente|Rastrear envío' "$target/core.mjs"; then
+            echo "Se detectó el formato antiguo con datos personales del cliente." >&2
+            exit 1
+          fi
+          if grep -Eq 'sandbox|xfrxvpzmderenmudegqt' "$target/core.mjs" "$target/index.ts"; then
+            echo "Sandbox-only references detected in the Production bundle." >&2
+            exit 1
+          fi
+          sha256sum "$target/index.ts" "$target/core.mjs"
+
+      - name: Run dispatcher safety, privacy and synthetic end-to-end regressions
+        run: |
+          node tests/telegram_dispatch_worker_regression.mjs
+          node tests/telegram_dispatch_synthetic_e2e_regression.mjs
+          node tests/telegram_dispatch_production_contract_regression.mjs
+
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.1.0
+
+      - name: Deploy only the Production Telegram dispatcher
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase functions deploy "$FUNCTION_SLUG" \
+            --project-ref "$SUPABASE_PROJECT_REF" \
+            --no-verify-jwt \
+            --use-api \
+            --yes
+
+      - name: Verify deployed status and JWT policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          metadata_url="https://api.supabase.com/v1/projects/${SUPABASE_PROJECT_REF}/functions/${FUNCTION_SLUG}"
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            -H "Accept: application/json" "$metadata_url" |
+            jq -e '.status == "ACTIVE" and .verify_jwt == false' >/dev/null
+          echo 'Production dispatcher is ACTIVE with its internal-auth-only deployment policy.'
+
+      - name: Download and compare the deployed source byte for byte
+        shell: bash
+        run: |
+          set -euo pipefail
+          remote_dir="$(mktemp -d)"
+          trap 'rm -rf "$remote_dir"' EXIT
+          mkdir -p "$remote_dir/supabase"
+          printf 'project_id = "%s"\n' "$SUPABASE_PROJECT_REF" > "$remote_dir/supabase/config.toml"
+          (cd "$remote_dir" && supabase functions download "$FUNCTION_SLUG" \
+            --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes)
+          expected="supabase/functions/${FUNCTION_SLUG}"
+          actual="$remote_dir/supabase/functions/${FUNCTION_SLUG}"
+          diff -u <(find "$expected" -type f -printf '%P\n' | LC_ALL=C sort) \
+                  <(find "$actual" -type f -printf '%P\n' | LC_ALL=C sort)
+          for f in index.ts core.mjs; do cmp --silent "$expected/$f" "$actual/$f"; done
+          sha256sum "$expected/index.ts" "$actual/index.ts" "$expected/core.mjs" "$actual/core.mjs"
+          echo 'Production dispatcher source matches the selected commit byte for byte.'
