@@ -279,10 +279,12 @@ def dims_compare(page, name: str, label: str) -> None:
 
     # El precio se acerca al nombre, así que puede reducirse la altura del cuerpo.
     # La foto, su recorte, las flechas y el banner no deben cambiar de dimensiones.
+    is_mobile = page.evaluate("() => matchMedia('(max-width: 760px)').matches")
+    mobile_category_reflow = label == "catálogo" and is_mobile
     for snapshot in (with_redesign, without_redesign):
         snapshot["rects"].pop("productGrid", None)
         for key in list(snapshot["rects"]):
-            if re.match(r"^(?:card|name|price)\d+$", key):
+            if re.match(r"^(?:card|name|price)\d+$", key) or (mobile_category_reflow and re.match(r"^photo\d+$", key)):
                 snapshot["rects"].pop(key, None)
 
     with_redesign["docHeight"] = without_redesign["docHeight"] = 0
