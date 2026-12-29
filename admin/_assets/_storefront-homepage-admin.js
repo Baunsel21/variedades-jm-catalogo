@@ -1343,10 +1343,17 @@
     if (!Object.hasOwn(CTA_STYLE_FIELDS, field) || !HEX_COLOR_RE.test(colorInput.value)) return;
     const hexInput = colorInput.closest('.cta-style-field')?.querySelector(`[data-cta-style-hex="${field}"]`);
     if (hexInput) { hexInput.value = colorInput.value.toLowerCase(); hexInput.removeAttribute('aria-invalid'); }
-    state.data.cta_style = { ...normalizeCtaStyle(state.data?.cta_style), [field]: colorInput.value.toLowerCase() };
-    // Solo la tarjeta de vista previa se redibuja en vivo; el iframe de la
-    // portada se actualiza al confirmar el color (change), sin reconstruir
-    // el banner en cada movimiento del selector.
+    const nextValue = colorInput.value.toLowerCase();
+    const current = normalizeCtaStyle(state.data?.cta_style);
+    if (current[field] !== nextValue) {
+      state.data.cta_style = { ...current, [field]: nextValue };
+      // El selector nativo emite input mientras se arrastra, pero el input HEX
+      // sincronizado se actualiza por código y no dispara change. Marcar aquí
+      // el borrador como modificado habilita Guardar Producción y lo respalda.
+      markDirty();
+    }
+    // Solo la tarjeta de vista previa se redibuja en vivo; markDirty programa
+    // también la actualización del iframe conectado.
     applyCtaStylePreview(null, state.data.cta_style);
   }
 
