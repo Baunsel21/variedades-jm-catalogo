@@ -54,7 +54,7 @@ const normalizeTickerSequence = html => html.replace(/<span[^>]*>/g, '<span>').r
 assert.equal(normalizeTickerSequence(tickerSequences[0][2]), normalizeTickerSequence(tickerSequences[1][2]),
   'Las dos secuencias tienen el mismo contenido y mantienen continuidad sin huecos en el loop.');
 
-assert.match(source, /<a class="waHelpFloat" href="https:\/\/wa\.me\/573025469983\?text=Hola%2C%20necesito%20asesor%C3%ADa%20sobre%20un%20producto\."/,
+assert.match(source, /<a class="waHelpFloat" href="https:\/\/wa\.me\/573243683383\?text=Hola%2C%20necesito%20asesor%C3%ADa%20sobre%20un%20producto\."/,
   'El destino y número de WhatsApp permanecen intactos.');
 assert.match(source, /<span class="waHelpLabel"><b>Asesoría<\/b><\/span>/,
   'El texto del botón flotante usa el rótulo solicitado.');

@@ -4,9 +4,9 @@
 
 ## Estado actual de Sirevya
 
-El número configurado actualmente es `+57 302 546 9983`. Aparece en:
+El número configurado actualmente es `+57 324 368 3383`. Aparece en:
 
-- `https://wa.me/573025469983` en la tienda.
+- `https://wa.me/573243683383` en la tienda.
 - Datos estructurados de la organización.
 - Botones de contacto y asesoría.
 - Acciones administrativas que abren WhatsApp Web mediante `wa.me`.
@@ -44,7 +44,7 @@ Dentro de Meta for Developers se necesita:
 
 1. Crear o seleccionar una aplicación Meta con el caso de uso WhatsApp.
 2. Asociar un WhatsApp Business Account.
-3. Confirmar si `+57 302 546 9983` puede registrarse en Cloud API o si requiere Embedded Signup/migración desde WhatsApp Business App.
+3. Confirmar si `+57 324 368 3383` puede registrarse en Cloud API o si requiere Embedded Signup/migración desde WhatsApp Business App.
 4. Obtener el `phone_number_id` y el `WABA_ID`.
 5. Crear un System User y generar un token permanente con los permisos apropiados.
 6. Configurar el webhook de Meta y completar la verificación.

@@ -83,19 +83,20 @@
   background: var(--sirevya-gold-wash) !important;
 }
 
-/* ── Botón del banner («Ver corsets», «ver catálogo»): acabado dorado ── */
-.homepage-cta,
-.homepage-cta:hover {
-  border: 1px solid var(--sirevya-gold-deep) !important;
-  background: linear-gradient(180deg, #e8d8b5 0%, #c8aa72 52%, #a88750 100%) !important;
-  color: #241b0c !important;
-  font-family: var(--sirevya-serif) !important;
-  font-weight: 600 !important;
-  text-shadow: none;
-  box-shadow: 0 8px 22px rgba(80, 56, 10, .22) !important;
+/* ── CTA principal del banner: mismo acabado claro de «Ver más» ── */
+.homepage-cta {
+  border: 1px solid var(--sirevya-gold) !important;
+  background: #fff !important;
+  color: var(--sirevya-ink) !important;
+  font-weight: 700 !important;
+  text-shadow: none !important;
+  box-shadow: 0 2px 7px rgba(170, 125, 35, .14) !important;
 }
 .homepage-cta:hover {
-  filter: brightness(1.05);
+  border-color: var(--sirevya-gold-deep) !important;
+  background: var(--sirevya-gold-wash) !important;
+  color: var(--sirevya-ink) !important;
+  filter: none !important;
 }
 .homepage-cta:focus-visible {
   outline: 2px solid var(--sirevya-gold-deep);
@@ -249,17 +250,16 @@ html body #productDetailModal .detailRelatedGrid .detailRelatedPrice {
   border: 0 !important;
 }
 
-/* SIREVYA mobile category listing: let product photos reach the viewport edges.
-   The parent main has 5px inner padding on mobile; this offsets that padding and
-   overrides the narrower legacy #grid.grid width only on category routes.
-   Card count, two-column layout, crop and all product interactions stay intact. */
+/* SIREVYA mobile category listing: near edge-to-edge with a deliberate slim gutter.
+   Keep a small, even outer margin so product photos feel spacious without touching
+   the viewport edge. Two columns, card crop, image sizing and interactions stay intact. */
 @media (max-width: 760px) {
   html body.sirevya-category-view main#inicio.wrap > #grid.grid {
     box-sizing: border-box !important;
-    width: calc(100% + 10px) !important;
+    width: calc(100% - 10px) !important;
     max-width: none !important;
-    margin-left: -5px !important;
-    margin-right: -5px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
     padding-left: 0 !important;
     padding-right: 0 !important;
     gap: 8px !important;

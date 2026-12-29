@@ -24,7 +24,7 @@ const box = {
   },
 };
 const anchor = {
-  href: 'https://wa.me/573025469983?text=Hola%2C%20necesito%20asesor%C3%ADa',
+  href: 'https://wa.me/573243683383?text=Hola%2C%20necesito%20asesor%C3%ADa',
   attributes: {},
   setAttribute(name, value) { this.attributes[name] = value; },
 };
@@ -42,7 +42,7 @@ assert.equal(vm.runInContext('refreshDetailWhatsAppLink(anchor)', context), true
 let url = new URL(anchor.href);
 assert.equal(url.protocol, 'https:');
 assert.equal(url.hostname, 'wa.me');
-assert.equal(url.pathname, '/573025469983', 'Debe conservar el contacto público existente.');
+assert.equal(url.pathname, '/573243683383', 'Debe conservar el contacto público existente.');
 let message = url.searchParams.get('text');
 assert.match(message, /Producto: Artículo <A> Azul/);
 assert.match(message, /Código: TEST-ONLY/);

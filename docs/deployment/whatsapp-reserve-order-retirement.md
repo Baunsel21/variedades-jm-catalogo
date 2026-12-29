@@ -2,7 +2,7 @@
 
 ## Decisión
 
-Se retira `whatsapp-reserve-order` de Producción. El canal de atención de Sirevya por `https://wa.me/573025469983` permanece intacto. El proyecto no tiene integrada WhatsApp Cloud API ni un bot de reservas: el preflight `docs/deployment/whatsapp-cloud-api-preflight.md` documenta que solo existen enlaces `wa.me`.
+Se retira `whatsapp-reserve-order` de Producción. El canal de atención de Sirevya por `https://wa.me/573243683383` permanece intacto. El proyecto no tiene integrada WhatsApp Cloud API ni un bot de reservas: el preflight `docs/deployment/whatsapp-cloud-api-preflight.md` documenta que solo existen enlaces `wa.me`.
 
 ## Riesgo encontrado
 
