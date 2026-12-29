@@ -940,8 +940,14 @@
     fields.append(makeField('Subtítulo', row.subtitle, { collection: 'banners', index, field: 'subtitle', maxLength: 240 }));
     fields.append(makeField('Texto del CTA', row.button_label, { collection: 'banners', index, field: 'button_label', maxLength: 40 }));
     fields.append(makeField('Texto alternativo', row.alt_text, { collection: 'banners', index, field: 'alt_text', maxLength: 200 }));
-    fields.append(makeField('Imagen principal (HTTPS)', row.image_url, { collection: 'banners', index, field: 'image_url', maxLength: 2048, full: true, placeholder: 'https://…' }));
-    fields.append(makeField('Imagen móvil (opcional)', row.mobile_image_url, { collection: 'banners', index, field: 'mobile_image_url', maxLength: 2048, full: true, placeholder: 'https://…' }));
+    fields.append(makeField('Imagen para computador (HTTPS)', row.image_url, {
+      collection: 'banners', index, field: 'image_url', maxLength: 2048, full: true, placeholder: 'https://…',
+      help: 'Esta imagen se muestra en pantallas de escritorio (desde 761 px). Puedes elegir una foto distinta para celular.'
+    }));
+    fields.append(makeField('Imagen para celular (opcional)', row.mobile_image_url, {
+      collection: 'banners', index, field: 'mobile_image_url', maxLength: 2048, full: true, placeholder: 'https://…',
+      help: 'Se muestra hasta 760 px. Si la dejas vacía, se reutiliza la imagen para computador.'
+    }));
     const pres = state.data.presentation?.[row.id] || { desktop: { aspect_ratio: 'wide', object_fit: 'cover', object_position: '50% 50%' }, mobile: { aspect_ratio: 'portrait', object_fit: 'cover', object_position: '50% 50%' } };
     for (const device of ['desktop','mobile']) {
       const cfg = pres[device];
@@ -979,7 +985,19 @@
     if (row.link_type === 'url') fields.append(makeField('URL externa HTTPS', row.external_url, { collection: 'banners', index, field: 'external_url', maxLength: 2048, placeholder: 'https://…' }));
     root.append(fields, makeCheck('Mostrar este banner', row.active, { collection: 'banners', index, field: 'active' }));
     const media = create('div', 'image-tools');
-    media.append(makeImagePreview(row.image_url, row.alt_text), makeImageUpload('banners', index, 'image_url', 'Subir imagen WebP principal'), makeImageUpload('banners', index, 'mobile_image_url', 'Subir WebP móvil'));
+    const desktopPreview = create('div', 'image-preview-device');
+    desktopPreview.append(create('span', 'image-preview-caption', 'Vista previa · computador'));
+    desktopPreview.append(makeImagePreview(row.image_url, row.alt_text));
+    desktopPreview.append(makeImageUpload('banners', index, 'image_url', 'Subir WebP para computador'));
+    const mobilePreview = create('div', 'image-preview-device');
+    mobilePreview.append(create('span', 'image-preview-caption', 'Vista previa · celular'));
+    if (String(row.mobile_image_url || '').trim()) {
+      mobilePreview.append(makeImagePreview(row.mobile_image_url, row.alt_text));
+    } else {
+      mobilePreview.append(create('small', 'image-preview-fallback-note', 'Sin foto propia: se usa la imagen de computador.'));
+    }
+    mobilePreview.append(makeImageUpload('banners', index, 'mobile_image_url', 'Subir WebP para celular'));
+    media.append(desktopPreview, mobilePreview);
     if (row.media_type === 'video') media.append(makeVideoUpload(index, 'video_url', 'Subir video MP4/WebM'));
     root.append(media);
     return root;
