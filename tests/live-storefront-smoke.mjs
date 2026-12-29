@@ -105,6 +105,61 @@ async function verifyImage(url, label) {
   return { contentType, bytes: bytes.byteLength };
 }
 
+async function checkStaticPage(path, expectedPrefix = 'text/html') {
+  const url = new URL(path, SITE_URL);
+  const response = await fetchWithRetry(url, {}, `Page ${path}`);
+  assert.equal(response.status, 200, `${path} should return HTTP 200 (got ${response.status})`);
+  const contentType = response.headers.get('content-type') || '';
+  assert.ok(contentType.toLowerCase().startsWith(expectedPrefix),
+    `${path} should return ${expectedPrefix} (got ${contentType || 'none'})`);
+  if (expectedPrefix === 'text/html') {
+    const body = await response.text();
+    assert.ok(body.toLowerCase().includes('<html'), `${path} should contain an HTML document`);
+  } else {
+    await response.body?.cancel();
+  }
+}
+
+async function mapLimit(items, limit, callback) {
+  const output = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (true) {
+      const index = next;
+      next += 1;
+      if (index >= items.length) return;
+      output[index] = await callback(items[index], index);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  return output;
+}
+
+async function verifySitemapUrls() {
+  const sitemapResponse = await fetchWithRetry(new URL('/sitemap.xml', SITE_URL), {}, 'Sitemap');
+  assert.equal(sitemapResponse.status, 200, `sitemap.xml should return HTTP 200 (got ${sitemapResponse.status})`);
+  const sitemap = await sitemapResponse.text();
+  const urls = sitemap.split('<loc>').slice(1).map((part) => part.split('</loc>')[0].trim()).filter(Boolean);
+  assert.ok(urls.length > 0, 'Sitemap should contain URLs');
+  assert.ok(urls.length <= 2000, `Sitemap has an unexpected number of entries: ${urls.length}`);
+  assert.equal(new Set(urls).size, urls.length, 'Sitemap must not contain duplicate URLs');
+  for (const value of urls) {
+    const parsed = new URL(value);
+    assert.ok(parsed.hostname === 'sirevya.com.co' || parsed.hostname === 'www.sirevya.com.co',
+      `Sitemap URL must stay on the official domain: ${parsed.hostname}`);
+  }
+  await mapLimit(urls, 8, async (value) => {
+    const response = await fetchWithRetry(value, {
+      method: 'GET',
+      headers: { range: 'bytes=0-0' },
+    }, `Sitemap URL ${new URL(value).pathname}`);
+    assert.ok(response.status === 200 || response.status === 206,
+      `Sitemap URL should resolve (got ${response.status}): ${new URL(value).pathname}`);
+    await response.body?.cancel();
+  });
+  console.log(`PASS sitemap.xml (${urls.length} unique URLs, all resolve)`);
+}
+
 console.log('LIVE STOREFRONT SMOKE — read-only public checks');
 const site = await fetchWithRetry(SITE_URL, {}, 'Storefront');
 assert.equal(site.status, 200, `Storefront should return HTTP 200 (got ${site.status})`);
@@ -123,12 +178,35 @@ assert.ok(apiKey.startsWith('sb_publishable_') || apiKey.startsWith('eyJ'),
 assert.equal(new URL(imageWorkerUrl).protocol, 'https:', 'Image Worker must use HTTPS');
 console.log('PASS storefront HTML, Production project URL and browser-safe API key');
 
-const catalog = await publicRpc(supabaseUrl, apiKey, 'get_public_catalog');
+const publicPages = [
+  '/envios-entregas.html',
+  '/informacion-pagos.html',
+  '/condiciones-compra.html',
+  '/politica-privacidad.html',
+  '/preguntas-frecuentes.html',
+  '/cambios-devoluciones.html',
+  '/cuidado-prendas.html',
+];
+await mapLimit(publicPages, 4, async (path) => checkStaticPage(path));
+console.log(`PASS public information pages (${publicPages.length})`);
+await checkStaticPage('/robots.txt', 'text/plain');
+await verifySitemapUrls();
+
+const [catalog, multiPhotoCatalog, homepageValue, categoryOrder, descriptions] = await Promise.all([
+  publicRpc(supabaseUrl, apiKey, 'get_public_catalog'),
+  publicRpc(supabaseUrl, apiKey, 'get_public_catalog_multifotos'),
+  publicRpc(supabaseUrl, apiKey, 'get_public_homepage_config'),
+  publicRpc(supabaseUrl, apiKey, 'get_public_category_order'),
+  publicRpc(supabaseUrl, apiKey, 'get_public_product_descriptions'),
+]);
 assert.ok(Array.isArray(catalog), 'Public catalog RPC should return an array');
 assert.ok(catalog.length > 0, 'Public catalog should not be empty');
-console.log(`PASS public catalog RPC (${catalog.length} products)`);
+assert.ok(Array.isArray(multiPhotoCatalog), 'Multi-photo catalog RPC should return an array');
+assert.equal(multiPhotoCatalog.length, catalog.length, 'Both public catalog RPCs should expose the same product count');
+assert.ok(Array.isArray(categoryOrder) && categoryOrder.length > 0, 'Public category order RPC should return categories');
+assert.ok(Array.isArray(descriptions), 'Public product descriptions RPC should return an array');
+console.log(`PASS public catalog and details RPCs (${catalog.length} products, ${descriptions.length} descriptions)`);
 
-const homepageValue = await publicRpc(supabaseUrl, apiKey, 'get_public_homepage_config');
 const homepage = firstRow(homepageValue);
 assert.ok(homepage && Array.isArray(homepage.categories), 'Homepage config must expose category tiles');
 const activeCategories = homepage.categories.filter(
@@ -141,46 +219,65 @@ for (const label of ['CORSET', 'CADENA DE CUERPO', 'CINTURILLA']) {
 }
 console.log('PASS homepage category names and active featured tiles');
 
-const codRaw = await publicRpc(supabaseUrl, apiKey, 'get_public_storefront_cod_settings');
+const [codRaw, shipping, paymentRaw, couponRaw, floatingPromotions, promotion, combos] = await Promise.all([
+  publicRpc(supabaseUrl, apiKey, 'get_public_storefront_cod_settings'),
+  publicRpc(supabaseUrl, apiKey, 'get_public_storefront_shipping_settings'),
+  publicRpc(supabaseUrl, apiKey, 'get_online_payment_status'),
+  publicRpc(supabaseUrl, apiKey, 'get_public_storefront_coupon_settings'),
+  publicRpc(supabaseUrl, apiKey, 'get_public_storefront_floating_promotions'),
+  publicRpc(supabaseUrl, apiKey, 'get_public_storefront_promotion'),
+  publicRpc(supabaseUrl, apiKey, 'get_public_storefront_product_combos_v2'),
+]);
 const codRows = Array.isArray(codRaw) ? codRaw : [codRaw];
 const cod = codRows.find((row) => row && typeof row.enabled === 'boolean') || firstRow(codRaw);
 assert.ok(cod && typeof cod.enabled === 'boolean', 'Public COD settings should be readable');
 assert.ok(Array.isArray(cod.allowed_cities) &&
   cod.allowed_cities.some((city) => String(city).trim().toLowerCase() === 'cali'),
   'COD settings should retain Cali as an allowed city');
-
-const shipping = await publicRpc(supabaseUrl, apiKey, 'get_public_storefront_shipping_settings');
 assert.ok(firstRow(shipping), 'Public shipping settings should be readable');
-const paymentRaw = await publicRpc(supabaseUrl, apiKey, 'get_online_payment_status');
 const payment = firstRow(paymentRaw);
 assert.ok(payment && typeof payment.online_payments_enabled === 'boolean',
   'Online-payment status should be readable');
 assert.equal(payment.online_payments_enabled, false,
   'Production online payments must remain disabled during this smoke test');
-console.log('PASS COD, shipping and Production payment safety settings');
+assert.ok(firstRow(couponRaw), 'Public coupon settings should be readable');
+assert.ok(firstRow(floatingPromotions), 'Floating promotion settings should be readable');
+assert.ok(Array.isArray(promotion) || firstRow(promotion), 'Public promotion settings should be readable');
+assert.ok(Array.isArray(combos), 'Public combo RPC should return an array');
+console.log(`PASS COD, shipping, coupons, promotions, combos and payment safety (${combos.length} active combos)`);
 
-const categoryImage = activeCategories.find(
-  (category) => String(category.image_url || '').startsWith('https://'),
-)?.image_url;
-assert.ok(categoryImage, 'At least one homepage category must have a public image URL');
-const homepageImage = await verifyImage(categoryImage, 'Homepage category image');
-console.log(`PASS homepage image (${homepageImage.contentType}, ${homepageImage.bytes} bytes)`);
+const homepageImageUrls = [
+  ...activeCategories.map((category) => category.image_url),
+  ...(Array.isArray(homepage.banners) ? homepage.banners.filter((banner) => banner?.active === true)
+    .flatMap((banner) => [banner.image_url, banner.mobile_image_url]) : []),
+].filter((url) => typeof url === 'string' && url.startsWith('https://'));
+const uniqueHomepageImages = [...new Set(homepageImageUrls)];
+const homepageImages = await mapLimit(uniqueHomepageImages, 4, (url, index) =>
+  verifyImage(url, `Homepage image ${index + 1}`));
+console.log(`PASS homepage media (${homepageImages.length} images)`);
 
-const productWithImage = catalog.find((product) =>
-  workerKeyFromProductImage(product?.image_url, imageWorkerUrl) ||
-  (Array.isArray(product?.image_paths) &&
-    product.image_paths.some((path) => workerKeyFromProductImage(path, imageWorkerUrl))),
-);
-assert.ok(productWithImage, 'Catalog must contain at least one product with an image key');
-const candidates = [
-  productWithImage.image_url,
-  ...(Array.isArray(productWithImage.image_paths) ? productWithImage.image_paths : []),
-];
-const imageKey = candidates.map((value) => workerKeyFromProductImage(value, imageWorkerUrl)).find(Boolean);
-assert.ok(imageKey, 'A Worker image key must be derivable from the public catalog');
-const workerBase = imageWorkerUrl.endsWith('/') ? imageWorkerUrl.slice(0, -1) : imageWorkerUrl;
-const workerImageUrl = `${workerBase}/${imageKey}`;
-const workerImage = await verifyImage(workerImageUrl, 'Product image Worker');
-console.log(`PASS product image Worker (${workerImage.contentType}, ${workerImage.bytes} bytes)`);
+const sampledIndexes = [...new Set([
+  0,
+  Math.floor((multiPhotoCatalog.length - 1) * 0.2),
+  Math.floor((multiPhotoCatalog.length - 1) * 0.4),
+  Math.floor((multiPhotoCatalog.length - 1) * 0.6),
+  Math.floor((multiPhotoCatalog.length - 1) * 0.8),
+  multiPhotoCatalog.length - 1,
+])];
+const workerImageUrls = [];
+for (const index of sampledIndexes) {
+  const product = multiPhotoCatalog[index];
+  const candidates = [product?.image_url, ...(Array.isArray(product?.image_paths) ? product.image_paths : [])];
+  const paths = candidates.map((value) => workerKeyFromProductImage(value, imageWorkerUrl)).filter(Boolean);
+  for (const path of paths.slice(0, 2)) {
+    const workerBase = imageWorkerUrl.endsWith('/') ? imageWorkerUrl.slice(0, -1) : imageWorkerUrl;
+    const url = `${workerBase}/${path}`;
+    if (!workerImageUrls.includes(url)) workerImageUrls.push(url);
+  }
+}
+assert.ok(workerImageUrls.length >= 1, 'Catalog should expose public image keys for the Worker');
+const productImages = await mapLimit(workerImageUrls, 4, (url, index) =>
+  verifyImage(url, `Product Worker image ${index + 1}`));
+console.log(`PASS product image Worker (${productImages.length} images from across the catalog)`);
 
 console.log('RESULT: all live read-only storefront smoke checks passed. No orders, reservations or payments were created.');
