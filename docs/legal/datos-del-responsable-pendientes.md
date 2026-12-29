@@ -10,7 +10,7 @@ Este registro evita inventar información legal. Debe completarlo el titular del
 - **Domicilio para notificaciones:** `[PENDIENTE DE CONFIRMAR]`
 - **Ciudad y departamento:** Cali, Valle del Cauca — confirmar si continúa siendo correcto.
 - **Correo para privacidad y reclamos:** `sirevya99@gmail.com` — confirmar que continúa siendo el canal oficial.
-- **Teléfono y WhatsApp de atención:** `+57 302 546 9983` — confirmar que continúa siendo el canal oficial.
+- **Teléfono y WhatsApp de atención:** `+57 324 368 3383` — confirmado como canal oficial (PR #406).
 - **Responsable interno de consultas:** `[PENDIENTE DE CONFIRMAR]`
 - **Fecha de entrada en vigor de la versión definitiva:** `[PENDIENTE DE CONFIRMAR]`
 
