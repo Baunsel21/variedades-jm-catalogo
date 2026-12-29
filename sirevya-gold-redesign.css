@@ -340,3 +340,44 @@ html body #seasonalPromoOverlay #seasonalPromoCta.sirevyaPromoCta:hover {
   color: #0b4f9c !important;
   text-decoration-color: #0b4f9c !important;
 }
+
+
+/* Categorías de la portada: retirar el marco claro y la pastilla blanca
+   detrás del nombre; conservar foto, tipografía y animaciones. */
+#homepageCategoryTiles .homepage-category-tile {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+#homepageCategoryTiles .homepage-category-tile:hover {
+  border-color: transparent !important;
+}
+#homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback) {
+  width: fit-content !important;
+  max-width: calc(100% - 20px) !important;
+  margin: 0 0 10px 10px !important;
+  padding: 5px 2px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  text-shadow: 0 2px 8px rgba(35, 15, 22, .72) !important;
+}
+
+/* Acercar moderadamente el precio al nombre en tarjetas de catálogo
+   y productos de portada, sin alterar imágenes ni transiciones. */
+#grid .card .name {
+  margin-bottom: 1px !important;
+}
+#grid .card .price {
+  margin-top: 0 !important;
+}
+.homepage-product-card .homepage-product-name,
+.homepage-product-card .name {
+  margin-bottom: 2px !important;
+}
+.homepage-product-card .homepage-product-price,
+.homepage-product-card .price {
+  margin-top: 0 !important;
+}
