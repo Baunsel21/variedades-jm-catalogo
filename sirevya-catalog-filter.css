@@ -332,7 +332,7 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
   border-radius: 11px !important;
   background: #fff !important;
   color: #3f3037 !important;
-  font: 600 13px/1.25 inherit !important;
+  font-family: inherit !important; font-size: 13px !important; font-weight: 600 !important; line-height: 1.25 !important;
   box-shadow: 0 2px 7px rgba(57, 24, 38, .035) !important;
 }
 #filterPanel .filterColorDropdown {
@@ -425,7 +425,7 @@ body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; 
   outline: 0;
   background: transparent;
   color: #3f3037;
-  font: 650 13px/1.2 inherit;
+  font-family: inherit; font-size: 13px; font-weight: 650; line-height: 1.2;
 }
 #filterPanel .filterPriceInputWrap:focus-within {
   border-color: #c78a9a;
