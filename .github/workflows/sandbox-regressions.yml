@@ -7,6 +7,8 @@ on:
       - 'infra/cloudflare/image-worker.mjs'
       - 'infra/cloudflare/image-worker.wrangler.toml.example'
       - 'tests/image_worker_variants_regression.mjs'
+      - 'tests/cod_cali_server_guard_proposal_scratch.sql'
+      - 'tests/run_cod_cali_server_guard_proposal_scratch.sh'
       - 'tests/image_worker_wrangler_config_regression.mjs'
       - 'docs/deployment/sirevya-storefront-speed-runbook-20261227.md'
       - 'sandbox/**'
@@ -629,6 +631,13 @@ jobs:
           SCRATCH_PGUSER: postgres
           SCRATCH_PGPASSWORD: sirevya_scratch_only
         run: bash tests/run_non_finite_admin_amounts_scratch.sh
+      - name: COD server city guard proposal (PostgreSQL 17)
+        env:
+          SCRATCH_PGHOST: 127.0.0.1
+          SCRATCH_PGPORT: '5432'
+          SCRATCH_PGUSER: postgres
+          SCRATCH_PGPASSWORD: sirevya_scratch_only
+        run: bash tests/run_cod_cali_server_guard_proposal_scratch.sh
       - name: Run storefront city shipping PostgreSQL 17 scratch regression
         env:
           SCRATCH_PGHOST: 127.0.0.1
