@@ -196,3 +196,294 @@ body.sirevya-category-view #sirevyaCategoryRouteHeader {
 body.sirevya-category-view #sirevyaCategoryRouteHeader,
 body.sirevya-category-view #catalogSearchRow { display: none !important; }
 body.sirevya-category-view #catalogSearchRow.mobileSearchOpen { display: block !important; }
+
+
+/* Sirevya left-side catalog filter drawer: layered above the page, separate
+   from the navigation menu, with the original category/color/size handlers. */
+body.catalogFilterDrawerOpen { overflow: hidden !important; }
+body.catalogFilterDrawerOpen .catalogCountLine { position: relative !important; z-index: 1300 !important; }
+.catalogFilterBackdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1300 !important;
+  display: block !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: rgba(34, 20, 27, .48) !important;
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  cursor: pointer;
+  animation: sirevyaFilterBackdropIn .22s ease both;
+}
+.catalogFilterBackdrop[hidden] { display: none !important; }
+#filterPanel.filterPanel {
+  position: fixed !important;
+  inset: 0 auto 0 0 !important;
+  z-index: 1301 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 17px !important;
+  box-sizing: border-box !important;
+  width: min(410px, 90vw) !important;
+  max-width: 410px !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-height: 100vh !important;
+  max-height: 100dvh !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  margin: 0 !important;
+  padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)) !important;
+  border: 0 !important;
+  border-right: 1px solid #ead9df !important;
+  border-radius: 0 22px 22px 0 !important;
+  background: #fff !important;
+  color: #34272d !important;
+  box-shadow: 16px 0 48px rgba(38, 17, 27, .2) !important;
+  animation: sirevyaFilterDrawerIn .26s cubic-bezier(.22, .75, .24, 1) both;
+}
+#filterPanel[hidden] { display: none !important; }
+#filterPanel .filterDrawerHead {
+  position: sticky;
+  top: calc(-1 * max(18px, env(safe-area-inset-top)));
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin: calc(-1 * max(18px, env(safe-area-inset-top))) -18px 0;
+  padding: max(22px, env(safe-area-inset-top)) 18px 16px;
+  border-bottom: 1px solid #f0e6ea;
+  background: rgba(255,255,255,.97);
+}
+#filterPanel .filterDrawerEyebrow {
+  display: block;
+  margin: 0 0 6px;
+  color: #9a6676;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .17em;
+}
+#filterPanel .filterDrawerHeading h2 {
+  margin: 0;
+  color: #5b1024;
+  font: 600 28px/1.1 Georgia, "Times New Roman", serif;
+  letter-spacing: -.02em;
+}
+#filterPanel .filterDrawerHeading p {
+  margin: 6px 0 0;
+  color: #897b82;
+  font-size: 12px;
+  line-height: 1.4;
+}
+#filterPanel .filterDrawerClose {
+  display: inline-flex;
+  flex: 0 0 38px;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #efdee4;
+  border-radius: 50%;
+  background: #fff8fa;
+  color: #7b1730;
+  font: 400 26px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+#filterPanel .filterDrawerClose:focus-visible,
+#filterPanel .filterDrawerApply:focus-visible,
+#filterPanel .filterClear:focus-visible {
+  outline: 3px solid rgba(123,23,48,.2);
+  outline-offset: 2px;
+}
+#filterPanel .filterField {
+  display: flex !important;
+  flex: 0 0 auto;
+  flex-direction: column !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  color: #66565d !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+}
+#filterPanel .filterFieldTitle,
+#filterPanel .filterPriceField > .filterFieldTitle {
+  color: #6f5862 !important;
+  font-size: 12px !important;
+  font-weight: 850 !important;
+  letter-spacing: .015em;
+}
+#filterPanel .filterField select,
+#filterPanel .filterColorDropdown {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-height: 44px !important;
+  padding: 10px 12px !important;
+  border: 1px solid #eadde2 !important;
+  border-radius: 11px !important;
+  background: #fff !important;
+  color: #3f3037 !important;
+  font: 600 13px/1.25 inherit !important;
+  box-shadow: 0 2px 7px rgba(57, 24, 38, .035) !important;
+}
+#filterPanel .filterColorDropdown {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  text-align: left !important;
+}
+#filterPanel .filterColorDropdownPanel {
+  position: static !important;
+  width: 100% !important;
+  max-height: 190px !important;
+  margin-top: 3px !important;
+  padding: 9px !important;
+  border: 1px solid #f0e4e9 !important;
+  border-radius: 11px !important;
+  background: #fffafb !important;
+}
+#filterPanel .filterColorOptions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  gap: 7px !important;
+  width: 100% !important;
+}
+#filterPanel .filterColorOption {
+  display: flex !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 38px !important;
+  box-sizing: border-box !important;
+  justify-content: flex-start !important;
+  padding: 7px 9px !important;
+  border: 1px solid #eee3e8 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: #4d4147 !important;
+  font-size: 11px !important;
+}
+#filterPanel .filterColorOption.selected {
+  border-color: #c78a9a !important;
+  background: #fff4f7 !important;
+  color: #68162f !important;
+}
+#filterPanel .filterColorOption.unavailable {
+  opacity: .55;
+}
+#filterPanel .filterColorHelp {
+  display: block;
+  margin-top: 8px;
+  color: #90828a;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+#filterPanel .filterPriceRangeFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+#filterPanel .filterPriceInputField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: #806f77;
+  font-size: 11px;
+  font-weight: 700;
+}
+#filterPanel .filterPriceInputWrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #eadde2;
+  border-radius: 11px;
+  background: #fff;
+  color: #9a7582;
+}
+#filterPanel .filterPriceInputWrap input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #3f3037;
+  font: 650 13px/1.2 inherit;
+}
+#filterPanel .filterPriceInputWrap:focus-within {
+  border-color: #c78a9a;
+  box-shadow: 0 0 0 3px rgba(199,138,154,.13);
+}
+#filterPanel .filterPriceHelp {
+  display: block;
+  margin-top: -3px;
+  color: #94868d;
+  font-size: 10px;
+  line-height: 1.4;
+}
+#filterPanel .filterPriceHelp.is-invalid {
+  color: #b42340;
+  font-weight: 700;
+}
+#filterPanel .filterDrawerActions {
+  position: sticky;
+  bottom: calc(-1 * max(18px, env(safe-area-inset-bottom)));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: auto -18px calc(-1 * max(18px, env(safe-area-inset-bottom)));
+  padding: 14px 18px max(18px, env(safe-area-inset-bottom));
+  border-top: 1px solid #f0e6ea;
+  background: rgba(255,255,255,.98);
+}
+#filterPanel .filterClear,
+#filterPanel .filterDrawerApply {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  border: 1px solid #e7d9df !important;
+  border-radius: 999px !important;
+  background: #fff !important;
+  color: #6b3a4b !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+  cursor: pointer;
+}
+#filterPanel .filterDrawerApply {
+  border-color: #741b36 !important;
+  background: #741b36 !important;
+  color: #fff !important;
+  box-shadow: 0 5px 14px rgba(116,27,54,.16) !important;
+}
+@keyframes sirevyaFilterBackdropIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sirevyaFilterDrawerIn { from { transform: translateX(-103%); } to { transform: translateX(0); } }
+@media(max-width:640px) {
+  #filterPanel.filterPanel { width: min(390px, 91vw) !important; padding-left: 16px !important; padding-right: 16px !important; }
+  #filterPanel .filterDrawerHead { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
+  #filterPanel .filterDrawerActions { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .catalogFilterBackdrop, #filterPanel.filterPanel { animation: none !important; }
+}
