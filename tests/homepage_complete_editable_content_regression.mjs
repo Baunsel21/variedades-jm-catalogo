@@ -33,8 +33,12 @@ assert.match(editor, /if \(!window\.confirm\(.*Quitar .* de la portada/,
   'Removing a banner or collection must require confirmation before changing the draft.');
 assert.match(editor, /Cada mosaico abre su propia vista de catálogo con URL independiente/,
   'The editor must explain that homepage collections open independent URL-backed catalog views.');
-assert.match(adminHomepage, /_storefront-homepage-admin\.js\?v=20261229-device-images1/,
-  'Production must request the updated homepage editor controls, not a cached old script.');
+assert.match(adminHomepage, /_storefront-homepage-admin\.js\?v=20261229-category-toggle-switch1/,
+  'Production must request the visible category-name toggle script.');
+assert.match(editor, /makeCheck\('Mostrar nombre sobre la imagen'/,
+  'Production category cards must expose the name visibility control.');
+assert.match(editor, /nameToggle\.classList\.add\('category-name-toggle'\)/,
+  'The category name control must be presented as a clear switch.');
 assert.doesNotMatch(editor, /SECTION_KEYS = \[[^\]]*'favorites'/, 'No Favorites block may be exposed in the homepage editor.');
 
 assert.match(renderer, /collections_title: String\(rawLabels\.collections_title/);
