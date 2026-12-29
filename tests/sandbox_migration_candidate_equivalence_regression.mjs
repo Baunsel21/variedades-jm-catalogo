@@ -54,6 +54,6 @@ for (const [candidate, remoteCsv, status, expectedHash] of equivalences) {
   }
 }
 
-assert.equal(applied.length + excluded.length, 131,
-  "The active applied manifest plus protected/archived exclusions must remain equal to the 131-row remote snapshot after the applied homepage CTA style migration.");
+assert.equal(applied.length + excluded.length, 132,
+  "The active applied manifest plus protected/archived exclusions must remain equal to the 132-row remote snapshot after the homepage CTA and administrator search_path migrations.");
 console.log("PASS sandbox_migration_candidate_equivalence_regression: all five historical pending candidates remain fail-closed and the individually applied Telegram helper migration is tracked; coupon/Wompi aliases and unmatched sources are classified without replay.");
