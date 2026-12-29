@@ -196,3 +196,227 @@ body.sirevya-category-view #sirevyaCategoryRouteHeader {
 body.sirevya-category-view #sirevyaCategoryRouteHeader,
 body.sirevya-category-view #catalogSearchRow { display: none !important; }
 body.sirevya-category-view #catalogSearchRow.mobileSearchOpen { display: block !important; }
+
+
+/* Sirevya category filter: a refined left-side drawer for desktop and mobile. */
+body.sirevya-filter-drawer-open { overflow: hidden !important; }
+#filterBackdrop.filterBackdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9998 !important;
+  display: block !important;
+  background: rgba(27, 17, 22, .42) !important;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+#filterBackdrop[hidden] { display: none !important; }
+#filterPanel.filterPanel {
+  position: fixed !important;
+  inset: 0 auto 0 0 !important;
+  z-index: 9999 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  width: min(390px, calc(100vw - 34px)) !important;
+  max-width: 390px !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-height: 100vh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-right: 1px solid #eadde2 !important;
+  border-radius: 0 20px 20px 0 !important;
+  background: #fff !important;
+  box-shadow: 18px 0 50px rgba(35, 16, 25, .18) !important;
+  color: #34272d !important;
+  overscroll-behavior: contain !important;
+}
+#filterPanel[hidden] { display: none !important; }
+#filterPanel .filterDrawerHeader {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: calc(22px + env(safe-area-inset-top, 0px)) 22px 18px;
+  border-bottom: 1px solid #f0e7eb;
+  background: linear-gradient(135deg, #fffafb 0%, #fff 100%);
+}
+#filterPanel .filterDrawerEyebrow {
+  display: block;
+  margin: 0 0 7px;
+  color: #9b6576;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+#filterPanel .filterDrawerHeader h2 {
+  margin: 0;
+  color: #33252b;
+  font: 600 27px/1.1 Georgia, "Times New Roman", serif;
+}
+#filterPanel .filterDrawerHeader p {
+  margin: 7px 0 0;
+  color: #81747a;
+  font-size: 12px;
+  line-height: 1.45;
+}
+#filterPanel .filterDrawerClose {
+  display: grid;
+  flex: 0 0 38px;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-top: 1px;
+  border: 1px solid #eadde2;
+  border-radius: 50%;
+  background: #fff;
+  color: #7b1730;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+#filterPanel .filterDrawerContent {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 19px;
+  min-height: 0;
+  padding: 20px 22px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#filterPanel .filterField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#filterPanel .filterField > label,
+#filterPanel .filterField > legend,
+#filterPanel .filterFieldTitle,
+#filterPanel .filterField > label > span {
+  color: #55464d;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .01em;
+}
+#filterPanel .filterField select,
+#filterPanel .filterColorDropdown {
+  box-sizing: border-box;
+  width: 100% !important;
+  min-height: 45px;
+  padding: 10px 12px;
+  border: 1px solid #e9dfe3 !important;
+  border-radius: 11px !important;
+  background: #fff !important;
+  color: #392e33 !important;
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+#filterPanel .filterPriceInputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr);
+  align-items: end;
+  gap: 9px;
+}
+#filterPanel .filterPriceInputs label { display: grid; gap: 6px; min-width: 0; }
+#filterPanel .filterPriceInputs label span {
+  color: #8b7c83;
+  font-size: 11px;
+  font-weight: 650;
+}
+#filterPanel .filterPriceInputs input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 45px;
+  padding: 10px 11px;
+  border: 1px solid #e9dfe3;
+  border-radius: 11px;
+  background: #fff;
+  color: #392e33;
+  font: 600 13px/1.2 inherit;
+}
+#filterPanel .filterPriceInputs input:focus,
+#filterPanel .filterField select:focus,
+#filterPanel .filterColorDropdown:focus-visible {
+  outline: 3px solid rgba(123, 23, 48, .11);
+  border-color: #c58b9b !important;
+}
+#filterPanel .filterPriceInputs input[aria-invalid="true"] {
+  border-color: #b42318 !important;
+}
+#filterPanel .filterPriceSeparator {
+  align-self: center;
+  padding-top: 19px;
+  color: #b8aab0;
+  text-align: center;
+}
+#filterPanel .filterPriceError {
+  color: #b42318;
+  font-size: 11px;
+  line-height: 1.35;
+}
+#filterPanel .filterColorDropdownPanel {
+  position: static;
+  max-height: 210px;
+  margin-top: 0;
+  padding: 10px;
+  border-color: #eee5e9;
+  border-radius: 12px;
+}
+#filterPanel .filterColorOptions { gap: 8px; }
+#filterPanel .filterColorOption { min-height: 37px; }
+#filterPanel .filterDrawerFooter {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px 22px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #f0e7eb;
+  background: #fff;
+}
+#filterPanel .filterDrawerFooter button {
+  min-height: 45px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+#filterPanel .filterDrawerFooter .filterClear {
+  justify-self: stretch !important;
+  margin: 0 !important;
+  border: 1px solid #e8dce0 !important;
+  background: #fff !important;
+  color: #7b1730 !important;
+}
+#filterPanel .filterDrawerFooter .filterApply {
+  border: 1px solid #7b1730;
+  background: #7b1730;
+  color: #fff;
+}
+@media (max-width: 640px) {
+  #filterPanel.filterPanel {
+    width: min(360px, calc(100vw - 28px)) !important;
+    border-radius: 0 18px 18px 0 !important;
+  }
+  #filterPanel .filterDrawerHeader { padding-left: 18px; padding-right: 18px; }
+  #filterPanel .filterDrawerContent { padding: 17px 18px 20px; gap: 17px; }
+  #filterPanel .filterDrawerFooter { padding-left: 18px; padding-right: 18px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #filterPanel:not([hidden]) { animation: sirevyaFilterDrawerIn .22s cubic-bezier(.2,.75,.25,1) both; }
+  @keyframes sirevyaFilterDrawerIn { from { opacity: .6; transform: translateX(-14px); } to { opacity: 1; transform: translateX(0); } }
+}
