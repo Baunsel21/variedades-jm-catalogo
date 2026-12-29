@@ -1,17 +1,21 @@
 # Sirevya – Runbook de instalación POS idempotente y Analytics (validación controlada en Sandbox)
 
-Estado: **preparado, no aplicado**. Ninguna migración se ejecutó en Sandbox ni en Production. Este documento describe la instalación manual que debe realizar el propietario cuando lo autorice.
+Estado actualizado al 29-dic-2026: **POS CAS ya está aplicado en Producción y Sandbox**. Este documento conserva el diseño, preflight y pruebas originales como referencia. No volver a ejecutar el SQL POS en los entornos actuales.
+
+Producción registró la aplicación bajo la versión remota 20261229221608 (nombre lógico 20261227010100_admin_product_compare_and_swap_pos_idempotency, MD5 836c6b8376529af536ebab1bc1dd629d). Sandbox conserva su versión remota 20261227214214 con la misma huella. La fuente de Producción se archiva en Git con la versión remota exacta indicada en la tabla.
 
 ## 1. Migraciones cubiertas
 
 | Orden | Archivo | Qué crea | Dependencias | Independiente de |
 |---|---|---|---|---|
-| 1 | `supabase/migrations/20261227010100_admin_product_compare_and_swap_pos_idempotency.sql` | `sirevya_private.admin_pos_sale_requests`, `admin_update_product_if_unchanged_secure(uuid,jsonb,jsonb)`, `admin_register_inventory_sale_idempotent(uuid,uuid,integer,date,text,text)` | `public.products` (id uuid), `public.is_store_admin()`, `auth.uid()`, `admin_register_inventory_sale_secure` (5 o 6 argumentos) | Analytics |
+| 1 | `supabase/migrations/20261229221608_20261227010100_admin_product_compare_and_swap_pos_idempotency.sql` | `sirevya_private.admin_pos_sale_requests`, `admin_update_product_if_unchanged_secure(uuid,jsonb,jsonb)`, `admin_register_inventory_sale_idempotent(uuid,uuid,integer,date,text,text)` | `public.products` (id uuid), `public.is_store_admin()`, `auth.uid()`, `admin_register_inventory_sale_secure` (5 o 6 argumentos) | Analytics |
 | 2 | `supabase/migrations/20261227040000_storefront_marketing_analytics.sql` | `public.storefront_marketing_events` (+ CHECK, índice, unicidad), `record_storefront_marketing_event(text,text,text,uuid)`, `admin_get_storefront_marketing_metrics(integer)` | `public.store_settings.id smallint`, `admin_user_id uuid` | POS |
 
 Las dos migraciones son transaccionales (`BEGIN`/`COMMIT`) y tienen preflight que falla cerrado **antes** de crear objetos. Pueden aplicarse en cualquier orden; se recomienda 1 → 2.
 
-## 2. Estado verificado (solo lectura, 2026-12-27)
+## 2. Estado verificado (corte histórico 2026-12-27)
+
+Esta sección describe la observación inicial; el estado actual de POS/CAS en Producción quedó actualizado en la sección 9.
 
 Sandbox `xfrxvpzmderenmudegqt` (PostgreSQL 17.11):
 
@@ -47,11 +51,11 @@ WHERE n.nspname='sirevya_private' LIMIT 50;
 
 Si el preflight de la migración lanza excepción, no se creó nada: corregir el entorno y repetir.
 
-## 4. Aplicación (manual, solo Sandbox, con autorización)
+## 4. Aplicación (instrucciones históricas; ya no ejecutar en los entornos actuales)
 
-1. Copiar el contenido exacto del archivo del commit aprobado en el SQL Editor del proyecto Sandbox y ejecutarlo una sola vez. No editar el SQL al pegarlo.
-2. Alternativa CLI (si el proyecto Sandbox está enlazado): `supabase db push --project-ref xfrxvpzmderenmudegqt --include-all` con un entorno que solo tenga la cadena de Sandbox. **Nunca** usar credenciales de Production.
-3. Repetir para la segunda migración.
+La migración POS está aplicada en los dos entornos. No usar el SQL Editor para repetirla ni ejecutar db push --include-all para intentar sincronizar el historial completo. La versión de Producción ya está representada por el archivo de versión remota indicado arriba. Esta sección se conserva como registro histórico del procedimiento de instalación original.
+
+La migración separada de Analytics no forma parte de la reparación POS y no se ejecutó en esta operación.
 
 ## 5. Verificaciones posteriores (solo lectura)
 
@@ -119,4 +123,11 @@ Ejecutado por el MCP de Supabase en una sola transacción que terminó con una e
 | Libro tras los casos | 1 fila, la de la venta confirmada |
 | Después del rollback | 0 productos `QA-CAS-POS`, libro con 0 filas (2 productos en total, los originales) |
 
-Con esto queda probado en Sandbox que la edición de productos y la venta POS funcionan con las definiciones de esta migración. Producción **no** se ha tocado.
+Esta evidencia corresponde al corte del 27-dic, cuando solo se había probado Sandbox. Quedó supersedida el 29-dic: la migración también se aplicó en Producción, según la sección 9.
+
+
+## 9. Actualización operativa — 29-dic-2026
+
+La reparación POS se completó en Producción después de los mensajes de error del administrador. Supabase registró la fuente remota con versión 20261229221608 y MD5 836c6b8376529af536ebab1bc1dd629d. Se verificaron objetos, permisos y guardias FORBIDDEN sin ejecutar ventas reales ni editar productos reales.
+
+**No repetir la instalación.** Las instrucciones históricas de este runbook no autorizan aplicar el SQL otra vez ni ejecutar una sincronización masiva de migraciones.

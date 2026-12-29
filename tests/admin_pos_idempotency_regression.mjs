@@ -65,7 +65,7 @@ assert.equal(context.clearAdminPosPendingRequest(first.request_id), true);
 assert.equal(values.has('sirevya_admin_pos_pending_sale_v1'), false);
 assert.equal(values.has('unrelated_cart_key'), true);
 
-const sql = readFileSync(new URL('../supabase/migrations/20261227010100_admin_product_compare_and_swap_pos_idempotency.sql', import.meta.url), 'utf8');
+const sql = readFileSync(new URL('../supabase/migrations/20261229221608_20261227010100_admin_product_compare_and_swap_pos_idempotency.sql', import.meta.url), 'utf8');
 assert.match(sql, /admin_register_inventory_sale_secure\(\s*p_product_id,p_quantity,p_sale_date,coalesce\(p_color,''\),coalesce\(p_size,''\)\s*\)/,
   'La idempotencia delega a la RPC canónica de cinco parámetros.');
 assert.match(sql, /ON CONFLICT \(request_id\) DO NOTHING/);

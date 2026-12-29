@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
-const migration = readFileSync(new URL('../supabase/migrations/20261227010100_admin_product_compare_and_swap_pos_idempotency.sql', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../supabase/migrations/20261229221608_20261227010100_admin_product_compare_and_swap_pos_idempotency.sql', import.meta.url), 'utf8');
 
 assert.match(admin, /let sb=null,editingId=null,editingProductSnapshot=null/);
 assert.match(admin, /editingProductSnapshot=p;/,

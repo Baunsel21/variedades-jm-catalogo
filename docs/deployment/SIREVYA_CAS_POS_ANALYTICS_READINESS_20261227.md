@@ -29,7 +29,7 @@ Conclusión: la migración de Analytics ya está aplicada en Producción; su pre
 
 ## Compatibilidad de las migraciones
 
-- `20261227010100_admin_product_compare_and_swap_pos_idempotency.sql`
+- `20261229221608_20261227010100_admin_product_compare_and_swap_pos_idempotency.sql`
   - `admin_register_inventory_sale_idempotent` elige en tiempo de ejecución la firma canónica disponible: 6 argumentos (Sandbox, idempotente nativa; normaliza `SALE_REQUEST_ID_REUSED` → `IDEMPOTENCY_KEY_REUSED`) o 5 argumentos (Producción, protegida por el libro `sirevya_private`). Si no hay ninguna, devuelve `INVENTORY_RPC_MISSING` sin tocar inventario.
   - Un resultado fallido borra la fila del libro: el mismo `request_id` se reevalúa en el siguiente intento y no queda bloqueado por un error cacheado.
   - Probado en PostgreSQL 17 aislado en ambos escenarios (`tests/run_admin_product_cas_pos_scratch.sh`).
@@ -48,3 +48,25 @@ Conclusión: la migración de Analytics ya está aplicada en Producción; su pre
 ## Iteración 3: respuesta perdida con stock cero (2026-12-27)
 
 `registrarVenta()` ahora consulta primero la solicitud POS pendiente (`readAdminPosPendingRequest`). Si existe, exige que producto, cantidad, color, talla y fecha coincidan exactamente (`adminPosPendingMatchesRequest`) y, solo entonces, envía el reintento a la RPC idempotente con el mismo `request_id`, sin validar el stock local. Si el payload difiere, la venta se bloquea sin llamar a la RPC. Las ventas nuevas siguen validándose con `availableVariantStock` / `availableQuantity`. La variante se resuelve desde el JSON del producto, y el selector de variante muestra la variante pendiente aunque tenga stock 0. La RPC canónica no cambió. Prueba integrada: `tests/admin_pos_lost_response_recovery_regression.mjs`.
+
+
+## Actualización de estado en Producción — 29-dic-2026
+
+El estado de Producción descrito en la sección inicial corresponde a la consulta histórica del 27-dic y quedó supersedido para la migración CAS/POS. Después de los dos errores reportados en el administrador (registro de venta POS y edición de cantidades), se aplicó en Producción el SQL exacto de la migración lógica 20261227010100_admin_product_compare_and_swap_pos_idempotency.
+
+Supabase registró la aplicación con:
+- Versión remota: 20261229221608.
+- Nombre remoto: 20261227010100_admin_product_compare_and_swap_pos_idempotency.
+- Tamaño UTF-8 del SQL remoto: 10.296 bytes.
+- MD5 de schema_migrations.statements: 836c6b8376529af536ebab1bc1dd629d.
+- Fuente local en GitHub: supabase/migrations/20261229221608_20261227010100_admin_product_compare_and_swap_pos_idempotency.sql (el archivo coincide con la fuente Sandbox que tiene la misma huella aplicada).
+
+Verificación posterior de solo lectura:
+- Existen admin_update_product_if_unchanged_secure(uuid,jsonb,jsonb), admin_register_inventory_sale_idempotent(uuid,uuid,integer,date,text,text) y sirevya_private.admin_pos_sale_requests.
+- Ambas funciones son SECURITY DEFINER con search_path=pg_catalog, public, pg_temp.
+- anon no puede ejecutarlas; authenticated sí.
+- Una llamada SQL sin identidad administrativa devolvió FORBIDDEN en ambos wrappers.
+- El libro POS quedó con 0 solicitudes; no se creó ninguna venta ni se modificó ningún producto durante la instalación/verificación.
+- Sandbox mantiene la misma fuente lógica bajo la versión remota 20261227214214; no se reaplicó allí.
+
+**No volver a ejecutar este SQL desde el Editor ni a aplicar el antiguo prefijo 20261227010100 en Producción.** La fuente activa de Producción queda versionada con su versión remota real 20261229221608. La prueba de huellas de Production conserva el MD5 indicado.

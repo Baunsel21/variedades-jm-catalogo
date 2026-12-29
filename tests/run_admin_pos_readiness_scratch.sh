@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regresión POS de preparación para Sandbox: ejecuta la migración 20261227010100
+# Regresión POS de preparación: ejecuta la fuente instalada en Producción con versión remota 20261229221608
 # sobre dos esquemas sintéticos (firma canónica de 5 argumentos, como Production,
 # y de 6 argumentos con p_request_id, como Sandbox) en PostgreSQL 17 aislado.
 # Sin Supabase, sin red y sin datos reales. Bash puro (sin Python).
@@ -9,7 +9,7 @@ source "$(dirname "$0")/scratch_postgres_isolation.sh"
 scratch_pg_install_exit_trap
 scratch_pg_initialize 17
 
-MIGRATION=supabase/migrations/20261227010100_admin_product_compare_and_swap_pos_idempotency.sql
+MIGRATION=supabase/migrations/20261229221608_20261227010100_admin_product_compare_and_swap_pos_idempotency.sql
 
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 q() { psql -A -t -d "$SCRATCH_PG_DATABASE" -c "$1"; }

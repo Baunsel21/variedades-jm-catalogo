@@ -7,7 +7,7 @@ on:
       - 'tests/fixtures/admin_product_cas_pos_scratch_setup.sql'
       - 'tests/fixtures/storefront_marketing_analytics_scratch_setup.sql'
       - 'tests/fixtures/admin_pos_sale_secure_request_id_scratch_setup.sql'
-      - 'supabase/migrations/20261227010100_admin_product_compare_and_swap_pos_idempotency.sql'
+      - 'supabase/migrations/20261229221608_20261227010100_admin_product_compare_and_swap_pos_idempotency.sql'
       - 'supabase/migrations/20261227040000_storefront_marketing_analytics.sql'
       - 'tests/admin_product_cas_pos_scratch_regression.sql'
       - 'tests/admin_pos_sale_secure_request_id_scratch_regression.sql'

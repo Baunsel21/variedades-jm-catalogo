@@ -1,5 +1,7 @@
 # Cierre técnico y bloqueos externos de Sirevya — 29-dic-2026
 
+**Nota de vigencia:** las secciones iniciales describen la auditoría antes de instalar la migración POS/CAS. La actualización posterior al final de este documento es la fuente de verdad para ese componente.
+
 Este documento consolida evidencia de solo lectura y separa el trabajo que ya está implementado de las acciones que dependen de cuentas, dispositivos o datos del propietario. No autoriza despliegues, cambios de datos ni configuración sensible de Producción.
 
 ## Cambios de interfaz en curso
@@ -68,3 +70,49 @@ Las estadísticas se reiniciaron en fechas distintas (Producción: 25-ago-2026; 
 ## Alcance de esta entrega
 
 Solo se prepararon cambios locales al repositorio en PRs Draft y se ejecutaron consultas de lectura. No se fusionó ni publicó ningún PR, no se desplegaron cambios de frontend en Producción y no se cambiaron datos, secretos, Auth, RLS, índices, funciones de pago, cron, DNS o Cloudflare.
+
+
+## Actualización tras la auditoría y reparación POS — 29-dic-2026
+
+### POS y edición de productos en Producción
+
+Se aplicó la migración lógica 20261227010100_admin_product_compare_and_swap_pos_idempotency. Supabase la registró como versión 20261229221608, tamaño UTF-8 10.296 bytes, MD5 836c6b8376529af536ebab1bc1dd629d. La fuente queda archivada bajo supabase/migrations/20261229221608_20261227010100_admin_product_compare_and_swap_pos_idempotency.sql.
+
+Verificaciones posteriores:
+- admin_update_product_if_unchanged_secure, admin_register_inventory_sale_idempotent y sirevya_private.admin_pos_sale_requests existen.
+- Ambas funciones tienen search_path=pg_catalog, public, pg_temp.
+- anon no tiene EXECUTE; authenticated sí.
+- Las dos funciones devolvieron FORBIDDEN cuando se invocaron sin identidad administrativa.
+- El libro POS tenía 0 filas al terminar. No se creó venta de prueba ni se editó inventario de Producción.
+- Sandbox ya contenía la misma migración lógica con versión 20261227214214 y MD5 idéntico.
+
+La batería PostgreSQL 17 existente cubre los dos contratos canónicos (Producción de 5 argumentos y Sandbox de 6 argumentos), carreras por la última unidad, reintento concurrente con el mismo request_id, edición CAS, conflicto de snapshot y permisos. Se volverá a ejecutar en CI por los cambios de reconciliación del PR.
+
+### Revisión de inventario y catálogo
+
+Consulta de solo lectura sobre Producción:
+- 90 productos y 148 unidades registradas; 87 productos tienen variantes.
+- 0 productos con cantidades negativas.
+- 0 diferencias entre products.quantity y la suma de stock de sus variantes.
+- 0 códigos vacíos, precios de venta/costo inválidos o fotos principales faltantes.
+- La tabla sales contiene 40 registros.
+
+La función POS canónica actualiza products.quantity/stock de variantes y escribe cada venta en sales. No inserta filas en inventory_movements; esa tabla tiene un trigger separado para eventos de ajustes manuales de inventario. Por tanto, sus 0 filas no demuestran que las ventas no hayan descontado stock. No se reconstruyeron movimientos históricos ni se alteraron cantidades.
+
+### Telegram y registros
+
+Las 2 filas dead de la outbox corresponden a reservation.created del 15-nov-2026 con error reservation_unlinked. Las dos reservas fuente existen, pero ya están en estado EXPIRED. No se reintentaron para evitar enviar avisos de reservas antiguas.
+
+La consulta estricta de logs PostgreSQL por prefijos ERROR:/FATAL: y códigos equivalentes no devolvió eventos recientes. El conteo previo de mensajes que contenían la palabra error incluía SQL almacenado como texto y no era una métrica válida de errores.
+
+### Pendientes que no se pueden cerrar sin gasto, credenciales o intervención del propietario
+
+- Copias de seguridad automáticas/retención ampliada y protección de contraseñas filtradas: requieren actualizar el plan Supabase o un servicio externo. No se compró ni activó nada.
+- Worker de optimización y entrega de imágenes: necesita nombre/permisos del bucket R2 y puede implicar cobros por transformación. No se reemplazó el Worker que acepta cargas de imágenes.
+- Protección de rama main: el estado consultado es protected=false; la conexión GitHub disponible no tiene permiso administrativo para cambiar la protección. Requiere acción de un propietario con acceso de administración.
+- Prueba PSE Sandbox y una venta presencial real: requieren sesión operativa del propietario. No se iniciaron transacciones ni ventas de prueba en Producción.
+- Datos legales del responsable: necesitan información exacta del titular; no se inventaron.
+- Prueba física de selector de archivos/cámara en Android: las pruebas de navegador no sustituyen el control en un dispositivo real.
+- La integración de pagos encontrada es Wompi y contraentrega; no se encontró código de WooCommerce en el repositorio. Los pagos online en Producción continúan desactivados.
+
+No se modificaron Wompi, webhooks, checkout, reservas, tarifas, cupones, secretos, DNS, Cloudflare, productos ni ventas durante esta actualización. WhatsApp sigue fuera del alcance acordado.
