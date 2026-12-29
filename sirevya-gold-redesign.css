@@ -449,3 +449,37 @@ html body #grid .card .price {
     font-size: clamp(19px, 5vw, 22px) !important;
   }
 }
+
+
+/* CHECKOUT SHIPPING CARD — white surface and fine gold edge, matching the «Ver más» finish.
+   Preserve the existing dimensions, radius, spacing, typography and live quote content. */
+html body .checkoutBox .shippingBox {
+  border: 1px solid var(--sirevya-gold) !important;
+  border-radius: 13px !important;
+  background: #fff !important;
+  box-shadow: 0 2px 8px rgba(180, 139, 47, .10) !important;
+}
+
+/* PRODUCT PRICE COLOR OVERRIDE — black ink everywhere products display their current price.
+   Color only: keep each existing font, size, weight, spacing, decoration and layout unchanged.
+   Crossed-out previous prices and non-price discount labels retain their existing colors. */
+html body .homepage-product-price,
+html body .homepage-product-price .commercialPromoPrice,
+html body #homepage-section-discounts .commercialPromoPrice,
+html body #grid .card .price,
+html body .card .price,
+html body .detailPrice,
+html body .detailRelatedPrice,
+html body .detailComboUnitPrice,
+html body .homepage-product-card .price,
+html body .homepage-product-card .commercialPromoPrice,
+html body #productDetailModal .detailInfo .detailPrice,
+html body #productDetailModal .detailInfo .detailRelatedPrice,
+html body #productDetailModal .detailInfo .detailComboUnitPrice,
+html body #productDetailModal .detailRelatedGrid .detailRelatedPrice,
+html body .storefrontComboCatalogProductPrice,
+html body .storefrontComboCatalogCopy .comboPairFinal strong,
+html body .sirevya-configured-product-price {
+  color: var(--sirevya-ink) !important;
+  -webkit-text-fill-color: var(--sirevya-ink) !important;
+}
