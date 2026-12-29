@@ -47,7 +47,7 @@ assert.ok(guard > duplicate && reserve > guard && insert > guard,
   'El guard COD debe bloquear pedidos nuevos antes de reservar inventario y antes del INSERT.');
 assert.doesNotMatch(sql, /CREATE OR REPLACE FUNCTION public\.create_contra_delivery_order_with_quote/,
   'No debe duplicarse un guard temprano en el wrapper, que impediría el replay idempotente.');
-assert.match(body, /SECURITY DEFINER|/i, 'La función sigue siendo una función protegida.');
+assert.match(sql, /LANGUAGE plpgsql\\s+SECURITY DEFINER\\s+SET search_path TO 'public', 'pg_temp'/, 'La función conserva SECURITY DEFINER y search_path.');
 assert.match(sql, /public\.storefront_cod_city_allowed\(v_city\)/,
   'El servidor debe consultar la configuración COD dinámica del panel.');
 assert.doesNotMatch(sql, /normalize_storefront_delivery_city\([^)]*\) NOT IN|v_city\s+NOT IN\s*\(/,
