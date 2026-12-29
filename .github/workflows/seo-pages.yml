@@ -4,6 +4,10 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - '404.html'
+      - 'tests/seo_404_route_fallback_regression.mjs'
+      - '404.html'
+      - 'tests/seo_404_route_fallback_regression.mjs'
       - 'index.html'
       - 'sirevya-catalog-filter.css'
       - 'sirevya-gold-redesign.css'
@@ -155,6 +159,8 @@ jobs:
         run: node scripts/generate_product_seo.mjs --out-dir _site
       - name: Verify generated pages and navigation
         run: node tests/seo_prerender_regression.mjs
+      - name: Verify category and product deep-link fallback
+        run: node tests/seo_404_route_fallback_regression.mjs
       - name: Verify Wompi environment storage isolation
         run: node tests/wompi_environment_storage_isolation_regression.mjs
       - name: Upload GitHub Pages artifact
