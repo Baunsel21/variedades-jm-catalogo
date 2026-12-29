@@ -43,6 +43,18 @@ assert.match(build, /node tests\/seo_prerender_regression\.mjs/,
 assert.equal((workflow.match(/'tests\/seo_pages_deploy_workflow_regression\.mjs'/g) ?? []).length, 2,
   'Changes to this regression must trigger the existing SEO workflow on pull_request and push path filters.');
 
+
+const pullRequest = topLevelBlock('pull_request');
+const push = topLevelBlock('push');
+for (const [name, block] of [['pull_request', pullRequest], ['push', push]]) {
+  assert.match(block, /- '404\\.html'/,
+    `${name} path filter must trigger Pages when the published 404 fallback changes.`);
+  assert.match(block, /- 'tests\\/seo_404_route_fallback_regression\\.mjs'/,
+    `${name} path filter must trigger Pages when the 404 fallback contract changes.`);
+}
+assert.match(build, /node tests\\/seo_404_route_fallback_regression\\.mjs/,
+  'Run the category/product 404 fallback regression in the SEO build before deployment.');
+
 const deploy = jobBlock('deploy');
 const deployCondition = deploy.match(/^\s*if:\s*(.+)$/m)?.[1];
 assert.equal(deployCondition,
