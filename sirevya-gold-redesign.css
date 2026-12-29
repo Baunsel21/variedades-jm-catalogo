@@ -114,11 +114,11 @@
 .homepage-cta,
 .homepage-cta:hover {
   border: 1px solid var(--sirevya-gold-deep) !important;
-  background: linear-gradient(180deg, #f0d77a 0%, #d4af37 48%, #b88b1e 100%) !important;
-  color: #fff !important;
+  background: linear-gradient(180deg, #e8d8b5 0%, #c8aa72 52%, #a88750 100%) !important;
+  color: #241b0c !important;
   font-family: var(--sirevya-serif) !important;
   font-weight: 600 !important;
-  text-shadow: 0 1px 1px rgba(70, 48, 8, .45);
+  text-shadow: none;
   box-shadow: 0 8px 22px rgba(80, 56, 10, .22) !important;
 }
 .homepage-cta:hover {
@@ -223,7 +223,7 @@
 .detailAdd,
 .detailAdd:hover {
   border: 1px solid var(--sirevya-gold-deep) !important;
-  background: linear-gradient(180deg, #e2c375 0%, #c9a24a 48%, #a9802a 100%) !important;
+  background: linear-gradient(180deg, #e8d8b5 0%, #c8aa72 52%, #a88750 100%) !important;
   color: #fff !important;
   text-shadow: 0 1px 1px rgba(70, 48, 8, .45);
 }
