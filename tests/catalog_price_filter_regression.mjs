@@ -110,4 +110,4 @@ priceNodes.filterMinPrice.value = '';
 priceNodes.filterMaxPrice.value = '';
 assert.equal(priceContext.catalogProductMatchesPriceBounds({ sale_price: 60000 }, priceContext.readCatalogPriceBounds()), true);
 
-console.log('catalog_price_filter_regression: OK (rango y favoritos retirados; orden por precio y categorías conservados; compartir producto retirado)');
+console.log('catalog_price_filter_regression: OK (rango mínimo/máximo activo, COP validado, orden por precio y favoritos retirados del catálogo)');
