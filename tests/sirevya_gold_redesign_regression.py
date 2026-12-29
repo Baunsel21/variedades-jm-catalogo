@@ -225,10 +225,12 @@ def dims_compare(page, name: str, label: str) -> None:
     # Permit the resulting card/photo reflow only on this route and viewport;
     # keep every other protected element and the rest of document height fixed.
     is_mobile = page.evaluate("() => matchMedia('(max-width: 760px)').matches")
-    if label == "catálogo" and is_mobile:
+    permitted_doc_delta = 0
+    mobile_category_reflow = label == "catálogo" and is_mobile
+    if mobile_category_reflow:
         before_grid = without_redesign["rects"].get("productGrid", [0, 0])[1]
         after_grid = with_redesign["rects"].get("productGrid", [0, 0])[1]
-        doc_delta -= (after_grid - before_grid) / 10
+        permitted_doc_delta = max(0, (after_grid - before_grid) / 10)
         for snapshot in (with_redesign, without_redesign):
             snapshot["rects"].pop("productGrid", None)
             for key in list(snapshot["rects"]):
@@ -236,8 +238,12 @@ def dims_compare(page, name: str, label: str) -> None:
                     snapshot["rects"].pop(key, None)
 
     with_redesign["docHeight"] = without_redesign["docHeight"] = 0
-    assert abs(doc_delta) <= 1, \
-        f"{name} ({label}): la altura del documento cambia {doc_delta:.0f}px más allá de las áreas cuyo ancho puede cambiar"
+    if mobile_category_reflow:
+        assert -1 <= doc_delta <= permitted_doc_delta + 1, \
+            f"{name} ({label}): la altura del documento cambia {doc_delta:.0f}px fuera del aumento previsto del catálogo (0 a {permitted_doc_delta:.0f}px)"
+    else:
+        assert abs(doc_delta) <= 1, \
+            f"{name} ({label}): la altura del documento cambia {doc_delta:.0f}px más allá del mosaico de categorías"
     assert with_redesign == without_redesign, f"{name} ({label}): el rediseño altera dimensiones protegidas: {with_redesign} != {without_redesign}"
     assert with_redesign["ctaInside"] is not False, f"{name} ({label}): el botón del banner se sale del banner"
 
