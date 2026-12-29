@@ -232,7 +232,7 @@ def dims_compare(page, name: str, label: str) -> None:
         for snapshot in (with_redesign, without_redesign):
             snapshot["rects"].pop("productGrid", None)
             for key in list(snapshot["rects"]):
-                if re.match(r"^(?:card|photo|name|price)\\d+$", key):
+                if re.match(r"^(?:card|photo|name|price)\d+$", key):
                     snapshot["rects"].pop(key, None)
 
     with_redesign["docHeight"] = without_redesign["docHeight"] = 0
