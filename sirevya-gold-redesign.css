@@ -223,7 +223,7 @@
 .detailAdd,
 .detailAdd:hover {
   border: 1px solid var(--sirevya-gold-deep) !important;
-  background: linear-gradient(180deg, #e8d8b5 0%, #c8aa72 52%, #a88750 100%) !important;
+  background: linear-gradient(180deg, #e2c375 0%, #c9a24a 48%, #a9802a 100%) !important;
   color: #fff !important;
   text-shadow: 0 1px 1px rgba(70, 48, 8, .45);
 }
