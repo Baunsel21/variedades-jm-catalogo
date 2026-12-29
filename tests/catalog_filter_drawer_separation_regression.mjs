@@ -8,6 +8,8 @@ const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'sirevya-catalog-filter.css'), 'utf8');
 const categoryRouter = fs.readFileSync(path.join(root, 'sirevya-category-view-router.js'), 'utf8');
+const indexSource = html;
+const gold = fs.readFileSync(path.join(root, 'sirevya-gold-redesign.css'), 'utf8');
 
 const menuStart = html.indexOf('<div id="mobileMenu"');
 const menuEnd = html.indexOf('\n<main id="inicio"', menuStart);
@@ -37,6 +39,7 @@ const countStart = html.indexOf('<div class="catalogCountLine">');
 const cartStart = html.indexOf('<section id="cartBar"', countStart);
 assert.ok(countStart >= 0 && cartStart > countStart, 'catalog count line must exist before cart');
 const countLine = html.slice(countStart, cartStart);
+const index = indexSource;
 assert.match(countLine, /id="catalogFilterToggle"/);
 assert.match(countLine, />Filtrar<\/span>/);
 assert.doesNotMatch(countLine, /<svg\b/i, 'The official filter control must not render the oversized filter glyph.');
@@ -74,4 +77,19 @@ assert.match(css, /#filterPanel\[hidden\]\s*\{\s*display:none!important/);
 assert.match(css, /#mobileMenu \.mobileMenuCategories button::after/);
 assert.match(css, /prefers-reduced-motion/);
 
-console.log('PASS Sirevya compact filters: clean category drawer, no star glyph, compact filter trigger, preserved variant filters, accessible open/close state and responsive Ruby/Blush styling.');
+
+assert.match(countLine, /id="catalogFilterBackdrop"[^>]*hidden/);
+assert.match(countLine, /role="dialog" aria-modal="true" aria-labelledby="filterDrawerTitle"/);
+assert.match(countLine, /class="filterDrawerClose"/);
+assert.match(countLine, /class="filterDrawerApply"[^>]*>Ver productos/);
+assert.match(countLine, /id="filterMinPrice"/);
+assert.match(countLine, /id="filterMaxPrice"/);
+assert.match(css, /#filterPanel\.filterPanel\s*\{[\s\S]*?position:\s*fixed\s*!important;[\s\S]*?inset:\s*0 auto 0 0\s*!important;/);
+assert.match(css, /\.catalogFilterBackdrop\s*\{[\s\S]*?position:\s*fixed\s*!important;/);
+assert.match(css, /#filterPanel \.filterDrawerActions/);
+assert.match(index, /function readCatalogPriceBounds\(\)/);
+assert.match(index, /catalogProductMatchesPriceBounds\(p,priceBounds\)/);
+assert.match(gold, /#sirevyaCategoryShowcase \.sirevya-category-card span\s*\{[\s\S]*?font-size: clamp\(22px, 2\.2vw, 25px\)/);
+assert.match(gold, /@media \(max-width: 760px\)[\s\S]*?#sirevyaCategoryShowcase \.sirevya-category-card span\s*\{[\s\S]*?font-size: clamp\(19px, 5vw, 22px\)/);
+
+console.log('PASS Sirevya left filter drawer: price range, color, size, category/sort, in-stock variant preservation, close/backdrop/Escape and larger category labels.');
