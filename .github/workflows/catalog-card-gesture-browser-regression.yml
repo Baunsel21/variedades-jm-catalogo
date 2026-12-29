@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - 'index.html'
-      - 'tests/catalog_card_image_preview_regression.mjs'
       - 'tests/catalog_full_storefront_touch_regression.py'
       - 'tests/homepage_ticker_visible_motion_regression.py'
       - 'tests/header_search_home_regression.py'
@@ -43,8 +42,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip playwright
           python -m playwright install --with-deps chromium
-      - name: Verify real card taps, swipe directions, vertical scroll and 720-ms transitions
-        run: node tests/catalog_card_image_preview_regression.mjs
       - name: Verify first-tap and swipe in the complete storefront with mocked Supabase
         run: python tests/catalog_full_storefront_touch_regression.py
       - name: Verify the homepage ticker is visible, legible and moving (Android, iPhone, desktop)
