@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const sandboxHtml = fs.readFileSync(path.join(root, 'sandbox/index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'sirevya-catalog-filter.css'), 'utf8');
 const categoryRouter = fs.readFileSync(path.join(root, 'sirevya-category-view-router.js'), 'utf8');
 const indexSource = html;
@@ -79,14 +80,16 @@ assert.match(css, /prefers-reduced-motion/);
 
 
 assert.match(index, /<body class="sirevya-filter-drawer">/, 'El drawer lateral se limita al storefront público.');
+assert.match(sandboxHtml, /<body>/, 'Sandbox keeps its own compact filter shell.');
+assert.doesNotMatch(sandboxHtml, /<body class="sirevya-filter-drawer">/, 'The production drawer scope is not applied to Sandbox.');
 assert.match(countLine, /id="catalogFilterBackdrop"[^>]*hidden/);
 assert.match(countLine, /role="dialog" aria-modal="true" aria-labelledby="filterDrawerTitle"/);
 assert.match(countLine, /class="filterDrawerClose"/);
 assert.match(countLine, /class="filterDrawerApply"[^>]*>Ver productos/);
 assert.match(countLine, /id="filterMinPrice"/);
 assert.match(countLine, /id="filterMaxPrice"/);
-assert.match(css, /#filterPanel\.filterPanel\s*\{[\s\S]*?position:\s*fixed\s*!important;[\s\S]*?inset:\s*0 auto 0 0\s*!important;/);
-assert.match(css, /\.catalogFilterBackdrop\s*\{[\s\S]*?position:\s*fixed\s*!important;/);
+assert.match(css, /body\.sirevya-filter-drawer #filterPanel\.filterPanel\s*\{[\s\S]*?position:\s*fixed\s*!important;[\s\S]*?inset:\s*0 auto 0 0\s*!important;/);
+assert.match(css, /body\.sirevya-filter-drawer \.catalogFilterBackdrop\s*\{[\s\S]*?position:\s*fixed\s*!important;/);
 assert.match(css, /#filterPanel \.filterDrawerActions/);
 assert.match(index, /function readCatalogPriceBounds\(\)/);
 assert.match(index, /catalogProductMatchesPriceBounds\(p,priceBounds\)/);
