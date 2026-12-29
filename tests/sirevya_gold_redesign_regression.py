@@ -129,11 +129,12 @@ STYLE_PROBE = """(expected) => {
   check(link && link.sheet, 'la hoja sirevya-gold-redesign.css no cargó');
   // La barra de anuncios conserva el estilo original de main: blanco/vino y borde claro.
   const ticker = cs('#sirevyaTopChrome > .jmTicker');
-  const tickerSpan = cs('#sirevyaTopChrome > .jmTicker .jmTickerSequence span:not([hidden])');
+  const tickerSpan = document.querySelector('#sirevyaTopChrome > .jmTicker .jmTickerSequence span:not([hidden])');
+  const tickerSpanStyle = tickerSpan ? getComputedStyle(tickerSpan) : null;
   const tickerSeparator = tickerSpan ? getComputedStyle(tickerSpan, '::before') : null;
   check(ticker && ticker.backgroundColor === 'rgb(255, 255, 255)', `la barra de anuncios dejó de ser blanca (${ticker && ticker.backgroundColor})`);
   check(ticker && ticker.borderBottomColor === 'rgb(238, 230, 223)', `el borde original de la barra cambió (${ticker && ticker.borderBottomColor})`);
-  check(tickerSpan && tickerSpan.color === 'rgb(123, 23, 48)', `el texto del ticker dejó de ser vino (${tickerSpan && tickerSpan.color})`);
+  check(tickerSpanStyle && tickerSpanStyle.color === 'rgb(123, 23, 48)', `el texto del ticker dejó de ser vino (${tickerSpanStyle && tickerSpanStyle.color})`);
   check(tickerSeparator && tickerSeparator.content === 'none', `se añadió un separador visual al ticker (${tickerSeparator && tickerSeparator.content})`);
   // Títulos
   const title = cs('#homepageCollectionsTitle');
