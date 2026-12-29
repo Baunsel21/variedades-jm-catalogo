@@ -79,6 +79,6 @@ const compactBlock = homepageCss.slice(homepageCss.lastIndexOf('/* Compact deskt
 assert.match(compactBlock, /@media \(min-width: 761px\)/);
 assert.doesNotMatch(compactBlock, /@media \(max-width:/,
   'La regla final de compactación no redefine las dimensiones móviles.');
-assert.match(index, /storefront-homepage\.css\?v=20261229-desktop-hero-compact1/);
+assert.match(index, /storefront-homepage\.css\?v=20261229-homepage-price-pair1/);
 
 console.log('homepage_desktop_mobile_assets_regression: PASS (separate selected images, editor preview/upload per device, desktop-only compact hero, mobile rules unchanged)');

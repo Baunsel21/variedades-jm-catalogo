@@ -213,11 +213,11 @@ const activeCategories = homepage.categories.filter(
   (category) => category?.active === true && category?.is_featured === true,
 );
 assert.ok(activeCategories.length >= 3, 'Homepage should expose at least three active featured categories');
-for (const label of ['CORSET', 'CADENA DE CUERPO', 'CINTURILLA']) {
-  assert.ok(activeCategories.some((category) => String(category.display_name || '').trim() === label),
-    `Homepage category label ${label} must be visible`);
+for (const category of activeCategories) {
+  assert.match(String(category.image_url || '').trim(), /^https:\/\//i,
+    'Every active featured homepage category must retain its HTTPS image when overlay labels are hidden.');
 }
-console.log('PASS homepage category names and active featured tiles');
+console.log('PASS homepage featured category images; overlay labels remain optional and administrator-controlled');
 
 const [codRaw, shipping, paymentRaw, couponRaw, floatingPromotions, promotion, combos] = await Promise.all([
   publicRpc(supabaseUrl, apiKey, 'get_public_storefront_cod_settings'),
