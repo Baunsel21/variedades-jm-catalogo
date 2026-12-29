@@ -6,8 +6,11 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const sandboxHtml = fs.readFileSync(path.join(root, 'sandbox/index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'sirevya-catalog-filter.css'), 'utf8');
 const categoryRouter = fs.readFileSync(path.join(root, 'sirevya-category-view-router.js'), 'utf8');
+const indexSource = html;
+const gold = fs.readFileSync(path.join(root, 'sirevya-gold-redesign.css'), 'utf8');
 
 const menuStart = html.indexOf('<div id="mobileMenu"');
 const menuEnd = html.indexOf('\n<main id="inicio"', menuStart);
@@ -30,13 +33,14 @@ assert.match(html, /https:\/\/wa\.me\/573243683383/);
 
 assert.doesNotMatch(menu, /id="filterPanel"|mobileMenuFilterSection|Explora y filtra|Filtrar por color|Ordenar por/);
 assert.match(html, /mobileMenuCategories/);
-assert.match(html, /sirevya-catalog-filter\.css\?v=20261211-category-search-reopen1/, 'Production must request the current text-only filter stylesheet.');
+assert.match(html, /sirevya-catalog-filter\.css\?v=20261229-left-filter-drawer1/, 'Production must request the current left-side filter drawer stylesheet.');
 assert.doesNotMatch(html, /data-mobile-category=.{0,100}✦/s);
 
 const countStart = html.indexOf('<div class="catalogCountLine">');
 const cartStart = html.indexOf('<section id="cartBar"', countStart);
 assert.ok(countStart >= 0 && cartStart > countStart, 'catalog count line must exist before cart');
 const countLine = html.slice(countStart, cartStart);
+const index = indexSource;
 assert.match(countLine, /id="catalogFilterToggle"/);
 assert.match(countLine, />Filtrar<\/span>/);
 assert.doesNotMatch(countLine, /<svg\b/i, 'The official filter control must not render the oversized filter glyph.');
@@ -74,4 +78,34 @@ assert.match(css, /#filterPanel\[hidden\]\s*\{\s*display:none!important/);
 assert.match(css, /#mobileMenu \.mobileMenuCategories button::after/);
 assert.match(css, /prefers-reduced-motion/);
 
-console.log('PASS Sirevya compact filters: clean category drawer, no star glyph, compact filter trigger, preserved variant filters, accessible open/close state and responsive Ruby/Blush styling.');
+
+assert.match(index, /<body class="sirevya-filter-drawer">/, 'El drawer lateral se limita al storefront público.');
+assert.match(sandboxHtml, /<body>/, 'Sandbox keeps its own compact filter shell.');
+assert.doesNotMatch(sandboxHtml, /<body class="sirevya-filter-drawer">/, 'The production drawer scope is not applied to Sandbox.');
+assert.match(countLine, /id="catalogFilterBackdrop"[^>]*hidden/);
+assert.match(countLine, /role="dialog" aria-modal="true" aria-labelledby="filterDrawerTitle"/);
+assert.match(countLine, /class="filterDrawerClose"/);
+assert.match(countLine, /class="filterDrawerApply"[^>]*>Ver productos/);
+assert.match(countLine, /id="filterMinPrice"/);
+assert.match(countLine, /id="filterMaxPrice"/);
+assert.match(css, /body\.sirevya-filter-drawer #filterPanel\.filterPanel\s*\{[\s\S]*?position:\s*fixed\s*!important;[\s\S]*?inset:\s*0 auto 0 0\s*!important;/);
+assert.match(css, /body\.sirevya-filter-drawer \.catalogFilterBackdrop\s*\{[\s\S]*?position:\s*fixed\s*!important;/);
+assert.match(css, /#filterPanel \.filterDrawerActions/);
+assert.match(index, /function readCatalogPriceBounds\(\)/);
+assert.match(index, /catalogProductMatchesPriceBounds\(p,priceBounds\)/);
+
+assert.match(index, /if\(!productIsPubliclyPurchasable\(p\)\)return false/,
+  'El render conserva la regla que excluye productos sin existencias públicas.');
+assert.match(index, /function availableColorsForProduct\(p\)[\s\S]*?productStockTotal\(p\)<=0\)return \[\]/,
+  'Los filtros de color no ofrecen variantes agotadas.');
+assert.match(index, /function availableCatalogSizesForProduct\(p\)[\s\S]*?productStockTotal\(p\)<=0\)return \[\]/,
+  'Los filtros de talla no ofrecen variantes agotadas.');
+assert.match(index, /variantList\(p\)\.some\(v=>Number\(v\.stock\)>0&&chosenColors\.has\(normalizeText\(v\.color\)\)&&chosenSizes\.has\(catalogSizeFilterKey\(v\.size\)\)\)/,
+  'Color y talla combinados deben coincidir en la misma variante con stock.');
+
+assert.match(gold, /#sirevyaCategoryShowcase \.sirevya-category-card span\s*\{[\s\S]*?font-size: clamp\(22px, 2\.2vw, 25px\)/);
+assert.match(gold, /@media \(max-width: 760px\)[\s\S]*?#sirevyaCategoryShowcase \.sirevya-category-card span\s*\{[\s\S]*?font-size: clamp\(19px, 5vw, 22px\)/);
+
+assert.match(html, /sirevya-gold-redesign\.css\?v=20261229-gold10-filter-drawer1/);
+
+console.log('PASS Sirevya left filter drawer: price range, color, size, category/sort, in-stock variant preservation, close/backdrop/Escape and larger category labels.');

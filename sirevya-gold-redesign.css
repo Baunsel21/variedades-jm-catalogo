@@ -435,3 +435,17 @@ html body #grid .card .price {
     padding-top: 0 !important;
   }
 }
+
+
+/* Slightly larger, clearer category labels on the live home collection tiles. */
+#sirevyaCategoryShowcase .sirevya-category-card span {
+  font-size: clamp(22px, 2.2vw, 25px) !important;
+  font-weight: 700 !important;
+  letter-spacing: .012em !important;
+  line-height: 1.12 !important;
+}
+@media (max-width: 760px) {
+  #sirevyaCategoryShowcase .sirevya-category-card span {
+    font-size: clamp(19px, 5vw, 22px) !important;
+  }
+}

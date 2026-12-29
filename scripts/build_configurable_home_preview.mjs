@@ -123,8 +123,11 @@ demo = setCanonicalToDemo(demo);
 demo = replaceMeta(demo, 'robots', '<meta name="robots" content="noindex,nofollow">');
 demo = demo
   .replace('</head>', '<meta name="sirevya-environment" content="sandbox"><meta name="sirevya-build-target" content="preview-local"><meta name="sirevya-preview-build" content="true"><link rel="stylesheet" href="/preview-review.css"></head>')
-  .replace('<body>', '<body><div class="preview-review-note" role="note"><span>DEMO LOCAL · catálogo estático de muestra; no es el Sandbox real. No se crean pedidos ni se realizan pagos.</span><a href="/">Abrir Sandbox real</a><a href="/sandbox/_admin.html?preview=local">Editor · borrador local</a></div>')
+  .replace(/<body\b[^>]*>/i, bodyOpen => `${bodyOpen}<div class="preview-review-note" role="note"><span>DEMO LOCAL · catálogo estático de muestra; no es el Sandbox real. No se crean pedidos ni se realizan pagos.</span><a href="/">Abrir Sandbox real</a><a href="/sandbox/_admin.html?preview=local">Editor · borrador local</a></div>`)
   .replace('</body>', '<script src="/preview-review.js"></script></body>');
+if (!demo.includes('DEMO LOCAL · catálogo estático de muestra; no es el Sandbox real')) {
+  throw new Error('The isolated DEMO warning must be inserted even when the source body has attributes');
+}
 // DEMO keeps its own title regardless of the official SEO title wording: replace the
 // single <title> element by pattern (fail-closed if zero or several are present).
 {
