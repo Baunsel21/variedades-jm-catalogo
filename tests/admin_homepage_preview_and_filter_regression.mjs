@@ -54,12 +54,12 @@ const sectionRenderer = renderer.slice(renderer.indexOf('function renderEditoria
 assert.match(sectionRenderer, /homepageConfig\.labels\?\.product_image_placeholder/,
   'A changed missing-image label must invalidate the product-block rendering signature.');
 
-assert.match(adminHtml, /_storefront-homepage-admin\.css\?v=20261229-device-image-preview1/,
+assert.match(adminHtml, /_storefront-homepage-admin\.css\?v=20261229-category-toggle-switch1/,
   'The Production homepage editor must load the Ruby/Blush admin palette.');
 assert.match(adminCss, /--ruby: #7b1730/);
 assert.match(adminCss, /--ruby-dark: #5b1024/);
 assert.match(adminCss, /--accent: #c88d9e/);
-assert.match(adminHtml, /_storefront-homepage-admin\.js\?v=20261229-device-images1/,
+assert.match(adminHtml, /_storefront-homepage-admin\.js\?v=20261229-category-toggle-switch1/,
   'The Production admin must request the debounced preview script rather than a cached earlier build.');
 assert.match(adminHtml, /id="store-preview"[^>]*loading="eager"/,
   'The connected preview should start loading before the user scrolls to its panel.');
@@ -129,7 +129,7 @@ assert.match(sandboxRenderer, /function isConnectedEditorPreview\(\)/);
 assert.match(sandboxEditor, /const PREVIEW_UPDATE_DELAY_MS = 420/);
 
 
-assert.match(sandboxAdminHtml, /_storefront-homepage-admin\.js\?v=20261229-device-images1/);
+assert.match(sandboxAdminHtml, /_storefront-homepage-admin\.js\?v=20261229-category-toggle-switch1/);
 const sandboxInputHandler = sliceBetween(sandboxEditor, 'function handleEditorInput(event)', 'function handleEditorClick(event)');
 assert.doesNotMatch(sandboxInputHandler, /renderEditors\(\)/,
   'Sandbox selectors must not rebuild the full editor either.');
