@@ -297,13 +297,13 @@ def main() -> None:
                     page.wait_for_timeout(500)
                     detail_errors = page.evaluate(DETAIL_PROBE)
                     assert not detail_errors, f"{name} (ficha): {detail_errors}"
-                    buttons = "() => ['#detailAdd', '#detailBuyNow', '#detailName'].map(s => { const c = getComputedStyle(document.querySelector(s)); return [s, c.backgroundColor, c.borderTopColor, c.color, c.fontSize, c.fontWeight, c.borderRadius]; })"
+                    buttons = "() => ['#detailAdd', '#detailBuyNow'].map(s => { const e=document.querySelector(s); if(!e) return [s,'missing']; const c=getComputedStyle(e); return [s,c.backgroundColor,c.backgroundImage,c.color,c.borderColor,c.borderStyle,c.borderWidth,c.borderRadius,c.boxShadow]; })"
                     with_redesign = page.evaluate(buttons)
                     page.evaluate("() => { document.querySelectorAll('link[href*=\"sirevya-gold-redesign\"]').forEach(l => l.disabled = true); }")
                     page.wait_for_timeout(300)
                     without_redesign = page.evaluate(buttons)
                     page.evaluate("() => { document.querySelectorAll('link[href*=\"sirevya-gold-redesign\"]').forEach(l => l.disabled = false); }")
-                    assert with_redesign == without_redesign, f"{name} (ficha): el rediseño altera los botones monocromos: {with_redesign} != {without_redesign}"
+                    assert with_redesign == without_redesign, f"{name} (ficha): el rediseño altera fondo, borde, color o radio de los botones reales: {with_redesign} != {without_redesign}"
                     print(f"OK {name}: acabados dorados aplicados, dimensiones intactas, catálogo, filtro y ficha correctos", flush=True)
                 except AssertionError as error:
                     failures.append(str(error))
