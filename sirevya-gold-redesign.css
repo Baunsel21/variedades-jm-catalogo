@@ -114,11 +114,11 @@
 .homepage-cta,
 .homepage-cta:hover {
   border: 1px solid var(--sirevya-gold-deep) !important;
-  background: linear-gradient(180deg, #e2c375 0%, #c9a24a 48%, #a9802a 100%) !important;
-  color: #fff !important;
+  background: linear-gradient(180deg, #e8d8b5 0%, #c8aa72 52%, #a88750 100%) !important;
+  color: #241b0c !important;
   font-family: var(--sirevya-serif) !important;
   font-weight: 600 !important;
-  text-shadow: 0 1px 1px rgba(70, 48, 8, .45);
+  text-shadow: none;
   box-shadow: 0 8px 22px rgba(80, 56, 10, .22) !important;
 }
 .homepage-cta:hover {
@@ -193,13 +193,33 @@
   font-weight: 600 !important;
 }
 
-/* ── Etiquetas de categorías destacadas: serif negro sobre velo claro ── */
+/* ── Etiquetas de categorías: texto blanco directamente sobre la fotografía. ── */
 #homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback) {
-  color: var(--sirevya-ink) !important;
-  background: linear-gradient(90deg, rgba(255, 253, 248, .92) 0%, rgba(255, 253, 248, .55) 62%, rgba(255, 253, 248, 0) 100%) !important;
+  color: #fff !important;
+  background: transparent !important;
+  background-image: none !important;
   font-family: var(--sirevya-serif) !important;
+  font-size: clamp(20px, 2.5vw, 30px) !important;
   font-weight: 600 !important;
-  text-shadow: none !important;
+  line-height: 1.15 !important;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .72), 0 2px 16px rgba(0, 0, 0, .28) !important;
+}
+
+/* Solo el mosaico de categorías se extiende hasta los bordes en móvil. */
+@media (max-width: 760px) {
+  #homepageCategoryTiles {
+    position: relative !important;
+    left: 50% !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    transform: translateX(-50%) !important;
+    box-sizing: border-box !important;
+  }
+  #homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback) {
+    font-size: clamp(16px, 3.8vw, 19px) !important;
+  }
 }
 
 /* ── Ficha de producto: botones con acabado uniforme dorado ── */
