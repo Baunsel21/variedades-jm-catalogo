@@ -17,15 +17,18 @@ Regresiones ejecutadas el 28-12 (todas PASS): `checkout_quote_fail_closed`, `che
 | --- | --- | --- |
 | Tarifa nacional | `national_shipping_cost` | 15.000 (settings) |
 | Envío gratis | `free_shipping_threshold` | desde 130.000 (settings) |
-| Cali | gratis y alias (cali, santiago de cali, cali valle del cauca) | mismos alias (`normalize_storefront_delivery_city` + mapeo a `cali`) |
-| Ciudades COD | `get_public_storefront_cod_settings` → `{enabled: true, allowed_cities: {Cali}}`, fail closed | **no se aplica** |
+| Cali | gratis y alias (cali, santiago de cali, cali valle del cauca) | mismos alias (helper compartido de ciudad) |
+| Ciudades COD | `get_public_storefront_cod_settings` → `{enabled: true, allowed_cities: {Cali}}`, fail closed | `storefront_cod_city_allowed(text)` en la función interna de creación COD |
 
-Los montos coinciden. **Hallazgo:** `create_contra_delivery_order_with_quote` es ejecutable por `anon` y `authenticated` y no comprueba la ciudad COD. Cualquier cliente puede crear un pedido "Contra entrega" para Bogotá u otra ciudad (se le cobraría el envío nacional de 15.000). Hoy no hay pedidos en `web_orders` (consulta agregada vacía), así que no hubo abuso.
+**Corrección del hallazgo anterior:** no existe un bypass por el wrapper de cupón. La cadena de funciones completa termina en `create_contra_delivery_order_unpriced_20261015`, que ya llama a `storefront_cod_city_allowed(v_city)` antes de reservar inventario y crear `web_orders`. Las rutas con cupón y sin cupón llegan a esa función; el helper usa la misma configuración dinámica que el panel/frontend.
 
-- Evidencia: `has_function_privilege('anon', …)` = true; `pg_proc.prosrc` sin ninguna referencia a Cali ni a la configuración COD; `create_contra_delivery_order` (la interna) sí está revocada para anon.
-- Control negativo en PostgreSQL 17 con `tests/fixtures/wompi_sandbox_pr136_scratch_schema.sql` (schema que contiene el cuerpo de producción, md5 `09f385a8ccdd210353cbd142a5710505`): la llamada con "Bogotá" llega a la creación del pedido.
-- Corrección preparada: `docs/deployment/proposals/20261228_cod_cali_server_guard_proposal.sql`. Reemplaza la misma función (no elimina nada), con el cuerpo de Producción byte a byte más un guard tras el bloqueo de settings y antes de cotizar. Mantiene los permisos actuales. El guard llama a `storefront_cod_city_allowed(text)`, que lee `storefront_cod_settings` y comparte la política del panel/frontend: ciudades explícitas, alias de Cali, `*` y `__other__`; futuras selecciones del administrador se respetan sin editar una lista fija en esta RPC. El rechazo no promete pagos en línea porque Producción mantiene `online_payments_enabled=false`.
-- Prueba: `tests/run_cod_cali_server_guard_proposal_scratch.sh` (PostgreSQL 17). PASS: rechaza Bogotá/Medellín/"Cali Colón"/vacío sin crear pedidos, acepta los alias de Cali y prueba la configuración dinámica (ciudades concretas, `*`, `__other__` y `enabled=false`), doble aplicación idempotente, md5 instalado = propuesta y permisos intactos. Guarda estática: `tests/cod_cali_server_guard_proposal_regression.mjs`.
+**Problema real encontrado:** el guard estaba situado antes de la rama idempotente `IF v_existing_found THEN`. Si se registraba un pedido Cali y luego el administrador quitaba Cali de la lista, un reintento exacto tras perderse la respuesta podía rechazarse, aunque el pedido ya existía. La propuesta ahora solo reemplaza `create_contra_delivery_order_unpriced_20261015` y reubica el mismo guard después de validar/devolver el pedido existente y antes de `reserve_inventory` y del `INSERT`. No crea un bypass: los pedidos nuevos siguen bloqueados cuando la ciudad no está permitida.
+
+- Producción verificada en modo lectura: `md5(prosrc)=4abfaf05e3a6379c3a88c4fab91fde5e`; el cuerpo sin el guard es `06354bf485a5608e348df805babbad55` (la regresión normaliza CRLF→LF para comparar el snapshot).
+- La propuesta permanece en `docs/deployment/proposals/20261228_cod_cali_server_guard_proposal.sql`, fuera de directorios de migraciones. No se aplicó en Producción ni Sandbox.
+- El runner PostgreSQL 17 prueba ciudades no autorizadas y vacías, alias de Cali, lista dinámica, `*`, `__other__`, `enabled=false`, creación sintética de una orden permitida, reintento exacto después de quitar Cali de la configuración y rechazo de nuevas órdenes Cali. Comprueba que el replay devuelve el mismo ID y no incrementa ni órdenes ni reservas.
+- La regresión estática verifica que el cuerpo de Producción se conserva byte a byte salvo la reubicación del guard, y que el guard queda después de la rama idempotente pero antes de reservar inventario/insertar.
+- Los pagos online en Producción siguen desactivados; el texto del checkout no promete Wompi/PSE cuando ese interruptor está en false.
 
 ## 3. Acciones del propietario
 
