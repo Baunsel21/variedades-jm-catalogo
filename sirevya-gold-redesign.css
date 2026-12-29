@@ -435,3 +435,16 @@ html body #grid .card .price {
     padding-top: 0 !important;
   }
 }
+
+
+/* Slightly larger, clearer collection names over the category photography. */
+#sirevyaCategoryShowcase .sirevya-category-card span {
+  font-size: clamp(19px, 2.2vw, 22px) !important;
+  font-weight: 700 !important;
+  letter-spacing: .01em !important;
+}
+@media (max-width: 640px) {
+  #sirevyaCategoryShowcase .sirevya-category-card span {
+    font-size: 20px !important;
+  }
+}
