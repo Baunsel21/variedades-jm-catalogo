@@ -78,6 +78,7 @@ assert.match(css, /#mobileMenu \.mobileMenuCategories button::after/);
 assert.match(css, /prefers-reduced-motion/);
 
 
+assert.match(index, /<body class="sirevya-filter-drawer">/, 'El drawer lateral se limita al storefront público.');
 assert.match(countLine, /id="catalogFilterBackdrop"[^>]*hidden/);
 assert.match(countLine, /role="dialog" aria-modal="true" aria-labelledby="filterDrawerTitle"/);
 assert.match(countLine, /class="filterDrawerClose"/);
