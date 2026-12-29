@@ -381,6 +381,10 @@ assert.match(footerPresentation, /@media\(max-width:340px\)\{\.footerFeatures\{g
 const narrowPromoRule = footerPresentation.match(/@media\(max-width:390px\)\{([^}]*\}[^}]*)\}/)?.[0] ?? '';
 assert.doesNotMatch(narrowPromoRule, /footerFeatures/,
   'The compact floating WhatsApp/promo control must not change the footer column layout.');
+assert.match(footerPresentation, /@media\(max-width:390px\)\{\.floatingPromoWidget/,
+  'The compact floating control keeps its narrow-screen sizing rule.');
+assert.doesNotMatch(footerPresentation, /\\n@media\(max-width:390px\)/,
+  'CSS media rules must be separated by real whitespace, not a literal escape sequence.');
 assert.match(index, /class="footerPolicyLinks"/,
   'Privacy, returns and FAQ links must remain available in the site footer');
 assert.match(index, /<button type="button" class="footerPolicyLink" onclick="openPrivacy\(event\)">/,
