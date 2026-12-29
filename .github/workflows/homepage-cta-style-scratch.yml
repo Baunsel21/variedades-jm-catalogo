@@ -20,7 +20,7 @@ on:
       - 'supabase/migrations/20261210210000_homepage_editable_copy_and_empty_states.sql'
       - 'supabase/migrations/20261210230000_homepage_ticker_copy_settings.sql'
       - 'supabase/migrations/20261210235430_allow_more_homepage_categories.sql'
-      - 'supabase/migrations/20261211024733_homepage_admin_legacy_contract_compat.sql'
+      - 'supabase/migrations/20261211024733_homepage_admin_legacy_contract_compat_20261211.sql'
       - 'supabase/migrations/20261229043000_homepage_cta_style.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261204210357_sandbox_configurable_storefront_homepage.sql'
       - 'supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261205033753_sandbox_homepage_video_section_order_20261204.sql'
