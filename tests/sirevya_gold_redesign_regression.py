@@ -229,9 +229,9 @@ STYLE_PROBE = """(expected) => {
   // Precios sin cápsulas (fixture con las clases reales de la sección de descuentos)
   const fx = document.createElement('div');
   fx.id = 'homepage-section-discounts'; fx.style.position = 'absolute'; fx.style.left = '-9999px';
-  fx.innerHTML = '<div class="homepage-product-card"><span class="homepage-product-price"><span class="commercialPromoPrice">$ 60.000</span><span class="commercialDiscountPercent">-20%</span></span></div>';
+  fx.innerHTML = '<div class="homepage-product-card"><span class="homepage-product-price"><del class="commercialOldPrice">$ 75.000</del><span class="commercialPromoPrice">$ 60.000</span><span class="commercialDiscountPercent">-20%</span></span></div>';
   document.body.appendChild(fx);
-  for (const sel of ['.commercialPromoPrice', '.commercialDiscountPercent', '.homepage-product-price']) {
+  for (const sel of ['.commercialOldPrice', '.commercialPromoPrice', '.commercialDiscountPercent', '.homepage-product-price']) {
     const s = cs(`#homepage-section-discounts ${sel}`);
     check(s.color === (sel === '.commercialDiscountPercent' ? expected.goldText : expected.ink), `color incorrecto en ${sel}: ${s.color}`);
     check(s.backgroundColor === 'rgba(0, 0, 0, 0)' && s.backgroundImage === 'none', `precio ${sel} tiene fondo`);
