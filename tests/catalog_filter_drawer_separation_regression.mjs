@@ -111,6 +111,6 @@ assert.match(index, /variantList\(p\)\.some\(v=>Number\(v\.stock\)>0&&chosenColo
 assert.match(gold, /#sirevyaCategoryShowcase \.sirevya-category-card span\s*\{[\s\S]*?font-size: clamp\(22px, 2\.2vw, 25px\)/);
 assert.match(gold, /@media \(max-width: 760px\)[\s\S]*?#sirevyaCategoryShowcase \.sirevya-category-card span\s*\{[\s\S]*?font-size: clamp\(19px, 5vw, 22px\)/);
 
-assert.match(html, /sirevya-gold-redesign\.css\?v=20261229-black-product-prices-gold-shipping1/);
+assert.match(html, /sirevya-gold-redesign\.css\?v=20261229-all-product-prices-black1/);
 
 console.log('PASS Sirevya left filter drawer: price range, color, size, category/sort, in-stock variant preservation, close/backdrop/Escape and larger category labels.');
