@@ -26,6 +26,7 @@
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const CATEGORY_ID_RE = /^(0|[1-9][0-9]{0,18})$/;
   const MAX_CATEGORY_ID = 9223372036854775807n;
+  const HIDE_CATEGORY_LABEL_SENTINEL = '\u2063';
   const MAX_WEBP_BYTES = 5 * 1024 * 1024;
   const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
   const PREVIEW_UPDATE_DELAY_MS = 420;
@@ -497,10 +498,11 @@
 
     const categories = state.data.categories.map((row, index) => {
       const id = String(row.category_id || '').trim();
-      const displayName = String(row.display_name || '').trim();
+      const rawDisplayName = String(row.display_name ?? '');
+      const displayName = rawDisplayName === HIDE_CATEGORY_LABEL_SENTINEL ? HIDE_CATEGORY_LABEL_SENTINEL : rawDisplayName.trim();
       const imageUrl = httpsUrl(row.image_url);
       const alt = String(row.alt_text || '').trim();
-      if (!CATEGORY_ID_RE.test(id) || BigInt(id) > MAX_CATEGORY_ID || displayName.length < 1 || displayName.length > 80 || !imageUrl || alt.length < 1 || alt.length > 200) throw new Error(`Categoría ${index + 1}: verifica ID, nombre, imagen HTTPS y texto alternativo.`);
+      if (!CATEGORY_ID_RE.test(id) || BigInt(id) > MAX_CATEGORY_ID || (displayName !== HIDE_CATEGORY_LABEL_SENTINEL && (displayName.length < 1 || displayName.length > 80)) || !imageUrl || alt.length < 1 || alt.length > 200) throw new Error(`Categoría ${index + 1}: verifica ID, nombre, imagen HTTPS y texto alternativo.`);
       return { category_id: id, display_name: displayName, image_url: imageUrl, alt_text: alt, is_featured: row.is_featured === true, sort_order: index, active: row.active === true };
     });
     if (new Set(categories.map(row => row.category_id)).size !== categories.length) throw new Error('No repitas el ID de una categoría.');
@@ -827,7 +829,8 @@
           : 'No hay IDs de categoría disponibles en las RPC; el ID puede escribirse manualmente. No se leen tablas.'
       }));
     }
-    fields.append(makeField('Nombre visible', row.display_name, { collection: 'categories', index, field: 'display_name', maxLength: 80 }));
+    fields.append(makeField('Nombre visible', row.display_name === HIDE_CATEGORY_LABEL_SENTINEL ? '' : row.display_name, { collection: 'categories', index, field: 'display_name', maxLength: 80 }));
+    fields.append(makeCheck('Ocultar nombre sobre la foto (ya viene escrito en la imagen)', row.display_name === HIDE_CATEGORY_LABEL_SENTINEL, { collection: 'categories', index, field: 'hide_display_name' }));
     fields.append(makeField('Imagen HTTPS', row.image_url, { collection: 'categories', index, field: 'image_url', maxLength: 2048, full: true, placeholder: 'https://…' }));
     fields.append(makeField('Texto alternativo', row.alt_text, { collection: 'categories', index, field: 'alt_text', maxLength: 200 }));
     right.append(fields, makeCheck('Visible en la portada', row.active, { collection: 'categories', index, field: 'active' }), makeCheck('Destacada', row.is_featured, { collection: 'categories', index, field: 'is_featured' }));
@@ -1668,7 +1671,14 @@
       const row = state.data?.[collection]?.[index];
       if (!row) return;
       if (collection === 'sections' && input.dataset.field === 'product_ids') row.product_ids = parseProductIds(value);
-      else row[input.dataset.field] = value;
+      else if (collection === 'categories' && input.dataset.field === 'hide_display_name') {
+        if (value === true) row.display_name = HIDE_CATEGORY_LABEL_SENTINEL;
+        else {
+          const catalogCategory = state.catalogCategories.find(item => String(item?.category_id ?? item?.id ?? '') === String(row.category_id));
+          const restoredName = String(catalogCategory?.name ?? catalogCategory?.category_name ?? '').trim();
+          row.display_name = restoredName || String(row.display_name || '').replace(HIDE_CATEGORY_LABEL_SENTINEL, '').trim() || 'Categoría';
+        }
+      } else row[input.dataset.field] = value;
       if (collection === 'banners' && input.dataset.field === 'media_type' && value === 'image') row.video_url = '';
       if (collection === 'banners' && input.dataset.field === 'link_type') {
         if (value !== 'product') row.link_product_id = null;
