@@ -74,8 +74,8 @@ assert.ok(html.includes('/sirevya-gold-redesign.css?v=20261229-gold4'),
   'The mobile edge-to-edge refinement must use a fresh stylesheet cache key.');
 assert.ok(goldCss.includes('html body.sirevya-category-view main#inicio.wrap > #grid.grid'),
   'The mobile category override must target the actual product grid on category routes.');
-assert.ok(goldCss.includes('width: calc(100% + 10px) !important;') && goldCss.includes('margin-left: -5px !important;') && goldCss.includes('margin-right: -5px !important;'),
-  'Mobile category cards must offset the main wrapper padding and reach both viewport edges.');
+assert.ok(goldCss.includes('width: calc(100% - 10px) !important;') && goldCss.includes('margin-left: auto !important;') && goldCss.includes('margin-right: auto !important;'),
+  'Mobile category cards must keep a slim, even outer gutter instead of touching the viewport edges.');
 assert.ok(goldCss.includes('html body #seasonalPromoOverlay #seasonalPromoCta.sirevyaPromoCta') && goldCss.includes('border: 1px solid #d7b66a !important;') && goldCss.includes('border-radius: 999px !important;') && goldCss.includes('background: linear-gradient(180deg, #fffefa 0%, #fbf7ee 100%) !important;') && goldCss.includes('color: #40352a !important;'),
   'The «Ver catálogo» CTA must match the floating shortcuts ivory-and-gold style.');
 assert.ok(html.includes('id="seasonalPromoCta" class="sirevyaPromoCta" href="#catalogo" onclick="return handleSeasonalPromoAction(event)"'),
