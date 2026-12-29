@@ -5,7 +5,7 @@
 #     supabase/migrations/20261229043000_homepage_cta_style.sql is applied.
 #   * Sandbox chain: repository Sandbox migrations must reproduce the installed
 #     Sandbox definition (md5 af72948ceaef082d05cc5a5bdb7c0f5f), then
-#     supabase-sandbox/.../20261229050000_sandbox_homepage_cta_style.sql is applied.
+#     supabase-sandbox/.../20261229054914_sandbox_homepage_cta_style_20261229050000.sql is applied.
 # Nothing here talks to Supabase; only disposable PostgreSQL 17 databases.
 source "$(dirname "${BASH_SOURCE[0]}")/postgres17_ci_scratch_guard.sh"
 sirevya_require_postgres17_ci_scratch
