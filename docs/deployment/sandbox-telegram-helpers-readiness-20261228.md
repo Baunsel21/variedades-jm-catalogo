@@ -21,7 +21,7 @@ Dependencias adicionales de la migración `2026122502` verificadas en Sandbox (s
 
 ## Backfill de helpers — aplicado en Sandbox
 
-`supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261228190000_sandbox_telegram_notification_helpers_backfill_20261228.sql`:
+`supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261229012433_sandbox_telegram_helpers_backfill_20261228.sql`:
 
 - Solo Sandbox (el script de push está fijado a `xfrxvpzmderenmudegqt`).
 - Crea los cuatro helpers **verbatim** desde la migración de Producción; la prueba comprueba que `md5(prosrc)` coincide con Producción (`ff6fe9a7…`, `b30df7cd…`, `c9d95cab…`, `805c543b…`) y que `safe_numeric` (`6cf20945…`) también.
