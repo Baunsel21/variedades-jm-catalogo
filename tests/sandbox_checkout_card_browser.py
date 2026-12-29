@@ -106,7 +106,7 @@ def run(browser, base_url, width, height):
     expect(page.locator("#filterPanel")).to_be_hidden()
     expect(page.locator("#catalogFilterToggle")).to_be_focused()
     page.locator("#catalogFilterToggle").click()
-    page.locator("#filterBackdrop").click(position={"x": width - 10, "y": height // 2})
+    page.mouse.click(width - 10, height // 2)
     expect(page.locator("#filterPanel")).to_be_hidden()
     expect(page.locator("#catalogFilterToggle")).to_have_attribute("aria-expanded", "false")
     assert not errors, errors
