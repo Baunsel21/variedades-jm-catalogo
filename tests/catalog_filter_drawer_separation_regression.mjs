@@ -89,6 +89,16 @@ assert.match(css, /\.catalogFilterBackdrop\s*\{[\s\S]*?position:\s*fixed\s*!impo
 assert.match(css, /#filterPanel \.filterDrawerActions/);
 assert.match(index, /function readCatalogPriceBounds\(\)/);
 assert.match(index, /catalogProductMatchesPriceBounds\(p,priceBounds\)/);
+
+assert.match(index, /if\(!productIsPubliclyPurchasable\(p\)\)return false/,
+  'El render conserva la regla que excluye productos sin existencias públicas.');
+assert.match(index, /function availableColorsForProduct\(p\)[\s\S]*?productStockTotal\(p\)<=0\)return \[\]/,
+  'Los filtros de color no ofrecen variantes agotadas.');
+assert.match(index, /function availableCatalogSizesForProduct\(p\)[\s\S]*?productStockTotal\(p\)<=0\)return \[\]/,
+  'Los filtros de talla no ofrecen variantes agotadas.');
+assert.match(index, /variants\.some\(v=>Number\(v\.stock\)>0&&chosenColors\.has\(normalizeText\(v\.color\)\)&&chosenSizes\.has\(catalogSizeFilterKey\(v\.size\)\)\)/,
+  'Color y talla combinados deben coincidir en la misma variante con stock.');
+
 assert.match(gold, /#sirevyaCategoryShowcase \.sirevya-category-card span\s*\{[\s\S]*?font-size: clamp\(22px, 2\.2vw, 25px\)/);
 assert.match(gold, /@media \(max-width: 760px\)[\s\S]*?#sirevyaCategoryShowcase \.sirevya-category-card span\s*\{[\s\S]*?font-size: clamp\(19px, 5vw, 22px\)/);
 
