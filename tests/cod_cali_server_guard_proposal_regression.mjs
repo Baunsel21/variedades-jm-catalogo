@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const proposalUrl = new URL('../docs/deployment/proposals/20261228_cod_cali_server_guard_proposal.sql', import.meta.url);
-const migrationUrl = new URL('../supabase/migrations/20261229182000_cod_cali_idempotent_city_guard.sql', import.meta.url);
+const migrationUrl = new URL('../supabase/migrations/20261229181537_cod_cali_idempotent_city_guard_20261229.sql', import.meta.url);
 const fixtureUrl = new URL('./fixtures/wompi_sandbox_pr136_scratch_schema.sql', import.meta.url);
 assert.ok(existsSync(proposalUrl), 'La propuesta debe existir.');
 const sql = readFileSync(proposalUrl, 'utf8');
