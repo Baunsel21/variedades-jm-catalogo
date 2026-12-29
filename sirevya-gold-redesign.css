@@ -483,3 +483,14 @@ html body .sirevya-configured-product-price {
   color: var(--sirevya-ink) !important;
   -webkit-text-fill-color: var(--sirevya-ink) !important;
 }
+
+
+/* Every product price, including the crossed-out previous price, uses black ink.
+   The percentage discount badge remains gold; no sizes, weights or decorations change. */
+html body .homepage-product-price .commercialOldPrice,
+html body #homepage-section-promotions .commercialOldPrice,
+html body #homepage-section-discounts .commercialOldPrice,
+html body .homepage-product-card .commercialOldPrice {
+  color: var(--sirevya-ink) !important;
+  -webkit-text-fill-color: var(--sirevya-ink) !important;
+}
