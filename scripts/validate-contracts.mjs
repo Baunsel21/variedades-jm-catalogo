@@ -41,6 +41,7 @@ try{
   'tests/admin_homepage_preview_and_filter_regression.mjs',
   'tests/storefront_homepage_production_editor_recovery_regression.mjs',
   'tests/storefront_homepage_connected_editor_regression.mjs',
+  'tests/storefront_homepage_category_mosaic_regression.mjs',
   'tests/homepage_cta_style_editor_regression.mjs',
   'tests/seo_404_route_fallback_regression.mjs',
   'tests/public_multifoto_stable_order_contract_regression.mjs',
