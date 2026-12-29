@@ -46,7 +46,7 @@ assert.match(source, /function readCatalogPriceBounds\(\)/, 'El rango de precio 
 assert.match(source, /function catalogProductMatchesPriceBounds\(product,bounds\)/, 'El rango de precio se aplica al catálogo.');
 assert.match(source, /catalogProductMatchesPriceBounds\(p,priceBounds\)/, 'El render filtra por los límites mínimo y máximo.');
 const clearStart=source.indexOf('function clearCatalogFilters()');
-const clearEnd=source.indexOf('\\nlet catalogCardRevealObserver',clearStart);
+const clearEnd=source.indexOf('let catalogCardRevealObserver',clearStart);
 const clearFn=source.slice(clearStart,clearEnd);
 assert.match(clearFn, /filterMinPrice\)\)\$\('filterMinPrice'\)\.value=''/);
 assert.match(clearFn, /filterMaxPrice\)\)\$\('filterMaxPrice'\)\.value=''/);
