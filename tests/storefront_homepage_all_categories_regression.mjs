@@ -94,7 +94,7 @@ assert.match(mosaic, /category\.is_featured === true/,
   'the homepage mosaic continues to show only its featured categories');
 assert.match(mosaic, /ensureCollectionsHeadingControls\(region\)/);
 assert.match(runtime, /data-home-directory-category/);
-assert.match(runtime, /const titleMarkup = category\.displayName \? `?`?<strong>/,
+assert.ok(runtime.includes("const titleMarkup = category.displayName ? `<strong>${html(category.displayName)}</strong>` : '';"),
   'the full category directory omits its overlay when the title is already embedded in the image');
 assert.match(runtime, /navigateToCategory\(categoryName\)/,
   'directory tiles use the existing category navigation');
