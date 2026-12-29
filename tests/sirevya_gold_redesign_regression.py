@@ -271,6 +271,14 @@ CATALOG_PROBE = """() => {
       }
       if (document.documentElement.scrollWidth > innerWidth + 1) errors.push('la cuadrícula de categoría genera desplazamiento horizontal');
       if (getComputedStyle(grid).gridTemplateColumns.split(' ').length !== 2) errors.push('la cuadrícula móvil dejó de mostrar dos columnas');
+      for (const [index, card] of [...grid.querySelectorAll('.card')].entries()) {
+        const photo = card.querySelector('.photo');
+        if (!photo) errors.push('la tarjeta ' + index + ' no tiene foto');
+        else {
+          const cr = card.getBoundingClientRect(), pr = photo.getBoundingClientRect();
+          if (Math.abs(pr.width - cr.width) > 3 || Math.abs(pr.left - cr.left) > 2) errors.push('la foto de la tarjeta ' + index + ' no ocupa todo el ancho de su tarjeta');
+        }
+      }
     }
   }
   return errors;
