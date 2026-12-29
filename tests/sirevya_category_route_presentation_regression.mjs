@@ -70,7 +70,7 @@ assert.match(css, /body\.sirevya-category-view #grid/);
 assert.match(catalogFilterCss, /body\.sirevya-category-view #sirevyaCategoryRouteHeader,[\s\S]*?body\.sirevya-category-view #catalogSearchRow \{\s*display: none !important;/,
   'The category view removes the redundant title/back banner and keeps the compact catalog controls.');
 const goldCss = read('sirevya-gold-redesign.css');
-assert.ok(html.includes('/sirevya-gold-redesign.css?v=20261229-gold4'),
+assert.ok(html.includes('/sirevya-gold-redesign.css?v=20261229-gold5'),
   'The mobile edge-to-edge refinement must use a fresh stylesheet cache key.');
 assert.ok(goldCss.includes('html body.sirevya-category-view main#inicio.wrap > #grid.grid'),
   'The mobile category override must target the actual product grid on category routes.');

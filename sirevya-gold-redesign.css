@@ -90,6 +90,7 @@
   color: var(--sirevya-ink) !important;
   font-weight: 700 !important;
   text-shadow: none !important;
+  white-space: nowrap !important;
   box-shadow: 0 2px 7px rgba(170, 125, 35, .14) !important;
 }
 .homepage-cta:hover {
@@ -167,16 +168,24 @@
   font-weight: 600 !important;
 }
 
-/* ── Etiquetas de categorías: texto blanco directamente sobre la fotografía. ── */
+/* ── Etiquetas de categorías: cápsula blanca discreta sobre la fotografía. ── */
 #homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback) {
-  color: #fff !important;
-  background: transparent !important;
+  align-self: flex-start !important;
+  width: fit-content !important;
+  margin: 0 0 10px 10px !important;
+  padding: 5px 13px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, .9) !important;
   background-image: none !important;
+  color: var(--sirevya-ink) !important;
+  -webkit-text-fill-color: var(--sirevya-ink);
   font-family: var(--sirevya-serif) !important;
-  font-size: clamp(20px, 2.5vw, 30px) !important;
+  font-size: clamp(14px, 1.7vw, 19px) !important;
   font-weight: 600 !important;
-  line-height: 1.15 !important;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, .72), 0 2px 16px rgba(0, 0, 0, .28) !important;
+  line-height: 1.2 !important;
+  text-shadow: none !important;
+  white-space: nowrap !important;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, .14);
 }
 
 /* Solo el mosaico de categorías se extiende hasta los bordes en móvil. */
@@ -192,7 +201,9 @@
     box-sizing: border-box !important;
   }
   #homepageCategoryTiles .homepage-category-tile > span:not(.homepage-category-image-fallback) {
-    font-size: clamp(16px, 3.8vw, 19px) !important;
+    padding: 4px 10px !important;
+    margin: 0 0 8px 8px !important;
+    font-size: clamp(12px, 3.2vw, 14px) !important;
   }
 }
 
@@ -284,6 +295,7 @@ html body #seasonalPromoOverlay #seasonalPromoCta.sirevyaPromoCta {
   color: #40352a !important;
   box-shadow: 0 2px 7px rgba(170, 125, 35, .2), inset 0 1px 0 rgba(255, 255, 255, .95) !important;
   text-shadow: none !important;
+  white-space: nowrap !important;
 }
 html body #seasonalPromoOverlay #seasonalPromoCta.sirevyaPromoCta:hover {
   filter: brightness(1.03) !important;
