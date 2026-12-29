@@ -494,3 +494,11 @@ html body .homepage-product-card .commercialOldPrice {
   color: var(--sirevya-ink) !important;
   -webkit-text-fill-color: var(--sirevya-ink) !important;
 }
+
+/* Footer wordmark: match the black header wordmark.
+   Color only; preserve typography, spacing, sizing and footer layout. */
+html body #contactanos .footerBrand,
+html body #contactanos .footerSub {
+  color: var(--sirevya-ink, #141210) !important;
+  -webkit-text-fill-color: var(--sirevya-ink, #141210) !important;
+}
