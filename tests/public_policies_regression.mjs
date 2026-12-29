@@ -97,7 +97,7 @@ assert.ok(returnsHtml.includes('Los costos de transporte y los demás gastos aso
 assert.ok(returnsHtml.includes('el proveedor asume el transporte cuando sea necesario'));
 assert.ok(returnsHtml.includes('medio de pago que prefieras'));
 assert.ok(returnsHtml.includes('fecha y hora y un número de radicado o referencia'));
-assert.ok(returnsHtml.includes('https://wa.me/573025469983'));
+assert.ok(returnsHtml.includes('https://wa.me/573243683383'));
 assert.ok(returnsHtml.includes('mailto:sirevya99@gmail.com'));
 assert.doesNotMatch(returnsHtml, /treinta \(30\) días calendario/i, 'No usa el antiguo plazo de 30 días para retractos de comercio electrónico.');
 assert.match(returnsHtml, /href="\/index\.html"/);
