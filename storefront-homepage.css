@@ -1580,3 +1580,11 @@ body.sirevya-category-view #sirevyaTopChrome > .jmTicker {
   #homepageBannerRegion .homepage-slider-controls { padding-left: 6px; padding-right: 6px; }
   #homepageBannerRegion .homepage-slider-arrow { width: 30px; }
 }
+
+
+/* Compact desktop hero only. Mobile aspect ratio, media source and spacing stay untouched. */
+@media (min-width: 761px) {
+  #storefrontHomepage .homepage-slider {
+    max-height: clamp(320px, 31vw, 440px) !important;
+  }
+}
