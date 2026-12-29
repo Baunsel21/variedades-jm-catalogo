@@ -6,8 +6,6 @@ on:
     paths:
       - '404.html'
       - 'tests/seo_404_route_fallback_regression.mjs'
-      - '404.html'
-      - 'tests/seo_404_route_fallback_regression.mjs'
       - 'index.html'
       - 'sirevya-catalog-filter.css'
       - 'sirevya-gold-redesign.css'
@@ -73,6 +71,8 @@ on:
       - 'admin-homepage.html'
       - 'admin/_assets/_storefront-homepage-admin.css'
       - 'admin/_assets/_storefront-homepage-admin.js'
+      - '404.html'
+      - 'tests/seo_404_route_fallback_regression.mjs'
       - 'index.html'
       - 'sirevya-catalog-filter.css'
       - 'sirevya-gold-redesign.css'
