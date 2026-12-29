@@ -2,6 +2,10 @@
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+SANDBOX_MIGRATION="$ROOT/supabase-sandbox/xfrxvpzmderenmudegqt/supabase/migrations/20261229013206_sandbox_telegram_fail_open_minimal_payload_20261229.sql"
+PRODUCTION_MIGRATION="$ROOT/supabase/migrations/20261225020000_telegram_notifications_fail_open_minimal_payload.sql"
+test -s "$SANDBOX_MIGRATION"
+cmp --silent "$PRODUCTION_MIGRATION" "$SANDBOX_MIGRATION" || { echo "La copia Sandbox del fail-open debe coincidir byte a byte con la migración probada de Producción." >&2; exit 1; }
 DB="sirevya_telegram_scratch"
 if [[ "${GITHUB_ACTIONS:-}" == 'true' && "${CI:-}" == 'true' ]]; then
   source "$ROOT/tests/postgres17_ci_scratch_database.sh"
