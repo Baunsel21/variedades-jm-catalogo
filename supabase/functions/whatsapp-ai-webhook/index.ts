@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { constantTimeEqual, encryptWhatsappValue, hmacSha256Hex } from "../_shared/whatsapp-crypto.ts";
 import { extractWhatsAppMessages, extractWhatsAppStatuses, isWhatsAppSenderValid, parseMetaSignature, persistWhatsAppWebhookBatches, readWhatsAppRequestBodyLimited } from "../whatsapp-ai/webhook-core.mjs";
+import { resolveMetaSecrets, vaultSecretFetcher } from "../whatsapp-ai/meta-secrets.mjs";
 
 const encoder = new TextEncoder();
 async function signatureIsValid(body: string, header: string | null, secret: string) {
@@ -17,11 +18,23 @@ function constantTimeStringEqual(left: string, right: string): boolean {
 
 Deno.serve(async request => {
   const url = new URL(request.url);
+  const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+  // Credenciales Meta: Edge (Deno.env) primero; si faltan, Supabase Vault vía RPC service_role.
+  let supabase: ReturnType<typeof createClient> | null = null;
+  if (supabaseUrl && serviceRoleKey) {
+    supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  }
+  const metaSecrets = await resolveMetaSecrets({
+    names: ['WHATSAPP_VERIFY_TOKEN', 'WHATSAPP_APP_SECRET', 'WHATSAPP_PSEUDONYM_KEY'],
+    getEnv: name => Deno.env.get(name) || '',
+    fetchSecret: vaultSecretFetcher(supabase),
+  });
   if (request.method === 'GET') {
     const mode = url.searchParams.get('hub.mode') || '';
     const token = url.searchParams.get('hub.verify_token') || '';
     const challenge = url.searchParams.get('hub.challenge') || '';
-    const expected = Deno.env.get('WHATSAPP_VERIFY_TOKEN') || '';
+    const expected = metaSecrets.WHATSAPP_VERIFY_TOKEN || '';
     if (mode === 'subscribe' && token && challenge && expected && constantTimeStringEqual(token, expected)) return new Response(challenge);
     return new Response('verification failed', { status: 403 });
   }
@@ -34,7 +47,7 @@ Deno.serve(async request => {
   }
   const body = typeof bodyRead.text === 'string' ? bodyRead.text : '';
   try {
-    if (!(await signatureIsValid(body, request.headers.get('x-hub-signature-256'), Deno.env.get('WHATSAPP_APP_SECRET') || ''))) {
+    if (!(await signatureIsValid(body, request.headers.get('x-hub-signature-256'), metaSecrets.WHATSAPP_APP_SECRET || ''))) {
       return new Response('unauthorized', { status: 401 });
     }
   } catch (_) { return new Response('unauthorized', { status: 401 }); }
@@ -44,15 +57,13 @@ Deno.serve(async request => {
   const statuses = extractWhatsAppStatuses(payload);
   if (!messages.length && !statuses.length) return new Response('EVENT_RECEIVED', { status: 200 });
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
-  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
   const encryptionKey = Deno.env.get('WHATSAPP_DATA_ENCRYPTION_KEY') || '';
-  const pseudonymKey = Deno.env.get('WHATSAPP_PSEUDONYM_KEY') || '';
+  const pseudonymKey = metaSecrets.WHATSAPP_PSEUDONYM_KEY || '';
   const hasValidIncomingMessages = messages.some(message => isWhatsAppSenderValid(message.sender));
   if (!supabaseUrl || !serviceRoleKey || !pseudonymKey || (hasValidIncomingMessages && !encryptionKey)) return new Response('temporarily unavailable', { status: 503 });
 
   try {
-    const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    if (!supabase) return new Response('temporarily unavailable', { status: 503 });
     const records = [];
     for (const message of messages) {
       if (!isWhatsAppSenderValid(message.sender)) continue;

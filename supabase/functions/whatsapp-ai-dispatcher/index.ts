@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { decryptWhatsappValue, constantTimeEqual } from "../_shared/whatsapp-crypto.ts";
 import { dispatcherIsEnabled, sendWhatsAppText } from "../whatsapp-ai/dispatch-core.mjs";
+import { resolveMetaSecrets, vaultSecretFetcher } from "../whatsapp-ai/meta-secrets.mjs";
 
 const encoder = new TextEncoder();
 type OutboxLease = { id: number; token: string; lost: boolean; completed: boolean };
@@ -46,6 +47,21 @@ Deno.serve(async request => {
   };
   if (!bearerIsValid(request.headers.get('authorization'), env.WHATSAPP_DISPATCHER_TOKEN)) {
     return response({ error: 'unauthorized' }, 401);
+  }
+  // WHATSAPP_SENDER_ENABLED se lee SOLO de Edge: Vault no puede activar el envío.
+  // Solo las tres credenciales Meta de envío admiten fallback a Vault.
+  if (!env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID || !env.WHATSAPP_GRAPH_API_VERSION) {
+    const vaultClient = env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY
+      ? createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+      : null;
+    const metaSecrets = await resolveMetaSecrets({
+      names: ['WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_GRAPH_API_VERSION'],
+      getEnv: name => Deno.env.get(name) || '',
+      fetchSecret: vaultSecretFetcher(vaultClient),
+    });
+    env.WHATSAPP_ACCESS_TOKEN = metaSecrets.WHATSAPP_ACCESS_TOKEN || env.WHATSAPP_ACCESS_TOKEN;
+    env.WHATSAPP_PHONE_NUMBER_ID = metaSecrets.WHATSAPP_PHONE_NUMBER_ID || env.WHATSAPP_PHONE_NUMBER_ID;
+    env.WHATSAPP_GRAPH_API_VERSION = metaSecrets.WHATSAPP_GRAPH_API_VERSION || env.WHATSAPP_GRAPH_API_VERSION;
   }
   if (!dispatcherIsEnabled(env)) {
     return response({ sender: 'disabled', claimed: 0, accepted: 0, retryable: 0, quarantined: 0 }, 200);
