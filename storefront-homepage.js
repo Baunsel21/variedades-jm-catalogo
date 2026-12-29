@@ -786,11 +786,13 @@ function bannerCopyMarkup(banner) {
         ? productImages(product).map(safeHttpsUrl).find(Boolean) || '' : '';
       const productsCount = homepageCatalogProducts().filter((item) =>
         categoryDirectoryKey(item?.category) === key && isHomepageProductAvailableForPurchase(item)).length;
+      const storedDisplayName = String(configured?.display_name ?? '').trim();
+      const hiddenDisplayName = storedDisplayName === '\u200B';
       return {
         categoryName,
-        displayName: String(configured?.display_name ?? '').trim() || fallbackName,
+        displayName: hiddenDisplayName ? '' : storedDisplayName || fallbackName,
         image: safeHttpsUrl(configured?.image_url) || imageFromProduct,
-        alt: String(configured?.alt_text ?? '').trim() || String(configured?.display_name ?? '').trim() || fallbackName,
+        alt: String(configured?.alt_text ?? '').trim() || (hiddenDisplayName ? fallbackName : storedDisplayName) || fallbackName,
         productsCount
       };
     });
@@ -843,12 +845,13 @@ function bannerCopyMarkup(banner) {
     grid.innerHTML = rows.map((category) => {
       const imageMarkup = category.image
         ? `<img src="${html(category.image)}" alt="${html(category.alt)}" data-homepage-fallback="category" loading="lazy" decoding="async">`
-        : `<span class="homepage-directory-category-placeholder" aria-hidden="true">${html(category.displayName.slice(0, 1))}</span>`;
+        : `<span class="homepage-directory-category-placeholder" aria-hidden="true">${html((category.displayName || category.categoryName).slice(0, 1))}</span>`;
       const countLabel = category.productsCount === 1 ? '1 producto' : `${category.productsCount} productos`;
+      const titleMarkup = category.displayName ? `<strong>${html(category.displayName)}</strong>` : '';
       return `<button type="button" class="homepage-directory-category" data-home-directory-category="${html(category.categoryName)}">
         ${imageMarkup}
         <span class="homepage-directory-category-copy">
-          <strong>${html(category.displayName)}</strong>
+          ${titleMarkup}
           <span>${html(countLabel)} · Explorar</span>
         </span>
       </button>`;
