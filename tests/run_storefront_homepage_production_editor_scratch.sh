@@ -43,7 +43,7 @@ run_file supabase/migrations/20261210200000_homepage_video_and_promo_compare_pri
 run_file supabase/migrations/20261210210000_homepage_editable_copy_and_empty_states.sql
 run_file supabase/migrations/20261210230000_homepage_ticker_copy_settings.sql
 run_file supabase/migrations/20261210235430_allow_more_homepage_categories.sql
-run_file supabase/migrations/20261211024733_homepage_admin_legacy_contract_compat.sql
+run_file supabase/migrations/20261211024733_homepage_admin_legacy_contract_compat_20261211.sql
 run_file tests/storefront_homepage_production_editor_scratch_regression.sql
 
 printf '\nPASS: RPC de Producción probadas con datos sintéticos en PostgreSQL 17; base scratch eliminada al salir.\n'
