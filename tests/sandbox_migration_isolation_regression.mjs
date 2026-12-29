@@ -33,8 +33,8 @@ assert.deepEqual([...excludedVersions].sort(), [
 ].sort(), "Only the six explicitly protected Wompi versions and two archived one-time bootstrap versions may be excluded.");
 assert.equal(new Set([...appliedMigrations, ...excludedVersions]).size, appliedMigrations.length + excludedVersions.length,
   "The safe active workdir and excluded remote versions must not overlap.");
-assert.equal(appliedMigrations.length + excludedVersions.length, 132,
-  "The safe active workdir manifest plus explicitly excluded remote versions must account for all 132 Sandbox history rows.");
+assert.equal(appliedMigrations.length + excludedVersions.length, 133,
+  "The safe active workdir manifest plus explicitly excluded remote versions must account for all 133 Sandbox history rows.");
 assert.equal(appliedMigrations.length, 124, "Active Sandbox workdir manifest must include the configurable homepage, section/media contract, confirmed presentation/category migrations, POS idempotency, marketing analytics, CTA style and search_path hardening sources.");
 assert.ok(appliedMigrations.includes("20261204210357_sandbox_configurable_storefront_homepage.sql"), "The configurable homepage migration is applied only to Sandbox.");
 assert.ok(appliedMigrations.includes("20261205033753_sandbox_homepage_video_section_order_20261204.sql"), "The applied Sandbox media/section-order contract must remain in its version history.");
