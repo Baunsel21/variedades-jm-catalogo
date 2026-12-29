@@ -2220,7 +2220,7 @@
         row.compare_prices ||= {};
         if (value === '') delete row.compare_prices[productId];
         else row.compare_prices[productId] = value;
-      } if (collection === 'categories' && input.dataset.field === 'show_name') {
+      } else if (collection === 'categories' && input.dataset.field === 'show_name') {
         row.show_name = value === true;
         if (row.show_name && !String(row.display_name ?? '').trim()) {
           const catalogCategory = [...(state.catalogCategories || []), ...(state.adminCategoryOptions || [])]
